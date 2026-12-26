@@ -52,8 +52,8 @@ struct AlbumLeavesTheListTests {
                     frames: closed.samples.frames,
                     full: try #require(before.detail).height
                 )
-                + bridgeAlbumGridScrollInsideContent(
-                    frames: closed.samples.frames
+                + bridgeMotionScrollInsideContent(
+                    frames: closed.samples.frames.map(\.view)
                 )
             #expect(
                 found.isEmpty,

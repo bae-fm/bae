@@ -10,6 +10,7 @@ members = [
     "bae-bridge/people",
     "bae-bridge/playback",
     "bae-bridge/playlists",
+    "bae-bridge/motion",
     "bae-bridge/album-grid",
     "bae-bridge/albums",
     "bae-bridge/search",
@@ -176,6 +177,7 @@ bae-bridge-import = { path = "bae-bridge/import" }
 bae-bridge-people = { path = "bae-bridge/people" }
 bae-bridge-playback = { path = "bae-bridge/playback" }
 bae-bridge-playlists = { path = "bae-bridge/playlists" }
+bae-bridge-motion = { path = "bae-bridge/motion" }
 bae-bridge-album-grid = { path = "bae-bridge/album-grid" }
 bae-bridge-albums = { path = "bae-bridge/albums" }
 bae-bridge-transfers = { path = "bae-bridge/transfers" }

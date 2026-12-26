@@ -5,7 +5,7 @@ use std::{collections::HashMap, time::Instant};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
-    BridgeAlbumGridSpring,
+    BridgeSpring,
 };
 use bae_gpui_bae_kit_services::AlbumCard;
 use bae_gpui_components::{spring_config, spring_rests};
@@ -142,7 +142,7 @@ impl GridMotion {
     /// A motion from `rows` at `offset`, where the draw before the change put
     /// the slots `from`, and the heading stood `heading` short of its collapse.
     pub(crate) fn new(
-        spring: BridgeAlbumGridSpring,
+        spring: BridgeSpring,
         rows: BridgeAlbumGridRows,
         offset: f64,
         from: HashMap<MotionKey, Posed>,

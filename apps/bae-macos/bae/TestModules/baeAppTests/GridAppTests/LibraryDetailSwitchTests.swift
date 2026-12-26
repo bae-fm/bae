@@ -302,11 +302,11 @@ struct Switch {
     /// clicked card stays where it stands on screen".
     func clickedCardMoves() -> [String] {
         guard let before else { return ["no pass ran before the click"] }
-        return bridgeAlbumGridHeldCardStays(
-            frames: samples.frames,
+        return bridgeMotionHeldItemStays(
+            frames: samples.frames.map(\.view),
             held: before.cardName(ofSlot: clickedKey),
-            before: before.frame,
-            after: before.frame
+            before: before.frame.view,
+            after: before.frame.view
         )
     }
 

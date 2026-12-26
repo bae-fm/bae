@@ -14,7 +14,7 @@ struct AdditiveSpringTests {
     @Test(
         "a layer's spring stands where the SwiftUI spring is at each time",
         arguments: [
-            BridgeAlbumGridSpring.grid.spring,
+            BridgeSpring.rows.spring,
             SidePaneSpring.spring,
         ]
     )

@@ -3,10 +3,11 @@
 
 use std::sync::Arc;
 
+use bae_bridge_motion::BridgeRect;
+
 use crate::{
     BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridPose, BridgeAlbumGridReach,
-    BridgeAlbumGridRect, BridgeAlbumGridRow, BridgeAlbumGridRows, BridgeAlbumGridSpan,
-    BridgeAlbumGridStand,
+    BridgeAlbumGridRow, BridgeAlbumGridRows, BridgeAlbumGridSpan, BridgeAlbumGridStand,
 };
 
 /// What stands in a place of the rows: a card, named by its list position, an
@@ -22,7 +23,7 @@ pub enum BridgeAlbumGridCell {
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridPlacedCell {
     pub cell: BridgeAlbumGridCell,
-    pub frame: BridgeAlbumGridRect,
+    pub frame: BridgeRect,
     /// Where the cell starts the motion that the pass which built it begins;
     /// none outside such a pass, and for a card or heading that the drawn rows
     /// had no place for.
@@ -79,17 +80,12 @@ impl BridgeAlbumGridLaid {
         let (top, height, first) = (row.top, row.height, positions.start);
         let spanning = spanning.map(|cell| BridgeAlbumGridPlacedCell {
             cell,
-            frame: BridgeAlbumGridRect {
-                left: metrics.row_left,
-                top,
-                width: metrics.row_width,
-                height,
-            },
+            frame: BridgeRect { left: metrics.row_left, top, width: metrics.row_width, height },
             from: None,
         });
         spanning.into_iter().chain(positions.map(move |position| BridgeAlbumGridPlacedCell {
             cell: BridgeAlbumGridCell::Card { position: position as u64 },
-            frame: BridgeAlbumGridRect {
+            frame: BridgeRect {
                 left: metrics.card_left(position - first),
                 top,
                 width: metrics.card_width,
@@ -133,7 +129,7 @@ impl BridgeAlbumGridLaid {
     }
 
     /// Where the rows put `cell`, none when they don't have it.
-    pub fn frame(&self, cell: BridgeAlbumGridCell) -> Option<BridgeAlbumGridRect> {
+    pub fn frame(&self, cell: BridgeAlbumGridCell) -> Option<BridgeRect> {
         let index = match cell {
             BridgeAlbumGridCell::Card { position } => {
                 self.rows.row_for_position(position as usize)?

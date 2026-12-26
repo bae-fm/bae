@@ -208,7 +208,7 @@ extension BridgeAlbumGridPose {
     }
 }
 
-extension BridgeAlbumGridRect {
+extension BridgeRect {
     init(_ rect: CGRect) {
         self.init(
             left: rect.minX,

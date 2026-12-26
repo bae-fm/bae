@@ -1,14 +1,14 @@
 //! The heading over the grid moves with a change of the grid's that moves the
 //! scroll into the heading's collapse, in the Mac tests' two window sizes.
 
-use bae_gpui_bae_kit::frame_checks;
+use bae_gpui_bae_kit::motion_frame_checks;
 use bae_gpui_work_budgets::spring_closing_budget;
 use gpui::{Pixels, TestAppContext};
 
 use crate::{
     grid_app_tests::library_frame_time_tests::{motion, Display, ONE_HUNDRED_TWENTY, SIXTY},
     grid_fixture::{Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows},
+    grid_motion_frame::{holds, in_both_windows, views},
 };
 
 /// Where the name in the drawn heading stands, which a collapsing heading raises.
@@ -62,14 +62,19 @@ async fn closes_on_a_short_list(size: (f32, f32)) {
         let (headings, frames): (Vec<_>, Vec<_>) =
             motion.into_iter().map(|(_, heading, frame)| (heading, frame)).unzip();
         let after = frames.last().expect("the spring has frames");
-        holds(frame_checks::cards_follow_path(&frames, &before, after, &opening));
+        holds(motion_frame_checks::items_follow_path(
+            &views(&frames),
+            &before.view,
+            &after.view,
+            &opening,
+        ));
         // The drawn heading has come as far along its way as the card below the detail has
         // along its own, as closely as whole pixels tell.
         assert_eq!(headings.last(), Some(&open));
-        let (from, to) = (before.cards[below].rect.top, after.cards[below].rect.top);
+        let (from, to) = (before.view.items[below].rect.top, after.view.items[below].rect.top);
         for (number, (at, frame)) in headings.iter().zip(&frames).enumerate() {
             let heading = f64::from((*at - collapsed) / (open - collapsed));
-            let card = (frame.cards[below].rect.top - from) / (to - from);
+            let card = (frame.view.items[below].rect.top - from) / (to - from);
             assert!(
                 (heading - card).abs() <= 0.04,
                 "frame {number}: the heading has come {heading} of its way and the card {card}"

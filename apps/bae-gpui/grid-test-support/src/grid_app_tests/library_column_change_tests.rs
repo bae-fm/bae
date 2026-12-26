@@ -1,13 +1,13 @@
 //! The window resizes across a column count, and the cards move on the spring
 //! from where they stand, in the Mac tests' two window sizes.
 
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{motion_frame_checks, BridgeSpring};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows, shares, FAR, WIDE},
+    grid_motion_frame::{holds, in_both_windows, shares, views, FAR, WIDE},
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -67,13 +67,18 @@ async fn slides(size: (f32, f32), place: Place) {
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
         assert_ne!(fixture.rows_of(after)[0].len(), columns);
-        let shares = shares(BridgeAlbumGridSpring::Grid, frames.len());
-        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
-        holds(frame_checks::rest_moves_nothing(&frames));
+        let shares = shares(BridgeSpring::Rows, frames.len());
+        holds(motion_frame_checks::items_follow_path(
+            &views(&frames),
+            &before.view,
+            &after.view,
+            &shares,
+        ));
+        holds(motion_frame_checks::rest_moves_nothing(&views(&frames)));
         // The card on top stays where it stands on screen, where the content
         // allows: not at the end of the list.
         if place == Place::Middle {
-            let moved = (after.cards[top].rect.top - before.cards[top].rect.top).abs();
+            let moved = (after.view.items[top].rect.top - before.view.items[top].rect.top).abs();
             assert!(moved <= 1., "the card on top moves {moved}");
         }
     });
@@ -100,16 +105,17 @@ async fn retargets(size: (f32, f32), place: Place) {
         let turned = fixture.shown();
         let frames = fixture.motion();
         let (earlier, last) = (&slide[3], &slide[4]);
-        for (id, now) in &turned.cards {
-            let Some(was) = last.cards.get(id) else { continue };
+        for (id, now) in &turned.view.items {
+            let Some(was) = last.view.items.get(id) else { continue };
             let moved = was.rect.distance(now.rect);
             assert!(moved <= 1., "{id} jumps {moved} as the second change comes");
-            let carried = earlier.cards.get(id).map_or(0., |card| card.rect.distance(was.rect));
-            let Some(next) = frames[0].cards.get(id) else { continue };
+            let carried =
+                earlier.view.items.get(id).map_or(0., |card| card.rect.distance(was.rect));
+            let Some(next) = frames[0].view.items.get(id) else { continue };
             let moved = now.rect.distance(next.rect);
             assert!(moved <= carried * 3. + 40., "{id} moves {moved} after {carried}");
         }
-        holds(frame_checks::rest_moves_nothing(&frames));
+        holds(motion_frame_checks::rest_moves_nothing(&views(&frames)));
         let last = frames.last().expect("the spring has frames");
         assert_eq!(fixture.rows_of(last)[0].len(), columns);
     });

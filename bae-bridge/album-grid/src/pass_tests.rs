@@ -1,3 +1,5 @@
+use bae_bridge_motion::BridgeRect;
+
 use crate::{
     bridge_album_grid_section_of,
     layout_tests::{HEIGHTS, PITCH},
@@ -6,8 +8,8 @@ use crate::{
     BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridListedGroup,
     BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
     BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridPlaced, BridgeAlbumGridReach,
-    BridgeAlbumGridRect, BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
-    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark,
+    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState, BridgeAlbumGridWindowGroup,
+    BridgeAlbumGridWindowMark,
 };
 
 /// An area that shows 700 points of the rows, under no heading.
@@ -151,11 +153,11 @@ fn the_cells_of_a_pass_stand_in_their_columns_and_across_their_rows() {
     let height = PITCH - 32.;
     assert_eq!(
         pass.cells[1].frame,
-        BridgeAlbumGridRect { left: 16. + 218. + 32., top: 0., width: 218., height }
+        BridgeRect { left: 16. + 218. + 32., top: 0., width: 218., height }
     );
     assert_eq!(
         pass.cells[4].frame,
-        BridgeAlbumGridRect { left: 16., top: height + 16., width: 968., height: 300. }
+        BridgeRect { left: 16., top: height + 16., width: 968., height: 300. }
     );
 }
 

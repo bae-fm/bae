@@ -1,6 +1,6 @@
 //! The side pane's opening and closing on one clock with the grid's cards.
 
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{motion_frame_checks, BridgeAlbumGridFrame, BridgeSpring};
 use gpui::{px, TestAppContext};
 
 use super::{bounds, first_column, main_window, toggle};
@@ -8,7 +8,7 @@ use crate::{
     grid_app_tests::library_frame_time_tests::{
         assert_on_a_spring, motion, Display, ONE_HUNDRED_TWENTY, SIXTY,
     },
-    grid_motion_frame::{holds, in_both_windows, shares, WIDE},
+    grid_motion_frame::{holds, in_both_windows, shares, views, WIDE},
 };
 
 /// The pane and the cards begin their springs together: on each frame a card has gone as far
@@ -29,8 +29,13 @@ async fn one_begin_time(_cx: &mut TestAppContext) {
     let pane = bounds(&mut fixture, "side-pane");
     assert_eq!(pane.size.width, px(420.));
     assert_eq!(pane.right(), px(WIDE.0));
-    let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
-    holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
+    let shares = shares(BridgeSpring::Pane, frames.len());
+    holds(motion_frame_checks::items_follow_path(
+        &views(&frames),
+        &before.view,
+        &after.view,
+        &shares,
+    ));
     // The pane's own places on the same frames.
     toggle(&mut fixture, false);
     for share in &shares[..8] {
@@ -45,8 +50,8 @@ async fn one_begin_time(_cx: &mut TestAppContext) {
 /// Each card that paints in `before` stands in `now` where it stood.
 #[track_caller]
 fn stand_still(before: &BridgeAlbumGridFrame, now: &BridgeAlbumGridFrame, when: &str) {
-    for (name, card) in before.cards.iter().filter(|(_, card)| card.opacity > 0.) {
-        assert_eq!(now.cards.get(name), Some(card), "{when} moves {name}");
+    for (name, card) in before.view.items.iter().filter(|(_, card)| card.opacity > 0.) {
+        assert_eq!(now.view.items.get(name), Some(card), "{when} moves {name}");
     }
 }
 
@@ -58,13 +63,24 @@ async fn a_card_off_its_place_fails(_cx: &mut TestAppContext) {
     toggle(&mut fixture, true);
     let mut frames = fixture.motion();
     let after = frames.last().unwrap().clone();
-    let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
-    holds(frame_checks::cards_follow_path(&frames, &before, &after, &shares));
+    let shares = shares(BridgeSpring::Pane, frames.len());
+    holds(motion_frame_checks::items_follow_path(
+        &views(&frames),
+        &before.view,
+        &after.view,
+        &shares,
+    ));
     // The check follows the cards that the first frame and the last one both have.
-    let followed = before.cards.keys().find(|name| after.cards.contains_key(*name));
+    let followed = before.view.items.keys().find(|name| after.view.items.contains_key(*name));
     let followed = followed.expect("a card stays");
-    frames[5].cards.get_mut(followed).expect("the frame draws it").rect.left += 24.;
-    assert!(!frame_checks::cards_follow_path(&frames, &before, &after, &shares).is_empty());
+    frames[5].view.items.get_mut(followed).expect("the frame draws it").rect.left += 24.;
+    assert!(!motion_frame_checks::items_follow_path(
+        &views(&frames),
+        &before.view,
+        &after.view,
+        &shares
+    )
+    .is_empty());
     fixture.finish();
 }
 
@@ -99,8 +115,8 @@ async fn turns_in(size: (f32, f32)) {
     assert_eq!(bounds(&mut fixture, "side-pane"), pane);
     let mut before = partway;
     for frame in fixture.motion() {
-        for (name, card) in &frame.cards {
-            let Some(was) = before.cards.get(name) else { continue };
+        for (name, card) in &frame.view.items {
+            let Some(was) = before.view.items.get(name) else { continue };
             // A card that changes rows crosses the window in the spring's time, at most
             // 250 points a frame.
             let moved = was.rect.distance(card.rect);
@@ -176,7 +192,7 @@ async fn reduced_motion_shows_the_end_at_once(_cx: &mut TestAppContext) {
     assert_eq!(bounds(&mut fixture, "side-pane").right(), px(WIDE.0));
     assert!(first_column(&first) < 100.);
     for frame in fixture.motion() {
-        assert_eq!(frame.cards, first.cards);
+        assert_eq!(frame.view.items, first.view.items);
     }
     fixture.finish();
 }

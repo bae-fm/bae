@@ -10,9 +10,9 @@ use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows},
+    grid_motion_frame::{holds, in_both_windows, views},
 };
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeAlbumGridFrame, BridgeFrameItem};
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The frames at 60 Hz within which a detail's spring comes to rest.
@@ -60,7 +60,7 @@ fn click_again_and_again(
         fixture.click_to_first_draw(card);
         frames.push(fixture.shown());
     }
-    holds(frame_checks::scroll_inside_content(&frames));
+    holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
     frames.extend(fixture.motion());
     frames
 }
@@ -73,7 +73,12 @@ fn click_three_times(fixture: &mut GridFixture, gaps: [u32; 2]) -> &'static str 
     fixture.within(sequence_budget(gaps), |fixture| {
         let frames = click_again_and_again(fixture, card, gaps);
         holds(frame_checks::cards_in_own_rows(&frames));
-        holds(frame_checks::held_card_stays(&frames, card, &before, &before));
+        holds(motion_frame_checks::held_item_stays(
+            &views(&frames),
+            card,
+            &before.view,
+            &before.view,
+        ));
     });
     fixture.assert_shows_open(&[card]);
     card
@@ -87,9 +92,7 @@ async fn keeps_the_card_through_clicks(size: (f32, f32), gaps: [u32; 2]) {
 
 /// The cards of `cards` that the frame paints. A card that a spring took out of the view stays
 /// in the frame the spring rests on, painting nothing, until the grid draws again.
-fn painted(
-    mut cards: HashMap<String, BridgeAlbumGridFrameCard>,
-) -> HashMap<String, BridgeAlbumGridFrameCard> {
+fn painted(mut cards: HashMap<String, BridgeFrameItem>) -> HashMap<String, BridgeFrameItem> {
     cards.retain(|_, card| card.opacity > 0.);
     cards
 }
@@ -112,7 +115,7 @@ async fn rests_as_after_slow_clicks(size: (f32, f32), gaps: [u32; 2]) {
     let slow = fixture.shown();
     assert_eq!(fixture.offset(), quick.0);
     assert_eq!(slow.detail, quick.1.detail);
-    assert_eq!(painted(slow.cards), painted(quick.1.cards));
+    assert_eq!(painted(slow.view.items), painted(quick.1.view.items));
     fixture.finish();
 }
 
@@ -132,10 +135,15 @@ async fn opens_the_card_beside_mid_spring(size: (f32, f32)) {
         frames.push(fixture.shown());
         fixture.click_to_first_draw(beside);
         frames.push(fixture.shown());
-        holds(frame_checks::scroll_inside_content(&frames));
+        holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
         frames.extend(fixture.motion());
         holds(frame_checks::cards_in_own_rows(&frames));
-        holds(frame_checks::held_card_stays(&frames, beside, &before, &before));
+        holds(motion_frame_checks::held_item_stays(
+            &views(&frames),
+            beside,
+            &before.view,
+            &before.view,
+        ));
     });
     fixture.assert_shows_open(&[beside]);
     fixture.finish();

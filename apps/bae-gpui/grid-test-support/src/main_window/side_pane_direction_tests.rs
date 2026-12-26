@@ -1,14 +1,14 @@
 //! The side pane stands at the window's trailing side and slides in from that edge. The section
 //! beside it takes the rest of the window.
 
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{motion_frame_checks, BridgeAlbumGridFrame, BridgeSpring};
 use bae_gpui_components::SIDE_PANE_WIDTH;
 use gpui::{px, Bounds, Pixels, TestAppContext};
 
 use super::{assert_came_back, bounds, main_window, still_main_window, toggle};
 use crate::{
     grid_fixture::{spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{detail_in_view, holds, shares, WIDE},
+    grid_motion_frame::{detail_in_view, holds, shares, views, WIDE},
 };
 
 /// Opens the side pane beside a section that takes the room the pane leaves it.
@@ -152,7 +152,7 @@ async fn the_heading_stays_in_line_with_the_first_column(_cx: &mut TestAppContex
 fn in_window(fixture: &mut GridFixture) -> BridgeAlbumGridFrame {
     let left = f64::from(f32::from(bounds(fixture, "grid-view").left()));
     let mut frame = fixture.shown();
-    for card in frame.cards.values_mut() {
+    for card in frame.view.items.values_mut() {
         card.rect.left += left;
     }
     frame
@@ -178,8 +178,13 @@ async fn cards_follow_the_pane_in_the_middle(detail_open: bool) {
         toggle(&mut fixture, opening);
         let frames = fixture.each_motion_frame(in_window);
         let after = frames.last().expect("the spring has frames");
-        let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
-        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
+        let shares = shares(BridgeSpring::Pane, frames.len());
+        holds(motion_frame_checks::items_follow_path(
+            &views(&frames),
+            &before.view,
+            &after.view,
+            &shares,
+        ));
         if detail_open {
             assert!(frames.iter().all(detail_in_view), "a frame shows no detail");
         }

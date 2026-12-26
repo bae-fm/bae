@@ -3,26 +3,28 @@
 
 use std::{collections::HashSet, sync::Arc};
 
+use bae_bridge_motion::{BridgeRect, BridgeSpring};
+
 use crate::{
-    BridgeAlbumGridCell, BridgeAlbumGridChange, BridgeAlbumGridLaid, BridgeAlbumGridPlacedCell,
-    BridgeAlbumGridRect, BridgeAlbumGridSpan, BridgeAlbumGridSpring,
+    spring_for_change, BridgeAlbumGridCell, BridgeAlbumGridChange, BridgeAlbumGridLaid,
+    BridgeAlbumGridPlacedCell, BridgeAlbumGridSpan,
 };
 
 /// A cell's frame and opacity at one end of a motion.
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridPose {
-    pub frame: BridgeAlbumGridRect,
+    pub frame: BridgeRect,
     pub opacity: f64,
 }
 
 impl BridgeAlbumGridPose {
-    fn shown(frame: BridgeAlbumGridRect) -> Self {
+    fn shown(frame: BridgeRect) -> Self {
         Self { frame, opacity: 1. }
     }
 
     /// A detail that is closed where `frame` starts.
-    fn closed(frame: BridgeAlbumGridRect, opacity: f64) -> Self {
-        Self { frame: BridgeAlbumGridRect { height: 0., ..frame }, opacity }
+    fn closed(frame: BridgeRect, opacity: f64) -> Self {
+        Self { frame: BridgeRect { height: 0., ..frame }, opacity }
     }
 }
 
@@ -42,13 +44,13 @@ pub struct BridgeAlbumGridBefore {
     pub detail_switched: bool,
     /// Where the slot that now takes the open detail stood in those rows, none
     /// when that slot did not stand.
-    pub detail_stood: Option<BridgeAlbumGridRect>,
+    pub detail_stood: Option<BridgeRect>,
 }
 
 /// A change the grid moves through on a spring.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridMotion {
-    pub spring: BridgeAlbumGridSpring,
+    pub spring: BridgeSpring,
     /// How far the change moves the scroll offset. A place of the drawn rows
     /// moves as far to stay where the screen showed it.
     pub scrolled: f64,
@@ -80,7 +82,7 @@ impl BridgeAlbumGridBefore {
         offset: f64,
         cells: &mut [BridgeAlbumGridPlacedCell],
     ) -> Option<BridgeAlbumGridMotion> {
-        let spring = BridgeAlbumGridSpring::for_change(
+        let spring = spring_for_change(
             &self.laid.rows,
             &after.rows,
             self.change,
@@ -88,8 +90,7 @@ impl BridgeAlbumGridBefore {
             self.detail_switched,
         )?;
         let scrolled = offset - self.offset;
-        let moved =
-            |frame: BridgeAlbumGridRect| BridgeAlbumGridRect { top: frame.top + scrolled, ..frame };
+        let moved = |frame: BridgeRect| BridgeRect { top: frame.top + scrolled, ..frame };
         for placed in cells.iter_mut() {
             placed.from = match placed.cell {
                 BridgeAlbumGridCell::Detail { .. } => Some(match self.detail_stood.map(moved) {
@@ -139,7 +140,7 @@ impl BridgeAlbumGridBefore {
                             let top = self
                                 .row_move(position, &mut kept)
                                 .map_or(from.top, |by| drawn.frame.top + by);
-                            let closing = BridgeAlbumGridRect { top, ..drawn.frame };
+                            let closing = BridgeRect { top, ..drawn.frame };
                             BridgeAlbumGridPose::closed(closing, 0.)
                         }
                     },
@@ -171,7 +172,7 @@ impl BridgeAlbumGridBefore {
     fn row_move(
         &self,
         position: u64,
-        kept: impl FnOnce(BridgeAlbumGridCell) -> Option<BridgeAlbumGridRect>,
+        kept: impl FnOnce(BridgeAlbumGridCell) -> Option<BridgeRect>,
     ) -> Option<f64> {
         if self.change != BridgeAlbumGridChange::Same {
             return None;

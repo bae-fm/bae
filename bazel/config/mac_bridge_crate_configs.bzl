@@ -15,6 +15,11 @@ MAC_BRIDGE_CRATE_CONFIGS = {
         "macos_baeium_release": "macos_release",
         "macos_baeium_release_exports": "macos_release_exports"
     },
+    "//bae-bridge/motion:bae-bridge-motion": {
+        "macos": "dev",
+        "macos_baeium_release": "macos_release",
+        "macos_baeium_release_exports": "macos_release_exports"
+    },
     "//core/bae-catalogs:bae-catalogs": {
         "macos_release_exports": "macos"
     },

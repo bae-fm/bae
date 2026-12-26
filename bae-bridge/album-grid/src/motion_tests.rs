@@ -1,11 +1,13 @@
 use std::sync::Arc;
 
+use bae_bridge_motion::{BridgeRect, BridgeSpring};
+
 use crate::{
     layout_tests::HEIGHTS, BridgeAlbumGridArea, BridgeAlbumGridBefore, BridgeAlbumGridCell,
     BridgeAlbumGridChange, BridgeAlbumGridLeaving, BridgeAlbumGridList, BridgeAlbumGridListed,
     BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
-    BridgeAlbumGridPass, BridgeAlbumGridPose, BridgeAlbumGridReach, BridgeAlbumGridRect,
-    BridgeAlbumGridSpan, BridgeAlbumGridSpring, BridgeAlbumGridState,
+    BridgeAlbumGridPass, BridgeAlbumGridPose, BridgeAlbumGridReach, BridgeAlbumGridSpan,
+    BridgeAlbumGridState,
 };
 
 /// Four columns of cards.
@@ -69,7 +71,7 @@ fn card(position: u64) -> BridgeAlbumGridCell {
     BridgeAlbumGridCell::Card { position }
 }
 
-fn shown(frame: BridgeAlbumGridRect) -> BridgeAlbumGridPose {
+fn shown(frame: BridgeRect) -> BridgeAlbumGridPose {
     BridgeAlbumGridPose { frame, opacity: 1. }
 }
 
@@ -91,7 +93,7 @@ fn a_column_change_starts_each_cell_where_the_drawn_rows_put_it() {
     let drawn = pass(WIDE, None, 0., None);
     let after = pass(NARROW, None, 0., Some(before(&drawn, 0.)));
     let spring = after.motion.as_ref().map(|motion| motion.spring);
-    assert_eq!(spring, Some(BridgeAlbumGridSpring::Grid));
+    assert_eq!(spring, Some(BridgeSpring::Rows));
     assert_eq!(start(&after, card(1)), drawn.laid.frame(card(1)).map(shown));
 }
 
@@ -126,7 +128,7 @@ fn a_card_leaves_at_once_when_albums_come_or_go() {
 
 /// Where the detail of the card at position 1 starts as it opens, having stood
 /// at `stood`, and where it ends.
-fn opened(stood: Option<BridgeAlbumGridRect>) -> (BridgeAlbumGridPose, BridgeAlbumGridRect) {
+fn opened(stood: Option<BridgeRect>) -> (BridgeAlbumGridPose, BridgeRect) {
     let drawn = pass(WIDE, None, 0., None);
     let switched =
         BridgeAlbumGridBefore { detail_switched: true, detail_stood: stood, ..before(&drawn, 0.) };
@@ -139,20 +141,20 @@ fn opened(stood: Option<BridgeAlbumGridRect>) -> (BridgeAlbumGridPose, BridgeAlb
 #[test]
 fn a_new_detail_opens_from_nothing_at_its_top_and_fades_in() {
     let (from, end) = opened(None);
-    let closed = BridgeAlbumGridRect { height: 0., ..end };
+    let closed = BridgeRect { height: 0., ..end };
     assert_eq!(from, BridgeAlbumGridPose { frame: closed, opacity: 0. });
 }
 
 #[test]
 fn a_detail_still_closing_opens_again_at_full_opacity() {
-    let stood = BridgeAlbumGridRect { left: 16., top: 40., width: 968., height: 0. };
+    let stood = BridgeRect { left: 16., top: 40., width: 968., height: 0. };
     let (from, end) = opened(Some(stood));
-    assert_eq!(from, shown(BridgeAlbumGridRect { height: 0., ..end }));
+    assert_eq!(from, shown(BridgeRect { height: 0., ..end }));
 }
 
 #[test]
 fn a_standing_detail_starts_where_it_stood() {
-    let stood = BridgeAlbumGridRect { left: 16., top: 40., width: 968., height: 120. };
+    let stood = BridgeRect { left: 16., top: 40., width: 968., height: 120. };
     assert_eq!(opened(Some(stood)).0, shown(stood));
 }
 
@@ -168,7 +170,7 @@ fn closed(change: BridgeAlbumGridChange) -> (BridgeAlbumGridLeaving, f64) {
     let now = after.laid.frame(card(5)).expect("the card").top;
     let stood = drawn.laid.frame(cell).expect("the drawn detail");
     let left = leaving(&after, cell).expect("the detail closes");
-    assert_eq!(left.from, shown(BridgeAlbumGridRect { top: stood.top - 100., ..stood }));
+    assert_eq!(left.from, shown(BridgeRect { top: stood.top - 100., ..stood }));
     assert_eq!(left.to.opacity, 0.);
     (left, now - was)
 }
@@ -179,13 +181,13 @@ fn a_closing_detail_closes_under_its_rows_new_place() {
     assert_ne!(row_moved, 0.);
     // The row moves from where the screen showed it, which the scroll moved.
     let top = left.from.frame.top + 100. + row_moved;
-    assert_eq!(left.to.frame, BridgeAlbumGridRect { top, height: 0., ..left.from.frame });
+    assert_eq!(left.to.frame, BridgeRect { top, height: 0., ..left.from.frame });
 }
 
 #[test]
 fn a_closing_detail_closes_where_it_stood_as_albums_come_or_go() {
     let (left, _) = closed(BridgeAlbumGridChange::Albums);
-    assert_eq!(left.to.frame, BridgeAlbumGridRect { height: 0., ..left.from.frame });
+    assert_eq!(left.to.frame, BridgeRect { height: 0., ..left.from.frame });
 }
 
 #[test]

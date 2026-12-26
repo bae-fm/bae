@@ -56,8 +56,8 @@ fn toggle(fixture: &mut GridFixture, open: bool) {
 /// Each card that paints in `start` stands in `back` where it stood.
 #[track_caller]
 fn assert_came_back(start: &BridgeAlbumGridFrame, back: &BridgeAlbumGridFrame) {
-    for (name, card) in start.cards.iter().filter(|(_, card)| card.opacity > 0.) {
-        let now = back.cards.get(name).unwrap_or_else(|| panic!("{name} is not drawn"));
+    for (name, card) in start.view.items.iter().filter(|(_, card)| card.opacity > 0.) {
+        let now = back.view.items.get(name).unwrap_or_else(|| panic!("{name} is not drawn"));
         let off = now.rect.distance(card.rect);
         assert!(off <= 1., "{name} came back {off} points from its place");
     }
@@ -65,5 +65,5 @@ fn assert_came_back(start: &BridgeAlbumGridFrame, back: &BridgeAlbumGridFrame) {
 
 /// The left edge of the cards of the first column in `frame`.
 fn first_column(frame: &BridgeAlbumGridFrame) -> f64 {
-    frame.cards.values().map(|card| card.rect.left).fold(f64::MAX, f64::min)
+    frame.view.items.values().map(|card| card.rect.left).fold(f64::MAX, f64::min)
 }

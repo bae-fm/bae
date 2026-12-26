@@ -446,6 +446,7 @@ EXTRA = {
     "bae-bridge-search": """
 exports_files(["uniffi.toml"])
 """,
+    "bae-bridge-motion": 'exports_files(["uniffi.toml"])',
     "bae-bridge-album-grid": 'exports_files(["uniffi.toml"])',
     "bae-bridge-albums": 'exports_files(["uniffi.toml"])',
     "bae-bridge-settings": 'exports_files(["uniffi.toml"])',

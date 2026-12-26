@@ -8,11 +8,16 @@ publish = false
 [features]
 # The frame record and the checks that the apps' motion tests share. No release
 # turns it on.
-test-hooks = []
+test-hooks = ["bae-bridge-motion/test-hooks"]
 
 [dependencies]
+# The springs, the rectangle and the shared frame record.
+bae-bridge-motion = { workspace = true }
 tracing = { workspace = true }
 uniffi = { workspace = true }
+
+[dev-dependencies]
+bae-bridge-motion = { workspace = true, features = ["test-hooks"] }
 
 [lints]
 workspace = true

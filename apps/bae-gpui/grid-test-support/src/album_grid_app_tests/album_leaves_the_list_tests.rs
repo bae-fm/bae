@@ -1,10 +1,10 @@
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumAppearance};
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeAlbumAppearance};
 use bae_gpui_work_budgets::{library_albums_written, WorkBudget};
 use gpui::{px, TestAppContext};
 
 use crate::{
     grid_fixture::{album, press_budget, Albums, First, GridFixture},
-    grid_motion_frame::{holds, in_both_windows},
+    grid_motion_frame::{holds, in_both_windows, views},
     grid_window::{HEIGHT, WIDTH},
     test_detail::DETAIL_HEIGHT,
 };
@@ -35,7 +35,7 @@ async fn closes_on_the_spring_as_its_album_leaves((width, height): (f32, f32), c
     assert_eq!(fixture.open_album(), None);
     let frames = fixture.motion();
     holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
-    holds(frame_checks::scroll_inside_content(&frames));
+    holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
     assert_eq!(frames.last().expect("the spring has frames").closing, None);
     fixture.finish();
 }

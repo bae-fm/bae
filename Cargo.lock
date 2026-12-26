@@ -988,6 +988,7 @@ dependencies = [
  "bae-bridge-albums",
  "bae-bridge-editing",
  "bae-bridge-import",
+ "bae-bridge-motion",
  "bae-bridge-people",
  "bae-bridge-playback",
  "bae-bridge-playlists",
@@ -1037,6 +1038,7 @@ dependencies = [
 name = "bae-bridge-album-grid"
 version = "0.1.0"
 dependencies = [
+ "bae-bridge-motion",
  "tracing",
  "uniffi",
 ]
@@ -1111,6 +1113,13 @@ dependencies = [
  "tracing",
  "uniffi",
  "url",
+]
+
+[[package]]
+name = "bae-bridge-motion"
+version = "0.1.0"
+dependencies = [
+ "uniffi",
 ]
 
 [[package]]
@@ -1622,6 +1631,7 @@ dependencies = [
  "bae-bridge-albums",
  "bae-bridge-editing",
  "bae-bridge-import",
+ "bae-bridge-motion",
  "bae-bridge-people",
  "bae-bridge-playback",
  "bae-bridge-playlists",

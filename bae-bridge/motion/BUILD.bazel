@@ -1,0 +1,280 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-bridge-motion",
+    crate_name = "bae_bridge_motion",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.1.0",
+    compile_data = [
+        "Cargo.toml",
+    ],
+    rustc_env = {"CARGO_PKG_NAME": "bae-bridge-motion"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
+        "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:gpui_windows": [],
+        "//bazel/config:dev_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
+        ],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:macos": [
+            "test-hooks",
+        ],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
+        "//bazel/config:ios": [
+            "test-hooks",
+        ],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [
+            "test-hooks",
+        ],
+        "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
+        "//bazel/config:phone_host": [
+            "test-hooks",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:app_lint": [
+            "test-hooks",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:dev_baeium": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:dev_linux": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_windows": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:dev_windows": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:windows": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:windows_baeium": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_linux_release": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "@crates_motion//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "@crates_motion//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_opt": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_release": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_release_exports": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_baeium_release_exports": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:ios": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:ios_opt": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android_opt": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android_baeium_opt": [
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:phone_host": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:app_lint": [
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = [],
+    aliases = {},
+    lint_config = ":lints",
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-bridge-motion",
+    crate_features = select({
+        "//bazel/config:dev": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//conditions:default": {},
+    }),
+    data = [
+        "//:Cargo.toml",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        ":files",
+    ],
+    rustc_flags = MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+exports_files(["uniffi.toml"])

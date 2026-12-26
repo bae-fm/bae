@@ -148,10 +148,10 @@ struct AlbumGridColumnChangeTests {
             }
             let after = try #require(change.passes.last)
             var found = Self.springRuns(change.passes)
-            found += bridgeAlbumGridCardsFollowPath(
-                frames: change.samples.frames,
-                before: before.frame,
-                after: after.frame,
+            found += bridgeMotionItemsFollowPath(
+                frames: change.samples.frames.map(\.view),
+                before: before.frame.view,
+                after: after.frame.view,
                 shares: try change.springShares
             )
             // The card on top stays where it stands on screen, where the
@@ -159,8 +159,8 @@ struct AlbumGridColumnChangeTests {
             if place == .middle {
                 found += Self.topCardStays(before, after)
             }
-            found += bridgeAlbumGridScrollInsideContent(
-                frames: change.samples.frames
+            found += bridgeMotionScrollInsideContent(
+                frames: change.samples.frames.map(\.view)
             )
             #expect(
                 found.isEmpty,
@@ -188,7 +188,7 @@ struct AlbumGridColumnChangeTests {
         guard
             let rest = passes[(last + 1)...].first(where: { !$0.motion })
         else { return ["the motion came to no rest"] }
-        let settles = BridgeAlbumGridSpring.grid.spring.settlingDuration
+        let settles = BridgeSpring.rows.spring.settlingDuration
         let ran = rest.time - spring.start
         return ran >= settles - 0.05
             ? []
@@ -256,8 +256,8 @@ struct AlbumGridColumnChangeTests {
             let samples = run.recording.samples().filter { $0.time >= began }
             let recorded = run.recording.passes()
             var found = Self.springRuns(recorded.filter { $0.time > second })
-            found += bridgeAlbumGridScrollInsideContent(
-                frames: samples.frames
+            found += bridgeMotionScrollInsideContent(
+                frames: samples.frames.map(\.view)
             )
             found += Self.jumps(samples, at: second)
             #expect(

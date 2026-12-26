@@ -1,33 +1,35 @@
+use bae_bridge_motion::{BridgeFrame, BridgeFrameItem, BridgeRect};
+
 use crate::{
     frame_checks::{
-        arrivals_move_up, cards_follow_path, cards_in_own_rows, cards_paint,
-        detail_moves_its_height, detail_shrinks, detail_stays, heading_follows_card,
-        held_card_stays, regroup_shows_one_grid, rest_moves_nothing, rows_follow_detail,
-        scroll_inside_content,
+        arrivals_move_up, cards_in_own_rows, detail_moves_its_height, detail_shrinks, detail_stays,
+        heading_follows_card, regroup_shows_one_grid, rows_follow_detail,
     },
-    BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
+    BridgeAlbumGridFrame,
 };
 
-fn rect(left: f64, top: f64, width: f64, height: f64) -> BridgeAlbumGridRect {
-    BridgeAlbumGridRect { left, top, width, height }
+fn rect(left: f64, top: f64, width: f64, height: f64) -> BridgeRect {
+    BridgeRect { left, top, width, height }
 }
 
 /// A frame of an 800 by 600 view that draws the `cards`, each a 200 point
 /// square at its left and top.
 fn frame(cards: &[(&str, f64, f64)]) -> BridgeAlbumGridFrame {
+    let items = cards
+        .iter()
+        .map(|(name, left, top)| {
+            let card = BridgeFrameItem { rect: rect(*left, *top, 200., 200.), opacity: 1. };
+            (name.to_string(), card)
+        })
+        .collect();
     BridgeAlbumGridFrame {
-        offset: 0.,
-        content_height: 900.,
-        view_width: 800.,
-        view_height: 600.,
-        cards: cards
-            .iter()
-            .map(|(name, left, top)| {
-                let card =
-                    BridgeAlbumGridFrameCard { rect: rect(*left, *top, 200., 200.), opacity: 1. };
-                (name.to_string(), card)
-            })
-            .collect(),
+        view: BridgeFrame {
+            offset: 0.,
+            content_height: 900.,
+            view_width: 800.,
+            view_height: 600.,
+            items,
+        },
         detail: None,
         closing: None,
         heading: None,
@@ -43,39 +45,11 @@ fn open(height: f64, gap: f64) -> BridgeAlbumGridFrame {
 }
 
 #[test]
-fn the_scroll_stays_inside_the_content() {
-    let at = |offset| BridgeAlbumGridFrame { offset, ..frame(&[]) };
-    assert_eq!(scroll_inside_content(&[at(0.), at(300.)]), [""; 0]);
-    assert_eq!(scroll_inside_content(&[at(-1.), at(301.)]).len(), 2);
-}
-
-#[test]
 fn cards_stay_in_their_own_rows() {
     let apart = frame(&[("a", 0., 0.), ("b", 232., 0.)]);
     assert_eq!(cards_in_own_rows(&[apart]), [""; 0]);
     let over = frame(&[("a", 0., 0.), ("b", 100., 0.)]);
     assert_eq!(cards_in_own_rows(&[over]), ["frame 0: b over a"]);
-}
-
-#[test]
-fn the_held_card_stays() {
-    let at = |top| frame(&[("a", 0., top)]);
-    let (before, after) = (at(100.), at(140.));
-    assert_eq!(held_card_stays(&[at(120.)], "a", &before, &after), [""; 0]);
-    assert_eq!(held_card_stays(&[at(90.)], "a", &before, &after).len(), 1);
-    assert_eq!(held_card_stays(&[frame(&[])], "a", &before, &after), ["frame 0: a is out of view"]);
-}
-
-#[test]
-fn cards_follow_the_path_as_far_as_the_motion_has_come() {
-    let at = |left| frame(&[("a", left, 0.)]);
-    let (before, after) = (at(0.), at(100.));
-    let frames = [at(25.), at(75.)];
-    assert_eq!(cards_follow_path(&frames, &before, &after, &[0.25, 0.75]), [""; 0]);
-    let jumps = [at(100.), at(100.)];
-    assert_eq!(cards_follow_path(&jumps, &before, &after, &[0.25, 0.75]).len(), 2);
-    let lost = [frame(&[])];
-    assert_eq!(cards_follow_path(&lost, &before, &after, &[0.5]), ["frame 0: a is not drawn"]);
 }
 
 #[test]
@@ -141,22 +115,6 @@ fn arriving_cards_move_up() {
     assert_eq!(arrivals_move_up(&on_the_way, &before, &after), [""; 0]);
     let there = [after.clone()];
     assert_eq!(arrivals_move_up(&there, &before, &after), ["b first shows at 0"]);
-}
-
-#[test]
-fn cards_paint_as_at_rest() {
-    let rest = frame(&[("a", 0., 0.)]);
-    assert_eq!(cards_paint(std::slice::from_ref(&rest), &rest), [""; 0]);
-    let mut faded = rest.clone();
-    faded.cards.get_mut("a").expect("the frame draws a").opacity = 0.5;
-    assert_eq!(cards_paint(&[faded], &rest), ["frame 0: a paints 0.5"]);
-}
-
-#[test]
-fn nothing_moves_as_a_motion_rests() {
-    let at = |top| frame(&[("a", 0., top)]);
-    assert_eq!(rest_moves_nothing(&[at(40.), at(1.), at(0.)]), [""; 0]);
-    assert_eq!(rest_moves_nothing(&[at(40.), at(10.), at(0.)]), ["a moves 10 as it comes to rest"]);
 }
 
 #[test]

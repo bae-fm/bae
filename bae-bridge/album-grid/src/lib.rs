@@ -6,7 +6,8 @@
 //! top, the scroll offset and the running springs.
 //!
 //! The `test-hooks` feature adds what the apps' motion tests share: the record
-//! of a display frame and the checks that judge a run of frames.
+//! of a display frame of the grid and the checks that judge its own parts in a
+//! run of frames.
 
 uniffi::setup_scaffolding!();
 
@@ -21,7 +22,6 @@ mod laid;
 mod layout;
 mod motion;
 mod pass;
-mod rect;
 mod spring;
 
 #[cfg(test)]
@@ -53,7 +53,7 @@ pub use detail_place::{
     BridgeAlbumGridWindowMark,
 };
 #[cfg(any(test, feature = "test-hooks"))]
-pub use frame::{BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};
+pub use frame::BridgeAlbumGridFrame;
 pub use laid::{
     BridgeAlbumGridCell, BridgeAlbumGridLaid, BridgeAlbumGridPinned, BridgeAlbumGridPlacedCell,
     BridgeAlbumGridScrolled,
@@ -70,7 +70,4 @@ pub use motion::{
 pub use pass::{
     BridgeAlbumGridMeasures, BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridState,
 };
-pub use rect::BridgeAlbumGridRect;
-pub use spring::{
-    bridge_album_grid_spring_shape, BridgeAlbumGridSpring, BridgeAlbumGridSpringShape,
-};
+pub use spring::spring_for_change;

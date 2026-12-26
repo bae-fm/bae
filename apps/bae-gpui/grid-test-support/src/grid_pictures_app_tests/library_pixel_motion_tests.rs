@@ -2,12 +2,12 @@
 //! picture as large as the card leaves it, and the panel inside its slot, above the row
 //! below it, around content that keeps one height.
 
-use bae_gpui_bae_kit::frame_checks;
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks};
 use gpui::{px, TestAppContext};
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{covers_keep_their_size_and_picture, holds, in_both_windows},
+    grid_motion_frame::{covers_keep_their_size_and_picture, holds, in_both_windows, views},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -38,7 +38,7 @@ async fn opens_and_closes(size: (f32, f32)) {
                 .into_iter()
                 .unzip();
             let (frames, pictures): (Vec<_>, Vec<_>) = drawn.into_iter().unzip();
-            holds(frame_checks::scroll_inside_content(&frames));
+            holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
             for (frame, pictures) in frames.iter().zip(&pictures) {
                 holds(covers_keep_their_size_and_picture(frame, pictures));
             }
@@ -47,7 +47,7 @@ async fn opens_and_closes(size: (f32, f32)) {
                     assert_eq!(height, Some(px(DETAIL_HEIGHT)), "content in frame {number}");
                 }
             }
-            holds(frame_checks::cards_paint(&frames, &rest));
+            holds(motion_frame_checks::items_paint(&views(&frames), &rest.view));
             holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
             holds(frame_checks::rows_follow_detail(&frames));
         });

@@ -63,10 +63,10 @@ struct LibrarySidePaneDirectionTests {
     /// left edge. The grid's checks count from the visible area's left edge,
     /// which moves with this pane, so a grid that jumps as a whole would pass.
     private static func inWindow(_ facts: some GridFacts)
-        -> BridgeAlbumGridFrame
+        -> BridgeFrame
     {
-        var frame = facts.frame
-        frame.cards = frame.cards.mapValues { card in
+        var frame = facts.frame.view
+        frame.items = frame.items.mapValues { card in
             var card = card
             card.rect.left += facts.visible.minX
             return card
@@ -82,7 +82,7 @@ struct LibrarySidePaneDirectionTests {
         _ start: MotionRecording.Pass,
         _ opening: Bool
     ) -> [String] {
-        bridgeAlbumGridCardsFollowPath(
+        bridgeMotionItemsFollowPath(
             frames: change.samples.map(inWindow),
             before: inWindow(slide.before),
             after: inWindow(slide.after),

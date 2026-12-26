@@ -5,12 +5,12 @@ import Foundation
 
 /// The rules the grid keeps through one change that judge how the Mac draws
 /// it, each returning what breaks it. The rules both desktop apps' grids keep
-/// are the grid model's frame checks (`bridgeAlbumGrid…`), which judge the
-/// frame records. A rule of a motion's frames reads samples, one for each
-/// display frame, of what the screen shows of the grid; a rule of the grid at
-/// rest reads the layout passes, which set what the grid shows. Each rule
-/// names the sentence of spec/bae.md §2.1, *How the album grid moves*, that
-/// it holds.
+/// are the grid model's frame checks (`bridgeAlbumGrid…`) and the shared ones
+/// (`bridgeMotion…`), which judge the frame records. A rule of a motion's
+/// frames reads samples, one for each display frame, of what the screen shows
+/// of the grid; a rule of the grid at rest reads the layout passes, which set
+/// what the grid shows. Each rule names the sentence of spec/bae.md §2.1, *How
+/// the album grid moves*, that it holds.
 enum GridMotionChecks {
     static func at(_ facts: some GridFacts) -> String {
         String(format: "%.3f", facts.time)

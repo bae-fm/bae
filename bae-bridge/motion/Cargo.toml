@@ -1,0 +1,17 @@
+[package]
+name = "bae-bridge-motion"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[features]
+# The frame record and the checks that the apps' motion tests share. No release
+# turns it on.
+test-hooks = []
+
+[dependencies]
+uniffi = { workspace = true }
+
+[lints]
+workspace = true

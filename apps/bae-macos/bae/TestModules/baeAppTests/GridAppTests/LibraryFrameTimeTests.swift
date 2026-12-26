@@ -79,10 +79,10 @@ struct LibraryFrameTimeTests {
                         before: change.before,
                         ticks: run.recording.ticks()
                     )
-                    + bridgeAlbumGridCardsFollowPath(
-                        frames: change.samples.frames,
-                        before: before.frame,
-                        after: after.frame,
+                    + bridgeMotionItemsFollowPath(
+                        frames: change.samples.frames.map(\.view),
+                        before: before.frame.view,
+                        after: after.frame.view,
                         shares: try change.springShares
                     )
                 #expect(

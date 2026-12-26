@@ -93,13 +93,15 @@ struct LibraryClickSequenceTests {
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
             let found =
-                bridgeAlbumGridScrollInsideContent(frames: samples.frames)
+                bridgeMotionScrollInsideContent(
+                    frames: samples.frames.map(\.view)
+                )
                 + bridgeAlbumGridCardsInOwnRows(frames: samples.frames)
-                + bridgeAlbumGridHeldCardStays(
-                    frames: samples.frames,
+                + bridgeMotionHeldItemStays(
+                    frames: samples.frames.map(\.view),
                     held: id,
-                    before: before.frame,
-                    after: before.frame
+                    before: before.frame.view,
+                    after: before.frame.view
                 )
             #expect(
                 found.isEmpty,
@@ -137,13 +139,15 @@ struct LibraryClickSequenceTests {
             let samples = recording.samples().filter { $0.time >= time }
             let fast = try #require(recording.passes().last)
             var found =
-                bridgeAlbumGridScrollInsideContent(frames: samples.frames)
+                bridgeMotionScrollInsideContent(
+                    frames: samples.frames.map(\.view)
+                )
                 + bridgeAlbumGridCardsInOwnRows(frames: samples.frames)
-                + bridgeAlbumGridHeldCardStays(
-                    frames: samples.frames,
+                + bridgeMotionHeldItemStays(
+                    frames: samples.frames.map(\.view),
                     held: id,
-                    before: before.frame,
-                    after: before.frame
+                    before: before.frame.view,
+                    after: before.frame.view
                 )
 
             guard comparingWithSlowClicks else {

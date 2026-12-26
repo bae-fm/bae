@@ -3,7 +3,9 @@
 
 use std::mem;
 
-use bae_gpui_bae_kit::{BridgeAlbumGridChange, BridgeAlbumGridRows, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{
+    spring_for_change, BridgeAlbumGridChange, BridgeAlbumGridRows, BridgeSpring,
+};
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{px, App, Context, Pixels, SpringState, Window};
@@ -67,7 +69,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let relaid = before.rows.metrics() != metrics;
         let switched = before.detail.as_ref().map(ShownDetail::album_id)
             != self.drawn_detail().map(ShownDetail::album_id);
-        let spring = BridgeAlbumGridSpring::for_change(
+        let spring = spring_for_change(
             &before.rows,
             rows,
             change,
@@ -114,7 +116,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let position = (before.collapse * track - self.offset.min(track)) as f32;
         let heading = SpringState { position, velocity };
         let springs = GridMotion::new(spring, before.rows, before.offset, from, heading);
-        let with_pane = spring == BridgeAlbumGridSpring::Pane;
+        let with_pane = spring == BridgeSpring::Pane;
         self.motion = Some(Moving { springs, closing, with_pane });
     }
 

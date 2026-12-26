@@ -2,14 +2,14 @@
 
 use std::{cell::Cell, f32::consts::TAU, time::Instant};
 
-use bae_gpui_bae_kit::BridgeAlbumGridSpring;
+use bae_gpui_bae_kit::BridgeSpring;
 use gpui::{px, Pixels, SpringConfig, SpringState};
 
 /// How wide the side pane is.
 pub const SIDE_PANE_WIDTH: Pixels = px(420.);
 
 /// GPUI's spring of the response and damping ratio of `spring`.
-pub fn spring_config(spring: BridgeAlbumGridSpring) -> SpringConfig {
+pub fn spring_config(spring: BridgeSpring) -> SpringConfig {
     let (response, damping_ratio) = spring.response_and_damping_ratio();
     // SwiftUI's spring of that response and damping ratio, for a mass of 1.
     let frequency = TAU / response;
@@ -89,7 +89,7 @@ impl SidePaneMotion {
     fn left(&self, now: Instant) -> SpringState {
         let turn = self.turn.get();
         let elapsed = turn.began.map_or(0., |began| (now - began).as_secs_f32());
-        let left = spring_config(BridgeAlbumGridSpring::Pane).step(turn.from, 0., elapsed);
+        let left = spring_config(BridgeSpring::Pane).step(turn.from, 0., elapsed);
         if spring_rests(left, REST) {
             SpringState::default()
         } else {

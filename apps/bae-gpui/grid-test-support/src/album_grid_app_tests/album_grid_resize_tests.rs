@@ -2,10 +2,10 @@ use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{columns_budget, scroll_budget, shaped_cards, Albums, GridFixture, NEAR},
-    grid_motion_frame::{covers_keep_their_size_and_picture, holds, shares},
+    grid_motion_frame::{covers_keep_their_size_and_picture, holds, shares, views},
     grid_window::WIDTH,
 };
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{motion_frame_checks, BridgeSpring};
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The card on top stays where it stands when the columns change, and a width
@@ -43,7 +43,7 @@ async fn column_change_keeps_covers_until_their_new_size_arrives(_cx: &mut TestA
     assert_ne!(fixture.bounds(CARD).unwrap().size.width, before);
     assert!(fixture.line.snapshot().images_owed > 0, "the new size is yet to arrive");
     let (frame, pictures) = (fixture.shown(), fixture.pictures());
-    assert!(frame.shows_middle(frame.cards[CARD].rect));
+    assert!(frame.view.shows_middle(frame.view.items[CARD].rect));
     holds(covers_keep_their_size_and_picture(&frame, &pictures));
     fixture.settle();
     let (frame, pictures) = (fixture.shown(), fixture.pictures());
@@ -87,15 +87,15 @@ async fn a_leaving_cards_words_take_its_width(_cx: &mut TestAppContext) {
     fixture.scroll(48.);
     fixture.allow_motion();
     let before = fixture.shown();
-    let narrow = before.cards[CARD].rect;
-    assert!(before.shows_middle(narrow));
+    let narrow = before.view.items[CARD].rect;
+    assert!(before.view.shows_middle(narrow));
     let narrow_title = fixture.painted_box(TITLE).size.width;
     let work = fixture.within(columns_budget(), |fixture| fixture.resize_to_first_draw(560.));
     // Each card the grid draws, one that leaves included, takes words for the new width.
-    assert_eq!(shaped_cards(&work), fixture.shown().cards.len());
+    assert_eq!(shaped_cards(&work), fixture.shown().view.items.len());
     fixture.frame();
     fixture.frame();
-    let width = fixture.shown().cards[CARD].rect.width;
+    let width = fixture.shown().view.items[CARD].rect.width;
     assert!(width > narrow.width + 1., "the card is {width} wide, and was {}", narrow.width);
     let title = fixture.painted_box(TITLE).size.width;
     // The inset is 6 points at each side, and each edge stands on a device pixel.
@@ -104,7 +104,7 @@ async fn a_leaving_cards_words_take_its_width(_cx: &mut TestAppContext) {
     assert!(title > narrow_title, "the title is no wider than it was");
     fixture.settle();
     let after = fixture.shown();
-    let left = !after.cards.get(CARD).is_some_and(|card| after.shows(card.rect));
+    let left = !after.view.items.get(CARD).is_some_and(|card| after.view.shows(card.rect));
     assert!(left, "the card stays in view");
     fixture.finish();
 }
@@ -191,8 +191,13 @@ async fn side_pane_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
         let before = fixture.shown();
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
-        let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
-        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
+        let shares = shares(BridgeSpring::Pane, frames.len());
+        holds(motion_frame_checks::items_follow_path(
+            &views(&frames),
+            &before.view,
+            &after.view,
+            &shares,
+        ));
         fixture.settle();
     });
     assert_eq!(fixture.bounds(CARD).unwrap(), wide);

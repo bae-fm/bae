@@ -263,12 +263,14 @@ struct LibrarySidePaneTests {
         let before = slide.before
         let after = slide.after
         let found =
-            bridgeAlbumGridScrollInsideContent(frames: change.samples.frames)
+            bridgeMotionScrollInsideContent(
+                frames: change.samples.frames.map(\.view)
+            )
             + GridMotionChecks.stacking(change.samples)
-            + bridgeAlbumGridCardsFollowPath(
-                frames: change.samples.frames,
-                before: before.frame,
-                after: after.frame,
+            + bridgeMotionItemsFollowPath(
+                frames: change.samples.frames.map(\.view),
+                before: before.frame.view,
+                after: after.frame.view,
                 shares: change.samples.map(slide.share(in:))
             )
             + GridMotionChecks.showsSlide(step, change.samples, slide: slide)

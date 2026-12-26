@@ -46,7 +46,7 @@ impl GridFixture {
     /// paints its picture on its first frame only when the store already has it decoded.
     pub(crate) fn decode_covers(&mut self) {
         let frame = self.shown();
-        let card = frame.cards.values().next().expect("the grid draws a card");
+        let card = frame.view.items.values().next().expect("the grid draws a card");
         let side = GpuiAlbumTile::cover_side(px(card.rect.width as f32));
         let scale = self.window.visual.update(|window, _| window.scale_factor());
         let pixels = ImageStore::<FakeImages>::pixel_width(side.into(), scale);

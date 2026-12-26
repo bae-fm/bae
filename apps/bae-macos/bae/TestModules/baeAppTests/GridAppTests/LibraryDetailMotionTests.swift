@@ -151,16 +151,16 @@ struct LibraryDetailMotionTests {
             )
             var after = try #require(change.passes.last)
             found += Self.common("open", change)
-            found += bridgeAlbumGridHeldCardStays(
-                frames: change.samples.frames,
+            found += bridgeMotionHeldItemStays(
+                frames: change.samples.frames.map(\.view),
                 held: openedId,
-                before: before.frame,
-                after: after.frame
+                before: before.frame.view,
+                after: after.frame.view
             )
-            found += bridgeAlbumGridCardsFollowPath(
-                frames: change.samples.frames,
-                before: before.frame,
-                after: after.frame,
+            found += bridgeMotionItemsFollowPath(
+                frames: change.samples.frames.map(\.view),
+                before: before.frame.view,
+                after: after.frame.view,
                 shares: try change.springShares
             )
             found += bridgeAlbumGridDetailMovesItsHeight(
@@ -206,11 +206,11 @@ struct LibraryDetailMotionTests {
         let after = try #require(change.passes.last)
         var found =
             common("close", change)
-            + bridgeAlbumGridHeldCardStays(
-                frames: change.samples.frames,
+            + bridgeMotionHeldItemStays(
+                frames: change.samples.frames.map(\.view),
                 held: id,
-                before: before.frame,
-                after: after.frame
+                before: before.frame.view,
+                after: after.frame.view
             )
         // In the last row at the end of the list the detail stands below the
         // view, and closes unseen.
@@ -233,7 +233,9 @@ struct LibraryDetailMotionTests {
         _ step: String,
         _ change: RecordedChange
     ) -> [String] {
-        (bridgeAlbumGridScrollInsideContent(frames: change.samples.frames)
+        (bridgeMotionScrollInsideContent(
+            frames: change.samples.frames.map(\.view)
+        )
             + bridgeAlbumGridCardsInOwnRows(frames: change.samples.frames)
             + GridMotionChecks.stacking(change.samples))
             .map { "\(step) \($0)" }

@@ -1,9 +1,11 @@
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeSortDirection};
+use bae_gpui_bae_kit::{
+    frame_checks, motion_frame_checks, BridgeAlbumGridFrame, BridgeSortDirection,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::grid_fixture::{album, grouping_budget, press_budget, Albums, GridFixture};
-use crate::grid_motion_frame::{album_stays, change_list, holds, in_both_windows, regroup};
+use crate::grid_motion_frame::{album_stays, change_list, holds, in_both_windows, regroup, views};
 
 /// Whether the row shows `first` before `second`.
 fn leads(fixture: &mut GridFixture, first: &'static str, second: &'static str) -> bool {
@@ -62,7 +64,7 @@ fn resort(
 /// Each of `frames` shows the grid at its top.
 #[track_caller]
 fn stays_at_the_top(frames: &[BridgeAlbumGridFrame]) {
-    let offsets: Vec<_> = frames.iter().map(|frame| frame.offset).collect();
+    let offsets: Vec<_> = frames.iter().map(|frame| frame.view.offset).collect();
     assert!(offsets.iter().all(|offset| *offset == 0.), "left the top for {offsets:?}");
 }
 
@@ -147,7 +149,7 @@ fn resorts_keeping_the_card(fixture: &mut GridFixture, direction: BridgeSortDire
     let row = fixture.rows().swap_remove(0);
     let (top, next) = (row[0], row[1]);
     let (before, frames) = resort(fixture, direction);
-    holds(frame_checks::held_card_stays(&frames, top, &before, &before));
+    holds(motion_frame_checks::held_item_stays(&views(&frames), top, &before.view, &before.view));
     assert!(leads(fixture, next, top));
 }
 
@@ -176,7 +178,7 @@ async fn sorts_in_the_middle_with_a_detail_open(size: (f32, f32)) {
     let (before, frames) = change_list(&mut fixture, resort_with_a_detail_budget(), |fixture| {
         fixture.ask_to_sort(BridgeSortDirection::Ascending);
     });
-    holds(frame_checks::held_card_stays(&frames, top, &before, &before));
+    holds(motion_frame_checks::held_item_stays(&views(&frames), top, &before.view, &before.view));
     holds(frame_checks::detail_stays(&frames, &before, &before));
     assert!(leads(&mut fixture, next, top));
     // A click on a card two rows below the one on top has the grid keep that card instead.
@@ -187,7 +189,7 @@ async fn sorts_in_the_middle_with_a_detail_open(size: (f32, f32)) {
     let (before, frames) = change_list(&mut fixture, resort_with_a_detail_budget(), |fixture| {
         fixture.ask_to_sort(BridgeSortDirection::Descending);
     });
-    holds(frame_checks::held_card_stays(&frames, lower, &before, &before));
+    holds(motion_frame_checks::held_item_stays(&views(&frames), lower, &before.view, &before.view));
     fixture.finish();
 }
 

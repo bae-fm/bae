@@ -1,12 +1,12 @@
 //! Opening another album while a detail is open: the old detail closes and the
 //! new one opens under the clicked card, on one spring.
 
-use bae_gpui_bae_kit::frame_checks;
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks};
 use gpui::{px, Bounds, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{height_of, opening_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::holds,
+    grid_motion_frame::{holds, views},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -38,8 +38,18 @@ async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) 
         let after = frames.last().expect("the spring has frames");
         holds(frame_checks::detail_stays(&frames, &before, after));
         // The clicked card and the one that had the detail open keep their places.
-        holds(frame_checks::held_card_stays(&frames, "album-card-album-2-", &before, after));
-        holds(frame_checks::held_card_stays(&frames, "album-card-album-1-", &before, after));
+        holds(motion_frame_checks::held_item_stays(
+            &views(&frames),
+            "album-card-album-2-",
+            &before.view,
+            &after.view,
+        ));
+        holds(motion_frame_checks::held_item_stays(
+            &views(&frames),
+            "album-card-album-1-",
+            &before.view,
+            &after.view,
+        ));
     });
     fixture.finish();
 }

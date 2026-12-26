@@ -129,106 +129,132 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_baeium": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_linux": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_windows": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_windows": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:windows": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:windows_baeium": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_linux_release": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_motion_linux": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_motion_windows": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:uniffi-0.32.2",
         ],
         "//bazel/config:macos": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_opt": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_baeium_release": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release_exports": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_baeium_release_exports": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:ios": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:ios_opt": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android_opt": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android_baeium_opt": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:phone_host": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:phone_host_linux": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:app_lint": [
+            "//bae-bridge/motion:bae-bridge-motion",
             "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
@@ -261,11 +287,21 @@ rust_test(
         "//conditions:default": [],
     }),
     deps = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:dev": [
+            "//bae-bridge/motion:bae-bridge-motion",
+        ],
+        "//bazel/config:dev_baeium": [
+            "//bae-bridge/motion:bae-bridge-motion",
+        ],
+        "//bazel/config:dev_linux": [
+            "//bae-bridge/motion:bae-bridge-motion",
+        ],
+        "//bazel/config:dev_windows": [
+            "//bae-bridge/motion:bae-bridge-motion",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "//bae-bridge/motion:bae-bridge-motion",
+        ],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
@@ -286,6 +322,7 @@ rust_test(
     }),
     data = [
         "//:Cargo.toml",
+        "//bae-bridge/motion:files",
         "//bazel/deps:ffmpeg",
         "//bazel/deps:libvips",
         ":files",

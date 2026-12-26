@@ -140,8 +140,8 @@
         /// the open album's detail, the tallest detail that closes and still
         /// paints, and the heading, from the visible area's top left.
         public var frame: BridgeAlbumGridFrame {
-            func rect(_ place: CGRect) -> BridgeAlbumGridRect {
-                BridgeAlbumGridRect(
+            func rect(_ place: CGRect) -> BridgeRect {
+                BridgeRect(
                     left: place.minX - facts.visible.minX,
                     top: place.minY - facts.visible.minY,
                     width: place.width,
@@ -150,13 +150,13 @@
             }
             let cards = cardNames.compactMap {
                 slot,
-                name -> (String, BridgeAlbumGridFrameCard)? in
+                name -> (String, BridgeFrameItem)? in
                 guard let place = facts.slots[slot],
                     place.intersects(facts.visible)
                 else { return nil }
                 return (
                     name,
-                    BridgeAlbumGridFrameCard(
+                    BridgeFrameItem(
                         rect: rect(place),
                         opacity: opacity(ofSlot: slot)
                     )
@@ -170,11 +170,13 @@
                 }
                 .values.max { $0.height < $1.height }
             return BridgeAlbumGridFrame(
-                offset: facts.offset,
-                contentHeight: facts.content,
-                viewWidth: facts.visible.width,
-                viewHeight: facts.visible.height,
-                cards: Dictionary(uniqueKeysWithValues: cards),
+                view: BridgeFrame(
+                    offset: facts.offset,
+                    contentHeight: facts.content,
+                    viewWidth: facts.visible.width,
+                    viewHeight: facts.visible.height,
+                    items: Dictionary(uniqueKeysWithValues: cards)
+                ),
                 detail: facts.openDetail.flatMap { facts.slots[$0] }.map(rect),
                 closing: closing.map(rect),
                 heading: facts.heading.map(rect)

@@ -26,7 +26,11 @@ async fn panel_stays_at_the_top_of_its_row_as_it_opens_and_closes(_cx: &mut Test
     let frames = fixture.motion();
     let open = frames.last().expect("the spring has frames");
     let height = open.detail.expect("the panel is open").height;
-    assert!(height > open.view_height, "{height} fits in the view of {}", open.view_height);
+    assert!(
+        height > open.view.view_height,
+        "{height} fits in the view of {}",
+        open.view.view_height
+    );
     holds(frame_checks::detail_stays(&frames, &opening, open));
     fixture.click_to_first_draw(CARD);
     let first = fixture.shown();

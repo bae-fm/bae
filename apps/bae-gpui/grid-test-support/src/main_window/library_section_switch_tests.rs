@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use bae_gpui_bae_kit::{BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};
+use bae_gpui_bae_kit::{BridgeAlbumGridFrame, BridgeFrameItem};
 use gpui::TestAppContext;
 
 use super::{main_window, toggle};
@@ -25,9 +25,9 @@ async fn comes_back(size: (f32, f32)) {
     assert!(fixture.bounds(card).is_none(), "the other section shows alone");
     fixture.show_parts(|parts| parts.other_section_shown = false);
     let back = fixture.shown();
-    assert_eq!((back.offset, back.detail), (open.offset, open.detail));
+    assert_eq!((back.view.offset, back.detail), (open.view.offset, open.detail));
     for frame in fixture.motion() {
-        assert_eq!((frame.cards, frame.detail), (back.cards.clone(), back.detail));
+        assert_eq!((frame.view.items, frame.detail), (back.view.items.clone(), back.detail));
     }
     fixture.finish();
 }
@@ -41,8 +41,8 @@ mod library_comes_back_with_its_detail_open_and_nothing_moving {
 }
 
 /// The cards `frame` paints. The first frame back also builds cards below the view.
-fn painted(frame: BridgeAlbumGridFrame) -> HashMap<String, BridgeAlbumGridFrameCard> {
-    frame.cards.into_iter().filter(|(_, card)| card.opacity > 0.).collect()
+fn painted(frame: BridgeAlbumGridFrame) -> HashMap<String, BridgeFrameItem> {
+    frame.view.items.into_iter().filter(|(_, card)| card.opacity > 0.).collect()
 }
 
 /// The pane opened on another section is beside the library when it comes back, which lays

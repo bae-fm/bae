@@ -148,13 +148,13 @@ extension GridMotionChecks {
         else { return [] }
         // The check compares left edges, so from right to left it reads each
         // frame mirrored.
-        func mirrored(_ rect: BridgeAlbumGridRect) -> BridgeAlbumGridRect {
-            BridgeAlbumGridRect(direction.placed(rect.rect, inWidth: 0))
+        func mirrored(_ rect: BridgeRect) -> BridgeRect {
+            BridgeRect(direction.placed(rect.rect, inWidth: 0))
         }
         func mirrored(_ frame: BridgeAlbumGridFrame) -> BridgeAlbumGridFrame {
             var frame = frame
             frame.heading = frame.heading.map(mirrored)
-            frame.cards = frame.cards.mapValues { card in
+            frame.view.items = frame.view.items.mapValues { card in
                 var card = card
                 card.rect = mirrored(card.rect)
                 return card

@@ -2,10 +2,10 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-extension BridgeAlbumGridSpring {
+extension BridgeSpring {
     /// SwiftUI's spring of the shape core gives this one.
     public var spring: Spring {
-        let shape = bridgeAlbumGridSpringShape(spring: self)
+        let shape = bridgeSpringShape(spring: self)
         return Spring(
             response: Double(shape.response),
             dampingRatio: Double(shape.dampingRatio)
@@ -15,7 +15,7 @@ extension BridgeAlbumGridSpring {
 
 /// How the side pane springs in beside the active section and out again.
 public enum SidePaneSpring {
-    public static let spring = BridgeAlbumGridSpring.pane.spring
+    public static let spring = BridgeSpring.pane.spring
 }
 
 /// The side pane's motion, which the window tells the views of its content

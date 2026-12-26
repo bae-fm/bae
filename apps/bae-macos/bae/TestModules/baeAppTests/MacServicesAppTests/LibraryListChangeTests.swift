@@ -177,7 +177,7 @@ struct LibraryListChangeTests {
     ) -> [String] {
         let frames = change.passes.frames
         var found =
-            bridgeAlbumGridScrollInsideContent(frames: frames)
+            bridgeMotionScrollInsideContent(frames: frames.map(\.view))
             + bridgeAlbumGridCardsInOwnRows(frames: frames)
         let offsets = change.passes.map(\.offset)
         if before.offset == 0, offsets.contains(where: { $0 != 0 }) {
@@ -196,11 +196,11 @@ struct LibraryListChangeTests {
                 )
             }
             else if before.anchor.hasPrefix("album ") {
-                found += bridgeAlbumGridHeldCardStays(
-                    frames: frames,
+                found += bridgeMotionHeldItemStays(
+                    frames: frames.map(\.view),
                     held: String(before.anchor.dropFirst(6)),
-                    before: before.frame,
-                    after: before.frame
+                    before: before.frame.view,
+                    after: before.frame.view
                 )
             }
         }

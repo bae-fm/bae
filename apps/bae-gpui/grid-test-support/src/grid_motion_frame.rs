@@ -1,13 +1,13 @@
 //! The grid's record of one frame, written from what the window draws, and what
 //! the motion tests read of it. The checks of a motion's frames are the grid
-//! model's, `frame_checks`.
+//! model's, `frame_checks`, and the shared ones, `motion_frame_checks`.
 
 use std::{cmp::Ordering, collections::HashMap};
 
 use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::{
-    frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard,
-    BridgeAlbumGridRect, BridgeAlbumGridSpring,
+    frame_checks, motion_frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeFrame,
+    BridgeFrameItem, BridgeRect, BridgeSpring,
 };
 use bae_gpui_components::spring_config;
 use bae_gpui_work_budgets::WorkBudget;
@@ -18,7 +18,7 @@ use crate::grid_fixture::GridFixture;
 /// A picture a frame paints, in the grid's view.
 #[derive(Debug)]
 pub(crate) struct PaintedPicture {
-    pub(crate) rect: BridgeAlbumGridRect,
+    pub(crate) rect: BridgeRect,
     /// How many pixels across its image is, which for a cover of
     /// [`Albums::covered`](crate::grid_fixture::Albums::covered) is its album's number.
     pub(crate) side: i32,
@@ -51,6 +51,11 @@ macro_rules! in_both_windows {
 }
 pub(crate) use in_both_windows;
 
+/// Each frame's scroll and cards, which the shared checks judge.
+pub(crate) fn views(frames: &[BridgeAlbumGridFrame]) -> Vec<BridgeFrame> {
+    frames.iter().map(|frame| frame.view.clone()).collect()
+}
+
 /// Fail with each problem a check found.
 #[track_caller]
 pub(crate) fn holds(problems: Vec<String>) {
@@ -65,9 +70,9 @@ pub(crate) fn covers_keep_their_size_and_picture(
 ) -> Vec<String> {
     let inset = f64::from(f32::from(ThemeSpace::COMPACT));
     let mut problems = Vec::new();
-    for (name, card) in &frame.cards {
+    for (name, card) in &frame.view.items {
         let side = f64::from(f32::from(GpuiAlbumTile::cover_side(px(card.rect.width as f32))));
-        let cover = BridgeAlbumGridRect {
+        let cover = BridgeRect {
             left: card.rect.left + inset,
             top: card.rect.top + inset,
             width: side,
@@ -77,7 +82,7 @@ pub(crate) fn covers_keep_their_size_and_picture(
             .iter()
             .filter(|picture| *name == format!("album-card-album-{}-", picture.side))
             .collect();
-        if frame.shows_middle(cover)
+        if frame.view.shows_middle(cover)
             && !own.iter().any(|picture| picture.rect.distance(cover) <= 1.)
         {
             problems.push(format!("{name} paints its picture at {own:?}, not at {cover:?}"));
@@ -88,7 +93,7 @@ pub(crate) fn covers_keep_their_size_and_picture(
 
 /// How far along its way `spring` has gone at each of `frames` frames at 60 Hz,
 /// the first being one frame after the spring began.
-pub(crate) fn shares(spring: BridgeAlbumGridSpring, frames: usize) -> Vec<f64> {
+pub(crate) fn shares(spring: BridgeSpring, frames: usize) -> Vec<f64> {
     let start = SpringState { position: 1., velocity: 0. };
     let spring = spring_config(spring);
     (1..=frames)
@@ -98,17 +103,17 @@ pub(crate) fn shares(spring: BridgeAlbumGridSpring, frames: usize) -> Vec<f64> {
 
 /// Whether the open detail shows any part in the view.
 pub(crate) fn detail_in_view(frame: &BridgeAlbumGridFrame) -> bool {
-    frame.detail.is_some_and(|detail| frame.shows(detail))
+    frame.detail.is_some_and(|detail| frame.view.shows(detail))
 }
 
 /// The order of two cards from the top, then from the left.
-fn reading_order(a: BridgeAlbumGridRect, b: BridgeAlbumGridRect) -> Ordering {
+fn reading_order(a: BridgeRect, b: BridgeRect) -> Ordering {
     (a.top, a.left).partial_cmp(&(b.top, b.left)).expect("finite bounds")
 }
 
-fn rect(bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
+fn rect(bounds: Bounds<Pixels>) -> BridgeRect {
     let points = |pixels: Pixels| f64::from(f32::from(pixels));
-    BridgeAlbumGridRect {
+    BridgeRect {
         left: points(bounds.origin.x),
         top: points(bounds.origin.y),
         width: points(bounds.size.width),
@@ -122,7 +127,7 @@ fn within_a_card(cards: &[(&str, Bounds<Pixels>)], bounds: Bounds<ScaledPixels>)
 }
 
 /// `bounds` of the window, in the grid's `view`.
-fn in_view(view: Bounds<Pixels>, bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
+fn in_view(view: Bounds<Pixels>, bounds: Bounds<Pixels>) -> BridgeRect {
     rect(Bounds::new(bounds.origin - view.origin, bounds.size))
 }
 
@@ -135,8 +140,12 @@ impl GridFixture {
     /// The cards of `frame` whose middles are in view, one list for each row
     /// from the top, each from the left.
     pub(crate) fn rows_of(&self, frame: &BridgeAlbumGridFrame) -> Vec<Vec<&'static str>> {
-        let mut cards: Vec<_> =
-            frame.cards.iter().filter(|(_, card)| frame.shows_middle(card.rect)).collect();
+        let mut cards: Vec<_> = frame
+            .view
+            .items
+            .iter()
+            .filter(|(_, card)| frame.view.shows_middle(card.rect))
+            .collect();
         cards.sort_by(|a, b| reading_order(a.1.rect, b.1.rect));
         cards
             .chunk_by(|a, b| a.1.rect.top == b.1.rect.top)
@@ -155,7 +164,8 @@ impl GridFixture {
     /// than half of the top row is scrolled past.
     pub(crate) fn top_card(&self, frame: &BridgeAlbumGridFrame) -> &'static str {
         frame
-            .cards
+            .view
+            .items
             .iter()
             .filter(|(_, card)| card.rect.middle() > 0.)
             .min_by(|a, b| reading_order(a.1.rect, b.1.rect))
@@ -285,20 +295,20 @@ impl GridFixture {
                     .chain(pictures)
                     .filter(|(painted, _)| scaled.contains(&painted.center()))
                     .fold(0., |most: f32, (_, alpha)| most.max(alpha));
-                let card = BridgeAlbumGridFrameCard {
-                    rect: in_view(view, bounds),
-                    opacity: f64::from(opacity),
-                };
+                let card =
+                    BridgeFrameItem { rect: in_view(view, bounds), opacity: f64::from(opacity) };
                 (id.to_owned(), card)
             })
             .collect();
         let (offset, content_height) = self.scroll_place();
         BridgeAlbumGridFrame {
-            offset,
-            content_height,
-            view_width: f64::from(f32::from(view.size.width)),
-            view_height: f64::from(f32::from(view.size.height)),
-            cards,
+            view: BridgeFrame {
+                offset,
+                content_height,
+                view_width: f64::from(f32::from(view.size.width)),
+                view_height: f64::from(f32::from(view.size.height)),
+                items: cards,
+            },
             detail: detail.map(|bounds| in_view(view, bounds)),
             // A closing detail is in the record while it paints, as in the Mac tests' record. One
             // of no height paints nothing, while the cards under it still pass their places.
@@ -321,7 +331,7 @@ impl GridFixture {
     /// grid scrolls inside its content in each.
     pub(crate) fn motion(&mut self) -> Vec<BridgeAlbumGridFrame> {
         let frames = self.each_motion_frame(Self::shown);
-        holds(frame_checks::scroll_inside_content(&frames));
+        holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
         frames
     }
 }
@@ -346,7 +356,7 @@ pub(crate) fn change_list(
         frames = fixture.answer_reading_each(GridFixture::shown);
         frames.extend(fixture.motion());
     });
-    holds(frame_checks::scroll_inside_content(&frames));
+    holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
     holds(frame_checks::cards_in_own_rows(&frames));
     let landed = frames.last().expect("a change has frames");
     holds(frame_checks::regroup_shows_one_grid(&frames, &before, landed));
@@ -371,9 +381,9 @@ pub(crate) fn album_stays(
     card: &str,
 ) {
     let album = card.split_once("artist-").map_or(card, |(album, _)| album);
-    let top = before.cards[card].rect.top;
+    let top = before.view.items[card].rect.top;
     let moved = frames.iter().enumerate().filter_map(|(index, frame)| {
-        let drawn = frame.cards.iter().find(|(name, _)| name.starts_with(album));
+        let drawn = frame.view.items.iter().find(|(name, _)| name.starts_with(album));
         let drawn = drawn.map(|(_, card)| card.rect.top);
         (drawn != Some(top)).then(|| format!("frame {index}: {album} at {drawn:?}, not {top}"))
     });

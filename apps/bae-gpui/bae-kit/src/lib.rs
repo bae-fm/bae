@@ -27,16 +27,19 @@ pub mod unless_released;
 pub mod bridge_words;
 
 #[cfg(feature = "test-utils")]
+pub use bae_bridge_album_grid::{frame_checks, BridgeAlbumGridFrame};
 pub use bae_bridge_album_grid::{
-    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
+    spring_for_change, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry,
+    BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
+    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptCard,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
+    BridgeAlbumGridRowHeights, BridgeAlbumGridRows, BridgeAlbumGridSlot,
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, ALBUM_GRID_ROW_GAP,
 };
-pub use bae_bridge_album_grid::{
-    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry, BridgeAlbumGridChange,
-    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
-    BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptCard, BridgeAlbumGridMetrics,
-    BridgeAlbumGridPlaced, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
-    BridgeAlbumGridRows, BridgeAlbumGridSlot, BridgeAlbumGridSpring, BridgeAlbumGridWindowGroup,
-    BridgeAlbumGridWindowMark, ALBUM_GRID_ROW_GAP,
+pub use bae_bridge_motion::BridgeSpring;
+#[cfg(feature = "test-utils")]
+pub use bae_bridge_motion::{
+    frame_checks as motion_frame_checks, BridgeFrame, BridgeFrameItem, BridgeRect,
 };
 pub use bae_bridge_playlists::BridgePlaylistCover;
 pub use bae_bridge_shared::{

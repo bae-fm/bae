@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use bae_gpui_bae_kit::BridgeAlbumGridRect;
+use bae_gpui_bae_kit::BridgeRect;
 use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
@@ -13,8 +13,9 @@ use crate::{
 
 /// Where the grid is scrolled to, where the name in the drawn heading stands,
 /// and where each card the window shows stands in the grid's view.
-fn places(fixture: &mut GridFixture) -> (Pixels, Pixels, HashMap<String, BridgeAlbumGridRect>) {
-    let cards = fixture.shown().cards.into_iter().map(|(name, card)| (name, card.rect)).collect();
+fn places(fixture: &mut GridFixture) -> (Pixels, Pixels, HashMap<String, BridgeRect>) {
+    let cards =
+        fixture.shown().view.items.into_iter().map(|(name, card)| (name, card.rect)).collect();
     (fixture.offset(), fixture.top_of("library-view-title"), cards)
 }
 

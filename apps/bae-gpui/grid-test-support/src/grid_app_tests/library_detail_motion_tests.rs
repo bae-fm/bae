@@ -2,12 +2,12 @@
 //! the list, for an album of the last row in view and one of the first, in the
 //! Mac tests' two window sizes.
 
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeSpring};
 use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{detail_in_view, holds, in_both_windows, shares, FAR},
+    grid_motion_frame::{detail_in_view, holds, in_both_windows, shares, views, FAR},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -78,9 +78,19 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
         holds(frame_checks::cards_in_own_rows(&frames));
-        holds(frame_checks::held_card_stays(&frames, opened, &before, after));
-        let shares = shares(BridgeAlbumGridSpring::Grid, frames.len());
-        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
+        holds(motion_frame_checks::held_item_stays(
+            &views(&frames),
+            opened,
+            &before.view,
+            &after.view,
+        ));
+        let shares = shares(BridgeSpring::Rows, frames.len());
+        holds(motion_frame_checks::items_follow_path(
+            &views(&frames),
+            &before.view,
+            &after.view,
+            &shares,
+        ));
         holds(frame_checks::rows_follow_detail(&frames));
         // In the last row of the view the detail opens below the view, and the
         // grid draws none of it.
@@ -107,7 +117,12 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         let after = frames.last().expect("the spring has frames");
         assert!(after.detail.is_none() && after.closing.is_none());
         holds(frame_checks::cards_in_own_rows(&frames));
-        holds(frame_checks::held_card_stays(&frames, beside, &before, after));
+        holds(motion_frame_checks::held_item_stays(
+            &views(&frames),
+            beside,
+            &before.view,
+            &after.view,
+        ));
         holds(frame_checks::rows_follow_detail(&frames));
         // In the last row at the end of the list the detail stands below the
         // view, and closes unseen.

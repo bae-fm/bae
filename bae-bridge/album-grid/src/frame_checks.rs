@@ -1,27 +1,12 @@
-//! The rules the grid's motions keep, as checks of the frames they show. Each
-//! check returns what breaks its rule, one line for each problem.
+//! The rules the grid's motions keep for its own parts, as checks of the frames
+//! they show. Each check returns what breaks its rule, one line for each
+//! problem.
 
 use std::{collections::BTreeSet, f64::consts::PI};
 
-use crate::{
-    layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, BridgeAlbumGridSpring,
-    ALBUM_GRID_ROW_GAP,
-};
+use bae_bridge_motion::{BridgeRect, BridgeSpring};
 
-/// The grid never scrolls before its content's start or past its end.
-#[uniffi::export(name = "bridge_album_grid_scroll_inside_content")]
-pub fn scroll_inside_content(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
-    frames
-        .iter()
-        .enumerate()
-        .filter_map(|(index, frame)| {
-            let end = (frame.content_height - frame.view_height).max(0.);
-            let offset = frame.offset;
-            (offset < -0.5 || offset > end + 0.5)
-                .then(|| format!("frame {index}: the offset {offset} is outside 0 to {end}"))
-        })
-        .collect()
-}
+use crate::{layout::SIDE_INSET, BridgeAlbumGridFrame, ALBUM_GRID_ROW_GAP};
 
 /// No frame draws two cards over each other. This holds for a change that
 /// keeps each card in its row, not for one that moves cards between rows.
@@ -29,11 +14,11 @@ pub fn scroll_inside_content(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
 pub fn cards_in_own_rows(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     let mut problems = Vec::new();
     for (index, frame) in frames.iter().enumerate() {
-        let cards = frame.cards_by_name();
+        let cards = frame.view.items_by_name();
         for (at, (name, card)) in cards.iter().enumerate() {
             // Two cards can touch where rounding puts them.
             let rect = card.rect;
-            let inner = BridgeAlbumGridRect {
+            let inner = BridgeRect {
                 left: rect.left + 1.,
                 top: rect.top + 1.,
                 width: rect.width - 2.,
@@ -43,77 +28,6 @@ pub fn cards_in_own_rows(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
                 if inner.overlaps(over.rect) {
                     problems.push(format!("frame {index}: {other} over {name}"));
                 }
-            }
-        }
-    }
-    problems
-}
-
-/// The held card stands in view, between its top `before` the change and its
-/// top `after` it, on every frame.
-#[uniffi::export(name = "bridge_album_grid_held_card_stays")]
-pub fn held_card_stays(
-    frames: &[BridgeAlbumGridFrame],
-    held: &str,
-    before: &BridgeAlbumGridFrame,
-    after: &BridgeAlbumGridFrame,
-) -> Vec<String> {
-    let (Some(start), Some(end)) = (before.cards.get(held), after.cards.get(held)) else {
-        return vec![format!("{held} is not drawn both before and after the change")];
-    };
-    let (start, end) = (start.rect.top, end.rect.top);
-    let (low, high) = (start.min(end) - 1., start.max(end) + 1.);
-    frames
-        .iter()
-        .enumerate()
-        .filter_map(|(index, frame)| {
-            let Some(card) = frame.cards.get(held).filter(|card| frame.shows(card.rect)) else {
-                return Some(format!("frame {index}: {held} is out of view"));
-            };
-            let top = card.rect.top;
-            (top < low || top > high)
-                .then(|| format!("frame {index}: {held} at {top}, not {start} to {end}"))
-        })
-        .collect()
-}
-
-/// Every card drawn both `before` and `after` a change stands, on each frame,
-/// on the straight path between its two places, as far along it as `shares`
-/// says the change has come at that frame: 0 at its place before, 1 at its
-/// place after. The share is what moves the card, such as a spring or the side
-/// pane.
-#[uniffi::export(name = "bridge_album_grid_cards_follow_path")]
-pub fn cards_follow_path(
-    frames: &[BridgeAlbumGridFrame],
-    before: &BridgeAlbumGridFrame,
-    after: &BridgeAlbumGridFrame,
-    shares: &[f64],
-) -> Vec<String> {
-    if shares.len() != frames.len() {
-        return vec![format!("{} shares for {} frames", shares.len(), frames.len())];
-    }
-    let mut problems = Vec::new();
-    for (name, start) in before.cards_by_name() {
-        let Some(end) = after.cards.get(name) else { continue };
-        for (index, (frame, share)) in frames.iter().zip(shares).enumerate() {
-            let Some(card) = frame.cards.get(name) else {
-                problems.push(format!("frame {index}: {name} is not drawn"));
-                continue;
-            };
-            let along = |from: f64, to: f64| from + (to - from) * share;
-            let due = BridgeAlbumGridRect {
-                left: along(start.rect.left, end.rect.left),
-                top: along(start.rect.top, end.rect.top),
-                width: along(start.rect.width, end.rect.width),
-                height: along(start.rect.height, end.rect.height),
-            };
-            let off = card.rect.distance(due);
-            if off > 3. {
-                problems.push(format!(
-                    "frame {index}: {name} stands {off} off its path at {share} of the way, at \
-                     {:?} and not {due:?}",
-                    card.rect
-                ));
             }
         }
     }
@@ -164,11 +78,12 @@ pub fn rows_follow_detail(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
         for detail in [frame.detail, frame.closing].into_iter().flatten() {
             let foot = detail.bottom();
             // Past the view, the grid need not draw the row under the detail.
-            if foot <= 0. || foot >= frame.view_height {
+            if foot <= 0. || foot >= frame.view.view_height {
                 continue;
             }
             let below = frame
-                .cards
+                .view
+                .items
                 .iter()
                 .filter(|(_, card)| card.rect.top > detail.top)
                 .min_by(|a, b| a.1.rect.top.total_cmp(&b.1.rect.top));
@@ -231,7 +146,7 @@ pub fn detail_stays(
 /// How far the grid's spring goes past its end as it moves a height by `by`:
 /// the share that a spring of its damping ratio overshoots by.
 fn passes_its_end(by: f64) -> f64 {
-    let (_, damping) = BridgeAlbumGridSpring::Grid.response_and_damping_ratio();
+    let (_, damping) = BridgeSpring::Rows.response_and_damping_ratio();
     let damping = f64::from(damping);
     by.abs() * (-PI * damping / (1. - damping * damping).sqrt()).exp()
 }
@@ -245,15 +160,19 @@ pub fn arrivals_move_up(
     after: &BridgeAlbumGridFrame,
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    let arriving =
-        after.cards_by_name().into_iter().filter(|(name, _)| !before.cards.contains_key(*name));
+    let arriving = after
+        .view
+        .items_by_name()
+        .into_iter()
+        .filter(|(name, _)| !before.view.items.contains_key(*name));
     for (name, end) in arriving {
-        let Some(start) = frames.iter().find_map(|frame| frame.cards.get(name)) else {
+        let Some(start) = frames.iter().find_map(|frame| frame.view.items.get(name)) else {
             problems.push(format!("no frame draws {name}, which arrives"));
             continue;
         };
         for (index, frame) in frames.iter().enumerate() {
-            let Some(card) = frame.cards.get(name).filter(|card| frame.shows(card.rect)) else {
+            let Some(card) = frame.view.items.get(name).filter(|card| frame.view.shows(card.rect))
+            else {
                 continue;
             };
             if card.opacity != end.opacity {
@@ -262,24 +181,6 @@ pub fn arrivals_move_up(
         }
         if start.rect.top - end.rect.top <= 2. {
             problems.push(format!("{name} first shows at {}", start.rect.top));
-        }
-    }
-    problems
-}
-
-/// Each card whose middle is in view paints in every frame, as opaque as it
-/// does at `rest` when `rest` draws it.
-pub fn cards_paint(frames: &[BridgeAlbumGridFrame], rest: &BridgeAlbumGridFrame) -> Vec<String> {
-    let mut problems = Vec::new();
-    for (index, frame) in frames.iter().enumerate() {
-        for (name, card) in frame.cards_by_name() {
-            if !frame.shows_middle(card.rect) {
-                continue;
-            }
-            let at_rest = rest.cards.get(name).map_or(card.opacity, |card| card.opacity);
-            if card.opacity <= 0. || card.opacity != at_rest {
-                problems.push(format!("frame {index}: {name} paints {}", card.opacity));
-            }
         }
     }
     problems
@@ -294,8 +195,9 @@ pub fn heading_follows_card(
     card: &str,
     after: &BridgeAlbumGridFrame,
 ) -> Vec<String> {
-    let inset =
-        |frame: &BridgeAlbumGridFrame| Some(frame.heading?.left - frame.cards.get(card)?.rect.left);
+    let inset = |frame: &BridgeAlbumGridFrame| {
+        Some(frame.heading?.left - frame.view.items.get(card)?.rect.left)
+    };
     let Some(rest) = inset(after) else {
         return vec![format!("the heading and {card} are not both drawn after the change")];
     };
@@ -313,26 +215,6 @@ pub fn heading_follows_card(
         .collect()
 }
 
-/// No card moves as the motion comes to rest, judged on frames one display
-/// frame apart: the last frame that shows a card short of its place has it
-/// within two points of it, one that the spring has still to go and one that
-/// rounding to pixels adds.
-pub fn rest_moves_nothing(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
-    let Some(rest) = frames.last() else {
-        return vec!["the motion has no frames".into()];
-    };
-    let mut problems = Vec::new();
-    for (name, end) in rest.cards_by_name() {
-        let places = frames.iter().rev().filter_map(|frame| frame.cards.get(name));
-        let Some(last) = { places }.find(|card| card.rect != end.rect) else { continue };
-        let moved = last.rect.distance(end.rect);
-        if moved > 2. {
-            problems.push(format!("{name} moves {moved} as it comes to rest"));
-        }
-    }
-    problems
-}
-
 /// A regroup lands in one frame: each frame shows the cards and the detail
 /// that the grid showed `before` it, until one shows those it shows `after`
 /// it, as each later frame then does.
@@ -343,9 +225,9 @@ pub fn regroup_shows_one_grid(
     after: &BridgeAlbumGridFrame,
 ) -> Vec<String> {
     let shows = |frame: &BridgeAlbumGridFrame, grid: &BridgeAlbumGridFrame| {
-        frame.cards.len() == grid.cards.len()
-            && frame.cards.iter().all(|(name, card)| {
-                grid.cards.get(name).is_some_and(|other| card.rect == other.rect)
+        frame.view.items.len() == grid.view.items.len()
+            && frame.view.items.iter().all(|(name, card)| {
+                grid.view.items.get(name).is_some_and(|other| card.rect == other.rect)
             })
             && frame.detail == grid.detail
     };

@@ -7,7 +7,7 @@
 
 use std::cmp::Ordering;
 
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
+use bae_gpui_bae_kit::{motion_frame_checks, BridgeAlbumGridFrame, BridgeSpring};
 use bae_gpui_components::SIDE_PANE_WIDTH;
 use gpui::{px, TestAppContext};
 
@@ -15,7 +15,7 @@ use super::{assert_came_back, bounds, first_column, main_window, still_main_wind
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
     grid_motion_frame::{
-        covers_keep_their_size_and_picture, holds, in_both_windows, shares, FAR, WIDE,
+        covers_keep_their_size_and_picture, holds, in_both_windows, shares, views, FAR, WIDE,
     },
 };
 
@@ -49,8 +49,8 @@ fn whole_rows(fixture: &GridFixture, frame: &BridgeAlbumGridFrame) -> Vec<Vec<&'
     let mut rows = fixture.rows_of(frame);
     rows.retain(|row| {
         row.iter().all(|&name| {
-            let card = frame.cards[name].rect;
-            card.top >= 0. && card.top + card.height <= frame.view_height
+            let card = frame.view.items[name].rect;
+            card.top >= 0. && card.top + card.height <= frame.view.view_height
         })
     });
     rows
@@ -95,13 +95,18 @@ async fn run(size: (f32, f32), place: Place, open: Opened) {
             .unzip();
         let (frames, pictures): (Vec<_>, Vec<_>) = drawn.into_iter().unzip();
         let after = frames.last().expect("the spring has frames");
-        let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
-        holds(frame_checks::scroll_inside_content(&frames));
-        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
+        let shares = shares(BridgeSpring::Pane, frames.len());
+        holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
+        holds(motion_frame_checks::items_follow_path(
+            &views(&frames),
+            &before.view,
+            &after.view,
+            &shares,
+        ));
         // A card whose place at rest is out of the view paints nothing there.
         let mut rest = after.clone();
-        rest.cards.retain(|_, card| after.shows_middle(card.rect));
-        holds(frame_checks::cards_paint(&frames, &rest));
+        rest.view.items.retain(|_, card| after.view.shows_middle(card.rect));
+        holds(motion_frame_checks::items_paint(&views(&frames), &rest.view));
         if matches!(open, Opened::None) {
             for (frame, pictures) in frames.iter().zip(&pictures) {
                 holds(covers_keep_their_size_and_picture(frame, pictures));
@@ -159,13 +164,13 @@ async fn cards_built_after_the_detail(_cx: &mut TestAppContext) {
     fixture.motion();
     // The scroll away drops the detail and the cards around it, and the scroll back builds
     // them again, the cards below the detail after it.
-    let offset = fixture.shown().offset as f32;
+    let offset = fixture.shown().view.offset as f32;
     fixture.scroll(-offset);
     fixture.scroll(offset);
     toggle(&mut fixture, false);
     let crossed = fixture.motion().iter().any(|frame| {
         frame.detail.is_some_and(|detail| {
-            frame.cards.values().any(|card| {
+            frame.view.items.values().any(|card| {
                 card.rect.top < detail.top + detail.height
                     && card.rect.top + card.rect.height > detail.top
             })

@@ -21,6 +21,7 @@ bae-bridge-album-grid = { workspace = true }
 bae-bridge-albums = { workspace = true }
 bae-bridge-editing = { workspace = true }
 bae-bridge-import = { workspace = true }
+bae-bridge-motion = { workspace = true }
 bae-bridge-people = { workspace = true }
 bae-bridge-playback = { workspace = true }
 bae-bridge-playlists = { workspace = true }

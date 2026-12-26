@@ -53,8 +53,8 @@ struct LibraryClosePathsTests {
                 + bridgeAlbumGridRowsFollowDetail(
                     frames: closed.samples.frames
                 )
-                + bridgeAlbumGridScrollInsideContent(
-                    frames: closed.samples.frames
+                + bridgeMotionScrollInsideContent(
+                    frames: closed.samples.frames.map(\.view)
                 )
             #expect(
                 found.isEmpty,

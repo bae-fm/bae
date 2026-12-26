@@ -50,7 +50,7 @@ struct AlbumGridPendingMotion {
             detailStood: now.flatMap { detail in
                 let cell = AlbumGridCell.detail(albumId: detail.albumId)
                 return place(of: names.id(of: cell), showing: cell)
-                    .map { BridgeAlbumGridRect($0.inRows(direction)) }
+                    .map { BridgeRect($0.inRows(direction)) }
             }
         )
     }
