@@ -19,6 +19,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.ImageStore
@@ -178,6 +180,35 @@ class LibraryGridTest {
         assertEquals(offset, gridState.firstVisibleItemScrollOffset)
         assertEquals(before.top, boundsOf("Shared Album").top)
         assertNotEquals("three albums above move it across", before.left, boundsOf("Shared Album").left)
+    }
+
+    // An album under a later artist moves the headings after it, below the screen.
+    @Test
+    fun aFlingGoesOnAsAnAlbumArrivesUnderALaterArtist() {
+        val first = numbered("First", 200)
+        var second by mutableStateOf(numbered("Second", 10))
+        val third = numbered("Third", 10)
+        val gridState = LazyGridState()
+        showChangingGrid(
+            gridState,
+            { grouped(FIRST_ARTIST to first, SECOND_ARTIST to second, THIRD_ARTIST to third) },
+        ) { first + second + third }
+
+        fun flingFromTheStart(arrival: () -> Unit): Pair<Int, Int> {
+            scrollIntoTheLine(3)
+            compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+            compose.mainClock.advanceTimeBy(INTO_THE_FLING_MILLIS)
+            compose.runOnUiThread(arrival)
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(FLING_END_MILLIS)
+            compose.waitForIdle()
+            return gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+        }
+
+        val alone = flingFromTheStart {}
+        val withAnArrival = flingFromTheStart { second = numbered("Added", 1) + second }
+
+        assertEquals(alone, withAnArrival)
     }
 
     // The headings are read apart from the rows, so they can answer before the view's move or after it.
@@ -355,8 +386,15 @@ class LibraryGridTest {
     private companion object {
         const val INTO_THE_LINE = 20f
         const val SETTLE_MILLIS = 1_000L
+
+        /** A few frames of a fling, which goes on for longer. */
+        const val INTO_THE_FLING_MILLIS = 100L
+
+        /** Longer than the fling of one swipe. */
+        const val FLING_END_MILLIS = 5_000L
         const val FIRST_ARTIST = "Earlier Artist"
         const val SECOND_ARTIST = "Later Artist"
         const val ADDED_ARTIST = "New Artist"
+        const val THIRD_ARTIST = "Last Artist"
     }
 }

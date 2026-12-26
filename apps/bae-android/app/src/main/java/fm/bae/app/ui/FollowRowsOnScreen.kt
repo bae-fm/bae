@@ -79,7 +79,7 @@ fun FollowRowsOnScreen(
         keep = {
             rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
                 val item = listState.layoutInfo.visibleItemsInfo.first { !moved(it) && position(it) != null }
-                KeptRow(position = rows.first.toInt(), offset = item.offset)
+                KeptRow(position = rows.first.toInt(), item = item.index, offset = item.offset)
             }
         },
         follow = { kept, by, sameList ->
@@ -151,10 +151,18 @@ fun FollowGridRowsOnScreen(
             gridState.layoutInfo.visibleItemsInfo
                 .firstOrNull(isRow)
                 ?.takeIf { gridState.canScrollBackward }
-                ?.let { KeptRow(position = checkNotNull(composed.value).position(it.index), offset = it.offset.y) }
+                ?.let {
+                    val position = checkNotNull(composed.value).position(it.index)
+                    KeptRow(position = position, item = it.index, offset = it.offset.y)
+                }
         },
         follow = { kept, by, _ ->
-            gridState.requestScrollToItem(rows.item((kept.position + by).coerceAtLeast(0)), -kept.offset)
+            val item = rows.item((kept.position + by).coerceAtLeast(0))
+            // A request stops a fling, even one for the item and offset the grid has. A change of headings below the
+            // screen leaves the row at its item, and asks for none.
+            if (item != kept.item) {
+                gridState.requestScrollToItem(item, -kept.offset)
+            }
         },
         report = report,
     )
@@ -202,8 +210,12 @@ private fun FollowRows(
     }
 }
 
-/** A row the list keeps: its [position] in core's order, and the [offset] of its item from the list's top. */
+/**
+ * A row the list keeps: its [position] in core's order, the [item] that draws it, and that item's [offset] from the
+ * list's top.
+ */
 private class KeptRow(
     val position: Int,
+    val item: Int,
     val offset: Int,
 )
