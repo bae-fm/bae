@@ -617,16 +617,23 @@ class ListTopRowInteractionTest : InteractionOnFake() {
     @Config(application = FakeCoreTestApp::class)
     fun aLiftWithNoStepKeepsNoRowOnceItEnds() {
         val player = openQueue()
-        compose.lift(compose.onNodeWithText("Queue track 003"))
-        // The queue keeps the first upcoming track on screen from the lift.
-        assertEquals("entry-2", player.followedUpcoming)
-        player.syncAddsNext((300..499).map(::numberedTrack))
-        compose.waitForIdle()
-        compose.release(queueList())
 
-        // The playing track stays on top, with core's read under it.
-        compose.onNodeWithText("Queue track 300").assertIsDisplayed()
-        assertNull(player.followedUpcoming)
+        perform(
+            QueueInteraction.LET_GO_OF_A_LIFTED_QUEUE_TRACK,
+            action = {
+                compose.lift(compose.onNodeWithText("Queue track 003"))
+                // The queue keeps the first upcoming track on screen from the lift.
+                assertEquals("entry-2", player.followedUpcoming)
+                player.syncAddsNext((300..499).map(::numberedTrack))
+                compose.waitForIdle()
+                compose.release(queueList())
+            },
+            shows = {
+                // The playing track stays on top, with core's read under it.
+                compose.onNodeWithText("Queue track 300").assertIsDisplayed()
+                assertNull(player.followedUpcoming)
+            },
+        )
         queueList().performScrollToIndex(11)
         compose.waitForIdle()
         assertEquals("entry-310", player.followedUpcoming)

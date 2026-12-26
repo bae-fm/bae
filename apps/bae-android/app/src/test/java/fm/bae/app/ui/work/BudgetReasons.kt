@@ -265,6 +265,11 @@ internal const val DRAG_OPENS_AND_CLOSES_THE_ROW_MENU =
 internal const val EACH_ROW_THAT_RUNS_RUNS_ITS_MENU =
     "each row that runs runs its menu, and only the lifted row's menu, which the long press opened, lays out"
 
+/** Why a lift of a queue row and its release, around a sync, take frames beyond the default. */
+internal const val LIFT_OPENS_THE_ROW_MENU_AND_LETTING_GO_SETS_IT_DOWN =
+    "the long press that lifts the row opens its menu, the sync's tracks reach the lane only once the finger lets " +
+        "go, and the row is set down"
+
 /** Why a scroll of the queue during a drag takes frames beyond the default. */
 internal const val DRAG_AND_SCROLL_STEP_BY_FRAME =
     "the dragged row follows the finger a frame at a time, and a scroll moves the list a frame at a time"
