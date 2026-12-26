@@ -13,6 +13,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeImportTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// A row's menu as a screen reader's command for a menu opens it.
 extension ImportRowMenuTests {
@@ -140,16 +141,19 @@ extension ImportRowMenuTests {
             // AppKit reports an error for a table cell's action whether the
             // cell answers yes or no, so the menu that opens shows that the
             // command arrived.
-            _ = AXUIElementPerformAction(cell, kAXShowMenuAction as CFString)
-            try await run.settled("the row's menu to open") {
-                OpenMenu.lines() != nil
+            let over = try await run.overBudget(
+                .importList(.openRowMenuFromItsCell),
+                settling: "the row's menu to open",
+                until: { OpenMenu.lines() != nil }
+            ) {
+                _ = AXUIElementPerformAction(
+                    cell,
+                    kAXShowMenuAction as CFString
+                )
             }
             #expect(OpenMenu.titles() == lines)
-            let menu = try #require(
-                NSApp.windows.first {
-                    $0.isVisible && $0.contentView?.accessibilityRole() == .menu
-                }
-            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            let menu = try #require(OpenMenu.window())
             // A menu under a view leaves 2 points between them.
             #expect(
                 menu.frame.maxY - MacMenuMetrics.shadowRoom == under.minY - 2

@@ -107,8 +107,9 @@ final class ImportListGroupRowView: NSTableRowView {
 /// row it is given now.
 final class ImportListEntryCell: NSTableCellView {
     private var hosting: NSHostingView<ImportListEntryView>?
-    /// The item the cell draws now.
-    private(set) var shownItem: BridgeImportListItem?
+    /// The entry the cell draws now.
+    private var shown: ImportListEntry?
+    var shownItem: BridgeImportListItem? { shown?.item }
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
         self.identifier = identifier
@@ -119,18 +120,15 @@ final class ImportListEntryCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Opens the row's menu for a screen reader's command for a menu, and
-    /// answers whether one opened. The table's own element for a row takes
-    /// no action, so the cell that fills the row takes the command.
-    var openMenu: (@MainActor () -> Bool)?
-
+    /// A screen reader's command for a menu. The table's own element for a
+    /// row takes no action, so the cell that fills the row takes the command.
     override func accessibilityPerformShowMenu() -> Bool {
-        openMenu?() ?? super.accessibilityPerformShowMenu()
+        shown?.openMenu(under: self) ?? super.accessibilityPerformShowMenu()
     }
 
     /// Draw `entry`.
     func show(_ entry: ImportListEntry) {
-        shownItem = entry.item
+        shown = entry
         let root = ImportListEntryView(entry: entry)
         if let hosting {
             hosting.rootView = root

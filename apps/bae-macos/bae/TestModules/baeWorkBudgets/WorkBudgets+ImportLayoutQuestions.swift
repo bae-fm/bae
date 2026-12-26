@@ -13,6 +13,7 @@ extension WorkBudgets {
         .importList(.cancelIdentification): 0,
         .importList(.openScansPopover): 27,
         .importList(.openMenu): 88,
+        .importList(.openRowMenuFromItsCell): 0,
         .importList(.chooseFoundFilter): 191,
         // CI's runs of the whole class count up to 7 more than named runs.
         .importList(.open): 426,

@@ -392,29 +392,6 @@ extension ImportCandidateTableCoordinator {
         return ImportListGroupRowView()
     }
 
-    /// Opens under `cell` the menu of the row it draws, for a screen reader's
-    /// command for a menu: the lines that a right click on the row opens.
-    /// Answers whether a menu opened.
-    private func openMenu(under cell: ImportListEntryCell) -> Bool {
-        guard let item = cell.shownItem else { return false }
-        guard let window = cell.window else {
-            let error = logger.reportBug(
-                operation: "Open a context menu",
-                detail: "The row has no window to open its menu over",
-                to: environment.bugReports
-            )
-            if let shown = DisplayError(error) { actions.onShowError(shown) }
-            return false
-        }
-        return MacMenus.present(
-            entry(for: item).menu,
-            over: window,
-            at: .below(cell),
-            appearance: environment.hosted.appearance,
-            layoutDirection: environment.hosted.layoutDirection
-        ) != nil
-    }
-
     /// `item` with what its row is drawn with.
     private func entry(for item: BridgeImportListItem) -> ImportListEntry {
         ImportListEntry(
@@ -445,10 +422,6 @@ extension ImportCandidateTableCoordinator {
         }
         cellsShown += 1
         cell.show(entry(for: item))
-        cell.openMenu = { [weak self, weak cell] in
-            guard let self, let cell else { return false }
-            return openMenu(under: cell)
-        }
         return cell
     }
 

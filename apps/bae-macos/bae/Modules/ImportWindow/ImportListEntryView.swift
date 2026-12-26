@@ -1,10 +1,14 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacServices
+import OSLog
 import ReleaseEditing
 import SwiftUI
+
+private let logger = Logger.bae("ImportCandidateTable")
 
 /// What the person can do from a row of the import list.
 struct ImportListEntryActions {
@@ -91,6 +95,28 @@ struct ImportListEntry {
                 }
             }
         }
+    }
+
+    /// Opens `menu` under `view`, the cell that draws the row, and answers
+    /// whether a menu opened.
+    @MainActor
+    func openMenu(under view: NSView) -> Bool {
+        guard let window = view.window else {
+            let error = logger.reportBug(
+                operation: "Open a context menu",
+                detail: "The row has no window to open its menu over",
+                to: environment.bugReports
+            )
+            if let shown = DisplayError(error) { actions.onShowError(shown) }
+            return false
+        }
+        return MacMenus.present(
+            menu,
+            over: window,
+            at: .below(view),
+            appearance: environment.hosted.appearance,
+            layoutDirection: environment.hosted.layoutDirection
+        ) != nil
     }
 }
 

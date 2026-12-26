@@ -9,16 +9,18 @@ import Testing
 /// element.
 @MainActor
 enum OpenMenu {
+    /// The panel of the menu open now, or nil when none is open.
+    static func window() -> NSWindow? {
+        NSApp.windows.first {
+            $0.isVisible && $0.contentView?.accessibilityRole() == .menu
+        }
+    }
+
     /// The lines of the menu open now, or nil when none is open.
     static func lines() -> [NSAccessibilityElement]? {
-        for window in NSApp.windows where window.isVisible {
-            guard let content = window.contentView,
-                content.accessibilityRole() == .menu
-            else { continue }
-            let children = content.accessibilityChildren() ?? []
-            return children.compactMap { $0 as? NSAccessibilityElement }
-        }
-        return nil
+        guard let content = window()?.contentView else { return nil }
+        let children = content.accessibilityChildren() ?? []
+        return children.compactMap { $0 as? NSAccessibilityElement }
     }
 
     /// Chooses a line once the menu has opened.

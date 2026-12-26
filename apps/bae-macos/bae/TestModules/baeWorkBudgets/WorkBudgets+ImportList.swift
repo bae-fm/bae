@@ -10,6 +10,8 @@ enum ImportListFold: Hashable {
 enum ImportListInteraction: Hashable {
     case open
     case openMenu
+    /// VoiceOver's command for a menu on a row's cell.
+    case openRowMenuFromItsCell
     case chooseFoundFilter
     case showImported
     case showSkipped
