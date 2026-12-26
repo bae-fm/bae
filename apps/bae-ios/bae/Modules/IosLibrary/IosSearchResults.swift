@@ -9,7 +9,7 @@ import os.log
 
 private let logger = Logger.bae("IosSearchResults")
 
-/// Search's results for `text`, read live through one library search whose
+/// Search's results for the text of `field`, read live through one library search whose
 /// query follows the text: nothing until the first results arrive, then the
 /// last text's results until the new text's arrive. Under a heading for
 /// each kind that found something, in the order Albums, Artists, Tracks,
@@ -20,7 +20,7 @@ struct IosSearchResults: View {
     @CountsBody(IosSearchResults.self)
     private var countsBody
 
-    let text: String
+    let field: IosLibrarySearch
 
     @Environment(Library.self)
     private var library
@@ -52,11 +52,9 @@ struct IosSearchResults: View {
             search?.reading.stop()
             search = nil
         }
-        .onChange(of: text) { _, text in
-            if let search {
-                ask(search.search, text)
-            }
-        }
+        // As the view goes, not as its task ends, which can come after the
+        // results that replace these have started to follow.
+        .onDisappear { field.unfollow() }
         .countsLayout(countsBody)
     }
 
@@ -64,7 +62,7 @@ struct IosSearchResults: View {
     private func openSearch() {
         search?.reading.stop()
         let opened = library.librarySearch()
-        ask(opened, text)
+        field.follow { ask(opened, $0) }
         let reading = ScreenSubscription(
             opened.values,
             onValue: { state = .read($0) },
@@ -110,7 +108,7 @@ struct IosSearchResults: View {
                 results(snapshot.results)
             }
             else {
-                IosContentUnavailable(Text("No results for \(snapshot.query ?? text)"))
+                IosContentUnavailable(Text("No results for \(snapshot.query ?? field.text)"))
                     .iosFillsScreen()
             }
         }

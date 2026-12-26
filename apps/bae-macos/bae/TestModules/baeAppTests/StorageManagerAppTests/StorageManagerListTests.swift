@@ -333,6 +333,32 @@ extension StorageManagerListTests {
         }
     }
 
+    /// SwiftUI runs a view's `onChange` a few times in one display frame and
+    /// drops the later changes.
+    @Test("Letters typed at once reach the list, which reads the whole text")
+    func eachLetterTypedAtOnceReachesTheList() async throws {
+        let text = HostedInput.lettersTypedAtOnce
+        try await StorageManagerFixture.open { run, _ in
+            try await run.withKeyFocus {
+                let field = try run.editableTextField()
+                try #require(HostedInput.focus(field, in: run.window))
+                try await run.settled("the filter field to take the keys") {
+                    run.isEditingText
+                }
+                let editor = try #require(
+                    run.window.firstResponder as? NSTextView
+                )
+                try await HostedInput.insertEachLetter(text, into: editor) {
+                    typed in
+                    try await Wait.until("the list of \(typed)") {
+                        run.calls("transfers.subscribeListView")
+                            .contains { $0.contains("search: \"\(typed)\"") }
+                    }
+                }
+            }
+        }
+    }
+
     @Test("One step of the scroll wheel sends one range of rows in view")
     func oneScrollStepSendsOneRange() async throws {
         try await StorageManagerFixture.open(

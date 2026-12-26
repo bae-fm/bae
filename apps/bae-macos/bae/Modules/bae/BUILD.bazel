@@ -52,6 +52,7 @@ bae_swift_library(
         "ThemedWindowTitleBar.swift",
         "TitleBarDirection.swift",
         "TitleBarMeasurements.swift",
+        "TitleBarSearch.swift",
         "TrafficLightOffset.swift",
         "TrailingRegion.swift",
         "View+MainWindowShell.swift",

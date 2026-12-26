@@ -27,17 +27,14 @@ struct MacLibraryPersonMerge: View {
     private var commandCount
     @Environment(UiStore.self)
     private var uiStore
-    // periphery:ignore - the field and the search under it read it through
-    // `$text`, which periphery does not count as a read.
-    @State
-    private var text: String
     /// Whether the page keeps the other person's name.
     @State
     private var keepsOtherName = false
-    /// The person chosen in the finder. The rows read it, and the sheet and
-    /// the results hold the same object, so a pick changes no input of a row.
+    /// The finder's text, search and pick. The rows read the pick, and the
+    /// sheet and the results hold the same object, so a pick changes no input
+    /// of a row.
     @State
-    private var pick: MergePick
+    private var finder: MergeFinder
     @State
     private var merging: Task<Void, Never>?
 
@@ -57,9 +54,9 @@ struct MacLibraryPersonMerge: View {
         self.headReader = headReader
         self.reads = reads
         self.onClose = onClose
-        _text = State(initialValue: text)
-        _pick = State(
-            initialValue: MergePick(
+        _finder = State(
+            initialValue: MergeFinder(
+                text: text,
                 id: pickedId ?? selectedId,
                 previewed: pickedId
             )
@@ -71,20 +68,20 @@ struct MacLibraryPersonMerge: View {
     /// fails before its answer leaves the finder, whose **Merge…** reads
     /// again.
     var body: some View {
-        let previewed = pick.previewed
+        let previewed = finder.previewed
         SubscriptionReader(
             id: previewed,
             subscribe: {
                 previewed.map { reads.mergePreview(personId, $0) }
             },
             keepsLast: false,
-            onFirstReadFailure: { pick.stopPreview() },
+            onFirstReadFailure: { finder.stopPreview() },
             content: { answer in
                 if let answer, let otherId = answer.id {
                     question(answer.value, otherId: otherId)
                 }
                 else {
-                    finder
+                    findingSheet
                 }
             }
         )
@@ -97,7 +94,7 @@ struct MacLibraryPersonMerge: View {
     /// The finder over the person's live head, which gives the title's name.
     /// The sheet opens only over a head that has answered.
     @ViewBuilder
-    private var finder: some View {
+    private var findingSheet: some View {
         if let head = headReader.value {
             finderSheet(head.name)
         }
@@ -115,24 +112,23 @@ struct MacLibraryPersonMerge: View {
         ) {
             FieldColumn {
                 MacTextField("Name", labelHidden: true) {
-                    BoxedField(placeholder: "Name", text: $text)
+                    BoxedField(placeholder: "Name", text: $finder.text)
                 }
             }
             .modifier(
                 MacMergeResults(
                     personId: personId,
                     reads: reads,
-                    text: $text,
-                    pick: pick
+                    finder: finder
                 )
             )
         } footer: {
             MacSheetFooter {
                 MacButton("Cancel", action: onClose)
                     .keyboardShortcut(.cancelAction)
-                MacButton("Merge…", kind: .primary) { pick.preview() }
+                MacButton("Merge…", kind: .primary) { finder.preview() }
                     .keyboardShortcut(.defaultAction)
-                    .enabled(while: .live { pick.id != nil })
+                    .enabled(while: .live { finder.id != nil })
             }
         }
     }
@@ -231,20 +227,47 @@ struct MacLibraryPersonMerge: View {
     }
 }
 
-/// The person picked in the finder, and the one whose merge preview the sheet
-/// reads.
+/// What the finder keeps: the text of its field and the people that text
+/// finds, the person picked among them, and the one whose merge preview the
+/// sheet reads.
 @MainActor
 @Observable
-private final class MergePick {
+private final class MergeFinder {
+    /// What the field holds. Each new text drops the pick and searches as it
+    /// is set: SwiftUI runs a view's `onChange` only a few times in one
+    /// display frame and drops the later changes, so of letters that arrive
+    /// together the last would not reach the search.
+    var text: String {
+        didSet {
+            guard text != oldValue else { return }
+            choose(nil)
+            search?.search(text)
+        }
+    }
+    /// The search of the people; nil while the sheet shows none.
+    private(set) var search: LiveSearchResults<BridgeMergeCandidate>?
     /// The id of the person picked in the finder.
     private(set) var id: String?
     /// The id of the person the finder went on with: **Merge…** sets it, and
     /// another pick or a failed read clears it.
     private(set) var previewed: String?
 
-    init(id: String?, previewed: String?) {
+    init(text: String, id: String?, previewed: String?) {
+        self.text = text
         self.id = id
         self.previewed = previewed
+    }
+
+    /// Search through `opened`, from the text there is now.
+    func open(_ opened: LiveSearchResults<BridgeMergeCandidate>) {
+        search = opened
+        opened.show(text)
+    }
+
+    /// End the search: the sheet no longer shows its people.
+    func close() {
+        search?.close()
+        search = nil
     }
 
     /// Picks the person `id` names, or nobody.
@@ -271,35 +294,31 @@ private struct MacMergeResultRow: View {
     private var countsBody
 
     let candidate: BridgeMergeCandidate?
-    let pick: MergePick
+    let finder: MergeFinder
 
     var body: some View {
         MacLibraryRowButton(
             picture: candidate?.found.image,
             title: candidate?.found.artist.name,
             subtitle: candidate?.sections.map(\.title).commaLine,
-            selected: candidate != nil && pick.id == candidate?.id,
+            selected: candidate != nil && finder.id == candidate?.id,
             loading: candidate == nil,
-            action: { pick.choose(candidate?.id) }
+            action: { finder.choose(candidate?.id) }
         )
         .countsLayout(countsBody)
     }
 }
 
 /// The finder's search and the people it finds, under its field, or why it
-/// failed. This modifier alone holds the search, so an answer that arrives
+/// failed. This modifier alone reads the search, so an answer that arrives
 /// runs its body and leaves the sheet's alone.
 private struct MacMergeResults: ViewModifier {
     let personId: String
     let reads: PersonEditorReads
-    @Binding
-    var text: String
-    let pick: MergePick
+    let finder: MergeFinder
 
     @Environment(\.debounceClock)
     private var debounceClock
-    @State
-    private var search: LiveSearchResults<BridgeMergeCandidate>?
 
     func body(content: Content) -> some View {
         VStack(
@@ -307,18 +326,18 @@ private struct MacMergeResults: ViewModifier {
             spacing: ThemeSpace.related + ThemeSpace.line
         ) {
             content
-            if let search, let error = search.error {
+            if let search = finder.search, let error = search.error {
                 MacNotice(
                     error: error,
                     look: .quiet,
-                    action: error.retryAction { search.show(text) }
+                    action: error.retryAction { search.show(finder.text) }
                 )
             }
-            else if let list = search?.list {
+            else if let list = finder.search?.list {
                 BrowseList(list: list) { index in
                     MacMergeResultRow(
                         candidate: list.row(at: index),
-                        pick: pick
+                        finder: finder
                     )
                 }
                 // As tall as the people found, until the list scrolls.
@@ -331,21 +350,17 @@ private struct MacMergeResults: ViewModifier {
                 )
             }
         }
-        .readOnChange(of: text) {
-            pick.choose(nil)
-            search?.search(text)
-        }
         .readTask {
-            let opened = LiveSearchResults(
-                open: { [reads, personId] text in
-                    reads.mergeFinder(personId, text)
-                },
-                clock: debounceClock.clock
+            finder.open(
+                LiveSearchResults(
+                    open: { [reads, personId] text in
+                        reads.mergeFinder(personId, text)
+                    },
+                    clock: debounceClock.clock
+                )
             )
-            search = opened
-            opened.show(text)
             await Task.untilCancelled()
-            opened.close()
+            finder.close()
         }
     }
 

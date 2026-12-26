@@ -2193,6 +2193,15 @@ reason = "GPUI's badge drops the old wait's task, which then cannot run again (a
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonMergeInteractionTests.swift::eachLetterTypedAtOnceReachesTheFinder",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/AlbumPickerTests.swift::eachLetterTypedAtOnceReachesTheSearch",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SearchAppTests/MacTitleBarSearchTests.swift::eachLetterTypedAtOnceReachesTheSearch",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerListTests.swift::eachLetterTypedAtOnceReachesTheList",
+]
+reason = "SwiftUI drops a view's later changes within one display frame, and GPUI hands a field's last edit to the code that searches."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDragBeforeTheTableTakesNewRows",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDropAfterTheLaneChangedShowsEachRowsTrack",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests.swift::headingsFollowTheWidth",

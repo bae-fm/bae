@@ -1,8 +1,11 @@
 import BaeKit
 import FakeCore
+import SwiftUI
 import UIKit
 import XCTest
 
+@testable import IosComponents
+@testable import IosLibrary
 @testable import ShotsHarness
 @testable import baeAppTestSupport
 
@@ -442,6 +445,60 @@ extension SearchTests {
         screen.window.endEditing(true)
         try await screen.untilSettled()
         return (library, screen)
+    }
+}
+
+extension SearchTests {
+    /// SwiftUI runs a view's `onChange` a few times in one display frame and
+    /// drops the later changes. The keyboard's work on each letter takes long
+    /// enough that few share a frame, so the test sets the search's text.
+    @MainActor
+    func testEachLetterTypedAtOnceReachesTheSearch() async throws {
+        let text = String(repeating: "abcdefghijklmnopqrstuvwxyz", count: 2)
+        let library = FakeLibrary(
+            handle: FakeAppHandle(
+                albumRows: [],
+                searchResults: Dictionary(
+                    uniqueKeysWithValues: text.indices.map {
+                        (String(text[...$0]), Self.results())
+                    }
+                )
+            )
+        )
+        let search = IosLibrarySearch(isOpen: true)
+        let screen = try await HostedScreen.fakeSheet(
+            SearchResultsAlone(search: search),
+            in: library,
+            for: self
+        )
+        try await screen.untilSettled()
+
+        for letter in text {
+            search.text.append(letter)
+            screen.turnRunLoop()
+            // Lets the task that the results start on appearing run.
+            await Task.yield()
+        }
+        try await screen.untilSettled()
+
+        XCTAssertEqual(
+            searchCalls(library).last,
+            RecordedCall("librarySearch.setQuery", text)
+        )
+    }
+}
+
+/// Search's results under a text the test sets, shown as the library screen
+/// shows them, with no field or grid around them.
+private struct SearchResultsAlone: View {
+    let search: IosLibrarySearch
+
+    var body: some View {
+        VStack {
+            if !search.text.isEmpty {
+                IosSearchResults(field: search)
+            }
+        }
     }
 }
 

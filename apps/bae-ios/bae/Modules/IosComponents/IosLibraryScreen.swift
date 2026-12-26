@@ -200,7 +200,14 @@ public final class IosLibrarySearch {
     /// Whether Search holds the bar's place.
     public var isOpen: Bool
     /// The text Search finds.
-    public var text: String
+    public var text: String {
+        didSet {
+            if text != oldValue { tellFollower() }
+        }
+    }
+    /// What the results hear each text through while they show.
+    @ObservationIgnored
+    private var follower: (@MainActor (String) -> Void)?
 
     public init(isOpen: Bool = false, text: String = "") {
         self.isOpen = isOpen
@@ -211,6 +218,23 @@ public final class IosLibrarySearch {
     public func close() {
         text = ""
         isOpen = false
+    }
+
+    /// Hand `follower` the text there is now, and each new text as it is set,
+    /// until `unfollow`. Empty text is no search, and reaches no follower.
+    /// SwiftUI runs a view's `onChange` only a few times in one display frame
+    /// and drops the later changes, so a view hears the text here.
+    public func follow(_ follower: @escaping @MainActor (String) -> Void) {
+        self.follower = follower
+        tellFollower()
+    }
+
+    public func unfollow() {
+        follower = nil
+    }
+
+    private func tellFollower() {
+        if !text.isEmpty { follower?(text) }
     }
 }
 

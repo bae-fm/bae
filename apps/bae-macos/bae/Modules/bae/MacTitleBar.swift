@@ -52,8 +52,9 @@ struct MacTitleBar: View {
     private var libraryProjections
     @Environment(UiStore.self)
     var uiStore
-    @Binding
-    var searchText: String
+    /// The search field's text, which the search card empties.
+    @Bindable
+    var search: TitleBarSearch
     /// Where the bar writes what it measures, which gives the search field's
     /// place, so the search dropdown can hang under it. The bar's body reads
     /// none of it.
@@ -93,7 +94,7 @@ struct MacTitleBar: View {
 
             HStack(spacing: ThemeSpace.group) {
                 MacSearchField(
-                    edits: TextEdits($searchText),
+                    edits: TextEdits($search.text),
                     prompt: "Search",
                     focused: $searchFocused,
                     onEscape: {
@@ -133,16 +134,8 @@ struct MacTitleBar: View {
         .onChange(of: trailingPadding, initial: true) { _, padding in
             measurements.measureTrailingPadding(padding)
         }
-        .readOnChange(of: searchText, initial: true) { _, newValue in
-            libraryProjections.activateSearch(newValue)
-        }
-        // Blank text empties the search, which closes its card: a card left
-        // open would show again as the next results arrive, also after the
-        // field lost the keyboard.
-        .onChange(of: libraryProjections.search.value, initial: true) {
-            _,
-            results in
-            if results == nil { uiStore.showSearchPopover = false }
+        .onAppear {
+            search.open(libraryProjections, ui: uiStore)
         }
         .onChange(of: libraryProjections.searchAnswersText) { _, answers in
             guard answers else { return }

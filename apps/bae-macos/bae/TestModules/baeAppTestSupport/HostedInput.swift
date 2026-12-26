@@ -914,3 +914,32 @@ extension HostedInput {
         )
     }
 }
+
+extension HostedInput {
+    /// Enough letters that, typed without a display frame between them,
+    /// several arrive within one.
+    static let lettersTypedAtOnce = String(
+        repeating: "abcdefghijklmnopqrstuvwxyz",
+        count: 2
+    )
+
+    /// Types `text` into `editor` one letter at a time, as the keyboard edits
+    /// it, and waits after each on `reached`, which gets the text typed so
+    /// far. A wait that ends on a recorded event, not on the screen, lets no
+    /// display frame pass, so letters arrive together.
+    static func insertEachLetter(
+        _ text: String,
+        into editor: NSTextView,
+        reached: @MainActor (_ typed: String) async throws -> Void
+    ) async throws {
+        var typed = ""
+        for letter in text {
+            editor.insertText(
+                String(letter),
+                replacementRange: editor.selectedRange()
+            )
+            typed.append(letter)
+            try await reached(typed)
+        }
+    }
+}

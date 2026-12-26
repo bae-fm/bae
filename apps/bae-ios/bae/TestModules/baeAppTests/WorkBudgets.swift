@@ -635,7 +635,6 @@ enum WorkBudgets: WorkBudgetTable {
             addRestoreOverKeyExceptions,
             followRestoreOverExceptions,
             replaceS3KeyExceptions,
-            replaceSearchQueryExceptions,
             reportAlbumDeleteFailureExceptions,
             reportMoveEntryFailureExceptions,
             reverseAlbumSortExceptions,

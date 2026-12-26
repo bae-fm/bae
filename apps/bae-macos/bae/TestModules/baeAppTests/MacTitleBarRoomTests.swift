@@ -111,7 +111,7 @@ struct MacTitleBarRoomTests {
         )
         let measurements = TitleBarMeasurements()
         let bar = MacTitleBar(
-            searchText: .constant(""),
+            search: TitleBarSearch(),
             measurements: measurements
         )
         .environment(direction)

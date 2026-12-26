@@ -515,6 +515,24 @@ extension EditorFixture {
         run: HarnessWindow,
         clock: ManualClock
     ) async throws -> NSWindow {
+        let (panel, text) = try await openAlbumSearch(in: editor, run: run)
+        text.insertText(words, replacementRange: text.selectedRange())
+        let page = BridgePagedList.searchAlbums(query: words)
+        try await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(200))
+        try await run.settled("the album picker to search the library") {
+            run.calls("subscribeListPage") == ["\(page), 0, \(UInt64.max)"]
+        }
+        return panel
+    }
+
+    /// Opens the album picker's search in `editor` and returns the picker
+    /// with the text view of its field, which has the keys.
+    @MainActor
+    static func openAlbumSearch(
+        in editor: NSWindow,
+        run: HarnessWindow
+    ) async throws -> (NSWindow, NSTextView) {
         let nodes = try AccessibilityTree.layerNodes(in: editor)
         let picker = try #require(
             run.enabledControl(
@@ -534,15 +552,7 @@ extension EditorFixture {
                 .first { $0.role == "AXTextField" }
         )
         try run.press(LayerControl(window: panel, node: field))
-        let text = try #require(panel.firstResponder as? NSTextView)
-        text.insertText(words, replacementRange: text.selectedRange())
-        let page = BridgePagedList.searchAlbums(query: words)
-        try await clock.untilSleeps(begun: 1)
-        clock.advance(by: .milliseconds(200))
-        try await run.settled("the album picker to search the library") {
-            run.calls("subscribeListPage") == ["\(page), 0, \(UInt64.max)"]
-        }
-        return panel
+        return (panel, try #require(panel.firstResponder as? NSTextView))
     }
 
     @MainActor

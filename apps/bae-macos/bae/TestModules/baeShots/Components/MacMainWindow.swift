@@ -147,7 +147,7 @@ extension ShotScene {
                     // side pane, open queue or not.
                     MacMainWindow(showSidePane: { false }) {
                         MacTitleBar(
-                            searchText: .constant(""),
+                            search: TitleBarSearch(),
                             measurements: measurements
                         )
                     } content: {

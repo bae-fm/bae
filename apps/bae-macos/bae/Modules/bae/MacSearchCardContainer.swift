@@ -16,9 +16,8 @@ struct MacSearchCardContainer: View {
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
 
-    /// The search field's text, which opening a result empties.
-    @Binding
-    var searchText: String
+    /// The title bar's search, whose text opening a result empties.
+    let search: TitleBarSearch
     /// The title bar's measurements, which give where the search field is.
     let measurements: TitleBarMeasurements
 
@@ -92,7 +91,7 @@ struct MacSearchCardContainer: View {
 
     private func close() {
         uiStore.showSearchPopover = false
-        searchText = ""
+        search.text = ""
         NSApp.keyWindow?.makeFirstResponder(nil)
     }
 }

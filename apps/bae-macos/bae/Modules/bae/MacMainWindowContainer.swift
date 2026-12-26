@@ -48,10 +48,9 @@ struct MacMainWindowContainer: View {
     var session
     @Environment(CastStart.self)
     var castStart
-    // periphery:ignore - the title bar and the search card read and write it
-    // through `$searchText`, which periphery does not count as a read.
+    /// The title bar's search, which the search card empties.
     @State
-    private var searchText = ""
+    private var search = TitleBarSearch()
     /// Draw the open album's help tag of Not on this device, which a shot
     /// cannot get from the system.
     private let showsUnplayableHelp: Bool
@@ -128,7 +127,7 @@ struct MacMainWindowContainer: View {
             // The title bar stands in a view of its own at the window's top
             // left, so its space has the window's origin.
             MacTitleBar(
-                searchText: $searchText,
+                search: search,
                 measurements: titleBarMeasurements
             )
             .coordinateSpace(name: SearchOverlaySpace.name)
@@ -167,7 +166,7 @@ struct MacMainWindowContainer: View {
         .macLayers(layers)
         .overlay {
             MacSearchCardContainer(
-                searchText: $searchText,
+                search: search,
                 measurements: titleBarMeasurements
             )
         }

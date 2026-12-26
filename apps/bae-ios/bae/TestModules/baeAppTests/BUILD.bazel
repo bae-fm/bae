@@ -165,7 +165,6 @@ bae_ios_swift_test_library(
         "WorkBudgets+RemoveOpenLibrary.swift",
         "WorkBudgets+RemovePersonOtherName.swift",
         "WorkBudgets+ReplaceS3Key.swift",
-        "WorkBudgets+ReplaceSearchQuery.swift",
         "WorkBudgets+ReportAlbumDeleteFailure.swift",
         "WorkBudgets+ReportMoveEntryFailure.swift",
         "WorkBudgets+ResetAgain.swift",

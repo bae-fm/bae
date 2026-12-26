@@ -58,16 +58,7 @@ public struct MacStorageWindow<Inspector: View>: View {
     private var bugReports
 
     @State
-    private var filter: BridgeStorageFilter
-    @State
-    private var sort = BridgeStorageSort(
-        field: .albumTitle,
-        direction: .ascending
-    )
-    /// What the filter field holds, which narrows the list to the releases
-    /// whose album library search finds.
-    @State
-    private var search: String
+    private var query: StorageListQuery
     @State
     private var selection = StorageListSelection()
     @State
@@ -92,8 +83,12 @@ public struct MacStorageWindow<Inspector: View>: View {
         initialInspectorPresented: Bool = false,
         @ViewBuilder inspector: @escaping () -> Inspector
     ) {
-        _filter = State(initialValue: initialFilter)
-        _search = State(initialValue: initialSearch)
+        _query = State(
+            initialValue: StorageListQuery(
+                filter: initialFilter,
+                search: initialSearch
+            )
+        )
         _selection = State(
             initialValue: StorageListSelection(initialSelection)
         )
@@ -121,7 +116,7 @@ public struct MacStorageWindow<Inspector: View>: View {
         HSplitView {
             StorageReleaseList(
                 selection: $selection,
-                sort: $sort,
+                query: query,
                 inspectorPresented: $inspectorPresented,
                 runner: runner
             )
@@ -139,8 +134,8 @@ public struct MacStorageWindow<Inspector: View>: View {
         .modifier(
             MacStorageToolbar(
                 controls: .active(
-                    filter: $filter,
-                    search: $search,
+                    filter: $query.filter,
+                    search: $query.search,
                     inspectorPresented: $inspectorPresented,
                     unknownSegment: reportUnknownSegment
                 )
@@ -185,26 +180,19 @@ public struct MacStorageWindow<Inspector: View>: View {
         }
         .readTask {
             storageManagerStore.select(selection.ids)
-            updateQuery()
+            query.open(in: storageManagerStore)
         }
         .onChange(of: selection.ids) { _, ids in
             storageManagerStore.select(ids)
         }
-        .onChange(of: filter) { _, _ in
+        .onChange(of: query.filter) { _, _ in
             // Selection is scoped to the visible tab.
             selection = StorageListSelection()
-            updateQuery()
         }
-        .onChange(of: sort) { _, _ in updateQuery() }
-        .onChange(of: search) { _, _ in updateQuery() }
         .onDisappear {
             storageManagerStore.cancel()
         }
         .countsLayout(countsBody)
-    }
-
-    private func updateQuery() {
-        storageManagerStore.update(filter: filter, sort: sort, search: search)
     }
 }
 
@@ -218,8 +206,8 @@ private struct StorageReleaseList: View {
 
     @Binding
     var selection: StorageListSelection
-    @Binding
-    var sort: BridgeStorageSort
+    /// The window's query, whose sort the table's headings set.
+    let query: StorageListQuery
     @Binding
     var inspectorPresented: Bool
     /// Runs the rows' context-menu actions; nil until the window appears.
@@ -248,7 +236,7 @@ private struct StorageReleaseList: View {
                     StorageListTable(
                         list: list,
                         selection: $selection,
-                        sort: $sort,
+                        query: query,
                         inspectorPresented: $inspectorPresented,
                         runner: runner
                     )
@@ -297,8 +285,8 @@ private struct StorageListTable: View {
     let list: StorageList
     @Binding
     var selection: StorageListSelection
-    @Binding
-    var sort: BridgeStorageSort
+    @Bindable
+    var query: StorageListQuery
     @Binding
     var inspectorPresented: Bool
     let runner: StorageActionRunner
@@ -311,7 +299,7 @@ private struct StorageListTable: View {
         MacTable(
             list: list,
             selection: $selection,
-            sort: $sort,
+            sort: $query.sort,
             inspectorPresented: $inspectorPresented,
             layout: $layout,
             runner: runner,

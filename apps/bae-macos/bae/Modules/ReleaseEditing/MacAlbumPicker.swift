@@ -37,12 +37,9 @@ struct MacAlbumPicker: View {
 
     @State
     private var isPresented = false
+    /// The text typed in the picker's field, and the search that follows it.
     @State
-    private var query = ""
-    @State
-    private var results: [BridgeAlbumSearchResult] = []
-    @State
-    private var searchError: DisplayError?
+    private var search = AlbumPickerSearch()
 
     /// What the pop-up chooses between: the album the draft files under now,
     /// the release's own album again after a pick, or a search of
@@ -113,15 +110,15 @@ struct MacAlbumPicker: View {
 
     private var picker: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
-            BoxedField(placeholder: "Search", text: $query)
-            if let searchError {
-                MacNotice(error: searchError)
+            BoxedField(placeholder: "Search", text: $search.text)
+            if let error = search.error {
+                MacNotice(error: error)
             }
-            ForEach(results, id: \.id) { result in
+            ForEach(search.results, id: \.id) { result in
                 Button {
                     actions.pick(.album(albumId: result.id))
                     isPresented = false
-                    query = ""
+                    search.text = ""
                 } label: {
                     VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                         Text(verbatim: result.title)
@@ -135,7 +132,11 @@ struct MacAlbumPicker: View {
                 .buttonStyle(.accentPlain)
             }
         }
-        .readTask(id: query) { await follow(query) }
+        .readTask {
+            search.open(search: actions.search, clock: clock)
+            await Task.untilCancelled()
+            search.close()
+        }
     }
 
     /// The album's credit line, then its year where it states one.
@@ -143,38 +144,6 @@ struct MacAlbumPicker: View {
         FactList.joined([
             result.artistLine.text, result.year.map { PressingText.year($0) },
         ])
-    }
-
-    /// Once typing pauses, follow the albums `text` finds until the text
-    /// changes or the picker closes. The rows the previous text found stay
-    /// until the new read answers; a failed read shows its failure instead.
-    @MainActor
-    private func follow(_ text: String) async {
-        searchError = nil
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            results = []
-            return
-        }
-        do {
-            try await clock.sleep(for: .milliseconds(200))
-        }
-        catch {
-            return
-        }
-        let found = ScreenSubscription(
-            actions.search(trimmed),
-            onValue: { rows in
-                results = rows
-                searchError = nil
-            },
-            onError: { error in
-                results = []
-                searchError = DisplayError(error)
-            }
-        )
-        await Task.untilCancelled()
-        found.stop()
     }
 }
 

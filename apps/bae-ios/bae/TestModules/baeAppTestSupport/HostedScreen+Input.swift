@@ -79,6 +79,13 @@ extension HostedScreen {
             .compactMap { $0 as? any UIView & UITextInput }
     }
 
+    /// Runs one turn of the main run loop, in which SwiftUI updates its
+    /// views. No display frame need pass in a turn, so the changes of several
+    /// turns arrive within one frame.
+    func turnRunLoop() {
+        _ = CFRunLoopRunInMode(.defaultMode, 0, false)
+    }
+
     // MARK: - Gestures
 
     /// Opens the menu of the row `query` matches, as a long press on it

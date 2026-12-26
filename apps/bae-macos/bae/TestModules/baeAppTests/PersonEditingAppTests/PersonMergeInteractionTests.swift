@@ -175,6 +175,36 @@ struct PersonMergeInteractionTests {
         }
     }
 
+    /// SwiftUI runs a view's `onChange` a few times in one display frame and
+    /// drops the later changes.
+    @Test("Letters typed at once reach the finder's search, whole")
+    func eachLetterTypedAtOnceReachesTheFinder() async throws {
+        let name = "Person" + HostedInput.lettersTypedAtOnce
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                try await run.focusField(of: sheet, named: "Name")
+                let typing = try #require(sheet.firstResponder as? NSTextView)
+                try await HostedInput.insertEachLetter(name, into: typing) {
+                    typed in
+                    // Each letter ends the pause and begins another.
+                    try await clock.untilSleeps(begun: typed.count)
+                }
+                clock.advance(by: .milliseconds(200))
+                try await run.settled("the whole name's search") {
+                    run.calls("people.subscribeListView")
+                        .contains { $0.contains("text: \"\(name)\"") }
+                }
+            }
+        }
+    }
+
     @Test("A new text in the field drops the picked person")
     func aNewTextDropsThePickedPerson() async throws {
         let clock = ManualClock()

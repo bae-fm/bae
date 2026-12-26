@@ -68,6 +68,46 @@ struct AlbumPickerTests {
         }
     }
 
+    /// SwiftUI runs a view's `task(id:)` a few times in one display frame and
+    /// drops the later changes.
+    @Test("Letters typed at once reach the search, which reads the whole text")
+    func eachLetterTypedAtOnceReachesTheSearch() async throws {
+        let words = "Album" + HostedInput.lettersTypedAtOnce
+        let clock = ManualClock()
+        let handle = EditorFixture.handle()
+        handle.seedAlbumSearch([
+            words: .success([EditorFixture.existingAlbumResult])
+        ])
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: clock
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let editor = try #require(run.window.attachedSheet)
+            let (panel, text) = try await EditorFixture.openAlbumSearch(
+                in: editor,
+                run: run
+            )
+            let begun = clock.sleepsBegun
+            try await HostedInput.insertEachLetter(words, into: text) { typed in
+                // Each letter ends the pause and begins another.
+                try await clock.untilSleeps(begun: begun + typed.count)
+            }
+            clock.advance(by: .milliseconds(200))
+            try await run.settled("the found album to show") {
+                try run.layerWords(in: panel)
+                    .contains {
+                        $0.contains(EditorFixture.existingAlbum.title)
+                    }
+            }
+            let page = BridgePagedList.searchAlbums(query: words)
+            #expect(
+                run.calls("subscribeListPage")
+                    == ["\(page), 0, \(UInt64.max)"]
+            )
+        }
+    }
+
     /// Opens the editor's album picker on a search whose read failed, and
     /// runs `body` once the picker says so, with the failure's line.
     private func withFailedSearch(

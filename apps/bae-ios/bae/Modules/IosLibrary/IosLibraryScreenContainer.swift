@@ -43,7 +43,7 @@ public struct IosLibraryScreenContainer: View {
             .pickerStyle(.inline)
         } content: { [browse] in
             if browse.search.isOpen, !browse.search.text.isEmpty {
-                IosSearchResults(text: browse.search.text)
+                IosSearchResults(field: browse.search)
             }
             else {
                 switch browse.view {

@@ -48,7 +48,7 @@ struct MacPeoplePickerSearchTests {
         "letters typed at once reach both searches, which find the whole name"
     )
     func eachLetterTypedAtOnceReachesBothSearches() async throws {
-        let letters = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+        let letters = HostedInput.lettersTypedAtOnce
         let name = "Person" + letters
         let line = OwedAnswers()
         let clock = ManualClock()
@@ -62,11 +62,7 @@ struct MacPeoplePickerSearchTests {
         ) { window, host in
             try await clock.untilSleeps(begun: 2)
             let editor = try editSearch(in: window, of: host)
-            for letter in letters {
-                editor.insertText(
-                    String(letter),
-                    replacementRange: editor.selectedRange()
-                )
+            try await HostedInput.insertEachLetter(letters, into: editor) { _ in
                 // The letter ends both pauses, and each search begins another.
                 try await clock.untilSleeps(begun: clock.sleepsBegun + 2)
             }
