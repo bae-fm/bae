@@ -56,11 +56,10 @@ final class PersonMergeFinderTests: HostedTestCase {
     /// The scroll view of the sheet on screen.
     @MainActor
     private func sheetScroll(of screen: HostedScreen) throws -> UIScrollView {
-        func first(under view: UIView) -> UIScrollView? {
-            view as? UIScrollView ?? view.subviews.lazy.compactMap(first).first
-        }
-        let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
-        return try XCTUnwrap(first(under: sheet.view))
+        let sheet: UIView = try XCTUnwrap(screen.window.presentedControllers.last).view
+        return try XCTUnwrap(
+            screen.views(of: UIScrollView.self).first { $0.isDescendant(of: sheet) }
+        )
     }
 
     private static func candidates(_ count: Int) -> [BridgeMergeCandidate] {
