@@ -133,18 +133,6 @@ fn painted_once(window: &mut HarnessWindow, words: &str) -> Bounds<Pixels> {
     found[0].1
 }
 
-/// The titles of the tracks on screen in `window` with their tops, top to bottom.
-pub(super) fn placed_titles(window: &mut HarnessWindow) -> Vec<(String, Pixels)> {
-    let mut titles: Vec<_> = window
-        .painted_texts()
-        .into_iter()
-        .filter(|(text, _)| text.starts_with("Track Title "))
-        .map(|(text, bounds)| (text, bounds.origin.y))
-        .collect();
-    titles.sort_by(|a, b| a.1.partial_cmp(&b.1).expect("tops are numbers"));
-    titles
-}
-
 /// Right-click the row of the `number`th play in `window`, then press the menu line `line`.
 pub(super) fn choose_on_play<V: Render>(
     window: &mut ComponentWindow<V>,
@@ -328,7 +316,7 @@ impl Stage {
 
     /// The titles of the plays on screen with their tops, top to bottom.
     pub(super) fn placed_titles(&mut self) -> Vec<(String, Pixels)> {
-        placed_titles(&mut self.window.input)
+        self.window.input.placed_texts("Track Title ")
     }
 
     /// Move the pointer to `at`, where the row under it takes the hover, as it

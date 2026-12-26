@@ -232,6 +232,19 @@ impl HarnessWindow {
         texts.map(|(_, text, bounds)| (text, bounds)).collect()
     }
 
+    /// The texts the window paints that start with `prefix`, each with its top,
+    /// top to bottom.
+    pub fn placed_texts(&mut self, prefix: &str) -> Vec<(String, Pixels)> {
+        let mut texts: Vec<_> = self
+            .painted_texts()
+            .into_iter()
+            .filter(|(text, _)| text.starts_with(prefix))
+            .map(|(text, bounds)| (text, bounds.top()))
+            .collect();
+        texts.sort_by(|a, b| a.1.partial_cmp(&b.1).expect("tops are numbers"));
+        texts
+    }
+
     /// [`painted_elements`] of this window.
     pub fn painted_elements(&mut self) -> Vec<(Role, String, Bounds<Pixels>)> {
         self.visual.update(painted_elements)

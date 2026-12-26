@@ -14,8 +14,7 @@ use bae_gpui_work_budgets::{
 
 use super::{
     history_stage::{
-        choose_on_play, give_three, menu, placed_titles, play, three_plays, title, Stage, NOON,
-        OTHER,
+        choose_on_play, give_three, menu, play, three_plays, title, Stage, NOON, OTHER,
     },
     queue_window::{answer, playing},
     side_pane_window::SidePaneWindow,
@@ -369,7 +368,7 @@ async fn queue_from_history(line: &'static str, name: &str, at_front: bool) {
         ui.update(cx, |ui, cx| ui.open_side_pane(SidePaneTab::Queue, cx));
     });
     window.settle();
-    let shown = placed_titles(&mut window.window.input);
+    let shown = window.window.input.placed_texts("Track Title ");
     assert_eq!(shown.into_iter().map(|(title, _)| title).collect::<Vec<_>>(), listed);
     window.finish();
 }
