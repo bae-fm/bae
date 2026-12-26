@@ -128,20 +128,20 @@ struct CandidateIdentifyFollowerTests {
         a.cards.send(cards())
         a.sendNoSearch()
         try await Wait.until("the first key to show") { follower.shown != nil }
-        #expect(trackCount(follower.shown) == nil)
+        #expect(trackCount(follower.shown?.read) == nil)
 
         follower.follow(key: keyB, opening: opening(feeds))
         b.runtime.send(runtime(.manualOnly(trackCount: 7, run: nil)))
         b.cards.send(cards())
         b.sendNoSearch()
         try await Wait.until("the new key to show") {
-            trackCount(follower.shown) == 7
+            trackCount(follower.shown?.read) == 7
         }
-        #expect(follower.shownKey == keyB)
+        #expect(follower.shown?.key == keyB)
 
         b.runtime.send(runtime(.manualOnly(trackCount: 8, run: nil)))
         try await Wait.until("the new key's runtime to redraw alone") {
-            trackCount(follower.shown) == 8
+            trackCount(follower.shown?.read) == 8
         }
     }
 
@@ -156,9 +156,9 @@ struct CandidateIdentifyFollowerTests {
         a.cards.fail(failure)
         a.sendNoSearch()
         try await Wait.until("the key to show") { follower.shown != nil }
-        #expect(follower.shown?.cards.error == DisplayError(failure))
-        #expect(follower.shown?.runtime.error == nil)
-        #expect(follower.shown?.typedSearch.error == nil)
+        #expect(follower.shown?.read.cards.error == DisplayError(failure))
+        #expect(follower.shown?.read.runtime.error == nil)
+        #expect(follower.shown?.read.typedSearch.error == nil)
     }
 
     /// The form's clues come from the head's read, so a failure of another
@@ -177,7 +177,7 @@ struct CandidateIdentifyFollowerTests {
         a.searchSources.fail(failure)
         a.searchCards.send(BridgeSearchCards(groups: []))
         try await Wait.until("the key to show") { follower.shown != nil }
-        #expect(follower.shown?.searchHead.value?.signals == signals)
+        #expect(follower.shown?.read.searchHead.value?.signals == signals)
     }
 
     /// The next value a failed read delivers takes its failure away.
@@ -193,9 +193,9 @@ struct CandidateIdentifyFollowerTests {
 
         a.cards.send(cards())
         try await Wait.until("the matches to read again") {
-            follower.shown?.cards.error == nil
+            follower.shown?.read.cards.error == nil
         }
-        #expect(follower.shown?.cards.value == cards())
+        #expect(follower.shown?.read.cards.value == cards())
     }
 }
 

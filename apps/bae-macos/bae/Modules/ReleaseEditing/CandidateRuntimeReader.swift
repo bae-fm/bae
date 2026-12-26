@@ -80,6 +80,12 @@ extension EnvironmentValues {
 
 // MARK: - Following a key
 
+/// What a follower shows: the values of one key's reads.
+struct ShownCandidateIdentify: Equatable {
+    let key: Data
+    let read: CandidateIdentifyRead
+}
+
 /// What one followed key's five reads have answered so far, and the
 /// subscriptions that deliver the answers.
 @MainActor
@@ -133,22 +139,18 @@ struct CandidateIdentifyOpening {
 
 /// Follows the five reads of one key. It shows the key's values together once
 /// each of the five reads has delivered or failed, and the previous key's
-/// until then, with the key they are of in `shownKey`; after that each part
-/// redraws as its own read delivers or fails. A reader draws the candidate of
-/// `shownKey` with these values. A follower outlives its readers, so that a
-/// reader of the next candidate draws the previous one until its own reads
-/// answer.
+/// until then, with the key they are of; after that each part redraws as its
+/// own read delivers or fails. A reader draws the candidate of that key with
+/// these values. A follower outlives its readers, so that a reader of the next
+/// candidate draws the previous one until its own reads answer.
 @MainActor
 @Observable
 public final class CandidateIdentifyFollower {
     /// The followed key's values once all of its reads have answered or
-    /// failed, until then the previous key's.
-    private(set) var shown: CandidateIdentifyRead?
+    /// failed, until then the previous key's; `nil` until a key has shown.
+    private(set) var shown: ShownCandidateIdentify?
 
-    /// The key `shown` is of; `nil` until a key has shown.
-    private(set) var shownKey: Data?
-
-    /// The candidate a reader drew for `shownKey`.
+    /// The candidate a reader drew for the shown key.
     @ObservationIgnored
     let drawn = HeldValue<Candidate>()
 
@@ -162,7 +164,6 @@ public final class CandidateIdentifyFollower {
     public func stop() {
         following = nil
         shown = nil
-        shownKey = nil
     }
 
     /// Follow `key`'s reads; ends the previous key's.
@@ -230,8 +231,7 @@ public final class CandidateIdentifyFollower {
 
     private func show(_ key: FollowedKey) {
         guard key.read.isAnswered else { return }
-        shownKey = key.key
-        shown = key.read
+        shown = ShownCandidateIdentify(key: key.key, read: key.read)
     }
 }
 
@@ -303,12 +303,14 @@ struct CandidateRuntimeReader<Content: View>: View {
                 let pane = follower.drawn.drawn(
                     own: candidate,
                     key: key,
-                    shownKey: follower.shownKey
+                    shownKey: follower.shown?.key
                 )
                 VStack(spacing: 0) {
                     content(
                         pane.value,
-                        follower.shownKey == pane.key ? follower.shown : nil,
+                        follower.shown.flatMap {
+                            $0.key == pane.key ? $0.read : nil
+                        },
                         pane.key != key
                     )
                 }
