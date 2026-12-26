@@ -48,7 +48,7 @@ extension FindOnlineCommandTests {
                 let overPress = try await run.overBudget(
                     .importPane(.pressPreviousFoldersMatch)
                 ) {
-                    try Self.pick(Self.firstPressing, in: run)
+                    try ImportPaneFixture.pick(Self.firstPressing, in: run)
                 }
                 #expect(run.calls(Self.selectCall).isEmpty)
                 // The folder's line is the second folder's already.

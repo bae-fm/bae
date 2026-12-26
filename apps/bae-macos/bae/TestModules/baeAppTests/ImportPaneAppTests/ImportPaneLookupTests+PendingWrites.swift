@@ -115,9 +115,9 @@ extension ImportPaneLookupTests {
                     in: run
                 )
             case .pickedPressing:
-                try await ImportPaneLookupTests.listReleases(in: run)
+                try await ImportPaneFixture.listReleases(in: run)
                 try HostedInput.click(
-                    try ImportPaneLookupTests.pressing("6006-2", in: run),
+                    try ImportPaneFixture.pressing("6006-2", in: run),
                     in: run.window
                 )
                 try await goBack(in: run)
@@ -400,7 +400,7 @@ extension ImportPaneLookupTests {
 
     /// Lists a search's releases and goes back to the draft.
     private static func searchAndGoBack(in run: HarnessWindow) async throws {
-        try await listReleases(in: run)
+        try await ImportPaneFixture.listReleases(in: run)
         try run.press("Back")
         try await run.settled()
     }
@@ -427,10 +427,10 @@ extension ImportPaneLookupTests {
         }
         try HostedInput.keyDown(.return, in: run.window)
         try await run.settled("the search to list its releases") {
-            (try? Self.pressing("AL-1234", in: run)) != nil
+            (try? ImportPaneFixture.pressing("AL-1234", in: run)) != nil
         }
         try HostedInput.click(
-            try pressing("AL-1234", in: run),
+            try ImportPaneFixture.pressing("AL-1234", in: run),
             in: run.window
         )
         try await run.settled()
@@ -570,17 +570,17 @@ extension ImportPaneLookupTests {
             Self.refusePick(of: "rel-aaa", on: fake)
         } _: { run in
             try await run.withKeyFocus {
-                try await Self.listReleases(in: run)
+                try await ImportPaneFixture.listReleases(in: run)
                 run.app.line.hold(call: call)
                 try HostedInput.click(
-                    try Self.pressing("6006-2", in: run),
+                    try ImportPaneFixture.pressing("6006-2", in: run),
                     in: run.window
                 )
                 try await run.settled("the first pick to be sent") {
                     run.calls(call).count == 1
                 }
                 try HostedInput.click(
-                    try Self.pressing("AL-1234", in: run),
+                    try ImportPaneFixture.pressing("AL-1234", in: run),
                     in: run.window
                 )
                 try await run.settled()

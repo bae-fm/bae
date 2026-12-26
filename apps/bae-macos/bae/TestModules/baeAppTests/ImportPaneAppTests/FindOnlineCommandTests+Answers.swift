@@ -169,7 +169,7 @@ extension FindOnlineCommandTests {
         } _: { run in
             try await run.withKeyFocus {
                 try await Self.showMatches(in: run)
-                try Self.pick(Self.firstPressing, in: run)
+                try ImportPaneFixture.pick(Self.firstPressing, in: run)
                 try await run.settled("the row to say the pick failed") {
                     try run.element(named: "Retry", as: .button) != nil
                 }
@@ -186,7 +186,7 @@ extension FindOnlineCommandTests {
                         try run.element(named: "Retry", as: .button) == nil
                     }
                 ) {
-                    try Self.pick(Self.secondPressing, in: run)
+                    try ImportPaneFixture.pick(Self.secondPressing, in: run)
                 }
                 #expect(run.app.line.handOnHeld(call: Self.selectCall))
                 try await run.settled("the newer pick to be sent") {

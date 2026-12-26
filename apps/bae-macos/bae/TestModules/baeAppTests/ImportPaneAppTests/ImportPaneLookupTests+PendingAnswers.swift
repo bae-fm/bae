@@ -51,7 +51,7 @@ extension ImportPaneLookupTests {
         refusing: Bool,
         refusingLater later: LaterChange? = nil
     ) {
-        answerSearch(fake)
+        ImportPaneFixture.answerSearch(fake)
         if refusing || later == .unlink {
             fake.candidates.paneOutcome.change { $0 = .failed }
         }

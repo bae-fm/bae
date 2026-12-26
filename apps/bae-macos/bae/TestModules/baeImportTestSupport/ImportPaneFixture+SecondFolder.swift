@@ -2,6 +2,8 @@ import BaeKit
 import FakeCore
 
 @testable import Fixtures
+@testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// A second Found folder beside the fixture's, for a selection of two.
@@ -67,5 +69,15 @@ extension ImportPaneFixture {
             }
         }
         fake.candidates.candidates.change { $0[secondKey] = candidate }
+    }
+
+    /// Clicks the second folder's row and returns once the pane reads that
+    /// folder.
+    static func showSecondFolder(in run: HarnessWindow) async throws {
+        try HostedInput.click(row: 1, in: ImportListFixture.table(in: run))
+        try await run.settled("the second folder's pane to show") {
+            run.calls("importCandidateLeftOut.setId").last
+                == ImportPaneFixture.secondKey.base64EncodedString()
+        }
     }
 }

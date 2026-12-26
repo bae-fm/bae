@@ -140,16 +140,6 @@ extension FindOnlineCommandTests {
         }
     }
 
-    static func pick(
-        _ catalogNumber: String,
-        in run: HarnessWindow
-    ) throws {
-        try HostedInput.click(
-            try ImportPaneLookupTests.pressing(catalogNumber, in: run),
-            in: run.window
-        )
-    }
-
     /// The frame, from the window's top left, of the card around `part`: the
     /// layer with a card's corner radius that contains it.
     static func card(

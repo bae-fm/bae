@@ -97,7 +97,7 @@ struct ImportPaneFolderTests {
                 try await run.settled("the cover to be sent") {
                     run.calls(write).count == 1
                 }
-                try await ImportPaneLookupTests.showSecondFolder(in: run)
+                try await ImportPaneFixture.showSecondFolder(in: run)
                 let over = try await run.overBudget(
                     .importPane(.refuseCoverAfterLeaving),
                     settling: "the refusal to show",
@@ -137,7 +137,7 @@ struct ImportPaneFolderTests {
             ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
             try await run.withKeyFocus {
-                try await ImportPaneLookupTests.showSecondFolder(in: run)
+                try await ImportPaneFixture.showSecondFolder(in: run)
                 // No pane reads the first folder, so its tracks change
                 // unseen.
                 run.app.handle.fakeImport.candidates.candidates.change {

@@ -48,9 +48,11 @@ struct ImportPaneLookupTests {
         let found = try #require(
             PreviewData.manualSearchRun.groups.first?.titles.first
         )
-        try await ImportPaneFixture.open(prepare: Self.answerSearch) { run in
+        try await ImportPaneFixture.open(
+            prepare: ImportPaneFixture.answerSearch
+        ) { run in
             try await run.withKeyFocus {
-                try await Self.fillSearchForm(in: run)
+                try await ImportPaneFixture.fillSearchForm(in: run)
                 let over = try await run.overBudget(
                     .importPane(.searchCatalog),
                     settling: "the search to list \(found)",
@@ -62,7 +64,7 @@ struct ImportPaneLookupTests {
                 }
                 #expect(
                     run.calls("import.startCandidateSearch") == [
-                        "\(ImportPaneFixture.encodedKey), \(Self.query)"
+                        "\(ImportPaneFixture.encodedKey), \(ImportPaneFixture.query)"
                     ]
                 )
                 #expect(
@@ -77,7 +79,7 @@ struct ImportPaneLookupTests {
     func picksAPressing() async throws {
         let picked = "Album Title One"
         try await ImportPaneFixture.open { fake in
-            Self.answerSearch(fake)
+            ImportPaneFixture.answerSearch(fake)
             fake.candidates.write.change {
                 $0 = { command, candidate in
                     guard case .selectRelease = command else {
@@ -90,8 +92,8 @@ struct ImportPaneLookupTests {
             }
         } _: { run in
             try await run.withKeyFocus {
-                try await Self.listReleases(in: run)
-                let pressing = try Self.pressing("6006-2", in: run)
+                try await ImportPaneFixture.listReleases(in: run)
+                let pressing = try ImportPaneFixture.pressing("6006-2", in: run)
                 let over = try await run.overBudget(
                     .importPane(.pickPressing),
                     settling: "the pane to show the picked release",
@@ -186,53 +188,6 @@ struct ImportPaneLookupTests {
 
     // MARK: - The search form
 
-    static let query = BridgeSearchQuery.general(
-        artist: "Harbor Kettle",
-        album: ""
-    )
-
-    /// The fake's search answers each query with the manual search fixture's
-    /// sources and releases.
-    static func answerSearch(_ fake: FakeImport) {
-        fake.candidateSearch.answer.change {
-            $0 = { query in
-                FakeCandidateSearch.Answer(
-                    head: BridgeTypedSearchHead(
-                        query: query,
-                        unusableBarcode: nil,
-                        status: .found
-                    ),
-                    sources: PreviewData.manualSearchRun.sources,
-                    groups: PreviewData.manualSearchRun.groups
-                )
-            }
-        }
-    }
-
-    /// Opens Search, types the query's artist and waits until the form
-    /// enables its Search, in the case's key focus scope.
-    static func fillSearchForm(in run: HarnessWindow) async throws {
-        try run.press("Search")
-        try await run.settled("the search form to open") {
-            run.calls("import.subscribeCandidateSearchHead").count == 1
-        }
-        // Search opens the form and starts nothing.
-        try #require(run.calls("import.identifyAutomatically").isEmpty)
-        try #require(run.calls("import.startCandidateSearch").isEmpty)
-        let field = try run.control("Artist", as: .textField)
-        try HostedInput.click(field, in: run.window)
-        try await run.settled("the artist field to take the keys") {
-            run.isEditingText
-        }
-        guard case .general(let artist, _) = query else { return }
-        try HostedInput.type(artist, in: run.window)
-        try await run.settled("the search form to take the artist")
-        try #require(
-            try run.elements(of: .button)
-                .contains { run.names($0).contains("Search") && $0.enabled }
-        )
-    }
-
     /// Whether the window's field named `name` shows `value`.
     static func field(
         _ name: String,
@@ -244,29 +199,5 @@ struct ImportPaneLookupTests {
                 guard case .text(let text) = node.value else { return false }
                 return run.names(node).contains(name) && text == value
             }
-    }
-
-    /// The results' row of the pressing whose catalog number is
-    /// `catalogNumber`.
-    static func pressing(
-        _ catalogNumber: String,
-        in run: HarnessWindow
-    ) throws -> AccessibilityTree.Node {
-        let nodes = try run.nodes()
-        return try #require(
-            nodes.first { node in
-                run.words(node).contains { $0.contains(catalogNumber) }
-            },
-            "the results list no catalog number \(catalogNumber): \(nodes.flatMap(run.words))"
-        )
-    }
-
-    /// Lists the releases the fake's search answers the query with.
-    static func listReleases(in run: HarnessWindow) async throws {
-        try await fillSearchForm(in: run)
-        try HostedInput.keyDown(.return, in: run.window)
-        try await run.settled("the search to list its releases") {
-            run.calls("import.startCandidateSearch").count == 1
-        }
     }
 }

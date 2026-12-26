@@ -24,7 +24,7 @@ extension ImportPaneLookupTests {
         let write = Self.titleWrite
         try await Self.withTwoFolders(holding: write) { run in
             try await Self.storeTitle("First Title", in: run)
-            try await Self.showSecondFolder(in: run)
+            try await ImportPaneFixture.showSecondFolder(in: run)
             try await Self.showFirstFolder(in: run)
             try await ImportPaneFixture.typeAlbumTitle("Second Title", in: run)
             try HostedInput.keyDown(.return, in: run.window)
@@ -53,7 +53,7 @@ extension ImportPaneLookupTests {
         let write = Self.titleWrite
         try await Self.withTwoFolders(holding: write) { run in
             try await Self.storeTitle("First Title", in: run)
-            try await Self.showSecondFolder(in: run)
+            try await ImportPaneFixture.showSecondFolder(in: run)
             try await Self.showFirstFolder(in: run)
             try await Self.importOnceAnswered(
                 write,
@@ -73,7 +73,7 @@ extension ImportPaneLookupTests {
             try await run.settled("the cover to be sent") {
                 run.calls(drop.call).count == 1
             }
-            try await Self.showSecondFolder(in: run)
+            try await ImportPaneFixture.showSecondFolder(in: run)
             try await Self.showFirstFolder(in: run)
             try await Self.importOnceAnswered(
                 drop.call,
@@ -94,7 +94,7 @@ extension ImportPaneLookupTests {
             try await run.settled("the title to be sent") {
                 run.calls(write).count == 1
             }
-            try await Self.showSecondFolder(in: run)
+            try await ImportPaneFixture.showSecondFolder(in: run)
             let over = try await run.overBudget(
                 .importPane(.answerTitleOfLeftFolder)
             ) {
@@ -114,7 +114,7 @@ extension ImportPaneLookupTests {
             // has answered, so leaving the second unanswered and coming back
             // reads the shown folder again.
             run.app.line.hold(read: read)
-            try await Self.showSecondFolder(in: run)
+            try await ImportPaneFixture.showSecondFolder(in: run)
             try await Self.showFirstFolder(in: run)
             try await ImportPaneFixture.typeAlbumTitle("First Title", in: run)
             try HostedInput.click(try run.control("Import"), in: run.window)

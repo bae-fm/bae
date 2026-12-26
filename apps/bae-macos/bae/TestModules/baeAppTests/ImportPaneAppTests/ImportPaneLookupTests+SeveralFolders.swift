@@ -806,7 +806,7 @@ extension ImportPaneLookupTests {
                 try await run.settled("the write to be sent") {
                     run.calls(PendingWrite.unlink.call).count == 1
                 }
-                try await Self.showSecondFolder(in: run)
+                try await ImportPaneFixture.showSecondFolder(in: run)
                 let start = try run.control("Import")
                 let over = try await run.overBudget(
                     .importPane(.startImport),

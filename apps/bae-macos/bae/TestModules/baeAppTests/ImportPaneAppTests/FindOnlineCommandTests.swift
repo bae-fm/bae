@@ -44,15 +44,15 @@ struct FindOnlineCommandTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: Self.onFindOnline()
         ) { fake in
-            ImportPaneLookupTests.answerSearch(fake)
+            ImportPaneFixture.answerSearch(fake)
             Self.addSecondFolderOnFindOnline(to: fake)
         } _: { run in
             try await run.withKeyFocus {
-                try await ImportPaneLookupTests.fillSearchForm(in: run)
+                try await ImportPaneFixture.fillSearchForm(in: run)
                 let search = try Self.formSearchButton(in: run)
                 let lastRead = "ImportCandidateLeftOutSubscription"
                 run.app.line.hold(read: lastRead)
-                try await ImportPaneLookupTests.showSecondFolder(in: run)
+                try await ImportPaneFixture.showSecondFolder(in: run)
 
                 // The first folder still shows, while the second one is read.
                 let overBefore = try await run.overBudget(
@@ -108,7 +108,7 @@ struct FindOnlineCommandTests {
             }
         } _: { run in
             try await run.withKeyFocus {
-                try await ImportPaneLookupTests.listReleases(in: run)
+                try await ImportPaneFixture.listReleases(in: run)
                 let retry = try run.control("Retry")
 
                 let over = try await run.overBudget(
@@ -145,7 +145,7 @@ struct FindOnlineCommandTests {
             try await run.withKeyFocus {
                 try await Self.showMatches(in: run)
                 run.app.line.hold(call: Self.selectCall)
-                try Self.pick(Self.firstPressing, in: run)
+                try ImportPaneFixture.pick(Self.firstPressing, in: run)
                 try await run.settled("the pick to be sent") {
                     run.calls(Self.selectCall).count == 1
                 }
@@ -220,7 +220,7 @@ struct FindOnlineCommandTests {
                 }
                 #expect(run.panels.revealed == [ImportPaneFixture.key])
 
-                try await ImportPaneLookupTests.showSecondFolder(in: run)
+                try await ImportPaneFixture.showSecondFolder(in: run)
                 try run.press("Reveal in Finder")
                 try await run.settled()
                 #expect(

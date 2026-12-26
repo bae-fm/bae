@@ -35,7 +35,7 @@ extension ImportPaneLookupTests {
         } _: { run in
             try await run.withKeyFocus {
                 run.app.line.hold(call: clear.call)
-                try await Self.showSecondFolder(in: run)
+                try await ImportPaneFixture.showSecondFolder(in: run)
                 try await clear.press(in: run)
                 try await run.settled("the clear to be sent") {
                     run.calls(clear.call).count == 1
@@ -78,16 +78,6 @@ extension ImportPaneLookupTests {
         ImportPaneFixture.key, ImportPaneFixture.secondKey,
     ]
 
-    /// Clicks the second folder's row and returns once the pane reads that
-    /// folder.
-    static func showSecondFolder(in run: HarnessWindow) async throws {
-        try HostedInput.click(row: 1, in: ImportListFixture.table(in: run))
-        try await run.settled("the second folder's pane to show") {
-            run.calls("importCandidateLeftOut.setId").last
-                == ImportPaneFixture.secondKey.base64EncodedString()
-        }
-    }
-
     /// Selects the fixture folder's row, and waits for its reads to be asked
     /// for.
     static func showFirstFolder(in run: HarnessWindow) async throws {
@@ -121,7 +111,7 @@ extension ImportPaneLookupTests {
         try await run.settled("the first write to be sent") {
             run.calls(unlink).count == 1
         }
-        try await showSecondFolder(in: run)
+        try await ImportPaneFixture.showSecondFolder(in: run)
         try await PendingWrite.unlink.press(in: run)
         try await run.settled("the second write to be sent") {
             run.calls(unlink).count == 2
