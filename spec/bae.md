@@ -5753,7 +5753,10 @@ Two ways put a release back on disk, from desktop:
   viewer's language ("FLAC (٢)" in Arabic); names are unique, and two
   formats may write the same thing. The settings add, change and delete one
   format at a time. Choosing the codec, bit depth or bitrate that a format
-  already has writes nothing. bae names a new format as it adds it, so two adds in a
+  already has writes nothing. On the desktops, the edit sheet's codec, bit
+  depth and bitrate menus show the person's choice until its write returns, and
+  the stored value chosen during that write is written again.
+  bae names a new format as it adds it, so two adds in a
   row never ask for one name, and bae refuses a changed format whose name
   another has. A click on a format's row, or *Edit…* in its menu, opens its edit
   sheet, which closes when the format no longer exists, and *Delete…* asks
