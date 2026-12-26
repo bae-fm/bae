@@ -149,11 +149,14 @@ async fn check_upload_offered(
 
     let outcome =
         manager.transfers.upload_releases(std::slice::from_ref(&elsewhere.id)).await.unwrap();
-    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } = outcome else {
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, refusals } = outcome else {
         panic!("coven refuses to move a release another device holds: {outcome:?}");
     };
-    assert_eq!(failure.release_ids, vec![elsewhere.id.clone()]);
-    let bae_diagnostics::UiError::Diagnostic { detail, .. } = failure.error;
+    let [refusal] = refusals.as_slice() else {
+        panic!("one release is refused: {refusals:?}");
+    };
+    assert_eq!(refusal.release_id, elsewhere.id);
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &refusal.error;
     assert!(detail.contains("coven refused to move a file"), "coven's reason: {detail}");
 }
 
@@ -634,12 +637,14 @@ async fn moving_a_selection_queues_each_release_under_a_move_of_its_own() {
 
     let outcome = transfers.upload_releases(&ids).await.unwrap();
 
-    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), refusals } =
+        outcome
     else {
         panic!("four releases must move around the one in storage");
     };
     assert_eq!(receipt.release_ids, ids[..4].to_vec());
-    assert_eq!(failure.release_ids, vec![ids[4].clone()]);
+    let refused: Vec<_> = refusals.iter().map(|refusal| &refusal.release_id).collect();
+    assert_eq!(refused, [&ids[4]]);
     let mut moves = 0;
     for id in &ids[..4] {
         moves += manager
@@ -695,7 +700,8 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
         ])
         .await
         .expect("the batch returns every release's admission outcome");
-    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), refusals } =
+        outcome
     else {
         panic!("two releases must be admitted around one refusal");
     };
@@ -703,11 +709,64 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
         receipt.release_ids,
         vec![first_new_release.id.clone(), last_new_release.id.clone()]
     );
-    assert_eq!(failure.release_ids, vec![moving_release.id.clone()]);
+    let refused: Vec<_> = refusals.iter().map(|refusal| &refusal.release_id).collect();
+    assert_eq!(refused, [&moving_release.id]);
 
     for release in [first_new_release, last_new_release] {
         assert_eq!(moving_file_count(manager, &release.id).await, 1);
     }
+}
+
+#[tokio::test]
+async fn each_refused_release_has_its_album_title_and_its_own_reason() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let transfers = test.library.transfers();
+    connect_test_cloud(&test).await;
+    let records = &manager.records;
+    let moving = insert_local_release_with_files(
+        records,
+        &temp_dir,
+        "moving",
+        "Moving Album",
+        &[("moving.flac", b"moving-bytes")],
+    )
+    .await;
+    let fresh = insert_local_release_with_files(
+        records,
+        &temp_dir,
+        "fresh",
+        "Fresh Album",
+        &[("fresh.flac", b"fresh-bytes")],
+    )
+    .await;
+    let empty =
+        insert_local_release_with_files(records, &temp_dir, "empty", "Empty Album", &[]).await;
+    transfers.upload_release(&moving.id).await.unwrap();
+
+    let outcome = transfers
+        .upload_releases(&[empty.id.clone(), fresh.id.clone(), moving.id.clone()])
+        .await
+        .unwrap();
+
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), refusals } =
+        outcome
+    else {
+        panic!("one release moves and two are refused");
+    };
+    assert_eq!(receipt.release_ids, vec![fresh.id.clone()]);
+    let [first, second] = refusals.as_slice() else {
+        panic!("two releases are refused: {refusals:?}");
+    };
+    assert_eq!((&first.release_id, first.album_title.as_deref()), (&empty.id, Some("Empty Album")));
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &first.error;
+    assert!(detail.contains("the release has no files"), "{detail}");
+    assert_eq!(
+        (&second.release_id, second.album_title.as_deref()),
+        (&moving.id, Some("Moving Album"))
+    );
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &second.error;
+    assert!(detail.contains(" is in move "), "{detail}");
 }
 
 #[tokio::test]

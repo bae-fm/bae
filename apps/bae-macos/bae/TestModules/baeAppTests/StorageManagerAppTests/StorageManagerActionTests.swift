@@ -290,11 +290,25 @@ extension StorageManagerActionTests {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
                 let refusal = "Another device has a file of the release"
-                run.handle.fakeTransfers.uploadFailure.change {
-                    $0 = BridgeUploadBatchFailure(
-                        releaseIds: [StorageManagerFixture.biggest.id],
-                        error: .Diagnostic(category: .config, detail: refusal)
-                    )
+                run.handle.fakeTransfers.uploadRefusals.change {
+                    $0 = [
+                        BridgeRefusedUpload(
+                            releaseId: StorageManagerFixture.local.id,
+                            albumTitle: "Album 01",
+                            error: .Diagnostic(
+                                category: .config,
+                                detail: refusal
+                            )
+                        ),
+                        BridgeRefusedUpload(
+                            releaseId: StorageManagerFixture.biggest.id,
+                            albumTitle: "Album 04",
+                            error: .Diagnostic(
+                                category: .database,
+                                detail: "The release has no files"
+                            )
+                        ),
+                    ]
                 }
                 try await Self.select(rows: [0, 3], run, table)
                 try await Self.openMenu(ofRow: 3, run, table)
@@ -320,7 +334,14 @@ extension StorageManagerActionTests {
                 )
                 let alert = try #require(run.window.attachedSheet)
                 let words = try run.alertWords(in: alert)
-                #expect(words.contains { $0.contains(refusal) }, "\(words)")
+                let shown = """
+                    Album 01: Something went wrong with your settings.
+                    Album 04: Something went wrong reading your library.
+
+                    \(refusal)
+                    """
+                #expect(words.contains(shown), "\(words)")
+                #expect(!words.contains { $0.contains("rel-row") }, "\(words)")
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

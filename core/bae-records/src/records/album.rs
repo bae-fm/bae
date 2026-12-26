@@ -37,6 +37,17 @@ coven::write!(
 "#
 );
 
+// The album title of each release the JSON array `releases` names.
+coven::read!(
+    AlbumTitlesOfReleases(releases: String) { release_id: String },
+    r#"
+    SELECT release.id AS release_id, album.title
+    FROM releases AS release
+    JOIN albums AS album ON album.id = release.album_id
+    WHERE release.id IN (SELECT asked.value FROM json_each(:releases) AS asked)
+"#
+);
+
 // The album the release `release` is in; no row when the library holds no
 // such release.
 coven::read!(
@@ -122,6 +133,17 @@ impl Records {
         let row =
             self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
         Ok(row.map(|row| row.album_id))
+    }
+
+    /// The album title of each release of `release_ids` that the library has,
+    /// by release id.
+    pub async fn album_titles_of_releases(
+        &self,
+        release_ids: &[&str],
+    ) -> Result<std::collections::HashMap<String, String>, DbError> {
+        let releases = serde_json::to_string(release_ids).expect("ids serialize as JSON");
+        let rows = self.store.read_rows(AlbumTitlesOfReleasesParams { releases }).await?;
+        Ok(rows.into_iter().map(|row| (row.release_id, row.title)).collect())
     }
 
     /// Delete every release of `album_id` in one write, each as `releases`

@@ -249,14 +249,17 @@ extension AlbumPageStorageActionTests {
         try await Self.open(band(.onOneDevice, actions: [.upload])) {
             run,
             sheet in
-            run.app.handle.fakeTransfers.uploadFailure.change {
-                $0 = BridgeUploadBatchFailure(
-                    releaseIds: [PageAlbum.releaseId],
-                    error: .Diagnostic(
-                        category: .config,
-                        detail: "Test move refusal"
+            run.app.handle.fakeTransfers.uploadRefusals.change {
+                $0 = [
+                    BridgeRefusedUpload(
+                        releaseId: PageAlbum.releaseId,
+                        albumTitle: PageAlbum.title,
+                        error: .Diagnostic(
+                            category: .config,
+                            detail: "Test move refusal"
+                        )
                     )
-                )
+                ]
             }
             run.app.line.hold(call: "uploadReleases")
             let move = try await run.layerControl(
@@ -294,6 +297,10 @@ extension AlbumPageStorageActionTests {
             )
             let words = try run.layerWords(in: alert)
             #expect(words.contains("Transfer failed"), "\(words)")
+            #expect(
+                words.contains { $0.contains("\(PageAlbum.title): ") },
+                "\(words)"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

@@ -8,6 +8,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::DisplayError,
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeConfig, BridgeReleaseStorageAction, BridgeSaveBitDepth, BridgeSaveCodec,
@@ -275,11 +276,13 @@ impl Actions {
 
     /// The line of the error the window shows.
     pub fn error(&mut self) -> Option<String> {
+        self.shown_error().map(|error| error.line)
+    }
+
+    /// The error the window shows.
+    pub fn shown_error(&mut self) -> Option<DisplayError> {
         let id = self.stage.window.window_id();
-        self.stage
-            .app
-            .cx
-            .update(|cx| self.alert.read(cx).shown_error(id).map(|error| error.line.clone()))
+        self.stage.app.cx.update(|cx| self.alert.read(cx).shown_error(id).cloned())
     }
 
     /// The panel that waits for an answer.

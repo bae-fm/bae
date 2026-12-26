@@ -10,16 +10,26 @@ pub struct UploadReceipt {
     pub release_ids: Vec<String>,
 }
 
+/// A release one upload command refused to move, and why.
 #[derive(Debug)]
-pub struct UploadBatchFailure {
-    pub release_ids: Vec<String>,
+pub struct RefusedUpload {
+    pub release_id: String,
+    /// The title of the release's album; `None` when the library no longer has
+    /// the release.
+    pub album_title: Option<String>,
     pub error: bae_diagnostics::UiError,
 }
 
 #[derive(Debug)]
 pub enum UploadReleasesOutcome {
-    Complete { receipt: UploadReceipt },
-    Partial { receipt: Option<UploadReceipt>, failure: UploadBatchFailure },
+    Complete {
+        receipt: UploadReceipt,
+    },
+    /// `refusals` are in the selection's order.
+    Partial {
+        receipt: Option<UploadReceipt>,
+        refusals: Vec<RefusedUpload>,
+    },
 }
 
 impl Transfers {
@@ -27,11 +37,10 @@ impl Transfers {
     /// of its own, as one move of its own: no release shows a transition on
     /// the way. Empty and duplicate selections are invalid commands. A
     /// release that cannot move changes nothing, and the method returns it
-    /// with the reason beside the durable receipt for the releases that
-    /// moved. When coven refused the move, the reason is coven's. Once a move
-    /// finishes, coven no
-    /// longer reads the user's original; the source file itself remains
-    /// untouched.
+    /// with its album's title and the reason, beside the durable receipt for
+    /// the releases that moved. When coven refused the move, the reason is
+    /// coven's. Once a move finishes, coven no longer reads the user's
+    /// original; the source file itself remains untouched.
     pub async fn upload_releases(
         &self,
         release_ids: &[String],
@@ -80,10 +89,18 @@ impl Transfers {
                 receipt: receipt.expect("a non-empty successful command has a receipt"),
             });
         }
-        Ok(UploadReleasesOutcome::Partial {
-            receipt,
-            failure: UploadBatchFailure::from_errors(failures),
-        })
+        let refused_ids: Vec<&str> =
+            failures.iter().map(|(release_id, _)| release_id.as_str()).collect();
+        let mut titles = self.records.album_titles_of_releases(&refused_ids).await?;
+        let refusals = failures
+            .into_iter()
+            .map(|(release_id, error)| RefusedUpload {
+                album_title: titles.remove(&release_id),
+                release_id,
+                error: bae_diagnostics::UiError::diagnostic(error.category(), error),
+            })
+            .collect();
+        Ok(UploadReleasesOutcome::Partial { receipt, refusals })
     }
 
     /// Move each release of `release_ids` to the cloud in a write of its own,
@@ -238,34 +255,6 @@ impl Transfers {
         match self.drain_uploads_for_test().await? {
             coven::DrainOutcome::Drained { uploaded, .. } => Ok(uploaded),
             other => Err(format!("expected a drain that attempted queued uploads, got {other:?}")),
-        }
-    }
-}
-
-impl UploadBatchFailure {
-    fn from_errors(failures: Vec<(String, TransferError)>) -> Self {
-        let mut failures = failures.into_iter();
-        let (first_release_id, first_error) =
-            failures.next().expect("a partial upload outcome has at least one failure");
-        let first_category = first_error.category();
-        let mut same_category = true;
-        let mut release_ids = vec![first_release_id.clone()];
-        let mut details = vec![format!("release {first_release_id}: {first_error}")];
-        for (release_id, error) in failures {
-            same_category &= error.category() == first_category;
-            details.push(format!("release {release_id}: {error}"));
-            release_ids.push(release_id);
-        }
-        Self {
-            release_ids,
-            error: bae_diagnostics::UiError::Diagnostic {
-                category: if same_category {
-                    first_category
-                } else {
-                    bae_diagnostics::UiErrorCategory::Internal
-                },
-                detail: details.join("\n"),
-            },
         }
     }
 }

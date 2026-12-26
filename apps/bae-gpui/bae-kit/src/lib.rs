@@ -328,7 +328,7 @@ pub use bae_bridge_transfers::{
     BridgeUploadFileState,
 };
 pub use bae_bridge_transfers::{
-    BridgeUploadBatchFailure, BridgeUploadReceipt, BridgeUploadReleasesOutcome,
+    BridgeRefusedUpload, BridgeUploadReceipt, BridgeUploadReleasesOutcome,
 };
 pub use storage_usage::{StorageSegment, StorageUsage};
 

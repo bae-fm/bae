@@ -13,6 +13,16 @@ private let logger = Logger.bae("ReleaseEditor")
 public typealias AlbumSearchOpener =
     @Sendable (_ text: String) -> PulledValues<[BridgeAlbumSearchResult]>
 
+/// The releases core refused to move to the cloud, as their alert shows them.
+private struct RefusedUploads: Error, LocalizedFailure {
+    let shown: DisplayError
+
+    var localizedLine: String? { shown.line }
+    var shownDetail: String? { shown.detail }
+    var retryRuledOut: Bool { !shown.offersRetry }
+    var isBug: Bool { shown.isBug }
+}
+
 /// Release-level mutations and the cover lookups the editor needs.
 /// Covers cover changes, pinning, deleting a release, opening a release editor's form (whose
 /// commands change it, apply a catalog, pick its album and save it), the
@@ -271,12 +281,23 @@ public final class ReleaseEditor: Observable {
 
     /// Move Local releases to Cloud. While core admits each, its row reads
     /// the transfer running; once admitted, its files waiting in the queue.
+    /// When core refuses releases, throws `RefusedUploads`, whose alert names
+    /// each by its album and says why.
     public func moveReleasesToCloud(_ releaseIds: [String]) async throws {
         switch try await moveReleasesToCloudAction(releaseIds) {
         case .complete:
             return
-        case .partial(_, let failure):
-            throw failure.error
+        case .partial(_, let refusals):
+            let shown = refusals.compactMap { refusal -> DisplayError? in
+                guard let error = DisplayError(refusal.error) else {
+                    return nil
+                }
+                guard let title = refusal.albumTitle else { return error }
+                return error.addingContext(title)
+            }
+            if let joined = DisplayError.joining(shown) {
+                throw RefusedUploads(shown: joined)
+            }
         }
     }
 

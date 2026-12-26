@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, path_bytes, BridgeError, BridgeReleaseStorageAction,
-    BridgeUploadBatchFailure, BridgeUploadReleasesOutcome,
+    bridge_words::LocalizedFailure, path_bytes, BridgeError, BridgeErrorCategory,
+    BridgeRefusedUpload, BridgeReleaseStorageAction, BridgeUploadReleasesOutcome,
 };
 use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_services::file_panels::{FilePanel, FilePanelError};
@@ -32,12 +32,28 @@ fn panel_from(folder: Option<&str>) -> String {
 
 #[gpui::test]
 async fn refused_release_of_a_batch_shows_its_reason(_cx: &mut TestAppContext) {
-    let refused = BridgeError::config("Another device has a file of the release");
-    let failure = refused.clone();
+    let refused = |release_id: &str, title: &str, category, detail| BridgeRefusedUpload {
+        release_id: release_id.into(),
+        album_title: Some(title.into()),
+        error: BridgeError::diagnostic(category, detail),
+    };
     let mut actions = Actions::open(|_, editor| {
         editor.upload = Some(Ok(BridgeUploadReleasesOutcome::Partial {
             receipt: None,
-            failure: BridgeUploadBatchFailure { release_ids: ids(&["b"]), error: failure },
+            refusals: vec![
+                refused(
+                    "a",
+                    "Low Tide Hours",
+                    BridgeErrorCategory::Config,
+                    "Another device has a file of the release",
+                ),
+                refused(
+                    "b",
+                    "Paper Lanterns",
+                    BridgeErrorCategory::Database,
+                    "The release has no files",
+                ),
+            ],
         }));
     })
     .await;
@@ -45,13 +61,21 @@ async fn refused_release_of_a_batch_shows_its_reason(_cx: &mut TestAppContext) {
     actions.run_on(BridgeReleaseStorageAction::Upload, selected.targets());
     assert!(actions.calls(&["upload_releases"]).is_empty());
     actions.accept_prompt("Confirm the move", "alert-answer-0", &selected);
-    // One call moves the releases core can, and names the one it refused.
+    // One call moves the releases core can, and names the ones it refused.
     assert_eq!(
         actions.calls(&["upload_releases"]),
         [RecordedCall::new("upload_releases", r#"["a", "b"]"#)]
     );
-    let line = refused.localized_line(&english());
-    assert_eq!(actions.error(), line);
+    let shown = actions.shown_error().unwrap();
+    assert_eq!(
+        shown.line,
+        "Low Tide Hours: Something went wrong with your settings.\n\
+         Paper Lanterns: Something went wrong reading your library."
+    );
+    assert_eq!(
+        shown.detail.as_deref(),
+        Some("Another device has a file of the release\n\nThe release has no files")
+    );
     drop(selected);
     actions.finish();
 }

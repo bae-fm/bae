@@ -106,6 +106,18 @@ public struct DisplayError: Equatable, Sendable {
         self.isBug = isBug
     }
 
+    /// The failures of several items as one: each failure's line on a line of
+    /// its own, and their details together for "Copy details". `nil` without
+    /// a failure.
+    public static func joining(_ failures: [DisplayError]) -> DisplayError? {
+        guard !failures.isEmpty else { return nil }
+        let details = failures.compactMap(\.detail)
+        return DisplayError(
+            line: failures.map(\.line).joined(separator: "\n"),
+            detail: details.isEmpty ? nil : details.joined(separator: "\n\n")
+        )
+    }
+
     /// Put the operation or object that failed before the existing localized
     /// line without discarding the opaque diagnostic offered by "Copy details".
     public func addingContext(_ context: String) -> DisplayError {

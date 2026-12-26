@@ -346,9 +346,10 @@ impl Automation {
                     self.transfers.upload_releases(std::slice::from_ref(&release_id)).await?;
                 match outcome {
                     bae_transfers::UploadReleasesOutcome::Complete { .. } => {}
-                    bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } => {
-                        return Err(failure.error.into())
-                    }
+                    bae_transfers::UploadReleasesOutcome::Partial {
+                        receipt: None,
+                        mut refusals,
+                    } => return Err(refusals.remove(0).error.into()),
                     bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(_), .. } => {
                         unreachable!("one release cannot be both admitted and refused")
                     }

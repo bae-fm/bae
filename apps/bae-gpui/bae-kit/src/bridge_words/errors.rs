@@ -51,6 +51,19 @@ impl DisplayError {
         Some(Self::new(error.to_string()))
     }
 
+    /// The failures of several items as one: each failure's line on a line of its own, and
+    /// their details together for "Copy details". None without a failure.
+    pub fn joined(failures: &[Self]) -> Option<Self> {
+        if failures.is_empty() {
+            return None;
+        }
+        let lines: Vec<_> = failures.iter().map(|failure| failure.line.as_str()).collect();
+        let details: Vec<_> =
+            failures.iter().filter_map(|failure| failure.detail.as_deref()).collect();
+        let detail = (!details.is_empty()).then(|| details.join("\n\n"));
+        Some(Self { detail, ..Self::new(lines.join("\n")) })
+    }
+
     pub fn detail_excerpt(&self) -> Option<String> {
         self.detail.as_deref().map(|detail| excerpt(detail, 400))
     }

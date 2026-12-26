@@ -567,13 +567,9 @@ impl ImportSelection {
                 Some(error.adding_context(&failure.name, strings))
             })
             .collect();
-        if reported.is_empty() {
-            return;
+        if let Some(joined) = DisplayError::joined(&reported) {
+            (self.alert)(joined, cx);
         }
-        let line = reported.iter().map(|error| error.line.as_str()).collect::<Vec<_>>().join("\n");
-        let details: Vec<_> = reported.iter().filter_map(|error| error.detail.as_deref()).collect();
-        let detail = (!details.is_empty()).then(|| details.join("\n\n"));
-        (self.alert)(DisplayError { detail, ..DisplayError::new(line) }, cx);
     }
 
     /// Asks core for what `run` answers once `before` stores the field. `take` gets what core

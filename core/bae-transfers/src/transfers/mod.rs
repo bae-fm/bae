@@ -52,7 +52,7 @@ mod watches;
 pub use error::{TransferError, TransferWork};
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub use save::saved_credits;
-pub use uploads::{UploadBatchFailure, UploadReceipt, UploadReleasesOutcome};
+pub use uploads::{RefusedUpload, UploadReceipt, UploadReleasesOutcome};
 
 /// The library's transfers over its store. Clones share the queues and the
 /// tasks.

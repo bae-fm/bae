@@ -142,10 +142,14 @@ async fn a_failed_upload_batch_ships_storage_transfer_failed() {
         .upload_releases(&["missing-release".to_string()])
         .await
         .expect("a per-release refusal is returned as a batch outcome");
-    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } = outcome else {
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, refusals } = outcome else {
         panic!("the missing release must be refused without a receipt");
     };
-    assert_eq!(failure.release_ids, vec!["missing-release"]);
+    let [refusal] = refusals.as_slice() else {
+        panic!("one release is refused: {refusals:?}");
+    };
+    assert_eq!(refusal.release_id, "missing-release");
+    assert_eq!(refusal.album_title, None);
 
     let events = shipped_events(&diagnostics, &transport);
     let failed = events

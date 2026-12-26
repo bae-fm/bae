@@ -465,15 +465,9 @@ public final class ImportSelection {
             )
             return DisplayError(failure.error)?.addingContext(failure.name)
         }
-        guard !reported.isEmpty else { return failed }
-        let details = reported.compactMap(\.detail)
-        uiStore.showError(
-            DisplayError(
-                line: reported.map(\.line).joined(separator: "\n"),
-                detail: details.isEmpty
-                    ? nil : details.joined(separator: "\n\n")
-            )
-        )
+        if let joined = DisplayError.joining(reported) {
+            uiStore.showError(joined)
+        }
         return failed
     }
 }

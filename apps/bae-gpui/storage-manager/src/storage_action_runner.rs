@@ -9,8 +9,12 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig,
-    BridgeError, BridgeReleaseStorageAction, BridgeSavePreset, BridgeUploadReleasesOutcome,
+    bridge_words::{DisplayError, LocalizedFailure},
+    strings::Strings,
+    text,
+    theme::GpuiWindowTheme,
+    BridgeConfig, BridgeError, BridgeRefusedUpload, BridgeReleaseStorageAction, BridgeSavePreset,
+    BridgeUploadReleasesOutcome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync, UnpinAnswer, UnpinAsk, UnpinStep};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -95,6 +99,28 @@ struct Failures {
 impl Failures {
     fn show(&self, error: &impl LocalizedFailure, cx: &mut App) {
         let Some(error) = error.display_error(self.strings.read(cx)) else { return };
+        self.report(error, cx);
+    }
+
+    /// Shows the releases core refused to move, each named by its album with why.
+    fn show_refusals(&self, refusals: &[BridgeRefusedUpload], cx: &mut App) {
+        let strings = self.strings.read(cx);
+        let shown: Vec<_> = refusals
+            .iter()
+            .filter_map(|refusal| {
+                let error = refusal.error.display_error(strings)?;
+                Some(match &refusal.album_title {
+                    Some(title) => error.adding_context(title, strings),
+                    None => error,
+                })
+            })
+            .collect();
+        if let Some(joined) = DisplayError::joined(&shown) {
+            self.report(joined, cx);
+        }
+    }
+
+    fn report(&self, error: DisplayError, cx: &mut App) {
         self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, self.title.clone(), cx));
     }
 }
@@ -321,13 +347,13 @@ where
             asked.clone().accept(cx, move |release_ids, cx| {
                 let moving =
                     runner.services.release_editor.clone().move_releases_to_cloud(release_ids);
-                let moving = async move {
-                    match moving.await? {
-                        BridgeUploadReleasesOutcome::Complete { .. } => Ok(()),
-                        BridgeUploadReleasesOutcome::Partial { failure, .. } => Err(failure.error),
+                let take = |outcome, failures: &Failures, cx: &mut App| match outcome {
+                    BridgeUploadReleasesOutcome::Complete { .. } => {}
+                    BridgeUploadReleasesOutcome::Partial { refusals, .. } => {
+                        failures.show_refusals(&refusals, cx)
                     }
                 };
-                runner.call(moving, failures, cx);
+                runner.call_then(moving, failures, take, cx);
             });
         });
         let alert = move_to_cloud_confirmation(self.services.strings.read(cx), confirm);
@@ -397,11 +423,24 @@ where
         failures: Failures,
         cx: &mut App,
     ) {
+        self.call_then(call, failures, |(), _, _| {}, cx);
+    }
+
+    /// [`Self::call`] for a call whose answer `take` reads, which may show failures of its own.
+    fn call_then<T: 'static>(
+        &self,
+        call: impl std::future::Future<Output = Result<T, BridgeError>> + 'static,
+        failures: Failures,
+        take: impl FnOnce(T, &Failures, &mut App) + 'static,
+        cx: &mut App,
+    ) {
         let mut command = self.services.unanswered.command();
         cx.spawn(async move |cx| {
-            if let Err(error) = command.run(call).await {
-                cx.update(|cx| failures.show(&error, cx));
-            }
+            let answer = command.run(call).await;
+            cx.update(|cx| match answer {
+                Ok(answer) => take(answer, &failures, cx),
+                Err(error) => failures.show(&error, cx),
+            });
         })
         .detach();
     }

@@ -11,10 +11,14 @@ pub struct BridgeUploadReceipt {
     pub release_ids: Vec<String>,
 }
 
-/// The releases one upload command refused, and why.
+/// A release one upload command refused to move, and why. Mirrors
+/// `RefusedUpload`.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeUploadBatchFailure {
-    pub release_ids: Vec<String>,
+pub struct BridgeRefusedUpload {
+    pub release_id: String,
+    /// The title of the release's album; `None` when the library no longer has
+    /// the release.
+    pub album_title: Option<String>,
     pub error: BridgeError,
 }
 
@@ -22,7 +26,7 @@ pub struct BridgeUploadBatchFailure {
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeUploadReleasesOutcome {
     Complete { receipt: BridgeUploadReceipt },
-    Partial { receipt: Option<BridgeUploadReceipt>, failure: BridgeUploadBatchFailure },
+    Partial { receipt: Option<BridgeUploadReceipt>, refusals: Vec<BridgeRefusedUpload> },
 }
 
 mirror_struct! {
@@ -32,9 +36,9 @@ mirror_struct! {
 }
 
 mirror_struct! {
-    BridgeUploadBatchFailure = bae_transfers::UploadBatchFailure,
+    BridgeRefusedUpload = bae_transfers::RefusedUpload,
     from_core: fn,
-    fields: { release_ids, error: (BridgeError) },
+    fields: { release_id, album_title, error: (BridgeError) },
 }
 
 mirror_enum! {
@@ -44,7 +48,7 @@ mirror_enum! {
         Complete { receipt: (BridgeUploadReceipt) },
         Partial {
             receipt: (opt BridgeUploadReceipt),
-            failure: (BridgeUploadBatchFailure),
+            refusals: (each BridgeRefusedUpload),
         },
     },
 }

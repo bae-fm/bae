@@ -99,17 +99,18 @@ async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves
         .await
         .expect("the selection returns each release's outcome");
 
-    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), refusals } =
+        outcome
     else {
         panic!("the other two releases move and the one in a failed move does not");
     };
     assert_eq!(receipt.release_ids, vec![first.id.clone(), last.id.clone()]);
-    assert_eq!(failure.release_ids, vec![failed.id.clone()]);
-    let bae_diagnostics::UiError::Diagnostic { detail, .. } = failure.error;
-    assert!(
-        detail.starts_with(&format!("release {}: ", failed.id)) && detail.contains(" is in move "),
-        "the failure gives coven's reason: {detail}"
-    );
+    let [refusal] = refusals.as_slice() else {
+        panic!("one release is refused: {refusals:?}");
+    };
+    assert_eq!(refusal.release_id, failed.id);
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &refusal.error;
+    assert!(detail.contains(" is in move "), "the refusal gives coven's reason: {detail}");
     for release in [&first, &last] {
         assert_eq!(moving_file_count(library, &release.id).await, 1);
     }

@@ -5194,9 +5194,11 @@ titled *Move to cloud* with *Move to cloud* and *Cancel*. Moving a selection
 of releases to storage records one move of all the files of each release,
 each release in its own write, reading none of the files
 ([coven §17.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#173-staging-a-file)).
-The app names each release that can't move, and the rest move; when coven
-refuses a release's move, the app shows coven's reason. No row of bae's changes, so
-no release shows a transition on the way. coven uploads each file, checking every chunk it
+The app names each release that can't move by its album's title, with why it
+can't, and the rest move; of a release the library no longer has, the app says
+only why. When coven refuses a release's move, the app shows coven's reason. No
+row of bae's changes, so no release shows a transition on the way. coven
+uploads each file, checking every chunk it
 sends against the hashes the import's read recorded, and once the last is
 stored one write of coven's switches them all to storage. So other devices
 see the release local until its last file lands, and never half uploaded.
