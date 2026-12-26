@@ -281,9 +281,14 @@ enum HostedInput {
         try sendKey(key.characters, code: key.code, in: window, at: timestamp)
     }
 
-    /// Sends one key event for each typed character.
-    static func type(_ text: String, in window: NSWindow) throws {
-        let timestamp = ProcessInfo.processInfo.systemUptime
+    /// Sends one key event for each typed character, each at `timestamp`.
+    /// AppKit's type selection reads the events' times to join letters into
+    /// one run of typing or start another.
+    static func type(
+        _ text: String,
+        in window: NSWindow,
+        at timestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) throws {
         for character in text {
             try sendKey(String(character), code: 0, in: window, at: timestamp)
         }

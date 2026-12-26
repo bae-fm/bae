@@ -58,7 +58,8 @@ extension ImportCandidateTableCoordinator {
         for searchString: String
     ) -> Int {
         tableView?.takeNoRowFromThisPress()
-        pressKey(.typed(searchString))
+        let run = listSlot.selection.typingRun(of: searchString)
+        pressKey(.typed(searchString, run: run))
         return startRow
     }
 
@@ -96,8 +97,11 @@ extension ImportCandidateTableCoordinator {
                 else { return false }
                 show(release)
                 return true
-            case .typed(let text):
-                if let release = await listSlot.selection.selectTyped(text) {
+            case .typed(let text, let run):
+                if let release = await listSlot.selection.selectTyped(
+                    text,
+                    run: run
+                ) {
                     show(release)
                 }
                 // Letters that name no release leave the selection, and the

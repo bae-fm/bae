@@ -282,9 +282,12 @@ extension ImportSelectionInteractionTests {
             try HostedInput.type("re", in: run.window)
             try await run.settled()
 
-            try #require(run.app.line.handOnHeld(call: beside))
-            try await run.settled("the third release to be selected") {
-                table.selectedRowIndexes == [2]
+            let over = try await run.overBudget(
+                .importList(.selectNextRow),
+                settling: "the third release to be selected",
+                until: { table.selectedRowIndexes == [2] }
+            ) {
+                try #require(run.app.line.handOnHeld(call: beside))
             }
             let request = try run.importRequest()
             let from = [list.keys[1].base64EncodedString()]
@@ -293,6 +296,46 @@ extension ImportSelectionInteractionTests {
                     == ["\(request), \(from), re, false"]
             )
             #expect(list.lastSelection(run) == [list.keys[2]])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Letters typed after a pause search below the release selected")
+    func lettersTypedAfterAPauseSearchBelowTheSelectedRelease() async throws {
+        let list = ArrowList(releases: 5)
+        let beside = "importList.releaseBeside"
+        let typed = "importList.releaseTyped"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            let beforeThePause = ProcessInfo.processInfo.systemUptime - 60
+            try HostedInput.type("r", in: run.window, at: beforeThePause)
+            try await run.settled("the typed release to be selected") {
+                table.selectedRowIndexes == [1]
+            }
+            try run.key(.downArrow)
+            try await run.settled("the release below to be selected") {
+                table.selectedRowIndexes == [2]
+            }
+            // Up comes back to the release the first letters found. The next
+            // letters' first one waits behind it until the second replaces it.
+            run.app.line.hold(call: beside)
+            try run.key(.upArrow)
+            try HostedInput.type("re", in: run.window)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .importList(.selectNextRow),
+                settling: "the letters to be searched",
+                until: { run.calls(typed).count == 2 }
+            ) {
+                try #require(run.app.line.handOnHeld(call: beside))
+            }
+            let request = try run.importRequest()
+            let from = [list.keys[1].base64EncodedString()]
+            #expect(run.calls(typed).last == "\(request), \(from), re, false")
+            #expect(table.selectedRowIndexes == [2])
+            #expect(list.lastSelection(run) == [list.keys[2]])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

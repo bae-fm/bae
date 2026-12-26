@@ -159,9 +159,13 @@ public final class ImportSelection {
     /// The releases the arrow keys and Shift gestures move from.
     @ObservationIgnored
     public private(set) var picked: Picked<Data>?
-    /// The release typed letters last selected, and those letters.
+    /// The typed letters AppKit handed over last, and the number of their run
+    /// of typing.
     @ObservationIgnored
-    private var typedFind: (text: String, key: Data)?
+    private var typed = (text: "", run: 0)
+    /// The release typed letters last selected, and the run they belong to.
+    @ObservationIgnored
+    private var typedFind: (run: Int, key: Data)?
     /// What the selected rows hold and which actions they offer, as core
     /// last said.
     public private(set) var summary = BridgeSelectionSummary(
@@ -496,20 +500,30 @@ extension ImportSelection {
         return extended.release
     }
 
-    /// Select the release the typed letters `text` name, and answer with it.
-    /// The search starts below the first selected release. When typing selected
-    /// that release, and `text` adds letters to what was typed then, the search
-    /// starts at the release, which stays while its name still starts with the
-    /// letters. Answers nil, with the selection as it was, when the letters name
-    /// no release, the read fails, or the press is cancelled.
+    /// The number of the run of typing that `text`, the letters AppKit hands
+    /// over, belongs to. AppKit adds each letter to the ones before it until
+    /// the person pauses, and then starts the letters again. Ask as the letters
+    /// arrive, not as their search starts: a newer press replaces one that
+    /// waits, so no search may see a run's first letter.
+    public func typingRun(of text: String) -> Int {
+        let added =
+            text.count > typed.text.count && text.hasPrefix(typed.text)
+        typed = (text, added ? typed.run : typed.run + 1)
+        return typed.run
+    }
+
+    /// Select the release the typed letters `text` of the run `run` name, and
+    /// answer with it. The search starts below the first selected release. When
+    /// letters of the same run selected that release, the search starts at it,
+    /// so it stays while its name still starts with the letters. Answers nil,
+    /// with the selection as it was, when the letters name no release, the read
+    /// fails, or the press is cancelled.
     public func selectTyped(
-        _ text: String
+        _ text: String,
+        run: Int
     ) async -> BridgeImportListRelease? {
         let keepsSelected =
-            typedFind.map {
-                keys == [$0.key] && text.count > $0.text.count
-                    && text.hasPrefix($0.text)
-            } ?? false
+            typedFind.map { $0.run == run && keys == [$0.key] } ?? false
         let release = await answer(cancelled: "a typed search was cancelled") {
             request in
             try await operations.releaseTyped(
@@ -521,7 +535,7 @@ extension ImportSelection {
         }
         guard let release else { return nil }
         select([release.candidateKey])
-        typedFind = (text, release.candidateKey)
+        typedFind = (run, release.candidateKey)
         return release
     }
 

@@ -1988,6 +1988,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::typingLettersThatNameNoReleaseKeepsTheSelection",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::aClickDropsTheTypedSearch",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::lettersThatWaitForAnArrowSearchBelowItsRelease",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::lettersTypedAfterAPauseSearchBelowTheSelectedRelease",
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::typingALetterKeepsTheSelection",
 ]
 reason = "The Mac's tables read typed letters through AppKit, and no GPUI list selects by typing."
