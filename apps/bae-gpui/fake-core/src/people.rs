@@ -361,7 +361,8 @@ impl FakePeople {
         }
         let (line, visible) = (self.line.clone(), read.clone());
         let changed = self.changed_lists.clone();
-        let positions = Mutex::new((first, last));
+        let positions = Arc::new(Mutex::new((first, last)));
+        let kept = positions.clone();
         let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
             let (first, last) = (shown.first, shown.last);
             if line.record(&report(&list, shown)).is_ok() {
@@ -377,7 +378,15 @@ impl FakePeople {
                 }
             }
         });
-        Ok(PeopleWindow { set_visible, values: PulledValues::map(read, std::convert::identity) })
+        // Core's view moves its positions with the row that the screen keeps.
+        let values = PulledValues::map(read, move |view: BridgePeopleListView| {
+            if let Some(top) = view.top_row_moved_to {
+                let mut positions = kept.lock().unwrap();
+                *positions = (top, top + (positions.1 - positions.0));
+            }
+            view
+        });
+        Ok(PeopleWindow { set_visible, values })
     }
 }
 

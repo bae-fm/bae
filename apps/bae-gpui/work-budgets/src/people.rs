@@ -121,10 +121,7 @@ pub fn person_merge_commit() -> WorkBudget {
 /// Rows arrive above the top row of a section of a person's page, or of its whole list: the page
 /// keeps the top row in the draw that shows them.
 pub fn person_rows_arrive() -> WorkBudget {
-    WorkBudget::discrete("person-rows-arrive").allow_draws(
-        3,
-        "GPUI draws the count, the rows, and the rows answered for the moved positions",
-    )
+    WorkBudget::discrete("person-rows-arrive").allow_draws(2, "GPUI draws the count and the rows")
 }
 
 /// One turn of the wheel over a person's page, which brings no new section into view, and after
