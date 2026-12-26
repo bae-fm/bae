@@ -21,6 +21,9 @@ final class MacAlbumTile: NSView {
         /// Whether it went down on the retry face of a cover that failed to
         /// load.
         let onRetryFace: Bool
+        /// Whether the pointer left the press, which made it a drag of the
+        /// tile.
+        var dragging = false
     }
 
     /// What the tile shows: the component's props.
@@ -57,6 +60,7 @@ final class MacAlbumTile: NSView {
     override var isFlipped: Bool { true }
 
     let images: ImageStore
+    let bugReporter: (any BridgeBugReporter)?
     var props: Props {
         didSet { propsChanged(from: oldValue) }
     }
@@ -136,7 +140,6 @@ final class MacAlbumTile: NSView {
 
     /// The mouse-down of a click or drag, until its mouse-up.
     var press: Press?
-    var dragging = false
     /// The tile's children for VoiceOver, made again when its words
     /// change.
     var elements: AlbumCardElements?
@@ -145,12 +148,14 @@ final class MacAlbumTile: NSView {
         _ props: Props,
         actions: Actions,
         decodeSide: CGFloat,
-        images: ImageStore
+        images: ImageStore,
+        bugReporter: (any BridgeBugReporter)?
     ) {
         self.props = props
         self.actions = actions
         self.decodeSide = decodeSide
         self.images = images
+        self.bugReporter = bugReporter
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
@@ -491,7 +496,8 @@ extension MacAlbumTile: NSViewToolTipOwner {
                     payload: { "" }
                 ),
                 decodeSide: decodeSide,
-                images: .stub()
+                images: .stub(),
+                bugReporter: nil
             )
         }
     }

@@ -157,7 +157,8 @@ private struct ShotAlbumTileView: NSViewRepresentable {
                 ),
                 // The side the grid decodes a tile's cover at.
                 decodeSide: albumCoverSide(cardWidth: width),
-                images: images
+                images: images,
+                bugReporter: nil
             )
         )
     }

@@ -22,7 +22,8 @@ extension AlbumGridDocumentView {
                 props,
                 actions: given.actions,
                 decodeSide: metrics.coverSide,
-                images: input.images
+                images: input.images,
+                bugReporter: bugReporter
             )
             tile.colors = cardColors
             tile.layoutDirection = direction
