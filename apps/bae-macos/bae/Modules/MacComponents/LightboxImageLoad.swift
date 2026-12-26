@@ -40,7 +40,20 @@ public final class LightboxImageLoad {
     private(set) var content: ImageContent?
     /// Reads text out of the picture and, once it is zoomed, the screen.
     let textReader: LiveTextReader
-    private(set) var phase = Phase.loading
+    /// What the store last answered, and for which image. A load of another
+    /// image writes nothing here until the store answers, so the stage, which
+    /// reads it, runs no body before it has something else to show.
+    private var answer: Answer?
+
+    private struct Answer {
+        let image: ImageContent
+        var phase: Phase
+    }
+
+    /// How the load of `content` stands.
+    var phase: Phase {
+        content.map { phase(for: $0) } ?? .loading
+    }
 
     /// Moves with each load and each close, so a load that was replaced
     /// changes nothing when its work comes back.
@@ -75,17 +88,19 @@ public final class LightboxImageLoad {
             else { return }
             // The store can answer with the picture the stage already shows,
             // which keeps the Live Text read from it.
-            if case .decoded(let answered) = outcome, answered === phase.image {
+            if case .decoded(let answered) = outcome,
+                answered === phase(for: image).image
+            {
                 return
             }
-            phase = outcome
+            answer = Answer(image: image, phase: outcome)
         }
         guard isCurrent(current), case .decoded(let decoded) = phase else {
             return
         }
         let analysis = await readText(of: decoded)
         guard isCurrent(current) else { return }
-        phase = .analysed(decoded, analysis)
+        answer = Answer(image: image, phase: .analysed(decoded, analysis))
     }
 
     /// The phase the store's answer gives the lightbox, if the load ran.
@@ -136,12 +151,18 @@ public final class LightboxImageLoad {
     }
 
     @discardableResult
-    private func restart(showing content: ImageContent?) -> Int {
+    private func restart(showing next: ImageContent?) -> Int {
         generation += 1
-        if self.content != content || phase.image == nil {
-            phase = .loading
+        if let next {
+            // A Retry shows the spinner in place of the failure it retries.
+            if answer?.image == next, case .failed? = answer?.phase {
+                answer?.phase = .loading
+            }
         }
-        self.content = content
+        else {
+            answer = nil
+        }
+        content = next
         return generation
     }
 
@@ -151,10 +172,11 @@ public final class LightboxImageLoad {
 }
 
 extension LightboxImageLoad {
-    /// How the load of `image` stands: loading while the load holds another
-    /// image's phase, as it does until the load of this one starts.
+    /// How the load of `image` stands: loading until the store answers for
+    /// it.
     func phase(for image: ImageContent) -> Phase {
-        content == image ? phase : .loading
+        guard let answer, answer.image == image else { return .loading }
+        return answer.phase
     }
 }
 

@@ -17,9 +17,9 @@ extension WorkBudgets {
         ),
         RepeatedBody(
             view: "MacLightboxStageImage",
-            runs: 4,
+            runs: 3,
             reason:
-                "the lightbox's stage takes a Retry or a new picture, then shows the spinner, the decoded picture and its selectable text"
+                "the lightbox's stage shows the spinner, the decoded picture and its text, or why it has none"
         ),
     ]
 

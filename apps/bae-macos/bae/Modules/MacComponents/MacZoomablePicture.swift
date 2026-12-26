@@ -143,6 +143,8 @@ struct MacZoomablePicture: NSViewRepresentable {
         }
 
         func close() {
+            // A read that fails as SwiftUI takes the view down reports no failure.
+            onFailure = { _ in }
             for observer in observers {
                 NotificationCenter.default.removeObserver(observer)
             }

@@ -72,7 +72,7 @@ public struct MacLightbox<Item: LightboxImage>: View {
                             MacLightboxStageImage(
                                 image: place.current.image,
                                 load: load,
-                                attempt: $attempt,
+                                retry: { attempt += 1 },
                                 onDismiss: onDismiss
                             )
                             .padding(.top, lightboxStageTopInset)

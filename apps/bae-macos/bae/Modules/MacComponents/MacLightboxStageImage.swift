@@ -8,15 +8,14 @@ import VisionKit
 /// What the lightbox's stage shows of its image: the picture, a spinner while
 /// it loads, or why it did not load. This view reads the load's phase, so a
 /// change of the phase runs this view and not the lightbox around it.
-struct MacLightboxStageImage: View {
+struct MacLightboxStageImage: View, @MainActor Equatable {
     @CountsBody(MacLightboxStageImage.self)
     private var countsBody
 
     let image: ImageContent
     let load: LightboxImageLoad
-    /// Which time of asking for the image this is, which a Retry moves on.
-    @Binding
-    var attempt: Int
+    /// Ask for the image again, after it failed.
+    let retry: () -> Void
     /// A click beside the picture.
     let onDismiss: () -> Void
 
@@ -26,11 +25,20 @@ struct MacLightboxStageImage: View {
     private var bugReports
     @Environment(\.debounceClock)
     private var debounceClock
-    /// The picture and time of asking whose tiles core could not give, which
-    /// the stage shows as it shows a picture that did not load, until the
-    /// person retries or moves to another picture.
+    /// The picture whose tiles core could not give, which the stage shows as
+    /// it shows a picture that did not load, until the person retries or
+    /// moves to another picture.
     @State
     private var failedZoom: FailedZoom?
+
+    /// Two stages are equal when they show the same image of the same load.
+    /// The closures stay out of the comparison, so a body run of the lightbox
+    /// that changes neither runs no body here. SwiftUI compares this view by
+    /// `==` with no `.equatable()`, whose wrapper lays the stage out once
+    /// more as the lightbox opens.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.image == rhs.image && lhs.load === rhs.load
+    }
 
     var body: some View {
         imageContent
@@ -39,12 +47,8 @@ struct MacLightboxStageImage: View {
 
     @ViewBuilder
     private var imageContent: some View {
-        // The load holds the previous image's phase until the load of the
-        // current one starts.
         let phase = load.phase(for: image)
-        if let failed = failedZoom, failed.image == image,
-            failed.attempt == attempt
-        {
+        if let failed = failedZoom, failed.image == image {
             loadFailedView(failed.failure)
         }
         else if let nsImage = phase.image {
@@ -76,12 +80,8 @@ struct MacLightboxStageImage: View {
             bugReporter: bugReports,
             textReader: load.textReader,
             clock: debounceClock,
-            onFailure: { [image, attempt] failure in
-                failedZoom = FailedZoom(
-                    image: image,
-                    attempt: attempt,
-                    failure: failure
-                )
+            onFailure: { [image] failure in
+                failedZoom = FailedZoom(image: image, failure: failure)
             },
             onClickBeside: onDismiss
         )
@@ -105,15 +105,17 @@ struct MacLightboxStageImage: View {
             advice: nil,
             error: failure.error,
             look: .centeredOnStage,
-            action: failure.offersRetry ? ErrorAction { attempt += 1 } : nil
+            action: failure.offersRetry
+                ? ErrorAction {
+                    failedZoom = nil
+                    retry()
+                } : nil
         )
     }
 }
 
-/// A zoom whose tiles core could not give, and why: of which image, at which
-/// time of asking.
+/// A zoom whose tiles core could not give, and why: of which image.
 private struct FailedZoom {
     let image: ImageContent
-    let attempt: Int
     let failure: LightboxFailure
 }

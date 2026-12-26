@@ -107,7 +107,6 @@ extension WorkBudgets {
                     "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 6],
                     "MacLightbox": [.body: 2],
-                    "MacLightboxStageImage": [.body: 5],
                     "MacModalHeader": [.body: 3],
                     "MacThumbnailStrip": [.body: 2],
                 ]

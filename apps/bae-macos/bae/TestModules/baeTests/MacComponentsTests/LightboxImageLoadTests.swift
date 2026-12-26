@@ -1,7 +1,9 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
+import Observation
 import Testing
 
 @testable import MacComponents
@@ -73,6 +75,51 @@ struct LightboxImageLoadTests {
 
         let large = try #require(load.phase(for: picture).image)
         #expect(large.bitmap.width > small.bitmap.width)
+    }
+
+    @Test("A new image's phase changes only with the store's answer")
+    func aNewImagesPhaseChangesOnlyWithTheStoresAnswer() async throws {
+        let line = OwedAnswers()
+        defer { line.close() }
+        let handle = FakeAppHandle(
+            line: line,
+            pictureBytes: try PngFixture.bytes(width: 64, height: 64)
+        )
+        let images = ImageStore(handle: handle, unanswered: line.unanswered)
+        let load = LightboxImageLoad.withoutLiveText()
+        func picture(_ fileId: String) -> ImageContent {
+            .releaseImage(
+                releaseId: "release",
+                source: .releaseFile(fileId: fileId)
+            )
+        }
+        func show(_ fileId: String) async {
+            await load.load(
+                picture(fileId),
+                from: images,
+                slot: ImageSlot(
+                    pointSize: 400,
+                    fit: .contain,
+                    displayScale: 2
+                ),
+                bugReporter: RecordingBugReporter()
+            )
+        }
+        try await line.answering { await show("front.png") }
+        let changed = Recorded(false)
+        withObservationTracking {
+            _ = load.phase(for: picture("back.png"))
+        } onChange: {
+            changed.change { $0 = true }
+        }
+
+        let next = Task { await show("back.png") }
+        try await Wait.until { line.owed == 1 }
+        #expect(!changed.value)
+        line.handOnNext()
+        await next.value
+
+        #expect(changed.value)
     }
 
     @Test("A failure core reports keeps core's error and its say on a retry")
