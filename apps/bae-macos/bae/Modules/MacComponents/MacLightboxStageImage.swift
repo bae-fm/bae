@@ -1,0 +1,119 @@
+import BaeKit
+import BaeKitServices
+import BaeKitViews
+import MacServices
+import SwiftUI
+import VisionKit
+
+/// What the lightbox's stage shows of its image: the picture, a spinner while
+/// it loads, or why it did not load. This view reads the load's phase, so a
+/// change of the phase runs this view and not the lightbox around it.
+struct MacLightboxStageImage: View {
+    @CountsBody(MacLightboxStageImage.self)
+    private var countsBody
+
+    let image: ImageContent
+    let load: LightboxImageLoad
+    /// Which time of asking for the image this is, which a Retry moves on.
+    @Binding
+    var attempt: Int
+    /// A click beside the picture.
+    let onDismiss: () -> Void
+
+    @Environment(ImageStore.self)
+    private var imageStore
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(\.debounceClock)
+    private var debounceClock
+    /// The picture and time of asking whose tiles core could not give, which
+    /// the stage shows as it shows a picture that did not load, until the
+    /// person retries or moves to another picture.
+    @State
+    private var failedZoom: FailedZoom?
+
+    var body: some View {
+        imageContent
+            .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var imageContent: some View {
+        // The load holds the previous image's phase until the load of the
+        // current one starts.
+        let phase = load.phase(for: image)
+        if let failed = failedZoom, failed.image == image,
+            failed.attempt == attempt
+        {
+            loadFailedView(failed.failure)
+        }
+        else if let nsImage = phase.image {
+            loadedImageView(nsImage, analysis: phase.analysis)
+        }
+        else if case .failed(let failure) = phase {
+            loadFailedView(failure)
+        }
+        else {
+            MacSpinner(
+                Text(
+                    "Loading the image…",
+                    comment:
+                        "Lightbox, while bae reads the image shown large, which can come from the library's cloud."
+                )
+            )
+        }
+    }
+
+    private func loadedImageView(
+        _ nsImage: DecodedImage,
+        analysis: ImageAnalysis?
+    ) -> some View {
+        MacZoomablePicture(
+            picture: image.tiledSource,
+            fit: nsImage,
+            fitAnalysis: analysis,
+            images: imageStore,
+            bugReporter: bugReports,
+            textReader: load.textReader,
+            clock: debounceClock,
+            onFailure: { [image, attempt] failure in
+                failedZoom = FailedZoom(
+                    image: image,
+                    attempt: attempt,
+                    failure: failure
+                )
+            },
+            onClickBeside: onDismiss
+        )
+        .background {
+            // The picture's shadow, which the picture over it hides.
+            Image(nsImage: nsImage.image)
+                .resizable()
+                .scaledToFit()
+                .shadow(color: Theme.shadow, radius: 20)
+        }
+        .padding(.horizontal, ThemeSpace.page)
+        .padding(.vertical, ThemeSpace.edge)
+    }
+
+    /// The failed-load and failed-zoom state: core's error, when core said
+    /// anything to show, behind Details, and a Retry when trying again can
+    /// get past the failure.
+    private func loadFailedView(_ failure: LightboxFailure) -> some View {
+        MacNotice(
+            title: String(localized: "Could not load the image"),
+            advice: nil,
+            error: failure.error,
+            look: .centeredOnStage,
+            action: failure.offersRetry ? ErrorAction { attempt += 1 } : nil
+        )
+    }
+}
+
+/// A zoom whose tiles core could not give, and why: of which image, at which
+/// time of asking.
+private struct FailedZoom {
+    let image: ImageContent
+    let attempt: Int
+    let failure: LightboxFailure
+}

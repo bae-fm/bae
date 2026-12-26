@@ -326,10 +326,13 @@ extension ImageStore {
 
     /// Give a visible slot its load's result on the main actor. Slots sharing
     /// a load receive its result together so they can update in one layout.
+    /// `ask` is the slot's ask, which the load's request counts through
+    /// (`ask()`); without one, the request makes its own.
     nonisolated(nonsending) public func presentImage(
         _ content: ImageContent,
         slot: ImageSlot,
         turn: ImageTurn = ImageTurn(),
+        ask: ImageAsk? = nil,
         _ present:
             @escaping @MainActor @Sendable (Result<DecodedImage?, any Error>) ->
             Void
@@ -338,7 +341,8 @@ extension ImageStore {
             content,
             slot: slot,
             turn: turn,
-            present: present
+            present: present,
+            ask: ask
         )
     }
 

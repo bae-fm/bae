@@ -44,9 +44,9 @@ extension WorkBudgets {
 
     static let openFolderPictureTurns = TurnException(
         interaction: .importPane(.openFolderPicture),
-        turns: 3,
+        turns: 4,
         reason:
-            "The lightbox opens in a panel over the window, then shows the picture as the folder's pictures and the picture's bytes answer."
+            "The lightbox opens in a panel over the window, asks for the picture at the size its stage took, then shows it as the folder's pictures and the picture's bytes answer."
     )
 
     static let openFolderPictureExceptions = exceptions(

@@ -76,11 +76,12 @@ extension WorkBudgets {
         .dragBesideZoomedPicture: 0,
         .dragArrowOverZoomedPicture: 0,
         // The stage's spinner shows while the picture that was asked for
-        // again, or the next one, is on its way.
+        // again, or the next one, is on its way. A change from the picture
+        // or the notice to the spinner also lays out the stage's image.
         .lightbox(.retryZoom): 4,
-        .lightbox(.clickForwardArrow): 4,
-        .lightbox(.retryLoad): 4,
-        .lightbox(.showNextAfterZoom): 4,
+        .lightbox(.clickForwardArrow): 12,
+        .lightbox(.retryLoad): 12,
+        .lightbox(.showNextAfterZoom): 12,
         .lightbox(.clickPicture): 0,
         .lightbox(.clickBesidePicture): 0,
         .lightbox(.clickBesideThumbnails): 0,
@@ -88,8 +89,8 @@ extension WorkBudgets {
         .lightbox(.clickClose): 0,
         .lightbox(.pressSpace): 0,
         // A resized window lays out the stage and the caption again.
-        .lightbox(.resizeWindow): 9,
-        .lightbox(.resizeZoomedWindow): 9,
+        .lightbox(.resizeWindow): 14,
+        .lightbox(.resizeZoomedWindow): 14,
         .lightbox(.zoomAndDragUnreadPicture): 0,
         .lightbox(.zoomBeforeTiles): 0,
         .lightbox(.zoomToUnreadableScreen): 0,
@@ -214,10 +215,12 @@ extension WorkBudgets {
         // Use as cover closes the picker, whose sheet's views are laid out once
         // more as it detaches, as when Done closes it.
         .releaseEditor(.changeCoverInEditor): 26,
-        // The lightbox, its caption and its thumbnails add 53 questions to the
+        // The lightbox, its caption and its thumbnails add 61 questions to the
         // picker.
-        .releaseEditor(.openImageInEditor): 436,
-        .releaseEditor(.advanceEditorLightbox): 4,
+        .releaseEditor(.openImageInEditor): 444,
+        // The stage's image lays out as it changes to the spinner, and the
+        // spinner with it.
+        .releaseEditor(.advanceEditorLightbox): 12,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.doubleClickEditorLightbox): 0,
         .releaseEditor(.doubleClickZoomedEditorLightbox): 0,

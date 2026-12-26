@@ -100,7 +100,7 @@ extension WorkBudgets {
         .importPane(.playFolderFile): 0,
         .importPane(.stopFolderFile): 0,
         .importPane(.openFolderDocument): 44,
-        .importPane(.openFolderPicture): 20,
+        .importPane(.openFolderPicture): 28,
         .importPane(.previewEdge): 0,
         .importPane(.doubleClickARowsFile): 0,
         .identifierBand(.leaveOutBarcode): 0,

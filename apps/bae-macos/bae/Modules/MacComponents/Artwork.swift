@@ -345,10 +345,11 @@ extension Artwork: Equatable {
     }
 }
 
-// periphery:ignore - a `.readTask(id:)` identity: compared, never read.
+// periphery:ignore - a load's identity, whose content and attempt are only
+// compared.
 /// One load of a slot: the content, the size and display scale it decodes
 /// for, and which time of asking.
-private struct LoadRequest: Equatable {
+struct LoadRequest: Equatable {
     let content: ImageContent?
     let slot: ImageSlot
     let attempt: Int

@@ -15,6 +15,12 @@ extension WorkBudgets {
             reason:
                 "the welcome's column of saved restore codes draws nothing while their read runs, then what it answers"
         ),
+        RepeatedBody(
+            view: "MacLightboxStageImage",
+            runs: 4,
+            reason:
+                "the lightbox's stage takes a Retry or a new picture, then shows the spinner, the decoded picture and its selectable text"
+        ),
     ]
 
     static let exceptions: [Exception] =

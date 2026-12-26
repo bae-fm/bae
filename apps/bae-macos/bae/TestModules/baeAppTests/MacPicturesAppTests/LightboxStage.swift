@@ -252,13 +252,17 @@ private struct ShownLightbox: View {
     let load: LightboxImageLoad
 
     var body: some View {
-        if shown.dismissals == 0 {
-            MacLightbox(
-                place: shown.place,
-                load: load,
-                onSelect: { shown.show($0) },
-                onDismiss: { shown.dismiss() }
-            )
+        // The window takes its content's size, and keeps its own under this
+        // once the lightbox closes.
+        Color.clear.overlay {
+            if shown.dismissals == 0 {
+                MacLightbox(
+                    place: shown.place,
+                    load: load,
+                    onSelect: { shown.show($0) },
+                    onDismiss: { shown.dismiss() }
+                )
+            }
         }
     }
 }

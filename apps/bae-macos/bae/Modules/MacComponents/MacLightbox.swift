@@ -46,11 +46,6 @@ public struct MacLightbox<Item: LightboxImage>: View {
     private var displayScale
     @Environment(\.debounceClock)
     private var debounceClock
-    /// The picture and time of asking whose tiles core could not give, which
-    /// the stage shows as it shows a picture that did not load, until the
-    /// person retries or moves to another picture.
-    @State
-    private var failedZoom: FailedZoom?
     /// How many times the person retried a failed load or zoom; part of the
     /// load's identity, so a retry restarts it.
     @State
@@ -66,43 +61,52 @@ public struct MacLightbox<Item: LightboxImage>: View {
                 .onTapGesture { onDismiss() }
 
             VStack(spacing: 0) {
-                GeometryReader { geo in
-                    let request = loadRequest(for: geo.size)
-                    ZStack {
-                        // The stage under the row that holds the close
-                        // button: the image, its messages and the arrows
-                        // share its middle.
-                        imageContent
+                // The stage takes the space left to it whatever it shows,
+                // so a change of what it shows lays out nothing around it.
+                Color.clear
+                    .overlay {
+                        ZStack {
+                            // The stage under the row that holds the close
+                            // button: the image, its messages and the arrows
+                            // share its middle.
+                            MacLightboxStageImage(
+                                image: place.current.image,
+                                load: load,
+                                attempt: $attempt,
+                                onDismiss: onDismiss
+                            )
                             .padding(.top, lightboxStageTopInset)
                             .accessibilityElement(children: .contain)
                             .accessibilitySortPriority(2)
-                        if place.canCycle {
-                            navButton(
-                                "chevron.backward",
-                                alignment: .leading,
-                                action: goPrevious
-                            )
-                            .accessibilitySortPriority(3)
-                            navButton(
-                                "chevron.forward",
-                                alignment: .trailing,
-                                action: goNext
-                            )
-                            .accessibilitySortPriority(1)
+                            if place.canCycle {
+                                navButton(
+                                    "chevron.backward",
+                                    alignment: .leading,
+                                    action: goPrevious
+                                )
+                                .accessibilitySortPriority(3)
+                                navButton(
+                                    "chevron.forward",
+                                    alignment: .trailing,
+                                    action: goNext
+                                )
+                                .accessibilitySortPriority(1)
+                            }
+                            closeButtonOverlay
+                                .accessibilitySortPriority(4)
                         }
-                        closeButtonOverlay
-                            .accessibilitySortPriority(4)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .readTask(id: request) {
-                        await load.load(
-                            request.image,
-                            from: imageStore,
-                            slot: request.slot,
+                    .background {
+                        LightboxStageLoad(
+                            image: place.current.image,
+                            attempt: attempt,
+                            load: load,
+                            images: imageStore,
+                            displayScale: displayScale,
                             bugReporter: bugReports
                         )
                     }
-                }
 
                 MacLightboxCaption(label: place.current.label)
                     .contentShape(Rectangle())
@@ -158,79 +162,6 @@ public struct MacLightbox<Item: LightboxImage>: View {
         .onAppear { focused = true }
         .onDisappear { load.close() }
         .countsLayout(countsBody)
-    }
-
-    /// The load of the current image for a stage `stage` large, at this time
-    /// of asking.
-    private func loadRequest(for stage: CGSize) -> LightboxLoadRequest {
-        LightboxLoadRequest(
-            image: place.current.image,
-            slot: ImageSlot(
-                pointSize: max(stage.width, stage.height),
-                fit: .contain,
-                displayScale: displayScale
-            ),
-            attempt: attempt
-        )
-    }
-
-    @ViewBuilder
-    private var imageContent: some View {
-        // The load holds the previous image's phase until the load of the
-        // current one starts.
-        let phase = load.phase(for: place.current.image)
-        if let failed = failedZoom, failed.image == place.current.image,
-            failed.attempt == attempt
-        {
-            loadFailedView(failed.failure)
-        }
-        else if let nsImage = phase.image {
-            loadedImageView(nsImage, analysis: phase.analysis)
-        }
-        else if case .failed(let failure) = phase {
-            loadFailedView(failure)
-        }
-        else {
-            MacSpinner(
-                Text(
-                    "Loading the image…",
-                    comment:
-                        "Lightbox, while bae reads the image shown large, which can come from the library's cloud."
-                )
-            )
-        }
-    }
-
-    private func loadedImageView(
-        _ nsImage: DecodedImage,
-        analysis: ImageAnalysis?
-    ) -> some View {
-        MacZoomablePicture(
-            picture: place.current.image.tiledSource,
-            fit: nsImage,
-            fitAnalysis: analysis,
-            images: imageStore,
-            bugReporter: bugReports,
-            textReader: load.textReader,
-            clock: debounceClock,
-            onFailure: { [image = place.current.image, attempt] failure in
-                failedZoom = FailedZoom(
-                    image: image,
-                    attempt: attempt,
-                    failure: failure
-                )
-            },
-            onClickBeside: onDismiss
-        )
-        .background {
-            // The picture's shadow, which the picture over it hides.
-            Image(nsImage: nsImage.image)
-                .resizable()
-                .scaledToFit()
-                .shadow(color: Theme.shadow, radius: 20)
-        }
-        .padding(.horizontal, ThemeSpace.page)
-        .padding(.vertical, ThemeSpace.edge)
     }
 }
 
@@ -316,38 +247,6 @@ extension MacLightbox {
         }
         .buttonStyle(.accentRound)
     }
-}
-
-extension MacLightbox {
-    /// The failed-load and failed-zoom state: core's error, when core said
-    /// anything to show, behind Details, and a Retry when trying again can
-    /// get past the failure.
-    fileprivate func loadFailedView(_ failure: LightboxFailure) -> some View {
-        MacNotice(
-            title: String(localized: "Could not load the image"),
-            advice: nil,
-            error: failure.error,
-            look: .centeredOnStage,
-            action: failure.offersRetry ? ErrorAction { attempt += 1 } : nil
-        )
-    }
-}
-
-/// A zoom whose tiles core could not give, and why: of which image, at which
-/// time of asking.
-private struct FailedZoom {
-    let image: ImageContent
-    let attempt: Int
-    let failure: LightboxFailure
-}
-
-// periphery:ignore - an identity: compared, never read.
-/// One load of the lightbox's image: which image, the size and display scale
-/// it decodes for, and which time of asking.
-private struct LightboxLoadRequest: Equatable {
-    let image: ImageContent
-    let slot: ImageSlot
-    let attempt: Int
 }
 
 /// An X of two diagonal lines.

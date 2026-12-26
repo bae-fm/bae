@@ -50,18 +50,21 @@ public final class LightboxImageLoad {
     /// Load `image` from `images`, decoded for `slot`, then read it for Live
     /// Text. Replaces any load before it; a picture of the same image stays
     /// until the store answers this one. A failure that is a bug goes to
-    /// `bugReporter`.
+    /// `bugReporter`. The store's request counts through `ask`; without one,
+    /// it makes its own.
     func load(
         _ image: ImageContent,
         from images: ImageStore,
         slot: ImageSlot,
+        ask: ImageAsk? = nil,
         bugReporter: any BridgeBugReporter
     ) async {
         let current = restart(showing: image)
         await images.presentImage(
             image,
             slot: slot,
-            turn: ImageTurn(.focused)
+            turn: ImageTurn(.focused),
+            ask: ask
         ) { [self] result in
             guard generation == current,
                 let outcome = Self.outcome(
@@ -70,6 +73,11 @@ public final class LightboxImageLoad {
                     bugReporter: bugReporter
                 )
             else { return }
+            // The store can answer with the picture the stage already shows,
+            // which keeps the Live Text read from it.
+            if case .decoded(let answered) = outcome, answered === phase.image {
+                return
+            }
             phase = outcome
         }
         guard isCurrent(current), case .decoded(let decoded) = phase else {

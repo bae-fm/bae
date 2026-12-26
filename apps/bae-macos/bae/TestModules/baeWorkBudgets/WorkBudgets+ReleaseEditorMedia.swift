@@ -99,9 +99,9 @@ extension WorkBudgets {
 
     static let openImageInEditorTurns = TurnException(
         interaction: .releaseEditor(.openImageInEditor),
-        turns: 4,
+        turns: 5,
         reason:
-            "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land."
+            "AppKit attaches the cover picker and opens its lightbox, which asks for the picture at the size its stage took. The picture, caption and thumbnails lay out as their reads land."
     )
 
     static let openImageInEditorExceptions = exceptions(
@@ -117,6 +117,7 @@ extension WorkBudgets {
                     "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 4],
                     "MacLightbox": [.body: 2],
+                    "MacLightboxStageImage": [.body: 5],
                     "MacModalHeader": [.body: 3],
                     "MacThumbnailStrip": [.body: 2],
                 ]
