@@ -482,7 +482,7 @@ extension AlbumGridResizeTests {
                         #expect(card.frame.width != narrowest)
                         #expect(card.face == shown[id])
                     }
-                    try await run.recording.picturesCatchUp()
+                    try await run.waitForCovers()
                     try Self.expectCovers(in: run)
                     line.release(call: "fetchLibraryImageBytes")
                 }
