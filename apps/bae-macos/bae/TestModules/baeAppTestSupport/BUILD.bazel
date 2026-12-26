@@ -8,6 +8,7 @@ bae_swift_test_library(
         "ActivationChanged.swift",
         "AppHostedWindow.swift",
         "AppStores.swift",
+        "CapturedColour.swift",
         "CountedInteraction.swift",
         "FakeDrag.swift",
         "ForegroundTest.swift",

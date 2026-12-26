@@ -492,26 +492,10 @@ extension ReleaseEditorInteractionTests {
                 height: height
             )
         )
-        var resolved: NSColor?
-        control.window.effectiveAppearance.performAsCurrentDrawingAppearance {
-            resolved = AccentChoice.standard.appKitColor.usingColorSpace(.sRGB)
-        }
-        let accent = try #require(resolved)
-        return try (0..<bitmap.pixelsHigh)
-            .contains { y in
-                try (0..<bitmap.pixelsWide)
-                    .contains { x in
-                        let colour = try #require(
-                            bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
-                        )
-                        return abs(colour.redComponent - accent.redComponent)
-                            < 0.1
-                            && abs(
-                                colour.greenComponent - accent.greenComponent
-                            ) < 0.1
-                            && abs(colour.blueComponent - accent.blueComponent)
-                                < 0.1
-                    }
-            }
+        let accent = try CapturedColour(
+            AccentChoice.standard.appKitColor,
+            in: control.window
+        )
+        return try accent.isIn(bitmap)
     }
 }

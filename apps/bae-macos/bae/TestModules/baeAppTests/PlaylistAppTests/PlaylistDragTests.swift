@@ -426,11 +426,7 @@ extension PlaylistDragTests {
         downThe rect: CGRect,
         in run: GridWindow
     ) throws -> [CGFloat] {
-        var resolved: NSColor?
-        run.window.effectiveAppearance.performAsCurrentDrawingAppearance {
-            resolved = NSColor(Theme.accent).usingColorSpace(.sRGB)
-        }
-        let accent = try #require(resolved)
+        let accent = try CapturedColour(NSColor(Theme.accent), in: run.window)
         let content = try #require(run.window.contentView)
         let strip = content.convert(
             NSRect(
@@ -444,16 +440,9 @@ extension PlaylistDragTests {
         var lines: [CGFloat] = []
         var inLine = false
         for row in 0..<bitmap.pixelsHigh {
-            let colour = try #require(
-                bitmap.colorAt(x: 0, y: row)?.usingColorSpace(.sRGB)
-            )
-            // The capture's colour profile moves each part of the accent by
-            // less than 0.1. The soft accent fill under a marked row and the
-            // pane's background are further off than that.
-            let isAccent =
-                abs(colour.redComponent - accent.redComponent) < 0.1
-                && abs(colour.greenComponent - accent.greenComponent) < 0.1
-                && abs(colour.blueComponent - accent.blueComponent) < 0.1
+            // The soft accent fill under a marked row and the pane's
+            // background are further from the accent than a capture moves it.
+            let isAccent = try accent.isAt(x: 0, y: row, of: bitmap)
             if isAccent && !inLine {
                 lines.append(rect.minY + CGFloat(row) / scale)
             }

@@ -58,11 +58,7 @@ struct StorageManagerToolbarTests {
         -> Bool
     {
         let box = run.frame(of: try run.control("Inspector"))
-        var resolved: NSColor?
-        run.window.effectiveAppearance.performAsCurrentDrawingAppearance {
-            resolved = NSColor(Theme.accent).usingColorSpace(.sRGB)
-        }
-        let accent = try #require(resolved)
+        let accent = try CapturedColour(NSColor(Theme.accent), in: run.window)
         // The toolbar is outside the content view, in the window's frame.
         let frame = try #require(run.window.contentView?.superview)
         let inWindow = NSRect(
@@ -73,21 +69,6 @@ struct StorageManagerToolbarTests {
             of: frame,
             in: frame.convert(inWindow, from: nil)
         )
-        for x in 0..<bitmap.pixelsWide {
-            for y in 0..<bitmap.pixelsHigh {
-                let colour = try #require(
-                    bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
-                )
-                // The capture's colour profile moves each part of the accent
-                // by less than 0.1.
-                if abs(colour.redComponent - accent.redComponent) < 0.1,
-                    abs(colour.greenComponent - accent.greenComponent) < 0.1,
-                    abs(colour.blueComponent - accent.blueComponent) < 0.1
-                {
-                    return true
-                }
-            }
-        }
-        return false
+        return try accent.isIn(bitmap)
     }
 }
