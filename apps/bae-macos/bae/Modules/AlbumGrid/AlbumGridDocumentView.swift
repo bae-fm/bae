@@ -133,13 +133,10 @@ final class AlbumGridDocumentView: NSView {
     private var read: (() -> AlbumGridInput)?
     /// Whether something that the input was read from has changed since.
     private var inputIsStale = false
+    private var inputAge = InputAge.latest
     /// Whether `input` has the rows of a list that the grid no longer draws,
     /// while the read of the drawn list's rows waits.
-    private(set) var lacksDrawnRows = false
-    /// Whether the grid keeps `input` because a later one waits. An anchor
-    /// then takes no place from it: the place `input` reads of the kept card
-    /// is already the later one's, among rows the grid doesn't draw yet.
-    private var keepsDrawnInput = false
+    var lacksDrawnRows: Bool { inputAge == .kept(lacksDrawnRows: true) }
     var hosted: HostedEnvironment?
     /// The direction the grid reads in, left to right until it takes its
     /// first input.
@@ -167,6 +164,16 @@ final class AlbumGridDocumentView: NSView {
             placedDetail.map { .detail($0.card.key) }
         }
     #endif
+
+    /// Whether `input` is what the grid read last, or an earlier input that
+    /// the grid keeps because the later one waits.
+    private enum InputAge: Equatable {
+        case latest
+        /// An anchor takes no place from a kept input: the place it reads of
+        /// the kept card is already the later one's, among rows the grid
+        /// doesn't draw yet.
+        case kept(lacksDrawnRows: Bool)
+    }
 
     /// What the detail the grid placed last was placed with.
     private struct Placed: Equatable {
@@ -274,12 +281,10 @@ final class AlbumGridDocumentView: NSView {
         }
         next.keepRow()
         if case .waits = next.opening, let input {
-            keepsDrawnInput = true
-            lacksDrawnRows = input.list !== next.list
+            inputAge = .kept(lacksDrawnRows: input.list !== next.list)
             return
         }
-        keepsDrawnInput = false
-        lacksDrawnRows = false
+        inputAge = .latest
         input = next
         inputCount += 1
         pending?.armed = true
@@ -433,8 +438,8 @@ extension AlbumGridDocumentView {
         viewport.lay(
             names,
             at: metrics,
-            albumPlace: keepsDrawnInput ? nil : input.albumPlace(),
-            stoppedPlace: keepsDrawnInput ? nil : input.stoppedPlace(),
+            albumPlace: inputAge == .latest ? input.albumPlace() : nil,
+            stoppedPlace: inputAge == .latest ? input.stoppedPlace() : nil,
             before: pending.flatMap {
                 $0.armed ? $0.before(names) : nil
             }
