@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import FakeCore
 import Testing
 
@@ -240,8 +241,124 @@ struct AlbumPageStorageActionTests {
     }
 }
 
-/// What the person asked for outlives the page they asked it on.
+/// What the person asked for outlives the sheet and the page they asked it
+/// on.
 extension AlbumPageStorageActionTests {
+    @Test("A move that fails after the sheet closes shows Transfer failed")
+    func closingTheSheetLeavesTheMoveRunning() async throws {
+        try await Self.open(band(.onOneDevice, actions: [.upload])) {
+            run,
+            sheet in
+            run.app.handle.fakeTransfers.uploadFailure.change {
+                $0 = BridgeUploadBatchFailure(
+                    releaseIds: [PageAlbum.releaseId],
+                    error: .Diagnostic(
+                        category: .config,
+                        detail: "Test move refusal"
+                    )
+                )
+            }
+            run.app.line.hold(call: "uploadReleases")
+            let move = try await run.layerControl(
+                named: "Move to cloud",
+                "Move to cloud"
+            )
+            try run.press(move)
+            try await run.settled("the question to show") {
+                sheet.attachedSheet != nil
+            }
+            let question = try #require(sheet.attachedSheet)
+            let confirm = try run.button("Move to cloud", of: question)
+            let done = try await run.layerControl(named: "Done", "Done")
+            let over = try await run.overBudget(
+                .leaving(.closeStorageSheetWhileMoving)
+            ) {
+                HostedInput.press(confirm)
+                try await run.settled("the move to start") {
+                    sheet.attachedSheet == nil
+                        && !run.calls("uploadReleases").isEmpty
+                }
+                try run.press(done)
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(
+                    run.app.line.handOnHeld(call: "uploadReleases"),
+                    "Closing the sheet ended the move"
+                )
+            }
+            #expect(run.calls("uploadReleases") == [Self.released])
+            let alert = try #require(
+                run.questionPanel,
+                "The failed move showed no alert"
+            )
+            let words = try run.layerWords(in: alert)
+            #expect(words.contains("Transfer failed"), "\(words)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Export… in the Storage sheet asks for a folder")
+    func exportInTheStorageSheetAsksForAFolder() async throws {
+        try await Self.open(band(.onOneDevice, actions: [])) { run, _ in
+            let export = try await run.layerControl(named: "Export…", "Export…")
+            let over = try await run.overBudget(
+                .storageAction(.askWhereToExport),
+                settling: "the folder panel to show",
+                until: { run.panels.shown != nil }
+            ) {
+                try run.press(export)
+            }
+            #expect(run.panels.shown?.prompt == "Export here")
+            #expect(run.panels.shown?.hasAccessory == false)
+            #expect(run.calls("enqueueExport").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Save as… in the Storage sheet asks in which format")
+    func saveAsInTheStorageSheetAsksInWhichFormat() async throws {
+        try await Self.open(band(.onOneDevice, actions: [])) { run, _ in
+            var saving = LibrarySessionSeed.fake.saving
+            saving.savePresets.append(
+                BridgeSavePreset(
+                    id: "car",
+                    name: "Car",
+                    codec: .mp3(bitrateKbps: 320)
+                )
+            )
+            saving.canDeleteSavePreset = true
+            run.app.handle.fakeSettings.startWith(saving)
+            run.panels.staysOpen = true
+            let save = try await run.layerControl(
+                named: "Save as…",
+                "Save as…"
+            )
+            let over = try await run.overBudget(
+                .storageAction(.askWhichFormat),
+                settling: "the save panel to open",
+                until: { run.panels.open != nil }
+            ) {
+                try run.press(save)
+            }
+            let panel = try #require(run.panels.open).panel
+            defer { run.panels.answerOpen() }
+            let accessory = try #require(panel.accessoryView)
+            let formats = try #require(
+                SnapshotTestSupport.descendants(of: accessory)
+                    .compactMap { $0 as? NSPopUpButton }
+                    .first
+            )
+            #expect(
+                ["FLAC", "Car"].allSatisfy(formats.itemTitles.contains),
+                "\(formats.itemTitles)"
+            )
+            #expect(run.calls("subscribeSaveChoice") == ["flac"])
+            #expect(run.calls("enqueueReleaseSave").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("A pin that fails after the page closes shows Transfer failed")
     func closingThePageLeavesThePinQueuing() async throws {
         let shown = AlbumPageScreen.Shown()
@@ -293,10 +410,7 @@ extension AlbumPageStorageActionTests {
             shown: shown
         ) { run in
             try await run.withKeyFocus {
-                let options = try run.enabledElement(named: "Album options")
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Manage storage…")
-                let sheet = try await run.openSheet()
+                let sheet = try await run.openStorageSheet()
                 try await body(run, sheet)
             }
         }

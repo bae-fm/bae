@@ -2,6 +2,7 @@ extension WorkBudgets {
     /// The totals of `layoutQuestionTotals` for the interactions of leaving a
     /// screen while its work runs.
     static let leavingLayoutQuestionTotals: [Interaction: Int] = [
+        .leaving(.closeStorageSheetWhileMoving): 0,
         .leaving(.closeAlbumPageWhilePinning): 0,
         .leaving(.closeAlbumPageWhileSavingTrack): 39,
         .leaving(.closeAlbumPageWhileSavingHeart): 0,

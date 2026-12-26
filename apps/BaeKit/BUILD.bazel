@@ -242,6 +242,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Albums/FakeAlbumsListView.swift",
         "UITestSupport/FakeCore/Albums/FakeReleaseDetailsRead.swift",
         "UITestSupport/FakeCore/Albums/FakeReleaseFilesRead.swift",
+        "UITestSupport/FakeCore/Albums/FakeReleaseGalleryRead.swift",
         "UITestSupport/FakeCore/Albums/FakeReleaseStorageBandRead.swift",
         "UITestSupport/FakeCore/BridgeConfig+Fake.swift",
         "UITestSupport/FakeCore/BridgeDay+Fake.swift",

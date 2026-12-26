@@ -5,6 +5,9 @@ import BaeKitViews
 enum LeavingInteraction: Hashable, Sendable {
     /// Pin, then the album's page closes, then the pin fails.
     case closeAlbumPageWhilePinning
+    /// Move to cloud, then Done closes the Storage sheet, then the move
+    /// fails.
+    case closeStorageSheetWhileMoving
     /// A track's Save as…, then the album's page closes, then the save fails.
     case closeAlbumPageWhileSavingTrack
     /// Add heart on the album, then its page closes, then the save fails.

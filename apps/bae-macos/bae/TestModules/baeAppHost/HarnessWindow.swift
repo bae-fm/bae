@@ -34,27 +34,13 @@ class HarnessWindow {
     /// The window's file panels, which each test of a panel reads and which
     /// cancel at once, so that the person's screen shows none.
     let panels: SystemPanel.Asked
+    /// The addresses the screen opened, in a window that `open` made.
+    let openedLinks: OpenedLinks
     let subject: String
     /// Windows the test opened beside this one, which settle with it.
     private let beside: [NSWindow]
     /// What the test asked to put back once the window has closed.
     private var cleanups: [@MainActor () -> Void] = []
-
-    var app: FakeApp {
-        guard let fake else {
-            preconditionFailure("The window needs a fake core.")
-        }
-        return fake
-    }
-
-    var handle: FakeAppHandle { app.handle }
-
-    /// The open library's session, which keeps what the Library shows.
-    var session: LibraryBrowseSession { target.libraryBrowseSession }
-
-    func calls(_ name: String) -> [String] {
-        app.line.calls.all.filter { $0.name == name }.map(\.arguments)
-    }
 
     init(
         controller: NSWindowController,
@@ -62,6 +48,7 @@ class HarnessWindow {
         target: MainAppMenuTarget,
         viewWork: ViewWorkCounter,
         panels: SystemPanel.Asked,
+        openedLinks: OpenedLinks = OpenedLinks(),
         subject: String,
         beside: [NSWindow] = []
     ) {
@@ -74,6 +61,7 @@ class HarnessWindow {
         self.target = target
         self.viewWork = viewWork
         self.panels = panels
+        self.openedLinks = openedLinks
         self.subject = subject
         self.beside = beside
     }
@@ -138,8 +126,10 @@ class HarnessWindow {
         // It counts the views' work, and records no pictures.
         let recorder = MotionRecorder()
         let panels = SystemPanel.Asked()
+        let openedLinks = OpenedLinks()
         let content = app.primaryContent(
-            MainWindowChrome { screen() },
+            MainWindowChrome { screen() }
+                .recordingOpenedLinks(in: openedLinks),
             searchFocusRequests: SearchFocusRequests(),
             motionRecorder: recorder,
             filePanels: panels,
@@ -152,6 +142,7 @@ class HarnessWindow {
             bridging: bridging,
             viewWork: recorder.viewWork,
             panels: panels,
+            openedLinks: openedLinks,
             configureWindow: configureWindow,
             body
         )
@@ -169,6 +160,7 @@ class HarnessWindow {
         bridging: NSHostingSceneBridgingOptions = [],
         viewWork: ViewWorkCounter,
         panels: SystemPanel.Asked = SystemPanel.Asked(),
+        openedLinks: OpenedLinks = OpenedLinks(),
         subject: String = "the screen's window",
         beside: [NSWindow] = [],
         configureWindow: @MainActor (NSWindow) -> Void = {
@@ -191,6 +183,7 @@ class HarnessWindow {
             target: app.service.mainAppMenuTarget,
             viewWork: viewWork,
             panels: panels,
+            openedLinks: openedLinks,
             subject: subject,
             beside: beside
         )
@@ -335,6 +328,24 @@ class HarnessWindow {
         ) {
             takesKeys(sheet) || shown.attachedSheet !== sheet
         }
+    }
+}
+
+extension HarnessWindow {
+    var app: FakeApp {
+        guard let fake else {
+            preconditionFailure("The window needs a fake core.")
+        }
+        return fake
+    }
+
+    var handle: FakeAppHandle { app.handle }
+
+    /// The open library's session, which keeps what the Library shows.
+    var session: LibraryBrowseSession { target.libraryBrowseSession }
+
+    func calls(_ name: String) -> [String] {
+        app.line.calls.all.filter { $0.name == name }.map(\.arguments)
     }
 }
 

@@ -179,6 +179,8 @@ extension WorkBudgets {
         openArtistFromAlbumExceptions,
         openArtistFromDetailsExceptions,
         openDetailsExceptions,
+        failedDetailsExceptions,
+        storageSheetFilesExceptions,
         openFromTrackCreditsExceptions,
         openWorkFromDetailsExceptions,
         playAlbumExceptions,

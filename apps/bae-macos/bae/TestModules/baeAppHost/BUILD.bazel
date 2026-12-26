@@ -20,6 +20,7 @@ bae_swift_test_library(
         "HarnessWindow+Library.swift",
         "HarnessWindow+NowPlaying.swift",
         "HostedComponent.swift",
+        "OpenedLinks.swift",
         "PlaybackPanesScreen.swift",
         "PrimaryWindow.swift",
         "WorkBudgets+Expect.swift",

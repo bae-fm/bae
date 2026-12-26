@@ -3,7 +3,7 @@
 
     /// The Storage sheet's read of a release's files, `releaseFiles`: it shows
     /// nothing until `setRequest` names a release, which owes the files the
-    /// test gave that release, in the order the test gave them.
+    /// test gave that request.
     final class FakeReleaseFilesRead: ReleaseFilesSubscription,
         @unchecked Sendable
     {
@@ -13,7 +13,9 @@
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> [BridgeFile]?
+            answer:
+                @escaping @Sendable (BridgeReleaseFilesRequest) throws ->
+                [BridgeFile]?
         ) {
             self.line = line
             read = SelectedRead(
@@ -23,7 +25,7 @@
             ) { request in
                 BridgeReleaseFilesSnapshot(
                     request: request,
-                    files: answer(request.releaseId)
+                    files: try answer(request)
                 )
             }
             super.init(noHandle: ReleaseFilesSubscription.NoHandle())
@@ -40,6 +42,10 @@
                 return
             }
             read.setId(request)
+        }
+
+        func changed(releaseId: String) {
+            read.changed { $0.releaseId == releaseId }
         }
 
         override func next() async throws -> BridgeReleaseFilesSnapshot {

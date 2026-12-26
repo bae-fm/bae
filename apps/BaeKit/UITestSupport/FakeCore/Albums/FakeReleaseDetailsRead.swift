@@ -1,28 +1,25 @@
 #if DEBUG
     import BaeKit
     import BaeKitStore
-    import Foundation
 
     /// The album page's details read, which answers when the page selects a release.
     final class FakeReleaseDetailsRead: ReleaseDetailsSubscription,
         @unchecked Sendable
     {
-        private let line: OwedAnswers
-        private let values: PullQueue<BridgeReleaseDetailsSnapshot>
-        private let answer: @Sendable (String) -> BridgeReleaseDetails?
+        private let read: SelectedRead<String, BridgeReleaseDetailsSnapshot>
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> BridgeReleaseDetails?
+            answer:
+                @escaping @Sendable (String) throws -> BridgeReleaseDetails?
         ) {
-            self.line = line
-            self.answer = answer
-            values = PullQueue(
+            read = SelectedRead(
                 line: line,
                 name: "ReleaseDetailsSubscription",
-                arguments: .nothing,
-                owesFirstAnswer: true
-            )
+                setIdCall: "releaseDetails.setId"
+            ) { id in
+                BridgeReleaseDetailsSnapshot(id: id, value: try answer(id))
+            }
             super.init(noHandle: ReleaseDetailsSubscription.NoHandle())
         }
 
@@ -30,16 +27,14 @@
             preconditionFailure("a fake read is made by init(line:answer:)")
         }
 
-        override func setId(id: String) throws {
-            line.record("releaseDetails.setId", id)
-            values.reads(id)
-            values.owe(BridgeReleaseDetailsSnapshot(id: id, value: answer(id)))
-        }
+        override func setId(id: String) throws { read.setId(id) }
+
+        func changed(id: String) { read.changed(id: id) }
 
         override func next() async throws -> BridgeReleaseDetailsSnapshot {
-            try await values.next()
+            try await read.next()
         }
 
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 #endif

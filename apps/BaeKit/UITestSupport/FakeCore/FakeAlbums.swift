@@ -28,19 +28,27 @@
         /// sets it.
         public let releaseFailure = Recorded<BridgeError?>(nil)
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
+        private let detailsReads = CallLog<FakeReleaseDetailsRead>()
+        /// What a read of a release's Details fails with, when a test sets
+        /// it.
+        public let detailsFailure = Recorded<BridgeError?>(nil)
+        /// The releases `releaseLeft` says left the library.
+        private let removedReleases = Recorded<Set<String>>([])
         #if os(macOS)
+            private let filesReads = CallLog<FakeReleaseFilesRead>()
+            /// What a read of a release's files fails with, when a test sets
+            /// it.
+            public let filesFailure = Recorded<BridgeError?>(nil)
+            /// The files a test says a request for a release's files answers,
+            /// in place of its page's: core sorts them, and the fake does not.
+            public let filesAnswers =
+                Recorded<[BridgeReleaseFilesRequest: [BridgeFile]]>([:])
             private let releaseMedia = Recorded<ReleaseMedia?>(nil)
             /// What a change of cover fails with, when a test sets it.
             public let changeCoverError = Recorded<BridgeError?>(nil)
             /// What a read of a release's document fails with, when a test
             /// sets it.
             public let readReleaseDocumentError = Recorded<BridgeError?>(nil)
-
-            private struct ReleaseMedia: Sendable {
-                let releaseId: String
-                let documents: [String: String]
-                let cover: @Sendable (BridgeCoverSelection) throws -> Void
-            }
         #endif
 
         init(
@@ -155,7 +163,8 @@
             -> ReleaseStorageBandSubscription
         {
             let read = FakeReleaseStorageBandRead(line: line) {
-                [pages, storage] releaseId in
+                [pages, storage, removedReleases] releaseId in
+                if removedReleases.value.contains(releaseId) { return nil }
                 guard
                     let page = pages.value.first(where: {
                         $0.release.id == releaseId
@@ -174,9 +183,14 @@
         public override func subscribeReleaseDetails()
             -> ReleaseDetailsSubscription
         {
-            FakeReleaseDetailsRead(line: line) { [pages] id in
-                pages.value.first { $0.release.id == id }?.details
+            let read = FakeReleaseDetailsRead(line: line) {
+                [pages, detailsFailure, removedReleases] id in
+                if let failure = detailsFailure.value { throw failure }
+                if removedReleases.value.contains(id) { return nil }
+                return pages.value.first { $0.release.id == id }?.details
             }
+            detailsReads.record(read)
+            return read
         }
 
         public override func subscribeTrackCredits() -> TrackCreditsSubscription
@@ -205,23 +219,20 @@
             public override func subscribeReleaseFiles()
                 -> ReleaseFilesSubscription
             {
-                FakeReleaseFilesRead(line: line) { [pages] id in
-                    pages.value.first { $0.release.id == id }?.files
+                let read = FakeReleaseFilesRead(line: line) {
+                    [pages, filesFailure, filesAnswers, removedReleases]
+                    request in
+                    if let failure = filesFailure.value { throw failure }
+                    if removedReleases.value.contains(request.releaseId) {
+                        return nil
+                    }
+                    return filesAnswers.value[request]
+                        ?? pages.value
+                        .first { $0.release.id == request.releaseId }?
+                        .files
                 }
-            }
-
-            public func seedReleaseMedia(
-                releaseId: String,
-                documents: [String: String],
-                cover: @escaping @Sendable (BridgeCoverSelection) throws -> Void
-            ) {
-                releaseMedia.change {
-                    $0 = ReleaseMedia(
-                        releaseId: releaseId,
-                        documents: documents,
-                        cover: cover
-                    )
-                }
+                filesReads.record(read)
+                return read
             }
 
             public override func changeCover(
@@ -268,6 +279,50 @@
             }
         #endif
 
+    }
+
+    extension FakeAlbumPages {
+        /// The release `releaseId` left the library: the reads of its Details,
+        /// storage and files answer without it. The page's own reads change
+        /// with `replacePages`.
+        public func releaseLeft(_ releaseId: String) {
+            removedReleases.change { $0.insert(releaseId) }
+            for read in detailsReads.all { read.changed(id: releaseId) }
+            for read in storageReads.all { read.changed(id: releaseId) }
+            #if os(macOS)
+                filesChanged(releaseId: releaseId)
+            #endif
+        }
+
+        #if os(macOS)
+            /// The release's files changed: each read of them answers its
+            /// request again.
+            public func filesChanged(releaseId: String) {
+                for read in filesReads.all {
+                    read.changed(releaseId: releaseId)
+                }
+            }
+
+            private struct ReleaseMedia: Sendable {
+                let releaseId: String
+                let documents: [String: String]
+                let cover: @Sendable (BridgeCoverSelection) throws -> Void
+            }
+
+            public func seedReleaseMedia(
+                releaseId: String,
+                documents: [String: String],
+                cover: @escaping @Sendable (BridgeCoverSelection) throws -> Void
+            ) {
+                releaseMedia.change {
+                    $0 = ReleaseMedia(
+                        releaseId: releaseId,
+                        documents: documents,
+                        cover: cover
+                    )
+                }
+            }
+        #endif
     }
 
     extension FakeAlbumPages {
@@ -914,78 +969,6 @@
         }
 
         override func next() async throws -> BridgeTrackCreditsSnapshot {
-            try await values.next()
-        }
-
-        override func cancel() async throws { values.cancel() }
-    }
-
-    private final class FakeReleaseGalleryRead: ReleaseGallerySubscription,
-        @unchecked Sendable
-    {
-        private let line: OwedAnswers
-        private let values: PullQueue<BridgeReleaseGallerySnapshot>
-        private let answer:
-            @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
-        private let requested = Recorded<BridgeReleaseGalleryRequest?>(nil)
-
-        init(
-            line: OwedAnswers,
-            answer:
-                @escaping @Sendable (BridgeReleaseGalleryRequest) ->
-                BridgeReleaseGallery
-        ) {
-            self.line = line
-            self.answer = answer
-            values = PullQueue(
-                line: line,
-                name: "ReleaseGallerySubscription",
-                arguments: .nothing,
-                owesFirstAnswer: true
-            )
-            super.init(noHandle: ReleaseGallerySubscription.NoHandle())
-        }
-
-        required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure(
-                "a fake gallery read is made by init(line:answer:)"
-            )
-        }
-
-        override func setRelease(releaseId: String?, focus: BridgeCoverKey?)
-            throws
-        {
-            guard let releaseId else {
-                line.record(
-                    "releaseGallery.setRelease",
-                    "nil, \(String(describing: focus))"
-                )
-                return
-            }
-            let request = BridgeReleaseGalleryRequest(
-                releaseId: releaseId,
-                focus: focus
-            )
-            line.record("releaseGallery.setRelease", "\(request)")
-            values.reads("\(request)")
-            requested.change { $0 = request }
-            owe(request)
-        }
-
-        func changed() {
-            if let request = requested.value { owe(request) }
-        }
-
-        private func owe(_ request: BridgeReleaseGalleryRequest) {
-            values.owe(
-                BridgeReleaseGallerySnapshot(
-                    request: request,
-                    gallery: answer(request)
-                )
-            )
-        }
-
-        override func next() async throws -> BridgeReleaseGallerySnapshot {
             try await values.next()
         }
 

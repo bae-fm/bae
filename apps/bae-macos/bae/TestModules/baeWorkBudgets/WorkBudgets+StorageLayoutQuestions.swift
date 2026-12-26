@@ -11,6 +11,17 @@ extension WorkBudgets {
         .storageAction(.confirmMoveReleaseToCloud): 212,
         .storageAction(.retryFailedPin): 417,
         .storageAction(.askWhereToMoveToThisMac): 0,
+        .storageAction(.askWhereToExport): 0,
+        .storageAction(.askWhichFormat): 0,
+        .storageAction(.sortFiles): 0,
+        .storageAction(.showSortedFiles): 0,
+        .storageAction(.reverseFileSort): 0,
+        .storageAction(.scrollFiles): 0,
+        .storageAction(.retryFiles): 0,
+        .storageAction(.closeSheet): 0,
+        .storageAction(.readNewFiles): 0,
+        .storageAction(.advanceUpload): 0,
+        .storageAction(.loseRelease): 38,
         // The release list and its table are counted views of their own, so
         // that a new list runs neither the window nor its toolbar, and their
         // layouts add up to 36 questions to each Storage Manager case.

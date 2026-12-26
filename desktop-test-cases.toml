@@ -2681,6 +2681,15 @@ reason = "The GPUI app checks the page's request and the sheet it opens in two f
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/MacAlbumStorageTests.swift::theChipsProgressMovesItsFillAndRunsNoBody",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::the_chips_progress_renders_the_chip_and_not_the_table",
+]
+reason = "A native view on the Mac takes each progress of an upload and fills the chip, so no view runs its body, and GPUI renders the chip's view again."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacPopoverTests.swift::bodyHangsUnderItsAnchor",
 ]
 gpui = [
@@ -4693,25 +4702,6 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::closing_the_sheet_leaves_the_move_running",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::export_in_the_storage_sheet_asks_for_a_folder",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::save_as_in_the_storage_sheet_asks_in_which_format",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_files_answer_renders_no_part_of_the_band",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_new_sort_sends_one_request_and_keeps_the_rows",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_release_that_left_the_library_says_so",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_screen_reader_reads_the_storage_sheet_in_order",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_second_press_on_a_heading_reverses_the_sort",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::done_closes_the_storage_sheet_and_its_reads",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::escape_closes_the_storage_sheet",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::retry_reads_the_files_again",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::scrolling_the_storage_sheets_files_reads_no_file",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::the_chips_progress_renders_the_chip_and_not_the_table",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_catalog_link_opens_the_catalog_page",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_failed_read_shows_its_error_in_details",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_screen_reader_hears_the_cover_the_head_the_sections_then_done",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::an_answer_for_an_earlier_release_changes_no_line",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::details_closes_when_its_release_leaves_the_library",
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::escape_closes_details",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/tab_tests.rs::space_acts_once_on_the_control_that_tab_reaches",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",

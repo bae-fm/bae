@@ -86,6 +86,10 @@ extension WorkBudgets {
         .closeDetails: 116,
         .exportRelease: 78,
         .openDetails: 328,
+        .openCatalogFromDetails: 0,
+        .openDetailsWhoseReadFails: 84,
+        .showDetailsFailureCauses: 8,
+        .releaseLeftUnderDetails: 0,
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
         // title, which the fake core answers in frames of their own. The
