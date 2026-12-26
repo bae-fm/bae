@@ -37,8 +37,11 @@ struct ImportListRowEnvironment {
     let importPercents: LatestStream<UInt32>?
     /// The upload streams a Done row's line reads while its release uploads.
     let outboxStore: OutboxStore
-    /// The tone and accent the window draws in.
-    let appearance: HostedAppearance
+    /// The window's modal stack, look and installations. A row whose menu
+    /// cannot open shows an alert on the stack.
+    let hosted: HostedEnvironment
+    /// Where a row reports a bug.
+    let bugReports: BugReports?
 }
 
 /// One row of the import list, with what it is drawn with.
@@ -59,13 +62,21 @@ struct ImportListEntryView: View {
     let entry: ImportListEntry
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .environment(entry.environment.imageStore)
-            .environment(entry.environment.importer)
-            .environment(\.importPercents, entry.environment.importPercents)
-            .environment(entry.environment.outboxStore)
-            .hostedAppearance(entry.environment.appearance)
+        entry.environment.hosted
+            .install(
+                on: AnyView(
+                    content
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .environment(entry.environment.imageStore)
+                        .environment(entry.environment.importer)
+                        .environment(
+                            \.importPercents,
+                            entry.environment.importPercents
+                        )
+                        .environment(entry.environment.outboxStore)
+                        .environment(entry.environment.bugReports)
+                )
+            )
             .countsLayout(countsBody)
     }
 

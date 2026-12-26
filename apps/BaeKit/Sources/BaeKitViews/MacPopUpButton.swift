@@ -34,6 +34,31 @@ import BaeKit
         }
     }
 
+    /// Reports a bug that keeps a menu from opening, and returns what its
+    /// alert states.
+    @MainActor
+    private func menuFailure(
+        operation: String,
+        detail: String,
+        to bugReports: BugReports?
+    ) -> ErrorDetails? {
+        let error = popUpLog.reportBug(
+            operation: operation,
+            detail: detail,
+            to: bugReports
+        )
+        return DisplayError(error).flatMap(ErrorDetails.init(error:))
+    }
+
+    extension View {
+        /// Shows why a menu could not open, while `failure` is set.
+        fileprivate func menuFailureAlert(_ failure: Binding<ErrorDetails?>)
+            -> some View
+        {
+            macAlert(item: failure) { $0.alert(statesFailure: true) }
+        }
+    }
+
     extension EnvironmentValues {
         /// The view the pop-ups inside it open their menus under, set by
         /// `popUpMenusOpenUnder()`; `nil` opens a pop-up's menu over it.
@@ -339,7 +364,7 @@ import BaeKit
             .buttonStyle(.accentPlain)
             .anchoring(presentation.anchor)
             .tracksMenuAppearance($appearance)
-            .macAlert(item: $openFailure) { $0.alert(statesFailure: true) }
+            .menuFailureAlert($openFailure)
             .readAsMenuButton(presentation: presentation, press: press) {
                 $0.accessibilityLabel { _ in label }
                     .accessibilityValue(Text(verbatim: chosenTitle))
@@ -348,12 +373,11 @@ import BaeKit
 
         /// Reports a bug that keeps the menu from opening, and shows it.
         private func failToOpen(_ detail: String) {
-            let error = popUpLog.reportBug(
+            openFailure = menuFailure(
                 operation: "Open a pop-up's menu",
                 detail: detail,
                 to: bugReports
             )
-            openFailure = DisplayError(error).flatMap(ErrorDetails.init(error:))
         }
 
         private func open() {
@@ -400,7 +424,7 @@ import BaeKit
 
     /// The view over a region that takes a right click (or a control click)
     /// and nothing else: every other event goes through to what is below.
-    private final class ContextClickView: NSView {
+    final class ContextClickView: NSView {
         var onClick: ((NSPoint) -> Void)?
 
         override func hitTest(_ point: NSPoint) -> NSView? {
@@ -455,6 +479,9 @@ import BaeKit
         )
         @State
         private var anchor = WindowAnchor()
+        /// Why the menu could not open, which an alert shows while set.
+        @State
+        private var openFailure: ErrorDetails?
         @Environment(BugReports.self)
         private var bugReports: BugReports?
         @Environment(\.layoutDirection)
@@ -471,7 +498,7 @@ import BaeKit
                     guard let window = anchor.window,
                         let frame = anchor.screenFrame
                     else {
-                        popUpLog.reportBug(
+                        openFailure = menuFailure(
                             operation: "Open a context menu",
                             detail:
                                 "The view has no window to open its menu over",
@@ -487,6 +514,15 @@ import BaeKit
                     }
                 )
                 .tracksMenuAppearance($appearance)
+                // The view the alert is attached to exists only while there
+                // is a failure, so a region with none gets no more views.
+                .background {
+                    if openFailure != nil {
+                        Color.clear
+                            .frame(width: 0, height: 0)
+                            .menuFailureAlert($openFailure)
+                    }
+                }
         }
 
         private func open(over window: NSWindow, placement: MacMenuPlacement) {

@@ -83,7 +83,8 @@ import BaeKit
     public struct HostedEnvironment: Equatable {
         let layers: LayerEnvironment
         let modals: ModalWindows?
-        let appearance: HostedAppearance
+        /// The tone and accent the window draws in.
+        public let appearance: HostedAppearance
         let scheme: ColorScheme
         /// The direction an AppKit view places its subviews in.
         public let layoutDirection: LayoutDirection

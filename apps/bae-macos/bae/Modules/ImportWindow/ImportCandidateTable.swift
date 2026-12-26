@@ -41,10 +41,10 @@ struct ImportCandidateTable: NSViewRepresentable {
     private var importPercents
     @Environment(OutboxStore.self)
     private var outboxStore
-    @Environment(\.surfaceTone)
-    private var tone
-    @Environment(\.accentChoice)
-    private var accent
+    @Environment(\.hostedEnvironment)
+    private var hosted
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
     @Environment(\.commandCount)
     private var commandCount
 
@@ -54,10 +54,8 @@ struct ImportCandidateTable: NSViewRepresentable {
             importer: importer,
             importPercents: importPercents,
             outboxStore: outboxStore,
-            appearance: HostedAppearance(
-                tone: tone,
-                accent: accent
-            )
+            hosted: hosted,
+            bugReports: bugReports
         )
     }
 

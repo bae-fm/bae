@@ -38,8 +38,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// The candidate key of each row the table was last given to highlight,
     /// by row. A click reads it for a row whose view is gone.
     var highlightedKeys: [Int: Data] = [:]
-    /// The appearance the table's rows were last drawn in.
-    private var drawnAppearance: HostedAppearance?
+    /// What the table's rows were last drawn with from the window.
+    private var drawnHosted: HostedEnvironment?
     /// Each row in view's hold on its page, by row.
     private let rowHolds = TaskHolds<Int>()
     /// Each row drawn for display before its page landed asking for the
@@ -99,7 +99,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         self.actions = actions
         self.environment = environment
         self.onPersonActed = onPersonActed
-        drawnAppearance = environment.appearance
+        drawnHosted = environment.hosted
     }
 
     // MARK: Lifecycle
@@ -213,8 +213,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         }
         let rowsChanged = rows != shownRows
         load(rows)
-        if environment.appearance != drawnAppearance {
-            drawnAppearance = environment.appearance
+        if !environment.hosted.installsTheSame(as: drawnHosted) {
+            drawnHosted = environment.hosted
             reloadRows()
         }
         keepPlace(revealing: revealing, rowsChanged: rowsChanged)
@@ -385,7 +385,9 @@ extension ImportCandidateTableCoordinator {
 
     func tableView(_: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
         guard case .groupHeader = item(at: row) else {
-            return BrowsedTableRowView(accent: environment.appearance.accent)
+            return BrowsedTableRowView(
+                accent: environment.hosted.appearance.accent
+            )
         }
         return ImportListGroupRowView()
     }

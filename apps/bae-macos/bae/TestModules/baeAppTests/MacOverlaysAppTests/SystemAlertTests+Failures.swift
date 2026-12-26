@@ -1,11 +1,13 @@
 import AppKit
 import BaeKit
 import Combine
+import FakeCore
 import SwiftUI
 import Testing
 
 @testable import BaeKitViews
 @testable import MacComponents
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -298,6 +300,70 @@ extension SystemAlertTests {
                 "the alert shows again on the window"
             )
             let alert = try #require(autoreleasepool { window.attachedSheet })
+            HostedInput.press(try #require(buttons(in: alert)["OK"]))
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet == nil
+                },
+                "the answer closes the alert"
+            )
+        }
+    }
+
+    /// A row with a context menu.
+    private struct RowWithAMenu: View {
+        let reporter: RecordingBugReporter
+
+        var body: some View {
+            Text(verbatim: "A row")
+                .macContextMenu {
+                    MacMenuItem(verbatim: "Reveal in Finder") {}
+                }
+                .environment(BugReports(reporter))
+                .frame(width: 300, height: 200)
+        }
+    }
+
+    @Test(
+        "a context menu that cannot open says why",
+        AppHost.foreground
+    )
+    func aContextMenuWithNoWindowSaysWhy() async throws {
+        let reporter = RecordingBugReporter()
+        try await SnapshotTestSupport.withHostedWindow(
+            RowWithAMenu(reporter: reporter).modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            let row = try AccessibilityTree.element(
+                of: window,
+                role: kAXStaticTextRole,
+                saying: "A row",
+                subject: "the row"
+            )
+            let content = try #require(window.contentView)
+            let clickView = try #require(
+                SnapshotTestSupport.descendants(of: content)
+                    .first { $0 is ContextClickView }
+            )
+            clickView.removeFromSuperview()
+            #expect(
+                AXUIElementPerformAction(row, kAXShowMenuAction as CFString)
+                    == .success
+            )
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet != nil
+                },
+                "the alert is raised"
+            )
+            let alert = try #require(autoreleasepool { window.attachedSheet })
+            #expect(words(in: alert).contains("Something went wrong."))
+            #expect(
+                reporter.details == [
+                    "The view has no window to open its menu over"
+                ]
+            )
+            #expect(OpenMenu.lines() == nil)
             HostedInput.press(try #require(buttons(in: alert)["OK"]))
             #expect(
                 await SnapshotTestSupport.windowsHold {

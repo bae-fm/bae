@@ -2121,6 +2121,13 @@ reason = "These check a SwiftUI view that ends its read when SwiftUI cancels its
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aContextMenuWithNoWindowSaysWhy",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aPopUpsFailureAlertOutlivesItsSheet",
+]
+reason = "A Mac pop-up or context menu in no window cannot open, and a GPUI pop-up or context menu opens from where it was drawn or pressed."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheSheetOfAMinimizedWindow",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertStaysOverALayerShownAgain",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests.swift::aStateClearedBeforeTheRunLoopTurnsLeavesNoAlert",
@@ -2129,12 +2136,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::aClosedSheetsWindowIsFreed",
 ]
 reason = "A Mac alert or sheet is a window that AppKit orders, minimizes and closes, and a GPUI alert or sheet is an element of its window."
-
-[[one_app]]
-tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aPopUpsFailureAlertOutlivesItsSheet",
-]
-reason = "A Mac pop-up in no window cannot open its menu, and a GPUI pop-up opens its menu from the bounds it drew at the press."
 
 [[one_app]]
 tests = [

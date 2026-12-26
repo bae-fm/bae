@@ -204,7 +204,7 @@ extension SystemAlertTests {
 
     /// The texts the alert window shows. An alert keeps its last two words on
     /// one line, with a no-break space between them.
-    private func words(in alert: NSWindow) -> [String] {
+    func words(in alert: NSWindow) -> [String] {
         autoreleasepool {
             alert.contentView.map(SnapshotTestSupport.descendants(of:))?
                 .compactMap { $0 as? NSTextField }

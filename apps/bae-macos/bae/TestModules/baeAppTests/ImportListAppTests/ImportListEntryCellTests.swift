@@ -179,7 +179,8 @@ struct ImportListEntryCellTests {
                 importer: nil,
                 importPercents: percents,
                 outboxStore: OutboxStore(uploadsPaused: false),
-                appearance: HostedAppearance(tone: .standard, accent: .standard)
+                hosted: EnvironmentValues().hostedEnvironment,
+                bugReports: nil
             )
         )
     }
