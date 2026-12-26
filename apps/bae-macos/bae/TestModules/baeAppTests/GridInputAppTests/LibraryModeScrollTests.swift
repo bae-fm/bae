@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import BaeKit
 import BaeKitStore
 import FakeCore
@@ -380,6 +381,60 @@ extension LibraryModeScrollTests {
             #expect(try !run.lists("Could not read your library"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
+    }
+
+    @Test("The view's name says its menu is closed once Escape closes it")
+    func theViewsNameSaysItsMenuClosed() async throws {
+        try await GridLibraryFixture.openLibrary(showing: .albums) { run in
+            let heading = try run.middle(of: "Albums", as: .popUpButton)
+            // The menu takes the Mac's key focus, so it opens and closes in
+            // a key focus scope.
+            try await run.withKeyFocus {
+                try run.click(at: heading)
+                try await run.settled("the view's menu to open") {
+                    OpenMenu.lines() != nil
+                }
+                #expect(try viewMenuExpanded(run) == true)
+
+                let over = try await run.overBudget(
+                    .closeViewMenu,
+                    settling: "the view's menu to close",
+                    until: { OpenMenu.lines() == nil }
+                ) {
+                    try run.key(.escape)
+                }
+
+                #expect(try viewMenuExpanded(run) == false)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Whether the accessibility API says that the menu of the view's name,
+    /// *Albums*, is open; nil when it says nothing of the menu.
+    private func viewMenuExpanded(_ run: HarnessWindow) throws -> Bool? {
+        let buttons = try AccessibilityTree.elements(
+            of: run.window,
+            roles: [NSAccessibility.Role.popUpButton.rawValue],
+            subject: run.subject
+        )
+        func read(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(
+                element,
+                attribute as CFString,
+                &value
+            )
+            return value
+        }
+        let button = try #require(
+            buttons.first { element in
+                [kAXTitleAttribute, kAXDescriptionAttribute]
+                    .contains { read(element, $0) as? String == "Albums" }
+            },
+            "the window has no button that names the Albums view"
+        )
+        return read(button, kAXExpandedAttribute) as? Bool
     }
 
     /// Scrolls the album grid until the heading has collapsed.

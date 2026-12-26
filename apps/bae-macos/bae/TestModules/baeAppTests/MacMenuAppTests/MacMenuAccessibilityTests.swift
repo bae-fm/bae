@@ -164,7 +164,10 @@ struct MacMenuAccessibilityTests {
             "the menu stayed open over a window that lost the keys"
         )
     }
+}
 
+/// What bae's buttons that open a menu say to assistive technologies.
+extension MacMenuAccessibilityTests {
     @Test(
         "a menu button is a pop-up to VoiceOver, and pressing it opens the menu",
         AppHost.foreground
@@ -212,6 +215,73 @@ struct MacMenuAccessibilityTests {
         }
     }
 
+    @Test(
+        "a disabled menu button says it is disabled, and a press opens no menu",
+        AppHost.foreground
+    )
+    func aDisabledMenuButtonOpensNoMenu() async throws {
+        let size = NSSize(width: 120, height: 44)
+        try await SnapshotTestSupport.withHostedWindow(
+            MacButton(
+                kind: .plain,
+                menu: {
+                    MacMenuItem(verbatim: "First") {}
+                }
+            ) {
+                Text(verbatim: "Choose")
+            }
+            .disabled(true),
+            size: size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let control = try Self.popUp(of: window)
+            #expect(
+                Self.value(of: kAXEnabledAttribute, of: control) == false
+            )
+            // The API's answer to a refused press differs by element, so the
+            // test reads what the press did.
+            AXUIElementPerformAction(control, kAXPressAction as CFString)
+            #expect(
+                OpenMenu.lines() == nil,
+                "pressing a disabled pop-up opens its menu"
+            )
+        }
+    }
+
+    @Test(
+        "a pop-up button says whether its menu is open",
+        AppHost.foreground
+    )
+    func aPopUpButtonSaysWhetherItsMenuIsOpen() async throws {
+        let popUp = MacPopUpButton(
+            "Share with",
+            selection: .constant("Only me")
+        ) {
+            MacPopUpOption(verbatim: "Only me", value: "Only me")
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            popUp.environment(BugReports.recording()),
+            size: NSSize(width: 300, height: 100)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let control = try Self.popUp(of: window)
+            #expect(
+                Self.value(of: kAXExpandedAttribute, of: control) == false
+            )
+            #expect(
+                AXUIElementPerformAction(control, kAXPressAction as CFString)
+                    == .success
+            )
+            #expect(
+                Self.value(of: kAXExpandedAttribute, of: control) == true
+            )
+            try HostedMenus.close()
+            #expect(
+                Self.value(of: kAXExpandedAttribute, of: control) == false
+            )
+        }
+    }
+
     @Test("a hidden view in a menu button's label leaves its pop-up")
     func aHiddenViewInTheLabelLeavesThePopUp() async throws {
         let size = NSSize(width: 120, height: 44)
@@ -240,6 +310,30 @@ struct MacMenuAccessibilityTests {
             )
             #expect(node.description == "Choose")
         }
+    }
+
+    /// The pop-up of `window`, which holds one.
+    private static func popUp(of window: NSWindow) throws -> AXUIElement {
+        try #require(
+            try AccessibilityTree.elements(
+                of: window,
+                roles: HostedMenus.roles,
+                subject: "the pop-up"
+            )
+            .first,
+            "the tree holds no pop-up"
+        )
+    }
+
+    /// The yes or no `element` answers for `attribute`, or nil when it
+    /// answers neither.
+    private static func value(
+        of attribute: String,
+        of element: AXUIElement
+    ) -> Bool? {
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        return value as? Bool
     }
 }
 

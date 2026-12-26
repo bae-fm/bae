@@ -738,7 +738,6 @@ reason = "The Mac's one filled pop-up button is AppKit's NSPopUpButton in the sa
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_pop_up_button",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_submenu",
 ]
 reason = "On Windows and Linux a screen reader opens and closes a menu by its expanded state, and VoiceOver presses a Mac menu button."
@@ -3297,6 +3296,15 @@ reason = "A Windows and Linux password field keeps no Undo, so the GPUI test che
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuAccessibilityTests.swift::aPopUpButtonSaysWhetherItsMenuIsOpen",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_pop_up_button",
+]
+reason = "VoiceOver presses a Mac pop-up button, where a screen reader on Windows and Linux opens and closes one by its expanded state."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuAccessibilityTests.swift::theLineUnderATitleIsTheLinesHelp",
 ]
 gpui = [
@@ -4822,7 +4830,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::reset_from_cloud_closes_the_library_before_it_resets",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::the_page_follows_a_running_setup_to_its_storage",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
-    "apps/bae-gpui/grid-test-support/src/library_view/library_mode_scroll_tests.rs::the_views_name_says_its_menu_closed",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
@@ -4838,6 +4845,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theFocusedSwatchsRingIsACircle",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuAccessibilityTests.swift::aDisabledMenuButtonOpensNoMenu",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::aLargerWindowKeepsThePictureUntilItsNewSizeArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacZoomablePictureTests.swift::aZoomedPictureKeepsItsZoomAndPlaceWhenItsNewSizeArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaylistAppTests/PlaylistDragTests.swift::aPlaylistThatStopsBeingYoursMidDragTakesNoTracks",

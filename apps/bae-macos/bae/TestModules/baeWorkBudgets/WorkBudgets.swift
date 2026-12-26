@@ -836,6 +836,8 @@ enum Interaction: Hashable, Sendable {
     case fullWidthFromViewMenu
     /// Artists in the View menu shows the library's artists.
     case artistsFromViewMenu
+    /// Escape closes the menu of the view's name.
+    case closeViewMenu
     /// Shuffle Library in the Playback menu plays the library shuffled.
     case shuffleLibraryFromMenu
     /// Continue on a restore code restores its library.

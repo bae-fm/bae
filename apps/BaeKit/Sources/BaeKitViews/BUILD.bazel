@@ -49,6 +49,7 @@ baekit_swift_library(
         "MacLayer.swift",
         "MacLinkedText.swift",
         "MacMenu.swift",
+        "MacMenuButtonAccessibility.swift",
         "MacMenuPlacement.swift",
         "MacMenuSession.swift",
         "MacMenuSession+Closing.swift",

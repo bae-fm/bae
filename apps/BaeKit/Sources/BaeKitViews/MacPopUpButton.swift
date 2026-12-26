@@ -92,7 +92,7 @@ import BaeKit
         let label: Label
 
         @State
-        private var anchor = WindowAnchor()
+        private var presentation = MacMenuPresentation()
         @State
         private var appearance = HostedAppearance(
             tone: .standard,
@@ -121,28 +121,23 @@ import BaeKit
         var body: some View {
             Button(action: open) { label }
                 .macButtonStyle(kind, tinted: tinted)
-                .anchoring(anchor)
+                .anchoring(presentation.anchor)
                 .tracksMenuAppearance($appearance)
                 .accessibilityRepresentation {
-                    Menu {
-                    } label: {
-                        label
-                    }
-                    // A menu takes the accessibility properties of the views
-                    // in its label as its own, so one hidden view there, such
-                    // as a background, would hide the whole pop-up. This
-                    // shows the menu itself. A caller that hides the button
-                    // still hides it.
-                    .accessibilityHidden(false)
-                    .accessibilityAction(.default, open)
+                    MacMenuButtonAccessibility(
+                        presentation: presentation,
+                        press: open
+                    )
+                    .accessibilityLabel { _ in label }
                 }
                 .countsLayout(countsBody)
         }
 
         private func open() {
+            let anchor = presentation.anchor
             guard let window = anchor.window, let frame = anchor.screenFrame
             else { return }
-            let session = MacMenuSession.present(
+            presentation.session = MacMenuSession.present(
                 content(),
                 over: window,
                 placement: .below(anchor: frame),
@@ -153,19 +148,14 @@ import BaeKit
                     hosting: hostedWork.install
                 ),
                 kind: .menu
-            ) { [isOpen] in
+            ) { [weak presentation, isOpen] in
+                presentation?.session = nil
                 isOpen?.wrappedValue = false
             }
-            if session != nil {
+            if presentation.session != nil {
                 isOpen?.wrappedValue = true
             }
         }
-    }
-
-    @MainActor
-    private final class MacPopUpPresentation {
-        let anchor = WindowAnchor()
-        var session: MacMenuSession?
     }
 
     /// bae's pop-up button: the chosen value, then a round button in the
@@ -190,7 +180,7 @@ import BaeKit
         let kind: MacMenuKind
 
         @State
-        private var presentation = MacPopUpPresentation()
+        private var presentation = MacMenuPresentation()
         @Environment(\.popUpMenuAnchor)
         private var openUnder
         @Environment(\.popUpMenusStayClosed)
@@ -336,12 +326,12 @@ import BaeKit
             .tracksMenuAppearance($appearance)
             .macAlert(item: $openFailure) { $0.alert(statesFailure: true) }
             .accessibilityRepresentation {
-                Menu {
-                } label: {
-                    label
-                }
+                MacMenuButtonAccessibility(
+                    presentation: presentation,
+                    press: press
+                )
+                .accessibilityLabel { _ in label }
                 .accessibilityValue(Text(verbatim: chosenTitle))
-                .accessibilityAction(.default, press)
             }
         }
 

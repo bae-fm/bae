@@ -548,6 +548,7 @@ extension WorkBudgets {
         .fullWidthFromViewMenu: 66,
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
+        .closeViewMenu: 0,
         .shuffleLibraryFromMenu: 14,
         // The insert line and the dragged copy are in two overlays of the
         // list, which answer them as the line shows and goes.
