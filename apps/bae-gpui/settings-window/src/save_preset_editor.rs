@@ -234,10 +234,15 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     ) -> Delivery {
         match answer {
             Ok(Some(preset)) => {
-                // While a name is being written, the field keeps what the person typed, not
-                // the name of an earlier write.
-                let writing = matches!(self.names.sent, Some(SentName::Unanswered(_)));
-                if !writing && self.preset.as_ref().map(|shown| &shown.name) != Some(&preset.name) {
+                // The field keeps what the person typed while a name is being written, and
+                // while it shows a name that core refused or could not store: a change of
+                // codec renames a format whose stored name is still the default.
+                let keeps_typed = matches!(self.names.sent, Some(SentName::Unanswered(_)))
+                    || self.name_refused(cx)
+                    || self.name_failed_to_store(cx);
+                if !keeps_typed
+                    && self.preset.as_ref().map(|shown| &shown.name) != Some(&preset.name)
+                {
                     self.show_name(preset.name.clone(), cx);
                 }
                 self.preset = Some(preset);
@@ -273,9 +278,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     /// Writes the typed name as the focus leaves the field, except a name whose write failed
     /// while an alert takes the focus: the alert that reports the failure would send it again.
     fn name_left(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.name.read(cx).text();
-        let failed = matches!(&self.names.sent, Some(SentName::Failed(name)) if name == typed);
-        if failed && self.parts.presentations.read(cx).alert_is_open() {
+        if self.name_failed_to_store(cx) && self.parts.presentations.read(cx).alert_is_open() {
             return;
         }
         self.commit_name(window, cx);
@@ -583,6 +586,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     /// Whether core has refused the name that the field shows.
     fn name_refused(&self, cx: &App) -> bool {
         self.names.refused.as_deref() == Some(self.name.read(cx).text())
+    }
+
+    /// Whether the write of the name that the field shows failed.
+    fn name_failed_to_store(&self, cx: &App) -> bool {
+        let typed = self.name.read(cx).text();
+        matches!(&self.names.sent, Some(SentName::Failed(name)) if name == typed)
     }
 
     fn mark_name(&self, cx: &mut Context<Self>) {

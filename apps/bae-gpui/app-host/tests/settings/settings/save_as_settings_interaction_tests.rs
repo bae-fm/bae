@@ -671,6 +671,61 @@ async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContex
     settings.finish();
 }
 
+#[gpui::test]
+async fn a_refused_name_stays_as_the_codec_changes(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    // Core renames the format after its codec, since the stored name is still "FLAC".
+    library.script_saving = Some(|stored| answer_wav(stored, "WAV"));
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "MP3");
+
+    let budget = WorkBudget::discrete("a_refused_name_stays_as_the_codec_changes").allow_draws(
+        11,
+        "the press, its release, the menu, its mark, the refusal and the new codec",
+    );
+    settings.interaction(budget, |window| {
+        window.click("save-format-format");
+        window.visual.run_until_parked();
+        window.shortcut("down");
+        window.visual.run_until_parked();
+        window.shortcut("enter");
+    });
+
+    let taken = BridgeSavePreset { name: "MP3".into(), ..flac() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(taken)]);
+    assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "MP3");
+    assert!(settings.texts().contains(&"Another format has this name.".to_string()));
+    assert!(!takes_clicks(&settings.node("DefaultButton", "Done")));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_failed_name_stays_as_the_codec_changes(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored| answer_wav(stored, "WAV"));
+    let mut settings = send_a_name_and_hold(library).await;
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    let line = settings.app.host.line.clone();
+    line.refuse_next("replace_save_preset", BridgeError::config("The disk is full"));
+
+    let budget = WorkBudget::discrete("a_failed_name_stays_as_the_codec_changes")
+        .allow_draws(4, "the failure, its alert and the new codec");
+    settings.interaction(budget, |_| line.release("replace_save_preset"));
+
+    assert!(settings.window.alert_message().is_some());
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    settings.finish();
+}
+
 /// Sends a taken name from the FLAC sheet and holds core's refusal.
 async fn send_a_taken_name() -> Settings {
     let mut settings = open_format(two_formats(), "save-format-flac").await;

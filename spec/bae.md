@@ -5764,11 +5764,11 @@ Two ways put a release back on disk, from desktop:
   bitrate row takes no choice. A format's name is written on Return, when its
   field loses the focus, when the person chooses a codec and when its sheet
   closes. The change of codec keeps the typed name. bae does not write a blank
-  name. On the Mac, the codec changes whatever becomes of the name, and a name
-  that bae refuses or cannot store stays in its field. A name whose write fails
-  stays in its field, and the next Return, loss of focus or choice of a codec
-  sends it again; the
-  alert that reports the failure takes the focus without sending it. The edit
+  name. On the desktops, the codec changes whatever becomes of the name, and a
+  name that bae refuses or cannot store stays in its field. A name whose write
+  fails stays in its field, and the next Return, loss of focus or choice of a
+  codec sends it again; the alert that reports the failure takes the focus
+  without sending it. The edit
   sheet associates a refused name with the
   name field. On the desktops, closing the sheet ends no write of a name, and a
   refusal that arrives once the sheet has started to close, whether the person
