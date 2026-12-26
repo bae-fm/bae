@@ -35,6 +35,8 @@ public struct BoxedTextEditor: NSViewRepresentable {
     var textColor: NSColor
     /// How far the text sits inside the field's frame.
     var insets: NSSize
+    /// What AutoFill offers for the field. With none, it offers nothing for a
+    /// plain field, and the saved passwords for a secret one.
     var contentType: NSTextContentType?
     @Environment(BugReports.self)
     var bugReports: BugReports?
@@ -94,7 +96,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
         }
         field.useAsBoxedEditor(cell: cell)
         field.delegate = context.coordinator
-        field.contentType = contentType
+        if let contentType { field.contentType = contentType }
         return field
     }
 

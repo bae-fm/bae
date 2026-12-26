@@ -13,8 +13,24 @@ extension EditingField {
     }
 }
 
+extension NSTextContentType {
+    /// Text of a kind that macOS's AutoFill stores none of, such as a folder's
+    /// name.
+    ///
+    /// AppKit guesses what a field with no content type takes from the words
+    /// around it. It takes "Folder name" for a contact's name, and opens
+    /// AutoFill's list over what is under the field. It makes no guess at a
+    /// field that has a type. AppKit documents neither this nor a setting that
+    /// turns the guess off, and the types it declares name what a field can be
+    /// filled with, so this type is bae's own.
+    static let notInAutoFill = NSTextContentType(
+        rawValue: "fm.bae.not-in-autofill"
+    )
+}
+
 /// A text field that says when it gains and loses its field editor, which is
-/// what "focused" is for a field a person types into.
+/// what "focused" is for a field a person types into. AutoFill offers nothing
+/// for it until its `contentType` names something AutoFill stores.
 ///
 /// A secure field (`NSSecureTextField`) says the same with overrides of its
 /// own: its class is AppKit's, and Swift adds overrides to a class only
@@ -28,6 +44,14 @@ open class EditingTextField: FocusingTextField, EditingField,
     /// What the field keeps of each edit, for a field that doesn't take them
     /// as typed.
     public var rewrite: TextRewrite?
+
+    public override init(frame: NSRect) {
+        super.init(frame: frame)
+        contentType = .notInAutoFill
+    }
+
+    @available(*, unavailable)
+    public required init?(coder: NSCoder) { fatalError("not from a nib") }
 
     /// The field is its field editor's delegate, which the editor asks before
     /// an edit; it doesn't ask before an undo or a redo.

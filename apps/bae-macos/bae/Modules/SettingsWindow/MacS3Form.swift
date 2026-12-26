@@ -76,7 +76,8 @@ struct MacS3Form: View {
                         field(
                             "Access key ID",
                             text: $fields.accessKey,
-                            under: nil
+                            under: nil,
+                            contentType: .username
                         )
                         field(
                             "Secret access key",
@@ -105,12 +106,14 @@ struct MacS3Form: View {
 
     /// A boxed field in a row whose label takes a 120-point column, and under
     /// the field the reason a failed setup gives for `field`, when it names
-    /// this one. `secret` hides what is typed.
+    /// this one. `secret` hides what is typed, and `contentType` is what
+    /// AutoFill offers for the field.
     private func field(
         _ title: LocalizedStringKey,
         text: Binding<String>,
         under field: S3SetupFields.Field?,
-        secret: Bool = false
+        secret: Bool = false,
+        contentType: NSTextContentType? = nil
     ) -> some View {
         let failed =
             field.map { fields.fieldFailure?.field == $0 } ?? false
@@ -123,7 +126,8 @@ struct MacS3Form: View {
                 BoxedField(
                     text: text,
                     kind: secret ? .secret : .plain(),
-                    invalid: failed
+                    invalid: failed,
+                    contentType: contentType
                 )
             }
         }

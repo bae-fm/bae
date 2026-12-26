@@ -11,6 +11,7 @@ bae_swift_test_library(
         "CommittedTextFieldOffTests+Focus.swift",
         "CommittedTextFieldOffTests+Undo.swift",
         "FieldActionsTests.swift",
+        "FieldAutoFillTests.swift",
         "FieldDirectionTests.swift",
         "FieldRequestTests.swift",
         "MacPortFieldTests.swift",

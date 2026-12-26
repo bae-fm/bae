@@ -76,13 +76,14 @@ public struct BoxedField: View {
         text: Binding<String>,
         kind: BoxedTextEditor.Kind = .plain(),
         invalid: Bool = false,
-        focusesWhenOn: Bool = false
+        focusesWhenOn: Bool = false,
+        contentType: NSTextContentType? = nil
     ) {
         self.placeholder = placeholder
         self.text = TextEdits(text)
         self.kind = kind
         self.invalid = invalid
-        contentType = nil
+        self.contentType = contentType
         owner = .own(whenOn: focusesWhenOn)
     }
 

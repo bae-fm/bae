@@ -54,7 +54,8 @@ public struct MacS3KeyFields<Above: View>: View {
                 MacTextField("Access key ID") {
                     BoxedField(
                         text: accessKey.binding,
-                        focusesWhenOn: takesKeyboard == .accessKey
+                        focusesWhenOn: takesKeyboard == .accessKey,
+                        contentType: .username
                     )
                 }
                 MacTextField("Secret access key") {

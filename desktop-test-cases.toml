@@ -2126,6 +2126,13 @@ reason = "An AppKit field with no action keeps Return for itself, and on Windows
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldAutoFillTests.swift::aPlainFieldLeavesNothingToGuess",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldAutoFillTests.swift::anS3KeyTakesASavedNameAndPassword",
+]
+reason = "macOS's AutoFill fills AppKit's fields, and a GPUI field has no AutoFill."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldRequestTests.swift::aValueThatIsNoTextTellsThePerson",
 ]
 reason = "UI Automation and AT-SPI give a text field's new value as a string, and the Mac's setter takes an object of any kind."

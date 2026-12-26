@@ -487,6 +487,12 @@ Tab's order: Tab moves to the control after it and Shift-Tab to the one before
 it. A text field that turns off gives the keyboard to the sheet, alert or window
 around it. In both cases Tab, Return and Escape go on working.
 
+On the Mac, macOS's AutoFill offers what the person has saved in three kinds of
+field: an email address, the ID of an S3 key the person connects with, and a
+password or secret key. bae tells macOS that its other text fields, such as the
+name of a new folder, take nothing that AutoFill stores, so macOS opens no
+AutoFill list over what is under them.
+
 Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there, so it leaves the
 search results as they are. With no menu open, an outside click dismisses the
