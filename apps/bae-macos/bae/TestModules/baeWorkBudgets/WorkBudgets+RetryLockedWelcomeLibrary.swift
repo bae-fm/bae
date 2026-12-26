@@ -24,12 +24,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the title bar updates its search",
-                [
-                    "MacTitleBar": [.body: 2]
-                ]
-            ),
-            (
                 "Try again redraws for its pressed state and release",
                 [
                     "PrimaryButtonStyle.Face": [.body: 2]

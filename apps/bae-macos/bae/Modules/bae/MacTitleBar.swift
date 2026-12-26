@@ -27,6 +27,20 @@ private let titleBarEdgePadding = ThemeSpace.edge
 /// search field leaves for them also while the Activity button is hidden.
 private let titleBarControlsRoom = 2 * ThemeSize.hitTarget + ThemeSpace.group
 
+/// The room of a hidden Activity button before the search field, so that the
+/// button's coming and going leaves the field's width alone. It reads the
+/// buttons' width itself, so a new width does not run the bar's body.
+private struct HiddenActivityButtonRoom: ViewModifier {
+    let measurements: TitleBarMeasurements
+
+    func body(content: Content) -> some View {
+        content.padding(
+            .leading,
+            max(0, titleBarControlsRoom - measurements.trailingWidth)
+        )
+    }
+}
+
 struct MacTitleBar: View {
     @CountsBody(MacTitleBar.self)
     private var countsBody
@@ -40,17 +54,10 @@ struct MacTitleBar: View {
     var uiStore
     @Binding
     var searchText: String
-    /// Where the search field is, measured from the bar's trailing edge,
-    /// which the bar sets once it has measured it, so the search dropdown can
-    /// hang under it. A change of the window's width does not change it.
-    @Binding
-    var searchFieldPlace: SearchFieldPlace?
-    /// The field's top and size in the bar, measured when the bar lays out.
-    @State
-    private var searchFieldBox: CGRect = .zero
-    /// The width of the activity and avatar buttons, which end the bar.
-    @State
-    private var trailingWidth: CGFloat = 0
+    /// Where the bar writes what it measures, which gives the search field's
+    /// place, so the search dropdown can hang under it. The bar's body reads
+    /// none of it.
+    let measurements: TitleBarMeasurements
     @Environment(SearchFocusRequests.self)
     private var searchFocusRequests
     @FocusState
@@ -69,20 +76,6 @@ struct MacTitleBar: View {
         let buttons = titleBarDirection?.layoutDirection ?? .leftToRight
         return buttons == layoutDirection
             ? titleBarEdgePadding : titleBarButtonsRoom
-    }
-    /// Where the field is: the buttons, the gap and the bar's padding end
-    /// the bar after it. Nil until the bar has measured both.
-    private var measuredSearchFieldPlace: SearchFieldPlace? {
-        guard trailingWidth > 0, searchFieldBox.height > 0 else { return nil }
-        return SearchFieldPlace(
-            field: TrailingRegion(
-                trailingInset: trailingPadding + trailingWidth
-                    + ThemeSpace.group,
-                top: searchFieldBox.minY,
-                width: searchFieldBox.width,
-                height: searchFieldBox.height
-            )
-        )
     }
 
     var body: some View {
@@ -126,7 +119,7 @@ struct MacTitleBar: View {
                         height: frame.height
                     )
                 } action: {
-                    searchFieldBox = $0
+                    measurements.measureSearchField($0)
                 }
 
                 HStack(spacing: ThemeSpace.group) {
@@ -137,20 +130,18 @@ struct MacTitleBar: View {
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width
                 } action: {
-                    trailingWidth = $0
+                    measurements.measureTrailingButtons(width: $0)
                 }
             }
-            // The room of a hidden Activity button, so that the button's
-            // coming and going leaves the field's width alone.
-            .padding(.leading, max(0, titleBarControlsRoom - trailingWidth))
+            .modifier(HiddenActivityButtonRoom(measurements: measurements))
             .padding(.trailing, trailingPadding)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(height: Self.height)
         .background { WindowDragArea() }
         .background(alignment: .bottom) { MacDivider() }
-        .onChange(of: measuredSearchFieldPlace, initial: true) { _, place in
-            if let place { searchFieldPlace = place }
+        .onChange(of: trailingPadding, initial: true) { _, padding in
+            measurements.measureTrailingPadding(padding)
         }
         .readOnChange(of: searchText, initial: true) { _, newValue in
             libraryProjections.activateSearch(newValue)

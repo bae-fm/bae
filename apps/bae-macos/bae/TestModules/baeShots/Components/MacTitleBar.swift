@@ -74,9 +74,10 @@ extension ShotScene {
         ) {
             let uiStore = storeShowing(section)
             let backing = boardLibraryBacking(uiStore: uiStore)
+            let measurements = TitleBarMeasurements()
             MacTitleBar(
                 searchText: .constant(search),
-                searchFieldPlace: .constant(nil)
+                measurements: measurements
             )
             .environment(focus.requests)
             .environment(uiStore)

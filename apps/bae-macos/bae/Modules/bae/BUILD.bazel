@@ -51,6 +51,7 @@ bae_swift_library(
         "StorageManagerWindowRoot.swift",
         "ThemedWindowTitleBar.swift",
         "TitleBarDirection.swift",
+        "TitleBarMeasurements.swift",
         "TrafficLightOffset.swift",
         "TrailingRegion.swift",
         "View+MainWindowShell.swift",

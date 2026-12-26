@@ -128,6 +128,7 @@ extension ShotScene {
         if queueOpen { uiStore.openSidePane(.queue) }
         let backing = boardLibraryBacking(uiStore: uiStore)
         let images = coverGalleryImages()
+        let measurements = TitleBarMeasurements()
         return ShotStage(
             ShotScenes.libraryWindow(
                 uiStore: uiStore,
@@ -147,7 +148,7 @@ extension ShotScene {
                     MacMainWindow(showSidePane: { false }) {
                         MacTitleBar(
                             searchText: .constant(""),
-                            searchFieldPlace: .constant(nil)
+                            measurements: measurements
                         )
                     } content: {
                         // The slot the preview draws for the section, with the

@@ -23,12 +23,6 @@ extension WorkBudgets {
                     "MacLibraryAlbums": [.body: 2]
                 ]
             ),
-            (
-                "the title bar updates its search",
-                [
-                    "MacTitleBar": [.body: 2]
-                ]
-            ),
         ]
     )
 }

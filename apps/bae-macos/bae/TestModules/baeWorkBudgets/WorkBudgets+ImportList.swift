@@ -446,13 +446,12 @@ extension WorkBudgets {
         of: .importList(.open),
         [
             (
-                "The title bar and filter controls update as Import replaces the library and the window places its controls.",
+                "The filter controls update as Import replaces the library and the window places its controls.",
                 [
                     "CandidateListMenu": [.body: 2],
                     "IdentificationProgressSlot": [.body: 2],
                     "ImportListControls": [.body: 2],
                     "MacImportFilterRow": [.body: 2],
-                    "MacTitleBar": [.body: 2],
                 ]
             )
         ]

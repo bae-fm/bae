@@ -112,13 +112,7 @@ extension WorkBudgets {
                         "MainWindowChrome": [.body: 2],
                         "MainWindowRoot": [.body: 2],
                     ]
-                ),
-                (
-                    "the title bar pads for the Activity button that the failure brings, so that the search field keeps its width",
-                    [
-                        "MacTitleBar": [.body: 2]
-                    ]
-                ),
+                )
             ]
         )
 }

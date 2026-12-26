@@ -107,13 +107,10 @@ struct MacTitleBarRoomTests {
             width: MainWindow.minSize.width,
             height: MacTitleBar.height
         )
-        var fieldPlace: SearchFieldPlace?
+        let measurements = TitleBarMeasurements()
         let bar = MacTitleBar(
             searchText: .constant(""),
-            searchFieldPlace: Binding(
-                get: { fieldPlace },
-                set: { fieldPlace = $0 }
-            )
+            measurements: measurements
         )
         .environment(direction)
         // The person's menu ends the bar once the sync state is read.
@@ -141,7 +138,7 @@ struct MacTitleBarRoomTests {
             try body(
                 HostedBar(
                     width: size.width,
-                    field: try #require(fieldPlace).field,
+                    field: try #require(measurements.searchFieldPlace).field,
                     nodes: nodes
                 )
             )

@@ -5,8 +5,8 @@ import MacServices
 import SwiftUI
 
 /// The search's results card under the title bar's field, while the card shows
-/// and the live search has results. It reads the results itself, so a new set
-/// redraws the card and not the window.
+/// and the live search has results. It reads the results and the field's place
+/// itself, so new results or a moved field redraw the card and not the window.
 struct MacSearchCardContainer: View {
     @CountsBody(MacSearchCardContainer.self)
     private var countsBody
@@ -19,16 +19,15 @@ struct MacSearchCardContainer: View {
     /// The search field's text, which opening a result empties.
     @Binding
     var searchText: String
-    /// Where the search field is, once the title bar reports it.
-    @Binding
-    var place: SearchFieldPlace?
+    /// The title bar's measurements, which give where the search field is.
+    let measurements: TitleBarMeasurements
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         if uiStore.showSearchPopover,
             let results = libraryProjections.search.value,
-            let place
+            let place = measurements.searchFieldPlace
         {
             // Hangs under the title bar, 4 points below it, with its
             // trailing edge on the field's; the monitor behind it dismisses
