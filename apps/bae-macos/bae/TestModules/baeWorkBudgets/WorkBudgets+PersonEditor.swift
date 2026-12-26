@@ -22,13 +22,35 @@ extension WorkBudgets {
         .personEditor(.refusePersonSave): 0,
     ]
 
-    static let personEditorExceptions = exceptions(
-        of: .personEditor(.refusePersonSave),
-        [
-            (
-                "Save turns off as its write starts and on again as core refuses it",
-                ["PersonEditorSave": [.body: 2]]
-            )
-        ]
-    )
+    static let personEditorExceptions =
+        exceptions(
+            of: .personEditor(.refusePersonSave),
+            [
+                (
+                    "Save turns off as its write starts and on again as core refuses it",
+                    ["PersonEditorSave": [.body: 2]]
+                )
+            ]
+        )
+        + exceptions(
+            of: .personEditor(.refuseLink),
+            [
+                (
+                    "Link turns off as its write starts and on again as core refuses it",
+                    [
+                        "MacButton": [.body: 2],
+                        "PersonLinkSubmit": [.body: 2],
+                    ]
+                )
+            ]
+        )
+        + exceptions(
+            of: .personEditor(.linkRecord),
+            [
+                (
+                    "the linked records gain the new record's chip, and then the sheet over them closes",
+                    ["MacLinkedRecords": [.body: 2]]
+                )
+            ]
+        )
 }

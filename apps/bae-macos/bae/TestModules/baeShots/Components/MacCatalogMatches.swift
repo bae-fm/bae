@@ -34,7 +34,8 @@ extension ShotScene {
                             "Band, 2012 to 2016"
                         ),
                     ],
-                    selectedId: .constant("7d1c0e52")
+                    selectedId: "7d1c0e52",
+                    onPick: { _ in }
                 )
                 .frame(width: 440)
             }

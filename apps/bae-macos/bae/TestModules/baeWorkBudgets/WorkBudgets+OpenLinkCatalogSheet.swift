@@ -15,10 +15,12 @@ extension WorkBudgets {
                 "the sheet's views run their bodies again as the sheet opens and as each of its reads answers",
                 [
                     "FieldColumn": [.body: 2],
+                    "MacButton": [.body: 3],
                     "MacLibraryPersonLink": [.body: 2],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 3],
                     "MacTextField": [.body: 2],
+                    "PersonLinkSubmit": [.body: 2],
                 ]
             )
         ]

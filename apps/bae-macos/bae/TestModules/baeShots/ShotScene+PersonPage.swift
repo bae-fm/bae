@@ -741,7 +741,7 @@ extension ShotScene {
                     personId: name,
                     personName: name,
                     catalog: .musicBrainz,
-                    onClose: {}
+                    presentation: PersonLinkPresentation()
                 )
             }
         }

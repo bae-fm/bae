@@ -7,6 +7,23 @@ import MacComponents
 import MacServices
 import SwiftUI
 
+/// Which catalog's Link sheet is open over the editor. The sheet's buttons
+/// close it through this and read nothing of it, so neither its closing nor
+/// the editor's new records run them.
+@MainActor
+@Observable
+final class PersonLinkPresentation {
+    private(set) var catalog: BridgeLookupCatalog?
+
+    func open(_ catalog: BridgeLookupCatalog) {
+        self.catalog = catalog
+    }
+
+    func close() {
+        catalog = nil
+    }
+}
+
 /// The sheet **Link <catalog>…** opens in the editor: a field that holds the
 /// person's name, the artists the catalog lists under it, and Link, which
 /// links the person to the one picked.
@@ -16,12 +33,10 @@ struct MacLibraryPersonLink: View {
 
     let personId: String
     let catalog: BridgeLookupCatalog
-    let onClose: () -> Void
+    let presentation: PersonLinkPresentation
 
     @Environment(PersonSources.self)
     private var sources
-    @Environment(PersonWrites.self)
-    private var writes
     @Environment(\.commandCount)
     private var commandCount
     @Environment(UiStore.self)
@@ -41,11 +56,11 @@ struct MacLibraryPersonLink: View {
         personId: String,
         personName: String,
         catalog: BridgeLookupCatalog,
-        onClose: @escaping () -> Void
+        presentation: PersonLinkPresentation
     ) {
         self.personId = personId
         self.catalog = catalog
-        self.onClose = onClose
+        self.presentation = presentation
         _name = State(initialValue: personName)
     }
 
@@ -71,11 +86,14 @@ struct MacLibraryPersonLink: View {
             }
         } footer: {
             MacSheetFooter {
-                MacButton("Cancel", action: onClose)
-                    .keyboardShortcut(.cancelAction)
-                MacButton("Link", kind: .primary, action: link)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(selectedId == nil || linking != nil)
+                PersonLinkCancel(presentation: presentation)
+                PersonLinkSubmit(
+                    personId: personId,
+                    catalog: catalog,
+                    recordId: selectedId,
+                    linking: $linking,
+                    presentation: presentation
+                )
             }
         }
         .readTask { startSearch() }
@@ -96,10 +114,8 @@ struct MacLibraryPersonLink: View {
         case .found(let matches, _):
             MacCatalogMatches(
                 matches: matches,
-                selectedId: Binding(
-                    get: { selectedId },
-                    set: { pickedId = $0 }
-                )
+                selectedId: selectedId,
+                onPick: { pickedId = $0 }
             )
         case .needsKey:
             Text("Needs a key")
@@ -128,23 +144,67 @@ struct MacLibraryPersonLink: View {
             onError: { [uiStore] in uiStore.showError($0) }
         )
     }
+}
+
+/// Cancel, which closes the sheet. It takes no closure from the sheet, so a
+/// search's answer runs no view of it.
+private struct PersonLinkCancel: View {
+    @CountsBody(PersonLinkCancel.self)
+    private var countsBody
+
+    let presentation: PersonLinkPresentation
+
+    var body: some View {
+        MacButton("Cancel") { presentation.close() }
+            .keyboardShortcut(.cancelAction)
+            .countsLayout(countsBody)
+    }
+}
+
+/// Link, on once an artist is picked and off while its write runs. It makes
+/// the write and reads its task itself, so the write's start or failure runs
+/// no view of the sheet around it.
+private struct PersonLinkSubmit: View {
+    @CountsBody(PersonLinkSubmit.self)
+    private var countsBody
+
+    let personId: String
+    let catalog: BridgeLookupCatalog
+    /// The artist that Link links; `nil` until the search finds one.
+    let recordId: String?
+    @Binding
+    var linking: Task<Void, Never>?
+    let presentation: PersonLinkPresentation
+
+    @Environment(PersonWrites.self)
+    private var writes
+    @Environment(\.commandCount)
+    private var commandCount
+    @Environment(UiStore.self)
+    private var uiStore
+
+    var body: some View {
+        MacButton("Link", kind: .primary, action: link)
+            .keyboardShortcut(.defaultAction)
+            .disabled(recordId == nil || linking != nil)
+            .countsLayout(countsBody)
+    }
 
     private func link() {
-        guard let recordId = selectedId else { return }
-        let (writes, personId, catalog, uiStore, onClose) = (
-            writes, personId, catalog, uiStore, onClose
-        )
-        linking = UnansweredCommand.task(counting: commandCount) {
+        guard let recordId else { return }
+        let (writes, personId, catalog) = (writes, personId, catalog)
+        let (uiStore, presentation, linking) = (uiStore, presentation, $linking)
+        self.linking = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await writes.linkRecord(personId, catalog, recordId)
                 try Task.checkCancellation()
-                onClose()
+                presentation.close()
             }
             catch is CancellationError {
                 return
             }
             catch {
-                linking = nil
+                linking.wrappedValue = nil
                 uiStore.showError(error)
             }
         }

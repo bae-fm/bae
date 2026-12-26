@@ -10,8 +10,8 @@ struct MacCatalogMatches: View {
     private var countsBody
 
     let matches: [BridgeCatalogArtistMatch]
-    @Binding
-    var selectedId: String?
+    let selectedId: String?
+    let onPick: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
@@ -32,7 +32,7 @@ struct MacCatalogMatches: View {
         // name takes the selection's own colour.
         let selected = selectedId == match.recordId
         return Button {
-            selectedId = match.recordId
+            onPick(match.recordId)
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: ThemeSpace.line) {

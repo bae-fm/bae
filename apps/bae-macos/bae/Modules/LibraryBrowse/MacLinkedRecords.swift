@@ -22,7 +22,7 @@ struct MacLinkedRecords: View {
     @Environment(\.openURL)
     private var openURL
     @State
-    private var linking: BridgeLookupCatalog?
+    private var linkSheet = PersonLinkPresentation()
 
     private let logger = Logger.bae("MacLinkedRecords")
 
@@ -47,7 +47,7 @@ struct MacLinkedRecords: View {
                 }
                 ForEach(head.unlinked, id: \.self) { catalog in
                     Button {
-                        linking = catalog
+                        linkSheet.open(catalog)
                     } label: {
                         Text(
                             "Link \(bridgeLookupCatalogName(catalog: catalog))…"
@@ -67,16 +67,16 @@ struct MacLinkedRecords: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { linking != nil },
-                set: { if !$0 { linking = nil } }
+                get: { linkSheet.catalog != nil },
+                set: { if !$0 { linkSheet.close() } }
             )
         ) {
-            if let catalog = linking {
+            if let catalog = linkSheet.catalog {
                 MacLibraryPersonLink(
                     personId: personId,
                     personName: head.name,
                     catalog: catalog,
-                    onClose: { linking = nil }
+                    presentation: linkSheet
                 )
             }
         }
