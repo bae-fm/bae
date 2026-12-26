@@ -174,6 +174,14 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     show(None);
     settled.wait(cx, |_| count.value()).unwrap();
     list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((8, px(-3.)))));
+
+    // Core moved its positions on screen with the row. A view that the end of its list kept from
+    // scrolling there reports the positions it reported before, which core has to hear.
+    list.update(cx, |list, _| {
+        list.set_visible(1..3, Some(ListAnchor { position: 1, offset: px(-3.) }));
+        assert_eq!(list.anchor_position(), None);
+    });
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (1, 2), (1, 2)]);
 }
 
 struct TestList {
