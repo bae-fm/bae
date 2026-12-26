@@ -9518,7 +9518,8 @@ authentication*, and does not rely on Apple's default, which is the same class
 today. Once the person has unlocked the iPhone after a restart, bae can read and
 write these files while the iPhone is locked, whatever Apple's default becomes.
 bae's cache of a library, in `~/.bae/libraries/<library id>/`, keeps Apple's
-default.
+default. In a simulator bae asks for no class: a simulator is never locked, and
+its files are on a Mac's volume, which may keep no classes.
 
 Creating a library registers this device under the device name the person
 gives it and gives the creator their profile, under the name they typed, in

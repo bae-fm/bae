@@ -18,7 +18,10 @@ pub fn store_builder(
     let builder = installation.builder().clock(clock).id_source(ids);
     // Apple's default for an app's files, stated so that they stay readable
     // and writable while the phone is locked, whatever the default becomes.
-    #[cfg(target_os = "ios")]
+    // A simulator asks for none. It is never locked, so a class does nothing
+    // there, and its files are on a volume of the Mac's: coven refuses a store
+    // that asks for a class on a volume that keeps none.
+    #[cfg(all(target_os = "ios", not(target_abi = "sim")))]
     let builder =
         builder.file_protection(coven::FileProtection::CompleteUntilFirstUserAuthentication);
     builder
