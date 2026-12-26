@@ -36,8 +36,7 @@ public struct MacPickList<
     /// The tallest the found rows draw before they scroll.
     static var foundHeight: CGFloat { 280 }
 
-    @Binding
-    var query: String
+    let query: TextEdits
     let placeholder: LocalizedStringResource
     /// What assistive technology calls the search field.
     let fieldLabel: LocalizedStringKey
@@ -62,7 +61,7 @@ public struct MacPickList<
     let found: Found
 
     public init(
-        query: Binding<String>,
+        query: TextEdits,
         placeholder: LocalizedStringResource,
         fieldLabel: LocalizedStringKey,
         note: String?,
@@ -75,7 +74,7 @@ public struct MacPickList<
         @ViewBuilder suggested: () -> Suggested,
         @ViewBuilder found: () -> Found
     ) {
-        _query = query
+        self.query = query
         self.placeholder = placeholder
         self.fieldLabel = fieldLabel
         self.note = note
@@ -94,7 +93,7 @@ public struct MacPickList<
             picked
             suggested
             MacSearchSection("Search")
-            BoxedField(placeholder: placeholder, text: $query)
+            BoxedField(placeholder: placeholder, text: query.binding)
                 .accessibilityLabel(Text(fieldLabel))
                 .padding(.horizontal, ThemeSpace.related)
                 .onFieldSubmit(onAdd)

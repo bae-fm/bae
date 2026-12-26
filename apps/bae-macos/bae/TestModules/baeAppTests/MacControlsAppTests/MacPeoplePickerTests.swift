@@ -86,6 +86,41 @@ struct MacPeoplePickerTests {
         )
     }
 
+    /// Several of the letters arrive within one display frame, in which
+    /// SwiftUI runs a view's `onChange` or `task(id:)` a few times and drops
+    /// the later changes.
+    @Test("each of many letters typed at once reaches both searches")
+    func eachLetterTypedAtOnceReachesBothSearches() async throws {
+        let line = OwedAnswers()
+        let clock = ManualClock()
+        try await SnapshotTestSupport.withHostedWindow(
+            peoplePicker(
+                over: FakeAppHandle(line: line, people: FakePeopleState()),
+                clock: clock
+            ),
+            size: Self.size,
+            fake: line
+        ) { window, host in
+            try await clock.untilSleeps(begun: 2)
+            let field = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            #expect(window.makeFirstResponder(field))
+            let editor = try #require(field.currentEditor() as? NSTextView)
+            editor.moveToEndOfDocument(nil)
+            for letter in "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+            {
+                editor.insertText(
+                    String(letter),
+                    replacementRange: editor.selectedRange()
+                )
+                // The letter ends both pauses, and each search begins another.
+                try await clock.untilSleeps(begun: clock.sleepsBegun + 2)
+            }
+            #expect(clock.sleepsWaiting == 2)
+        }
+    }
+
     @Test("a person who arrives above the picker's rows leaves them still")
     func aPersonWhoArrivesAboveLeavesThePickersRowsStill() async throws {
         let found = (0..<200).map(Self.person)

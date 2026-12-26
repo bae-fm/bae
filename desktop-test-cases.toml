@@ -2078,6 +2078,12 @@ reason = "The Mac's picker tells an AppKit radio group where each disc is, and G
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/MacPeoplePickerTests.swift::eachLetterTypedAtOnceReachesBothSearches",
+]
+reason = "SwiftUI drops a view's later changes within one display frame, and GPUI tells the dropdown of the field's last text after each update."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::theFocusStateFollowsTheKeyboard",
 ]
 reason = "A SwiftUI field keeps a FocusState beside AppKit's focus, and a GPUI field has one focus handle."

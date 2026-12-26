@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import FormFields
 import SwiftUI
 
 @testable import LibraryKit
@@ -67,7 +68,7 @@ extension ShotScene {
         ) {
             hangingFromPreviewControl {
                 MacPickList(
-                    query: .constant(query),
+                    query: TextEdits(.constant(query)),
                     placeholder: "Find a thing, or type a new name",
                     fieldLabel: "Thing",
                     note: note,

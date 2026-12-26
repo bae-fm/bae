@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import FormFields
 import SwiftUI
 import Testing
 
@@ -60,7 +61,7 @@ struct MacPickListTests {
         drawn: Drawn
     ) -> some View {
         MacPickList(
-            query: query,
+            query: TextEdits(query),
             placeholder: "Find a thing, or type a new name",
             fieldLabel: "Thing",
             note: nil,

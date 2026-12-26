@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import FormFields
 import LibraryKit
 import MacComponents
 import SwiftUI
@@ -26,22 +27,15 @@ struct MacPeoplePicker: View {
     /// Close the dropdown.
     let onClose: () -> Void
 
+    /// The name typed, and the searches that follow it.
     @State
-    private var query: String
-    @State
-    private var search: ArtistSearchResults?
-    @State
-    private var catalogs = AsyncSubscriptionReader<BridgeCatalogPeopleState>()
+    private var searches: PeopleSearches
     @Environment(\.debounceClock)
     private var debounceClock
     @Environment(\.commandCount)
     private var commandCount
     @Environment(PersonSources.self)
     private var sources
-
-    /// How long typing pauses before the catalogs are asked: each ask is a
-    /// request to a service that limits how often bae may ask.
-    static let catalogPause: Duration = .milliseconds(500)
 
     /// The picker open on `field`, with `query` already typed.
     init(
@@ -55,22 +49,22 @@ struct MacPeoplePicker: View {
         self.artistSearch = artistSearch
         self.onChange = onChange
         self.onClose = onClose
-        _query = State(initialValue: query)
+        _searches = State(initialValue: PeopleSearches(text: query))
     }
 
     var body: some View {
         MacPickList(
-            query: $query,
+            query: TextEdits($searches.text),
             placeholder: "Find a person, or type a new name",
             fieldLabel: "Person",
             note: unreachableLine,
             add: addWords,
             onAdd: addTypedPerson,
-            foundList: { search?.list?.loadEpoch },
-            foundRows: { search?.list },
+            foundList: { searches.library?.list?.loadEpoch },
+            foundRows: { searches.library?.list },
             foundRevision: {
                 FoundPeopleRevision(
-                    library: search?.list?.contentRevision,
+                    library: searches.library?.list?.contentRevision,
                     cataloged: catalogAnswer?.people.map(\.found.recordId)
                 )
             }
@@ -111,10 +105,10 @@ struct MacPeoplePicker: View {
                 }
             }
         } found: {
-            if let error = search?.error {
+            if let error = searches.library?.error {
                 failureNotice(error)
             }
-            if let list = search?.list {
+            if let list = searches.library?.list {
                 MacFoundPeople(list: list) { person in
                     pick(person, replacing: nil)
                 }
@@ -123,20 +117,15 @@ struct MacPeoplePicker: View {
                 catalogPeople
             }
         }
-        .readOnChange(of: query) { search?.search(query) }
-        .readTask(id: typedName) { await searchCatalogs(for: typedName) }
-        .onDisappear { catalogs.close() }
         .readTask {
-            let opened = ArtistSearchResults(
-                open: artistSearch,
-                clock: debounceClock.clock
+            searches.open(
+                library: artistSearch,
+                sources: sources,
+                clock: debounceClock,
+                counting: commandCount
             )
-            search = opened
-            if !typedName.isEmpty {
-                opened.search(query)
-            }
             await Task.untilCancelled()
-            opened.close()
+            searches.close()
         }
         .countsLayout(countsBody)
     }
@@ -146,7 +135,7 @@ struct MacPeoplePicker: View {
     /// their read failed in their place.
     @ViewBuilder
     private var catalogPeople: some View {
-        if let failure = catalogs.failure {
+        if let failure = searches.catalogs.failure {
             failureNotice(failure)
         }
         else if let answer = catalogAnswer {
@@ -174,8 +163,9 @@ struct MacPeoplePicker: View {
             unreachable: [BridgeLookupCatalog]?
         )?
     {
-        guard !typedName.isEmpty, catalogs.failure == nil,
-            case .answered(let people, let unreachable) = catalogs.value
+        guard !typedName.isEmpty, searches.catalogs.failure == nil,
+            case .answered(let people, let unreachable) = searches.catalogs
+                .value
         else { return nil }
         return (people, unreachable)
     }
@@ -197,35 +187,11 @@ struct MacPeoplePicker: View {
         )
     }
 
-    /// Ask the catalogs for the people listed under `name` once typing has
-    /// paused, or stop asking when nothing is typed. The answer for the name
-    /// typed before ends at once, so the loading row stands in its place
-    /// through the pause.
-    private func searchCatalogs(for name: String) async {
-        catalogs.close()
-        guard !name.isEmpty else { return }
-        do {
-            try await debounceClock.sleep(for: Self.catalogPause)
-        }
-        catch {
-            return
-        }
-        let sources = sources
-        catalogs.open(
-            counting: commandCount,
-            { try await sources.catalogPeople(name) },
-            // The dropdown draws the failure that the reader keeps.
-            onError: { _ in }
-        )
-    }
-
     /// Each credit of the field with how it stands to the library, in the
     /// field's order.
     private var credits: [BridgeStandingCredit] { field?.credits ?? [] }
 
-    private var typedName: String {
-        query.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
+    private var typedName: String { searches.name }
 
     /// The Add row's words, once something is typed.
     private var addWords: String? {
