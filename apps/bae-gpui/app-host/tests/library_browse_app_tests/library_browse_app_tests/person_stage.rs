@@ -460,8 +460,20 @@ impl PersonStage {
         moved_by: i64,
         cx: &TestAppContext,
     ) {
-        self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
         self.people.answer_count(&key, Ok(FakePeople::count_of(&rows)));
+        self.window_answers(key, rows, moved_by, cx);
+    }
+
+    /// The window of the list of key `key` answers `rows`, its top row moved `moved_by` rows
+    /// further down, while its count does not answer yet.
+    pub(super) fn window_answers(
+        &mut self,
+        key: String,
+        rows: BridgePeopleListRows,
+        moved_by: i64,
+        cx: &TestAppContext,
+    ) {
+        self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
         let view = BridgePeopleListView { start: 0, rows, top_row_moved_by: moved_by };
         self.people.answer_window(&key, Ok(view));
         self.settle(cx);
@@ -517,11 +529,15 @@ pub(super) fn below(
     arrived: BridgePeopleListRows,
     rows: BridgePeopleListRows,
 ) -> BridgePeopleListRows {
-    use BridgePeopleListRows::{Albums, PersonWorks};
+    use BridgePeopleListRows::{Albums, PersonMembers, PersonWorks};
     match (arrived, rows) {
         (Albums { rows: mut above }, Albums { rows }) => {
             above.extend(rows);
             Albums { rows: above }
+        }
+        (PersonMembers { rows: mut above }, PersonMembers { rows }) => {
+            above.extend(rows);
+            PersonMembers { rows: above }
         }
         (PersonWorks { rows: mut above, .. }, PersonWorks { rows, shown }) => {
             above.extend(rows);

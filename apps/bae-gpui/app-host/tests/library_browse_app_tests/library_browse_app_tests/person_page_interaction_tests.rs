@@ -6,9 +6,9 @@ use bae_gpui_bae_kit::{
     text,
     theme::{ThemeRadius, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows,
-    BridgePeopleListView, BridgePersonBio, BridgePersonMember, BridgePersonSection,
-    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSource,
-    BridgePersonWork, BridgeWebLink,
+    BridgePersonBio, BridgePersonMember, BridgePersonSection, BridgePersonSectionKind,
+    BridgePersonSections, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
+    BridgeWebLink,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -510,8 +510,9 @@ fn works_section(count: u64, shown: u64) -> BridgePersonSection {
     BridgePersonSection { kind, count, shown, most: 5, shows_see_all: count > 5 }
 }
 
-/// A section of `count` people or works, at most the five that the page shows of it.
-fn of_at_most_five(kind: BridgePersonSectionKind, count: u64) -> BridgePersonSection {
+/// A *Members* section of `count` people, at most the five that the page shows of it.
+fn members_section(count: u64) -> BridgePersonSection {
+    let kind = BridgePersonSectionKind::Members;
     BridgePersonSection { kind, count, shown: count, most: 5, shows_see_all: false }
 }
 
@@ -545,21 +546,6 @@ fn scroll_into(stage: &mut PersonStage, prefix: &str, to: usize, cx: &TestAppCon
     let rows = stage.tops(prefix);
     let pitch = rows[1].1 - rows[0].1;
     stage.scroll_down(rows[0].1 - name + pitch * (to as f32 + 0.5), cx);
-}
-
-/// The window of the list of key `key` answers `rows`, its top row moved `moved_by` rows
-/// further down, while its count does not answer yet.
-fn window_answers(
-    stage: &mut PersonStage,
-    key: &str,
-    rows: BridgePeopleListRows,
-    moved_by: i64,
-    cx: &TestAppContext,
-) {
-    stage.people.set_list(key.to_owned(), vec![Ok(rows.clone())]);
-    let view = BridgePeopleListView { start: 0, rows, top_row_moved_by: moved_by };
-    stage.people.answer_window(key, Ok(view));
-    stage.settle(cx);
 }
 
 #[gpui::test]
@@ -684,7 +670,7 @@ fn a_part_above_the_last_shown_row_leaves_the_top_row_in_place(cx: &mut TestAppC
     let rows = BridgePeopleListRows::PersonWorks { rows, shown: 16 };
     let count = FakePeople::count_of(&rows);
     let key = list_key(kind);
-    window_answers(&mut stage, &key, rows, 1, cx);
+    stage.window_answers(key.clone(), rows, 1, cx);
     assert_eq!(stage.tops("Work Title "), before);
     let sections = above_bands(works_section(7, 16));
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
@@ -702,26 +688,18 @@ fn a_member_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_plac
     cx: &mut TestAppContext,
 ) {
     let kind = BridgePersonSectionKind::Members;
-    let three = of_at_most_five(kind.clone(), 3);
-    let mut stage = works_above_bands(three, members(100, 3), cx);
+    let mut stage = works_above_bands(members_section(3), members(100, 3), cx);
     scroll_into(&mut stage, "Band Name ", 2, cx);
     // Past the row above the last member, which is then the only member on screen.
     stage.scroll_down(px(45.), cx);
     assert_eq!(stage.reported(kind.clone()), (2, true));
     let before = stage.tops("Band Name ");
-    let BridgePeopleListRows::PersonMembers { rows: mut above } = members(200, 1) else {
-        unreachable!("members gives members");
-    };
-    let BridgePeopleListRows::PersonMembers { rows } = members(100, 3) else {
-        unreachable!("members gives members");
-    };
-    above.extend(rows);
-    let rows = BridgePeopleListRows::PersonMembers { rows: above };
+    let rows = below(members(200, 1), members(100, 3));
     let count = FakePeople::count_of(&rows);
     let key = list_key(kind.clone());
-    window_answers(&mut stage, &key, rows, 1, cx);
+    stage.window_answers(key.clone(), rows, 1, cx);
     assert_eq!(stage.tops("Band Name "), before);
-    let sections = above_bands(of_at_most_five(kind, 4));
+    let sections = above_bands(members_section(4));
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
     stage.settle(cx);
     assert_eq!(stage.tops("Band Name "), before);
