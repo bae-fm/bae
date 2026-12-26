@@ -93,15 +93,8 @@ final class PeopleSearches {
         guard let opened, !name.isEmpty else { return }
         let name = name
         let catalogs = catalogs
-        catalogSearch.replace {
-            do {
-                try await opened.clock.sleep(for: Self.catalogPause)
-                // A pause that ended before the cancel throws nothing.
-                try Task.checkCancellation()
-            }
-            catch {
-                return
-            }
+        catalogSearch.replace(after: Self.catalogPause, on: opened.clock.clock)
+        {
             let sources = opened.sources
             catalogs.open(
                 counting: opened.unanswered,

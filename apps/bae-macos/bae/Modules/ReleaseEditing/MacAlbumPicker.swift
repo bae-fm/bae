@@ -34,6 +34,8 @@ struct MacAlbumPicker: View {
 
     @Environment(\.debounceClock)
     private var clock
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var isPresented = false
@@ -111,29 +113,38 @@ struct MacAlbumPicker: View {
     private var picker: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             BoxedField(placeholder: "Search", text: $search.text)
-            if let error = search.error {
-                MacNotice(error: error)
+            if let failure = search.albums.failure {
+                MacNotice(error: failure)
             }
-            ForEach(search.results, id: \.id) { result in
-                Button {
-                    actions.pick(.album(albumId: result.id))
-                    isPresented = false
-                    search.text = ""
-                } label: {
-                    VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                        Text(verbatim: result.title)
-                        Text(verbatim: line(of: result))
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
+            else if let albums = search.albums.value {
+                ForEach(albums, id: \.id) { result in
+                    Button {
+                        actions.pick(.album(albumId: result.id))
+                        isPresented = false
+                        search.text = ""
+                    } label: {
+                        VStack(
+                            alignment: .leading,
+                            spacing: ThemeSpace.hairline
+                        ) {
+                            Text(verbatim: result.title)
+                            Text(verbatim: line(of: result))
+                                .themeText(.detail)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.accentPlain)
                 }
-                .buttonStyle(.accentPlain)
             }
         }
         .readTask {
-            search.open(search: actions.search, clock: clock)
+            search.open(
+                search: actions.search,
+                clock: clock,
+                counting: commandCount
+            )
             await Task.untilCancelled()
             search.close()
         }

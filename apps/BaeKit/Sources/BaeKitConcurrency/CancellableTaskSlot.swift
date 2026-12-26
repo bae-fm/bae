@@ -31,6 +31,27 @@ public final class CancellableTaskSlot {
         replace(starting: Self.plainTask, operation)
     }
 
+    /// Cancel the run in flight and start `operation` once `pause` has passed
+    /// on `clock`, such as a search's once typing pauses. A run that ends in
+    /// its pause, replaced or cancelled, starts no operation.
+    public func replace(
+        after pause: Duration,
+        on clock: any Clock<Duration>,
+        _ operation: @escaping @MainActor () async -> Void
+    ) {
+        replace {
+            do {
+                try await clock.sleep(for: pause)
+                // A pause that ended before the cancel throws nothing.
+                try Task.checkCancellation()
+            }
+            catch {
+                return
+            }
+            await operation()
+        }
+    }
+
     /// Cancel the run in flight and start `operation` in its place, in the
     /// task that `start` makes, which it returns.
     @discardableResult

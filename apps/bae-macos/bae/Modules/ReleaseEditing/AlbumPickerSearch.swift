@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import Observation
@@ -23,62 +24,72 @@ final class AlbumPickerSearch {
             if text != oldValue { follow() }
         }
     }
-    /// The albums the last read found. They stay until the next text's read
-    /// answers.
-    private(set) var results: [BridgeAlbumSearchResult] = []
-    /// Why the read failed, in place of its albums.
-    private(set) var error: DisplayError?
+    /// The albums the text finds, or why their read failed. The albums stay
+    /// until the next text's read answers.
+    let albums = AsyncSubscriptionReader<[BridgeAlbumSearchResult]>()
 
     /// What the search reads while the picker is open.
-    private var opened: (search: AlbumSearchOpener, clock: DebounceClock)?
-    /// The text typed last, through its pause and its read.
-    private let reading = CancellableTaskSlot()
+    private struct Opened {
+        let search: AlbumSearchOpener
+        let clock: DebounceClock
+        let unanswered: UnansweredCount?
+    }
+
+    private var opened: Opened?
+    /// The read of the text typed last, through its pause.
+    private let pending = CancellableTaskSlot()
 
     /// Search through `search`, for the text already typed if there is one.
-    func open(search: @escaping AlbumSearchOpener, clock: DebounceClock) {
-        opened = (search, clock)
+    func open(
+        search: @escaping AlbumSearchOpener,
+        clock: DebounceClock,
+        counting unanswered: UnansweredCount?
+    ) {
+        opened = Opened(
+            search: search,
+            clock: clock,
+            unanswered: unanswered
+        )
         follow()
     }
 
-    /// End the read: the picker is closing. The albums it found stay.
+    /// End the search: the picker is closing.
     func close() {
         opened = nil
-        reading.cancel()
+        endRead()
     }
 
     /// Once typing pauses, follow the albums the text finds until the text
     /// changes or the picker closes.
     private func follow() {
-        reading.cancel()
-        error = nil
+        endRead()
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            results = []
+            albums.close()
             return
         }
         guard let opened else { return }
-        reading.replace { [weak self] in
-            do {
-                try await opened.clock.sleep(for: Self.pause)
-                // A pause that ended before the cancel throws nothing.
-                try Task.checkCancellation()
-            }
-            catch {
-                return
-            }
-            let found = ScreenSubscription(
-                opened.search(trimmed),
-                onValue: { rows in
-                    self?.results = rows
-                    self?.error = nil
-                },
-                onError: { error in
-                    self?.results = []
-                    self?.error = DisplayError(error)
-                }
+        let albums = albums
+        pending.replace(after: Self.pause, on: opened.clock.clock) {
+            albums.open(
+                counting: opened.unanswered,
+                // Make the read on the main thread, so that its answers come
+                // in the same order from run to run.
+                { @MainActor in opened.search(trimmed) },
+                // The picker draws the failure that the reader keeps.
+                onError: { _ in }
             )
-            await Task.untilCancelled()
-            found.stop()
+        }
+    }
+
+    /// End the read. The albums it found stay, unless it failed.
+    private func endRead() {
+        pending.cancel()
+        if albums.failure == nil {
+            albums.suspend()
+        }
+        else {
+            albums.close()
         }
     }
 }
