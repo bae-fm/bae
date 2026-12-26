@@ -220,10 +220,6 @@ public final class ImportSelection {
     /// reads them. The person's next change to the selection cancels it.
     @ObservationIgnored
     private let keysRead = CancellableTaskSlot()
-    /// Counts the lists the selection has been on, so an answer read for an
-    /// earlier list changes nothing.
-    @ObservationIgnored
-    private(set) var generation = 0
     /// The request of the list the sidebar shows, which each read of rows
     /// takes; nil until the sidebar shows its first list.
     @ObservationIgnored
@@ -247,14 +243,12 @@ public final class ImportSelection {
 
     public var isRunning: Bool { running != nil }
 
-    /// Read what the selected rows hold through `query`, on a list the
-    /// selection starts empty on.
+    /// Read what the selected rows hold through `query`, which starts with
+    /// no row selected and takes the rows selected now. A list read again
+    /// after a failed read brings a new one.
     func attach(_ query: ImportSelectionQuery?) {
-        keysRead.cancel()
-        generation += 1
         self.query = query
-        keys = []
-        picked = nil
+        if !keys.isEmpty { sendKeys() }
     }
 
     /// Take `request` as the list the sidebar shows: the reads and actions
@@ -370,6 +364,11 @@ public final class ImportSelection {
     private func replace(_ keys: Set<Data>) {
         guard keys != self.keys else { return }
         self.keys = keys
+        sendKeys()
+    }
+
+    /// Tell the read of what the selected rows hold which rows those are.
+    private func sendKeys() {
         do {
             try query?.setSelected(keys.inByteOrder)
         }

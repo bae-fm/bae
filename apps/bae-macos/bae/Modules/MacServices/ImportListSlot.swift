@@ -428,7 +428,6 @@ extension ImportListSlot {
         keeping top: Data?,
         through handle: ImportListHandle
     ) async throws -> BridgeImportListViewChange {
-        let generation = selection.generation
         let change = try await UnansweredCommand.run(counting: unanswered) {
             // The command counts the call. Pending work counts again
             // before the command ends and the new reads start.
@@ -441,9 +440,7 @@ extension ImportListSlot {
                 top: top
             )
         }
-        if selection.generation == generation {
-            selection.remove(change.left)
-        }
+        selection.remove(change.left)
         return change
     }
 
@@ -575,7 +572,7 @@ extension ImportListSlot {
     }
 
     /// Open the reads that follow what surrounds the list; they end with the
-    /// library. The selection starts empty on the list.
+    /// library. The selected rows stay selected.
     private func openSurroundings(of handle: ImportListHandle) {
         let importStore = importStore
         let selectionQuery = handle.selection()

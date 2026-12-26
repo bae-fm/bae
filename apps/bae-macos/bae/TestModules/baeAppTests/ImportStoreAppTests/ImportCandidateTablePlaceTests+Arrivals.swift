@@ -464,7 +464,7 @@ extension ImportCandidateTablePlaceTests {
 
     /// The failed screen takes the import tab's place, and its Retry reads the
     /// list again. The first Retry fails too. A release arrives above while
-    /// the second one's list opens.
+    /// the second one's list opens. The selected release stays selected.
     @MainActor
     @Test("a release that arrives during a retry keeps the row on top")
     func aReleaseThatArrivesDuringARetryKeepsTheRowOnTop() async throws {
@@ -479,6 +479,9 @@ extension ImportCandidateTablePlaceTests {
                 Self.scroll(first, toRow: 30)
                 try await list.settled(in: window)
                 let offset = Self.offset(of: 30, in: first)
+                let selected = Data("Release 031".utf8)
+                list.slot.selectOnly(selected)
+                try await list.settled(in: window)
                 let request = try #require(list.slot.current?.request)
                 let failure = BridgeError.Diagnostic(
                     category: .databaseBusy,
@@ -516,6 +519,9 @@ extension ImportCandidateTablePlaceTests {
                 #expect(Self.topRow(of: table) == 33)
                 #expect(list.slot.list?.idAt(33) == "Release 030")
                 #expect(Self.offset(of: 33, in: table) == offset)
+                #expect(list.slot.selection.keys == [selected])
+                #expect(list.slot.selection.summary.count == 1)
+                #expect(table.selectedRowIndexes == [34])
             }
         }
     }
