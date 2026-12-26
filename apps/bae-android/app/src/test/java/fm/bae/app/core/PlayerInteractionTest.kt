@@ -18,6 +18,7 @@ import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,5 +134,33 @@ class PlayerInteractionTest : InteractionOnFake() {
             shows = { compose.onAllNodesWithText(second).assertCountEquals(0) },
         )
         assertEquals(listOf("removeEntry entry-2"), player.transportCalls)
+    }
+
+    @Test
+    fun aDragMovesTheQueueTrack() {
+        compose.onNodeWithContentDescription("Queue").performClick()
+        compose.waitForIdle()
+        val row = compose.onAllNodesWithText(second).onFirst()
+
+        fun top(title: String) =
+            compose
+                .onAllNodesWithText(title)
+                .onFirst()
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        val oneRow = top(third) - top(second)
+
+        perform(
+            Interaction.DRAG_QUEUE_ENTRY,
+            action = {
+                compose.lift(row)
+                compose.onNodeWithText("Remove from queue").assertIsDisplayed()
+                compose.drag(row, oneRow)
+                compose.onNodeWithText("Remove from queue").assertDoesNotExist()
+                compose.release(row)
+            },
+            shows = { assertTrue(top(third) < top(second)) },
+        )
+        assertEquals(listOf("reorderEntry entry-2"), player.transportCalls)
     }
 }

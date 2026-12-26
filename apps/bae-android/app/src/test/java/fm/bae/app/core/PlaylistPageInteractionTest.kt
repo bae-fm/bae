@@ -28,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_playlists.BridgeBesideEntry
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgeSharing
 
@@ -186,6 +187,31 @@ class PlaylistPageInteractionTest : InteractionOnFake() {
             },
         )
         assertEquals(listOf(PlaylistCall.MoveEntry(playlistId, positionOf(3), BridgeEntryPlace.Up)), playlists.calls)
+    }
+
+    @Test
+    fun aDragMovesTheEntryToWhereItDrops() {
+        val row = compose.onNodeWithText(first)
+        val oneRow =
+            compose
+                .onNodeWithText(second)
+                .fetchSemanticsNode()
+                .positionInRoot.y - row.fetchSemanticsNode().positionInRoot.y
+
+        perform(
+            Interaction.DRAG_PLAYLIST_ENTRY,
+            action = {
+                compose.lift(row)
+                compose.drag(row, oneRow)
+                compose.release(row)
+            },
+            shows = {
+                assertTrue(isAbove(second, first))
+                assertTrue(isAbove(first, third))
+            },
+        )
+        val after = BridgeEntryPlace.Beside(BridgeBesideEntry.After(positionOf(2)))
+        assertEquals(listOf(PlaylistCall.MoveEntry(playlistId, positionOf(1), after)), playlists.calls)
     }
 
     private fun replaceName(name: String) {

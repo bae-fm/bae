@@ -9,6 +9,7 @@ import uniffi.bae_bridge_playback.BridgePlaybackValueState
 import uniffi.bae_bridge_playback.BridgePlaybackValues
 import uniffi.bae_bridge_playback.BridgePlayingTrack
 import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueGap
 import uniffi.bae_bridge_playback.BridgeQueueLane
 import uniffi.bae_bridge_playback.BridgeQueueStatus
 import uniffi.bae_bridge_playback.BridgeRemotePlayback
@@ -258,6 +259,30 @@ internal class FakePlayer(
                 }
             }
             publish()
+        }
+    }
+
+    override suspend fun reorderEntry(
+        entryId: String,
+        gap: BridgeQueueGap,
+    ): ULong? {
+        synchronized(lock) {
+            transportCalls += "reorderEntry $entryId"
+            val (lane, position) = locateEntry(entryId, "reorderEntry") ?: return null
+            if (lane != BridgeQueueLane.CONTEXT) unfaked("reorderEntry of the Up Next entry $entryId")
+            val moved = context[position]
+            val rest = context - moved
+
+            fun placeOf(id: String) = rest.indexOfFirst { it.entryId == id }.also { check(it >= 0) { "no queue entry $id" } }
+            val to =
+                when (gap) {
+                    is BridgeQueueGap.Above -> placeOf(gap.entryId)
+                    is BridgeQueueGap.Between -> placeOf(gap.below)
+                    is BridgeQueueGap.Below -> placeOf(gap.entryId) + 1
+                }
+            context = rest.take(to) + moved + rest.drop(to)
+            publish()
+            return (position - index - 1).toULong()
         }
     }
 

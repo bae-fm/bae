@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -23,7 +24,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 /**
  * What a track row does when the person holds it: a tap runs [onClick], a long press opens the [menu] through [open],
  * the screen reader lists the menu's actions on the row, and the row draws the pressed layer while the menu is open.
- * A [reorderable] row closes the menu once the finger moves, which moves the row.
+ * A row with a [drag] handle closes the menu once the finger moves, which moves the row.
  */
 @Composable
 internal fun Modifier.heldForMenu(
@@ -33,13 +34,16 @@ internal fun Modifier.heldForMenu(
     inset: Dp,
     open: Boolean,
     onOpenChange: (Boolean) -> Unit,
-    reorderable: Boolean,
+    drag: Modifier?,
 ): Modifier =
     this
-        .then(if (reorderable) Modifier.closesMenuOnMove(open) { onOpenChange(false) } else Modifier)
+        .then(if (drag != null) Modifier.closesMenuOnMove(open) { onOpenChange(false) } else Modifier)
         .then(if (open) Modifier.pressedLayer(inset) else Modifier)
         .then(menu?.let { Modifier.menuActionsForScreenReaders(it) } ?: Modifier)
         .then(opensMenuOnLongPress(onClick, menu?.let { { onOpenChange(true) } }, title))
+        // After the long press's handler, so the handle takes each move first: the handler consumes the events that
+        // follow its long press, and a drag ends at a consumed event.
+        .then(drag ?: Modifier)
 
 /** A tap runs [onClick] and a long press runs [onLongPress], each only when the row has it. */
 @Composable
@@ -71,16 +75,17 @@ private fun Modifier.closesMenuOnMove(
         pointerInput(open) {
             if (!open) return@pointerInput
             awaitPointerEventScope {
-                var origin: Offset? = null
+                // The finger's moves added up, not its place in the row: a dragged row moves with the finger.
+                var moved = Offset.Zero
                 while (true) {
                     val held = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
                     if (held == null) {
-                        origin = null
+                        moved = Offset.Zero
                     } else {
-                        val from = origin ?: held.position.also { origin = it }
-                        if ((held.position - from).getDistance() > viewConfiguration.touchSlop) {
+                        moved += held.positionChange()
+                        if (moved.getDistance() > viewConfiguration.touchSlop) {
                             closeNow.value()
-                            origin = null
+                            moved = Offset.Zero
                         }
                     }
                 }

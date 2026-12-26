@@ -171,7 +171,7 @@ fun LazyListScope.playlistEntries(
                             onDragStopped = { reorder.finish() },
                         )
                     } else {
-                        Modifier
+                        null
                     }
                 }
             PlaylistEntry(
@@ -193,7 +193,7 @@ private fun PlaylistEntry(
     yours: Boolean,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
-    handle: Modifier,
+    handle: Modifier?,
 ) {
     val context = LocalContext.current
     val moveUp = stringResource(R.string.playlist_move_up)
@@ -201,8 +201,8 @@ private fun PlaylistEntry(
     val play = { actions.onPlay(entry.positionId) }
     val remove = { actions.onRemove(entry.positionId) }
     val modifier =
-        remember(handle, reorder, entry.positionId, entry.canMoveUp, entry.canMoveDown, moveUp, moveDown, yours) {
-            (if (yours) Modifier.screenReaderMoves(reorder, entry, moveUp, moveDown).then(handle) else Modifier)
+        remember(reorder, entry.positionId, entry.canMoveUp, entry.canMoveDown, moveUp, moveDown, yours) {
+            (if (yours) Modifier.screenReaderMoves(reorder, entry, moveUp, moveDown) else Modifier)
                 .countsLayout("PlaylistEntry")
         }
     AndroidTrackRow(
@@ -217,7 +217,7 @@ private fun PlaylistEntry(
             ),
         onClick = play,
         dragging = lifted,
-        reorderable = yours,
+        drag = handle,
         modifier = modifier,
     )
 }

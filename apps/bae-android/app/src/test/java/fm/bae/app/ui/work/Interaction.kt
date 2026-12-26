@@ -599,6 +599,9 @@ enum class Interaction(
     /** Move up, a screen reader's action on an entry, moves the entry one place up. */
     MOVE_PLAYLIST_ENTRY_UP,
 
+    /** A held playlist entry moves where the finger drags it. */
+    DRAG_PLAYLIST_ENTRY,
+
     /** Delete playlist… in a playlist's options menu asks whether to delete the playlist. */
     ASK_DELETE_PLAYLIST,
 
@@ -682,6 +685,9 @@ enum class Interaction(
 
     /** Remove from queue in a queued track's menu takes the track out of the queue. */
     REMOVE_FROM_QUEUE,
+
+    /** A held queue row moves where the finger drags it. */
+    DRAG_QUEUE_ENTRY,
 
     /** Play on an album's page plays the album. */
     PLAY_ALBUM,

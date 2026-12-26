@@ -256,6 +256,15 @@ internal const val DRAG_HANDLE_READS_DRAG_STATE =
     "the reorder library's drag handle reads the list's drag state where it draws the row, so holding one row runs " +
         "the row of every other"
 
+/** Why a row's long-press menu composes twice in a drag, and why the drag takes a frame for each move. */
+internal const val DRAG_OPENS_AND_CLOSES_THE_ROW_MENU =
+    "the long press that lifts the row opens its menu, the finger's first move closes it, and the row follows the " +
+        "finger a frame at a time"
+
+/** Why a dragged playlist entry runs again. */
+internal const val DRAGGED_ENTRY_LIFTS_AND_LANDS =
+    "holding the entry lifts it, the drag changes its place and so its move buttons, and letting go sets it down"
+
 /** Why a playlist's entry runs when the person holds it and its neighbour is removed. */
 internal const val HELD_ENTRY_LIFTS_AND_LANDS =
     "holding the entry lifts it and letting go sets it down, one run each, and the removal runs the entry whose " +

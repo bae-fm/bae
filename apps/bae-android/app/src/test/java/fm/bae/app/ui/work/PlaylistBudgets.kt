@@ -54,6 +54,9 @@ internal object PlaylistBudgets {
             WorkBudgets.Exception("PlaylistListContent", Interaction.OPEN_PLAYLISTS, Work.COMPOSITIONS, 2, CAN_CREATE_ANSWERS),
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_EDIT_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("AndroidMenu", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
+            WorkBudgets.Exception("AndroidMenu", Interaction.DRAG_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
+            WorkBudgets.Exception("AndroidTrackRow", Interaction.DRAG_PLAYLIST_ENTRY, Work.COMPOSITIONS, 9, DRAG_HANDLE_READS_DRAG_STATE),
+            WorkBudgets.Exception("PlaylistEntry", Interaction.DRAG_PLAYLIST_ENTRY, Work.COMPOSITIONS, 4, DRAGGED_ENTRY_LIFTS_AND_LANDS),
             WorkBudgets.Exception("AndroidMenu", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception(
                 "PlaylistContent",
@@ -81,6 +84,7 @@ internal object PlaylistBudgets {
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
+            WorkBudgets.FrameException(Interaction.DRAG_PLAYLIST_ENTRY, 30, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
             WorkBudgets.FrameException(Interaction.ASK_DELETE_PLAYLIST, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.CANCEL_DELETE_PLAYLIST, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_DOWN, 23, MEASURED),

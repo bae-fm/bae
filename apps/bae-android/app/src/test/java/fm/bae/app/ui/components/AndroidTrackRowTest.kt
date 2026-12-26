@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -134,7 +135,7 @@ class AndroidTrackRowTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
-                    AndroidTrackRow(listed, menu(), onClick = {}, reorderable = true)
+                    AndroidTrackRow(listed, menu(), onClick = {}, drag = Modifier)
                 }
             }
         }

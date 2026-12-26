@@ -2,6 +2,7 @@ package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_playlists.BridgeBesideEntry
 import uniffi.bae_bridge_playlists.BridgeCanCreatePlaylist
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgePlaylistEntriesSnapshot
@@ -177,6 +178,18 @@ internal class FakePlaylistLibrary(
     private fun PlaylistRecord.requirePosition(position: String): Int =
         entries.indexOfFirst { it.positionId == position }.takeIf { it >= 0 } ?: missingPlaylistEntry()
 
+    /** Where the entry [moving] goes among the other entries to be [beside] one of them. */
+    private fun PlaylistRecord.positionBeside(
+        beside: BridgeBesideEntry,
+        moving: String,
+    ): Int {
+        val others = copy(entries = entries.filterNot { it.positionId == moving })
+        return when (beside) {
+            is BridgeBesideEntry.Before -> others.requirePosition(beside.positionId)
+            is BridgeBesideEntry.After -> others.requirePosition(beside.positionId) + 1
+        }
+    }
+
     private fun missingPlaylistEntry(): Nothing =
         throw BridgeException.Diagnostic(BridgeErrorCategory.Config, "the playlist or entry no longer exists")
 
@@ -250,7 +263,7 @@ internal class FakePlaylistLibrary(
                 when (place) {
                     BridgeEntryPlace.Up -> maxOf(0, from - 1)
                     BridgeEntryPlace.Down -> minOf(record.entries.lastIndex, from + 1)
-                    is BridgeEntryPlace.Beside -> unfaked("movePlaylistEntry beside another entry")
+                    is BridgeEntryPlace.Beside -> record.positionBeside(place.place, moving = position)
                 }
             if (from != to) {
                 val moved = record.entries.toMutableList()
