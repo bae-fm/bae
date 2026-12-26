@@ -1,6 +1,7 @@
 import AppKit
 
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 @MainActor
 extension AccessibilityTree {
@@ -14,5 +15,22 @@ extension AccessibilityTree {
         try read(of: window, subject: subject).nodes
             .filter { $0.focused == true }
             .map { "\($0.role) \($0.controlName ?? "unnamed")" }
+    }
+
+    /// What has the keyboard focus after each of `steps` presses of Tab, as
+    /// `focusedControls` reads it.
+    static func tabWalk(
+        in window: NSWindow,
+        host: NSView,
+        steps: Int,
+        subject: String
+    ) async throws -> [[String]] {
+        var walk: [[String]] = []
+        for _ in 0..<steps {
+            HostedInput.selectNextKey(in: window)
+            try await SnapshotTestSupport.settle(host)
+            walk.append(try focusedControls(in: window, subject: subject))
+        }
+        return walk
     }
 }

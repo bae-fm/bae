@@ -211,6 +211,58 @@ struct MacImportBulkTests {
 }
 
 extension MacImportBulkTests {
+    // MARK: - Keys
+
+    /// Tab goes through the rows of the pane under test, and Space presses
+    /// *Skip selected*. A row that fits no folder takes no focus.
+    private static func tabThroughAndPressSkip(
+        _ component: HostedComponent,
+        sent: Sent
+    ) async throws {
+        @MainActor
+        func tab(_ steps: Int) async throws -> [[String]] {
+            try await AccessibilityTree.tabWalk(
+                in: component.window,
+                host: component.host,
+                steps: steps,
+                subject: "the bulk pane"
+            )
+        }
+        try await SnapshotTestSupport.withKeyboardNavigation(
+            in: component.window
+        ) {
+            // Space acts only in the key window.
+            try await SnapshotTestSupport.withKeyWindow(
+                component.window,
+                settle: { try await component.settle() }
+            ) {
+                try await component.settle()
+                let walk = try await tab(6)
+                #expect(
+                    walk == [
+                        ["\(kAXButtonRole) Import Cloud 1"],
+                        ["\(kAXPopUpButtonRole) Import to"],
+                        ["\(kAXButtonRole) Reset to file metadata 2"],
+                        ["\(kAXButtonRole) Clear metadata 2"],
+                        ["\(kAXButtonRole) Skip selected 2"],
+                        ["\(kAXButtonRole) Reveal in Finder 2"],
+                    ]
+                )
+                // Tab goes round from the last row, so these presses end at
+                // *Skip selected*.
+                let again = try await tab(5)
+                #expect(
+                    again.last == ["\(kAXButtonRole) Skip selected 2"],
+                    "\(again)"
+                )
+                try await component.interact(.importBulk(.pressRow)) {
+                    try HostedInput.keyDown(.space, in: component.window)
+                }
+                #expect(sent.actions == [.skip])
+            }
+        }
+    }
+
     // MARK: - Presses
 
     @Test("A press on a row runs its action, and a row that is off takes none")
@@ -305,12 +357,20 @@ extension MacImportBulkTests {
     }
 
     /// The names are the ones VoiceOver reads.
-    @Test("VoiceOver reads each row as its name and count, in order")
-    func theRowsHaveNamesInOrder() async throws {
+    @Test(
+        "VoiceOver reads each row as its name and count, and Tab goes through them",
+        AppHost.foreground
+    )
+    func theRowsHaveNamesInOrderAndTakeFocus() async throws {
+        let sent = Sent()
         try await Self.withCountedPane(
-            configStore: Self.syncingConfigStore()
+            configStore: Self.syncingConfigStore(),
+            sent: sent
         ) { component in
             try await component.settle()
+            // Tab goes first: once a test has read the tree, SwiftUI's rows
+            // in it no longer say which one has the focus.
+            try await Self.tabThroughAndPressSkip(component, sent: sent)
             let controls = try component.elements()
                 .filter {
                     $0.role == kAXButtonRole || $0.role == kAXPopUpButtonRole

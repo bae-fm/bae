@@ -3242,15 +3242,6 @@ reason = "The Mac's test of Command-click checks the pane for several folders, w
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/MacImportBulkTests.swift::theRowsHaveNamesInOrder",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::the_rows_have_names_in_order_and_take_focus",
-]
-reason = "The Mac test checks the reading order alone, and the GPUI test also moves the focus through the rows."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests/ImportStoreTests.swift::installsTheRead",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/DesktopSubscriptionsTests.swift::aNewCandidateShowsOnceAllReadsReturned",
 ]

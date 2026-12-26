@@ -85,27 +85,6 @@ extension CoverLightboxTests {
         }
     }
 
-    /// What has the keyboard focus after each of `steps` presses of Tab:
-    /// each element's role and name, `unnamed` for an element with none.
-    func tabWalk(
-        in window: NSWindow,
-        host: NSView,
-        steps: Int
-    ) async throws -> [[String]] {
-        var walk: [[String]] = []
-        for _ in 0..<steps {
-            HostedInput.selectNextKey(in: window)
-            try await SnapshotTestSupport.settle(host)
-            walk.append(
-                try AccessibilityTree.focusedControls(
-                    in: window,
-                    subject: "the cover gallery"
-                )
-            )
-        }
-        return walk
-    }
-
     @Test(
         "With the lightbox closed, Tab stops only at named controls",
         AppHost.foreground
@@ -115,7 +94,12 @@ extension CoverLightboxTests {
             let walk = try await SnapshotTestSupport.withKeyboardNavigation(
                 in: window
             ) {
-                try await tabWalk(in: window, host: host, steps: 24)
+                try await AccessibilityTree.tabWalk(
+                    in: window,
+                    host: host,
+                    steps: 24,
+                    subject: "the cover gallery"
+                )
             }
             // Every stop is a named button, and Tab goes round the gallery's
             // controls, each once in a loop. The preview's picture is one
@@ -199,7 +183,12 @@ extension CoverLightboxTests {
             #expect(try galleryControls(in: panel).isEmpty)
             // Tab goes round the lightbox's own controls and never to one
             // of the gallery's, and never to nothing the tree lists.
-            let walk = try await tabWalk(in: panel, host: layer, steps: 16)
+            let walk = try await AccessibilityTree.tabWalk(
+                in: panel,
+                host: layer,
+                steps: 16,
+                subject: "the cover gallery"
+            )
             for focused in walk {
                 #expect(!focused.isEmpty)
                 #expect(
