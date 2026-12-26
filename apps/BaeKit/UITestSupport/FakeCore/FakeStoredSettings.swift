@@ -9,6 +9,9 @@
         private let saving: Recorded<Saving>
         /// The format that core would make for the next add.
         public let newFormat = Recorded<BridgeSavePreset?>(nil)
+        /// The error a format's replacement answers with, when the test sets
+        /// one.
+        public let presetWriteError = Recorded<BridgeError?>(nil)
 
         private struct Saving {
             var state: BridgeSaving?
@@ -104,7 +107,8 @@
                 "replaceSavePreset",
                 presetArguments(preset)
             ) {
-                try updateSaving { value in
+                if let error = presetWriteError.value { throw error }
+                return try updateSaving { value in
                     guard
                         !value.savePresets.contains(where: {
                             $0.id != preset.id && $0.name == preset.name

@@ -210,8 +210,118 @@ struct SaveAsSettingsInteractionTests {
     }
 }
 
+/// The pop-ups of the format editor.
+extension SaveAsSettingsInteractionTests {
+    @Test("The editor of a WAV format has a bit depth")
+    func theWavEditorHasABitDepth() async throws {
+        try await expectEditor(
+            of: "WAV",
+            has: "Bit depth",
+            showing: BridgeSaveBitDepth.sameAsSource.label
+        )
+    }
+
+    @Test("The editor of an AIFF format has a bit depth")
+    func theAiffEditorHasABitDepth() async throws {
+        try await expectEditor(
+            of: "AIFF",
+            has: "Bit depth",
+            showing: BridgeSaveBitDepth.sameAsSource.label
+        )
+    }
+
+    @Test("The editor of an MP3 format has a bitrate")
+    func theMp3EditorHasABitrate() async throws {
+        try await expectEditor(of: "MP3", has: "Bitrate", showing: "320 kbps")
+    }
+
+    @Test("The editor of an AAC format has a bitrate")
+    func theAacEditorHasABitrate() async throws {
+        try await expectEditor(of: "AAC", has: "Bitrate", showing: "256 kbps")
+    }
+
+    @Test("The editor of an Opus format has a bitrate")
+    func theOpusEditorHasABitrate() async throws {
+        try await expectEditor(of: "Opus", has: "Bitrate", showing: "192 kbps")
+    }
+
+    /// Opens the editor of the format named `format`, one of each codec's, and
+    /// expects its `popUp` to show `value`.
+    private func expectEditor(
+        of format: String,
+        has popUp: String,
+        showing value: String
+    ) async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: everyFormat) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat(format, in: settings)
+                try settings.expectChoice(format, in: "Format", of: sheet)
+                try settings.expectChoice(value, in: popUp, of: sheet)
+            }
+        }
+    }
+}
+
 /// The format editor's name field and its Done button.
 extension SaveAsSettingsInteractionTests {
+    @Test("A failed rename keeps the typed name, and Return sends it again")
+    func aFailedRenameKeepsTheTypedNameAndCanBeSentAgain() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let fake = settings.app.handle.fakeSettings
+                fake.presetWriteError.change {
+                    $0 = .Diagnostic(
+                        category: .config,
+                        detail: "The disk is full"
+                    )
+                }
+                try settings.type("Car FLAC", into: field, in: sheet)
+                try await settings.settled()
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                let write = RecordedCall(
+                    "replaceSavePreset",
+                    "flac, Car FLAC, \(codec)"
+                )
+                try await settings.interact(
+                    .failSettingsSaveFormatRename,
+                    calls: [write]
+                ) {
+                    try HostedInput.keyDown(.return, in: sheet)
+                } check: {
+                    try #require(
+                        sheet.attachedSheet != nil,
+                        "The failed rename showed no alert"
+                    )
+                    _ = try settings.screen.textField(
+                        showing: "Car FLAC",
+                        in: sheet
+                    )
+                }
+
+                fake.presetWriteError.change { $0 = nil }
+                let alert = try #require(sheet.attachedSheet)
+                try settings.screen.press(
+                    settings.screen.listedControl(named: "OK", in: alert)
+                )
+                try await settings.settled("the alert to close") {
+                    sheet.attachedSheet == nil
+                }
+                try HostedInput.keyDown(.return, in: sheet)
+                try await settings.settled("the name to be sent again") {
+                    settings.screen.calls("replaceSavePreset").count == 2
+                }
+                #expect(sheet.attachedSheet == nil)
+                try settings.expectText("Car FLAC")
+            }
+        }
+    }
+
     @Test("Submitting a format name shows it in the list")
     func renamingAFormatShowsTheNewName() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in
@@ -381,6 +491,19 @@ extension SaveAsSettingsInteractionTests {
 }
 
 extension SaveAsSettingsInteractionTests {
+    @Test("Delete is off in the menu of the only format")
+    func theOnlyFormatCannotBeDeleted() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                try settings.click(firstFormatMenu(in: settings))
+                try await settings.settled()
+                let delete = try #require(OpenMenu.line("Delete…"))
+                #expect(!delete.isAccessibilityEnabled())
+                try HostedInput.keyDown(.escape, in: settings.window)
+            }
+        }
+    }
+
     @Test("Delete in the format menu asks which format to delete")
     func requestingDeletionNamesTheFormat() async throws {
         try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
@@ -548,6 +671,45 @@ extension SaveAsSettingsInteractionTests {
                 codec: .mp3(bitrateKbps: 320)
             )
         )
+        saving.canDeleteSavePreset = true
+        return LibrarySessionSeed(
+            uploadsPaused: false,
+            saving: saving,
+            recordedStorage: LibrarySessionSeed.fake.recordedStorage
+        )
+    }
+
+    /// A format of each codec, each named after its codec.
+    private var everyFormat: LibrarySessionSeed {
+        var saving = LibrarySessionSeed.fake.saving
+        let lossless = BridgeSaveBitDepth.sameAsSource
+        saving.savePresets += [
+            BridgeSavePreset(
+                id: "wav",
+                name: "WAV",
+                codec: .wav(bitDepth: lossless)
+            ),
+            BridgeSavePreset(
+                id: "aiff",
+                name: "AIFF",
+                codec: .aiff(bitDepth: lossless)
+            ),
+            BridgeSavePreset(
+                id: "mp3",
+                name: "MP3",
+                codec: .mp3(bitrateKbps: 320)
+            ),
+            BridgeSavePreset(
+                id: "aac",
+                name: "AAC",
+                codec: .aac(bitrateKbps: 256)
+            ),
+            BridgeSavePreset(
+                id: "opus",
+                name: "Opus",
+                codec: .opusOgg(bitrateKbps: 192)
+            ),
+        ]
         saving.canDeleteSavePreset = true
         return LibrarySessionSeed(
             uploadsPaused: false,

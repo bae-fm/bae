@@ -67,6 +67,7 @@ extension WorkBudgets {
         .clearSettingsFilename: 32,
         .deleteSettingsFilenameValue: 97,
         .forwardDeleteSettingsFilenameValue: 97,
+        .undoSettingsFilename: 27,
         .deleteSettingsSaveFormat: 137,
         .disableSettingsCast: 2,
         // 12 of them go to the line under the receiver's name, a view of its
@@ -98,6 +99,7 @@ extension WorkBudgets {
         .retryMcpStatusRead: 0,
         .rejectSettingsDiscogsKey: 44,
         .renameSettingsSaveFormat: 953,
+        .failSettingsSaveFormatRename: 0,
         .refuseSettingsSaveFormatName: 1277,
         // The form lays out again as the save returns, after the saved
         // status arrived.

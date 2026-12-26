@@ -5787,7 +5787,8 @@ Two ways put a release back on disk, from desktop:
   value by its name. Other pasted text arrives as plain text on one line. A
   screen reader reads each value by name among the typed text. Each change is
   written as it is made, one write at a time, and the newest pattern waiting to
-  be written replaces an older one.
+  be written replaces an older one. Text that an input method still composes is
+  not a change until the person accepts it.
   The field shows what the person types while it has the focus, and the stored
   pattern once it has lost the focus and its writes have returned.
   The file name field offers Track №, Title, Artist, Album, Album year,

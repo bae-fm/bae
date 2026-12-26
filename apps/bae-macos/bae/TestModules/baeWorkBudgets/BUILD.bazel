@@ -260,6 +260,7 @@ bae_swift_test_library(
         "WorkBudgets+TypeSettingsFilename.swift",
         "WorkBudgets+TypeSettingsFolderName.swift",
         "WorkBudgets+TypeWelcomeCode.swift",
+        "WorkBudgets+UndoSettingsFilename.swift",
         "WorkBudgets+UngroupAlbums.swift",
         "WorkBudgets+UnheartAlbum.swift",
         "WorkBudgets+UnheartTrack.swift",

@@ -56,5 +56,6 @@ extension WorkBudgets {
         toggleSettingsSubsonicExceptions,
         typeSettingsFilenameExceptions,
         typeSettingsFolderNameExceptions,
+        undoSettingsFilenameExceptions,
     ]
 }

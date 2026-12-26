@@ -177,6 +177,8 @@ enum Interaction: Hashable, Sendable {
     case changeSettingsSaveBitrate
     /// Submit a new name for a format.
     case renameSettingsSaveFormat
+    /// Press Return on a format name whose write fails.
+    case failSettingsSaveFormatRename
     /// Submit a format name that another format uses.
     case refuseSettingsSaveFormatName
     /// Click Done in the format editor.
@@ -265,6 +267,8 @@ enum Interaction: Hashable, Sendable {
     case deleteSettingsFilenameValue
     /// Press Forward Delete before a file name value.
     case forwardDeleteSettingsFilenameValue
+    /// Delete a file name value, then Undo once that write returns.
+    case undoSettingsFilename
     /// A click on the close button of an album's detail closes it.
     case closeAlbumDetailByButton
     /// Escape closes a menu that an album's detail opened, while that detail

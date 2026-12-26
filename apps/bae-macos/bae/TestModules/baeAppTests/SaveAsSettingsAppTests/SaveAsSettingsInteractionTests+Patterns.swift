@@ -187,6 +187,49 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("Undo right after a file name pattern's write is stored too")
+    func anUndoRightAfterAPatternWriteReturnsIsStored() async throws {
+        try await SettingsInteractionWindow.open(
+            .saveAs,
+            seed: filenameWithChip
+        ) { settings in
+            try await settings.withKeyFocus {
+                let editor = try await focusFilename(in: settings)
+                editor.setSelectedRange(
+                    NSRange(
+                        location: (editor.string as NSString).length,
+                        length: 0
+                    )
+                )
+                let fake = settings.app.handle.fakeSettings
+                fake.answerFilenameWrite(with: filenameText("Copy "))
+                fake.answerFilenameWrite(with: filenameWithTrackNumber)
+                let shortened: [BridgeSaveFilenamePiece] = [
+                    .text(text: "Copy ")
+                ]
+                try await settings.interact(
+                    .undoSettingsFilename,
+                    calls: [
+                        RecordedCall("setFilenamePieces", "\(shortened)"),
+                        RecordedCall(
+                            "setFilenamePieces",
+                            "\(filenameWithTrackNumber.pieces)"
+                        ),
+                    ]
+                ) {
+                    try HostedInput.keyDown(.delete, in: settings.window)
+                    try await settings.settled("the write to return") {
+                        !settings.screen.calls("setFilenamePieces").isEmpty
+                            && settings.app.line.waitingCalls.isEmpty
+                    }
+                    try HostedInput.undo(in: settings.window)
+                } check: {
+                    try settings.expectText("Preview: Copy 04.flac")
+                }
+            }
+        }
+    }
+
     private func focusFilename(in settings: SettingsInteractionWindow)
         async throws -> NSTextView
     {

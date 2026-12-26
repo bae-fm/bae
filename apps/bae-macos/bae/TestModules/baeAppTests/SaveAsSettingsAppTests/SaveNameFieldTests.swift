@@ -218,6 +218,55 @@ struct SaveNameFieldTests {
         )
     }
 
+    @Test("text an input method composes is stored once it is accepted")
+    func markedTextIsStoredOnceItIsAccepted() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        editor.setSelectedRange(
+            NSRange(location: editor.string.count, length: 0)
+        )
+        editor.setMarkedText(
+            "か",
+            selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: editor.selectedRange()
+        )
+        await bench.settle()
+        #expect(bench.stored.isEmpty)
+
+        editor.unmarkText()
+        await bench.settle()
+        #expect(
+            bench.stored == [Self.defaultPieces + [.text(text: "か")]]
+        )
+    }
+
+    @Test("the newest pattern waiting to be written replaces an older one")
+    func theNewestWaitingPatternReplacesAnOlderOne() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        bench.coordinator.setPieces = { [bench] pieces in
+            bench.stored.append(pieces)
+            if bench.stored.count == 1 {
+                for await _ in released { break }
+            }
+        }
+        let editor = try bench.edit()
+        editor.setSelectedRange(
+            NSRange(location: editor.string.count, length: 0)
+        )
+        for letter in ["a", "b", "c"] {
+            editor.insertText(letter, replacementRange: editor.selectedRange())
+        }
+        release.yield()
+        await bench.settle()
+        #expect(
+            bench.stored == [
+                Self.defaultPieces + [.text(text: "a")],
+                Self.defaultPieces + [.text(text: "abc")],
+            ]
+        )
+    }
+
     @Test("VoiceOver reads each chip by its value's name")
     func aChipReadsAsItsValue() throws {
         let bench = Bench(Self.defaultPieces)
