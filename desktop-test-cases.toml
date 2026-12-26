@@ -738,15 +738,15 @@ reason = "The Mac's one filled pop-up button is AppKit's NSPopUpButton in the sa
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_submenu",
-]
-reason = "On Windows and Linux a screen reader opens and closes a menu by its expanded state, and VoiceOver presses a Mac menu button."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menu_buttons.rs::two_presses_before_a_redraw_leave_a_pop_up_button_open",
 ]
 reason = "A GPUI menu shows with the window's next frame, so a second press can arrive before it, and a Mac menu's panel opens during the press."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_submenu",
+]
+reason = "On Windows and Linux a screen reader opens and closes a menu by its expanded state, and VoiceOver presses a Mac menu button."
 
 [[one_app]]
 tests = [
@@ -4825,7 +4825,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theFocusedSwatchsRingIsACircle",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuAccessibilityTests.swift::aDisabledMenuButtonOpensNoMenu",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::aLargerWindowKeepsThePictureUntilItsNewSizeArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacZoomablePictureTests.swift::aZoomedPictureKeepsItsZoomAndPlaceWhenItsNewSizeArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaylistAppTests/PlaylistDragTests.swift::aPlaylistThatStopsBeingYoursMidDragTakesNoTracks",

@@ -3,13 +3,13 @@
 use std::rc::Rc;
 
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
-use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_app_test_support::{reader_nodes, HarnessWindow};
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiPopUpButton,
     MenuLines, Presentations,
 };
-use bae_gpui_components::GpuiInlineMenu;
+use bae_gpui_components::{GpuiInlineMenu, GpuiMoreMenu, MoreMenuLook};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -23,8 +23,12 @@ use crate::{test_strings::strings_in, FakeApp};
 /// Which button opens the choices.
 #[derive(Clone, Copy)]
 enum Chooser {
-    PopUp { native: bool },
+    PopUp {
+        native: bool,
+    },
     InlineMenu,
+    /// The ⋯ menu button, turned off.
+    MoreOff,
 }
 
 /// A window whose button opens its choices.
@@ -58,6 +62,15 @@ impl Render for ChooserStage {
             Chooser::InlineMenu => GpuiInlineMenu {
                 control: Control::new("share", "Only me", &self.focus),
                 action: false,
+                entries,
+                stack,
+                theme,
+            }
+            .into_any_element(),
+            Chooser::MoreOff => GpuiMoreMenu {
+                control: Control::new("share", "More", &self.focus).enabled(false),
+                look: MoreMenuLook::Plain,
+                concealed: false,
                 entries,
                 stack,
                 theme,
@@ -149,6 +162,44 @@ async fn two_presses_before_a_redraw_leave_a_pop_up_button_open(_cx: &mut TestAp
         window.click_twice_before_a_redraw("share");
     });
     assert!(window.visual.debug_bounds("menu-face-0").is_some());
+    close_chooser(app, window);
+}
+
+#[gpui::test]
+async fn a_disabled_menu_button_opens_no_menu(_cx: &mut TestAppContext) {
+    let (mut app, mut window) = open_chooser(Chooser::MoreOff, "en-US").await;
+    window.activate_accessibility();
+    app.settle().unwrap();
+    // The tree that the Windows and Linux adapters read says the button is off.
+    let tree = window.reader_tree();
+    let button = reader_nodes(&tree)
+        .into_iter()
+        .find(|node| node.label().as_deref() == Some("More"))
+        .expect("a screen reader finds the button");
+    assert!(button.is_disabled());
+
+    type Press = fn(&mut HarnessWindow);
+    let press = |app: &mut FakeApp, window: &mut HarnessWindow, name, press: Press| {
+        app.counted(WorkBudget::discrete(name), |_| press(window));
+        assert!(window.visual.debug_bounds("menu-face-0").is_none(), "{name} opens a menu");
+    };
+    press(&mut app, &mut window, "Click a disabled menu button", |window| window.click("share"));
+    press(&mut app, &mut window, "Press a disabled menu button as a screen reader", |window| {
+        window.screen_reader_click("Button", "More")
+    });
+    // A button that had the keyboard when it was turned off keeps it.
+    window.visual.update(|window, cx| {
+        let stage = window.root::<ChooserStage>().flatten().expect("the window shows the chooser");
+        stage.read(cx).focus.clone().focus(window, cx);
+    });
+    app.settle().unwrap();
+    assert_eq!(window.focused_aria()["label"], "More");
+    press(&mut app, &mut window, "Press Space on a disabled menu button", |window| {
+        window.press_space()
+    });
+    press(&mut app, &mut window, "Press Return on a disabled menu button", |window| {
+        window.shortcut("enter")
+    });
     close_chooser(app, window);
 }
 
