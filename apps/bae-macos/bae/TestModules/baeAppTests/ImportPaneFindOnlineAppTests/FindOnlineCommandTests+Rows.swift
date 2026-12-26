@@ -29,12 +29,8 @@ extension FindOnlineCommandTests {
                 var group = PreviewData.searchGroupExactBridge
                 group.sections[0].pressings[1].inLibrary = true
                 try await Self.showMatches(in: run, group: group)
-                let words =
-                    try AccessibilityTree.read(
-                        of: run.window,
-                        subject: "the pane"
-                    )
-                    .nodes.compactMap { $0.textWords ?? Self.dotName($0) }
+                let words = try run.nodes()
+                    .compactMap { $0.textWords ?? Self.dotName($0) }
                 #expect(
                     words.drop { $0 != "1988" }.prefix(Self.rowWords.count)
                         == Self.rowWords[...],
@@ -95,10 +91,7 @@ extension FindOnlineCommandTests {
             .filter { number in
                 let text = try run.textFrame(number)
                 return focused.contains(
-                    CGPoint(
-                        x: text.midX,
-                        y: run.window.frame.height - text.midY
-                    )
+                    run.inWindow(CGPoint(x: text.midX, y: text.midY))
                 )
             }
         // A view around the whole table has both rows under it.
