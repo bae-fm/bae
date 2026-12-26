@@ -9,6 +9,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::diagnostics::warn_unsent_write;
+use bae_gpui_bae_kit_store::await_answer;
 use futures_util::future::{FutureExt, Shared};
 use gpui::{App, Task, Window};
 
@@ -19,6 +20,21 @@ pub async fn all_stored(writes: impl IntoIterator<Item = impl Future<Output = St
     let mut stored = Ok(());
     for write in writes {
         stored = stored.and(write.await);
+    }
+    stored
+}
+
+/// Answers once the write before has, whose own caller hears whether it was stored.
+async fn wait_for(previous: Option<Shared<Task<Stored>>>) {
+    if let Some(previous) = previous {
+        let (Ok(()) | Err(FieldNotStored)) = previous.await;
+    }
+}
+
+/// `stored`, counted in `refused` when core did not store the write.
+fn count_refusal(refused: &Cell<usize>, stored: Stored) -> Stored {
+    if stored.is_err() {
+        refused.set(refused.get() + 1);
     }
     stored
 }
@@ -122,14 +138,10 @@ impl SerialCommands {
         window: &Window,
         cx: &App,
     ) -> Shared<Task<Stored>> {
-        self.writes.borrow_mut().retain(|write| write.peek().is_none());
-        let previous = self.writes.borrow().last().cloned();
+        let previous = self.latest();
         let refused = self.refused.clone();
         let task = window.spawn(cx, async move |cx| {
-            if let Some(previous) = previous {
-                // Its own caller hears whether it was stored.
-                let (Ok(()) | Err(FieldNotStored)) = previous.await;
-            }
+            wait_for(previous).await;
             let stored = match cx.update(write) {
                 Ok(write) => write.await,
                 Err(error) => {
@@ -137,11 +149,50 @@ impl SerialCommands {
                     Err(FieldNotStored)
                 }
             };
-            if stored.is_err() {
-                refused.set(refused.get() + 1);
-            }
-            stored
+            count_refusal(&refused, stored)
         });
+        self.follow(task, cx)
+    }
+
+    /// Starts the write that `write` builds once the writes before it have answered, and answers
+    /// what it answers. It needs no window, so the write also starts once the window that asked
+    /// for it has closed, and it goes on when the caller drops the answer.
+    pub fn push_answering<T: 'static, E: 'static, W>(
+        &self,
+        write: impl FnOnce(&mut App) -> W + 'static,
+        cx: &App,
+    ) -> impl Future<Output = Result<T, E>> + 'static
+    where
+        W: Future<Output = Result<T, E>> + 'static,
+    {
+        let previous = self.latest();
+        let refused = self.refused.clone();
+        let answer = Rc::new(Cell::new(None));
+        let answered = answer.clone();
+        let task = cx.spawn(async move |cx| {
+            wait_for(previous).await;
+            let result = cx.update(write).await;
+            // The caller takes the error with the answer.
+            let stored = if result.is_ok() { Ok(()) } else { Err(FieldNotStored) };
+            answered.set(Some(result));
+            count_refusal(&refused, stored)
+        });
+        let task = self.follow(task, cx);
+        async move {
+            // The answer says why a write stored nothing.
+            let (Ok(()) | Err(FieldNotStored)) = await_answer(task).await;
+            answer.take().expect("a write's task ends once it has set the write's answer")
+        }
+    }
+
+    /// The write that the next one waits for.
+    fn latest(&self) -> Option<Shared<Task<Stored>>> {
+        self.writes.borrow_mut().retain(|write| write.peek().is_none());
+        self.writes.borrow().last().cloned()
+    }
+
+    /// Takes `task` as the latest write, which runs to its end.
+    fn follow(&self, task: Task<Stored>, cx: &App) -> Shared<Task<Stored>> {
         let task = run_to_its_end(task, cx);
         self.writes.borrow_mut().push(task.clone());
         self.requests.borrow_mut().retain(|request| {

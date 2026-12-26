@@ -1,7 +1,7 @@
 //! The sheet that edits one save format, drawn from the format's own live read. Each control
 //! writes as the person changes it, and the sheet closes when the format no longer exists.
 
-use std::rc::Rc;
+use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
@@ -28,7 +28,6 @@ use bae_gpui_components::{
 };
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{
-    commit_fields::FieldNotStored,
     outputs::{OutputCalls, Outputs},
     serial_commands::SerialCommands,
     ui_store::UiStore,
@@ -80,8 +79,13 @@ struct NameWrites {
     refused: Option<String>,
     /// Counts the names sent, so that an answer to an older one marks nothing.
     count: u64,
-    /// Sends one name at a time, so that core ends with the name sent last.
-    queue: SerialCommands,
+}
+
+/// Why a write of the format's codec stored nothing.
+enum CodecNotStored {
+    /// Another format has the name of this one, given here.
+    NameTaken(String),
+    Failed(BridgeError),
 }
 
 /// A name that was sent to core.
@@ -105,6 +109,8 @@ pub(crate) struct SavePresetEditor<C: OutputCalls> {
     read: ScreenSubscription,
     name: Entity<TextEditor>,
     names: NameWrites,
+    /// Sends the sheet's writes of the format one at a time, in the order the person made them.
+    writes: SerialCommands,
     /// The format chosen here, while its write has not returned.
     chosen_format: Option<HeldWhileWriting<BridgeSaveFormat>>,
     /// The quality chosen here, while its write has not returned.
@@ -167,6 +173,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     read: ScreenSubscription::default(),
                     name: name.clone(),
                     names: NameWrites::default(),
+                    writes: SerialCommands::default(),
                     chosen_format: None,
                     chosen_quality: None,
                     sheet: None,
@@ -262,66 +269,66 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             Some(SentName::Unanswered(sent)) => sent,
             Some(SentName::Failed(_)) | None => &preset.name,
         };
-        let refused = self.names.refused.as_ref() == Some(&name);
-        if name.trim().is_empty() || refused || name == *latest {
+        if name.trim().is_empty() || self.name_refused(cx) || name == *latest {
             return;
         }
-        let changed = BridgeSavePreset { name: name.clone(), ..preset.clone() };
         self.names.sent = Some(SentName::Unanswered(name.clone()));
         self.names.count += 1;
         let count = self.names.count;
-        let write = self.outputs.read(cx).replace_save_preset(changed);
-        let unanswered = self.parts.unanswered().clone();
+        let typed = name.clone();
+        let write = self.in_turn(
+            move |editor, cx| {
+                let changed = BridgeSavePreset { name: typed, ..editor.read_preset().clone() };
+                editor.outputs.read(cx).replace_save_preset(changed)
+            },
+            cx,
+        );
+        let mut sent = self.parts.command();
         let (report, ui, strings) =
             (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
-        let window_id = window.window_handle().window_id();
-        let editor = cx.entity().downgrade();
-        // The task handles core's answer, and nothing waits for the queue's.
-        drop(self.names.queue.push(
-            move |_, cx| {
-                // The command starts as the write leaves the queue: a write that waits for the
-                // one before it runs nothing.
-                let mut sent = unanswered.command();
-                cx.spawn(async move |cx| {
-                    let stored = match sent.run(write).await {
-                        Ok(written) => {
-                            let taken = written == BridgeSavePresetWrite::NameTaken;
-                            // A sheet that has closed shows the refusal in the window's alert.
-                            let marked = editor
-                                .update(cx, |editor, cx| {
-                                    editor.name_answered(name, taken, count, cx)
-                                })
-                                .unwrap_or(false);
-                            if taken && !marked {
-                                cx.update(|cx| {
-                                    let line = name_taken_line(strings.read(cx));
-                                    show_refused_name(&ui, window_id, line, cx);
-                                });
-                            }
-                            if taken {
-                                Err(FieldNotStored)
-                            } else {
-                                Ok(())
-                            }
-                        }
-                        Err(error) => {
-                            // The failure is marked before the alert takes the focus from the
-                            // field.
-                            editor.update_unless_released(cx, |editor, _| {
-                                editor.name_failed(name, count)
-                            });
-                            cx.update(|cx| report("Rename a save format", &error, cx));
-                            Err(FieldNotStored)
-                        }
-                    };
-                    drop(sent);
-                    stored
-                })
-            },
-            window,
-            cx,
-        ));
+        let window = window.window_handle().window_id();
+        cx.spawn(async move |editor, cx| {
+            match sent.run(write).await {
+                Ok(written) => {
+                    let taken = written == BridgeSavePresetWrite::NameTaken;
+                    // A sheet that has closed shows the refusal in the window's alert.
+                    let marked = editor
+                        .update(cx, |editor, cx| editor.name_answered(name, taken, count, cx))
+                        .unwrap_or(false);
+                    if taken && !marked {
+                        cx.update(|cx| {
+                            let line = name_taken_line(strings.read(cx));
+                            show_refused_name(&ui, window, line, cx);
+                        });
+                    }
+                }
+                Err(error) => {
+                    // The failure is marked before the alert takes the focus from the field.
+                    editor.update_unless_released(cx, |editor, _| editor.name_failed(name, count));
+                    cx.update(|cx| report("Rename a save format", &error, cx));
+                }
+            }
+            drop(sent);
+        })
+        .detach();
         cx.notify();
+    }
+
+    /// Sends the write that `write` builds once the sheet's writes before it have returned, so
+    /// that core ends with what the person did last. A write returns after the read has its
+    /// change, so `write`, which takes the format from this editor, changes the format that
+    /// core has then. The waiting write keeps the editor and its read, so it also runs once the
+    /// sheet or its window has closed.
+    fn in_turn<T: 'static, E: 'static, W>(
+        &self,
+        write: impl FnOnce(&Self, &App) -> W + 'static,
+        cx: &mut Context<Self>,
+    ) -> impl Future<Output = Result<T, E>> + 'static
+    where
+        W: Future<Output = Result<T, E>> + 'static,
+    {
+        let editor = cx.entity();
+        self.writes.push_answering(move |cx| write(editor.read(cx), cx), cx)
     }
 
     /// Takes core's answer to the name numbered `count`, and answers whether the sheet shows
@@ -341,6 +348,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             return false;
         }
         self.names.sent = None;
+        // A write from elsewhere may have renamed the format while this one ran. A field that
+        // still has the sent name then takes the stored one.
+        let stored = &self.read_preset().name;
+        if !taken && *stored != name && self.name.read(cx).text() == name {
+            self.show_name(stored.clone(), cx);
+        }
         let refused = taken.then_some(name);
         if self.names.refused != refused {
             self.names.refused = refused;
@@ -358,9 +371,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         }
     }
 
-    /// The format as the read last answered it, which a chosen setting was written over.
+    /// The format as the read last answered it, which a write changes.
     fn read_preset(&self) -> &BridgeSavePreset {
-        self.preset.as_ref().expect("a setting is chosen once the format has been read")
+        self.preset.as_ref().expect("the format is written once it has been read")
     }
 
     fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
@@ -377,10 +390,16 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             held: |editor: &mut Self| &mut editor.chosen_format,
             stored: |editor: &Self, _| bridge_save_codec_format(&editor.read_preset().codec),
         };
-        let write = self.outputs.read(cx).change_save_preset_format(
-            self.id.clone(),
-            format,
-            self.parts.strings.read(cx),
+        let write = self.in_turn(
+            move |editor, cx| {
+                let strings = editor.parts.strings.read(cx);
+                editor.outputs.read(cx).change_save_preset_format(
+                    editor.id.clone(),
+                    format,
+                    strings,
+                )
+            },
+            cx,
         );
         let parts = self.parts.clone();
         setting.save(self, format, "Change a save format", write, &parts, cx);
@@ -391,21 +410,28 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         if codec == *self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value) {
             return;
         }
-        let changed = BridgeSavePreset { codec: codec.clone(), ..preset.clone() };
-        let name = changed.name.clone();
         let setting = SettingWrite {
             held: |editor: &mut Self| &mut editor.chosen_quality,
             stored: |editor: &Self, _| editor.read_preset().codec.clone(),
         };
-        let write = self.outputs.read(cx).replace_save_preset(changed);
-        // No error means that another format has the name.
-        let write = async move {
-            match write.await {
-                Ok(BridgeSavePresetWrite::Saved) => Ok(()),
-                Ok(BridgeSavePresetWrite::NameTaken) => Err(None),
-                Err(error) => Err(Some(error)),
-            }
-        };
+        let chosen = codec.clone();
+        let write = self.in_turn(
+            move |editor, cx| {
+                let changed = BridgeSavePreset { codec: chosen, ..editor.read_preset().clone() };
+                let name = changed.name.clone();
+                let write = editor.outputs.read(cx).replace_save_preset(changed);
+                async move {
+                    match write.await {
+                        Ok(BridgeSavePresetWrite::Saved) => Ok(()),
+                        Ok(BridgeSavePresetWrite::NameTaken) => {
+                            Err(CodecNotStored::NameTaken(name))
+                        }
+                        Err(error) => Err(CodecNotStored::Failed(error)),
+                    }
+                }
+            },
+            cx,
+        );
         let sent = self.parts.command();
         let (report, ui, strings) =
             (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
@@ -416,9 +442,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             sent,
             write,
             move |error, cx| match error {
-                Some(error) => report("Change a save format", error, cx),
-                None => {
-                    let line = named_taken_line(strings.read(cx), &name);
+                CodecNotStored::Failed(error) => report("Change a save format", error, cx),
+                CodecNotStored::NameTaken(name) => {
+                    let line = named_taken_line(strings.read(cx), name);
                     show_refused_name(&ui, window, line, cx);
                 }
             },
@@ -429,6 +455,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     /// Writes a typed name and closes the sheet, as *Done* and Escape do and as leaving the pane
     /// does.
     pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // An editor whose sheet has closed lives on while its writes run, with nothing to close.
+        if self.sheet.is_none() {
+            return;
+        }
         self.commit_name(window, cx);
         self.withdraw(window, cx);
     }
