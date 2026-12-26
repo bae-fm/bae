@@ -79,7 +79,7 @@ struct PeoplePickerTests {
                     words,
                     replacementRange: search.selectedRange()
                 )
-                await clock.untilSleeps(begun: 2 * (index + 1))
+                try await clock.untilSleeps(begun: 2 * (index + 1))
                 clock.advance(by: .milliseconds(500))
                 try await run.settled("the catalogs to be asked for \(words)") {
                     run.calls("subscribeCatalogPeople").last == words
@@ -126,7 +126,7 @@ struct PeoplePickerTests {
                     replacementRange: search.selectedRange()
                 )
                 // Each letter starts both searches' pauses again.
-                await clock.untilSleeps(begun: 2 * (index + 1))
+                try await clock.untilSleeps(begun: 2 * (index + 1))
             }
             let searches = {
                 run.calls("people.subscribeListView").dropFirst(asked)

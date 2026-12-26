@@ -315,7 +315,7 @@ extension ListedTrackMenuTests {
                     try await run.focusSearchField()
                     try await body(run) {
                         try run.type(query)
-                        await clock.untilSleeps(begun: 1)
+                        try await clock.untilSleeps(begun: 1)
                         try await run.settled(
                             "the search subscription to open"
                         )
@@ -395,7 +395,7 @@ extension ListedTrackMenuTests {
                 try await run.withKeyFocus {
                     try await run.focusSearchField()
                     try run.type(query)
-                    await clock.untilSleeps(begun: 1)
+                    try await clock.untilSleeps(begun: 1)
                     try await run.settled("the search subscription to open")
                     clock.advance(by: .milliseconds(300))
                     try await run.settled("the found tracks to show") {

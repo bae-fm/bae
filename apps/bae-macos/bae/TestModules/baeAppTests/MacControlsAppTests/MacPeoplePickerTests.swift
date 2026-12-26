@@ -102,7 +102,7 @@ struct MacPeoplePickerTests {
         ) { window, host in
             // The search's pause and the catalogs', whose answer is the
             // loading row.
-            await clock.untilSleeps(begun: 2)
+            try await clock.untilSleeps(begun: 2)
             clock.advance(by: .milliseconds(500))
             try await Wait.untilSettled(window: window, fake: line) {
                 try top(of: "Person 0", in: window) != nil
@@ -144,7 +144,7 @@ struct MacPeoplePickerTests {
             size: Self.size,
             fake: line
         ) { window, host in
-            await clock.untilSleeps(begun: 2)
+            try await clock.untilSleeps(begun: 2)
             clock.advance(by: .milliseconds(500))
             try await Wait.untilSettled(window: window, fake: line) {
                 try top(of: "Person 0", in: window) != nil
@@ -190,7 +190,7 @@ struct MacPeoplePickerTests {
             size: Self.size,
             fake: line
         ) { window, host in
-            await clock.untilSleeps(begun: 2)
+            try await clock.untilSleeps(begun: 2)
             clock.advance(by: .milliseconds(500))
             try await Wait.untilSettled(window: window, fake: line) {
                 try top(of: "Catalog 0", in: window) != nil

@@ -408,7 +408,7 @@ extension SearchInteractionTests {
                 }
                 #expect(try !listsFarAlbumResult(run))
                 try run.type(typed)
-                await clock.untilSleeps(begun: 2)
+                try await clock.untilSleeps(begun: 2)
                 try await run.settled("the search to wait for the pause")
 
                 let over = try await run.overBudget(
@@ -485,7 +485,7 @@ extension SearchInteractionTests {
                     clock: clock
                 )
                 try run.type(typed)
-                await clock.untilSleeps(begun: 2)
+                try await clock.untilSleeps(begun: 2)
                 // The grid's left margin, which holds nothing to press.
                 try run.queuedClick(
                     at: CGPoint(x: 4, y: run.window.frame.height / 2),
@@ -640,7 +640,7 @@ extension SearchInteractionTests {
         clock: ManualClock,
         sleeps: Int
     ) async throws {
-        await clock.untilSleeps(begun: sleeps)
+        try await clock.untilSleeps(begun: sleeps)
         try await run.settled("the search subscription to open")
         clock.advance(by: .milliseconds(300))
     }

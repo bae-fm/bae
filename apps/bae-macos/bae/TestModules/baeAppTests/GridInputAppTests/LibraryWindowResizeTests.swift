@@ -203,7 +203,7 @@ struct LibraryWindowResizeTests {
                 let uiStore = run.target.uiStore
                 try await run.withKeyFocus {
                     try await run.search(for: query)
-                    await clock.untilSleeps(begun: 1)
+                    try await clock.untilSleeps(begun: 1)
                     try await run.settled("the search subscription to open")
                     clock.advance(by: .milliseconds(300))
                     try await run.settled("the dropdown to open") {

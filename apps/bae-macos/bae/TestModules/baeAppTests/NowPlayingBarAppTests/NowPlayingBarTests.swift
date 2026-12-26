@@ -326,7 +326,7 @@ extension NowPlayingBarTests {
             try await badge.add(3)
             #expect(try badge.read() == ["3"])
 
-            await badge.clock.untilSleeps(begun: 1)
+            try await badge.clock.untilSleeps(begun: 1)
             badge.clock.advance(by: .milliseconds(1_399))
             try await badge.component.settle()
             #expect(try badge.read() == ["3"])
@@ -343,12 +343,12 @@ extension NowPlayingBarTests {
         try await withBadge { badge in
             try await badge.add(3)
             #expect(try badge.read() == ["3"])
-            await badge.clock.untilSleeps(begun: 1)
+            try await badge.clock.untilSleeps(begun: 1)
             badge.clock.advance(by: .milliseconds(1_000))
 
             try await badge.add(2)
             #expect(try badge.read() == ["2"])
-            await badge.clock.untilSleeps(begun: 2)
+            try await badge.clock.untilSleeps(begun: 2)
             // The first number's time passes, and the second's does not.
             badge.clock.advance(by: .milliseconds(1_000))
             try await badge.component.settle()
@@ -365,13 +365,13 @@ extension NowPlayingBarTests {
     func anAddAsTheTimeEndsKeepsItsNumber() async throws {
         try await withBadge { badge in
             try await badge.add(3)
-            await badge.clock.untilSleeps(begun: 1)
+            try await badge.clock.untilSleeps(begun: 1)
             // No await between the two, so the first wait has ended and its
             // task has not run again when the second add arrives.
             badge.clock.advance(by: .milliseconds(1_400))
             badge.adds.send(2)
 
-            await badge.clock.untilSleeps(begun: 2)
+            try await badge.clock.untilSleeps(begun: 2)
             try await badge.component.settle()
             #expect(try badge.read() == ["2"])
         }

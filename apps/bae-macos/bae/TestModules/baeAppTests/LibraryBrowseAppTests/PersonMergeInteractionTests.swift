@@ -129,7 +129,7 @@ struct PersonMergeInteractionTests {
                         "01",
                         replacementRange: typing.selectedRange()
                     )
-                    await clock.untilSleeps(begun: 1)
+                    try await clock.untilSleeps(begun: 1)
                     clock.advance(by: .milliseconds(200))
                 }
 
@@ -218,7 +218,7 @@ struct PersonMergeInteractionTests {
                         "Composer",
                         replacementRange: typing.selectedRange()
                     )
-                    await clock.untilSleeps(begun: 2)
+                    try await clock.untilSleeps(begun: 2)
                     clock.advance(by: .milliseconds(200))
                     try await run.settled("the new text's search") {
                         run.calls("people.subscribeListView")
@@ -359,7 +359,7 @@ extension PersonMergeInteractionTests {
                         String(text.suffix(1)),
                         replacementRange: typing.selectedRange()
                     )
-                    await clock.untilSleeps(begun: typed + 1)
+                    try await clock.untilSleeps(begun: typed + 1)
                     clock.advance(by: .milliseconds(200))
                     try await run.settled("the search for \(text)") {
                         run.calls("people.subscribeListView")
@@ -414,7 +414,7 @@ extension PersonMergeInteractionTests {
                     run.calls("peopleList.setVisible").last
                 )
                 try await run.type("x", intoFieldOf: sheet, named: "Name")
-                await clock.untilSleeps(begun: 1)
+                try await clock.untilSleeps(begun: 1)
                 clock.advance(by: .milliseconds(200))
                 _ = try await run.layerControl(
                     containing: "Composer 10",
@@ -423,7 +423,7 @@ extension PersonMergeInteractionTests {
                 let typing = try #require(sheet.firstResponder as? NSTextView)
 
                 typing.insertText("y", replacementRange: typing.selectedRange())
-                await clock.untilSleeps(begun: 2)
+                try await clock.untilSleeps(begun: 2)
                 clock.advance(by: .milliseconds(200))
 
                 _ = try await run.layerControl(
@@ -563,7 +563,7 @@ extension PersonMergeInteractionTests {
                         "1",
                         replacementRange: typing.selectedRange()
                     )
-                    await clock.untilSleeps(begun: 2)
+                    try await clock.untilSleeps(begun: 2)
                     clock.advance(by: .milliseconds(200))
                 }
 
@@ -598,7 +598,7 @@ extension HarnessWindow {
     ) async throws {
         handle.fakePeople.mergeFind.error.change { $0 = failure }
         try await type("Composer 0", intoFieldOf: sheet, named: "Name")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(200))
     }
 

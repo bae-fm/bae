@@ -91,7 +91,7 @@ struct ArtistSearchResultsTests {
         #expect(search.list == nil)
 
         search.search("Artist")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(200))
         try await Wait.until { search.list?.count?.rows == 2 }
 
@@ -110,9 +110,9 @@ struct ArtistSearchResultsTests {
         )
 
         search.search("Art")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         search.search("Artist")
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         clock.advance(by: .milliseconds(200))
         try await Wait.until { search.list != nil }
 
@@ -138,12 +138,12 @@ struct ArtistSearchResultsTests {
         )
 
         search.search("First")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(200))
         try await Wait.until { search.list?.row(at: 0)?.id == "artist-1" }
 
         search.search("Second")
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         clock.advance(by: .milliseconds(200))
         try await Wait.until { search.list?.row(at: 0)?.id == "artist-2" }
 
@@ -165,12 +165,12 @@ struct ArtistSearchResultsTests {
         )
 
         search.search("First")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(200))
         try await Wait.until { search.list?.row(at: 0)?.id == "artist-1" }
 
         search.search("Second")
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         clock.advance(by: .milliseconds(200))
         try await Wait.until { search.error != nil }
 

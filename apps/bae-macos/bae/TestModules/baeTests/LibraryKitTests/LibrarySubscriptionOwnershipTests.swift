@@ -183,7 +183,7 @@ struct LibraryProjectionStoreSearchTests {
         )
 
         store.activateSearch("query-a")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query-a" }
         probe.emitValue(query: "query-a", revision: 1)
@@ -197,7 +197,7 @@ struct LibraryProjectionStoreSearchTests {
         #expect(!store.searchAnswersText)
         #expect(store.search.error == nil)
 
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query-b" }
         // The search asked once on opening and once past the first answer;
@@ -235,9 +235,9 @@ extension LibraryProjectionStoreSearchTests {
         )
 
         store.activateSearch("qu")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         store.activateSearch("query")
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         #expect(probe.queries.isEmpty, "nothing is asked while typing")
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query" }
@@ -258,11 +258,11 @@ extension LibraryProjectionStoreSearchTests {
         )
 
         store.activateSearch("query")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query" }
         store.activateSearch("query-b")
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         probe.emitValue(query: "query", revision: 1)
         try await Wait.until { store.search.value?.query == "query" }
         #expect(!store.searchAnswersText)
@@ -283,22 +283,22 @@ extension LibraryProjectionStoreSearchTests {
         )
 
         store.activateSearch("query")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query" }
         probe.emitError()
         try await Wait.until { store.search.error != nil }
 
         store.activateSearch("query-b")
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         store.activateSearch("query")
-        await clock.untilSleeps(begun: 3)
+        try await clock.untilSleeps(begun: 3)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.queries.count == 2 }
         #expect(store.search.error != nil)
 
         store.activateSearch("query-b")
-        await clock.untilSleeps(begun: 4)
+        try await clock.untilSleeps(begun: 4)
         clock.advance(by: .milliseconds(300))
 
         try await Wait.until { store.search.error == nil }
@@ -315,7 +315,7 @@ extension LibraryProjectionStoreSearchTests {
         )
 
         store.activateSearch("query")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query" }
 

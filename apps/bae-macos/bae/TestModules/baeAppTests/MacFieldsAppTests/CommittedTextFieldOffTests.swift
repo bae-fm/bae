@@ -37,7 +37,7 @@ struct CommittedTextFieldOffTests {
             size: NSSize(width: 280, height: 32)
         ) { window, host in
             let editor = try await type("typed", into: window, host)
-            await clock.untilSleeps(begun: 1)
+            try await clock.untilSleeps(begun: 1)
             #expect(sent.isEmpty)
 
             host.rootView.content = field(value: "", off: true)

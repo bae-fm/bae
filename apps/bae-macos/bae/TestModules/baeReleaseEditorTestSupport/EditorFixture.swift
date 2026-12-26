@@ -537,7 +537,7 @@ extension EditorFixture {
         let text = try #require(panel.firstResponder as? NSTextView)
         text.insertText(words, replacementRange: text.selectedRange())
         let page = BridgePagedList.searchAlbums(query: words)
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(200))
         try await run.settled("the album picker to search the library") {
             run.calls("subscribeListPage") == ["\(page), 0, \(UInt64.max)"]
@@ -658,7 +658,7 @@ extension EditorFixture {
     {
         let search = try #require(dropdown.firstResponder as? NSTextView)
         search.insertText(addedArtist, replacementRange: search.selectedRange())
-        await clock.untilSleeps(begun: 2)
+        try await clock.untilSleeps(begun: 2)
         clock.advance(by: .milliseconds(500))
         try await run.settled("the artist dropdown to ask the catalogs") {
             run.calls("subscribeCatalogPeople") == [addedArtist]

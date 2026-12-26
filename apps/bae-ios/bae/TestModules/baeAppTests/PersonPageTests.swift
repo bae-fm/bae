@@ -879,7 +879,7 @@ extension PersonPageTests {
 
     private func typeCatalogQuery(on screen: HostedScreen, clock: ManualClock) async throws {
         try await screen.replaceText(in: .field("Name"), with: "Arvethe")
-        await clock.untilSleeps(begun: 1)
+        try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))
     }
 

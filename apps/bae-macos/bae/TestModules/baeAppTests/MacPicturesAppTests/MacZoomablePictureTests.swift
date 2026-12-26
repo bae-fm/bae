@@ -306,15 +306,15 @@ extension MacZoomablePictureTests {
                 try await stage.taken()
                 // The double-click's zoom has ended, and its rest may have yet
                 // to begin.
-                await clock.untilSleepIsPending()
+                try await clock.untilSleepIsPending()
                 // The levels arrive, which starts the rest again, and their
                 // tile stays in the fake.
                 let rests = clock.sleepsBegun
                 #expect(stage.line.handOnNext())
-                await clock.untilSleeps(begun: rests + 1)
+                try await clock.untilSleeps(begun: rests + 1)
                 // Each move of the zoom the levels start begins the rest again.
                 try await stage.taken()
-                await clock.untilSleepIsPending()
+                try await clock.untilSleepIsPending()
                 clock.advance(by: .milliseconds(300))
                 try await stage.taken()
                 #expect(
@@ -332,7 +332,7 @@ extension MacZoomablePictureTests {
             for _ in 1...2 {
                 let rests = clock.sleepsBegun
                 try HostedInput.sendScroll(pan, at: middle, in: stage.window)
-                await clock.untilSleeps(begun: rests + 1)
+                try await clock.untilSleeps(begun: rests + 1)
                 clock.advance(by: .milliseconds(200))
                 try await stage.component.settle()
             }
@@ -373,15 +373,15 @@ extension MacZoomablePictureTests {
                 try await stage.taken()
                 // The double-click's zoom has ended, and its rest may have yet
                 // to begin.
-                await clock.untilSleepIsPending()
+                try await clock.untilSleepIsPending()
                 // The levels arrive, which starts the rest again.
                 let rests = clock.sleepsBegun
                 #expect(stage.line.handOnNext())
-                await clock.untilSleeps(begun: rests + 1)
+                try await clock.untilSleeps(begun: rests + 1)
                 try await stage.component.settle()
                 try #expect(overlay(in: stage).analysis === analysis)
                 #expect(reads.count == 1)
-                await clock.untilSleepIsPending()
+                try await clock.untilSleepIsPending()
                 clock.advance(by: .milliseconds(300))
             }
             try await Wait.until("what is on screen to be read") {

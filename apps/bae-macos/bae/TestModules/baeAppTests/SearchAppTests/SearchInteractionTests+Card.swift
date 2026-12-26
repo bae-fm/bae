@@ -278,7 +278,7 @@ extension SearchInteractionTests {
                     clock: clock
                 )
                 try run.type(typed)
-                await clock.untilSleeps(begun: 2)
+                try await clock.untilSleeps(begun: 2)
                 try await run.settled("the search to wait for the pause")
             }
 

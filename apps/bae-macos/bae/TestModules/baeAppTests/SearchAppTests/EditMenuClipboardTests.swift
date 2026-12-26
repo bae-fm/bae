@@ -71,7 +71,7 @@ struct EditMenuClipboardTests {
                     if text != searched {
                         searched = text
                         debounces += 1
-                        await clock.untilSleeps(begun: debounces)
+                        try await clock.untilSleeps(begun: debounces)
                         try await run.settled("the search subscription to open")
                         clock.advance(by: .milliseconds(300))
                         try await run.settled("the results for \(text) to show")

@@ -37,7 +37,7 @@ extension CommittedTextFieldOffTests {
             /// field what the store then has.
             @MainActor
             func pause(_ count: Int) async throws {
-                await clock.untilSleeps(begun: count)
+                try await clock.untilSleeps(begun: count)
                 clock.advance(by: delay)
                 try await SnapshotTestSupport.untilWindows {
                     sent.count == count

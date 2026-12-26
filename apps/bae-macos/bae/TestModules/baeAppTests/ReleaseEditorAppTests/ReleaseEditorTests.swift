@@ -758,7 +758,7 @@ extension ReleaseEditorTests {
             of: release,
             clock: clock
         ) { window, field in
-            await clock.untilSleeps(begun: 1)
+            try await clock.untilSleeps(begun: 1)
             #expect(core.arrivedChanges == 0)
 
             #expect(
@@ -793,7 +793,7 @@ extension ReleaseEditorTests {
             clock: clock
         ) { window, field in
             let content = try #require(window.contentView)
-            await clock.untilSleeps(begun: 1)
+            try await clock.untilSleeps(begun: 1)
             clock.advance(by: .milliseconds(400))
             try await Wait.until { core.arrivedChanges == 1 }
             Self.type("Open Water", in: field)

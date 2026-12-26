@@ -40,7 +40,7 @@ extension AlbumPagePlaybackTests {
                 titledAt: try await run.pageText(title)
             )
             try HostedInput.hover(at: row.point, in: row.view, of: run.window)
-            await clock.untilSleeps(begun: 1)
+            try await clock.untilSleeps(begun: 1)
             clock.advance(by: .milliseconds(50))
             try await run.settled("the row's Pause") {
                 try run.button(named: "Pause", in: row) != nil
@@ -105,7 +105,7 @@ extension AlbumPagePlaybackTests {
                     in: row.view,
                     of: run.window
                 )
-                await clock.untilSleeps(begun: begun + 1)
+                try await clock.untilSleeps(begun: begun + 1)
                 clock.advance(by: .milliseconds(50))
             }
             #expect(row.view.frame.size == size)

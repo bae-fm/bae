@@ -34,7 +34,7 @@ struct AlbumPageRowTests {
                     in: row.view,
                     of: run.window
                 )
-                await clock.untilSleeps(begun: begun + 1)
+                try await clock.untilSleeps(begun: begun + 1)
                 // The pointer leaves as the 50 ms end, with no await between,
                 // so the row's wait resumes once the pointer has left.
                 clock.advance(by: .milliseconds(50))
@@ -44,7 +44,7 @@ struct AlbumPageRowTests {
 
             let begun = clock.sleepsBegun
             try HostedInput.hover(at: row.point, in: row.view, of: run.window)
-            await clock.untilSleeps(begun: begun + 1)
+            try await clock.untilSleeps(begun: begun + 1)
             clock.advance(by: .milliseconds(49))
             try await run.settled()
             #expect(try run.button(named: "Play", in: row) == nil)

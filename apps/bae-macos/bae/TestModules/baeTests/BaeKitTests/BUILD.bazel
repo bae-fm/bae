@@ -46,6 +46,7 @@ bae_swift_test_library(
         "LocaleNumberFormatTests.swift",
         "MacMenuTests.swift",
         "MacNoticeHeightTests.swift",
+        "ManualClockTests.swift",
         "MediaControlServiceTests.swift",
         "MemberCountTextTests.swift",
         "MoveToThisMacWordsTests.swift",

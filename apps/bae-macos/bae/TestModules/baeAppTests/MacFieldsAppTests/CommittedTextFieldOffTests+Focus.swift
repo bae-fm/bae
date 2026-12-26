@@ -33,7 +33,7 @@ extension CommittedTextFieldOffTests {
         ) { window, host in
             let editor = try await type("typed", into: window, host)
             let typed = editor.stringValue
-            await clock.untilSleeps(begun: 1)
+            try await clock.untilSleeps(begun: 1)
 
             #expect(await commands.commitActiveEdits() == .stored)
             #expect(sent == [typed])
@@ -64,7 +64,7 @@ extension CommittedTextFieldOffTests {
         ) { window, host in
             let editor = try await type("typed", into: window, host)
             let typed = editor.stringValue
-            await clock.untilSleeps(begun: 1)
+            try await clock.untilSleeps(begun: 1)
             try HostedInput.keyDown(.return, in: window)
             try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
             try await SnapshotTestSupport.settle(host)
