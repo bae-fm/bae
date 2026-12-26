@@ -5307,9 +5307,10 @@ column heading, and Space presses it as a click does.
 The release column always shows, is at least 280 points wide and takes the
 width the other columns leave. A double-click on its separator makes it wider
 than that when its heading or visible rows need more, and gives it that width
-when they need less. On Windows and Linux the release column keeps its width
-while the person drags a separator, so that the separator follows the pointer,
-and takes the width the others leave once they let go.
+when they need less. On desktop the release column keeps its width while the
+person drags a separator, so that the separator follows the pointer, and takes
+the width the others leave once they let go. A drag of its own separator past
+that width keeps the width the person gives it.
 bae keeps the visible columns, their order and their widths across launches.
 The inspector leaves the column widths intact. The person can scroll to reach
 columns that do not fit. The date added uses the platform's date format, such

@@ -1196,6 +1196,9 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_an_edge_resizes_its_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_table_names_its_headings_and_selected_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::space_sorts_by_the_heading_tab_reaches",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerLayoutTests.swift::draggingAnEdgeGivesTheReleaseColumnTheRest",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerLayoutTests.swift::draggingTheReleaseColumnNarrowerLeavesNoWidthEmpty",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerLayoutTests.swift::draggingTheReleaseColumnWiderKeepsItsWidth",
 ]
 reason = "AppKit draws the Mac table's headings and moves and resizes its columns, and bae draws the table of its Windows and Linux app itself."
 

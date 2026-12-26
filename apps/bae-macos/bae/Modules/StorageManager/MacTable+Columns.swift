@@ -32,11 +32,7 @@ extension MacTable.Coordinator {
         table.columnAutoresizingStyle = .noColumnAutoresizing
         defer {
             table.columnAutoresizingStyle = autoresizing
-            // The release column takes the width the others leave, as the
-            // table's autoresizing does when its width changes.
-            table.sizeToFit()
-            // The table takes the width of its columns as they are now.
-            table.tile()
+            giveReleaseColumnTheRest()
         }
         for (index, entry) in layout.columns.enumerated() {
             let at = table.column(
@@ -67,13 +63,41 @@ extension MacTable.Coordinator {
         }
     }
 
+    /// Give the release column the width the others leave, as the table's
+    /// autoresizing does when its width changes.
+    private func giveReleaseColumnTheRest() {
+        table.sizeToFit()
+        // The table takes the width of its columns as they are now.
+        table.tile()
+    }
+
+    /// The width that the shown columns other than `column` leave in view.
+    private func width(leftBeside column: NSTableColumn) -> CGFloat {
+        table.visibleRect.width
+            - table.tableColumns
+            .filter { $0 !== column && !$0.isHidden }
+            .reduce(0) { $0 + $1.width }
+    }
+
+    /// Once the person lets go of a column's edge, give the release column
+    /// the width the others leave. It keeps its width during a drag, so that
+    /// the edge follows the pointer, and `sizeToFit` leaves it as it is while
+    /// the header handles the press, as in the update that follows a fit. A
+    /// drag or a fit of the release column's own edge past that width keeps
+    /// the width it gave.
+    func finishEdgeResize() {
+        guard let column = edgeColumn else { return }
+        edgeColumn = nil
+        if column.identifier.rawValue == StorageTableColumn.release.rawValue,
+            column.width >= width(leftBeside: column)
+        {
+            return
+        }
+        giveReleaseColumnTheRest()
+    }
+
     /// Write the table's columns as they stand to `layout`, `fitted` at the
-    /// width it is about to take. A fit of a column other than the release
-    /// column isn't recorded as applied, so the update that its write causes
-    /// applies it, which gives the release column the width the fitted column
-    /// leaves. A fit of the release column is recorded, as a drag is: applying
-    /// it would take back the width that its titles need past what the other
-    /// columns leave.
+    /// width it is about to take.
     private func writeLayout(
         fitted: (column: StorageTableColumn, width: CGFloat)? = nil
     ) {
@@ -101,9 +125,7 @@ extension MacTable.Coordinator {
             logger.error("The storage table doesn't hold every column once")
             return
         }
-        if fitted == nil || fitted?.column == .release {
-            appliedLayout = next
-        }
+        appliedLayout = next
         if layout.wrappedValue != next {
             layout.wrappedValue = next
         }
@@ -121,6 +143,7 @@ extension MacTable.Coordinator {
         else {
             return
         }
+        edgeColumn = table.tableColumns[headerView.resizedColumn]
         writeLayout()
     }
 
@@ -148,11 +171,9 @@ extension MacTable.Coordinator {
         // The release column takes the width the others leave, so its fit
         // makes it no narrower than that.
         if column == .release {
-            let others = tableView.tableColumns
-                .filter { $0 !== tableColumn && !$0.isHidden }
-                .reduce(0) { $0 + $1.width }
-            width = max(width, tableView.visibleRect.width - others)
+            width = max(width, self.width(leftBeside: tableColumn))
         }
+        edgeColumn = tableColumn
         writeLayout(fitted: (column, width))
         return width
     }

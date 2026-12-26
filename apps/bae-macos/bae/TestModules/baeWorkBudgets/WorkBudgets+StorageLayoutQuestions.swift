@@ -102,6 +102,15 @@ extension WorkBudgets {
         // The one row's cells answer again as the release column widens and
         // moves the columns after it.
         .storageManager(.widenReleaseColumn): 14,
+        // The four rows' cells answer again as the column narrows, and as
+        // the release column takes its width once the person lets go.
+        .storageManager(.dragColumn): 88,
+        // The release column takes back the width it showed before any cell
+        // answers.
+        .storageManager(.narrowReleaseColumn): 0,
+        // The four rows' cells answer again as the release column widens and
+        // moves the columns after it.
+        .storageManager(.widenDraggedReleaseColumn): 56,
         // The release column takes the hidden column's width.
         .storageManager(.hideColumn): 56,
         // The footer's native label takes the new rate.

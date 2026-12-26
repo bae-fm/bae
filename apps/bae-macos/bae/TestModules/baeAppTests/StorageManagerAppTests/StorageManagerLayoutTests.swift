@@ -324,18 +324,140 @@ extension StorageManagerLayoutTests {
         }
     }
 
+    @Test("dragging a column's edge gives the release column the rest")
+    func draggingAnEdgeGivesTheReleaseColumnTheRest() async throws {
+        try await withManager(size: NSSize(width: 1_440, height: 900)) {
+            run,
+            table,
+            scrollView in
+            let column = try #require(
+                table.tableColumns.first { $0.title == "Artist" }
+            )
+            let before = column.width
+            let release = try #require(
+                table.tableColumns.first { $0.title == "Release" }
+            )
+            let releaseBefore = release.width
+
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .storageManager(.dragColumn),
+                    settling: "the release column to widen",
+                    until: { release.width > releaseBefore }
+                ) {
+                    try dragEdge(of: column, by: -30, in: table, run: run)
+                }
+
+                #expect(column.width == before - 30)
+                #expect(release.width == releaseBefore + 30)
+                #expect(
+                    table.tableColumns.map(\.width).reduce(0, +)
+                        == scrollView.contentSize.width
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("dragging the release column's edge narrower leaves no width empty")
+    func draggingTheReleaseColumnNarrowerLeavesNoWidthEmpty() async throws {
+        try await withManager(size: NSSize(width: 1_440, height: 900)) {
+            run,
+            table,
+            _ in
+            let release = try #require(
+                table.tableColumns.first { $0.title == "Release" }
+            )
+            let shown = release.width
+
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .storageManager(.narrowReleaseColumn)
+                ) {
+                    try dragEdge(of: release, by: -30, in: table, run: run)
+                }
+
+                // The width the drag gave the column before the person let
+                // go.
+                let coordinator = try #require(
+                    table.delegate as? MacTable.Coordinator
+                )
+                let dragged = coordinator.layout.wrappedValue.columns
+                    .first { $0.column == .release }
+                #expect(dragged?.width == shown - 30)
+                #expect(release.width == shown)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("dragging the release column's edge wider keeps that width")
+    func draggingTheReleaseColumnWiderKeepsItsWidth() async throws {
+        try await withManager(size: NSSize(width: 1_440, height: 900)) {
+            run,
+            table,
+            _ in
+            let release = try #require(
+                table.tableColumns.first { $0.title == "Release" }
+            )
+            let shown = release.width
+
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .storageManager(.widenDraggedReleaseColumn),
+                    settling: "the release column to widen",
+                    until: { release.width > shown }
+                ) {
+                    try dragEdge(of: release, by: 30, in: table, run: run)
+                }
+
+                #expect(release.width == shown + 30)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Drags the separator after `column`'s heading `distance` points to the
+    /// right and lets go.
+    private func dragEdge(
+        of column: NSTableColumn,
+        by distance: CGFloat,
+        in table: StorageTable,
+        run: HarnessWindow
+    ) throws {
+        let start = try edge(after: column, in: table)
+        let end = NSPoint(x: start.x + distance, y: start.y)
+        try HostedInput.track(
+            in: run.window,
+            at: start,
+            draggedTo: end,
+            releasedAt: end
+        )
+    }
+
+    /// The point on the separator after `column`'s heading, in the window's
+    /// coordinates.
+    private func edge(
+        after column: NSTableColumn,
+        in table: StorageTable
+    ) throws -> NSPoint {
+        let header = try #require(table.headerView)
+        let rect = header.headerRect(
+            ofColumn: table.column(withIdentifier: column.identifier)
+        )
+        return header.convert(NSPoint(x: rect.maxX, y: rect.midY), to: nil)
+    }
+
     /// Double-clicks the separator after `column`'s heading.
     private func doubleClickEdge(
         of column: NSTableColumn,
         in table: StorageTable,
         run: HarnessWindow
     ) throws {
-        let header = try #require(table.headerView)
-        let rect = header.headerRect(
-            ofColumn: table.column(withIdentifier: column.identifier)
+        try HostedInput.trackedDoubleClick(
+            at: try edge(after: column, in: table),
+            in: run.window
         )
-        let edge = header.convert(NSPoint(x: rect.maxX, y: rect.midY), to: nil)
-        try HostedInput.doubleClick(at: edge, in: run.window)
     }
 
     @Test("a choice in the headings' menu hides its column")

@@ -126,6 +126,14 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case fitReleaseColumn
     /// A double-click on that edge when a title needs more width than that.
     case widenReleaseColumn
+    /// A drag of the edge after a heading narrows its column, and the
+    /// release column takes what it leaves.
+    case dragColumn
+    /// A drag of the release column's edge to the left, past the width the
+    /// other columns leave.
+    case narrowReleaseColumn
+    /// A drag of the release column's edge to the right.
+    case widenDraggedReleaseColumn
     /// A choice in the headings' menu hides its column.
     case hideColumn
     /// The footer takes a new upload rate.

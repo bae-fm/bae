@@ -430,6 +430,25 @@ extension HostedInput {
         try click(row: row, in: table, count: 2)
     }
 
+    /// A double click at `point` in `window`'s coordinates on a view that
+    /// tracks each press inside its own `mouseDown`, such as a table's
+    /// header: each release waits in the queue before its press is sent.
+    static func trackedDoubleClick(
+        at point: NSPoint,
+        in window: NSWindow
+    ) throws {
+        for count in 1...2 {
+            try track(
+                at: point,
+                count: count,
+                in: window,
+                reaching: views(under: point, in: window)
+            ) {
+                window.sendEvent($0)
+            }
+        }
+    }
+
     /// A press on the visible part of `row`, with its click count. When the
     /// table scrolls horizontally the full row's center can lie in the next pane.
     static func click(

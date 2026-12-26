@@ -218,12 +218,15 @@ extension MacTable {
         /// The column layout the table shows, which column changes write.
         let layout: Binding<StorageTableLayout>
         /// The layout the table last took from `layout`, or wrote to it after
-        /// a drag, a move or a fit of the release column, which its columns
-        /// hold but for the release column's width: that follows the window.
+        /// a drag, a move or a fit, which its columns hold but for the release
+        /// column's width: that follows the window.
         var appliedLayout: StorageTableLayout?
         /// True while `applyLayout` moves and resizes the table's columns,
         /// whose notifications then carry no change of the person's.
         var applyingLayout = false
+        /// The column whose edge the person drags or double-clicks, from
+        /// its first resize until they let go.
+        var edgeColumn: NSTableColumn?
         /// The store that narrows the selection to the releases the list
         /// holds and answers with each one's row, so nothing here acts on or
         /// counts a selected release the list no longer shows. The
@@ -757,6 +760,15 @@ final class StorageTable: RowPickingTableView {
 /// The storage table's header, whose right click opens bae's columns menu.
 final class StorageTableHeader: MacTableHeader {
     weak var menus: MacTable.Coordinator?
+
+    /// AppKit tracks a drag or a double-click of a column's edge inside this
+    /// call, which returns once the person lets go. It does so because this
+    /// class overrides the method: otherwise its gesture recognizers resize
+    /// the column and report no end of a drag.
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        menus?.finishEdgeResize()
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         menus?.showColumnsMenu(in: self, at: event)
