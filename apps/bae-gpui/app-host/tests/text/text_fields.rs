@@ -655,6 +655,40 @@ async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppConte
     fixture.finish();
 }
 
+/// The second request comes in the turn that hears the first one's answer, as an import's does.
+#[gpui::test]
+async fn a_request_made_as_the_one_before_is_answered_waits_for_nothing(_cx: &mut TestAppContext) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture =
+        Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Text, Some(held))
+            .await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.type_keys("Type a name", "typed");
+
+    let next_waits = fixture
+        .app
+        .cx
+        .update(|cx| {
+            fixture.window.update(cx, |view, _, cx| {
+                let commands = view.commands.clone();
+                let sent = commands.send_active_texts(cx);
+                cx.spawn(async move |_, cx| {
+                    assert!(sent.answered().await.is_ok());
+                    cx.update(|cx| commands.send_active_texts(cx)).is_waiting()
+                })
+            })
+        })
+        .unwrap();
+    let next_waits = answer_of(next_waits, &fixture.app.cx);
+    fixture.app.settle().unwrap();
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+
+    assert_eq!(next_waits.get(), Some(false));
+    assert_eq!(&*fixture.commits.borrow(), &["typed"]);
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn a_cancelled_request_leaves_the_write_running(_cx: &mut TestAppContext) {
     let (answer, held) = async_channel::bounded(1);

@@ -14,13 +14,6 @@ use crate::EditingCommitCommands;
 
 type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>>;
 
-/// The latest write a field sent.
-struct SentWrite {
-    answer: Shared<Task<Stored>>,
-    /// Tells the field's text core's answer.
-    _tells_text: Task<()>,
-}
-
 /// A text field for a value stored elsewhere, whose typed text is sent on blur, Return, or,
 /// unless it saves only when finished, a pause in typing.
 pub struct CommittedTextField {
@@ -32,7 +25,8 @@ pub struct CommittedTextField {
     /// Whether a pause in typing sends what was typed.
     saves_after_pause: bool,
     timer: Option<Task<()>>,
-    write: Option<SentWrite>,
+    /// Core's answer to the latest write, given once `text` has it.
+    write: Option<Shared<Task<Stored>>>,
     save: Rc<Save>,
     _subscriptions: [Subscription; 2],
 }
@@ -161,8 +155,7 @@ impl CommittedTextField {
         cx: &mut Context<Self>,
     ) -> Option<Shared<Task<Stored>>> {
         self.commit(CommittedText::finish, window, cx);
-        let waiting = self.write.as_ref().filter(|_| self.text.waits());
-        let answer = waiting.map(|write| write.answer.clone());
+        let answer = self.write.clone().filter(|_| self.text.waits());
         if self.editor.read(cx).focus_handle(cx).is_focused(window) {
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
@@ -183,8 +176,7 @@ impl CommittedTextField {
         let field = cx.entity();
         Some(cx.spawn(async move |_, cx| loop {
             let stored = awaited.clone().await;
-            let latest = field
-                .read_with(cx, |field, _| field.write.as_ref().map(|write| write.answer.clone()));
+            let latest = field.read_with(cx, |field, _| field.write.clone());
             match latest {
                 Some(latest) if !latest.ptr_eq(&awaited) => awaited = latest,
                 _ => return stored,
@@ -250,21 +242,23 @@ impl CommittedTextField {
         self.editor.update(cx, |editor, cx| editor.set_text(shown, window, cx));
     }
 
+    /// Starts `write`. Its answer reaches the field's text before whoever awaits it, so that a
+    /// request made on the answer finds no write that waits.
     fn send(&mut self, write: TextWrite, window: &mut Window, cx: &mut Context<Self>) {
         let TextWrite { id, text, .. } = write;
         let save = self.save.clone();
-        let answer = save(text, window, cx);
-        let answered = answer.clone();
-        let tells_text = cx.spawn_in(window, async move |field, cx| {
-            let stored = answered.await;
+        let saved = save(text, window, cx);
+        let answer = cx.spawn_in(window, async move |field, cx| {
+            let stored = saved.await;
             if let Err(error) = field.update_in(cx, |field, window, cx| {
                 field.text.answered(id, stored);
                 field.show(window, cx);
             }) {
                 debug_answered_field_gone(&error);
             }
+            stored
         });
-        self.write = Some(SentWrite { answer, _tells_text: tells_text });
+        self.write = Some(answer.shared());
     }
 }
 
