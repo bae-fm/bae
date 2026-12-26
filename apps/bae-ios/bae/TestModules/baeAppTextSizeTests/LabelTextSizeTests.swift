@@ -12,8 +12,6 @@ import XCTest
 final class LabelTextSizeTests: HostedTestCase {
     @MainActor
     func testTheFollowingTextFollowsTheTextSize() async throws {
-        try skipWhereNoTextScales()
-
         try await assertLabelsFollowTheTextSize(
             IosFollowingText(source: pinProgress(), shown: { $0?.bytesDone }) { done, _ in
                 "\(done ?? 0)"
@@ -25,8 +23,6 @@ final class LabelTextSizeTests: HostedTestCase {
 
     @MainActor
     func testTheProgressFollowsTheTextSize() async throws {
-        try skipWhereNoTextScales()
-
         try await assertLabelsFollowTheTextSize(
             IosProgress(message: "Joining the library…"),
             style: .body,
@@ -36,8 +32,6 @@ final class LabelTextSizeTests: HostedTestCase {
 
     @MainActor
     func testThePinningRowFollowsTheTextSize() async throws {
-        try skipWhereNoTextScales()
-
         try await assertLabelsFollowTheTextSize(
             IosPinningRow(
                 title: "Northern Lines",
@@ -52,8 +46,6 @@ final class LabelTextSizeTests: HostedTestCase {
 
     @MainActor
     func testTheSeekBarFollowsTheTextSize() async throws {
-        try skipWhereNoTextScales()
-
         try await assertLabelsFollowTheTextSize(
             IosSeekBar(line: nil, onSeek: { _ in }),
             style: .caption1,

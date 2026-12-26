@@ -112,6 +112,7 @@ PACKAGES = {
     "apps/bae-ios/bae/TestModules/baeAppSmokeTests": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeAppTestSupport": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeAppTests": ["any", "bazel", "swift"],
+    "apps/bae-ios/bae/TestModules/baeAppTextSizeTests": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeKitTests": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeShots": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeShotsHost": ["any", "bazel", "swift"],

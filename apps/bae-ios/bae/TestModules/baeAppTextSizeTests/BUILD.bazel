@@ -1,0 +1,18 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "baeAppTextSizeTests",
+    srcs = [
+        "IosAlertTextSizeTests.swift",
+        "LabelTextSizeTests.swift",
+        "LibraryRowHeightTextSizeTests.swift",
+        "SidePauseCountdownTextSizeTests.swift",
+    ],
+    module_name = "baeAppTextSizeTests",
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/bae-ios/bae/Modules/IosComponents",
+        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
+    ],
+)

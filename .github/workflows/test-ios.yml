@@ -5,7 +5,8 @@ name: iOS tests
 # builds nothing unless the job here passes. builds' own CI runs the hosted
 # tests in the signed iPhone app on a Mac. A GitHub Mac has no signing identity
 # and is on no development profile, so the same tests run here in the
-# simulator's app.
+# simulator's app, with the text size tests, which run in a simulator on
+# builds' CI too.
 
 on:
   workflow_call:
@@ -26,6 +27,7 @@ env:
     //bazel/ios/...
     //apps/bae-ios/bae:baeAppSmokeTestsInSimulator
     //apps/bae-ios/bae:baeAppTestsInSimulator
+    //apps/bae-ios/bae:baeAppTextSizeTests
     -//apps/bae-ios/bae:bae_on_mac
   # The tests share one simulator, so they run one at a time. GitHub's Mac has
   # three cores and takes several times as long as the Macs that the tests'

@@ -231,6 +231,7 @@ TEST_CASES = {
     for test in [
         "baeAppSmokeTests",
         "baeAppTests",
+        "baeAppTextSizeTests",
         "baeUITests",
     ]
 }
@@ -402,11 +403,11 @@ ios_unit_test(
     ],
 )
 
-# The same two bundles hosted in the app on a simulator, for a Mac with no
-# signing identity and no provisioning profile, such as GitHub's
-# (.github/workflows/test-ios.yml). They run only when a run names them. A
-# simulator loads a test bundle from beside the app, so this app carries the
-# smoke tests' fixture itself.
+# The app for the hosted tests on a simulator: the text size tests, and the
+# same two bundles as above for a Mac with no signing identity and no
+# provisioning profile, such as GitHub's (.github/workflows/test-ios.yml),
+# which run only when a run names them. A simulator loads a test bundle from
+# beside the app, so this app carries the smoke tests' fixture itself.
 ios_application(
     name = "bae_in_simulator",
     testonly = True,
@@ -425,6 +426,30 @@ ios_application(
 )
 
 SIMULATOR_HOSTED_TEST_ENV = HOSTED_TEST_ENV | SIMULATOR_ENV | {"BAE_SIMULATOR_ACCESSIBILITY": "1"}
+
+# The tests that need large text, which an iPhone app on a Mac does not scale.
+ios_unit_test(
+    name = "baeAppTextSizeTests",
+    args = SERIAL_HOSTED_TEST_ARGS,
+    env = SIMULATOR_HOSTED_TEST_ENV | {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
+    exec_properties = SIMULATOR,
+    features = TEST_BUNDLE_FEATURES,
+    infoplists = [":app_tests_info_plist"],
+    minimum_os_version = MINIMUM_OS,
+    runner = SIMULATOR_RUNNER,
+    # A whole run is CI's (`ci`): a change's check runs the cases it touches.
+    tags = [
+        "ci",
+        "manual",
+        "simulator",
+        kind_tag("interaction"),
+    ],
+    target_compatible_with = ON_SIMULATOR,
+    test_cases = [TEST_CASES["baeAppTextSizeTests"]],
+    test_host = ":bae_in_simulator",
+    timeout = "moderate",
+    deps = ["//apps/bae-ios/bae/TestModules/baeAppTextSizeTests"],
+)
 
 [
     ios_unit_test(

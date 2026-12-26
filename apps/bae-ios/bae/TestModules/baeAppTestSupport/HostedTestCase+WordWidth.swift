@@ -2,8 +2,6 @@ import BaeKit
 import SwiftUI
 import UIKit
 
-@testable import baeAppTestSupport
-
 extension HostedTestCase {
     /// How wide `word` is on one line, as SwiftUI draws it in `role` at the
     /// text size `size`.

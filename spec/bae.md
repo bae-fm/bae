@@ -11649,7 +11649,11 @@ wait reports the pending app work and the fake's reads and calls.
 
 The iOS app's hosted tests run either inside the iPhone app on a Mac ("My Mac
 (Designed for iPad)"), with no simulator, where a hosted test takes tens to
-hundreds of milliseconds and the run boots no device, or in the simulator.
+hundreds of milliseconds and the run boots no device, or in the simulator. An
+iPhone app on a Mac scales no text, so the tests that need large text are a
+bundle of their own, `baeAppTextSizeTests`, which runs in the simulator alone.
+CI runs it with the bundles that run on a Mac, and no test of the iPhone app is
+skipped.
 Selected cases in `baeAppTests` run in one app launch. The app starts with an
 empty window scene. Each fake library case starts its own window with fresh
 navigation, library state, device preferences and work counters. The fake
@@ -11672,7 +11676,8 @@ they change and when the move returns.
 
 The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
-elements the tests read. Both runs check one set of work budgets, so both open
+elements the tests read. The runs on a Mac and in the simulator check one set of
+work budgets, so both open
 their screens in a window of 375 by 667 points, the size of the iPhone app's
 window on a Mac, and both keep the keyboard off the screen: the simulator's
 keyboard, and the bar 44 points tall that the iPhone app shows on a Mac in its
@@ -11904,9 +11909,11 @@ The iPhone app is split the same way, into the folders in
 
 The iPhone app's tests and shots are split into the folders in
 `apps/bae-ios/bae/TestModules`. The test bundles use the `baeAppTests`,
-`baeAppSmokeTests`, `baeKitTests` and `baeUITests` modules. The fake
-interaction and smoke bundles link `baeAppTestSupport` for the launch
-observer, windows, element reads and input. The hosted test support and the
+`baeAppTextSizeTests`, `baeAppSmokeTests`, `baeKitTests` and `baeUITests`
+modules. The fake interaction, text size and smoke bundles link
+`baeAppTestSupport` for the launch observer, windows, element reads and input.
+It also contains the work budgets, and the fixtures and helpers that the fake
+interaction and text size bundles share. The hosted test support and the
 shots runner use `MenuActivation` to open UIKit submenus and choose actions
 in visible menus. The shots host's folder, `baeShotsHost`, contains the host's
 entry and the list of

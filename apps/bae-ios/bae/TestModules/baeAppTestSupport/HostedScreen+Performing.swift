@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import baeAppTestSupport
-
 extension HostedScreen {
     /// Counts the work of the views while `act` performs `interaction` and the
     /// app settles, then checks that `condition` holds, and returns each view that did
