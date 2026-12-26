@@ -38,7 +38,9 @@ extension WorkBudgets {
         // A spinner answers once as the list scrolls.
         .coverSheet(.scrollPictures): 1,
         .coverSheet(.pressSpaceWithoutPictures): 0,
-        .coverSheet(.openLightboxWithSpace): 13,
+        // The lightbox, its caption and its spinner lay out, and then the
+        // picture lays out in the spinner's place.
+        .coverSheet(.openLightboxWithSpace): 21,
         .coverSheet(.closeEmptiedLightbox): 0,
         .coverSheet(.closeReturnedLightbox): 0,
         .coverSheet(.doubleClickTileThatIsOff): 0,
