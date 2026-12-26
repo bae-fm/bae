@@ -274,12 +274,16 @@ internal class FakePlayer(
         super.clearUpNext()
     }
 
+    /** What a reorder fails with; null while no test makes it fail. */
+    var reorderFailure: BridgeException? = null
+
     override suspend fun reorderEntry(
         entryId: String,
         gap: BridgeQueueGap,
     ): ULong? {
         synchronized(lock) {
             transportCalls += "reorderEntry $entryId"
+            reorderFailure?.let { throw it }
             val (lane, position) = locateEntry(entryId, "reorderEntry") ?: return null
             if (lane != BridgeQueueLane.CONTEXT) unfaked("reorderEntry of the Up Next entry $entryId")
             val moved = context[position]

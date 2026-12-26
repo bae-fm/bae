@@ -2,6 +2,7 @@ package fm.bae.app.ui.playback
 
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,19 +37,36 @@ class QueueOrder {
     /** The row the person is dragging, or null when no drag runs. */
     private var drag: QueueDrag? = null
 
-    /** Where the sheet draws each row it has on screen now, by entry id. */
-    private val placed = mutableMapOf<String, RowPlace>()
+    /** What the sheet draws of each row it has on screen now, by entry id. */
+    private val placed = mutableMapOf<String, PlacedRow>()
 
-    /** The sheet draws the row [entryId] at [place]. */
+    /** The sheet draws the row [entryId] at [place]; [core] is what [coreRowAt] gave for that place. */
     fun placed(
         entryId: String,
         place: RowPlace,
+        core: CoreRow?,
     ) {
-        placed[entryId] = place
+        placed[entryId] = PlacedRow(place, core)
     }
 
+    /**
+     * Where core's read has the row the sheet shows at [place], as the lane is now; null for a row of Up Next,
+     * whose rows the sheet does not follow.
+     */
+    fun coreRowAt(place: RowPlace): CoreRow? =
+        when (place.lane) {
+            BridgeQueueLane.MANUAL -> null
+            BridgeQueueLane.CONTEXT -> context.coreRowAt(place.position)
+        }
+
     /** Where the sheet draws the row [entryId], or null while it draws no such row. */
-    fun placeOf(entryId: String): RowPlace? = placed[entryId]
+    fun placeOf(entryId: String): RowPlace? = placed[entryId]?.place
+
+    /**
+     * Where core's read had the row [entryId] as the sheet drew it; null while it draws no such row, and for a row
+     * of Up Next.
+     */
+    fun coreRowOf(entryId: String): CoreRow? = placed[entryId]?.core
 
     /** The sheet no longer draws the row [entryId]. */
     fun unplaced(entryId: String) {
@@ -73,7 +91,7 @@ class QueueOrder {
     fun step(onto: String): DraggedRow? {
         val drag = drag
         val from = drag?.row?.place
-        val to = placed[onto]?.takeIf { it.lane == from?.lane && it != from }
+        val to = placeOf(onto)?.takeIf { it.lane == from?.lane && it != from }
         if (drag == null || from == null || to == null) return null
         when (to.lane) {
             BridgeQueueLane.MANUAL -> manual.add(to.position, manual.removeAt(from.position))
@@ -197,15 +215,18 @@ class ContextLaneOrder {
     val kind: BridgePlaybackSourceKind?
         get() = source?.kind
 
+    /** How many times the lane has taken a drag's moves off to show core's order. */
+    var movesTakenOff by mutableIntStateOf(0)
+        private set
+
     /** Show [context] from its first row, with no moves over it. */
     fun seed(context: QueueContext?) {
         source = context
-        moves.clear()
+        if (moves.isNotEmpty()) {
+            moves.clear()
+            movesTakenOff++
+        }
     }
-
-    /** Whether a drag's moves show over core's read, so the rows are in an order core does not have. */
-    val hasMoves: Boolean
-        get() = moves.isNotEmpty()
 
     /** How far the tail's top row has moved, as of the context the lane shows. */
     val topRowMovedBy: TopRowMovedBy? by derivedStateOf { source?.topRowMovedBy }
@@ -213,12 +234,11 @@ class ContextLaneOrder {
     /** The row shown at [index], or null while it is not read. */
     fun itemAt(index: Int): BridgeQueueEntry? = source?.itemAt(readIndexAt(index))
 
-    /** The tail index at which core's read has the entry [entryId], or null while it has no row of it. */
-    fun indexOfEntry(entryId: String): Int? =
-        source?.upcoming?.let { read ->
-            val at = read.rows.indexOfFirst { it.entryId == entryId }
-            if (at < 0) null else read.start + at
-        }
+    /** Where core's read has the row shown at [index], and whether a drag moved that row. */
+    fun coreRowAt(index: Int): CoreRow {
+        val read = readIndexAt(index)
+        return CoreRow(read, movedByDrag = moves.any { it.moved == read })
+    }
 
     /** The tail index of the row shown at [index], undoing the drag's moves. */
     private fun readIndexAt(index: Int): Int = moves.asReversed().fold(index) { at, move -> move.sourceOf(at) }
@@ -228,7 +248,7 @@ class ContextLaneOrder {
         from: Int,
         to: Int,
     ) {
-        moves.add(LaneMove(from, to))
+        moves.add(LaneMove(from, to, moved = readIndexAt(from)))
     }
 }
 
@@ -236,6 +256,18 @@ class ContextLaneOrder {
 data class RowPlace(
     val lane: BridgeQueueLane,
     val position: Int,
+)
+
+/** A row of what's playing from in core's read: its tail [index] there, and whether a drag moved it. */
+data class CoreRow(
+    val index: Int,
+    val movedByDrag: Boolean,
+)
+
+/** What the sheet draws of a row: its [place], and where core's read has it, [core]; null in Up Next. */
+private data class PlacedRow(
+    val place: RowPlace,
+    val core: CoreRow?,
 )
 
 /** The row of the entry [entryId] under a drag, and the [place] the sheet draws it at now. */
@@ -261,10 +293,14 @@ private class QueueDrag(
     var moved: Boolean = false,
 )
 
-/** One row taken out at [from] and put back at [to], both positions in the lane as it was shown. */
+/**
+ * One row taken out at [from] and put back at [to], both positions in the lane as it was shown; core's read has
+ * that row at the tail index [moved].
+ */
 internal data class LaneMove(
     val from: Int,
     val to: Int,
+    val moved: Int,
 ) {
     /** The position, before this move, of the row shown at [index] after it. */
     fun sourceOf(index: Int): Int =

@@ -42,13 +42,13 @@ fun FollowPageRows(
 /**
  * Tells a list which of its rows show in [listState], and keeps the top one where it is as rows come or go above it.
  *
- * [position] gives the place in the list of the row an item draws, or null for an item that draws none, and [item]
- * gives the item that draws the row at a place. The list keeps its top row while the first item on screen draws a row,
- * except that a list that [staysAtTop] keeps none while it is at its top, so a row that arrives above the first one
- * shows. [topRowMovedBy] is that of the value the list draws. When the next value says the kept row moved, the list
- * scrolls to keep the row it has on top, at the offset it has, in the frame that first draws that value: to the place
- * [placeNow] finds in that value for the item's key, else as many rows further as the kept row moved. While
- * [reordered], the list draws its rows in an order core does not have, so it keeps none.
+ * [position] gives the place in core's order of the row an item draws, or null for an item that draws none, and [item]
+ * gives the item that draws the row at a place. A list can draw some rows in an order core does not have: [moved] says
+ * which items draw them, and the list reports and keeps the other rows. The list keeps its top row
+ * while the first item on screen draws a row, except that a list that [staysAtTop] keeps none while it is at its top,
+ * so a row that arrives above the first one shows. [topRowMovedBy] is that of the value the list draws. When the next
+ * value says the kept row moved, or [movesTakenOff] counts that the list took those rows back to core's order over the
+ * same list, the list scrolls to keep the row it has on top, at the offset it has, in the frame that first draws it.
  */
 @Composable
 fun FollowRowsOnScreen(
@@ -57,13 +57,13 @@ fun FollowRowsOnScreen(
     position: (LazyListItemInfo) -> Int?,
     item: (Int) -> Int,
     staysAtTop: Boolean = false,
-    reordered: () -> Boolean = { false },
-    placeNow: (key: Any) -> Int? = { null },
+    moved: (LazyListItemInfo) -> Boolean = { false },
+    movesTakenOff: () -> Int = { 0 },
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
     fun rowsOnScreen(): BridgeRowsOnScreen? {
         val items = listState.layoutInfo.visibleItemsInfo
-        val rows = items.mapNotNull(position)
+        val rows = items.filterNot(moved).mapNotNull(position)
         if (rows.isEmpty()) return null
         return BridgeRowsOnScreen(
             first = rows.first().toULong(),
@@ -74,16 +74,19 @@ fun FollowRowsOnScreen(
     FollowRows(
         state = listState,
         topRowMovedBy = topRowMovedBy,
-        arrangement = Unit,
-        rowsOnScreen = {
-            rowsOnScreen()?.let { rows -> if (reordered()) rows.copy(keepsTopRow = false) else rows }
-        },
-        follow = { by, _ ->
+        arrangement = movesTakenOff(),
+        rowsOnScreen = ::rowsOnScreen,
+        keep = {
             rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
-                // The key first: core counts no moves while it keeps no row, as after a drag's first step.
-                val top = listState.layoutInfo.visibleItemsInfo.first()
-                val row = placeNow(top.key) ?: (rows.first.toInt() + by).coerceAtLeast(0)
-                listState.requestScrollToItem(item(row), listState.firstVisibleItemScrollOffset)
+                val item = listState.layoutInfo.visibleItemsInfo.first { !moved(it) && position(it) != null }
+                KeptRow(position = rows.first.toInt(), offset = item.offset)
+            }
+        },
+        follow = { kept, by, sameList ->
+            // Rows that a drag moved and core did not can take the kept row's item with them. Another list's rows are
+            // at its own places.
+            if (sameList) {
+                listState.requestScrollToItem(item((kept.position + by).coerceAtLeast(0)), -kept.offset)
             }
         },
         report = report,
@@ -142,15 +145,16 @@ fun FollowGridRowsOnScreen(
                 )
             }
         },
-        follow = { by, drawn ->
-            // The layout is still the one before the change. A heading can be the first item, so the kept row's own
-            // offset places it, and a layout that shows headings alone has no line to keep.
-            val kept = gridState.layoutInfo.visibleItemsInfo.firstOrNull(isRow)
-            // At its top the grid keeps no row and stays there.
-            if (kept != null && gridState.canScrollBackward) {
-                val position = (drawn.position(kept.index) + by).coerceAtLeast(0)
-                gridState.requestScrollToItem(rows.item(position), -kept.offset.y)
-            }
+        keep = {
+            // A heading can be the first item, so the kept row's own offset places it, and a layout that shows
+            // headings alone has no line to keep. At its top the grid keeps no row and stays there.
+            gridState.layoutInfo.visibleItemsInfo
+                .firstOrNull(isRow)
+                ?.takeIf { gridState.canScrollBackward }
+                ?.let { KeptRow(position = checkNotNull(composed.value).position(it.index), offset = it.offset.y) }
+        },
+        follow = { kept, by, _ ->
+            gridState.requestScrollToItem(rows.item((kept.position + by).coerceAtLeast(0)), -kept.offset)
         },
         report = report,
     )
@@ -159,20 +163,22 @@ fun FollowGridRowsOnScreen(
 /**
  * Reports what [rowsOnScreen] reads from the layout of [state] as it changes, with the [topRowMovedBy] of the value
  * that layout draws, and runs [follow] in the frame that first draws a value whose kept row moved, or a new
- * [arrangement] of the items. [follow] takes how many rows further down the kept row moved, 0 when only the
- * arrangement changed, and the arrangement the layout has until then.
+ * [arrangement] of the items. [keep] reads the row that the layout on screen keeps, if it keeps one. [follow] takes
+ * that row, how many rows further down it moved, 0 when only the arrangement changed, and whether the value is of the
+ * list the layout draws.
  */
 @Composable
-private fun <Arrangement> FollowRows(
+private fun FollowRows(
     state: ScrollableState,
     topRowMovedBy: () -> TopRowMovedBy?,
-    arrangement: Arrangement,
+    arrangement: Any,
     rowsOnScreen: () -> BridgeRowsOnScreen?,
-    follow: (by: Int, drawn: Arrangement) -> Unit,
+    keep: () -> KeptRow?,
+    follow: (kept: KeptRow, by: Int, sameList: Boolean) -> Unit,
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
     val current = topRowMovedBy()
-    val drawn = remember(state) { Ref<Pair<TopRowMovedBy?, Arrangement>>().apply { value = current to arrangement } }
+    val drawn = remember(state) { Ref<Pair<TopRowMovedBy?, Any>>().apply { value = current to arrangement } }
     LaunchedEffect(state, report) {
         // Of the list's values, only the layout is read, so that no report names the rows of one delivery at the places
         // of another. The layout is that of the value [drawn] names.
@@ -181,14 +187,23 @@ private fun <Arrangement> FollowRows(
             .distinctUntilChanged()
             .collect { (rows, value) -> report(rows, value) }
     }
+    // Read while this composes, before any item's effect records what the next layout draws. Unobserved, so that no
+    // scroll composes this again.
+    val kept = Snapshot.withoutReadObservation { keep() }
     // Before the frame's measure, so no frame draws the delivery's rows where the kept row was.
     SideEffect {
         val (drawnMovedBy, drawnArrangement) = checkNotNull(drawn.value)
         val by = current?.since(drawnMovedBy) ?: 0
         drawn.value = current to arrangement
-        if (by != 0 || drawnArrangement != arrangement) {
+        if (kept != null && (by != 0 || drawnArrangement != arrangement)) {
             // Unobserved, so that no scroll runs this again.
-            Snapshot.withoutReadObservation { follow(by, drawnArrangement) }
+            Snapshot.withoutReadObservation { follow(kept, by, current?.list === drawnMovedBy?.list) }
         }
     }
 }
+
+/** A row the list keeps: its [position] in core's order, and the [offset] of its item from the list's top. */
+private class KeptRow(
+    val position: Int,
+    val offset: Int,
+)

@@ -55,11 +55,16 @@ class QueueOrderTest {
 
     /** Place every row the sheet draws now, as the lazy list places the rows on screen. */
     private fun QueueOrder.placeRows() {
-        manual.forEachIndexed { index, row -> placed(row.entryId, RowPlace(BridgeQueueLane.MANUAL, index)) }
+        manual.forEachIndexed { index, row -> place(row.entryId, RowPlace(BridgeQueueLane.MANUAL, index)) }
         context.shown().forEachIndexed { index, id ->
-            if (id != null) placed(id, RowPlace(BridgeQueueLane.CONTEXT, index))
+            if (id != null) place(id, RowPlace(BridgeQueueLane.CONTEXT, index))
         }
     }
+
+    private fun QueueOrder.place(
+        entryId: String,
+        place: RowPlace,
+    ) = placed(entryId, place, coreRowAt(place))
 
     /** Start dragging [entryId] of [lane], drawn at [index]. */
     private fun QueueOrder.start(
@@ -88,6 +93,22 @@ class QueueOrderTest {
         val lane = ContextLaneOrder()
         lane.seed(context(total = 5, read = rows("c", "d", from = 2)))
         assertEquals(listOf(null, null, "c", "d", null), lane.shown())
+    }
+
+    @Test
+    fun aRowKeepsCoresPlaceWhileADragsMovesShow() {
+        val order = QueueOrder()
+        order.apply(emptyList(), context(total = 6, read = rows("a", "b", "c", "d")))
+        order.dragging()
+        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.stepOnto("c")
+        order.placeRows()
+
+        assertEquals(RowPlace(BridgeQueueLane.CONTEXT, 0), order.placeOf("b"))
+        assertEquals(CoreRow(1, movedByDrag = false), order.coreRowOf("b"))
+        assertEquals(RowPlace(BridgeQueueLane.CONTEXT, 2), order.placeOf("a"))
+        assertEquals(CoreRow(0, movedByDrag = true), order.coreRowOf("a"))
+        assertEquals(CoreRow(3, movedByDrag = false), order.coreRowOf("d"))
     }
 
     @Test

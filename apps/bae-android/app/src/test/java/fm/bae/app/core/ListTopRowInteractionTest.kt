@@ -351,6 +351,34 @@ class ListTopRowInteractionTest : InteractionOnFake() {
 
     @Test
     @Config(application = FakeCoreTestApp::class)
+    fun aFailedDropAtTheTopLeavesTheOtherRowsInPlace() {
+        val player = openQueue()
+        player.reorderFailure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "database is locked")
+        queueList().performScrollToIndex(42)
+        compose.waitForIdle()
+        val others = listOf("Queue track 041", "Queue track 042", "Queue track 043")
+        // The drop puts the track 044 above these, each a row further down.
+        val dropped = others.map { it to topOf(it) + (topOf("Queue track 042") - topOf("Queue track 041")) }
+        val above = pixelsFromTop("Queue track 041") - pixelsFromTop("Queue track 044")
+
+        perform(
+            QueueInteraction.DROP_A_QUEUE_TRACK_THAT_FAILS_TO_MOVE,
+            action = {
+                compose.lift(compose.onNodeWithText("Queue track 044"))
+                compose.mainClock.autoAdvance = false
+                queueList().performTouchInput { moveBy(Offset(0f, above)) }
+                compose.mainClock.advanceTimeBy(TWO_FRAMES_MS)
+                queueList().performTouchInput { up() }
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            },
+            shows = { assertEquals(dropped, others.map { it to topOf(it) }) },
+        )
+        assertEquals(listOf("reorderEntry entry-45"), player.transportCalls)
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
     fun aTrackDraggedDownFromTheTopLeavesTheRowsWhereTheDropLeftThem() {
         val player = openQueue()
         scrollIntoTheRow(42, queueList())
@@ -390,7 +418,7 @@ class ListTopRowInteractionTest : InteractionOnFake() {
                 player.syncAddsNext((300..304).map(::numberedTrack))
                 compose.waitForIdle()
                 compose.drag(queueList(), rowHeight)
-                player.syncAddsNext((305..307).map(::numberedTrack))
+                player.syncAddsNext((305..504).map(::numberedTrack))
                 compose.waitForIdle()
                 top = topOf("Queue track 041")
                 compose.release(queueList())

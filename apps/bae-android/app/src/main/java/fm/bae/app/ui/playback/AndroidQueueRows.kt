@@ -27,20 +27,24 @@ internal class QueueLane(
     val itemAt: (Int) -> BridgeQueueEntry?,
 )
 
-// One lane's reorderable rows, keyed by entry id; a row shows a placeholder until core reads the row at that index.
+// One lane's reorderable rows, keyed by entry id; a row shows a placeholder until core reads the row at that index,
+// and its key says where core's read has it.
 internal fun LazyListScope.queueRows(
     sheet: QueueSheet,
     lane: QueueLane,
 ) {
     val queue = sheet.queue
     val laneKind = lane.lane
-    items(count = lane.size, key = { index -> lane.itemAt(index)?.entryId ?: "$PLACEHOLDER_KEY$index" }) { index ->
+    // Up Next is read whole, so each row with no entry is one of what's playing from.
+    val key = { index: Int -> lane.itemAt(index)?.entryId ?: placeholderKey(queue.order.context.coreRowAt(index)) }
+    items(count = lane.size, key = key) { index ->
         val item = lane.itemAt(index)
         if (item == null) {
             AndroidQueuePlaceholderRow()
         } else {
-            DisposableEffect(item.entryId, index) {
-                queue.order.placed(item.entryId, RowPlace(laneKind, index))
+            val core = queue.order.coreRowAt(RowPlace(laneKind, index))
+            DisposableEffect(item.entryId, index, core) {
+                queue.order.placed(item.entryId, RowPlace(laneKind, index), core)
                 onDispose { queue.order.unplaced(item.entryId) }
             }
             ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->

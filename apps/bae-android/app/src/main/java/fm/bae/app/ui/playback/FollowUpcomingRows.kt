@@ -6,12 +6,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowRowsOnScreen
-import uniffi.bae_bridge_playback.BridgeQueueLane
 
 /**
- * Tells the tail which of its rows show in [listState], and keeps the top one where it is while an upcoming track is
- * the first item on screen and no drag's moves show over core's order. [aboveUpcoming] adds the list's items above
- * the upcoming tracks.
+ * Tells the tail which of its rows show in [listState], at their places in core's read, and keeps the first one that no
+ * drag moved where it is while an upcoming track is the first item on screen. [aboveUpcoming] adds the list's items
+ * above the upcoming tracks.
  */
 @Composable
 internal fun FollowUpcomingRows(
@@ -23,10 +22,10 @@ internal fun FollowUpcomingRows(
     FollowRowsOnScreen(
         listState = listState,
         topRowMovedBy = { queue.order.context.topRowMovedBy },
-        position = { item -> (item.key as? String)?.let(queue::upcomingIndex) },
+        position = { item -> queue.upcomingRow(item.key)?.index },
         item = { index -> ItemCount().apply { aboveUpcoming() }.count + index },
-        reordered = { queue.order.context.hasMoves },
-        placeNow = { key -> (key as? String)?.let(queue.order.context::indexOfEntry) },
+        moved = { item -> queue.upcomingRow(item.key)?.movedByDrag == true },
+        movesTakenOff = { queue.order.context.movesTakenOff },
         report = session.playback.upcoming::show,
     )
 }
@@ -54,14 +53,30 @@ private class ItemCount : LazyListScope {
     }
 }
 
-/** The index in the tail of the upcoming track's item keyed [key]; null for any other item. */
-private fun ReorderableQueue.upcomingIndex(key: String): Int? =
-    if (key.startsWith(PLACEHOLDER_KEY)) {
+/** Where core's read has the upcoming track of the item keyed [key]; null for any other item. */
+private fun ReorderableQueue.upcomingRow(key: Any): CoreRow? =
+    when {
+        key !is String -> {
+            null
+        }
+
         // Only the tail has rows that are not read, so only its items have these keys.
-        key.removePrefix(PLACEHOLDER_KEY).toInt()
-    } else {
-        order.placeOf(key)?.takeIf { it.lane == BridgeQueueLane.CONTEXT }?.position
+        key.startsWith(PLACEHOLDER_KEY) -> {
+            val row = key.removePrefix(PLACEHOLDER_KEY)
+            CoreRow(row.removePrefix(MOVED_KEY).toInt(), movedByDrag = row.startsWith(MOVED_KEY))
+        }
+
+        else -> {
+            order.coreRowOf(key)
+        }
     }
 
-/** The start of the key of an upcoming track's item while its row is not read, before its index in the tail. */
-internal const val PLACEHOLDER_KEY = "placeholder-"
+/** The key of an upcoming track's item while its row is not read, which says where core's read has it. */
+internal fun placeholderKey(row: CoreRow): String =
+    PLACEHOLDER_KEY + (if (row.movedByDrag) MOVED_KEY else "") + row.index
+
+/** The start of the key of an upcoming track's item while its row is not read. */
+private const val PLACEHOLDER_KEY = "placeholder-"
+
+/** What follows [PLACEHOLDER_KEY] in the key of a row that a drag moved. */
+private const val MOVED_KEY = "moved-"

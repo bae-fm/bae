@@ -23,6 +23,9 @@ enum class QueueInteraction : BudgetedInteraction {
     /** A queue track dropped at the top of a scrolled queue shows there. */
     DROP_A_QUEUE_TRACK_AT_THE_TOP,
 
+    /** A queue track dropped at the top where the move fails goes back, and the rows the drop left stay. */
+    DROP_A_QUEUE_TRACK_THAT_FAILS_TO_MOVE,
+
     /** The queue's top track dragged down leaves the rows where the drop left them. */
     DRAG_THE_TOP_QUEUE_TRACK_DOWN,
 

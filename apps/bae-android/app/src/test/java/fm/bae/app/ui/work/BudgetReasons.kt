@@ -269,6 +269,26 @@ internal const val EACH_ROW_THAT_RUNS_RUNS_ITS_MENU =
 internal const val DRAG_AND_SCROLL_STEP_BY_FRAME =
     "the dragged row follows the finger a frame at a time, and a scroll moves the list a frame at a time"
 
+/** Why a queue drag that moves the row on top of the rows core keeps takes more frames. */
+internal const val CORE_MOVES_THE_KEPT_ROW =
+    "core keeps the first row the drag did not move, so the list scrolls by the move core answers the drop with, and " +
+        "core answers the report of the new places"
+
+/** Why a drag of the queue's top upcoming row takes two more frames. */
+internal const val DRAG_REPORTS_THE_UNMOVED_ROWS =
+    "the report of the rows on screen leaves out the row the drag moved, so the queue answers one report while the " +
+        "drag's moves show and another once the row is back in the report"
+
+/** Why tracks that arrive far above a queue drag run each row on screen again. */
+internal const val ROWS_MOVE_PAST_THE_KEY_LOOKUP =
+    "the 200 tracks move the rows on screen further than a lazy list looks for a moved row by its key, so each " +
+        "composes anew, its closed menu with it"
+
+/** Why a drop whose move fails runs more rows than one that moves. */
+internal const val FAILED_MOVE_PUTS_THE_ROWS_BACK =
+    "the move fails, so the dragged row goes back, the row above the screen's top comes on screen and the rows " +
+        "between compose for their places in core's order"
+
 /** Why a dragged playlist entry runs again. */
 internal const val DRAGGED_ENTRY_LIFTS_AND_LANDS =
     "holding the entry lifts it, the drag changes its place and so its move buttons, and letting go sets it down"
