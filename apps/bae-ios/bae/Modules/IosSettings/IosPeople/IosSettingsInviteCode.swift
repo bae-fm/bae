@@ -14,8 +14,8 @@ private let logger = Logger.bae("IosSettingsInviteCode")
 /// online and the library is shared; then the code to scan or enter on their
 /// device. Cancel invite sits under it and asks first (`onCancelInvite`).
 /// While the sheet shows, this device syncs every few seconds, so the invite's
-/// request arrives soon after it is sent. The sheet closes when the invite
-/// ends.
+/// request arrives soon after it is sent. While bae can't read the invite, the
+/// sheet says why in the code's place. The sheet closes when the invite ends.
 struct IosSettingsInviteCode: View {
     @CountsBody(IosSettingsInviteCode.self)
     private var countsBody
@@ -49,7 +49,10 @@ struct IosSettingsInviteCode: View {
     var body: some View {
         IosSheet(Text("Invite"), end: .done) {
             ScrollView {
-                if let invite, let storage = configStore.storage {
+                if let unread = shownCode.failure {
+                    unreadNotice(unread)
+                }
+                else if let invite, let storage = configStore.storage {
                     IosInvite(stage: stage(invite, storage), onCancel: { onCancelInvite(invite) }) {
                         keyNotes(invite)
                     }
@@ -81,6 +84,19 @@ struct IosSettingsInviteCode: View {
         .onAppear { shownCode.open(inviteId, in: membership) }
         .onDisappear { shownCode.close() }
         .countsLayout(countsBody)
+    }
+
+    private func unreadNotice(_ unread: DisplayError) -> some View {
+        IosNotice(
+            Text(verbatim: unread.line),
+            tone: .danger,
+            look: .quiet,
+            secondary: unread.detail.map { _ in
+                IosNoticeButton(label: Text("Details")) { failure = unread }
+            }
+        )
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.top, ThemeSpace.section)
     }
 
     private func stage(_ invite: BridgeInvite, _ storage: BridgeStorageLocation) -> IosInviteStage {

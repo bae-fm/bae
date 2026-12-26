@@ -6920,9 +6920,10 @@ library is shared it shows the code to scan or enter on Dan's device, with
 **Copy code** and, except on Linux, **Share**.
 The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
-invite** comes under the code). On a Mac, Windows and Linux, when bae can't
-read the invite, the sheet says why in place of the code, with **Done** and no
-**Cancel invite**, and also says why a cancel failed. On a Mac, Windows and
+invite** comes under the code). On a Mac, Windows, Linux and iOS, when bae
+can't read the invite, the sheet says why in place of the code, with **Done**
+and no **Cancel invite**. On a Mac, Windows and Linux, the sheet also says why
+a cancel failed. On a Mac, Windows and
 Linux, the sheet closes when its invite ends, an expired one included.
 On the Mac, Windows and Linux, closing the sheet
 leaves a cancel of the invite running, and one that fails after the sheet closed

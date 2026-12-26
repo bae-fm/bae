@@ -245,3 +245,78 @@ final class InviteFlowTests: PeopleScreenTestCase {
         try await people.screen.gone(.button("Approve"))
     }
 }
+
+/// An open invite that bae can't read.
+extension InviteFlowTests {
+    private static let unreadable = BridgeError.Diagnostic(
+        category: .database,
+        detail: "The invite could not be read"
+    )
+
+    /// The sheet of an invite whose read bae can't start.
+    private func openUnreadableInvite() async throws -> PeopleScreenRun {
+        let people = try await openPeopleWithAnInvite()
+        people.settings.inviteReadError.change { $0 = Self.unreadable }
+        try await people.screen.checkWork(
+            .people(.openUnreadableInvite),
+            activating: .button(starting: Fixture.address)
+        )
+        return people
+    }
+
+    /// What `query` matches in the frontmost sheet. People, behind the sheet,
+    /// says the same failure.
+    private func inSheet(_ screen: HostedScreen, _ query: HostedQuery) -> HostedElement? {
+        screen.window.presentedControllers.last.flatMap { sheet in
+            HostedScreen.reached(below: sheet.view).map(HostedElement.init)
+                .first(where: query.matches)
+        }
+    }
+
+    private func waitForTheSheetToSayWhy(_ screen: HostedScreen) async throws {
+        let line = try XCTUnwrap(DisplayError(Self.unreadable)).line
+        try await screen.wait(for: "the sheet to say why") {
+            inSheet(screen, .text(line)) != nil
+        }
+    }
+
+    func testAnInviteThatCannotBeReadSaysWhy() async throws {
+        let screen = try await openUnreadableInvite().screen
+        try await waitForTheSheetToSayWhy(screen)
+        XCTAssertNotNil(inSheet(screen, .button("Done")))
+        XCTAssertNil(screen.find(.button("Cancel invite")))
+    }
+
+    func testAnInviteReadAfterAFailureShowsItsCode() async throws {
+        let people = try await openPeopleWithAnInvite()
+        let screen = people.screen
+        try await screen.tap(.button(starting: Fixture.address))
+        try await screen.wait(for: "the invite to be read") {
+            !people.settings.inviteReads.isEmpty
+        }
+        let read = try XCTUnwrap(people.settings.inviteReads.last).read
+        read.values.fail(Self.unreadable)
+        try await waitForTheSheetToSayWhy(screen)
+        try await screen.untilSettled()
+
+        try await screen.checkWork(.people(.readInviteAfterFailure)) {
+            read.values.deliver(Fixture.invite())
+        }
+        _ = try await screen.element(.button("Cancel invite"))
+    }
+
+    func testDetailsOnAnUnreadInviteShowsWhy() async throws {
+        let screen = try await openUnreadableInvite().screen
+        try await waitForTheSheetToSayWhy(screen)
+        let details = try XCTUnwrap(inSheet(screen, .button("Details")))
+        try await screen.checkWork(.people(.showUnreadInviteDetails)) {
+            try await screen.activate(details)
+        }
+
+        _ = try await screen.element(.button("OK"))
+        XCTAssertNotNil(
+            screen.find(.any(containing: "The invite could not be read")),
+            screen.elements.map(\.label).joined(separator: " / ")
+        )
+    }
+}

@@ -96,6 +96,14 @@ enum PeopleInteraction {
     case createInvite
     /// A tap on an open invite's row shows its code.
     case openInvite
+    /// A tap on an open invite's row, when bae can't read the invite, says
+    /// why.
+    case openUnreadableInvite
+    /// The invite's read answers after it failed, and the code shows.
+    case readInviteAfterFailure
+    /// A tap on Details on the sheet of an invite bae can't read opens the
+    /// cause.
+    case showUnreadInviteDetails
     /// A tap on Details on a held invite's sheet opens the error behind its
     /// reason.
     case showHeldInviteDetails
@@ -254,6 +262,19 @@ extension WorkBudgets {
         [
             (
                 "the sheet is made empty and fills as the invite's read answers",
+                [
+                    "IosSettingsInviteCode": [.body: 2],
+                    "IosSheet": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let openUnreadableInviteExceptions: [Exception] = exceptions(
+        of: .people(.openUnreadableInvite),
+        [
+            (
+                "the sheet is made empty and says why as the invite's read fails",
                 [
                     "IosSettingsInviteCode": [.body: 2],
                     "IosSheet": [.body: 2],
