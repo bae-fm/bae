@@ -343,6 +343,7 @@ final class SecondTable {
                 onRevealFolder: { _ in },
                 onShowInLibrary: { [weak self] in self?.opened.append($0) },
                 onPerform: { _ in },
+                onShowError: shown.actions.onShowError,
                 menuOffers: shown.actions.menuOffers
             ),
             environment: shown.environment,

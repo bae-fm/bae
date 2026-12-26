@@ -392,6 +392,41 @@ extension ImportCandidateTableCoordinator {
         return ImportListGroupRowView()
     }
 
+    /// Opens under `cell` the menu of the row it draws, for a screen reader's
+    /// command for a menu: the lines that a right click on the row opens.
+    /// Answers whether a menu opened.
+    private func openMenu(under cell: ImportListEntryCell) -> Bool {
+        guard let item = cell.shownItem else { return false }
+        guard let window = cell.window else {
+            let error = logger.reportBug(
+                operation: "Open a context menu",
+                detail: "The row has no window to open its menu over",
+                to: environment.bugReports
+            )
+            if let shown = DisplayError(error) { actions.onShowError(shown) }
+            return false
+        }
+        return MacMenus.present(
+            entry(for: item).menu,
+            over: window,
+            at: .below(cell),
+            appearance: environment.hosted.appearance,
+            layoutDirection: environment.hosted.layoutDirection
+        ) != nil
+    }
+
+    /// `item` with what its row is drawn with.
+    private func entry(for item: BridgeImportListItem) -> ImportListEntry {
+        ImportListEntry(
+            item: item,
+            coverContent: item.triageRow.flatMap {
+                importStore.sidebarCover(for: $0)
+            },
+            actions: actions,
+            environment: environment
+        )
+    }
+
     func tableView(
         _ tableView: NSTableView,
         viewFor _: NSTableColumn?,
@@ -409,16 +444,11 @@ extension ImportCandidateTableCoordinator {
             ImportListEntryCell(identifier: $0)
         }
         cellsShown += 1
-        cell.show(
-            ImportListEntry(
-                item: item,
-                coverContent: item.triageRow.flatMap {
-                    importStore.sidebarCover(for: $0)
-                },
-                actions: actions,
-                environment: environment
-            )
-        )
+        cell.show(entry(for: item))
+        cell.openMenu = { [weak self, weak cell] in
+            guard let self, let cell else { return false }
+            return openMenu(under: cell)
+        }
         return cell
     }
 
@@ -773,12 +803,7 @@ extension ImportCandidateTableCoordinator {
                 - tableView.rect(ofRow: top).minY
             : 0
         pinnedStrip.show(
-            ImportListEntry(
-                item: .groupHeader(header: pinned.header),
-                coverContent: nil,
-                actions: actions,
-                environment: environment
-            ),
+            entry(for: .groupHeader(header: pinned.header)),
             lift: lift,
             in: scrollView
         )

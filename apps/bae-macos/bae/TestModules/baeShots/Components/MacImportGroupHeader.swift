@@ -24,7 +24,7 @@ extension ShotScene {
                     ),
                     expanded: true,
                     onSetExpanded: { _ in },
-                    onCombine: {}
+                    menu: { [] }
                 )
                 .frame(width: 842, height: 28)
             },
@@ -41,7 +41,7 @@ extension ShotScene {
                     ),
                     expanded: false,
                     onSetExpanded: { _ in },
-                    onCombine: {}
+                    menu: { [] }
                 )
                 .frame(width: 842, height: 28)
             },

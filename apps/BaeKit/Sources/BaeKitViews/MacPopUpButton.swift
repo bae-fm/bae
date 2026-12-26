@@ -553,6 +553,15 @@ import BaeKit
 #endif
 
 #if canImport(AppKit)
+    /// Where a menu opened by AppKit code appears.
+    public enum MacMenuAnchoring {
+        /// Under a view, their leading edges together.
+        case below(NSView)
+        /// Its top leading corner where the click `event` happened, as a
+        /// context menu opens.
+        case atClick(NSEvent)
+    }
+
     /// An open menu, which its opener can change or close.
     @MainActor
     public final class MacMenuHandle {
@@ -575,25 +584,38 @@ import BaeKit
         }
     }
 
-    /// bae's menu for code that draws with AppKit: a table's right click.
+    /// bae's menu for code that draws with AppKit: a table's right click, a
+    /// view that pops a menu up.
     @MainActor
     public enum MacMenus {
-        /// Opens `entries` over `window`, the menu's top leading corner where
-        /// the click `event` happened, drawn in `appearance`'s tone and accent
-        /// and in `layoutDirection`, or does nothing when there are none.
+        /// Opens `entries` over `window`, drawn in `appearance`'s tone and
+        /// accent and in `layoutDirection`, or does nothing when there are
+        /// none.
         @discardableResult
         public static func present(
             _ entries: [MacMenuEntry],
             over window: NSWindow,
-            atClick event: NSEvent,
+            at anchoring: MacMenuAnchoring,
             appearance: HostedAppearance,
             layoutDirection: LayoutDirection
         ) -> MacMenuHandle? {
+            let placement: MacMenuPlacement
+            switch anchoring {
+            case .below(let view):
+                guard let viewWindow = view.window else { return nil }
+                placement = .below(
+                    anchor: viewWindow.convertToScreen(
+                        view.convert(view.bounds, to: nil)
+                    )
+                )
+            case .atClick(let event):
+                placement = .at(event.screenPoint)
+            }
             return
                 MacMenuSession.present(
                     entries,
                     over: window,
-                    placement: .at(event.screenPoint),
+                    placement: placement,
                     origin: MacMenuOrigin(
                         appearance: appearance,
                         layoutDirection: layoutDirection,

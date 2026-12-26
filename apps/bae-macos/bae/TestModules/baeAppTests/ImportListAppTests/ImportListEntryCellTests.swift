@@ -172,6 +172,7 @@ struct ImportListEntryCellTests {
                 onRevealFolder: { _ in },
                 onShowInLibrary: { _ in },
                 onPerform: { _ in },
+                onShowError: { _ in },
                 menuOffers: { _ in .empty }
             ),
             environment: ImportListRowEnvironment(

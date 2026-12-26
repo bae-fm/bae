@@ -537,7 +537,7 @@ extension MacTable.Coordinator {
         let menu = MacMenus.present(
             rowMenu.entries,
             over: window,
-            atClick: event,
+            at: .atClick(event),
             appearance: appearance,
             layoutDirection: layoutDirection
         )

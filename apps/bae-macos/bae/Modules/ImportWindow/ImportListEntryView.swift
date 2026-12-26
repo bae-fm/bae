@@ -22,6 +22,8 @@ struct ImportListEntryActions {
     let onShowInLibrary: (_ release: BridgeImportedRelease) -> Void
     /// Run one action a row's menu offers, for the row or the selection.
     let onPerform: (ImportCandidateActionOffer) -> Void
+    /// Tell the person why a row's menu could not open.
+    let onShowError: (DisplayError) -> Void
     /// What a candidate row's menu offers, asked when the menu opens.
     let menuOffers: (_ row: BridgeTriageRow) -> CandidateActionMenu
 }
@@ -51,6 +53,45 @@ struct ImportListEntry {
     let coverContent: ImageContent?
     let actions: ImportListEntryActions
     let environment: ImportListRowEnvironment
+
+    /// The lines of the row's menu, none for a row that offers nothing: what
+    /// a right click on the row opens, and VoiceOver's command on the row.
+    @MainActor
+    @MacMenuBuilder
+    var menu: [MacMenuEntry] {
+        switch item {
+        case .groupHeader(let header):
+            // A header that only names a shared path component offers
+            // nothing.
+            if header.group.combinable {
+                MacMenuItem("Combine as one release") {
+                    actions.onCombineFolder(header.group.key)
+                }
+            }
+        case .candidate(_, let row, _):
+            // A Done row offers the release imported from it.
+            if let release = row.importedRelease {
+                MacMenuItem("Show in library") {
+                    actions.onShowInLibrary(release)
+                }
+                MacMenuItem.divider
+            }
+            CandidateActionMenuItems(
+                menu: { actions.menuOffers(row) },
+                onPerform: actions.onPerform
+            )
+        case .invalid(_, let invalid):
+            MacMenuItem("Reveal in Finder") {
+                actions.onRevealFolder(invalid.folderPath)
+            }
+            // An unreadable combined folder can only be separated from here.
+            if invalid.separable {
+                MacMenuItem("Keep as separate releases") {
+                    actions.onSeparate(invalid.candidateKey)
+                }
+            }
+        }
+    }
 }
 
 /// One row of the import list as a table cell hosts it: a folder group's
@@ -91,27 +132,19 @@ struct ImportListEntryView: View {
                 onSetExpanded: {
                     actions.onSetGroupExpanded(header.group, $0)
                 },
-                onCombine: { actions.onCombineFolder(header.group.key) }
+                menu: { entry.menu }
             )
         case .candidate(_, let row, let group):
             // Every tab's row, drawn the same: a Done row is the row it was
-            // in Found, and offers the release imported from it.
+            // in Found.
             MacImportRow(
                 row: row,
                 coverContent: entry.coverContent,
                 isGroupMember: group != nil,
-                menuOffers: { actions.menuOffers(row) },
-                onPerform: actions.onPerform,
-                onShowInLibrary: row.importedRelease.map { release in
-                    { actions.onShowInLibrary(release) }
-                }
+                menu: { entry.menu }
             )
         case .invalid(_, let invalid):
-            InvalidCandidateRow(
-                invalid: invalid,
-                onReveal: { actions.onRevealFolder(invalid.folderPath) },
-                onSeparate: { actions.onSeparate(invalid.candidateKey) }
-            )
+            InvalidCandidateRow(invalid: invalid, menu: { entry.menu })
         }
     }
 }

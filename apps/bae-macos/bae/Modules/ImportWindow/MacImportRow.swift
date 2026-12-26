@@ -25,32 +25,21 @@ struct MacImportRow: View {
     let row: BridgeTriageRow
     let coverContent: ImageContent?
     let isGroupMember: Bool
-    /// What the row's menu offers, in the same order as the selection's pane:
-    /// the row's own actions, or the selection's when the row is part of a
-    /// larger one. Asked when the menu opens, not when the row is drawn: the
-    /// answer reads the selection, and a list draws its rows far more often
-    /// than anyone opens a menu.
-    let menuOffers: () -> CandidateActionMenu
-    let onPerform: (ImportCandidateActionOffer) -> Void
-    /// Open the release this device imported from the row's files: what a
-    /// Done row's Show in library does, as a double-click on the row in the
-    /// list's table does. `nil` off Done.
-    let onShowInLibrary: (() -> Void)?
+    /// The lines of the row's menu. Asked when the menu opens, not when the
+    /// row is drawn: the answer reads the selection, and a list draws its
+    /// rows far more often than anyone opens a menu.
+    let menu: () -> [MacMenuEntry]
 
     init(
         row: BridgeTriageRow,
         coverContent: ImageContent?,
         isGroupMember: Bool,
-        menuOffers: @escaping () -> CandidateActionMenu = { .empty },
-        onPerform: @escaping (ImportCandidateActionOffer) -> Void = { _ in },
-        onShowInLibrary: (() -> Void)? = nil
+        menu: @escaping () -> [MacMenuEntry] = { [] }
     ) {
         self.row = row
         self.coverContent = coverContent
         self.isGroupMember = isGroupMember
-        self.menuOffers = menuOffers
-        self.onPerform = onPerform
-        self.onShowInLibrary = onShowInLibrary
+        self.menu = menu
     }
 
     /// What is running for the candidate, and the state the row is in with it.
@@ -61,16 +50,7 @@ struct MacImportRow: View {
             .frame(minHeight: ImportCandidateTableLayout.height(for: row))
             .groupMemberRail(isGroupMember)
             .contentShape(Rectangle())
-            .macContextMenu {
-                if let onShowInLibrary {
-                    MacMenuItem("Show in library", action: onShowInLibrary)
-                    MacMenuItem.divider
-                }
-                CandidateActionMenuItems(
-                    menu: menuOffers,
-                    onPerform: onPerform
-                )
-            }
+            .macContextMenu { menu() }
             .countsLayout(countsBody)
     }
 

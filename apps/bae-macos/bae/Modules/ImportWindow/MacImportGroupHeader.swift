@@ -11,8 +11,8 @@ struct MacImportGroupHeader: View {
     let group: BridgeTriageGroup
     let expanded: Bool
     let onSetExpanded: (Bool) -> Void
-    /// Read every release below the header's folder as one.
-    let onCombine: () -> Void
+    /// The lines of the header's menu.
+    let menu: () -> [MacMenuEntry]
 
     var body: some View {
         Button {
@@ -37,13 +37,7 @@ struct MacImportGroupHeader: View {
         .buttonStyle(.accentPlain)
         // Opaque, so a header floating over the rows below hides them.
         .background(Theme.surface)
-        .macContextMenu {
-            // A header that only names a shared path component offers
-            // nothing.
-            if group.combinable {
-                MacMenuItem("Combine as one release", action: onCombine)
-            }
-        }
+        .macContextMenu { menu() }
         .countsLayout(countsBody)
     }
 }

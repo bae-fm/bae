@@ -119,6 +119,15 @@ final class ImportListEntryCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Opens the row's menu for a screen reader's command for a menu, and
+    /// answers whether one opened. The table's own element for a row takes
+    /// no action, so the cell that fills the row takes the command.
+    var openMenu: (@MainActor () -> Bool)?
+
+    override func accessibilityPerformShowMenu() -> Bool {
+        openMenu?() ?? super.accessibilityPerformShowMenu()
+    }
+
     /// Draw `entry`.
     func show(_ entry: ImportListEntry) {
         shownItem = entry.item

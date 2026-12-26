@@ -2018,6 +2018,16 @@ reason = "The Mac's tables read typed letters through AppKit, and no GPUI list s
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportRowMenuTests+ScreenReader.swift::aReaderOpensABrokenFoldersMenuFromItsCell",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportRowMenuTests+ScreenReader.swift::aReaderOpensAGroupsMenuFromItsHeadersCell",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportRowMenuTests+ScreenReader.swift::aReaderOpensAReleasesMenuFromItsCell",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderOpensAFoundTracksMenu",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderOpensARowsMenu",
+]
+reason = "VoiceOver has a command of its own for a menu, which asks the view it reads for its show-menu action. A person with a screen reader on Windows or Linux presses the Menu key or Shift-F10 on the focused row, and the GPUI app's tests of those keys check the menu."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests/ImportStoreTests.swift::appliedCoverSurvivesDeselection",
 ]
 reason = "GPUI's store has no lookup of a row's cover: a row paints the cover that core sends for it."
@@ -2033,13 +2043,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aListThatAppearsDrawsItsRowsOnceOverAnotherTracksPick",
 ]
 reason = "The Mac's search card clears the picks as its list appears, after the card's rows ran, and the Windows and Linux card clears them as it makes the list, before it draws a row."
-
-[[one_app]]
-tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderOpensAFoundTracksMenu",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderOpensARowsMenu",
-]
-reason = "VoiceOver has a command of its own for a menu, which asks the row for its show-menu action. A person with a screen reader on Windows or Linux presses the Menu key or Shift-F10 on the focused row, and the GPUI app's tests of those keys check the menu."
 
 [[one_app]]
 tests = [

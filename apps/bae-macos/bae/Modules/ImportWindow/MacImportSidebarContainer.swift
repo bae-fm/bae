@@ -187,6 +187,7 @@ extension MacImportSidebarContainer {
             onRevealFolder: { filePanels.reveal(folder: $0) },
             onShowInLibrary: onShowInLibrary,
             onPerform: onPerform,
+            onShowError: { uiStore.showError($0) },
             menuOffers: menuOffers(for:)
         )
     }
