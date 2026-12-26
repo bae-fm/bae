@@ -362,19 +362,17 @@ extension ImportListSlot {
         }
     }
 
-    /// Show the list under the view and folds asked for now, unless it is
-    /// the list on screen.
-    private func reconcile() async {
-        guard let current, current.request != asked else { return }
-        await replaceList(through: current.handle)
-    }
-
-    /// Read the view and folds asked for now through `handle`, and show that
-    /// list in place of the one on screen. Core decides what the change comes
-    /// to: where the new list opens and which selected rows leave the
-    /// selection.
-    private func replaceList(through handle: ImportListHandle) async {
-        guard let current else { return }
+    /// Show the list under the view and folds asked for now in place of the
+    /// one on screen, unless it is the list on screen. With `reopened`, a
+    /// handle opened after a failed read, read it again through that handle
+    /// even when the view and folds are the same. Core decides what the
+    /// change comes to: where the new list opens and which selected rows
+    /// leave the selection.
+    private func reconcile(through reopened: ImportListHandle? = nil) async {
+        guard let current, reopened != nil || current.request != asked else {
+            return
+        }
+        let handle = reopened ?? current.handle
         let next = asked
         do {
             // Core answers where the release on top sits in the new list.
@@ -533,7 +531,7 @@ extension ImportListSlot {
             // The person saw this list, so reading it again changes it as any
             // change of the view does, and keeps their place.
             let read = enqueueChange { [self] in
-                await replaceList(through: made)
+                await reconcile(through: made)
             }
             await withTaskCancellationHandler {
                 await read.value
