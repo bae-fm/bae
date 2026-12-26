@@ -42,6 +42,6 @@ extension WorkBudgets {
         .coverSheet(.closeEmptiedLightbox): 0,
         .coverSheet(.closeReturnedLightbox): 0,
         .coverSheet(.doubleClickTileThatIsOff): 0,
-        .browseImages: 336,
+        .browseImages: 28,
     ]
 }

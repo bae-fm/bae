@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let browseImagesTurns = TurnException(
         interaction: .browseImages,
-        turns: 6,
+        turns: 4,
         reason:
-            "the window lays out again at each step as the pictures open over the window and the shown one loads; some runs split the steps over two turns more"
+            "the window sizes the layer that opens with no picture, places it in the next turn, lays out the picture viewer with a spinner as core's read of the release's pictures answers, then lays out the picture once it loads"
     )
 
     static let browseImagesExceptions = exceptions(
