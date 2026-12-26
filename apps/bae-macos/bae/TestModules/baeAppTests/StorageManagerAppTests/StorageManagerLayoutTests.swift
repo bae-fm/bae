@@ -223,27 +223,20 @@ extension StorageManagerLayoutTests {
             table,
             _ in
             try await run.withKeyFocus {
-                let index = try #require(
-                    table.tableColumns.firstIndex { $0.title == "Artist" }
+                let column = try #require(
+                    table.tableColumns.first { $0.title == "Artist" }
                 )
-                let column = table.tableColumns[index]
                 let before = column.width
                 let release = try #require(
                     table.tableColumns.first { $0.title == "Release" }
                 )
                 let releaseBefore = release.width
-                let header = try #require(table.headerView)
-                let rect = header.headerRect(ofColumn: index)
-                let edge = header.convert(
-                    NSPoint(x: rect.maxX, y: rect.midY),
-                    to: nil
-                )
                 let over = try await run.overBudget(
                     .storageManager(.fitColumn),
                     settling: "the column to narrow",
                     until: { column.width < before }
                 ) {
-                    try HostedInput.doubleClick(at: edge, in: run.window)
+                    try doubleClickEdge(of: column, in: table, run: run)
                 }
                 let artists = try run.texts()
                     .filter { $0.text.hasPrefix("Artist 0") }
@@ -271,14 +264,18 @@ extension StorageManagerLayoutTests {
 
             try await run.withKeyFocus {
                 for _ in 1...2 {
-                    try doubleClickEdge(of: release, in: table, run: run)
-                    try await run.settled()
+                    let over = try await run.overBudget(
+                        .storageManager(.fitReleaseColumn)
+                    ) {
+                        try doubleClickEdge(of: release, in: table, run: run)
+                    }
 
                     #expect(release.width == shown)
                     #expect(
                         table.tableColumns.map(\.width).reduce(0, +)
                             == scrollView.contentSize.width
                     )
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 }
             }
         }
@@ -310,14 +307,19 @@ extension StorageManagerLayoutTests {
             try #require(release.width == release.minWidth)
 
             try await run.withKeyFocus {
-                try doubleClickEdge(of: release, in: table, run: run)
-                try await run.settled()
+                let over = try await run.overBudget(
+                    .storageManager(.widenReleaseColumn),
+                    settling: "the release column to widen",
+                    until: { release.width > release.minWidth }
+                ) {
+                    try doubleClickEdge(of: release, in: table, run: run)
+                }
 
                 let title = try #require(
                     try run.texts().first { $0.text == long.album.title }
                 )
-                #expect(release.width > release.minWidth)
                 #expect(title.frame.width < release.width)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }

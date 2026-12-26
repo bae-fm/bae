@@ -96,6 +96,12 @@ extension WorkBudgets {
         // The cells of the narrowed column (32) and of the release column
         // (56), which takes its width, answer again.
         .storageManager(.fitColumn): 88,
+        // The fitted width is the one the release column shows, so no cell
+        // answers again.
+        .storageManager(.fitReleaseColumn): 0,
+        // The one row's cells answer again as the release column widens and
+        // moves the columns after it.
+        .storageManager(.widenReleaseColumn): 14,
         // The release column takes the hidden column's width.
         .storageManager(.hideColumn): 56,
         // The footer's native label takes the new rate.

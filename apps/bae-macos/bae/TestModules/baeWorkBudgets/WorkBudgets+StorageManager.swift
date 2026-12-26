@@ -121,6 +121,11 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case advanceUpload
     /// A double-click on the edge after a heading fits its column.
     case fitColumn
+    /// A double-click on the edge after the release column's heading, whose
+    /// titles fit in the width the other columns leave.
+    case fitReleaseColumn
+    /// A double-click on that edge when a title needs more width than that.
+    case widenReleaseColumn
     /// A choice in the headings' menu hides its column.
     case hideColumn
     /// The footer takes a new upload rate.
