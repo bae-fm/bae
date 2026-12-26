@@ -97,12 +97,14 @@ import BaeKit
         /// longer remembers: how many of those passes and asks an interaction
         /// gets varies from run to run. Each repeats questions and asks no
         /// new one, so it adds nothing to the counts or to `layoutTurns`.
+        /// Two questions whose lengths differ by a rounding error are one
+        /// question (`LayoutQuestion.rounded`).
         func countLayout(
             _ question: LayoutQuestion,
             of view: String,
             node: CountedNode
         ) {
-            guard node.asked.insert(question).inserted else { return }
+            guard node.asked.insert(question.rounded).inserted else { return }
             let first = node.interaction !== interaction
             node.interaction = interaction
             count(question.work, of: view, first: first)
@@ -174,6 +176,50 @@ import BaeKit
             case .placement: .placement
             case .alignment: .alignment
             }
+        }
+
+        /// The question with each length rounded to a 1,024th of a point.
+        /// SwiftUI adds and subtracts the lengths it proposes, and on a screen
+        /// with three pixels to a point, whose lengths are thirds of a point,
+        /// it asks a view about a width of 65 and then of 64.99999999999999.
+        var rounded: LayoutQuestion {
+            switch self {
+            case .size(let proposal):
+                .size(Self.rounded(proposal))
+            case .placement(let proposal, let bounds):
+                .placement(Self.rounded(proposal), in: Self.rounded(bounds))
+            case .alignment(let guide, let proposal, let bounds):
+                .alignment(
+                    guide,
+                    Self.rounded(proposal),
+                    in: Self.rounded(bounds)
+                )
+            }
+        }
+
+        private static func rounded(_ proposal: ProposedViewSize)
+            -> ProposedViewSize
+        {
+            ProposedViewSize(
+                width: proposal.width.map(rounded),
+                height: proposal.height.map(rounded)
+            )
+        }
+
+        private static func rounded(_ bounds: CGRect) -> CGRect {
+            CGRect(
+                x: rounded(bounds.origin.x),
+                y: rounded(bounds.origin.y),
+                width: rounded(bounds.width),
+                height: rounded(bounds.height)
+            )
+        }
+
+        /// `length` to a 1,024th of a point. A length too large to scale,
+        /// such as the largest finite one, has no fraction to round.
+        private static func rounded(_ length: CGFloat) -> CGFloat {
+            let scaled = length * 1024
+            return scaled.isFinite ? scaled.rounded() / 1024 : length
         }
 
         /// Hashes the proposal and the bounds. SwiftUI's guides have no

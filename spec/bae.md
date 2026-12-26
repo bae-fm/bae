@@ -11013,7 +11013,9 @@ page's rename sheet each run in one.
 A test also reads, for each view type, how many of its instances ran their
 body and how many views of its bodies SwiftUI laid out, and the turns of the
 main run loop in which SwiftUI asked a view of the window a layout question
-for the first time. An interaction test fails when a
+for the first time. Two questions about lengths that differ by a rounding error,
+such as widths of 65 and 64.99999999999999 points, count as one question. An
+interaction test fails when a
 view type or the window does more than its budget in the interaction. By
 default, a budget allows one body run for each instance that ran its body.
 The budget table may name a view type whose instances each run their body a

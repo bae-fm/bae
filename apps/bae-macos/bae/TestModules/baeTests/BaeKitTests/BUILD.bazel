@@ -86,6 +86,7 @@ bae_swift_test_library(
         "TickingLabelTests.swift",
         "TrackTests.swift",
         "UnansweredCountTests.swift",
+        "ViewWorkCounterTests.swift",
         "WelcomeLibraryRowTests.swift",
         "WelcomeListingsTests.swift",
         "WorkPageReaderTests.swift",

@@ -2425,6 +2425,14 @@ reason = "The Swift apps copy each bridge track into a Track value of their own,
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ViewWorkCounterTests.swift::lengthsAPixelApartAreTwoQuestions",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ViewWorkCounterTests.swift::lengthsARoundingErrorApartAreOneQuestion",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ViewWorkCounterTests.swift::unboundedAndAbsentLengthsStayApart",
+]
+reason = "The Swift apps' tests count the layout questions that SwiftUI asks each view, and the GPUI app's tests count draws and renders."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/CommittedTextTests.swift::takingAValueDrawsAsTheFieldThatTookIt",
 ]
 reason = "SwiftUI draws the Mac's field before the field takes a new stored value, so the Mac's value also says what it draws with that value, and the GPUI field takes the value before it draws."
