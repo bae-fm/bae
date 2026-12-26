@@ -445,9 +445,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         peoplePages.answerSectionCount(composer, kind, rows = 5, items = 5)
         compose.waitForIdle()
 
-        // A member's row with no instrument is shorter than a placeholder, so what is below does not move down as long
-        // as the section had all five places.
-        assertTrue(topOf("Member of") <= under)
+        assertEquals(under, topOf("Member of"))
     }
 
     @Test

@@ -74,4 +74,10 @@ class AndroidLibraryRowShots : BaeBoardShot() {
                 AndroidLibraryRow(title = "Mara Quill", subtitle = "12 albums", art = PreviewData.imageRef("Mara Quill"), accent = true)
             }
         }
+
+    @Test
+    fun androidComponentLibraryRowNoSecondLine() =
+        component("android.component.library-row.no-second-line") {
+            Covers { AndroidLibraryRow(title = "Mara Quill", art = PreviewData.imageRef("Mara Quill"), round = true, inset = true) }
+        }
 }

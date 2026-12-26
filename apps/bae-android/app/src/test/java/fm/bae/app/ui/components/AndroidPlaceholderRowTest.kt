@@ -57,6 +57,18 @@ class AndroidPlaceholderRowTest {
     fun anInsetLibraryRowPlaceholderIsAsTallAsItsRowAtALargerFont() = assertInsetLibraryRow(fontScale = LARGER_FONT)
 
     @Test
+    fun aLibraryRowWithNoSecondLineIsAsTallAsItsPlaceholder() = assertOneLineLibraryRow(fontScale = 1f)
+
+    @Test
+    fun aLibraryRowWithNoSecondLineIsAsTallAsItsPlaceholderAtALargerFont() = assertOneLineLibraryRow(fontScale = LARGER_FONT)
+
+    @Test
+    fun anInsetLibraryRowWithNoSecondLineIsAsTallAsItsPlaceholder() = assertOneLineInsetLibraryRow(fontScale = 1f)
+
+    @Test
+    fun anInsetLibraryRowWithNoSecondLineIsAsTallAsItsPlaceholderAtALargerFont() = assertOneLineInsetLibraryRow(fontScale = LARGER_FONT)
+
+    @Test
     fun aListedTrackRowPlaceholderIsAsTallAsItsRow() = assertListedTrackRow(fontScale = 1f)
 
     @Test
@@ -79,6 +91,20 @@ class AndroidPlaceholderRowTest {
         assertAsTall(
             fontScale,
             row = { AndroidLibraryRow(title = "Name", subtitle = "Detail", inset = true) },
+            placeholder = { AndroidLibraryRowPlaceholder(inset = true) },
+        )
+
+    private fun assertOneLineLibraryRow(fontScale: Float) =
+        assertAsTall(
+            fontScale,
+            row = { AndroidLibraryRow(title = "Name") },
+            placeholder = { AndroidLibraryRowPlaceholder() },
+        )
+
+    private fun assertOneLineInsetLibraryRow(fontScale: Float) =
+        assertAsTall(
+            fontScale,
+            row = { AndroidLibraryRow(title = "Name", inset = true) },
             placeholder = { AndroidLibraryRowPlaceholder(inset = true) },
         )
 

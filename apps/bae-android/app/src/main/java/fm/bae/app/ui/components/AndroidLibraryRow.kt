@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -34,8 +35,9 @@ import uniffi.bae_bridge_playlists.BridgePlaylistCover
 import uniffi.bae_bridge_shared.BridgeImageRef
 
 /**
- * One row of a library list: the picture [art], the [title], a second line [subtitle] (left out when
- * null or blank, so the row is shorter) and a [trailing] label at the end, a track's duration. A track
+ * One row of a library list: the picture [art], the [title], a second line [subtitle] and a [trailing]
+ * label at the end, a track's duration. A row with a picture keeps its height when [subtitle] is null or
+ * blank, with the title centred, and a row without one is then shorter. A track
  * or a credit has no picture ([noArt]); an artist or composer with none is a plain tile ([missing]).
  * A playlist draws its [playlistCover] where the others draw [art]. A [part] is indented under its
  * group's heading work; a [round] picture is a person's; an [accent] title opens the person's page; an [inset]
@@ -111,28 +113,34 @@ fun AndroidLibraryRow(
             Spacer(modifier = Modifier.width(ThemeSpace.group))
         }
         // One traversal group: TalkBack reads the title and subtitle together before the trailing duration.
-        Column(
+        Box(
             modifier =
                 Modifier
                     .weight(1f)
                     .semantics { isTraversalGroup = true }
                     .then(textsInset(inset)),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Text(
-                text = title,
-                style = ThemeText.rowTitle.style,
-                color = if (accent) MaterialTheme.colorScheme.primary else Color.Unspecified,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!subtitle.isNullOrBlank()) {
+            if (!noArt && subtitle.isNullOrBlank()) {
+                Column(Modifier.clearAndSetSemantics {}) { RowLinesRoom() }
+            }
+            Column(Modifier.fillMaxWidth()) {
                 Text(
-                    text = subtitle,
-                    style = ThemeText.detail.style,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = title,
+                    style = ThemeText.rowTitle.style,
+                    color = if (accent) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = ThemeText.detail.style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         if (who != null) {
@@ -159,9 +167,15 @@ fun AndroidLibraryRowPlaceholder(inset: Boolean = false) {
         modifier = Modifier.countsLayout("AndroidLibraryRowPlaceholder"),
         linesModifier = textsInset(inset),
     ) {
-        PlaceholderLine(ThemeText.rowTitle.style)
-        PlaceholderLine(ThemeText.detail.style)
+        RowLinesRoom()
     }
+}
+
+/** The room of a library row's two lines of text, which draws nothing. */
+@Composable
+private fun RowLinesRoom() {
+    PlaceholderLine(ThemeText.rowTitle.style)
+    PlaceholderLine(ThemeText.detail.style)
 }
 
 /** The padding around a library row. */

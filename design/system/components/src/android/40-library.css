@@ -125,6 +125,8 @@
 .bae-a-checkbox-on { background: var(--accent); box-shadow: none; }
 .bae-a-librow-part { padding-left: var(--space-page); }
 .bae-a-librow-inset .bae-a-librow-text { padding: var(--space-related) var(--space-edge); }
+/* A row with a picture is as tall without its second line as with it, its title centred: `align-content` centres the title of a block, `justify-content` that of a linked row's column. */
+.bae-a-librow-pictured .bae-a-librow-text { min-height: calc(var(--type-android-row-title-line-height) + var(--type-android-detail-line-height)); align-content: center; justify-content: center; }
 .bae-a-moremenu { position: relative; display: inline-flex; }
 .bae-a-fp-novolume { justify-content: center; min-height: 48px; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 /* Android's initials, in Roboto SemiBold as Avatar.kt draws them. */

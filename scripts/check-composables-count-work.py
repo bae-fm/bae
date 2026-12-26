@@ -131,6 +131,7 @@ COMPOSITION_ONLY = {
     "ui/components/AndroidCastRow.kt:CastReceiverDetailsRows": SEVERAL,
     "ui/components/AndroidCastRow.kt:CastReceiverMenuItems": SEVERAL,
     "ui/components/AndroidCastRow.kt:CastReceiverRows": SEVERAL,
+    "ui/components/AndroidLibraryRow.kt:RowLinesRoom": SEVERAL,
     "ui/components/AndroidRow.kt:RowContent": SEVERAL,
     "ui/components/PageDeletion.kt:PageDeletionShown": SEVERAL,
     "ui/components/TrackMenu.kt:TrackMenuItems": SEVERAL,

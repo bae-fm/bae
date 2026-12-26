@@ -9,7 +9,7 @@
   function AndroidLibraryRow(props) {
     var title = h('div', { key: 't', className: cx('bae-a-librow-title', props.accent && 'bae-accent') }, props.link ? h('a', { className: 'bae-pd-link', role: 'link' }, props.title) : props.title);
     var sub = props.subtitle ? h('div', { key: 's', className: 'bae-a-librow-sub' }, props.subtitle) : null;
-    return h('div', { className: cx('bae-a-librow', props.part && 'bae-a-librow-part', props.inset && 'bae-a-librow-inset') },
+    return h('div', { className: cx('bae-a-librow', !props.noArt && 'bae-a-librow-pictured', props.part && 'bae-a-librow-part', props.inset && 'bae-a-librow-inset') },
       props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-android-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-android-row-artwork', radius: 'radius-artwork', round: props.round, missing: props.missing }),
       h('div', { className: cx('bae-a-librow-text', props.link && 'bae-a-librow-linked') }, props.link ? [sub, title] : [title, sub]),
       props.trailing ? h('span', { className: 'bae-a-librow-trail' }, props.trailing) : null);
