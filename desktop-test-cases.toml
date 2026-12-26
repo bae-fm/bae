@@ -4791,6 +4791,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_copied_chip_pastes_as_the_chip",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::marked_text_is_stored_once_it_is_accepted",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::the_newest_waiting_pattern_replaces_an_older_one",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_search_keeps_the_inspector_on_a_release_it_still_lists",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",

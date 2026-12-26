@@ -67,16 +67,6 @@ pub struct TableParts {
     pub layout_file: StorageTableLayoutFile,
 }
 
-/// The rows on screen as last told to the store.
-#[derive(PartialEq)]
-struct Seen {
-    range: Range<usize>,
-    /// Whether the list has the top row's release, which it may still be reading.
-    top_read: bool,
-    /// How far past the top row's top edge the view has scrolled.
-    offset: Pixels,
-}
-
 /// The cells of one release's row, by column.
 type RowCells<H> = Vec<(StorageTableColumn, Entity<GpuiStorageCell<H>>)>;
 
@@ -138,7 +128,7 @@ pub struct GpuiTable<H: ImageCore> {
     /// The rows that have come into view, by release id.
     rows: std::collections::HashMap<String, RowCells<H>>,
     scroll: UniformListScrollHandle,
-    seen: Option<Seen>,
+    seen: Option<Range<usize>>,
     /// The read of a key press on its way, one at a time: a held arrow key moves as fast as
     /// core answers.
     stepping: Option<KeyStep<TableKey>>,
@@ -226,9 +216,9 @@ impl<H: ImageCore> GpuiTable<H> {
             base.set_offset(point(base.offset().x, -top));
         }
         let Some(seen) = &self.seen else { return };
-        let start = restore.map_or(seen.range.start, |(position, _)| position);
+        let start = restore.map_or(seen.start, |(position, _)| position);
         let manager = self.manager.read(cx);
-        let shown: Vec<_> = (start..start + seen.range.len())
+        let shown: Vec<_> = (start..start + seen.len())
             .filter_map(|position| manager.row(position, cx).cloned())
             .collect();
         let mut kept = std::collections::HashMap::new();
@@ -248,20 +238,13 @@ impl<H: ImageCore> GpuiTable<H> {
     fn report(&mut self, range: Range<usize>, scroll: Point<Pixels>, cx: &mut Context<Self>) {
         let manager = self.manager.read(cx);
         let id_at = |position| manager.row(position, cx).map(|row| row.release.id.clone());
-        let top_read = id_at(range.start).is_some();
         // The list measures its first row whether or not that row is on screen.
         let kept: BTreeSet<String> = range.clone().chain([0]).filter_map(id_at).collect();
         self.rows.retain(|id, _| kept.contains(id));
         let offset = -scroll.y - ROW_HEIGHT * range.start as f32;
-        let seen = Seen { range, top_read, offset };
-        if self.seen.as_ref() == Some(&seen) {
-            return;
-        }
-        let anchor =
-            seen.top_read.then_some(ListAnchor { position: seen.range.start, offset: seen.offset });
-        let range = seen.range.clone();
-        self.seen = Some(seen);
-        self.manager.update(cx, |manager, cx| manager.set_visible(range, anchor, cx));
+        self.seen = Some(range.clone());
+        let anchor = ListAnchor { position: range.start, offset };
+        self.manager.update(cx, |manager, cx| manager.set_visible(range, Some(anchor), cx));
     }
 
     /// The width of the widest cell of `column` in the rows on screen, none while none shows.
@@ -273,8 +256,7 @@ impl<H: ImageCore> GpuiTable<H> {
     ) -> Option<Pixels> {
         let seen = self.seen.as_ref()?;
         let manager = self.manager.read(cx);
-        seen.range
-            .clone()
+        seen.clone()
             .filter_map(|position| self.rows.get(&manager.row(position, cx)?.release.id))
             .filter_map(|cells| cells.iter().find(|(shown, _)| *shown == column))
             .map(|(_, cell)| cell.read(cx).content_width(window, cx))
@@ -418,7 +400,7 @@ impl<H: ImageCore> GpuiTable<H> {
             step.wait(key);
             return;
         }
-        let top = self.seen.as_ref().map_or(0, |seen| seen.range.start);
+        let top = self.seen.as_ref().map_or(0, |seen| seen.start);
         let answer = self.manager.update(cx, |manager, cx| match key {
             TableKey::Arrow(press) => {
                 let releases = manager.releases_to_move_from();

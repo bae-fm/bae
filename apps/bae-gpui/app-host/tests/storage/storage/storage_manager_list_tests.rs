@@ -132,15 +132,33 @@ async fn one_scroll_step_sends_one_range(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+/// A release of its own for each `number`, titled by it.
+fn numbered(number: usize) -> BridgeStorageRow {
+    let mut row = rows()[0].clone();
+    row.release.id = format!("rel-row-{number}");
+    row.album.title = format!("Album {number:02}");
+    row
+}
+
+#[gpui::test]
+async fn a_release_that_arrives_above_after_a_sort_moves_no_row(_cx: &mut TestAppContext) {
+    let (mut stage, listed) = WindowStage::listing((1..=40).map(numbered).collect()).await;
+    let heading = stage.point_of("Size");
+    stage
+        .ask("Sort by size", |input| input.visual.simulate_click(heading, gpui::Modifiers::none()));
+    let top = stage.bounds_of("Album 01");
+
+    listed.lock().unwrap().insert(0, numbered(0));
+    stage.storage.list_changed();
+    stage.window.app.settle().unwrap();
+
+    assert_eq!(stage.bounds_of("Album 01"), top);
+    stage.finish();
+}
+
 #[gpui::test]
 async fn storage_rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mut TestAppContext) {
-    let release = |number: usize| {
-        let mut row = rows()[0].clone();
-        row.release.id = format!("rel-row-{number}");
-        row.album.title = format!("Album {number:02}");
-        row
-    };
-    let (mut stage, listed) = WindowStage::listing((1..=40).map(release).collect()).await;
+    let (mut stage, listed) = WindowStage::listing((1..=40).map(numbered).collect()).await;
     let over = stage.point_of("Date added") + point(px(0.), px(100.));
     stage.window.input.wheel(over, point(0., -100_000.));
     stage.window.app.settle().unwrap();
@@ -149,7 +167,7 @@ async fn storage_rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mut Test
 
     let line = stage.window.app.host.line.clone();
     line.hold("subscribe_list_count");
-    listed.lock().unwrap().insert(0, release(0));
+    listed.lock().unwrap().insert(0, numbered(0));
     stage.storage.list_changed();
     stage.window.app.cx.run_until_parked();
     assert!(line.hand_on("subscribe_list_view"), "the rows owe no answer");
