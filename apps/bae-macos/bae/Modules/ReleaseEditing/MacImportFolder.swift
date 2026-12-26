@@ -25,6 +25,8 @@ public struct MacImportFolder: View {
     /// The store the candidate comes from, for Find online, which reads its
     /// pick there and writes its form and picks to it.
     let importStore: ImportStore
+    /// The window's follower of identification, which Find online draws from.
+    let identifyFollower: CandidateIdentifyFollower
     /// Whether a metadata source is being read into this candidate's draft.
     /// The store answers it: a pick outlives which candidate is on screen.
     let isApplyingMetadata: Bool
@@ -56,6 +58,7 @@ public struct MacImportFolder: View {
         candidate: Candidate,
         isSelected: Bool,
         importStore: ImportStore,
+        identifyFollower: CandidateIdentifyFollower,
         isApplyingMetadata: Bool,
         libraryStatus: BridgeLibraryStatus?,
         hasCoverOptions: Bool,
@@ -81,6 +84,7 @@ public struct MacImportFolder: View {
         self.candidate = candidate
         self.isSelected = isSelected
         self.importStore = importStore
+        self.identifyFollower = identifyFollower
         self.isApplyingMetadata = isApplyingMetadata
         self.libraryStatus = libraryStatus
         self.hasCoverOptions = hasCoverOptions
@@ -207,6 +211,7 @@ public struct MacImportFolder: View {
         ImportOnlineMetadataBrowser(
             candidate: candidate,
             importStore: importStore,
+            identifyFollower: identifyFollower,
             endEditing: endEditing,
             onMovePane: onMovePane
         )

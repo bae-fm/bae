@@ -59,7 +59,24 @@ extension MacImportWindow {
             }
             mappingPane(for: candidate, isSelected: isSelected)
         }
+        // The text in the fields, an open question and the scroll place belong
+        // to one folder. The follower outlives them.
         .id(candidate.key)
+        // Only results the person was looking at stay while the next folder's
+        // are read, not those of a folder from before.
+        .onChange(of: isOnFindOnline(candidate), initial: true) {
+            _,
+            onFindOnline in
+            if !onFindOnline { identifyFollower.stop() }
+        }
+        .onDisappear { identifyFollower.stop() }
+    }
+
+    private func isOnFindOnline(_ candidate: Candidate) -> Bool {
+        switch candidate.importStatus {
+        case .complete, .importing: false
+        case .error, nil: candidate.metadataPresentation == .findOnline
+        }
     }
 
     @ViewBuilder
@@ -108,6 +125,7 @@ extension MacImportWindow {
             candidate: candidate,
             isSelected: isSelected,
             importStore: importStore,
+            identifyFollower: identifyFollower,
             isApplyingMetadata: importStore.isApplyingMetadata(
                 forKey: candidate.key
             ),

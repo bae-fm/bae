@@ -58,6 +58,10 @@ public struct MacImportWindow: View {
     /// choices.
     @State
     var candidateActionConfirmation: ImportCandidateActionOffer?
+    /// Follows identification of the folder whose pane is on Find online, and
+    /// keeps the previous folder's results while the next one's reads are out.
+    @State
+    var identifyFollower = CandidateIdentifyFollower()
     @Environment(UiStore.self)
     var uiStore
     @Environment(ImportListSlot.self)

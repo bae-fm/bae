@@ -28,10 +28,17 @@ struct ReleaseEditorCatalogSearch: View {
     @Environment(BugReports.self)
     private var bugReports
 
+    /// The search is of one release, so it has a follower of its own.
+    @State
+    private var follower = CandidateIdentifyFollower()
+
     var body: some View {
         Group {
             if let candidate = importStore.reIdentifyCandidates[searchKey] {
-                CandidateRuntimeReader(candidate: candidate) { shown, read, _ in
+                CandidateRuntimeReader(
+                    candidate: candidate,
+                    follower: follower
+                ) { shown, read, _ in
                     MacImportIdentify.buildSearchPane(
                         services: MacImportIdentify.ImportServices(
                             importer: importer,

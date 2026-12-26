@@ -135,10 +135,12 @@ struct CandidateIdentifyOpening {
 /// each of the five reads has delivered or failed, and the previous key's
 /// until then, with the key they are of in `shownKey`; after that each part
 /// redraws as its own read delivers or fails. A reader draws the candidate of
-/// `shownKey` with these values.
+/// `shownKey` with these values. A follower outlives its readers, so that a
+/// reader of the next candidate draws the previous one until its own reads
+/// answer.
 @MainActor
 @Observable
-final class CandidateIdentifyFollower {
+public final class CandidateIdentifyFollower {
     /// The followed key's values once all of its reads have answered or
     /// failed, until then the previous key's.
     private(set) var shown: CandidateIdentifyRead?
@@ -146,8 +148,22 @@ final class CandidateIdentifyFollower {
     /// The key `shown` is of; `nil` until a key has shown.
     private(set) var shownKey: Data?
 
+    /// The candidate a reader drew for `shownKey`.
+    @ObservationIgnored
+    let drawn = HeldValue<Candidate>()
+
     @ObservationIgnored
     private var following: FollowedKey?
+
+    public init() {}
+
+    /// End the followed key's reads and forget what showed, so that the next
+    /// key followed shows nothing until its own reads answer.
+    public func stop() {
+        following = nil
+        shown = nil
+        shownKey = nil
+    }
 
     /// Follow `key`'s reads; ends the previous key's.
     func follow(key: Data, opening: CandidateIdentifyOpening) {
@@ -261,6 +277,9 @@ struct CandidateRuntimeReader<Content: View>: View {
     private var countsBody
 
     let candidate: Candidate
+    /// What follows the candidate's reads. The host gives it, and it decides
+    /// how long the previous candidate is kept.
+    let follower: CandidateIdentifyFollower
     /// What to draw: the candidate whose values these are, its values (`nil`
     /// before the first key's reads have answered or failed), and whether
     /// they are the previous candidate's, which the store no longer holds, so
@@ -273,11 +292,6 @@ struct CandidateRuntimeReader<Content: View>: View {
     @Environment(Importer.self)
     private var importer: Importer?
 
-    @State
-    private var follower = CandidateIdentifyFollower()
-    @State
-    private var drawn = HeldValue<Candidate>()
-
     private var key: Data { candidate.key }
 
     var body: some View {
@@ -286,7 +300,7 @@ struct CandidateRuntimeReader<Content: View>: View {
                 content(candidate, held[key], false)
             }
             else {
-                let pane = drawn.drawn(
+                let pane = follower.drawn.drawn(
                     own: candidate,
                     key: key,
                     shownKey: follower.shownKey

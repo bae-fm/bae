@@ -219,6 +219,19 @@ enum ImportPaneInteraction: Hashable {
     /// The last read of the newly selected folder answers after a release
     /// read from two folders, and the pane shows that folder.
     case showTheFolderAfterACombinedOne
+    /// A click on another folder on Find online while core has yet to
+    /// answer one of that folder's identification reads, which keeps the
+    /// results shown.
+    case leaveFindOnlineForAFolderBeingRead
+    /// A press on a match of the folder shown before, while the next one's
+    /// identification is being read.
+    case pressPreviousFoldersMatch
+    /// The last identification read of the newly selected folder answers,
+    /// and Find online shows that folder's results.
+    case showTheSecondFoldersResults
+    /// A click on a folder on Find online from a folder's draft, while core
+    /// has yet to answer one of the identification reads.
+    case returnToFindOnlineFromADraft
     /// Reveal in Finder shows the folders the release is read from.
     case revealFolders
     /// Play on a skipped folder's audio file.

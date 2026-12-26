@@ -78,8 +78,26 @@ extension FindOnlineCommandTests {
         try await run.settled("Find online to open") {
             run.calls("import.subscribeCandidateRuntime").count == 1
         }
-        let search = run.app.handle.fakeImport.candidateSearch
-        search.owe(
+        oweMatches(
+            [PreviewData.searchGroupExactBridge],
+            of: ImportPaneFixture.key,
+            on: run.app.handle.fakeImport,
+            offersSharedAlbum: offersSharedAlbum
+        )
+        try await run.settled("the matches to list") {
+            try run.lists(firstPressing)
+        }
+    }
+
+    /// Makes identification's answer for the folder at `key` the matches
+    /// `groups`.
+    static func oweMatches(
+        _ groups: [BridgeReleaseGroup],
+        of key: Data,
+        on fake: FakeImport,
+        offersSharedAlbum: Bool = false
+    ) {
+        fake.candidateSearch.owe(
             runtime: BridgeCandidateRuntimeSnapshot(
                 identifyState: .state(
                     state: .found(
@@ -92,17 +110,12 @@ extension FindOnlineCommandTests {
                 ),
                 hasGroups: true
             ),
-            of: ImportPaneFixture.key
+            of: key
         )
-        search.owe(
-            matches: BridgeCandidateCards(
-                groups: [PreviewData.searchGroupExactBridge]
-            ),
-            of: ImportPaneFixture.key
+        fake.candidateSearch.owe(
+            matches: BridgeCandidateCards(groups: groups),
+            of: key
         )
-        try await run.settled("the matches to list") {
-            try run.lists(firstPressing)
-        }
     }
 
     /// Core's answer to a pick, which leaves the draft as it is and refuses

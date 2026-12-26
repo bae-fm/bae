@@ -54,12 +54,15 @@ private struct StoredCandidateBrowser: View {
     let key: Data
     let importStore: ImportStore
     let onMovePane: (Data, PaneMove) -> Void
+    @State
+    private var identifyFollower = CandidateIdentifyFollower()
 
     var body: some View {
         if let candidate = importStore.candidateShown(whileSelecting: key) {
             ImportOnlineMetadataBrowser(
                 candidate: candidate,
                 importStore: importStore,
+                identifyFollower: identifyFollower,
                 endEditing: { _ in Task { .stored } },
                 onMovePane: onMovePane
             )

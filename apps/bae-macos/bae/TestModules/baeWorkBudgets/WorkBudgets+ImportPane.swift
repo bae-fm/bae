@@ -56,7 +56,29 @@ extension WorkBudgets {
         ]
     )
 
+    static let leaveFindOnlineForAFolderBeingReadExceptions = exceptions(
+        of: .importPane(.leaveFindOnlineForAFolderBeingRead),
+        [
+            (
+                "The pane's part runs as the selection's keys change, which turns off the folder it shows, as core says what the selection is now, and as the other folder's reads answer.",
+                ["SplitPart": [.body: 3]]
+            )
+        ]
+    )
+
+    static let returnToFindOnlineFromADraftExceptions = exceptions(
+        of: .importPane(.returnToFindOnlineFromADraft),
+        [
+            (
+                "The pane's part runs as the selection's keys change, which turns off the folder it shows, as core says what the selection is now, and as the other folder's reads answer.",
+                ["SplitPart": [.body: 3]]
+            )
+        ]
+    )
+
     static let importPaneExceptions: [[Exception]] = [
+        leaveFindOnlineForAFolderBeingReadExceptions,
+        returnToFindOnlineFromADraftExceptions,
         returnToAFolderExceptions,
         dropCoverExceptions,
         openFolderPictureExceptions,

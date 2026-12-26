@@ -13,6 +13,9 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     let candidate: Candidate
     /// The store the candidate comes from, which its form and picks write.
     let importStore: ImportStore
+    /// The window's follower of identification, which keeps the previous
+    /// candidate's results while this one's reads are out.
+    let identifyFollower: CandidateIdentifyFollower
     let endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
     /// Move the pane of the candidate with this key as the person asked.
     let onMovePane: (Data, PaneMove) -> Void
@@ -46,7 +49,10 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     }
 
     var body: some View {
-        CandidateRuntimeReader(candidate: candidate) {
+        CandidateRuntimeReader(
+            candidate: candidate,
+            follower: identifyFollower
+        ) {
             shown,
             read,
             isPrevious in

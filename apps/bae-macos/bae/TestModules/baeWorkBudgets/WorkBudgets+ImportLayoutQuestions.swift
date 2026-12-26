@@ -107,6 +107,11 @@ extension WorkBudgets {
         .importPane(.showTheSecondFolder): 785,
         .importPane(.leaveForAFolderBeingRead): 0,
         .importPane(.readTheSelectedFolder): 0,
+        // The new folder's pane lays out the previous results from nothing.
+        .importPane(.leaveFindOnlineForAFolderBeingRead): 776,
+        .importPane(.pressPreviousFoldersMatch): 0,
+        .importPane(.showTheSecondFoldersResults): 153,
+        .importPane(.returnToFindOnlineFromADraft): 134,
         .importPane(.pressPreviousFoldersControls): 0,
         .importPane(.showTheFolderAfterACombinedOne): 785,
         .importPane(.revealFolders): 0,
