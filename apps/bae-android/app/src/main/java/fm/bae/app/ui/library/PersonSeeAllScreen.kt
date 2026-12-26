@@ -6,12 +6,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.PageErrorNotice
@@ -47,7 +49,8 @@ fun PersonSeeAllScreen(
         onDispose { rows.deactivate() }
     }
     val listState = rememberLazyListState()
-    FollowPageRows(rows, listState)
+    val followed = remember { RowsFollowed() }
+    FollowPageRows(rows, listState, followed)
     AndroidScreen(
         title = seeAll.title,
         onBack = onBack,
@@ -64,7 +67,7 @@ fun PersonSeeAllScreen(
             if (failure != null) {
                 PageErrorNotice(failure)
             } else {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().then(followed.modifier)) {
                     items(
                         count = rows.positionCount,
                         key = { index -> rows.rowAt(index)?.key ?: "see-all-slot-$index" },

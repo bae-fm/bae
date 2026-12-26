@@ -139,7 +139,7 @@ private fun Pinning(
         } else {
             DownloadsList(
                 summary = mutableStateOf(summary),
-                count = ops.size,
+                count = ops::size,
                 row = { ops[it] },
                 downloads = downloads,
                 listState = rememberLazyListState(),

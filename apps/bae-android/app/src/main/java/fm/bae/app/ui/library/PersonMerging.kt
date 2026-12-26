@@ -32,6 +32,7 @@ import fm.bae.app.data.PersonMergeSearch
 import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
@@ -125,20 +126,20 @@ private fun ColumnScope.MergeCandidates(
     found: PersonMergePageStore,
     onPick: (BridgeMergeCandidate) -> Unit,
 ) {
-    // Derived, so that the candidates run again only for a failure or a new count: the rows answer into the list.
+    // Derived, so that the candidates run again only for a failure: the count and the rows answer into the list.
     val failure by remember(found) { derivedStateOf { (found.state as? ListPageState.Failed)?.error } }
-    val count by remember(found) { derivedStateOf { found.positionCount } }
     failure?.let { shown ->
         PageErrorNotice(shown, modifier = Modifier.countsLayout("MergeCandidates"))
         return
     }
     val listState = rememberLazyListState()
-    FollowPageRows(found, listState)
+    val followed = remember { RowsFollowed() }
+    FollowPageRows(found, listState, followed)
     MergeCandidateRows(
-        count,
+        { found.positionCount },
         found::rowAt,
         listState,
-        modifier = Modifier.countsLayout("MergeCandidates"),
+        modifier = followed.modifier.countsLayout("MergeCandidates"),
         onPick = onPick,
     )
 }
@@ -146,7 +147,7 @@ private fun ColumnScope.MergeCandidates(
 /** [count] people a merge could take, each drawn from [rowAt] once its row is read, with its page's sections. */
 @Composable
 fun ColumnScope.MergeCandidateRows(
-    count: Int,
+    count: () -> Int,
     rowAt: (Int) -> BridgeMergeCandidate?,
     listState: LazyListState,
     modifier: Modifier = Modifier,
@@ -154,7 +155,7 @@ fun ColumnScope.MergeCandidateRows(
 ) {
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = modifier.weight(1f).fillMaxWidth().countsLayout("MergeCandidateRows")) {
-        items(count, key = { index -> rowAt(index)?.found?.artist?.personId ?: "merge-slot-$index" }) { index ->
+        items(count(), key = { index -> rowAt(index)?.found?.artist?.personId ?: "merge-slot-$index" }) { index ->
             val other = rowAt(index)
             if (other == null) {
                 AndroidLibraryRowPlaceholder()

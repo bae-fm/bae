@@ -32,6 +32,7 @@ import fm.bae.app.ui.FollowGridRowsOnScreen
 import fm.bae.app.ui.GridRows
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.PreviewTheme
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.work.countsLayout
@@ -56,8 +57,8 @@ internal fun AndroidAlbumGridContainer(
         modifier = modifier.countsLayout("AndroidAlbumGridContainer"),
     ) {
         AndroidAlbumGrid(
-            count = page.positionCount,
-            layout = if (page.grouped) AlbumGridLayout.Grouped(page.sections) else AlbumGridLayout.Flat,
+            count = { page.positionCount },
+            layout = { if (page.grouped) AlbumGridLayout.Grouped(page.sections) else AlbumGridLayout.Flat },
             rowAt = page::rowAt,
             sectionAt = page::sectionAt,
             gridState = gridState,
@@ -71,21 +72,27 @@ internal fun AndroidAlbumGridContainer(
 
 /** How the album grid lays out its albums. The grid's count query reports which layout applies. */
 sealed interface AlbumGridLayout {
+    /** The artists' groups, in their order; none in a grid without groups. */
+    val sections: List<BridgeLibraryBrowseSection>
+
     /** The albums in one run, each card naming the album's artists. */
-    data object Flat : AlbumGridLayout
+    data object Flat : AlbumGridLayout {
+        override val sections get() = emptyList<BridgeLibraryBrowseSection>()
+    }
 
     /**
      * The albums by artist under [sections]: each group opens with the artist's header, which stays at the
      * top while the group's albums scroll past it.
      */
     data class Grouped(
-        val sections: List<BridgeLibraryBrowseSection>,
+        override val sections: List<BridgeLibraryBrowseSection>,
     ) : AlbumGridLayout
 }
 
 /**
- * The album grid in [layout], taking its rows by index so the screenshot scenes can render it without a
- * live session. [sectionAt] gives the artist in whose group the row at an index is, null in the flat grid.
+ * The album grid of [count] albums in [layout], taking its rows by index so the screenshot scenes can render it without
+ * a live session. The grid reads the count, the layout and the rows as it lays out. [sectionAt] gives the artist in
+ * whose group the row at an index is, null in the flat grid.
  *
  * The grid keeps the line of its first album on screen where it is as albums or artists' headings come or go above
  * it, and stays at its top while it is there. It reports the rows on screen to [onRowsOnScreen], with the
@@ -93,8 +100,8 @@ sealed interface AlbumGridLayout {
  */
 @Composable
 fun AndroidAlbumGrid(
-    count: Int,
-    layout: AlbumGridLayout,
+    count: () -> Int,
+    layout: () -> AlbumGridLayout,
     rowAt: (Int) -> BridgeAlbumAppearance?,
     sectionAt: (Int) -> String?,
     gridState: LazyGridState,
@@ -103,7 +110,7 @@ fun AndroidAlbumGrid(
     onSelectAlbum: (String) -> Unit,
     onSelectArtist: (String) -> Unit,
 ) {
-    val sections = (layout as? AlbumGridLayout.Grouped)?.sections.orEmpty()
+    val followed = remember { RowsFollowed() }
 
     // A card is named by its album, and grouped by its artist too, since an album can be under two artists.
     fun cardKey(index: Int): String =
@@ -115,15 +122,15 @@ fun AndroidAlbumGrid(
         contentPadding = PaddingValues(ThemeSpace.group),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        modifier = Modifier.fillMaxSize().countsLayout("AndroidAlbumGrid"),
+        modifier = Modifier.fillMaxSize().then(followed.modifier).countsLayout("AndroidAlbumGrid"),
     ) {
-        when (layout) {
+        when (val shown = layout()) {
             AlbumGridLayout.Flat -> {
-                albumItems(0 until count, ::cardKey, rowAt, grouped = false, onSelectAlbum)
+                albumItems(0 until count(), ::cardKey, rowAt, grouped = false, onSelectAlbum)
             }
 
             is AlbumGridLayout.Grouped -> {
-                layout.sections.forEachIndexed { sectionIndex, section ->
+                shown.sections.forEachIndexed { sectionIndex, section ->
                     stickyHeader(key = section.id, contentType = ARTIST_GROUP_HEADER) { index ->
                         AndroidArtistGroupHeading(
                             section = section,
@@ -134,10 +141,10 @@ fun AndroidAlbumGrid(
                     }
                     // An artist's albums run to the next artist's first, and the last artist's to the grid's end.
                     val end =
-                        layout.sections
+                        shown.sections
                             .getOrNull(sectionIndex + 1)
                             ?.firstPosition
-                            ?.toInt() ?: count
+                            ?.toInt() ?: count()
                     albumItems(
                         section.firstPosition.toInt() until end,
                         ::cardKey,
@@ -149,11 +156,14 @@ fun AndroidAlbumGrid(
             }
         }
     }
-    StayAtTop(gridState) { sections.firstOrNull()?.id to cardKey(0) }
+    StayAtTop(gridState, followed) { layout().sections.firstOrNull()?.id to cardKey(0) }
+    // Derived, so that a scroll that asks for it builds it only after the headings change.
+    val places by remember(layout) { derivedStateOf { GridRows(layout().sections.map { it.firstPosition.toInt() }) } }
     FollowGridRowsOnScreen(
         gridState = gridState,
+        followed = followed,
         topRowMovedBy = topRowMovedBy,
-        rows = GridRows(sections.map { it.firstPosition.toInt() }),
+        rows = { places },
         isRow = { it.contentType == ALBUM_CARD },
         report = onRowsOnScreen,
     )

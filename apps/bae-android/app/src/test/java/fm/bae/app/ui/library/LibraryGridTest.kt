@@ -19,18 +19,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.ImageStore
-import fm.bae.app.data.ListReads
 import fm.bae.app.data.LocalImageStore
-import fm.bae.app.data.OpenList
 import fm.bae.app.data.TopRowMovedBy
+import fm.bae.app.data.unreadList
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
-import kotlinx.coroutines.MainScope
+import fm.bae.app.ui.framesOfAFling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -48,6 +45,13 @@ import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 class LibraryGridTest {
     @get:Rule
     val compose = createComposeRule()
+
+    /** The scroll of the grid that [showChangingGrid] shows. */
+    private var gridState by mutableStateOf(LazyGridState())
+
+    /** How far core says it moved the kept row of the list that [showChangingGrid] shows. */
+    private val list = unreadList()
+    private var movedBy by mutableStateOf(TopRowMovedBy(list, 0))
 
     private val rows =
         listOf(
@@ -79,8 +83,8 @@ class LibraryGridTest {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
                     AndroidAlbumGrid(
-                        count = rows.size,
-                        layout = layout,
+                        count = rows::size,
+                        layout = { layout },
                         rowAt = rows::getOrNull,
                         sectionAt = { index -> (layout as? AlbumGridLayout.Grouped)?.sectionOf(index) },
                         gridState = LazyGridState(),
@@ -144,13 +148,15 @@ class LibraryGridTest {
     @Test
     fun anAlbumThatArrivesAboveKeepsTheTopLineInPlace() {
         var albums by mutableStateOf(numbered("Album", 40))
-        val gridState = LazyGridState()
-        showChangingGrid(gridState, { AlbumGridLayout.Flat }) { albums }
+        showChangingGrid({ AlbumGridLayout.Flat }) { albums }
         scrollIntoTheLine(10)
         val offset = gridState.firstVisibleItemScrollOffset
         val before = boundsOf("Album 010")
 
-        compose.runOnUiThread { albums = numbered("Added", 3) + albums }
+        compose.runOnUiThread {
+            albums = numbered("Added", 3) + albums
+            movedBy = TopRowMovedBy(list, 3)
+        }
         settle()
 
         assertEquals(offset, gridState.firstVisibleItemScrollOffset)
@@ -164,8 +170,7 @@ class LibraryGridTest {
         val shared = album("Shared Album")
         var first by mutableStateOf(listOf(shared) + numbered("First", 9))
         var second by mutableStateOf(numbered("Second", 39).toMutableList().apply { add(20, shared) }.toList())
-        val gridState = LazyGridState()
-        showChangingGrid(gridState, { grouped(FIRST_ARTIST to first, SECOND_ARTIST to second) }) { first + second }
+        showChangingGrid({ grouped(FIRST_ARTIST to first, SECOND_ARTIST to second) }) { first + second }
         // The first artist's heading and ten cards, then the second's heading, come before the second's cards.
         scrollIntoTheLine(32)
         val offset = gridState.firstVisibleItemScrollOffset
@@ -174,6 +179,7 @@ class LibraryGridTest {
         compose.runOnUiThread {
             first = listOf(album("Added First")) + first
             second = numbered("Added Second", 3) + second
+            movedBy = TopRowMovedBy(list, 4)
         }
         settle()
 
@@ -188,27 +194,51 @@ class LibraryGridTest {
         val first = numbered("First", 200)
         var second by mutableStateOf(numbered("Second", 10))
         val third = numbered("Third", 10)
-        val gridState = LazyGridState()
         showChangingGrid(
-            gridState,
             { grouped(FIRST_ARTIST to first, SECOND_ARTIST to second, THIRD_ARTIST to third) },
         ) { first + second + third }
-
-        fun flingFromTheStart(arrival: () -> Unit): Pair<Int, Int> {
-            scrollIntoTheLine(3)
-            compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
-            compose.mainClock.advanceTimeBy(INTO_THE_FLING_MILLIS)
-            compose.runOnUiThread(arrival)
-            compose.waitForIdle()
-            compose.mainClock.advanceTimeBy(FLING_END_MILLIS)
-            compose.waitForIdle()
-            return gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
-        }
 
         val alone = flingFromTheStart {}
         val withAnArrival = flingFromTheStart { second = numbered("Added", 1) + second }
 
         assertEquals(alone, withAnArrival)
+    }
+
+    @Test
+    fun aFlingGoesOnAsALineOfAlbumsArrivesAbove() {
+        flingsPastArrivals(2)
+    }
+
+    // More albums than the grid finds its top line past by its key.
+    @Test
+    fun aFlingGoesOnAsFourHundredAlbumsArriveAbove() {
+        flingsPastArrivals(400)
+    }
+
+    /** Flings the grid as [arrivals] albums arrive above, which fill whole lines. */
+    private fun flingsPastArrivals(arrivals: Int) {
+        var albums by mutableStateOf(numbered("Album", 400))
+        showChangingGrid({ AlbumGridLayout.Flat }) { albums }
+
+        val alone = flingFromTheStart {}
+        val withArrivals =
+            flingFromTheStart {
+                albums = numbered("Added", arrivals) + albums
+                movedBy = TopRowMovedBy(list, arrivals)
+            }
+
+        assertEquals(alone.map { (item, offset) -> item + arrivals to offset }, withArrivals)
+    }
+
+    /** The first item on screen and its offset, for each frame of a fling from [arrival] on. */
+    private fun flingFromTheStart(arrival: () -> Unit): List<Pair<Int, Int>> {
+        // A state of its own, since one keeps the part of a pixel that its last scroll left over.
+        compose.runOnUiThread { gridState = LazyGridState() }
+        settle()
+        scrollIntoTheLine(3)
+        return compose.framesOfAFling(gridState, arrival) {
+            gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+        }
     }
 
     // The headings are read apart from the rows, so they can answer before the view's move or after it.
@@ -230,22 +260,10 @@ class LibraryGridTest {
         var albums by mutableStateOf(first + second)
         var groups by mutableStateOf(grouped(FIRST_ARTIST to first, SECOND_ARTIST to second))
         var headings by mutableStateOf(groups)
-        // The list whose moves of the kept row the grid follows. Its reads never start.
-        val list =
-            OpenList(
-                MainScope(),
-                ListReads<BridgeAlbumAppearance>(view = { _, _ -> error("not read") }, count = { error("not read") }),
-                onChange = {},
-                onFailure = {},
-            )
-        var movedBy by mutableStateOf(TopRowMovedBy(list, 0))
         var onScreen: BridgeRowsOnScreen? = null
-        val gridState = LazyGridState()
         showChangingGrid(
-            gridState,
             layout = { headings },
             sectionAt = { groups.sectionOf(it) },
-            topRowMovedBy = { movedBy },
             onRowsOnScreen = { rows, _ -> onScreen = rows },
         ) { albums }
         scrollIntoTheLine(32)
@@ -277,8 +295,7 @@ class LibraryGridTest {
         val first = numbered("First", 10)
         val second = numbered("Second", 40)
         var headings by mutableStateOf(grouped(FIRST_ARTIST to first, SECOND_ARTIST to second))
-        val gridState = LazyGridState()
-        showChangingGrid(gridState, { headings }) { first + second }
+        showChangingGrid({ headings }) { first + second }
         // The later artist's heading comes after the first artist's heading and albums.
         scrollIntoTheLine(11)
         assertEquals(11, gridState.firstVisibleItemIndex)
@@ -295,9 +312,7 @@ class LibraryGridTest {
     fun atItsTopTheGroupedGridShowsAnArtistThatArrivesFirst() {
         val first = numbered("First", 10)
         var added by mutableStateOf(emptyList<BridgeAlbumAppearance>())
-        val gridState = LazyGridState()
         showChangingGrid(
-            gridState,
             layout = {
                 if (added.isEmpty()) grouped(FIRST_ARTIST to first) else grouped(ADDED_ARTIST to added, FIRST_ARTIST to first)
             },
@@ -313,8 +328,7 @@ class LibraryGridTest {
     @Test
     fun atItsTopTheGridShowsAnAlbumThatArrives() {
         var albums by mutableStateOf(numbered("Album", 40))
-        val gridState = LazyGridState()
-        showChangingGrid(gridState, { AlbumGridLayout.Flat }) { albums }
+        showChangingGrid({ AlbumGridLayout.Flat }) { albums }
         val first = boundsOf("Album 000")
 
         compose.runOnUiThread { albums = numbered("Added", 1) + albums }
@@ -324,10 +338,8 @@ class LibraryGridTest {
     }
 
     private fun showChangingGrid(
-        gridState: LazyGridState,
         layout: () -> AlbumGridLayout,
         sectionAt: (Int) -> String? = { index -> (layout() as? AlbumGridLayout.Grouped)?.sectionOf(index) },
-        topRowMovedBy: () -> TopRowMovedBy? = { null },
         onRowsOnScreen: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit = { _, _ -> },
         rows: () -> List<BridgeAlbumAppearance>,
     ) {
@@ -337,12 +349,12 @@ class LibraryGridTest {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
                     AndroidAlbumGrid(
-                        count = rows().size,
-                        layout = layout(),
+                        count = { rows().size },
+                        layout = layout,
                         rowAt = { rows().getOrNull(it) },
                         sectionAt = sectionAt,
                         gridState = gridState,
-                        topRowMovedBy = topRowMovedBy,
+                        topRowMovedBy = { movedBy },
                         onRowsOnScreen = onRowsOnScreen,
                         onSelectAlbum = {},
                         onSelectArtist = {},
@@ -405,12 +417,6 @@ class LibraryGridTest {
     private companion object {
         const val INTO_THE_LINE = 20f
         const val SETTLE_MILLIS = 1_000L
-
-        /** A few frames of a fling, which goes on for longer. */
-        const val INTO_THE_FLING_MILLIS = 100L
-
-        /** Longer than the fling of one swipe. */
-        const val FLING_END_MILLIS = 5_000L
         const val FIRST_ARTIST = "Earlier Artist"
         const val SECOND_ARTIST = "Later Artist"
         const val ADDED_ARTIST = "New Artist"

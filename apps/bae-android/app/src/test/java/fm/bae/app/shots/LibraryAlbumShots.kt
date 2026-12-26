@@ -286,8 +286,8 @@ private fun GroupedLibrary(
         ) { modifier ->
             Box(modifier) {
                 AndroidAlbumGrid(
-                    count = ordered.size,
-                    layout = AlbumGridLayout.Grouped(sections),
+                    count = ordered::size,
+                    layout = { AlbumGridLayout.Grouped(sections) },
                     rowAt = ordered::get,
                     sectionAt = { null },
                     gridState = state.gridState,

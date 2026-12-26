@@ -6,21 +6,24 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowRowsOnScreen
+import fm.bae.app.ui.RowsFollowed
 
 /**
  * Tells the tail which of its rows show in [listState], at their places in core's read, and keeps the first one that no
  * drag moved where it is while an upcoming track is the first item on screen. [aboveUpcoming] adds the list's items
- * above the upcoming tracks.
+ * above the upcoming tracks. The list takes the modifier of [followed].
  */
 @Composable
 internal fun FollowUpcomingRows(
     session: OpenLibrary,
     queue: ReorderableQueue,
     listState: LazyListState,
+    followed: RowsFollowed,
     aboveUpcoming: LazyListScope.() -> Boolean,
 ) {
     FollowRowsOnScreen(
         listState = listState,
+        followed = followed,
         topRowMovedBy = { queue.order.context.topRowMovedBy },
         position = { item -> queue.upcomingRow(item.key)?.index },
         item = { index -> ItemCount().apply { aboveUpcoming() }.count + index },

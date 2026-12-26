@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -17,6 +18,7 @@ import fm.bae.app.data.LocalImageStore
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.shots.noTrackActions
 import fm.bae.app.ui.CalendarDay
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -65,7 +67,7 @@ class AndroidHistoryPageTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
-                    HistoryPlays(plays.size, plays::getOrNull, noTrackActions, day, listState)
+                    HistoryPlays({ plays.size }, plays::getOrNull, noTrackActions, day, listState, remember { RowsFollowed() })
                 }
             }
         }

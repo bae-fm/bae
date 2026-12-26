@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,7 @@ import fm.bae.app.data.PhoneReleasePageStore
 import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -96,17 +98,18 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
         else -> {
             val listState = rememberLazyListState()
             // The summary line is above the releases.
-            FollowPageRows(page, listState, itemsAbove = 1)
+            val followed = remember { RowsFollowed() }
+            FollowPageRows(page, listState, followed, itemsAbove = 1)
             val totalSize =
                 (page.transfersCountExtra as? BridgeTransfersListCountExtra.Storage)?.totalSize
                     ?: error("the release list count carried ${page.transfersCountExtra}")
             AndroidReleaseList(
                 count = page.totalCount,
-                positions = page.positionCount,
+                positions = { page.positionCount },
                 totalSize = totalSize,
                 row = { index -> page.rowAt(index) },
                 listState = listState,
-                modifier = Modifier.countsLayout("ReleasesBody"),
+                modifier = followed.modifier.countsLayout("ReleasesBody"),
             )
         }
     }
@@ -145,7 +148,7 @@ fun AndroidStorageReleases(
 @Composable
 fun AndroidReleaseList(
     count: Int,
-    positions: Int,
+    positions: () -> Int,
     totalSize: ULong,
     row: (Int) -> BridgePhoneReleaseRow?,
     listState: LazyListState,
@@ -172,7 +175,7 @@ fun AndroidReleaseList(
             }
         }
         // Keyed by release, so that a release stays on screen as others come and go above it.
-        items(positions, key = { index -> row(index)?.releaseId ?: "release-slot-$index" }) { index ->
+        items(positions(), key = { index -> row(index)?.releaseId ?: "release-slot-$index" }) { index ->
             val release = row(index)
             if (release == null) {
                 AndroidLibraryRowPlaceholder()

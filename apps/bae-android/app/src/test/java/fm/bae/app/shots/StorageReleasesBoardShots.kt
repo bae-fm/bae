@@ -19,7 +19,7 @@ class StorageReleasesBoardShots : BaeBoardShot() {
                     AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
                         AndroidReleaseList(
                             count = releases.size,
-                            positions = releases.size,
+                            positions = releases::size,
                             totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
                             row = releases::getOrNull,
                             listState = rememberLazyListState(),

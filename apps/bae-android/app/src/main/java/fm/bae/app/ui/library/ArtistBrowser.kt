@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -15,6 +16,7 @@ import fm.bae.app.coreString
 import fm.bae.app.data.ArtistPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.rememberScreenRows
@@ -51,9 +53,10 @@ internal fun ArtistListContent(
         emptyMessage = stringResource(R.string.library_empty_artists),
         modifier = modifier.countsLayout("ArtistListContent"),
     ) {
-        FollowPageRows(page, listState)
+        val followed = remember { RowsFollowed() }
+        FollowPageRows(page, listState, followed)
         val context = LocalContext.current
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().then(followed.modifier)) {
             items(page.positionCount, key = { index -> page.rowAt(index)?.personId ?: "artist-slot-$index" }) { index ->
                 val artist = page.rowAt(index)
                 if (artist == null) {

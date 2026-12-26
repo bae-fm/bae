@@ -33,6 +33,7 @@ import fm.bae.app.factSeparator
 import fm.bae.app.queueWaitText
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -176,10 +177,11 @@ private fun BoxScope.DownloadsBody(
         else -> {
             val listState = rememberLazyListState()
             // The queue's summary line is above its releases.
-            FollowPageRows(page, listState, itemsAbove = 1)
+            val followed = remember { RowsFollowed() }
+            FollowPageRows(page, listState, followed, itemsAbove = 1)
             DownloadsList(
                 summary = summary,
-                count = page.positionCount,
+                count = { page.positionCount },
                 row = { index -> page.rowAt(index) },
                 downloads = session.downloadStore,
                 listState = listState,
@@ -193,7 +195,7 @@ private fun BoxScope.DownloadsBody(
                         session.appHandle.transfersArea.retryDownload(releaseId)
                     }
                 },
-                modifier = Modifier.countsLayout("DownloadsBody"),
+                modifier = followed.modifier.countsLayout("DownloadsBody"),
             )
         }
     }
@@ -250,7 +252,7 @@ private fun QueueSummary(summary: State<String>) {
 @Composable
 fun DownloadsList(
     summary: State<String>,
-    count: Int,
+    count: () -> Int,
     row: (Int) -> BridgeDownloadOp?,
     downloads: DownloadStore,
     listState: LazyListState,
@@ -261,7 +263,7 @@ fun DownloadsList(
     LazyColumn(state = listState, modifier = modifier.fillMaxSize().countsLayout("DownloadsList")) {
         item(key = "summary") { QueueSummary(summary) }
         // Keyed by release, so that a release stays on screen as others come and go above it.
-        items(count, key = { index -> row(index)?.releaseId ?: "download-slot-$index" }) { index ->
+        items(count(), key = { index -> row(index)?.releaseId ?: "download-slot-$index" }) { index ->
             val op = row(index)
             if (op == null) {
                 AndroidPinningRowPlaceholder()

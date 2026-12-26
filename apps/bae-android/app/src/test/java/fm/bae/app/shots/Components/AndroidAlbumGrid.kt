@@ -23,8 +23,8 @@ class AndroidAlbumGridShots : BaeBoardShot() {
                 InsidePreviewPage {
                     Box(Modifier.width(412.dp).fillMaxHeight()) {
                         AndroidAlbumGrid(
-                            count = rows.size,
-                            layout = AlbumGridLayout.Flat,
+                            count = rows::size,
+                            layout = { AlbumGridLayout.Flat },
                             rowAt = rows::get,
                             sectionAt = { null },
                             gridState = rememberLazyGridState(),

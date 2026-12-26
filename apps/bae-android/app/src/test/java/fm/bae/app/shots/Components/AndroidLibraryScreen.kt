@@ -184,8 +184,8 @@ internal fun PlayingLibraryScreen(
         ) { modifier ->
             Box(modifier) {
                 AndroidAlbumGrid(
-                    count = albums.size,
-                    layout = AlbumGridLayout.Flat,
+                    count = albums::size,
+                    layout = { AlbumGridLayout.Flat },
                     rowAt = albums::get,
                     sectionAt = { null },
                     gridState = state.gridState,

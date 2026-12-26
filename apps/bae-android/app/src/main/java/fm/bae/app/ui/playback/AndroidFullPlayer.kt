@@ -38,6 +38,7 @@ import fm.bae.app.playback.artist
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -95,10 +96,11 @@ fun AndroidFullPlayerContainer(
                 }
             }
         }
-        FollowUpcomingRows(session, queue, listState, aboveUpcoming)
+        val followed = remember { RowsFollowed() }
+        FollowUpcomingRows(session, queue, listState, followed, aboveUpcoming)
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().countsLayout("AndroidFullPlayerContainer"),
+            modifier = Modifier.fillMaxWidth().then(followed.modifier).countsLayout("AndroidFullPlayerContainer"),
             // The sheet's own inset, as a sheet body gives it, so the player and the queue rows under
             // it start where the design draws them.
             contentPadding =

@@ -57,8 +57,11 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     /** How far the list on screen has moved its top row; null while there is no list. */
     val topRowMovedBy: TopRowMovedBy? get() = shown?.list?.topRowMovedBy
 
-    /** How many positions a screen lays out, as [OpenList.positionCount] says. */
-    val positionCount: Int by derivedStateOf { shown?.list?.positionCount ?: 0 }
+    /**
+     * How many positions a screen lays out, as [OpenList.positionCount] says. It changes only when the number does, so
+     * an answer that leaves the number lays out no list that reads it.
+     */
+    val positionCount: Int by derivedStateOf(structuralEqualityPolicy()) { shown?.list?.positionCount ?: 0 }
 
     /**
      * [positionCount] once the list's count has answered, and null until then. It reads the positions before the count

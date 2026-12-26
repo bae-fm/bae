@@ -32,6 +32,7 @@ import fm.bae.app.playback.QueueProjection
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidEyebrow
@@ -91,10 +92,11 @@ fun AndroidPlaybackQueue(
             }
         }
     }
-    FollowUpcomingRows(session, queue, listState, aboveUpcoming)
+    val followed = remember { RowsFollowed() }
+    FollowUpcomingRows(session, queue, listState, followed, aboveUpcoming)
 
     // The keys of the rows that can arrive above the others, the one highest in the list first.
-    StayAtTop(listState) {
+    StayAtTop(listState, followed) {
         when {
             nowPlaying != null -> "nowplaying"
             queue.failures.command != null -> "command-failure"
@@ -104,7 +106,7 @@ fun AndroidPlaybackQueue(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxWidth().countsLayout("AndroidPlaybackQueue"),
+        modifier = Modifier.fillMaxWidth().then(followed.modifier).countsLayout("AndroidPlaybackQueue"),
     ) {
         queueContent(sheet, aboveUpcoming)
     }

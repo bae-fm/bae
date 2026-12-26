@@ -13,7 +13,8 @@ private const val FIELD_SHOWS_TEXT = "the field shows as the editor opens, and a
 private const val LINKED_RECORD_ARRIVES = "shows the record the link adds once the person's head answers with it"
 private const val CHECK_MOVES = "the check moves from one name to the other: both run, and one lays out anew"
 private const val SWIPE_FRAMES = "the swipe scrolls over several frames, and each of them lays out"
-private const val OPENS_THEN_READS_ANSWER = "the screen or dialog opens, and each of its reads answers in a later frame"
+private const val OPENS_THEN_LIST_READS =
+    "the screen opens, its list lays out again as the count it lays out by opens its reads, and the field takes the focus"
 private const val PRESS_THEN_DIALOG =
     "the pressed row is measured as Compose adds its press ripple, and the dialog lays out in the next frame"
 
@@ -98,7 +99,7 @@ internal object PersonPageBudgets {
             WorkBudgets.FrameException(Interaction.ASK_TO_OPEN_LINK, 2, PRESS_THEN_DIALOG),
             WorkBudgets.FrameException(Interaction.CHOOSE_MERGE_NAME, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_LINKED_RECORD_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
-            WorkBudgets.FrameException(Interaction.OPEN_MERGE, 4, OPENS_THEN_READS_ANSWER),
+            WorkBudgets.FrameException(Interaction.OPEN_MERGE, 5, OPENS_THEN_LIST_READS),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_MENU, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_SITE_LINK_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_OPTIONS, 2, MEASURED),

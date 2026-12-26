@@ -9898,16 +9898,18 @@ still include it, and otherwise uses the current position. When the iPhone's que
 ways, it keeps in place the next row on screen that it still reads, and uses the
 current position when it reads none of them. When tracks come or go above while
 that queue still scrolls after the finger has lifted, the scroll ends there with
-the rows in place. The import list's headers and broken folders keep their
-positions instead (§3.2). On a person's page on a Mac, on Windows and on Linux,
-while the header, the bio or a section's heading is the first thing on screen,
-the page keeps that where it was. Before the artists or composers list has
-counted its rows, it asks for the rows that cover its view at the scroll it
-keeps, and one more. It builds only the rows in view, and laying a row out to
-measure the rows asks for no picture. On Windows and Linux, an artists or
-composers list that comes back into view opens on the row it left at its top,
-though rows came or went above that row meanwhile. When the person changes the
-list's sort order, the list keeps its scroll offset and follows no row.
+the rows in place. On Android, a list or the album grid that the person drags
+or flings scrolls on as rows come or go above. The import list's headers and
+broken folders keep their positions instead (§3.2). On a person's page on a Mac,
+on Windows and on Linux, while the header, the bio or a section's heading is the
+first thing on screen, the page keeps that where it was. Before the artists or
+composers list has counted its rows, it asks for the rows that cover its view at
+the scroll it keeps, and one more. It builds only the rows in view, and laying a
+row out to measure the rows asks for no picture. On Windows and Linux, an
+artists or composers list that comes back into view opens on the row it left at
+its top, though rows came or went above that row meanwhile. When the person
+changes the list's sort order, the list keeps its scroll offset and follows no
+row.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name

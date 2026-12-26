@@ -17,6 +17,7 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.ui.CalendarDay
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -162,11 +163,12 @@ class PersonMenuBoardShots : BaeBoardShot() {
         HistoryScene(BridgeHistoryShown.Everyone) {
             val track = noTrackActions
             HistoryPlays(
-                count = boardPlays.size,
+                count = boardPlays::size,
                 rowAt = boardPlays::get,
                 track = track,
                 day = remember { mutableStateOf(CalendarDay(BOARD_TODAY, ZoneOffset.UTC)) },
                 listState = rememberLazyListState(),
+                followed = remember { RowsFollowed() },
             )
         }
 

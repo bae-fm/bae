@@ -39,6 +39,7 @@ import fm.bae.app.data.HistoryPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.CalendarDay
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.RowsFollowed
 import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
@@ -203,25 +204,30 @@ private fun HistoryContent(
         modifier = Modifier.countsLayout("HistoryContent"),
     ) {
         // The list stays at its top while the person has it there, so a play that arrives shows.
-        FollowPageRows(page, listState, staysAtTop = true)
-        HistoryPlays(page.positionCount, page::rowAt, track, day, listState)
+        val followed = remember { RowsFollowed() }
+        FollowPageRows(page, listState, followed, staysAtTop = true)
+        HistoryPlays({ page.positionCount }, page::rowAt, track, day, listState, followed)
     }
 }
 
 /** History's plays as rows under their days' headings; [rowAt] gives null for a row the list has not read yet. */
 @Composable
 fun HistoryPlays(
-    count: Int,
+    count: () -> Int,
     rowAt: (Int) -> BridgeHistoryPlay?,
     track: TrackActions,
     day: State<CalendarDay>,
     listState: LazyListState,
+    followed: RowsFollowed,
 ) {
     val context = LocalContext.current
     // The newest play is first, so one that arrives comes above the others.
-    StayAtTop(listState) { rowAt(0)?.id }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("HistoryPlays")) {
-        items(count, key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
+    StayAtTop(listState, followed) { rowAt(0)?.id }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().then(followed.modifier).countsLayout("HistoryPlays"),
+    ) {
+        items(count(), key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
             val play = rowAt(index)
             // A play's day heading is known once the play is read, so the placeholder has none.
             if (play == null) AndroidTrackRowPlaceholder() else PlayRow(context, play, track, day)

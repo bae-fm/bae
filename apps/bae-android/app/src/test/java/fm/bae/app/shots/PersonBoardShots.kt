@@ -182,7 +182,7 @@ class PersonBoardShots : BaeBoardShot() {
                                 mergeCandidate("Mara Quil", listOf(roleGuitar, roleProducer), withPicture = false),
                                 mergeCandidate("Mara Quill Quartet", listOf(BridgePersonSectionKind.Albums)),
                             )
-                        MergeCandidateRows(found.size, { found.getOrNull(it) }, rememberLazyListState(), onPick = {})
+                        MergeCandidateRows(found::size, { found.getOrNull(it) }, rememberLazyListState(), onPick = {})
                     }
                 }
             }
