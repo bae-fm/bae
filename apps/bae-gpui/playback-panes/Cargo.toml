@@ -9,6 +9,10 @@ publish = false
 [lib]
 test = false
 
+[features]
+# What the panes' tests read of the queue's table.
+test-utils = []
+
 [dependencies]
 bae-gpui-album-tracks = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }

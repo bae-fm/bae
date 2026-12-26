@@ -1,0 +1,116 @@
+Add Window::inert, which gives elements no pointer area, no focus, no place in Tab's order and
+no accessibility node, for rows that the queue draws over its list while they move or fade.
+
+diff --git a/src/element.rs b/src/element.rs
+--- a/src/element.rs
++++ b/src/element.rs
+@@ -445,7 +445,7 @@
+ 
+                 let bounds = window.layout_bounds(layout_id);
+                 let mut pushed_a11y_node = false;
+-                if window.a11y.is_active() {
++                if window.a11y.is_active() && window.inert == 0 {
+                     if let Some(global_id) = global_id.as_ref() {
+                         if let Some(role) = self.element.a11y_role() {
+                             let node_id = global_id.accesskit_node_id();
+diff --git a/src/elements/div.rs b/src/elements/div.rs
+--- a/src/elements/div.rs
++++ b/src/elements/div.rs
+@@ -2417,7 +2417,7 @@
+         if let Some(focus_handle) = self.tracked_focus_handle.as_ref() {
+             window.set_focus_handle(focus_handle, cx);
+ 
+-            if window.a11y.is_active() {
++            if window.a11y.is_active() && window.inert == 0 {
+                 if let Some(global_id) = global_id {
+                     let node_id = global_id.accesskit_node_id();
+                     window.a11y.set_focusable(node_id, focus_handle.id);
+@@ -2679,7 +2679,9 @@
+                                         // sibling groups every container would then sort ahead of
+                                         // every item, and `focus_next` from a container would jump
+                                         // to the first item in the whole window instead of its own.
+-                                        if let Some(focus_handle) = &self.tracked_focus_handle {
++                                        if let Some(focus_handle) = &self.tracked_focus_handle
++                                            && window.inert == 0
++                                        {
+                                             window.next_frame.tab_stops.insert(focus_handle);
+                                         }
+                                         if let Some(hitbox) = hitbox {
+@@ -2720,7 +2722,7 @@
+ 
+                                         self.paint_keyboard_listeners(window, cx);
+ 
+-                                        if window.a11y.is_active() {
++                                        if window.a11y.is_active() && window.inert == 0 {
+                                             if let Some(global_id) = global_id {
+                                                 if !self.a11y_action_listeners.is_empty() {
+                                                     let node_id = global_id.accesskit_node_id();
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1608,6 +1608,8 @@
+     pub(crate) pending_input_observers: SingleSubscriberSet<AnyObserver>,
+     prompt: Option<RenderablePromptHandle>,
+     pub(crate) client_inset: Option<Pixels>,
++    /// How many calls of [`Window::inert`] are on the call stack.
++    pub(crate) inert: usize,
+     /// The hitbox that has captured the pointer, if any.
+     /// While captured, mouse events route to this hitbox regardless of hit testing.
+     captured_hitbox: Option<HitboxId>,
+@@ -2812,6 +2814,7 @@
+             pending_input_observers: SingleSubscriberSet::new(),
+             prompt: None,
+             client_inset: None,
++            inert: 0,
+             image_cache_stack: Vec::new(),
+             captured_hitbox: None,
+             #[cfg(any(feature = "inspector", debug_assertions))]
+@@ -6336,7 +6339,12 @@
+     pub fn insert_hitbox(&mut self, bounds: Bounds<Pixels>, behavior: HitboxBehavior) -> Hitbox {
+         self.invalidator.debug_assert_prepaint();
+ 
+-        let content_mask = self.content_mask();
++        // A mask with no area keeps the pointer off an inert element.
++        let content_mask = if self.inert > 0 {
++            ContentMask { bounds: Bounds::default() }
++        } else {
++            self.content_mask()
++        };
+         let id = self.next_hitbox_id;
+         self.next_hitbox_id = self.next_hitbox_id.next();
+         let hitbox = Hitbox {
+@@ -6372,6 +6380,9 @@
+     /// This method should only be called as part of the prepaint phase of element drawing.
+     pub fn set_focus_handle(&mut self, focus_handle: &FocusHandle, _: &App) {
+         self.invalidator.debug_assert_prepaint();
++        if self.inert > 0 {
++            return;
++        }
+         if focus_handle.is_focused(self) {
+             self.next_frame.focus = Some(focus_handle.id);
+         }
+@@ -8079,6 +8090,7 @@
+         self.invalidator.debug_assert_prepaint();
+         if !self.a11y.is_active()
+             || self.a11y.without_text > 0
++            || self.inert > 0
+             || self.a11y.nodes.speaks_for_texts()
+         {
+             return;
+@@ -8101,6 +8113,16 @@
+         self.a11y.without_text += 1;
+         let result = f(self);
+         self.a11y.without_text -= 1;
++        result
++    }
++
++    /// Runs `f`, giving what it prepaints or paints no pointer area, no focus,
++    /// no place in Tab's order and no accessibility node, for elements that
++    /// only show how something looks. Call it around both phases.
++    pub fn inert<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
++        self.inert += 1;
++        let result = f(self);
++        self.inert -= 1;
+         result
+     }
+ 

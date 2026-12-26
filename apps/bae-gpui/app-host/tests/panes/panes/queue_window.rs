@@ -5,16 +5,20 @@ use std::{
     collections::HashMap,
     rc::Rc,
     sync::Arc,
+    time::Duration,
 };
 
+use bae_gpui_album_tracks::GpuiTrackRow;
+use bae_gpui_app_host::pictures::blank_png;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     line_clock::LineNow,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeError, BridgeErrorCategory, BridgeNowPlayingDisplay, BridgePlayOutcome,
-    BridgePlaybackContext, BridgePlaybackPauseReason, BridgePlaybackSourceKind,
-    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
-    BridgeTrackList,
+    BridgeCoverImageSource, BridgeError, BridgeErrorCategory, BridgeFrame, BridgeFrameItem,
+    BridgeImageRef, BridgeLibraryImageType, BridgeNowPlayingDisplay, BridgePictureFit,
+    BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackPauseReason, BridgePlaybackSourceKind,
+    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeQueueTable, BridgeRect,
+    BridgeRepeatMode, BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
@@ -32,6 +36,7 @@ use bae_gpui_playback_panes::GpuiPlaybackQueue;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, drag_payload::TrackDragPayload, ui_store::UiStore,
 };
+use bae_gpui_test_support::next_frame;
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{
     div, point, px, size, AppContext, Background, Bounds, Context, Entity, FocusHandle,
@@ -45,6 +50,32 @@ use crate::{
 
 /// The tracks that are dragged in from elsewhere.
 const ELSEWHERE: [&str; 2] = ["x", "y"];
+/// How many entries [`covered`] has a cover for.
+const COVERS: u32 = 24;
+/// The time from one display frame to the next.
+pub(super) const FRAME: Duration = Duration::from_nanos(16_666_667);
+
+fn cover(number: u32) -> BridgeImageRef {
+    BridgeImageRef {
+        id: format!("cover-{number}"),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    }
+}
+
+/// The entry `number`, with a cover whose picture is as many pixels across as
+/// `number`, so a painted picture tells whose row it is.
+pub(super) fn covered(number: u32) -> BridgeQueueEntry {
+    assert!((1..=COVERS).contains(&number), "no cover {number}");
+    let mut entry = entry(&number.to_string());
+    entry.track.display.cover_image = Some(cover(number));
+    entry
+}
+
+/// The entries of `numbers`, each [`covered`].
+pub(super) fn all_covered(numbers: impl IntoIterator<Item = u32>) -> Vec<BridgeQueueEntry> {
+    numbers.into_iter().map(covered).collect()
+}
 
 type Queue = GpuiPlaybackQueue<FakeAppHandle, FakeOutputs, FakeAlbumCommands, FakeImages>;
 
@@ -95,6 +126,7 @@ pub(super) struct QueueWindow {
     pub alert: Entity<AppErrorAlert>,
     /// What a test gives the context's upcoming entries through.
     pub upcoming: FakeUpcoming,
+    images: ImageStore<FakeImages>,
 }
 
 /// The playing state of a track titled `title`.
@@ -188,7 +220,7 @@ impl QueueWindow {
         upcoming: Option<Vec<BridgeQueueEntry>>,
         change: impl FnOnce(&mut FakeLibrary),
     ) -> Self {
-        let window = ComponentWindow::open(|window, cx| {
+        let mut window = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             cx.set_reduce_motion(true);
             let theme = GpuiWindowTheme::fixed(
@@ -218,6 +250,8 @@ impl QueueWindow {
         let view = window.window;
         let made = Rc::new(RefCell::new(None));
         let shown = made.clone();
+        let images_shown = Rc::new(RefCell::new(None));
+        let made_images = images_shown.clone();
         let went = Rc::new(Cell::new(0));
         let going = went.clone();
         window
@@ -226,6 +260,11 @@ impl QueueWindow {
             .update(|cx| {
                 view.update(cx, |pane, window, cx| {
                     let images = Arc::new(FakeImages::new(host.line.clone()));
+                    for number in 1..=COVERS {
+                        let source = BridgeCoverImageSource::Library { image: cover(number) };
+                        let picture = blank_png(number, number);
+                        images.answer_picture_at_every_size(&source, Ok(Some(picture)));
+                    }
                     let actions = TrackActionsFixture::new(
                         handle,
                         preset,
@@ -246,6 +285,7 @@ impl QueueWindow {
                     let ui = actions.ui.clone();
                     let alert = actions.alert.clone();
                     let images = ImageStore::new(images, cx.background_executor().clone());
+                    *made_images.borrow_mut() = Some(images.clone());
                     let now: LineNow = Rc::new(|| 0);
                     let report = Rc::new(|bug| panic!("{bug}"));
                     let queue = cx.new(|cx| {
@@ -272,9 +312,118 @@ impl QueueWindow {
             })
             .unwrap();
         let (store, ui, alert) = made.borrow_mut().take().expect("the queue was made");
-        let mut queue = Self { window, store, ui, went, alert, upcoming };
+        let images: ImageStore<FakeImages> =
+            images_shown.borrow_mut().take().expect("the queue was made");
+        // A cover decodes off the app's thread, which a settle waits for.
+        let decoding = images.clone();
+        window.app.also_await(move |_| decoding.unanswered_images());
+        let mut queue = Self { window, store, ui, went, alert, upcoming, images };
         queue.settle();
         queue
+    }
+
+    /// Decode each cover at the size a row draws it. A cover decodes on a
+    /// worker thread, which a motion's frames do not wait for, so a row that a
+    /// motion brings in paints its picture on its first frame only when the
+    /// store already has it decoded.
+    pub(super) fn decode_covers(&mut self) {
+        let scale = self.window.input.visual.update(|window, _| window.scale_factor());
+        let pixels = ImageStore::<FakeImages>::pixel_width(GpuiTrackRow::COVER_SIZE.into(), scale);
+        let executor = self.window.app.cx.executor();
+        let decoding: Vec<_> = (1..=COVERS)
+            .map(|number| {
+                let source = BridgeCoverImageSource::Library { image: cover(number) };
+                let decoded = self.images.warm(source.into(), pixels, BridgePictureFit::Cover);
+                executor.spawn(decoded)
+            })
+            .collect();
+        self.settle();
+        // Dropping a task ends its decode, so each is kept until the pictures have arrived.
+        drop(decoding);
+    }
+
+    /// Let the rows move and fade, which the window otherwise shows at once.
+    pub(super) fn allow_motion(&mut self) {
+        self.window.app.cx.update(|cx| cx.set_reduce_motion(false));
+    }
+
+    /// The table as the last layout pass laid it out.
+    pub(super) fn laid_out(&mut self) -> BridgeQueueTable {
+        let view = self.window.window;
+        self.window
+            .app
+            .cx
+            .update(|cx| {
+                view.update(cx, |pane, _, cx| {
+                    let queue = &pane.opened.as_ref().expect("the queue shows").queue;
+                    let table = queue.read(cx).table().read(cx);
+                    table.laid_out_table().expect("the table has laid out").clone()
+                })
+            })
+            .unwrap()
+    }
+
+    /// What the last frame draws of the queue: each row whose cover paints, by
+    /// its entry's id, as its cover's box in the table and how opaque it paints.
+    pub(super) fn frame(&mut self) -> BridgeFrame {
+        let table = self.laid_out();
+        let visual = &mut self.window.input.visual;
+        let view = visual.debug_bounds("queue-table").expect("the table shows");
+        let pictures = visual.update(|window, _| {
+            let scale = window.scale_factor();
+            let painted = window.painted_pictures().into_iter();
+            painted
+                .filter(|picture| picture.opacity > 0.)
+                .map(|picture| {
+                    let bounds = picture.bounds.map(|length| px(length.as_f32() / scale));
+                    (picture.tile.bounds.size.width.0, bounds, f64::from(picture.opacity))
+                })
+                .collect::<Vec<_>>()
+        });
+        let points = |pixels: Pixels| f64::from(f32::from(pixels));
+        let mut items = HashMap::new();
+        for (number, bounds, opacity) in pictures {
+            let rect = BridgeRect {
+                left: points(bounds.left() - view.left()),
+                top: points(bounds.top() - view.top()),
+                width: points(bounds.size.width),
+                height: points(bounds.size.height),
+            };
+            let drawn = items.insert(number.to_string(), BridgeFrameItem { rect, opacity });
+            assert!(drawn.is_none(), "row {number} paints twice");
+        }
+        BridgeFrame {
+            offset: table.offset,
+            content_height: table.content_height(),
+            view_width: points(view.size.width),
+            view_height: table.view_height,
+            items,
+        }
+    }
+
+    /// Show the window's next display frame. Whether the queue had asked for it.
+    pub(super) fn next_frame(&mut self) -> bool {
+        next_frame(&mut self.window.input.visual, FRAME)
+    }
+
+    /// Each display frame of the motion, until the queue asks for no more.
+    pub(super) fn frames(&mut self) -> Vec<BridgeFrame> {
+        let mut frames = Vec::new();
+        while self.next_frame() {
+            frames.push(self.frame());
+            assert!(frames.len() < 240, "the rows do not come to rest");
+        }
+        frames
+    }
+
+    /// Core says Up next holds `up_next`, and whether a context plays, with no
+    /// wait for what moves.
+    pub(super) fn give(&mut self, up_next: Vec<BridgeQueueEntry>, has_context: bool) {
+        let store = self.store.clone();
+        self.window.app.cx.update(|cx| {
+            store.update(cx, |store, cx| answer(store, up_next, has_context, false, cx));
+        });
+        self.window.app.cx.run_until_parked();
     }
 
     /// The first and last places of the window that the latest call of `name`

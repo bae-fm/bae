@@ -5,17 +5,23 @@ use gpui::{
     IntoElement, LayoutId, Pixels, Window,
 };
 
+/// How far down an element of this height is drawn.
+type Down = Box<dyn Fn(Pixels, &Window) -> Pixels>;
+
 /// An element drawn below the place its layout gives it, or above it for a
 /// negative distance. The layout stays as it was.
 pub struct MovedDown {
     element: AnyElement,
-    down: Box<dyn Fn(Pixels) -> Pixels>,
+    down: Down,
 }
 
 impl MovedDown {
     /// `element` drawn down by what `down` answers for its height, asked each
     /// time the element is placed.
-    pub fn new(element: impl IntoElement, down: impl Fn(Pixels) -> Pixels + 'static) -> Self {
+    pub fn new(
+        element: impl IntoElement,
+        down: impl Fn(Pixels, &Window) -> Pixels + 'static,
+    ) -> Self {
         Self { element: element.into_any_element(), down: Box::new(down) }
     }
 }
@@ -51,7 +57,7 @@ impl Element for MovedDown {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let down = (self.down)(bounds.size.height);
+        let down = (self.down)(bounds.size.height, window);
         window.with_element_offset(point(px(0.), down), |window| {
             self.element.prepaint(window, cx);
         });

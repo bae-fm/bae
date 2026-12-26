@@ -10,7 +10,6 @@ mod queue_card_track;
 mod queue_entry_row;
 mod queue_now_playing_card;
 mod queue_placeholder_row;
-mod queue_rows_shift;
 mod queue_section;
 mod queue_table;
 mod queue_table_layout;

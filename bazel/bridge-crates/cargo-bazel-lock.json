@@ -1,5 +1,5 @@
 {
-  "checksum": "35cba757dc47f2bfd71cf658877eb6bad6602e915097ed45bb7c24e86d3ac3ff",
+  "checksum": "53b10fff66bbdbdccd59ed75b16b921180e359425aa6e77548020d6f7062a022",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -40649,6 +40649,7 @@
             "@@//bazel/patches:gpui-text-baseline.patch",
             "@@//bazel/patches:gpui-text-width.patch",
             "@@//bazel/patches:gpui-text-wrap.patch",
+            "@@//bazel/patches:gpui-window-inert.patch",
             "@@//bazel/patches:gpui-writing-direction.patch"
           ],
           "sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",

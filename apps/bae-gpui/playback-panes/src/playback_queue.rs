@@ -109,6 +109,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
     }
 
+    /// The queue's table, for a test that reads what it laid out.
+    #[cfg(feature = "test-utils")]
+    pub fn table(&self) -> &Entity<GpuiQueueTable<H, C, E, I>> {
+        &self.table
+    }
+
     /// The notice of the queue status that core could not read.
     fn failed(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
         let strings = self.actions.strings();

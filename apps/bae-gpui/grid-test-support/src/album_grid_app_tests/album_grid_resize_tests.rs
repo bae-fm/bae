@@ -1,8 +1,9 @@
+use bae_gpui_test_support::shares;
 use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{columns_budget, scroll_budget, shaped_cards, Albums, GridFixture, NEAR},
-    grid_motion_frame::{covers_keep_their_size_and_picture, holds, shares, views},
+    grid_motion_frame::{covers_keep_their_size_and_picture, holds, views},
     grid_window::WIDTH,
 };
 use bae_gpui_bae_kit::{motion_frame_checks, BridgeSpring};

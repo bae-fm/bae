@@ -33,7 +33,7 @@ use bae_gpui_fake_core::{
     OwedAnswers,
 };
 use bae_gpui_services::ui_store::{TrackFlash, UiStore};
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{next_frame, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 pub(crate) use bae_gpui_work_budgets::{spring_closing_budget, spring_opening_budget};
 use gpui::{px, size, App, Bounds, Entity, MouseButton, Pixels, WindowHandle};
@@ -619,12 +619,7 @@ impl GridFixture {
 
     /// Show the window's next frame, one refresh after the one before.
     pub(crate) fn frame(&mut self) {
-        self.app.cx.executor().advance_clock(self.frame_time);
-        self.window.visual.update(|window, cx| {
-            let callbacks = window.simulate_next_frame(cx);
-            ViewWorkCounter::callbacks(window, cx, callbacks);
-        });
-        self.app.cx.run_until_parked();
+        next_frame(&mut self.window.visual, self.frame_time);
     }
 
     /// Let longer than any spring takes pass, with no frame drawn.

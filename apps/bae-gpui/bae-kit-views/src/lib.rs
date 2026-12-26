@@ -16,6 +16,7 @@ mod divider;
 mod error_details;
 mod error_line;
 mod eyebrow;
+mod faded;
 mod failure_notice;
 mod fast_value_glide;
 mod floating_logo;
@@ -84,6 +85,7 @@ pub use error_details::{
 };
 pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
+pub use faded::Faded;
 pub use failure_notice::{FailedReadNotice, FailureNotice, LibraryReadFailure};
 pub use fast_value_glide::{playback_fill, GlideFrames};
 pub use floating_logo::{FloatingLogo, LogoSlot};

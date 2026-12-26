@@ -1158,6 +1158,7 @@ dependencies = [
  "async-trait",
  "bae-app-base",
  "bae-app-dir",
+ "bae-bridge-motion",
  "bae-bridge-shared",
  "bae-catalogs",
  "bae-desktop-cfg",

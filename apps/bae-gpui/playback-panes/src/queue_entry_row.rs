@@ -18,9 +18,9 @@ use bae_gpui_services::{
     drag_payload::QueueEntryDragPayload, outputs::OutputCalls, track_save::TrackSave,
 };
 use gpui::{
-    div, AppContext, ClickEvent, Context, Div, ElementId, InteractiveElement, IntoElement,
-    ListState, ParentElement, Render, Role, Stateful, StatefulInteractiveElement, Styled,
-    WeakEntity, Window,
+    div, AnyElement, AppContext, ClickEvent, Context, Div, ElementId, InteractiveElement,
+    IntoElement, ListState, ParentElement, Render, Role, Stateful, StatefulInteractiveElement,
+    Styled, WeakEntity, Window,
 };
 
 use crate::{
@@ -123,6 +123,39 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.notify();
     }
 
+    /// The row's [`GpuiTrackRow`], whose Remove from queue button calls
+    /// `remove`.
+    fn track_row(
+        &self,
+        remove: WindowAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = self.actions.theme().read(cx).theme();
+        let BridgeQueueEntry { entry_id, track } = &self.entry;
+        let listed = TrackRowListed {
+            who: None,
+            lift: TrackRowLift::Resting,
+            bleed: false,
+            remove: Some(TrackRowRemove { focus: self.handles.remove.clone(), perform: remove }),
+        };
+        self.actions.strings().clone().update(cx, |strings, cx| {
+            let id = ElementId::Name(format!("queue-entry-{entry_id}").into());
+            let mut row = GpuiTrackRow::listed(id, track, None, listed, strings);
+            row.hover = self.hover;
+            row.picked = self.drawn.picked;
+            row.rating = self.drawn.rating;
+            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
+        })
+    }
+
+    /// The row as it looks, for the table to draw over its list, which gives it
+    /// no input.
+    pub(crate) fn picture(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let row = self.track_row(Rc::new(|_, _| {}), window, cx);
+        entry_frame().child(row).into_any_element()
+    }
+
     /// Show a pick or an unpick of the row's track. The targets of an action on
     /// the row show nowhere in it.
     fn follow_picks(&mut self, cx: &mut Context<Self>) {
@@ -146,40 +179,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let theme = self.actions.theme().read(cx).theme();
         let BridgeQueueEntry { entry_id, track } = self.entry.clone();
         // The row's listeners and its open menu keep the table, and the row
         // itself does not.
         let table = self.table.upgrade().expect("a row renders inside its table");
         let remove: WindowAction = {
-            let (entry_id, item) = (entry_id.clone(), self.handles.item.clone());
+            let entry_id = entry_id.clone();
             Rc::new(move |window, cx| {
-                table.update(cx, |table, cx| {
-                    table.remove(entry_id.clone(), item.get(), window, cx);
-                });
+                table.update(cx, |table, cx| table.remove(entry_id.clone(), window, cx));
             })
         };
         let skip: WindowAction = {
             let (queue, entry_id) = (self.queue.clone(), entry_id.clone());
             Rc::new(move |window, cx| queue.skip_to(entry_id.clone(), window, cx))
         };
-        let listed = TrackRowListed {
-            who: None,
-            lift: TrackRowLift::Resting,
-            bleed: false,
-            remove: Some(TrackRowRemove {
-                focus: self.handles.remove.clone(),
-                perform: remove.clone(),
-            }),
-        };
-        let row = self.actions.strings().clone().update(cx, |strings, cx| {
-            let id = ElementId::Name(format!("queue-entry-{entry_id}").into());
-            let mut row = GpuiTrackRow::listed(id, &track, None, listed, strings);
-            row.hover = self.hover;
-            row.picked = self.drawn.picked;
-            row.rating = self.drawn.rating;
-            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
-        });
+        let row = self.track_row(remove.clone(), window, cx);
         let play = skip.clone();
         let view = entry_frame()
             .id(ElementId::Name(format!("queue-row-{entry_id}").into()))

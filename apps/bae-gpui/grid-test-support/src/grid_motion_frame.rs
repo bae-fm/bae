@@ -7,11 +7,10 @@ use std::{cmp::Ordering, collections::HashMap};
 use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::{
     frame_checks, motion_frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeFrame,
-    BridgeFrameItem, BridgeRect, BridgeSpring,
+    BridgeFrameItem, BridgeRect,
 };
-use bae_gpui_components::spring_config;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, Bounds, Pixels, ScaledPixels, SpringState};
+use gpui::{px, Bounds, Pixels, ScaledPixels};
 
 use crate::grid_fixture::GridFixture;
 
@@ -89,16 +88,6 @@ pub(crate) fn covers_keep_their_size_and_picture(
         }
     }
     problems
-}
-
-/// How far along its way `spring` has gone at each of `frames` frames at 60 Hz,
-/// the first being one frame after the spring began.
-pub(crate) fn shares(spring: BridgeSpring, frames: usize) -> Vec<f64> {
-    let start = SpringState { position: 1., velocity: 0. };
-    let spring = spring_config(spring);
-    (1..=frames)
-        .map(|frame| 1. - f64::from(spring.step(start, 0., frame as f32 / 60.).position))
-        .collect()
 }
 
 /// Whether the open detail shows any part in the view.

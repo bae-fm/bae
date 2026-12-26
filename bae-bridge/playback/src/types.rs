@@ -16,6 +16,7 @@ mod cast;
 mod failure;
 mod queue;
 mod queue_kept_row;
+mod queue_motion;
 mod seek_bar;
 mod values;
 
@@ -25,6 +26,7 @@ pub use cast::*;
 pub use failure::*;
 pub use queue::*;
 pub use queue_kept_row::*;
+pub use queue_motion::*;
 pub use seek_bar::*;
 pub use values::*;
 

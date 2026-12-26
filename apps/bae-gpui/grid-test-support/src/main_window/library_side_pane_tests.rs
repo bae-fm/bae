@@ -5,6 +5,7 @@
 //! each card also paints its album's picture as large as the card's size leaves it. The pane's
 //! closing brings each card back.
 
+use bae_gpui_test_support::shares;
 use std::cmp::Ordering;
 
 use bae_gpui_bae_kit::{motion_frame_checks, BridgeAlbumGridFrame, BridgeSpring};
@@ -15,7 +16,7 @@ use super::{assert_came_back, bounds, first_column, main_window, still_main_wind
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
     grid_motion_frame::{
-        covers_keep_their_size_and_picture, holds, in_both_windows, shares, views, FAR, WIDE,
+        covers_keep_their_size_and_picture, holds, in_both_windows, views, FAR, WIDE,
     },
 };
 

@@ -1064,6 +1064,7 @@ crate.annotation(
             "//bazel/patches:gpui-tab-stops.patch",
             "//bazel/patches:gpui-edge-rounding.patch",
             "//bazel/patches:gpui-layout-direction.patch",
+            "//bazel/patches:gpui-window-inert.patch",
         ]),
         ("gpui_platform_linux", [
             "//bazel/patches:gpui-motion-linux.patch",
@@ -1121,6 +1122,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
         "//bazel/patches:gpui-tab-stops.patch",
         "//bazel/patches:gpui-edge-rounding.patch",
         "//bazel/patches:gpui-layout-direction.patch",
+        "//bazel/patches:gpui-window-inert.patch",
         "//bazel/patches:gpui-test-painted-pictures.patch",
     ],
     repositories = ["crates"],
@@ -1151,6 +1153,7 @@ crate.annotation(
         "//bazel/patches:gpui-tab-stops.patch",
         "//bazel/patches:gpui-edge-rounding.patch",
         "//bazel/patches:gpui-layout-direction.patch",
+        "//bazel/patches:gpui-window-inert.patch",
     ],
     repositories = ["crates_bridge"],
 )

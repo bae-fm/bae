@@ -3,12 +3,13 @@
 
 use bae_gpui_bae_kit::{motion_frame_checks, BridgeAlbumGridFrame, BridgeSpring};
 use bae_gpui_components::SIDE_PANE_WIDTH;
+use bae_gpui_test_support::shares;
 use gpui::{px, Bounds, Pixels, TestAppContext};
 
 use super::{assert_came_back, bounds, main_window, still_main_window, toggle};
 use crate::{
     grid_fixture::{spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{detail_in_view, holds, shares, views, WIDE},
+    grid_motion_frame::{detail_in_view, holds, views, WIDE},
 };
 
 /// Opens the side pane beside a section that takes the room the pane leaves it.

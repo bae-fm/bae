@@ -24,7 +24,7 @@ pub fn bridge_next_repeat_mode(mode: BridgeRepeatMode) -> BridgeRepeatMode {
 
 /// One of the queue's two lanes as the screens show it: Up Next with all its
 /// rows, or the context lane with the rows after the playing track.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeQueueLane {
     Manual,
     Context,

@@ -215,13 +215,13 @@ impl TitledParts {
             .flex_col()
             .items_start()
             .child(button);
-        let button = MovedDown::new(button, move |row| ((row - line) / 2. - apart).max(px(0.)));
+        let button = MovedDown::new(button, move |row, _| ((row - line) / 2. - apart).max(px(0.)));
         let controls = controls.map(|GpuiHeadingControls { row, .. }| {
             let row =
                 div().self_stretch().flex().items_center().gap(ThemeSpace::RELATED).child(row);
             // As tall as the row too: a row taller than the name's line already
             // puts the controls' middle lower.
-            MovedDown::new(row, move |height| {
+            MovedDown::new(row, move |height, _| {
                 (apart - (height - line).max(px(0.)) / 2.).max(px(0.))
             })
         });

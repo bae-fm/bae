@@ -1,6 +1,7 @@
 //! The side pane's opening and closing on one clock with the grid's cards.
 
 use bae_gpui_bae_kit::{motion_frame_checks, BridgeAlbumGridFrame, BridgeSpring};
+use bae_gpui_test_support::shares;
 use gpui::{px, TestAppContext};
 
 use super::{bounds, first_column, main_window, toggle};
@@ -8,7 +9,7 @@ use crate::{
     grid_app_tests::library_frame_time_tests::{
         assert_on_a_spring, motion, Display, ONE_HUNDRED_TWENTY, SIXTY,
     },
-    grid_motion_frame::{holds, in_both_windows, shares, views, WIDE},
+    grid_motion_frame::{holds, in_both_windows, views, WIDE},
 };
 
 /// The pane and the cards begin their springs together: on each frame a card has gone as far

@@ -2,12 +2,13 @@
 //! from where they stand, in the Mac tests' two window sizes.
 
 use bae_gpui_bae_kit::{motion_frame_checks, BridgeSpring};
+use bae_gpui_test_support::shares;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows, shares, views, FAR, WIDE},
+    grid_motion_frame::{holds, in_both_windows, views, FAR, WIDE},
 };
 
 #[derive(Clone, Copy, PartialEq)]

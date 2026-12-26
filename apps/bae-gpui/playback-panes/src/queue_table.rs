@@ -6,7 +6,6 @@ use std::{
     collections::{BTreeSet, HashMap},
     ops::Range,
     rc::Rc,
-    time::{Duration, Instant},
 };
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
@@ -16,16 +15,16 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::ThemeSpace,
-    BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueDrop, BridgeQueueEntry,
-    BridgeQueueGap, BridgeQueueLane, BridgeQueuePayload, BridgeQueueRowUnderPointer,
+    BridgeError, BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueDrop,
+    BridgeQueueEntry, BridgeQueueGap, BridgeQueueLane, BridgeQueuePayload,
+    BridgeQueueRowUnderPointer,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
-    next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter, AnchorBounds,
-    GpuiNotice, MovedDown, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    VisiblePositions, WindowAction,
+    resize_run, view_work_counter::ViewWorkCounter, AnchorBounds, Faded, GpuiNotice, MovedDown,
+    NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
 use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions, QueueActions};
@@ -39,47 +38,22 @@ use gpui::{
 
 use crate::{
     queue_entry_row::{drag_source, entry_frame, QueueEntryDrag, QueueEntryRow},
-    queue_rows_shift::RowsShift,
     queue_table_layout::{bridge_place, ContextRows, QueueRow, QueueRows},
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
 
 mod held_move;
+mod motion;
+mod row_springs;
+mod rows_over_list;
 
 use held_move::{HeldRows, QueueTopTrack};
+use motion::QueueMotion;
+use rows_over_list::RowsOverList;
 
 /// How tall a listed track's row is, with the gap under it: an entry of the
 /// queue, or a play of History.
 pub(crate) const PITCH: Pixels = px(53.);
-/// How long a removed row's place takes to close.
-const MOTION: Duration = Duration::from_millis(200);
-
-/// The removed row whose place closes over [`MOTION`].
-struct Leaving {
-    /// The removed row's item.
-    index: usize,
-    entry_id: String,
-    began: Instant,
-    /// How far up the list's scroll top moves as the queue's content gets a row
-    /// shorter, which it does at the queue's end. The rows under the removed one
-    /// move up by the rest of the row, and the rows above it down by this.
-    scrolled: Pixels,
-}
-
-impl Leaving {
-    /// How far from their end places the rows are at `now`, in whole device
-    /// pixels.
-    fn shift(&self, now: Instant, window: &Window) -> RowsShift {
-        let phase = ((now - self.began).as_secs_f32() / MOTION.as_secs_f32()).min(1.);
-        let left = 1. - gpui::ease_out_quint()(phase);
-        RowsShift {
-            index: self.index,
-            from_index: window.pixel_snap((PITCH - self.scrolled) * left),
-            before_index: window.pixel_snap(self.scrolled * left),
-        }
-    }
-}
-
 /// What an entry's row keeps for as long as the table shows the queue.
 #[derive(Clone)]
 pub(crate) struct RowHandles {
@@ -112,12 +86,7 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     /// The removed entries whose writes have not returned, whose rows draw
     /// nothing.
     removing: BTreeSet<String>,
-    leaving: Option<Leaving>,
-    /// Where the items are drawn while `leaving` closes, which each item reads
-    /// as it is placed.
-    shift: Rc<Cell<RowsShift>>,
-    /// Whether the motion's next frame is asked for.
-    frame_asked: bool,
+    motion: QueueMotion<Entity<QueueEntryRow<H, C, E, I>>>,
     /// The item under the pointer, whose row keeps the hover as another entry
     /// takes its place.
     hovered: Option<usize>,
@@ -191,9 +160,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             rows: QueueRows::default(),
             held: Vec::new(),
             removing: BTreeSet::new(),
-            leaving: None,
-            shift: Rc::default(),
-            frame_asked: false,
+            motion: QueueMotion::default(),
             hovered: None,
             line: None,
             opened: (false, false),
@@ -336,21 +303,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         });
     }
 
-    /// Take the row of the entry `entry_id`, the list's item `item`, out at
-    /// once and ask core to remove the entry.
-    pub(crate) fn remove(
-        &mut self,
-        entry_id: String,
-        item: usize,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    /// Take the row of the entry `entry_id` out at once and ask core to remove
+    /// the entry.
+    pub(crate) fn remove(&mut self, entry_id: String, window: &mut Window, cx: &mut Context<Self>) {
         self.removing.insert(entry_id.clone());
         self.follow_rows(cx);
         cx.notify();
-        if !cx.reduce_motion() {
-            self.start_motion(item, entry_id.clone(), window, cx);
-        }
         let table = cx.entity();
         let returned = entry_id.clone();
         self.queue.remove_entry(entry_id, window, cx, move |cx| {
@@ -366,56 +324,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 cx.notify();
             });
         });
-    }
-
-    /// Close the place of the removed entry's row, item `index`, from the next
-    /// draw on.
-    fn start_motion(
-        &mut self,
-        index: usize,
-        entry_id: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        // The list's scroll top moves up as far as it is past the most it can be
-        // once the content is a row shorter. The list measures a row past the
-        // viewport, so away from the queue's end the most is past the scroll top.
-        let top = -self.list.scroll_px_offset_for_scrollbar().y;
-        let most = self.list.max_offset_for_scrollbar().y;
-        let scrolled = (top - (most - PITCH).max(px(0.))).max(px(0.));
-        let began = cx.background_executor().now();
-        let leaving = Leaving { index, entry_id, began, scrolled };
-        self.shift.set(leaving.shift(began, window));
-        self.leaving = Some(leaving);
-        self.ask_frame(window, cx);
-    }
-
-    /// Ask for the motion's next frame, once however many removals move rows.
-    fn ask_frame(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if std::mem::replace(&mut self.frame_asked, true) {
-            return;
-        }
-        let table = cx.weak_entity();
-        on_next_frame(window, cx, "Move the rows under a removed row", move |window, cx| {
-            // A table that has gone has no rows to move.
-            table.update_unless_released(cx, |table, cx| table.step_motion(window, cx));
-        });
-    }
-
-    /// Move the rows to where they are at this frame, and draw only when they
-    /// reach another device pixel.
-    fn step_motion(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.frame_asked = false;
-        let Some(leaving) = &self.leaving else { return };
-        let shift = leaving.shift(cx.background_executor().now(), window);
-        if self.shift.replace(shift) != shift {
-            cx.notify();
-        }
-        if shift.from_index == px(0.) && shift.before_index == px(0.) {
-            self.leaving = None;
-        } else {
-            self.ask_frame(window, cx);
-        }
     }
 
     /// Up next's gap `gap`, a place among its rows, as core's insert takes it:
@@ -593,7 +501,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) -> AnyElement {
         let row = self.rows.row(index).expect("the list has one item for each of the rows");
         let content = match row {
-            QueueRow::Header(lane) => self.heading(lane, cx),
+            QueueRow::Header(lane) => self.heading_element(&self.heading_shows(lane, cx), cx),
             QueueRow::Item { lane, place } => self.entry(index, lane, place, cx),
             QueueRow::Failure => self.failure(cx),
         };
@@ -601,12 +509,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let count = self.rows.len();
         let last = index + 1 == count;
         let line = self.line.filter(|_| cx.has_active_drag());
-        let shift = self.shift.clone();
-        // The list lays out for where the motion ends, and no view reads how far the motion is.
-        let content = MovedDown::new(content, move |_| shift.get().down(index));
+        // The list lays out for where a motion ends, and no view reads how far
+        // the motion is.
+        let content = match self.row_key(index, cx) {
+            Some(key) => {
+                let (springs, opacity_of) = (self.motion.springs.clone(), key.clone());
+                let content = Faded::new(content, move || springs.borrow().opacity(&opacity_of));
+                let springs = self.motion.springs.clone();
+                MovedDown::new(content, move |_, window| springs.borrow().below(&key, window))
+                    .into_any_element()
+            }
+            None => content,
+        };
         let drop_line = || div().absolute().left_0().right_0();
-        // The hover is heard over the item's box, where the motion of a removal
-        // ends, so that it stays as the rows move under the pointer. This box is
+        // The hover is heard over the item's box, where a motion ends, so that
+        // it stays as the rows move under the pointer. This box is
         // beside the content: GPUI knows a row by the ids above it, and an index
         // among them would render each row again as its item's index changes.
         let under_pointer =
@@ -630,15 +547,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .into_any_element()
     }
 
-    fn heading(&mut self, lane: BridgeQueueLane, cx: &mut Context<Self>) -> AnyElement {
-        let theme = self.actions.theme().read(cx).theme();
+    /// What `lane`'s heading shows.
+    fn heading_shows(&self, lane: BridgeQueueLane, cx: &App) -> QueueHeading {
         let store = self.store.read(cx);
         let strings = self.actions.strings().read(cx);
-        let (title, count, focus) = match lane {
+        let (title, count, shuffled) = match lane {
             BridgeQueueLane::Manual => (
                 SharedString::from(text!(strings, Localizable, "Up next").into_owned()),
                 store.up_next_count(cx) as usize,
-                &self.focus.clear_up_next,
+                None,
             ),
             BridgeQueueLane::Context => (
                 context_heading(
@@ -646,24 +563,38 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                     strings,
                 ),
                 store.upcoming_total(cx),
-                &self.focus.clear_playing_from,
+                Some(store.shuffled(cx)),
             ),
+        };
+        QueueHeading { lane, title, clears: count > 0, shuffled }
+    }
+
+    fn heading_element(&self, heading: &QueueHeading, cx: &App) -> AnyElement {
+        let QueueHeading { lane, ref title, clears, shuffled } = *heading;
+        let theme = self.actions.theme().read(cx).theme();
+        let strings = self.actions.strings().read(cx);
+        let focus = match lane {
+            BridgeQueueLane::Manual => &self.focus.clear_up_next,
+            BridgeQueueLane::Context => &self.focus.clear_playing_from,
         };
         let queue = self.queue.clone();
         let clear: WindowAction = Rc::new(move |window, cx| queue.clear(lane, window, cx));
-        let shuffle = (lane == BridgeQueueLane::Context).then(|| {
+        let shuffle = shuffled.map(|on| {
             let queue = self.queue.clone();
             QueueShuffle {
-                on: store.shuffled(cx),
+                on,
                 focus: &self.focus.shuffle,
                 set: Rc::new(move |on, window: &mut Window, cx: &mut App| {
                     queue.set_shuffle(on, window, cx);
                 }),
             }
         });
-        let clear = (count > 0).then_some(QueueClear { lane, focus, clear });
-        let section =
-            GpuiQueueSection { title, kind: QueueSectionKind::Lane { clear, shuffle }, theme };
+        let clear = clears.then_some(QueueClear { lane, focus, clear });
+        let section = GpuiQueueSection {
+            title: title.clone(),
+            kind: QueueSectionKind::Lane { clear, shuffle },
+            theme,
+        };
         div().px(ThemeSpace::RELATED).child(section.element(strings, cx)).into_any_element()
     }
 
@@ -683,13 +614,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             }
             Shown::Entry(entry) => entry,
         };
-        // A removed row that is drawn again is back in its lane, with no place
-        // left to close. The items are placed after each of them is built, so
-        // this draw has them all where the list laid them out.
-        if self.leaving.as_ref().is_some_and(|leaving| leaving.entry_id == entry.entry_id) {
-            self.leaving = None;
-            self.shift.set(RowsShift::default());
-        }
         let handles = self
             .handles
             .entry(entry.entry_id.clone())
@@ -744,13 +668,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// The row that says reading the context's tracks failed, with Details and
     /// Retry.
     fn failure(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let theme = self.actions.theme().read(cx).theme();
-        let strings = self.actions.strings().read(cx);
         let error = self
             .store
             .read(cx)
             .upcoming_failure(cx)
-            .expect("the failure row shows while the read has failed");
+            .expect("the failure row shows while the read has failed")
+            .clone();
+        self.failure_element(&error, cx)
+    }
+
+    fn failure_element(&self, error: &BridgeError, cx: &mut Context<Self>) -> AnyElement {
+        let theme = self.actions.theme().read(cx).theme();
+        let strings = self.actions.strings().read(cx);
         let title =
             SharedString::from(text!(strings, Core, "ui.queue.upcoming_failed").into_owned());
         let heading =
@@ -784,6 +713,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .child(notice.element(theme, strings, cx))
             .into_any_element()
     }
+}
+
+/// What a lane's heading shows.
+#[derive(Clone)]
+struct QueueHeading {
+    lane: BridgeQueueLane,
+    title: SharedString,
+    /// Whether it offers Clear, while the lane holds tracks.
+    clears: bool,
+    /// Whether what's playing from is shuffled; none on Up next's heading,
+    /// which has no shuffle toggle.
+    shuffled: Option<bool>,
 }
 
 /// What a lane's item shows.
@@ -822,8 +763,26 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let items = list(self.list.clone(), move |index, _, cx| {
             table.update(cx, |table, cx| table.item(index, &positions, cx))
         });
+        let (before, after) = (cx.weak_entity(), cx.weak_entity());
+        let rows = RowsOverList {
+            list: items.size_full().into_any_element(),
+            before: Box::new(move |height, window, cx| {
+                // A released table has no rows to move.
+                before.update_unless_released(cx, |table, cx| {
+                    table.start_motion(height, window, cx);
+                });
+            }),
+            after: Box::new(move |bounds, window, cx| {
+                let mut rows = Vec::new();
+                after.update_unless_released(cx, |table, cx| {
+                    rows = table.keep_laid_out(bounds.size.height, bounds.size.width, window, cx);
+                });
+                rows
+            }),
+        };
         let view = div()
             .id("queue-table")
+            .debug_selector(|| "queue-table".into())
             .size_full()
             .role(Role::List)
             .on_drag_move(cx.listener(|table, event: &DragMoveEvent<QueueEntryDrag>, _, cx| {
@@ -846,6 +805,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 table.drop_from_elsewhere(what, window, cx)
             });
         })
-        .child(items.size_full())
+        .child(rows)
     }
 }

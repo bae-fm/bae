@@ -3,11 +3,12 @@
 //! Mac tests' two window sizes.
 
 use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeSpring};
+use bae_gpui_test_support::shares;
 use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{detail_in_view, holds, in_both_windows, shares, views, FAR},
+    grid_motion_frame::{detail_in_view, holds, in_both_windows, views, FAR},
     test_detail::DETAIL_HEIGHT,
 };
 
