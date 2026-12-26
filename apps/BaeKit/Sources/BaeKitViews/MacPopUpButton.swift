@@ -444,6 +444,8 @@ import BaeKit
         )
         @State
         private var anchor = WindowAnchor()
+        @Environment(BugReports.self)
+        private var bugReports: BugReports?
         @Environment(\.layoutDirection)
         private var layoutDirection
         @Environment(\.debounceClock)
@@ -457,7 +459,15 @@ import BaeKit
                 .accessibilityAction(.showMenu) {
                     guard let window = anchor.window,
                         let frame = anchor.screenFrame
-                    else { return }
+                    else {
+                        popUpLog.reportBug(
+                            operation: "Open a context menu",
+                            detail:
+                                "The view has no window to open its menu over",
+                            to: bugReports
+                        )
+                        return
+                    }
                     open(over: window, placement: .below(anchor: frame))
                 }
                 .overlay(
