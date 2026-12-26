@@ -136,54 +136,43 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
     assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (71, 80), (71, 82)]);
 }
 
-/// A list of 2000 rows that has answered, with the probe of what it reads.
-fn open_long_list(cx: &mut TestAppContext) -> (Probe, Entity<List>, Settling, UnansweredCount) {
-    let line = OwedAnswers::default();
-    let settled = cx.update(|cx| Settling::install(cx, line.clone()));
-    let (probe, queries) = Probe::new(&line);
-    let count = UnansweredCount::default();
-    let list = cx.new(|_| {
-        List::new(queries, count.clone(), |error| {
-            panic!("The list cancellation failed with {error}")
-        })
-    });
-    list.update(cx, |list, cx| list.open(cx));
-    probe.deliver(vec!["first", "second", "third"], 2000);
-    settled.wait(cx, |_| count.value()).unwrap();
-    (probe, list, settled, count)
-}
-
 #[gpui::test]
 fn a_jump_up_reports_a_screen_from_the_top_row(cx: &mut TestAppContext) {
-    let (probe, list, _, _) = open_long_list(cx);
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["first", "second", "third"], 2000);
+    test.settle(cx);
 
-    list.update(cx, |list, _| {
+    test.list.update(cx, |list, _| {
         list.set_visible(1000..1011, Some(ListAnchor { position: 1000, offset: px(0.) }));
         list.set_visible(10..21, Some(ListAnchor { position: 10, offset: px(0.) }));
     });
 
-    assert_eq!(*probe.reads.borrow(), [(0, 0), (1000, 1010), (10, 20)]);
+    assert_eq!(*test.probe.reads.borrow(), [(0, 0), (1000, 1010), (10, 20)]);
 }
 
 /// Core's move is of the row it followed when it read, and the view may have named a row above
 /// that one since.
 #[gpui::test]
 fn a_move_past_the_start_stays_at_the_start(cx: &mut TestAppContext) {
-    let (probe, list, settled, count) = open_long_list(cx);
-    list.update(cx, |list, _| {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["first", "second", "third"], 2000);
+    test.settle(cx);
+    test.list.update(cx, |list, _| {
         list.set_visible(2..13, Some(ListAnchor { position: 2, offset: px(-3.) }));
     });
 
-    probe.rows().owe(Ok(ListViewDelivery {
+    test.probe.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: Vec::new(),
         top_row_moved_by: -5,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
-    settled.wait(cx, |_| count.value()).unwrap();
+    test.settle(cx);
 
-    list.read_with(cx, |list, _| {
+    test.list.read_with(cx, |list, _| {
         assert_eq!(list.anchor_position(), Some((0, px(-3.))));
         assert_eq!(list.viewport(), 0..11);
     });
