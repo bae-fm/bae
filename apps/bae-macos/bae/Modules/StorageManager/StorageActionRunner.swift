@@ -84,7 +84,7 @@ public final class StorageActionRunner {
     /// Exporting pane.
     func export(releaseIds: [String]) {
         guard
-            let targetDir = chosen({
+            let targetDir = uiStore.chosen({
                 try OutputTarget.resolveExportDir(
                     panels: panels,
                     reportingTo: bugReporter
@@ -111,21 +111,19 @@ public final class StorageActionRunner {
     /// export.
     func saveAs(releaseIds: [String]) {
         Task {
-            let answer: ReleaseSaveTarget?
-            do {
-                answer = try await OutputTarget.resolveReleaseSave(
-                    panels: panels,
-                    configStore: configStore,
-                    outputs: outputs,
-                    openFormats: openSaveAsSettings,
-                    reportingTo: bugReporter
-                )
-            }
-            catch {
-                uiStore.showError(error)
+            guard
+                let target = await uiStore.chosen({
+                    try await OutputTarget.resolveReleaseSave(
+                        panels: panels,
+                        configStore: configStore,
+                        outputs: outputs,
+                        openFormats: openSaveAsSettings,
+                        reportingTo: bugReporter
+                    )
+                })
+            else {
                 return
             }
-            guard let target = answer else { return }
             // The saves count from the person's answer in the panel.
             await UnansweredCommand.run(counting: commandCount) {
                 for releaseId in releaseIds {
@@ -260,22 +258,9 @@ public final class StorageActionRunner {
         return try panels.runModal(panel, reportingTo: bugReporter)
     }
 
-    /// What the person chose in the panel `ask` shows, or `nil` when they
-    /// cancelled, or when the panel failed, which the window's alert then
-    /// says.
-    private func chosen(_ ask: () throws -> URL?) -> URL? {
-        do {
-            return try ask()
-        }
-        catch {
-            uiStore.showError(error)
-            return nil
-        }
-    }
-
     private func moveToThisDevice(releaseIds: [String]) {
         guard
-            let newPath = chosen({
+            let newPath = uiStore.chosen({
                 try Self.promptMoveToThisDeviceDestination(
                     panels: panels,
                     reportingTo: bugReporter

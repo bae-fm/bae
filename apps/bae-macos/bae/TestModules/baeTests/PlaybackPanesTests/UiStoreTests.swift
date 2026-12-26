@@ -381,3 +381,35 @@ struct UiStoreDocumentTests {
         #expect(store.document?.name == "second.log")
     }
 }
+
+@Suite("UiStore panel answers")
+@MainActor
+struct UiStorePanelTests {
+    private struct PanelFailure: LocalizedError {
+        var errorDescription: String? { "The panel gave no folder" }
+    }
+
+    @Test("a panel that fails chooses nothing and shows its error")
+    func aFailedPanelShowsItsError() throws {
+        let store = UiStore()
+
+        let chosen: URL? = store.chosen(failureTitle: "Export failed") {
+            throw PanelFailure()
+        }
+
+        #expect(chosen == nil)
+        let shown = try #require(store.alert.errors.first)
+        #expect(shown.title == "Export failed")
+        #expect(shown.error.line == "The panel gave no folder")
+    }
+
+    @Test("a cancelled panel chooses nothing and shows no error")
+    func aCancelledPanelShowsNothing() {
+        let store = UiStore()
+
+        let chosen: URL? = store.chosen(failureTitle: "Export failed") { nil }
+
+        #expect(chosen == nil)
+        #expect(store.alert.errors.isEmpty)
+    }
+}

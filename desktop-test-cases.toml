@@ -4805,4 +4805,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::aCountdownUnderTheStatusCountsDown",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/NarrowedCountTests.swift::aNewCountOfTheListShown",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aCancelledPanelShowsNothing",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aFailedPanelShowsItsError",
 ]

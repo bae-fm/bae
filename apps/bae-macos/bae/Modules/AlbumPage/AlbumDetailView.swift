@@ -393,7 +393,7 @@ extension AlbumDetailView {
     /// Storage Manager's inspector for the release.
     private func exportRelease(releaseId: String) {
         guard
-            let targetDir = chosen(
+            let targetDir = uiStore.chosen(
                 failureTitle: String(localized: "Export failed"),
                 {
                     try OutputTarget.resolveExportDir(
@@ -425,24 +425,22 @@ extension AlbumDetailView {
     private func saveReleaseAs(releaseId: String) {
         let uiStore = uiStore
         Task {
-            let answer: ReleaseSaveTarget?
-            do {
-                answer = try await OutputTarget.resolveReleaseSave(
-                    panels: filePanels,
-                    configStore: configStore,
-                    outputs: outputs,
-                    openFormats: openSaveAsSettings,
-                    reportingTo: bugReports
+            guard
+                let target = await uiStore.chosen(
+                    failureTitle: String(localized: "Export failed"),
+                    {
+                        try await OutputTarget.resolveReleaseSave(
+                            panels: filePanels,
+                            configStore: configStore,
+                            outputs: outputs,
+                            openFormats: openSaveAsSettings,
+                            reportingTo: bugReports
+                        )
+                    }
                 )
-            }
-            catch {
-                uiStore.showError(
-                    error,
-                    title: String(localized: "Export failed")
-                )
+            else {
                 return
             }
-            guard let target = answer else { return }
             // The save counts from the person's answer in the panel.
             await UnansweredCommand.run(counting: commandCount) {
                 do {
@@ -468,22 +466,6 @@ extension AlbumDetailView {
     }
 
     // MARK: - Actions
-
-    /// What the person chose in the panel `ask` shows, or `nil` when they
-    /// cancelled, or when the panel failed, which an alert then says under
-    /// `failureTitle`.
-    private func chosen(
-        failureTitle: String,
-        _ ask: () throws -> URL?
-    ) -> URL? {
-        do {
-            return try ask()
-        }
-        catch {
-            uiStore.showError(error, title: failureTitle)
-            return nil
-        }
-    }
 
     /// Run one storage transition and show its failure on the app's alert.
     /// Nothing cancels it: the person asked for it, so closing the page or
@@ -552,7 +534,7 @@ extension AlbumDetailView {
 
     private func makeReleaseLocal(releaseId: String) {
         guard
-            let newPath = chosen(
+            let newPath = uiStore.chosen(
                 failureTitle: String(localized: "Transfer failed"),
                 {
                     try StorageActionRunner.promptMoveToThisDeviceDestination(

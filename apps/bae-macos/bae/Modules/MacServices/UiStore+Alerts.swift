@@ -57,9 +57,10 @@ extension UiStore {
         showError(displayed)
     }
 
-    /// `showError(_:)` under `title`, which says what failed.
+    /// `showError(_:)` under `title`, when there is one, which says what
+    /// failed.
     @MainActor
-    public func showError(_ error: any Error, title: String) {
+    public func showError(_ error: any Error, title: String?) {
         guard let displayed = DisplayError(error) else { return }
         showError(displayed, title: title)
     }
@@ -93,6 +94,40 @@ extension UiStore {
     @MainActor
     public func dismissError(_ id: UUID) {
         alert.dismiss(id)
+    }
+
+    // MARK: - File panels
+
+    /// What the person chose in the panel `ask` shows, or `nil` when they
+    /// cancelled, or when the panel failed, which the alert then says, under
+    /// `failureTitle` when there is one.
+    @MainActor
+    public func chosen<Choice>(
+        failureTitle: String? = nil,
+        _ ask: () throws -> Choice?
+    ) -> Choice? {
+        do {
+            return try ask()
+        }
+        catch {
+            showError(error, title: failureTitle)
+            return nil
+        }
+    }
+
+    /// `chosen(failureTitle:_:)` of a panel that answers later.
+    @MainActor
+    public func chosen<Choice>(
+        failureTitle: String? = nil,
+        _ ask: @MainActor () async throws -> Choice?
+    ) async -> Choice? {
+        do {
+            return try await ask()
+        }
+        catch {
+            showError(error, title: failureTitle)
+            return nil
+        }
     }
 
     // MARK: - Cut-off questions
