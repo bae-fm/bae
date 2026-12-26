@@ -330,9 +330,17 @@ extension WorkBudgets {
                     "IosScreen": [.body: 2],
                     "IosSettingsPerson": [.body: 3],
                 ]
-            )
+            ),
+            albumRowsArrival,
         ]
     )
+
+    static let leavePageWhileRemovingExceptions: [Exception] =
+        [
+            Interaction.people(.leavePageWhileRemovingPicture),
+            .people(.leavePageWhileRemovingADevice),
+        ]
+        .flatMap { exceptions(of: $0, [albumRowsArrival]) }
 
     static let confirmCutOffTooEarlyExceptions: [Exception] = exceptions(
         of: .people(.confirmCutOffTooEarly),

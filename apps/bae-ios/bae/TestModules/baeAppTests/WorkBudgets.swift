@@ -546,6 +546,7 @@ enum WorkBudgets: WorkBudgetTable {
             groupAlbumsByArtistExceptions,
             heartAlbumOnIphoneExceptions,
             leaveLibrariesExceptions,
+            leavePageWhileRemovingExceptions,
             leftLibraryUnderEditorExceptions,
             moveQueueRowExceptions,
             openAboutExceptions,
