@@ -451,22 +451,16 @@ impl PersonStage {
         (first.parse().expect("a position"), report.ends_with(", keeps"))
     }
 
-    /// The section `kind` now has `rows`, and core says it moved the top row of the screen to
-    /// `moved_to`, if it did.
+    /// The list of key `key` now has `rows`, which its live count and window hear, and core
+    /// says it moved the top row of the screen to `moved_to`, if it did.
     pub(super) fn list_changed(
         &mut self,
-        kind: BridgePersonSectionKind,
+        key: String,
         rows: BridgePeopleListRows,
         moved_to: Option<usize>,
         cx: &TestAppContext,
     ) {
-        let key = list_key(kind);
-        let count = match &rows {
-            BridgePeopleListRows::Albums { rows } => rows.len(),
-            BridgePeopleListRows::PersonWorks { rows } => rows.len(),
-            BridgePeopleListRows::PersonMembers { rows } => rows.len(),
-            other => panic!("not a section's rows: {other:?}"),
-        } as u64;
+        let count = FakePeople::length(&rows);
         self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
         self.people.answer_count(&key, Ok(BridgePeopleListCount { rows: count, items: count }));
         let top_row_moved_to = moved_to.map(|position| position as u64);
@@ -524,7 +518,7 @@ pub(super) fn below(
     arrived: BridgePeopleListRows,
     rows: BridgePeopleListRows,
 ) -> BridgePeopleListRows {
-    use BridgePeopleListRows::{Albums, PersonMembers, PersonWorks};
+    use BridgePeopleListRows::{Albums, PersonWorks};
     match (arrived, rows) {
         (Albums { rows: mut above }, Albums { rows }) => {
             above.extend(rows);
@@ -533,10 +527,6 @@ pub(super) fn below(
         (PersonWorks { rows: mut above }, PersonWorks { rows }) => {
             above.extend(rows);
             PersonWorks { rows: above }
-        }
-        (PersonMembers { rows: mut above }, PersonMembers { rows }) => {
-            above.extend(rows);
-            PersonMembers { rows: above }
         }
         (arrived, rows) => panic!("rows of two sections: {arrived:?} {rows:?}"),
     }

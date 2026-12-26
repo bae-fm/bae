@@ -509,7 +509,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         };
         // The space between two rows is under the upper one, so a row's item starts where the
         // row does, and keeping a row's offset keeps the row in place whatever its index.
-        let gap = match (index + 1 < shown.div_ceil(per_row), lists_tiles(kind)) {
+        let gap = match (index + 1 < grid.rows(shown), lists_tiles(kind)) {
             (false, _) => px(0.),
             (true, true) => ThemeSpace::GROUP,
             (true, false) => ThemeSpace::HAIRLINE,

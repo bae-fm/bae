@@ -496,7 +496,7 @@ fn a_row_in_a_section_above_leaves_the_top_row_in_place(cx: &mut TestAppContext)
     let before = stage.tops("Work Title ");
     let sections = vec![section(bands.clone(), 3, 3), section(works_kind, 30, 20)];
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
-    stage.list_changed(bands, members(0, 3), None, cx);
+    stage.list_changed(list_key(bands), members(0, 3), None, cx);
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
 }
@@ -510,7 +510,7 @@ fn a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place(cx: &mut 
     let before = stage.tops("Work Title ");
     let rows = below(works_from(100, 1), works(30, false));
     stage.work.take();
-    stage.list_changed(kind, rows, Some(top + 1), cx);
+    stage.list_changed(list_key(kind), rows, Some(top + 1), cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();

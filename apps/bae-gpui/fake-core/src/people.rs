@@ -297,6 +297,18 @@ fn owe_details<K: Clone, V>(
 }
 
 impl FakePeople {
+    /// How many rows `rows` has, of a list whose whole rows a test gives.
+    pub fn length(rows: &BridgePeopleListRows) -> u64 {
+        match rows {
+            BridgePeopleListRows::Albums { rows } => rows.len() as u64,
+            BridgePeopleListRows::PersonWorks { rows } => rows.len() as u64,
+            BridgePeopleListRows::PersonMembers { rows } => rows.len() as u64,
+            BridgePeopleListRows::PersonMerge { rows } => rows.len() as u64,
+            BridgePeopleListRows::ArtistSearch { rows } => rows.len() as u64,
+            _ => panic!("a test gives whole rows only for a person's sections and the searches"),
+        }
+    }
+
     /// The library stops holding `person_id`, which each read of the head hears.
     pub fn remove_person(&self, person_id: &str) {
         let person_id = person_id.to_owned();
@@ -398,17 +410,6 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
     BridgePeopleListView { start: start as u64, rows, top_row_moved_to: None }
 }
 
-fn length(rows: &BridgePeopleListRows) -> u64 {
-    match rows {
-        BridgePeopleListRows::Albums { rows } => rows.len() as u64,
-        BridgePeopleListRows::PersonWorks { rows } => rows.len() as u64,
-        BridgePeopleListRows::PersonMembers { rows } => rows.len() as u64,
-        BridgePeopleListRows::PersonMerge { rows } => rows.len() as u64,
-        BridgePeopleListRows::ArtistSearch { rows } => rows.len() as u64,
-        _ => panic!("a test gives whole rows only for a person's sections and the searches"),
-    }
-}
-
 impl PeopleLists for FakePeople {
     fn people_window(
         &self,
@@ -464,7 +465,7 @@ impl PeopleLists for FakePeople {
         self.counts.lock().unwrap().point(key, &read);
         for answer in whole {
             read.owe(answer.map(|rows| {
-                let rows = length(&rows);
+                let rows = Self::length(&rows);
                 BridgePeopleListCount { rows, items: rows }
             }));
         }

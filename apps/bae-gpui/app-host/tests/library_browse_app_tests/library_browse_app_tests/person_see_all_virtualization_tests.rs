@@ -82,7 +82,7 @@ fn arrive_above(
     assert!(top > 0, "the list is scrolled past its first row");
     let before = stage.tops(prefix);
     stage.work.take();
-    stage.list_changed(kind, rows, Some(top + arrived), cx);
+    stage.list_changed(list_key(kind), rows, Some(top + arrived), cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops(prefix), before);
 }
@@ -94,7 +94,11 @@ fn rows_that_arrive_above_leave_the_top_row_in_place(cx: &mut TestAppContext) {
     let rows = below(works_from(100, 3), works(60, false));
     arrive_above(&mut stage, kind, 3, rows, "Work Title ", cx);
     stage.close();
+}
 
+/// A whole row of tiles arrives above.
+#[gpui::test]
+fn tiles_that_arrive_above_leave_the_top_row_in_place(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Albums;
     let mut stage = see_all_in_the_middle(kind.clone(), albums(60), "Album Title ", cx);
     let tops = stage.tops("Album Title ");
