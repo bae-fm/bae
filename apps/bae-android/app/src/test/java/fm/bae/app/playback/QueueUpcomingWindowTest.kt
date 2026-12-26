@@ -45,7 +45,7 @@ class QueueUpcomingWindowTest {
             assertNotNull(itemAt(player, 0))
             assertNull("the player does not read rows far down until the screen shows one", itemAt(player, 300))
 
-            player.upcoming.show(BridgeRowsOnScreen(300uL, 309uL, keepsTopRow = true))
+            player.upcoming.show(BridgeRowsOnScreen(300uL, 309uL, keepsTopRow = true), drawn = null)
             shadowOf(Looper.getMainLooper()).idle()
             assertNotNull("the player reads around the rows on screen", itemAt(player, 300))
         }
@@ -64,7 +64,7 @@ class QueueUpcomingWindowTest {
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
             val shown = BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true)
-            player.upcoming.show(shown)
+            player.upcoming.show(shown, drawn = null)
 
             player.onQueueValue(queueValue(shuffled = true))
             shadowOf(Looper.getMainLooper()).idle()
@@ -80,7 +80,7 @@ class QueueUpcomingWindowTest {
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
             val shown = BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true)
-            player.upcoming.show(shown)
+            player.upcoming.show(shown, drawn = null)
 
             player.onQueueValue(queueWithNoContext())
             player.onQueueValue(queueValue(shuffled = false))
@@ -98,7 +98,7 @@ class QueueUpcomingWindowTest {
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
             val rows = (0 until 500).map { upcomingEntry("e$it") }
-            player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true))
+            player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true), drawn = null)
             val order = QueueOrder()
             order.apply(emptyList(), player.queue.value.context)
             val drawn = order.context.topRowMovedBy
@@ -123,7 +123,7 @@ class QueueUpcomingWindowTest {
         val player = playing(feed, total = 500)
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
-            player.upcoming.show(BridgeRowsOnScreen(2uL, 11uL, keepsTopRow = true))
+            player.upcoming.show(BridgeRowsOnScreen(2uL, 11uL, keepsTopRow = true), drawn = null)
             val drawn = player.upcoming.topRowMovedBy
             feed.show((0 until 495).map { upcomingEntry("e$it") }, topRowMovedBy = -5)
             shadowOf(Looper.getMainLooper()).idle()
@@ -141,7 +141,7 @@ class QueueUpcomingWindowTest {
         val player = playing(feed, total = 500)
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
-            player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true))
+            player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true), drawn = null)
             val drawn = player.upcoming.topRowMovedBy
             feed.show((0 until 700).map { upcomingEntry("e$it") }, topRowMovedBy = 200)
             shadowOf(Looper.getMainLooper()).idle()

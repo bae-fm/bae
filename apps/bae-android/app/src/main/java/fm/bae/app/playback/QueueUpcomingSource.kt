@@ -80,7 +80,7 @@ class UpcomingTail(
     /** The screen shows the tail's rows [rows] now, drawn from the value [drawn]; null before it drew one. */
     fun show(
         rows: BridgeRowsOnScreen,
-        drawn: TopRowMovedBy? = null,
+        drawn: TopRowMovedBy?,
     ) = onScreen.report(rows, drawn)
 
     /** Open the list again after a failure stopped it. */
