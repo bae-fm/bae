@@ -3,11 +3,13 @@
 # trailing `?`. Dropping a LatestFeed stops the stream it fills; dropping a
 # ScreenSubscription stops its pulls and ends the subscription; dropping a
 # WindowNoticeWatch ends its window's notices; dropping a SheetWatch ends the
-# watch of its sheet's size.
+# watch of its sheet's size; dropping a SheetRootWatch ends the watch of the
+# window its sheet hangs from.
 retain_assign_only_property_types:
   - SPUStandardUpdaterController
   - WindowNoticeWatch
   - SheetWatch
+  - SheetRootWatch
   - "[LatestFeed]"
   - ScreenSubscription<ImportCountsSubscription>
   - ScreenSubscription<LibraryNameSubscription>
