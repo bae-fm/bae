@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person saves a person's editor and merges two people, in a window of the
@@ -148,6 +149,82 @@ struct PersonSaveInteractionTests {
                     )
                 }
             }
+        }
+    }
+
+    @Test("Save with no change closes the editor and calls nothing")
+    func aDraftWithNoChangeSendsNoCall() async throws {
+        try await PersonEditorFixture.open { run, _ in
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save"
+            )
+
+            let over = try await run.overBudget(
+                .savePerson,
+                settling: "the editor to close",
+                until: { run.window.attachedSheet == nil }
+            ) {
+                try run.press(save)
+            }
+
+            #expect(run.calls("editPerson").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A refused save keeps the draft, and the next Save sends it")
+    func aSaveThatFailsKeepsTheDraftAndWorksAgain() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        try await PersonEditorFixture.open { run, editor in
+            run.app.handle.fakePeople.editPersonError.change { $0 = refusal }
+            try await run.type(
+                "Edited Alias",
+                intoFieldOf: editor,
+                named: "Another name"
+            )
+            try run.press(
+                try await run.layerControl(named: "+ Add", "the editor's + Add")
+            )
+            try await run.settled("the name to join the other names")
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save"
+            )
+
+            let over = try await run.overBudget(
+                .personEditor(.refusePersonSave),
+                settling: "the refusal to show",
+                until: { editor.attachedSheet != nil }
+            ) {
+                try run.press(save)
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try await run.closeAlert(
+                saying: try #require(DisplayError(refusal)).line
+            )
+
+            #expect(run.window.attachedSheet === editor)
+            _ = try run.textField(showing: "Edited Alias", in: editor)
+
+            run.app.handle.fakePeople.editPersonError.change { $0 = nil }
+            try run.press(
+                try await run.layerControl(named: "Save", "the editor's Save")
+            )
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
+            let edit = BridgePersonEdit(
+                name: nil,
+                nameChanges: [:],
+                addedNames: ["Edited Alias"],
+                texts: []
+            )
+            let saved = "\(FakePeopleState.personId("Artist")), \(edit)"
+            #expect(run.calls("editPerson") == [saved, saved])
         }
     }
 

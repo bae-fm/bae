@@ -28,6 +28,7 @@ extension WorkBudgets {
             albumDetailLayoutQuestionTotals,
             personAndWorkPagesLayoutQuestionTotals,
             personSheetLayoutQuestionTotals,
+            personEditorLayoutQuestionTotals,
         ]
         .reduce([:]) { totals, more in
             totals.merging(more) { _, _ in

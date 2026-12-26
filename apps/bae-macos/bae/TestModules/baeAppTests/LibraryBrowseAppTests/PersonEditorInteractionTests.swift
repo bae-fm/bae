@@ -5,6 +5,7 @@ import Testing
 
 @testable import LibraryKit
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -223,6 +224,329 @@ struct PersonEditorInteractionTests {
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+}
+
+/// The other names, the linked records and the page under the editor.
+extension PersonEditorInteractionTests {
+    @Test("+ Add with blanks alone adds no name")
+    func aBlankOtherNameIsNotAdded() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            try await run.type(
+                "  ",
+                intoFieldOf: editor,
+                named: "Another name"
+            )
+            let add = try #require(
+                try AccessibilityTree.layerNodes(in: editor)
+                    .first { run.names($0).contains("+ Add") }
+            )
+            #expect(!add.enabled)
+
+            let over = try await run.overBudget(
+                .addOtherName,
+                settling: "the press on + Add to be handled",
+                until: { true }
+            ) {
+                try run.press(LayerControl(window: editor, node: add))
+            }
+
+            #expect(try run.otherNameFields(in: editor) == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Remove takes an other name away, and Save sends the removal")
+    func removeTakesAnOtherNameAwayAndSaveSendsIt() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            let remove = try await run.layerControl(
+                named: "Remove",
+                "the other name's Remove"
+            )
+
+            let over = try await run.overBudget(
+                .personEditor(.removeOtherName),
+                settling: "the name to leave the other names",
+                until: { true }
+            ) {
+                try run.press(remove)
+            }
+
+            #expect(try run.otherNameFields(in: editor) == 0)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            try run.press(
+                try await run.layerControl(named: "Save", "the editor's Save")
+            )
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
+            let edit = BridgePersonEdit(
+                name: nil,
+                nameChanges: [PersonEditorFixture.otherName.key: .remove],
+                addedNames: [],
+                texts: []
+            )
+            #expect(
+                run.calls("editPerson")
+                    == ["\(FakePeopleState.personId("Artist")), \(edit)"]
+            )
+        }
+    }
+
+    @Test("A press on a linked record opens its address")
+    func aLinkedRecordOpensItsCatalogPage() async throws {
+        try await PersonEditorFixture.open { run, _ in
+            let record = try await run.layerElement("Discogs 284731")
+
+            let over = try await run.overBudget(
+                .personEditor(.openLinkedRecord),
+                settling: "the record's address to open",
+                until: { !run.openedLinks.addresses.isEmpty }
+            ) {
+                try run.press(record)
+            }
+
+            #expect(
+                run.openedLinks.addresses.map(\.absoluteString)
+                    == [PersonEditorFixture.discogsRecord.url]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("The editor stays open on its person as the page shows another")
+    func anEditorOutlivesThePageThatOpenedIt() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            run.target.uiStore.openPerson(
+                FakePeopleState.personId("Composer 01")
+            )
+            try await run.settled("the page to show Composer 01") {
+                try run.listsHeading("Composer 01")
+            }
+
+            #expect(run.window.attachedSheet === editor)
+            let words = try run.layerWords(in: editor)
+            #expect(words.contains("Artist"), "the editor shows \(words)")
+            #expect(try run.otherNameFields(in: editor) == 1)
+        }
+    }
+}
+
+/// The Link sheet the editor opens.
+extension PersonEditorInteractionTests {
+    @Test("Return in the Link sheet's name field searches for the name again")
+    func returnInTheNameFieldSearchesAgain() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            let sheet = try await run.openLinkSheet(over: editor)
+            try await run.focusField(of: sheet, named: "Name")
+
+            let over = try await run.overBudget(
+                .personEditor(.searchLinkAgain),
+                settling: "the artists to list again",
+                until: {
+                    try run.layerWords(in: sheet)
+                        .contains { $0.contains("the test group") }
+                }
+            ) {
+                try run.key(.return)
+            }
+
+            #expect(
+                run.calls("subscribeCatalogArtistSearch")
+                    == ["musicBrainz, Artist", "musicBrainz, Artist"]
+            )
+            #expect(run.calls("linkPersonCatalogRecord").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Link links the picked artist and closes the sheet")
+    func linkLinksThePickedArtistAndCloses() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            let sheet = try await run.openLinkSheet(over: editor)
+            // The editor's tree lists the sheet's controls too, so the sheet
+            // is named for each click to land in it.
+            try run.press(
+                try run.listedControl(
+                    named: "Artist, the other one, mb-2",
+                    in: sheet
+                )
+            )
+            try await run.settled("the second artist to be picked")
+            let link = try run.listedControl(named: "Link", in: sheet)
+
+            let over = try await run.overBudget(
+                .personEditor(.linkRecord),
+                settling: "the sheet to close",
+                until: { editor.attachedSheet == nil }
+            ) {
+                try run.press(link)
+            }
+
+            #expect(
+                run.calls("linkPersonCatalogRecord")
+                    == [
+                        "\(FakePeopleState.personId("Artist")), musicBrainz, mb-2"
+                    ]
+            )
+            #expect(run.window.attachedSheet === editor)
+            let words = try run.layerWords(in: editor)
+            #expect(
+                !words.contains { $0.contains("Link MusicBrainz") },
+                "the editor shows \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A link that core refuses shows why and leaves the sheet open")
+    func aLinkThatFailsKeepsTheSheet() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        try await PersonEditorFixture.open { run, editor in
+            run.app.handle.fakePeople.linkRecordError.change { $0 = refusal }
+            let sheet = try await run.openLinkSheet(over: editor)
+            let link = try run.listedControl(named: "Link", in: sheet)
+
+            let over = try await run.overBudget(
+                .personEditor(.refuseLink),
+                settling: "the refusal to show",
+                until: { sheet.attachedSheet != nil }
+            ) {
+                try run.press(link)
+            }
+
+            try await run.closeAlert(
+                saying: try #require(DisplayError(refusal)).line
+            )
+            #expect(editor.attachedSheet === sheet)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}
+
+/// The kept pictures.
+extension PersonEditorInteractionTests {
+    @Test("Cancel leaves a picture that the person added kept")
+    func cancelAfterAddPictureLeavesThePictureKept() async throws {
+        let chosen = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+        let bytes = Data("picture".utf8)
+        try bytes.write(to: chosen)
+        defer {
+            #expect(throws: Never.self) {
+                try FileManager.default.removeItem(at: chosen)
+            }
+        }
+        try await PersonEditorFixture.open { run, editor in
+            run.panels.answer = .choose(chosen)
+            let add = try await run.layerControl(
+                named: "Add picture…",
+                "the editor's Add picture…"
+            )
+
+            let over = try await run.overBudget(
+                .personEditor(.addPictureFromEditor),
+                settling: "the added picture to join the kept ones",
+                until: { try run.keptPictures(in: editor).count == 2 }
+            ) {
+                try run.press(add)
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            try run.press(
+                try await run.layerControl(
+                    named: "Cancel",
+                    "the editor's Cancel"
+                )
+            )
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
+
+            #expect(
+                run.calls("keepPersonPicture")
+                    == [
+                        "\(FakePeopleState.personId("Artist")), \(bytes.base64EncodedString())"
+                    ]
+            )
+            #expect(run.calls("removePersonPicture").isEmpty)
+            #expect(run.calls("editPerson").isEmpty)
+        }
+    }
+
+    @Test("Use as main makes a kept picture the main one")
+    func useAsMainMakesAKeptPictureTheMainOne() async throws {
+        try await PersonEditorFixture.open(
+            pictures: [
+                PersonEditorFixture.mainPicture,
+                PersonEditorFixture.picture("kept-2", isMain: false),
+            ]
+        ) { run, editor in
+            let second = HostedInput.point(
+                of: try run.keptPictures(in: editor)[1],
+                in: editor,
+                xOffset: 0
+            )
+
+            let over = try await run.overBudget(
+                .personEditor(.useMainPictureFromEditor),
+                settling: "the second picture to be the main one",
+                until: {
+                    try run.keptPictures(in: editor)
+                        .map { $0.selected == true } == [false, true]
+                }
+            ) {
+                try HostedInput.chooseFromContextMenu(
+                    "Use as main",
+                    at: second,
+                    in: editor
+                )
+            }
+
+            #expect(
+                run.calls("setMainPersonPicture")
+                    == ["\(FakePeopleState.personId("Artist")), kept-2"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Remove in a kept picture's menu takes the picture away")
+    func removeTakesAKeptPictureAway() async throws {
+        try await PersonEditorFixture.open(
+            pictures: [
+                PersonEditorFixture.mainPicture,
+                PersonEditorFixture.picture("kept-2", isMain: false),
+            ]
+        ) { run, editor in
+            let first = HostedInput.point(
+                of: try run.keptPictures(in: editor)[0],
+                in: editor,
+                xOffset: 0
+            )
+
+            let over = try await run.overBudget(
+                .personEditor(.removePictureFromEditor),
+                settling: "the picture to leave the kept ones",
+                until: { try run.keptPictures(in: editor).count == 1 }
+            ) {
+                try HostedInput.chooseFromContextMenu(
+                    "Remove",
+                    at: first,
+                    in: editor
+                )
+            }
+
+            #expect(
+                run.calls("removePersonPicture")
+                    == ["\(FakePeopleState.personId("Artist")), kept-1"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

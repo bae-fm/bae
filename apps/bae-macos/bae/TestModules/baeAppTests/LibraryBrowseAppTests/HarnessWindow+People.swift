@@ -82,3 +82,39 @@ extension HarnessWindow {
         )
     }
 }
+
+/// What a test of the person's editor reads and opens in it.
+extension HarnessWindow {
+    /// How many other names the editor lists, each in a field.
+    func otherNameFields(in editor: NSWindow) throws -> Int {
+        try AccessibilityTree.layerNodes(in: editor)
+            .filter { names($0).contains("Other name") }
+            .count
+    }
+
+    /// The pictures `editor` shows as kept in the library, in order.
+    func keptPictures(in editor: NSWindow) throws -> [AccessibilityTree.Node] {
+        try AccessibilityTree.layerNodes(in: editor)
+            .filter {
+                $0.role == NSAccessibility.Role.image.rawValue
+                    && names($0).contains("Kept in your library")
+            }
+    }
+
+    /// The Link MusicBrainz… sheet, opened as setup from `editor`, once it
+    /// lists the artists the catalog found.
+    func openLinkSheet(over editor: NSWindow) async throws -> NSWindow {
+        try press(
+            try await layerControl(
+                containing: "Link MusicBrainz",
+                "the editor's Link MusicBrainz…"
+            )
+        )
+        let sheet = try await openSheet(over: editor)
+        try await settled("the sheet to list the found artists") {
+            try layerWords(in: sheet)
+                .contains { $0.contains("the test group") }
+        }
+        return sheet
+    }
+}

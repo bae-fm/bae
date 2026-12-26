@@ -740,6 +740,36 @@ extension HostedInput {
 /// application's event monitors see.
 @MainActor
 extension HostedInput {
+    /// Chooses the line titled `line` of the system menu a right click at
+    /// `location` in `window`'s coordinates opens: the view under the click
+    /// gives the menu, and the line runs as the main menu's lines do. A menu
+    /// opened on screen tracks the mouse in a loop of its own, which no event
+    /// sent to the window ends, so the menu is not opened.
+    static func chooseFromContextMenu(
+        _ line: String,
+        at location: NSPoint,
+        in window: NSWindow
+    ) throws {
+        try autoreleasepool {
+            let event = try mouseEvent(
+                .rightMouseDown,
+                at: location,
+                in: window
+            )
+            let menu = try #require(
+                views(under: location, in: window).lazy
+                    .compactMap { $0.menu(for: event) }.first,
+                "a right click at \(location) opens no menu"
+            )
+            let index = menu.indexOfItem(withTitle: line)
+            try #require(
+                index >= 0,
+                "the menu lists \(menu.items.map(\.title))"
+            )
+            menu.performActionForItem(at: index)
+        }
+    }
+
     /// A click at `point` in `window`'s coordinates through AppKit's
     /// application-level routing, which the application's event monitors see.
     static func dispatchClick(at point: NSPoint, in window: NSWindow) throws {

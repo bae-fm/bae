@@ -239,6 +239,7 @@ extension WorkBudgets {
         editPersonExceptions,
         savePersonExceptions,
         openLinkCatalogSheetExceptions,
+        personEditorExceptions,
         openMergeSheetExceptions,
         pickArtistInListExceptions,
         pickComposerInListExceptions,

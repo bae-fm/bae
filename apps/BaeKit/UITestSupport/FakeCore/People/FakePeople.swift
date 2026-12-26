@@ -39,6 +39,8 @@
         private let pictures: FakePersonPictures
         /// What a save of a person's editor fails with, when a test sets it.
         public let editPersonError = Recorded<BridgeError?>(nil)
+        /// What linking a catalog record fails with, when a test sets it.
+        public let linkRecordError = Recorded<BridgeError?>(nil)
         /// What a merge of two people fails with, when a test sets it.
         public let mergePeopleError = Recorded<BridgeError?>(nil)
         /// What the read of a merge preview fails with, when a test sets it.
@@ -313,6 +315,7 @@
                 "\(personId), \(catalog), \(recordId)"
             ) { [self] in
                 _ = try fixture(for: "linkPersonCatalogRecord(\(personId))")
+                if let error = linkRecordError.value { throw error }
                 guard let editor else {
                     preconditionFailure(
                         "the test gave no link answer for \(personId)"

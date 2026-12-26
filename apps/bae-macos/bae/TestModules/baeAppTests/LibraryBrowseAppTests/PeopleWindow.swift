@@ -24,7 +24,9 @@ enum PeopleWindow {
     /// `row`. A test that names `artistPictures` gives them as the pictures
     /// the artist keeps, one that names `artistSources` gives them as what the
     /// linked sources answer for the artist, and one that names `sourceImage`
-    /// gives the bytes of the sources' pictures. The screen's debounced waits
+    /// gives the bytes of the sources' pictures. A test of the artist's
+    /// editor gives its answers as `editor`, and one that needs other people
+    /// changes them with `change`. The screen's debounced waits
     /// run on `debounceClock`. The test reads the fake's call log through
     /// `HarnessWindow.app`.
     static func open(
@@ -33,6 +35,8 @@ enum PeopleWindow {
         artistPictures: [BridgePersonPicture]? = nil,
         artistSources: BridgePersonSourcePictures? = nil,
         sourceImage: Data? = nil,
+        editor: FakePersonEditor? = nil,
+        change: (inout FakePeopleState) -> Void = { _ in },
         debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
@@ -41,7 +45,9 @@ enum PeopleWindow {
             handle: handle(
                 artistPictures: artistPictures,
                 artistSources: artistSources,
-                sourceImage: sourceImage
+                sourceImage: sourceImage,
+                editor: editor,
+                change: change
             ),
             debounceClock: debounceClock
         ) { run in
@@ -97,6 +103,7 @@ enum PeopleWindow {
         artistPictures: [BridgePersonPicture]? = nil,
         artistSources: BridgePersonSourcePictures? = nil,
         sourceImage: Data? = nil,
+        editor: FakePersonEditor? = nil,
         change: (inout FakePeopleState) -> Void = { _ in },
         browseRows: (
             @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
@@ -122,7 +129,7 @@ enum PeopleWindow {
             browseRows: browseRows,
             browseFailure: browseFailure,
             people: people,
-            personEditor: sourceImage.map(sourcesEditor),
+            personEditor: editor ?? sourceImage.map(sourcesEditor),
             coverBytes: FakeAlbumPage.runCover
         )
     }

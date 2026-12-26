@@ -963,6 +963,7 @@ enum Interaction: Hashable, Sendable {
     case libraryBrowse(LibraryBrowseInteraction)
     case libraryPane(LibraryPaneInteraction)
     case personPictures(PersonPicturesInteraction)
+    case personEditor(PersonEditorInteraction)
     case personPage(PersonPageInteraction)
 }
 

@@ -9,6 +9,8 @@ bae_swift_test_library(
         "BrowseListTopRowTests.swift",
         "HarnessWindow+People.swift",
         "PeopleWindow.swift",
+        "PersonEditorAccessibilityTests.swift",
+        "PersonEditorFixture.swift",
         "PersonEditorInteractionTests.swift",
         "PersonListInteractionTests.swift",
         "PersonMergeInteractionTests.swift",

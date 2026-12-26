@@ -16,45 +16,20 @@ import Testing
 /// harness offers (`HarnessWindow`).
 extension GridWindow {
     /// Chooses the line titled `line` of the menu a right click on the card
-    /// titled `title` opens: the view under the click gives the menu, and the
-    /// line runs as `choose(_:in:)` runs the main menu's. A menu opened on
-    /// screen tracks the mouse in a loop of its own, which no event sent to
-    /// the window ends, so the menu is not opened.
+    /// titled `title` opens.
     func chooseFromCardMenu(_ line: String, of title: String) throws {
         let card = try #require(
             recording.card(title),
             "\(title) is not drawn in view"
         )
-        let location = NSPoint(
-            x: card.frame.midX,
-            y: window.frame.height - card.frame.midY
+        try HostedInput.chooseFromContextMenu(
+            line,
+            at: NSPoint(
+                x: card.frame.midX,
+                y: window.frame.height - card.frame.midY
+            ),
+            in: window
         )
-        try autoreleasepool {
-            let event = try #require(
-                NSEvent.mouseEvent(
-                    with: .rightMouseDown,
-                    location: location,
-                    modifierFlags: [],
-                    timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: 1,
-                    pressure: 1
-                )
-            )
-            let menu = try #require(
-                HostedInput.views(under: location, in: window).lazy
-                    .compactMap { $0.menu(for: event) }.first,
-                "a right click on \(title) opens no menu"
-            )
-            let index = menu.indexOfItem(withTitle: line)
-            try #require(
-                index >= 0,
-                "the card's menu lists \(menu.items.map(\.title))"
-            )
-            menu.performActionForItem(at: index)
-        }
     }
 
     /// The page of the person or work named `name` shows in place of the grid,
