@@ -122,6 +122,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case createInvite
     /// Use my key instead hides the key fields.
     case useMyKey
+    /// Use their own key instead shows the key fields again.
+    case useTheirKey
     /// Copy code copies the invite's code.
     case copyInviteCode
     /// Cancel invite asks before it cancels.

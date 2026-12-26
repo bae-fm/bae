@@ -230,9 +230,17 @@ extension PeoplePageInteractionTests {
                         in: sheet
                     )
                 }
-                try await press("Use their own key instead")
-                let fieldsAgain = try showsKeyFields()
-                #expect(fieldsAgain)
+                let theirs = try settings.control(
+                    "Use their own key instead",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(.peoplePage(.useTheirKey)) {
+                    try settings.click(theirs, in: sheet)
+                } check: {
+                    let shown = try showsKeyFields()
+                    #expect(shown)
+                }
                 try await press("Use my key instead")
                 try await press("Create invite")
                 #expect(

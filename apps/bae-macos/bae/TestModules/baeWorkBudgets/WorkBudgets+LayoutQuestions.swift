@@ -286,6 +286,7 @@ extension WorkBudgets {
         // The note takes the key fields' place, and the sheet is measured
         // again.
         .peoplePage(.useMyKey): 155,
+        .peoplePage(.useTheirKey): 236,
         .peoplePage(.copyInviteCode): 0,
         .peoplePage(.askToCancelInvite): 0,
         .peoplePage(.keepInvite): 0,
