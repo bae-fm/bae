@@ -33,7 +33,10 @@ extension WorkBudgets {
         .importList(.removeFolder): 8,
         .importList(.revealWatchedFolder): 0,
         .importList(.showListFailureDetails): 8,
-        .importList(.retryFailedList): 108,
+        // The sidebar takes the failure's place and lays out from nothing. The
+        // three views of its menu button (CandidateListMenuButton, MacButton
+        // and MacMenuOpener) ask 18 of these questions.
+        .importList(.retryFailedList): 126,
         .importList(.selectAll): 116,
         // Repeats count 172 or 180.
         .importList(.selectRow): 180,
