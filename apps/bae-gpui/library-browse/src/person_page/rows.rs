@@ -239,15 +239,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let strings = self.services.pictures.strings().read(cx);
-        let section = self
-            .shown
-            .reader
-            .read(cx)
-            .sections()
-            .expect("a heading's row is built from the sections")
-            .iter()
-            .find(|section| section.kind == *kind)
-            .expect("a heading's row is built from the sections");
+        let section =
+            self.preview_section(kind, cx).expect("a heading's row is built from the sections");
         let title = kind.title(strings).into_owned();
         let key = element_key(kind);
         let count = strings.integer(i128::from(section.count));
