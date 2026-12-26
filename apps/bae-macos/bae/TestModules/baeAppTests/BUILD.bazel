@@ -22,6 +22,7 @@ bae_swift_test_library(
         "SheetSlideTests.swift",
         "SortCriteriaRowTests.swift",
         "StorageManagerNoLibraryTests.swift",
+        "TestPasteboardTests.swift",
         "TrafficLightOffsetTests.swift",
         "WaitUntilSettledTests.swift",
         "WindowListingTests.swift",

@@ -325,14 +325,8 @@ extension ModalFocusTests {
                 await SnapshotTestSupport.windowsHold { panel.isKeyWindow },
                 "the layer is key"
             )
-            let pasteboard = NSPasteboard.general
-            let saved = pasteboard.string(forType: .string)
-            defer {
-                pasteboard.clearContents()
-                if let saved { pasteboard.setString(saved, forType: .string) }
-            }
-            pasteboard.clearContents()
-            pasteboard.setString("pasted words", forType: .string)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString("pasted words", forType: .string)
 
             // The Edit menu's Paste sends `paste:` down the key window's
             // responder chain. SwiftUI builds the field after the panel

@@ -21,11 +21,12 @@ enum AppHost {
     }
 
     /// Gives the test support what it reads of the app, turns off the slide of
-    /// AppKit's sheets, and starts the check that fails a case whose window
-    /// becomes key outside a turn. A bundle's principal class calls it before
-    /// the first test.
+    /// AppKit's sheets, gives the app a general pasteboard of its own, and
+    /// starts the check that fails a case whose window becomes key outside a
+    /// turn. A bundle's principal class calls it before the first test.
     static func register(foreground: HostForeground) {
         SheetSlide.turnOff()
+        TestPasteboard.install()
         KeyFocusCheck.install()
         RunningApp.registeredHost = Host(
             foreground: foreground,
@@ -156,6 +157,7 @@ class AppHostRegistered: NSObject, XCTestObservation {
         MainActor.assumeIsolated { [foreground] in
             foreground.finish()
             RunningApp.registeredHost = nil
+            TestPasteboard.release()
         }
     }
 }

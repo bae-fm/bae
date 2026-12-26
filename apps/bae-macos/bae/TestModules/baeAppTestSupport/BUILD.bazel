@@ -46,6 +46,7 @@ bae_swift_test_library(
         "SnapshotTestSupport+HostedWindow.swift",
         "SwitchedField.swift",
         "SystemPanel.swift",
+        "TestPasteboard.swift",
         "View+ReducingMotion.swift",
         "ViewWorkCounter+Bodies.swift",
         "Wait+Grid.swift",

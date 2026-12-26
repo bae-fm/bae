@@ -2196,6 +2196,12 @@ reason = "The Mac reads the commit from its Info.plist, whose signed development
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/TestPasteboardTests.swift::generalPasteboardIsNotTheMacs",
+]
+reason = "The Mac's test app has to replace the system's pasteboard with one of its own, and GPUI's test platform keeps the clipboard of a test app in memory."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::confirmingDeleteRemovesTheSavedCode",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::deleteOnASavedCodeAsksFirst",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::restoreOnASavedCodeShowsItsStep",
