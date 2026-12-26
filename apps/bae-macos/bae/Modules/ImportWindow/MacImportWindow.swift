@@ -45,7 +45,8 @@ public struct MacImportWindow: View {
     /// that reveal folders and leaves the writes running.
     ///
     /// One object keeps the slots: with a dictionary of them as view state,
-    /// SwiftUI updated the split's list and pane at each run of this body.
+    /// SwiftUI would update the split's list and pane at each run of this
+    /// body.
     @State
     var commandSlots = ImportCommandSlots()
     /// The *Import* or *Retry import* that waits for core to answer each
