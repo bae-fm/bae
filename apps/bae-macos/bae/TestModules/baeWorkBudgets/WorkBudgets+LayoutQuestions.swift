@@ -884,8 +884,11 @@ extension WorkBudgets {
         // person page's section headings.
         .goBackFromSeeAll: 437,
         .goBackFromPersonPage: 219,
-        // The albums view, a child view whose layout counts on its own, asks 36.
-        .openAlbumFromPersonPage: 453,
+        // The albums view, a child view whose layout counts on its own, asks 4,
+        // and the grid's heading controls, which count as a view of their own
+        // (MacLibraryHeadingControls), ask 10 in the runs with the highest
+        // total. Repeats give the same count.
+        .openAlbumFromPersonPage: 456,
         // The retried cover's picture view draws, which asks SwiftUI nothing.
         .retryTileCover: 0,
         // The rows that scroll into view lay out.
