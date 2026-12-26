@@ -7,12 +7,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
+import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.deviceName
+import fm.bae.app.somethingWentWrong
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -289,25 +291,61 @@ fun codeReadStep(
 /**
  * The core onboarding runs against: the [host] that restores and joins,
  * [errorDisplay], which words a failed call as core says to show it,
- * [newCancellation], which makes the stop each restore is handed,
- * [newOpenProgress], which makes the open a restore over this device's copy
- * reports its steps in, and [newSetupStatus], which makes the setup each
- * restore or join says where it stands through. [joins] is what a join asks of
- * core beside the [host].
+ * [bugs], which reports a bug whose error onboarding shows itself, and
+ * [newSetupStatus], which makes the setup each restore or join says where it
+ * stands through. [restores] and [joins] are what each asks of core beside the
+ * [host].
  */
 class OnboardingCore(
     val host: BridgeHostInterface,
     val errorDisplay: (BridgeException) -> DisplayError?,
+    val bugs: BugReports,
+    val newSetupStatus: () -> LibrarySetupStatus,
+    val restores: RestoreCore,
+    val joins: JoinCore = JoinCore(),
+)
+
+/**
+ * What a restore asks of core beside the host: [newCancellation] makes the stop each restore is
+ * handed, and [newOpenProgress] the open a restore over this device's copy reports its steps in.
+ */
+class RestoreCore(
     val newCancellation: () -> BridgeCancellation,
     val newOpenProgress: () -> LibraryOpenProgress,
-    val newSetupStatus: () -> LibrarySetupStatus,
-    val joins: JoinCore = JoinCore(),
 )
 
 /** What a join asks of core beside the host: [newControl] makes the control each join runs with. */
 class JoinCore(
     val newControl: () -> BridgeJoinControl = ::BridgeJoinControl,
 )
+
+/** Why the flow looks for a call under way to go on with. */
+private sealed interface Look {
+    /** The welcome opens, or lists again after a discard. */
+    data object Opening : Look
+
+    /** The attempt from [from] answered that a call is under way. */
+    sealed interface Answered : Look {
+        val from: OnboardingStep.Attempt
+
+        /** The bug when core lists no call to go on with. */
+        val nothingListed: String
+    }
+
+    /** A cancel came as the join's request was sent, which leaves a join. */
+    data class SentRequest(
+        override val from: OnboardingStep.Attempt,
+    ) : Answered {
+        override val nothingListed = "The sent request left no unfinished join"
+    }
+
+    /** Another join or restore kept the attempt from starting. */
+    data class CallUnderWay(
+        override val from: OnboardingStep.Attempt,
+    ) : Answered {
+        override val nothingListed = "The call under way is no unfinished join or restore"
+    }
+}
 
 /**
  * Onboarding's one flow: a code, scanned or typed, is either the person's own
@@ -337,7 +375,7 @@ class OnboardingFlow(
             onFailed = { error = core.errorDisplay(it) },
             listAgain = {
                 error = null
-                resumeUnfinished()
+                resumeUnfinished(Look.Opening)
             },
         )
 
@@ -366,7 +404,7 @@ class OnboardingFlow(
             // waiting screen and goes on checking; with none, a restore that
             // stopped partway goes on finishing.
             null -> {
-                resumeUnfinished()
+                resumeUnfinished(Look.Opening)
             }
 
             // Finishing needs nothing from the person, and only it opens the
@@ -381,7 +419,7 @@ class OnboardingFlow(
 
     /** Finish the restore over this device's copy that stopped partway, from what core kept. */
     private fun finishRestore(entry: RestoreOver) {
-        val running = core.newCancellation()
+        val running = core.restores.newCancellation()
         run(OnboardingStep.FinishRestore(entry), running::cancel) { setup ->
             core.host.resumeReplacement(entry.libraryId, BridgeReplacedBy.RESTORE, setup, running)
         }
@@ -389,9 +427,12 @@ class OnboardingFlow(
 
     /**
      * Go on with what this device has under way, one at a time: the join, if
-     * any, or else the first restore that stopped after it recorded itself.
+     * any, or else, unless [look] follows a sent request, the first restore
+     * that stopped after it recorded itself. As the welcome opens there may be
+     * nothing; after an attempt's answer that a call is under way, nothing is
+     * a bug.
      */
-    private fun resumeUnfinished() {
+    private fun resumeUnfinished(look: Look) {
         scope.launch {
             try {
                 val join = core.host.unfinishedJoins().firstOrNull()
@@ -399,12 +440,21 @@ class OnboardingFlow(
                     join(OnboardingStep.Invite(JoinStart.Unfinished(join), join.info(), CodeEntry.NewDevice))
                     return@launch
                 }
-                val restore = core.host.unfinishedRestores().firstOrNull() ?: return@launch
-                resumeRestore(restore)
+                val restore =
+                    if (look is Look.SentRequest) null else core.host.unfinishedRestores().firstOrNull()
+                if (restore != null) {
+                    resumeRestore(restore)
+                } else if (look is Look.Answered) {
+                    core.bugs.reportShownInPlace("set up a library", IllegalStateException(look.nothingListed))
+                    step = look.from.formStep()
+                    error = context.somethingWentWrong()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {
                 logger.error("listing what is under way failed", e)
+                // The answer left the running step, which no work is behind now.
+                if (look is Look.Answered) step = look.from.formStep()
                 val category = (e as? BridgeException.Diagnostic)?.category
                 if (category is BridgeErrorCategory.UnfinishedInstallationUnreadable) {
                     unreadable.found(category.libraryId)
@@ -417,7 +467,7 @@ class OnboardingFlow(
 
     /** Finish [restore] from what core kept. */
     private fun resumeRestore(restore: BridgeUnfinishedRestore) {
-        val running = core.newCancellation()
+        val running = core.restores.newCancellation()
         run(OnboardingStep.ResumeRestore(restore), running::cancel) { setup ->
             core.host.resumeRestore(restore, setup, running)
         }
@@ -578,10 +628,10 @@ class OnboardingFlow(
         from: OnboardingStep.Restore,
         credentials: BridgeS3Credentials?,
     ) {
-        val running = core.newCancellation()
+        val running = core.restores.newCancellation()
         when (val entry = from.entry) {
             is RestoreOver -> {
-                val opening = core.newOpenProgress()
+                val opening = core.restores.newOpenProgress()
                 run(from, running::cancel, opening) { setup ->
                     core.host.restoreReplacingDevice(
                         entry.libraryId,
@@ -608,7 +658,7 @@ class OnboardingFlow(
         from: OnboardingStep.RestoreSaved,
         credentials: BridgeS3Credentials?,
     ) {
-        val running = core.newCancellation()
+        val running = core.restores.newCancellation()
         run(from, running::cancel) { setup ->
             core.host.restoreFromSavedCode(from.saved.code, credentials, deviceName(context), setup, running)
         }
@@ -688,12 +738,12 @@ class OnboardingFlow(
 
                     // The cancel came as the request was sent: the join goes on.
                     BridgeBootstrapResult.JoinRequestSent -> {
-                        resumeUnfinished()
+                        resumeUnfinished(Look.SentRequest(from))
                     }
 
                     // Another join or restore of this library is under way on this device; it goes on instead.
                     BridgeBootstrapResult.CallUnderWay -> {
-                        resumeUnfinished()
+                        resumeUnfinished(Look.CallUnderWay(from))
                     }
 
                     // Deleted since the welcome listed it; the welcome reads

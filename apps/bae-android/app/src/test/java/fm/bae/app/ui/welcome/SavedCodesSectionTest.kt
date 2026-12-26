@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.FakeAnswered
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.fakecore.AnswerLine
@@ -48,9 +49,9 @@ class SavedCodesSectionTest {
                         OnboardingCore(
                             bridge,
                             NoErrorDisplays::display,
-                            ::FakeBridgeCancellation,
-                            ::unfakedOpenProgress,
+                            BugReports(),
                             ::fakeSetupStatus,
+                            RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
                         ),
                         null,
                         null,

@@ -1,5 +1,7 @@
 package fm.bae.app
 
+import android.content.Context
+
 /**
  * A failure ready to show a person: the localized line, and for a failure core
  * reported, the opaque diagnostic text behind it — the Rust error chain, never
@@ -37,3 +39,6 @@ data class DisplayError(
         const val DETAIL_EXCERPT_LENGTH = 400
     }
 }
+
+/** "Something went wrong.", which a screen shows where a bug left it nothing else to say. */
+fun Context.somethingWentWrong(): DisplayError = DisplayError(coreString("core.error.category.internal"))

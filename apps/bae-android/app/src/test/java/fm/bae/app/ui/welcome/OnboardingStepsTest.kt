@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.NoJoinsHost
@@ -43,9 +44,9 @@ class OnboardingStepsTest {
                         OnboardingCore(
                             NoJoinsHost(),
                             NoErrorDisplays::display,
-                            ::FakeBridgeCancellation,
-                            ::unfakedOpenProgress,
+                            BugReports(),
                             ::fakeSetupStatus,
+                            RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
                         ),
                         null,
                         restoreOver,

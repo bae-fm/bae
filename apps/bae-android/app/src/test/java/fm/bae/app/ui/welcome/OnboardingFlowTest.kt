@@ -3,8 +3,10 @@ package fm.bae.app.ui.welcome
 import android.app.Application
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.NoErrorDisplays
+import fm.bae.app.coreString
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.FakeLibrarySetup
@@ -23,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
@@ -201,8 +204,7 @@ class OnboardingFlowTest {
                 OnboardingCore(
                     host,
                     NoErrorDisplays::display,
-                    ::FakeBridgeCancellation,
-                    ::unfakedOpenProgress,
+                    BugReports(),
                     {
                         LibrarySetupStatus.written(
                             FakeLibrarySetup(),
@@ -211,6 +213,7 @@ class OnboardingFlowTest {
                             scope,
                         )
                     },
+                    RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
                     // A join under way here is for the invite's library.
                     JoinCore { BridgeJoinControl(NoHandle) },
                 ),
@@ -497,6 +500,64 @@ class OnboardingFlowTest {
         val running = flow.step as OnboardingStep.Running
         assertEquals(OnboardingStep.ResumeRestore(restore), running.from)
         assertEquals(listOf(restore), host.resumed)
+    }
+
+    /** A join whose request was sent, which core lists no join for, says so and goes on with no restore. */
+    @Test
+    fun aSentRequestThatLeftNoJoinSaysSomethingWentWrong() {
+        val invite = invite()
+        val flow = newFlow()
+        host.unfinished = listOf(BridgeUnfinishedRestore(NoHandle))
+        host.joinAnswer = BridgeBootstrapResult.JoinRequestSent
+        flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val nameStep = flow.step as OnboardingStep.JoinName
+        flow.join(nameStep, "Ines")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertSomethingWentWrong(flow, nameStep)
+        assertEquals(emptyList<BridgeUnfinishedRestore>(), host.resumed)
+    }
+
+    /** A restore refused for another call, which core lists none of, says so on the restore's form. */
+    @Test
+    fun aCallUnderWayThatIsNotListedSaysSomethingWentWrong() {
+        val flow = newFlow()
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+
+        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertSomethingWentWrong(flow, scannedRestore())
+    }
+
+    /** A listing that fails after such an answer leaves the running step, which no work is behind. */
+    @Test
+    fun aListingThatFailsAfterACallUnderWayReturnsToTheForm() {
+        val flow = newFlow()
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+        host.joinsFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
+
+        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(scannedRestore(), flow.step)
+        assertEquals(DisplayError("failed", "offline"), flow.error)
+    }
+
+    private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(carriesS3Key = true).metadata, CodeEntry.NewDevice)
+
+    private fun assertSomethingWentWrong(
+        flow: OnboardingFlow,
+        step: OnboardingStep,
+    ) {
+        assertEquals(step, flow.step)
+        assertEquals(
+            DisplayError(RuntimeEnvironment.getApplication().coreString("core.error.category.internal")),
+            flow.error,
+        )
+        assertEquals(1, ShadowLog.getLogsForTag("bae.BugReports").size)
     }
 
     private companion object {

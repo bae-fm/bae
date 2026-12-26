@@ -18,6 +18,7 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.coreString
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.somethingWentWrong
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
@@ -64,7 +65,7 @@ class QueueFailures(
             null
         } catch (e: Exception) {
             bugs.reportShownInPlace(operation, e)
-            command = DisplayError(context.coreString("core.error.category.internal"))
+            command = context.somethingWentWrong()
             null
         }
 }

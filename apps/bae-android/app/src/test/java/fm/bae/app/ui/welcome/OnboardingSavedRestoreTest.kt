@@ -3,6 +3,7 @@ package fm.bae.app.ui.welcome
 import android.app.Application
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.R
@@ -47,7 +48,13 @@ class OnboardingSavedRestoreTest {
             OnboardingFlow(
                 scope,
                 RuntimeEnvironment.getApplication(),
-                OnboardingCore(host, NoErrorDisplays::display, ::FakeBridgeCancellation, ::unfakedOpenProgress, ::fakeSetupStatus),
+                OnboardingCore(
+                    host,
+                    NoErrorDisplays::display,
+                    BugReports(),
+                    ::fakeSetupStatus,
+                    RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
+                ),
                 oauthProvidersError,
                 null,
             ) {}
@@ -140,9 +147,9 @@ class OnboardingSavedRestoreTest {
                 OnboardingCore(
                     SavedCodesHost(listOf(dropboxCode)),
                     NoErrorDisplays::display,
-                    ::FakeBridgeCancellation,
-                    ::unfakedOpenProgress,
+                    BugReports(),
                     ::fakeSetupStatus,
+                    RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
                 ),
                 null,
                 RestoreOver(
