@@ -16,9 +16,11 @@ import BaeKit
     /// place of the button's own views: a pop-up button that says whether its
     /// menu is open, which neither SwiftUI's `Menu` nor a modifier says. It
     /// takes no clicks, so the button keeps them. Its caller gives it the
-    /// button's name.
+    /// button's name (`View.readAsMenuButton`).
     struct MacMenuButtonAccessibility: NSViewRepresentable {
         let presentation: MacMenuPresentation
+        /// Whether the button has the keyboard focus.
+        let isFocused: Bool
         /// Opens the menu.
         let press: () -> Void
 
@@ -30,12 +32,23 @@ import BaeKit
             view.presentation = presentation
             view.press = press
             view.isEnabled = context.environment.isEnabled
+            let gainsFocus = isFocused && !view.isFocused
+            view.isFocused = isFocused
+            // AppKit says where the focus is as the first responder changes,
+            // before this element knows that its button has it.
+            if gainsFocus {
+                NSAccessibility.post(
+                    element: view,
+                    notification: .focusedUIElementChanged
+                )
+            }
         }
 
         final class ButtonView: NSView {
             fileprivate var presentation: MacMenuPresentation
             fileprivate var press: () -> Void = {}
             fileprivate var isEnabled = true
+            fileprivate var isFocused = false
 
             fileprivate init(presentation: MacMenuPresentation) {
                 self.presentation = presentation
@@ -58,11 +71,57 @@ import BaeKit
 
             override func isAccessibilityEnabled() -> Bool { isEnabled }
 
+            override func isAccessibilityFocused() -> Bool { isFocused }
+
             override func accessibilityPerformPress() -> Bool {
                 guard isEnabled else { return false }
                 press()
                 return true
             }
+        }
+    }
+
+    extension View {
+        /// This button as assistive technology reads it: a
+        /// `MacMenuButtonAccessibility`, to which `named` gives the button's
+        /// name, and its value when it has one.
+        func readAsMenuButton<Read: View>(
+            presentation: MacMenuPresentation,
+            press: @escaping () -> Void,
+            named: @escaping (MacMenuButtonAccessibility) -> Read
+        ) -> some View {
+            modifier(
+                ReadAsMenuButton(
+                    presentation: presentation,
+                    press: press,
+                    named: named
+                )
+            )
+        }
+    }
+
+    private struct ReadAsMenuButton<Read: View>: ViewModifier {
+        let presentation: MacMenuPresentation
+        let press: () -> Void
+        let named: (MacMenuButtonAccessibility) -> Read
+
+        /// Read here, so a move of the focus runs this body and not the
+        /// button's.
+        @FocusState
+        private var focused: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .focused($focused)
+                .accessibilityRepresentation {
+                    named(
+                        MacMenuButtonAccessibility(
+                            presentation: presentation,
+                            isFocused: focused,
+                            press: press
+                        )
+                    )
+                }
         }
     }
 #endif

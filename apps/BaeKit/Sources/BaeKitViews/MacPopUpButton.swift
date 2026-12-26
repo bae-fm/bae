@@ -123,12 +123,8 @@ import BaeKit
                 .macButtonStyle(kind, tinted: tinted)
                 .anchoring(presentation.anchor)
                 .tracksMenuAppearance($appearance)
-                .accessibilityRepresentation {
-                    MacMenuButtonAccessibility(
-                        presentation: presentation,
-                        press: open
-                    )
-                    .accessibilityLabel { _ in label }
+                .readAsMenuButton(presentation: presentation, press: open) {
+                    $0.accessibilityLabel { _ in label }
                 }
                 .countsLayout(countsBody)
         }
@@ -325,13 +321,9 @@ import BaeKit
             .anchoring(presentation.anchor)
             .tracksMenuAppearance($appearance)
             .macAlert(item: $openFailure) { $0.alert(statesFailure: true) }
-            .accessibilityRepresentation {
-                MacMenuButtonAccessibility(
-                    presentation: presentation,
-                    press: press
-                )
-                .accessibilityLabel { _ in label }
-                .accessibilityValue(Text(verbatim: chosenTitle))
+            .readAsMenuButton(presentation: presentation, press: press) {
+                $0.accessibilityLabel { _ in label }
+                    .accessibilityValue(Text(verbatim: chosenTitle))
             }
         }
 
