@@ -1071,3 +1071,10 @@ rust_test(
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
+
+load("//bazel:mac.bzl", "mac_only_test")
+
+mac_only_test(
+    name = "mac_only_tests",
+    tests = ":unit_tests",
+)

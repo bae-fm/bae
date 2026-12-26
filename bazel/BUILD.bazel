@@ -11,6 +11,7 @@ exports_files([
     "fragment_steps.bzl",
     "gazelle_check.sh",
     "libtest_filter.sh",
+    "run_mac_only_tests.sh",
     "rust_targets.bzl",
     "rust_test_shard.sh",
     "swift.MODULE.bazel",

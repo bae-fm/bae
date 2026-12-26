@@ -7,6 +7,9 @@ reuse the Swift modules that the Mac app and test bundles compile. The command's
 execution platform order still applies to the test's build tools. A script in
 another language runs through it, since no transition reaches all of a
 `py_test`.
+
+`mac_only_test` runs on a Mac the Rust tests that a build for Linux does not
+compile.
 """
 
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
@@ -77,3 +80,75 @@ _mac_app_sh_binary = rule(
 
 def mac_app_sh_binary(name, **kwargs):
     _mac_app_sh_binary(name = name, tags = ["person-app"], **kwargs)
+
+# The test program of a rust_test.
+def _program(target):
+    [program] = [file for file in target[DefaultInfo].files.to_list() if file.basename == target.label.name]
+    return program
+
+def _mac_only_test_impl(ctx):
+    linux = ctx.attr.linux_tests
+    mac = ctx.attr.mac_tests[0]
+    linux_list = ctx.actions.declare_file(ctx.label.name + ".linux-tests")
+    ctx.actions.run_shell(
+        outputs = [linux_list],
+        inputs = [_program(linux)],
+        tools = [linux[DefaultInfo].files_to_run],
+        command = "\"$1\" --list --format terse > \"$2\"",
+        arguments = [_program(linux).path, linux_list.path],
+        exec_group = "list",
+        mnemonic = "RustTestList",
+    )
+    program = _program(mac)
+    launcher = ctx.actions.declare_file(ctx.label.name + ".sh")
+    ctx.actions.write(
+        output = launcher,
+        content = "#!/bin/sh\nexec /bin/sh %s %s %s\n" % (ctx.file._runner.short_path, program.short_path, linux_list.short_path),
+        is_executable = True,
+    )
+    return [
+        DefaultInfo(
+            executable = launcher,
+            runfiles = ctx.runfiles(files = [program, linux_list, ctx.file._runner, ctx.file._filter]).merge(mac[DefaultInfo].default_runfiles),
+        ),
+        # What rust_test sets for a test it runs itself: the crate's folder,
+        # which tests read their fixtures from.
+        RunEnvironmentInfo(environment = dict(mac[RunEnvironmentInfo].environment, CARGO_MANIFEST_DIR = ctx.label.package)),
+    ]
+
+_mac_only_test = rule(
+    implementation = _mac_only_test_impl,
+    test = True,
+    attrs = {
+        "linux_tests": attr.label(mandatory = True),
+        # The Mac app's configuration, so that the crates both use compile once.
+        "mac_tests": attr.label(mandatory = True, cfg = mac_program_transition),
+        "_filter": attr.label(default = "//bazel:libtest_filter.sh", allow_single_file = True),
+        "_runner": attr.label(default = "//bazel:run_mac_only_tests.sh", allow_single_file = True),
+    },
+    # The Linux program lists its tests where it runs.
+    exec_groups = {"list": exec_group(exec_compatible_with = ["@platforms//os:linux"])},
+)
+
+def mac_only_test(name, tests, tags = [], **kwargs):
+    """Runs on a Mac the tests of a rust_test that compile for a Mac alone,
+    tagged `mac`: those that the program built for the Mac has and the one built
+    for Linux lacks. A build for another platform than Linux leaves the target
+    out: its own `tests` has every test of its platform.
+
+    Args:
+        name: the test's name.
+        tests: the rust_test.
+        tags: the test's other tags.
+        **kwargs: the test's other attributes.
+    """
+    _mac_only_test(
+        name = name,
+        linux_tests = tests,
+        mac_tests = tests,
+        size = "small",
+        tags = tags + ["mac"],
+        target_compatible_with = ["@platforms//os:linux"],
+        exec_group_compatible_with = _ON_A_MAC,
+        **kwargs
+    )

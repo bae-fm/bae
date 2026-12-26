@@ -434,8 +434,22 @@ MEMBER_COMPILE_DATA = {"bae-gpui-bae-kit": ["//:gpui_theme_assets"]}
 # The Rust modules Bazel generates for each crate's library.
 MEMBER_LIB_GENERATED_SRCS = {"bae-gpui-bae-kit": [":theme_palette"]}
 
+# The run on a Mac of the tests that compile for a Mac alone, over the test
+# program `tests`. A crate that gets its first such test needs a row in EXTRA.
+def _mac_only_tests(tests):
+    return """
+load("//bazel:mac.bzl", "mac_only_test")
+
+mac_only_test(
+    name = "mac_only_tests",
+    tests = "%s",
+)
+""" % tests
+
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {
+    "bae-import-base": _mac_only_tests(":unit_tests_binary"),
+    "bae-playback": _mac_only_tests(":unit_tests"),
     # What bazel/bridge generates the shared crate's bindings with.
     "bae-bridge-editing": 'exports_files(["uniffi.toml"])',
     "bae-bridge-import": 'exports_files(["uniffi.toml"])',
