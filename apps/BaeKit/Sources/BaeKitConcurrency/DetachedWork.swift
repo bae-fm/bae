@@ -9,10 +9,6 @@ public enum DetachedWork {
         _ body: @escaping @Sendable () throws -> T
     ) async throws -> T {
         let detached = Task.detached { try body() }
-        return try await withTaskCancellationHandler {
-            try await detached.value
-        } onCancel: {
-            detached.cancel()
-        }
+        return try await detached.valueCancellingWithCaller()
     }
 }

@@ -79,11 +79,7 @@ public final class KeyedSerialCommands<Key: Hashable> {
                     }
             }
         }
-        await withTaskCancellationHandler {
-            _ = await call.value
-        } onCancel: {
-            call.cancel()
-        }
+        _ = await call.valueCancellingWithCaller()
     }
 
     /// How many of the calls of `perform` have failed, over the keys of
@@ -251,12 +247,7 @@ public final class SerialCommands {
                 return .failure(error)
             }
         }
-        return try await withTaskCancellationHandler {
-            await command.value
-        } onCancel: {
-            command.cancel()
-        }
-        .get()
+        return try await command.valueCancellingWithCaller().get()
     }
 
     /// `enqueue` of work that answers `refusal` when core refuses it, which

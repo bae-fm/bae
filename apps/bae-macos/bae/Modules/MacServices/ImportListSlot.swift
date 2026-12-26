@@ -311,11 +311,7 @@ extension ImportListSlot {
             }
             catch { return .failure(error) }
         }
-        let outcome = await withTaskCancellationHandler {
-            await reveal.value
-        } onCancel: {
-            reveal.cancel()
-        }
+        let outcome = await reveal.valueCancellingWithCaller()
         return try outcome.get()
     }
 
@@ -530,11 +526,7 @@ extension ImportListSlot {
             let read = enqueueChange { [self] in
                 await reconcile(through: made)
             }
-            await withTaskCancellationHandler {
-                await read.value
-            } onCancel: {
-                read.cancel()
-            }
+            await read.valueCancellingWithCaller()
         }
         else {
             await showFirstList(through: made)

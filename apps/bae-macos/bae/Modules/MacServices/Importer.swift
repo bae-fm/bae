@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import Foundation
@@ -510,11 +511,7 @@ extension Importer {
                 return try await Task { try await write() }.value
             }
         }
-        return try await withTaskCancellationHandler {
-            try await turn.value
-        } onCancel: {
-            turn.cancel()
-        }
+        return try await turn.valueCancellingWithCaller()
     }
 
     /// A task that ends once core has answered the covers of `candidateKeys`

@@ -6,6 +6,7 @@ baekit_swift_library(
         "CancellableTaskSlot.swift",
         "DetachedWork.swift",
         "SerialTasks.swift",
+        "Task+CancellingWithCaller.swift",
         "Task+UntilCancelled.swift",
     ],
     module_name = "BaeKitConcurrency",

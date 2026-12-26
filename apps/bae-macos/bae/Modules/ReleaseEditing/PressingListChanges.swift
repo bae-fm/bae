@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import MacServices
@@ -39,11 +40,7 @@ final class PressingListChanges {
             if answer != .stored, !Task.isCancelled { refused += 1 }
             return answer
         }
-        return await withTaskCancellationHandler {
-            await change.value
-        } onCancel: {
-            change.cancel()
-        }
+        return await change.valueCancellingWithCaller()
     }
 
     /// Ends once core has answered each change sent so far; `nil` while none

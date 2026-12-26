@@ -416,11 +416,7 @@ public final class ReleaseMetadataEditSession {
             }
             return outcome
         }
-        let outcome = await withTaskCancellationHandler {
-            await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        let outcome = await task.valueCancellingWithCaller()
         return try outcome.get()
     }
 
