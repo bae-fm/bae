@@ -83,6 +83,13 @@ extension GridMotionChecks {
             colours = PanelColours(fill: fill, page: page)
         }
 
+        /// The row below the panel's border, which follows its last row of
+        /// fill.
+        var end: Double { Double(bottom + 2) }
+
+        /// Whether the panel ends at row `maxY`.
+        func ends(at maxY: CGFloat) -> Bool { abs(end - maxY) <= 2 }
+
         /// Match the bottom before inspecting the corner. A later sample
         /// can already show a collapsed slot while the picture still shows
         /// a tall panel. The last fill pixel can precede the border.
@@ -158,9 +165,17 @@ extension GridMotionChecks {
             self.page = page
         }
 
-        /// Nil when the picture shows no panel in `slot`.
-        init?(in pixels: MotionRecording.Pixels, slot: CGRect) {
-            guard let panel = Panel(in: pixels, slot: slot) else { return nil }
+        /// Nil unless the picture shows the panel at rest in `slot`: from
+        /// the slot's top to its bottom, or to the bottom of the view
+        /// `visible` when the view ends first.
+        init?(
+            atRestIn pixels: MotionRecording.Pixels,
+            slot: CGRect,
+            visible: CGRect
+        ) {
+            guard let panel = Panel(in: pixels, slot: slot),
+                panel.ends(at: min(slot.maxY, visible.maxY))
+            else { return nil }
             self = panel.colours
         }
 
@@ -299,10 +314,8 @@ extension GridMotionChecks {
         guard let panel = Panel(in: pixels, slot: slot) else {
             return ["the picture shows no panel at row \(Int(slot.minY))"]
         }
-        // The row after the last fill row is the panel's border.
-        let end = Double(panel.bottom + 2)
-        guard abs(end - drawn.maxY) <= 2 else {
-            return ["the panel ends at row \(end), not at \(drawn.maxY)"]
+        guard panel.ends(at: drawn.maxY) else {
+            return ["the panel ends at row \(panel.end), not at \(drawn.maxY)"]
         }
         return panel.panelEnds(in: sample, slot: drawn)
             + panel.panelCorners(in: pixels, slot: slot)

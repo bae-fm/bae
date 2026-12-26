@@ -37,11 +37,7 @@ struct LibraryPixelMotionTests {
         ) { run in
             let detail = try await openDetail(in: run)
             let (opened, slot) = (detail.opened, detail.slot)
-            let restPicture = try #require(opened.frames?.last).pixels()
-            let atRest = try #require(
-                GridMotionChecks.PanelColours(in: restPicture, slot: slot),
-                "The last picture of the opening shows no panel in \(slot)."
-            )
+            let atRest = try await run.panelColoursAtRest()
             let closed = try await run.click(
                 card: detail.title,
                 then: .closed,
@@ -177,12 +173,10 @@ struct LibraryPixelMotionTests {
             )
             let rest = try #require(opened.passes.last)
             let slot = try #require(rest.detail)
-            try await recording.picturesCatchUp()
+            let panel = try await run.panelColoursAtRest().fill
             // A point of the panel clear of its contents.
             let x = Int(slot.maxX) - 70
             let y = Int(slot.minY) + 150
-            let panel = try #require(recording.frames().last).pixels()
-                .colour(x: x, y: y)
 
             try await run.scroll(by: -rest.offset)
             try await recording.picturesCatchUp()

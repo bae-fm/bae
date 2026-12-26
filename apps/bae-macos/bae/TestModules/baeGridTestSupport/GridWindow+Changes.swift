@@ -579,6 +579,29 @@ extension GridWindow {
             )
         }
     }
+
+    /// Waits until the window's last picture shows the open detail's panel
+    /// at rest, where the grid's last pass puts it, and returns that
+    /// picture's colours of the panel.
+    func panelColoursAtRest() async throws -> GridMotionChecks.PanelColours {
+        try await recording.picturesCatchUp()
+        // That picture can still show the grid before its last pass, so the
+        // wait reads each new one as it comes.
+        var colours: GridMotionChecks.PanelColours?
+        try await Wait.until("a picture of the open detail's panel at rest") {
+            guard let pass = self.recording.passes().last,
+                let slot = pass.detail,
+                let frame = self.recording.frames().last
+            else { return false }
+            colours = GridMotionChecks.PanelColours(
+                atRestIn: try frame.pixels(),
+                slot: slot,
+                visible: pass.visible
+            )
+            return colours != nil
+        }
+        return try #require(colours)
+    }
 }
 
 extension RecordedChange {
