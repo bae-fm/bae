@@ -163,7 +163,9 @@ struct MacTable: NSViewRepresentable {
         // table is long enough for the release it keeps when the rows answer
         // before their count.
         let rowCount = list.count == nil ? 0 : list.stackPositionCount
-        let delivered = list.delivered
+        // A delivery can bring a selected release into the rows in view,
+        // which `applySelection` below then highlights.
+        _ = list.delivered
         let epoch = list.loadEpoch
         // The rows held the swapped-out list's pages.
         if coordinator.list !== list {
@@ -188,7 +190,7 @@ struct MacTable: NSViewRepresentable {
             totalCount: rowCount,
             epoch: epoch
         )
-        coordinator.keepingTopRow(showing: delivered) {
+        coordinator.keepingTopRow(movedBy: list.topRowMovedBy) {
             if rowsChanged || appearanceChanged {
                 tableView.reloadData()
             }
@@ -262,9 +264,9 @@ extension MacTable {
         private(set) var rootCount = 0
         /// The rows in view, which the list holds the pages of.
         private var heldRows: Set<Int> = []
-        /// The releases at the positions the table last drew, which name the
-        /// release on top before the rows change.
-        private var drawn: ListViewDelivery<BridgeStorageRow>?
+        /// How far core had moved the release on top when the table last
+        /// scrolled for it.
+        private var followedMoves: Int
 
         /// True while the coordinator sets the table's highlight, which is
         /// no person's change to the selection.
@@ -294,6 +296,7 @@ extension MacTable {
             self.commandCount = commandCount
             keyStep = KeyStep(counting: commandCount)
             self.list = list
+            followedMoves = list.topRowMovedBy
             self.selection = selection
             self.sort = sort
             self.inspectorPresented = inspectorPresented
@@ -321,7 +324,7 @@ extension MacTable {
             if list !== self.list {
                 keyStep.drop()
                 // Another order or filter keeps no row of the last one.
-                drawn = nil
+                followedMoves = list.topRowMovedBy
             }
             self.list = list
             // At its top too: a release that arrives above the first one
@@ -340,31 +343,25 @@ extension MacTable {
             return changed
         }
 
-        /// Makes `change` to the table's rows, which now show `delivered`,
-        /// and keeps the release on top where it was, as releases come or go
-        /// above it. The table keeps its scroll when that release is gone.
-        func keepingTopRow(
-            showing delivered: ListViewDelivery<BridgeStorageRow>?,
-            _ change: () -> Void
-        ) {
+        /// Makes `change` to the table's rows and keeps the release on top
+        /// where it was, as releases come or go above it: `total` is how far
+        /// core has moved that release in all. Core moves a release that is
+        /// gone nowhere, so the table then keeps its scroll.
+        func keepingTopRow(movedBy total: Int, _ change: () -> Void) {
             let top = table.uncoveredRect.minY
             let row = table.row(at: NSPoint(x: 0, y: top))
             // No row is on top of an empty table.
-            let release = row < 0 ? nil : drawn?.row(at: row)?.id
             let offset = row < 0 ? 0 : table.rect(ofRow: row).minY - top
             change()
-            drawn = delivered
-            guard let release,
-                let moved = list.loadedEntries.first(where: {
-                    $0.id == release
-                })?
-                .position,
-                moved != row,
+            let moved = total - followedMoves
+            followedMoves = total
+            guard row >= 0, moved != 0,
                 let clipView = table.enclosingScrollView?.contentView
             else { return }
             table.enclosingScrollView?
                 .scrollVertically(
-                    to: clipView.bounds.minY + table.rect(ofRow: moved).minY
+                    to: clipView.bounds.minY
+                        + table.rect(ofRow: row + moved).minY
                         - offset - table.uncoveredRect.minY
                 )
         }

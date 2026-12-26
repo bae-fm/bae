@@ -116,6 +116,12 @@ where Row.ID: Sendable {
         didSet { updateStackPositionCount() }
     }
 
+    /// How many rows further down the list core has moved the row the screen
+    /// keeps on top, summed over the deliveries. A table that keeps its rows
+    /// itself scrolls by as much as the sum changed since it last drew, so it
+    /// misses no move when two deliveries arrive before it draws.
+    public private(set) var topRowMovedBy = 0
+
     @ObservationIgnored
     private let queries: BridgeListQueries<Row>
     @ObservationIgnored
@@ -511,6 +517,9 @@ extension PaginatedList {
         if next.window != delivered {
             delivered = next.window
             contentRevision += 1
+        }
+        if next.window.topRowMovedBy != 0 {
+            topRowMovedBy += next.window.topRowMovedBy
         }
         next.taken()
         settled()

@@ -56,10 +56,13 @@
             }
         }
 
-        func oweRows(_ rows: BridgeTransfersListRows) {
+        func oweRows(
+            _ rows: BridgeTransfersListRows,
+            movingTopRowBy moved: Int64 = 0
+        ) {
             lock.withLock {
                 self.rows = rows
-                publishWindow()
+                publishWindow(topRowMovedBy: moved)
             }
         }
 
@@ -69,9 +72,10 @@
         }
 
         /// Call under `lock` after the subscription has been handed to the app.
-        private func publishWindow() {
+        private func publishWindow(topRowMovedBy: Int64 = 0) {
             guard var paged = window else { return }
-            let view = rows.view(in: &paged)
+            var view = rows.view(in: &paged)
+            view.topRowMovedBy = topRowMovedBy
             window = paged
             guard
                 view.start != lastWindow?.start

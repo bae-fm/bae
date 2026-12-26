@@ -205,7 +205,16 @@ extension StorageManagerListTests {
                     )
                 }
 
-            run.app.handle.fakeTransfers.storage.list.deliverRows(added + rows)
+            // Core moves the release on top, which the last report starts
+            // at, past the five that arrive above it.
+            let reported = try #require(
+                run.calls("transfers.setVisible").last
+            )
+            #expect(reported.hasPrefix("40, "), "\(reported)")
+            run.app.handle.fakeTransfers.storage.list.deliverRows(
+                added + rows,
+                movingTopRowBy: 5
+            )
             try await run.settled("the releases to arrive") {
                 table.numberOfRows == 205
             }
