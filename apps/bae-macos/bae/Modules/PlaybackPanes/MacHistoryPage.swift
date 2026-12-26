@@ -66,9 +66,7 @@ struct MacHistoryPage: View {
                 }
             )
         }
-        else if let count = store.count,
-            let stackPositionCount = store.stackPositionCount
-        {
+        else if let count = store.count {
             let menu = HistoryWords.Menu(extra: count.extra)
             if count.rows == 0 {
                 HistoryEmpty(menu: menu, choose: choose)
@@ -78,7 +76,6 @@ struct MacHistoryPage: View {
                     HistoryPlays(
                         store: store,
                         epoch: shown.epoch,
-                        stackPositionCount: stackPositionCount,
                         now: now,
                         tracks: .history(member: shown.person),
                         menu: menu.inlineMenu(action: false, choose: choose)
@@ -151,7 +148,6 @@ private struct HistoryPlays: View {
 
     let store: HistoryStore
     let epoch: LoadEpoch
-    let stackPositionCount: Int
     /// The moment every day heading words Today and Yesterday against.
     let now: Date
     /// The list the plays' tracks are picked in: History under its filter.
@@ -171,18 +167,23 @@ private struct HistoryPlays: View {
         }
         // Read here, so that each delivery gives the rows their ids again.
         let delivered = store.delivered
-        let places = ListPlace.places(in: epoch, count: stackPositionCount) {
-            delivered?.row(at: $0)?.id
-        }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                ForEach(places) { place in
-                    row(at: place.load.index)
-                        .keptRow(id: place.id)
-                        .readTaskOnAppearance(id: place.load) {
-                            await store.hold(place.load)
-                        }
-                        .measuresRow(into: fit, sizeWindow: sizeWindow)
+                if let stackPositionCount = store.stackPositionCount {
+                    let places = ListPlace.places(
+                        in: epoch,
+                        count: stackPositionCount
+                    ) {
+                        delivered?.row(at: $0)?.id
+                    }
+                    ForEach(places) { place in
+                        row(at: place.load.index)
+                            .keptRow(id: place.id)
+                            .readTaskOnAppearance(id: place.load) {
+                                await store.hold(place.load)
+                            }
+                            .measuresRow(into: fit, sizeWindow: sizeWindow)
+                    }
                 }
             }
             .scrollTargetLayout()

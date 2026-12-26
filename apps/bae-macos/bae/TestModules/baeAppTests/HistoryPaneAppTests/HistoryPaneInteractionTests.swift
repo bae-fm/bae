@@ -261,8 +261,17 @@ struct HistoryPaneInteractionTests {
             #expect(before.last?.title == plays.last?.track.display.title)
 
             app.line.hold(read: Self.countRead)
-            app.handle.publishHistory(plays)
-            try await run.settled("History to take the new rows")
+            try await run.counting(
+                "rows arrive before their count",
+                counter: run.viewWork
+            ) {
+                app.handle.publishHistory(plays)
+                try await run.settled("History to take the new rows")
+            }
+            // The page draws nothing of the rows, so they run no body of it.
+            #expect(
+                (run.viewWork.allWork["MacHistoryPage"]?.bodies ?? 0) == 0
+            )
             #expect(app.line.handOn(read: Self.countRead))
             try await run.settled("History to take their count")
 
