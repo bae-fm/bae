@@ -8,7 +8,6 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure,
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeConfig, BridgeReleaseStorageAction, BridgeSaveBitDepth, BridgeSaveCodec,
@@ -309,18 +308,6 @@ impl Actions {
         self.stage.update("Answer the folder panel", move |_, window, cx| {
             answer(result, window, cx);
         });
-    }
-
-    /// The line that the window's alert shows for `failure`.
-    pub fn line_of(&mut self, failure: &impl LocalizedFailure) -> Option<String> {
-        let window = self.stage.window;
-        self.stage
-            .app
-            .cx
-            .update(|cx| {
-                window.update(cx, |stage, _, cx| failure.localized_line(stage.strings.read(cx)))
-            })
-            .unwrap()
     }
 
     /// Release the runner, and with it the fake library and the reads its sync opened, then
