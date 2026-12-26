@@ -18,7 +18,7 @@ use gpui::{
     point, px, Context, Modifiers, MouseButton, Pixels, Point, Render, TestAppContext, Window,
 };
 
-use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
+use super::host::{answer, hold_answers, opening, set_field, EditorHost, PartSetup};
 use crate::component_window::{self, ComponentWindow};
 
 type Fields = ComponentWindow<EditorHost<GpuiReleaseFields>>;
@@ -63,9 +63,10 @@ pub(super) fn change_rows(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFo
             });
             form.values.pressing.barcodes = rows.collect();
         }
-        ReleaseFormChange::Field { field: BridgeCandidateEditField::PressingYear, value } => {
-            form.values.pressing.year.clone_from(value)
-        }
+        ReleaseFormChange::Field {
+            field: field @ BridgeCandidateEditField::PressingYear,
+            value,
+        } => set_field(form, *field, value),
         other => panic!("the test states no answer to {other:?}"),
     }
 }

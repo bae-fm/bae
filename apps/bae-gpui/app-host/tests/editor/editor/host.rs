@@ -6,7 +6,7 @@ use std::{collections::VecDeque, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeCredited, BridgePressingOffers, BridgeRawReleaseEdit,
+    BridgeCandidateEditField, BridgeCredited, BridgePressingOffers, BridgeRawReleaseEdit,
 };
 use bae_gpui_bae_kit_services::{ImageStore, ReleaseEditForm, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -31,6 +31,21 @@ use crate::{
 pub(super) use bae_gpui_app_host::editor_fixtures::{
     change_album_people, opening, people_services, people_services_over,
 };
+
+/// Writes `value` into the field of `form` that `field` names, as core stores a field's text.
+pub(super) fn set_field(
+    form: &mut FakeReleaseEditSnapshot,
+    field: BridgeCandidateEditField,
+    value: &str,
+) {
+    let values = &mut form.values;
+    let stored = match field {
+        BridgeCandidateEditField::AlbumTitle => &mut values.album_title,
+        BridgeCandidateEditField::AlbumYear => &mut values.album_year,
+        BridgeCandidateEditField::PressingYear => &mut values.pressing.year,
+    };
+    value.clone_into(stored);
+}
 
 /// The album's credits, as `form`'s artist field lists them.
 pub(super) fn album_credits_of(form: &FakeReleaseEditForm) -> Vec<BridgeCredited> {

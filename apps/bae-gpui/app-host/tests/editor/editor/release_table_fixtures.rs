@@ -20,7 +20,7 @@ use gpui::{
     Render, ScrollHandle, StatefulInteractiveElement, Styled, Window,
 };
 
-use super::host::{opening, EditorHost, PartSetup};
+use super::host::{opening, set_field, EditorHost, PartSetup};
 use crate::component_window::ComponentWindow;
 use bae_gpui_app_host::credit_fixtures::field_of;
 pub(super) use bae_gpui_app_host::folder_fixtures::{one_side, preview, track_row};
@@ -189,12 +189,10 @@ pub(super) async fn open_table_in(
 fn change_identity(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     use bae_gpui_bae_kit::BridgeCandidateEditField as Field;
     match change {
-        ReleaseFormChange::Field { field: Field::AlbumTitle, value } => {
-            form.values.album_title.clone_from(value)
-        }
-        ReleaseFormChange::Field { field: Field::AlbumYear, value } => {
-            form.values.album_year.clone_from(value)
-        }
+        ReleaseFormChange::Field {
+            field: field @ (Field::AlbumTitle | Field::AlbumYear),
+            value,
+        } => set_field(form, *field, value),
         other => panic!("the test edits the identity's fields, not {other:?}"),
     }
 }

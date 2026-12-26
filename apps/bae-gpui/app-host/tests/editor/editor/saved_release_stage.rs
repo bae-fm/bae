@@ -6,8 +6,8 @@ pub(super) use bae_gpui_app_host::editor_fixtures::{saved, Galleries};
 use bae_gpui_app_host::{editor_fixtures::saved_release_parts, release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
     bridge_validation_reason_key, bridge_words::LocalizedFailure, theme::GpuiWindowTheme,
-    BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeLabelChange,
-    BridgeMessage, BridgePictureFit, BridgeValidationReason,
+    BridgeCoverImageSource, BridgeError, BridgeLabelChange, BridgeMessage, BridgePictureFit,
+    BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -23,7 +23,10 @@ use gpui::{
     Render, Styled, Task, Window,
 };
 
-use super::release_editor_interaction_tests_pressing::{change_rows, field_values};
+use super::{
+    host::set_field,
+    release_editor_interaction_tests_pressing::{change_rows, field_values},
+};
 use crate::{component_window::ComponentWindow, pictures::png, test_strings::english, FakeApp};
 
 pub(super) use release_gallery::RELEASE;
@@ -58,13 +61,7 @@ pub(super) fn changed(
     after.changed = true;
     match edit {
         FakeReleaseEdit::Change(ReleaseFormChange::Field { field, value }) => {
-            let values = &mut after.values;
-            let stored = match field {
-                BridgeCandidateEditField::AlbumTitle => &mut values.album_title,
-                BridgeCandidateEditField::AlbumYear => &mut values.album_year,
-                BridgeCandidateEditField::PressingYear => &mut values.pressing.year,
-            };
-            stored.clone_from(value);
+            set_field(&mut after, *field, value)
         }
         FakeReleaseEdit::Change(change @ ReleaseFormChange::Labels(rows))
             if rows.iter().all(|row| {

@@ -12,7 +12,7 @@ use gpui::{
     Window,
 };
 
-use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
+use super::host::{answer, hold_answers, opening, set_field, EditorHost, PartSetup};
 use crate::component_window::ComponentWindow;
 
 /// The album title's and the pressing year's fields.
@@ -96,12 +96,11 @@ impl Render for TwoFields {
 
 fn change(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     match change {
-        ReleaseFormChange::Field { field: BridgeCandidateEditField::AlbumTitle, value } => {
-            form.values.album_title.clone_from(value)
-        }
-        ReleaseFormChange::Field { field: BridgeCandidateEditField::PressingYear, value } => {
-            form.values.pressing.year.clone_from(value)
-        }
+        ReleaseFormChange::Field {
+            field:
+                field @ (BridgeCandidateEditField::AlbumTitle | BridgeCandidateEditField::PressingYear),
+            value,
+        } => set_field(form, *field, value),
         other => panic!("these fields send a title or a year, not {other:?}"),
     }
 }
