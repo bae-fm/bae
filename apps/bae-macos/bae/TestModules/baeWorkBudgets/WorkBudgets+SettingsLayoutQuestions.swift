@@ -10,8 +10,8 @@ extension WorkBudgets {
         .retryStorageRead: 101,
         .addSettingsFilenameValue: 97,
         .addSettingsFolderValue: 94,
-        .addSettingsSaveFormat: 1105,
-        .askToDeleteSettingsSaveFormat: 45,
+        .saveFormat(.add): 1105,
+        .saveFormat(.askToDelete): 45,
         .askToDisableSettingsCast: 0,
         .askToDisableSettingsDiscogs: 0,
         .cancelDisableSettingsDiscogs: 0,
@@ -24,9 +24,9 @@ extension WorkBudgets {
         // The Port row draws its draft field through MacPortField, a view
         // that counts its own layout questions.
         .changeSettingsMcpPort: 7,
-        .changeSettingsSaveBitDepth: 236,
-        .changeSettingsSaveBitrate: 236,
-        .changeSettingsSaveCodec: 409,
+        .saveFormat(.changeBitDepth): 236,
+        .saveFormat(.changeBitrate): 236,
+        .saveFormat(.changeCodec): 409,
         .changeSettingsSideCountdown: 36,
         .changeSettingsSubsonicName: 0,
         .leaveSettingsSubsonicName: 0,
@@ -48,7 +48,7 @@ extension WorkBudgets {
         .checkSettingsDiscogsKeyWhileReading: 27,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
-        .closeSettingsSaveFormat: 112,
+        .saveFormat(.close): 112,
         // The receiver row lays out when playback stops. The form lays out
         // again when the preference update removes the two Cast sections.
         // 12 of them go to the line under the receiver's name, a view of its
@@ -68,7 +68,7 @@ extension WorkBudgets {
         .deleteSettingsFilenameValue: 97,
         .forwardDeleteSettingsFilenameValue: 97,
         .undoSettingsFilename: 27,
-        .deleteSettingsSaveFormat: 137,
+        .saveFormat(.delete): 137,
         .disableSettingsCast: 2,
         // 12 of them go to the line under the receiver's name, a view of its
         // own.
@@ -86,7 +86,7 @@ extension WorkBudgets {
         // The rows are the one format and its Add button, the file and folder
         // name fields, each with its preview, and the three extras.
         .openSaveAsSettings: 194,
-        .openSettingsSaveFormat: 978,
+        .saveFormat(.open): 978,
         .openSubsonicSettings: 132,
         .openTransfersSettings: 118,
         // 30 of them go to the line and the spinner of the receiver's row,
@@ -98,12 +98,12 @@ extension WorkBudgets {
         .refuseSettingsTokenCopy: 0,
         .retryMcpStatusRead: 0,
         .rejectSettingsDiscogsKey: 44,
-        .renameSettingsSaveFormat: 953,
-        .keepSettingsSaveFormat: 39,
-        .keepSettingsSaveBitrate: 29,
-        .leaveSettingsSaveFormatName: 0,
-        .failSettingsSaveFormatRename: 0,
-        .refuseSettingsSaveFormatName: 1277,
+        .saveFormat(.rename): 953,
+        .saveFormat(.keepCodec): 39,
+        .saveFormat(.keepBitrate): 29,
+        .saveFormat(.leaveName): 0,
+        .saveFormat(.failRename): 0,
+        .saveFormat(.refuseName): 1277,
         // The form lays out again as the save returns, after the saved
         // status arrived.
         .saveSettingsDiscogsKey: 99,

@@ -77,7 +77,7 @@ struct SaveAsSettingsInteractionTests {
                     let fakeSettings = settings.app.handle.fakeSettings
                     defer { fakeSettings.oweHeldPreset() }
                     try await settings.interact(
-                        .addSettingsSaveFormat,
+                        .saveFormat(.add),
                         calls: [
                             RecordedCall("addNewSavePreset", "0"),
                             RecordedCall("subscribeSavePreset", preset.id),
@@ -108,7 +108,7 @@ struct SaveAsSettingsInteractionTests {
             try await settings.withKeyFocus {
                 let label = try formatLabel("FLAC", in: settings)
                 try await settings.interact(
-                    .openSettingsSaveFormat,
+                    .saveFormat(.open),
                     calls: [RecordedCall("subscribeSavePreset", "flac")]
                 ) {
                     try settings.click(label)
@@ -147,7 +147,7 @@ struct SaveAsSettingsInteractionTests {
                 try await settings.choose(
                     "WAV",
                     in: "Format",
-                    .changeSettingsSaveCodec,
+                    .saveFormat(.changeCodec),
                     calls: [
                         RecordedCall(
                             "changeSavePresetFormat",
@@ -176,7 +176,7 @@ struct SaveAsSettingsInteractionTests {
                 try await settings.choose(
                     BridgeSaveBitDepth.bits16.label,
                     in: "Bit depth",
-                    .changeSettingsSaveBitDepth,
+                    .saveFormat(.changeBitDepth),
                     calls: [
                         RecordedCall(
                             "replaceSavePreset",
@@ -199,7 +199,7 @@ struct SaveAsSettingsInteractionTests {
                 try await settings.choose(
                     "192 kbps",
                     in: "Bitrate",
-                    .changeSettingsSaveBitrate,
+                    .saveFormat(.changeBitrate),
                     calls: [
                         RecordedCall("replaceSavePreset", "mp3, MP3, \(codec)")
                     ],
@@ -220,7 +220,7 @@ extension SaveAsSettingsInteractionTests {
                 try await settings.choose(
                     "FLAC",
                     in: "Format",
-                    .keepSettingsSaveFormat,
+                    .saveFormat(.keepCodec),
                     window: sheet
                 )
             }
@@ -236,7 +236,7 @@ extension SaveAsSettingsInteractionTests {
                 try await settings.choose(
                     "320 kbps",
                     in: "Bitrate",
-                    .keepSettingsSaveBitrate,
+                    .saveFormat(.keepBitrate),
                     window: sheet
                 )
             }
@@ -314,7 +314,7 @@ extension SaveAsSettingsInteractionTests {
                 )
                 let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
-                    .leaveSettingsSaveFormatName,
+                    .saveFormat(.leaveName),
                     calls: [
                         RecordedCall(
                             "replaceSavePreset",
@@ -355,7 +355,7 @@ extension SaveAsSettingsInteractionTests {
                     "flac, Car FLAC, \(codec)"
                 )
                 try await settings.interact(
-                    .failSettingsSaveFormatRename,
+                    .saveFormat(.failRename),
                     calls: [write]
                 ) {
                     try HostedInput.keyDown(.return, in: sheet)
@@ -412,7 +412,7 @@ extension SaveAsSettingsInteractionTests {
                 )
                 let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
-                    .leaveSettingsSaveFormatName,
+                    .saveFormat(.leaveName),
                     calls: [
                         RecordedCall(
                             "replaceSavePreset",
@@ -448,7 +448,7 @@ extension SaveAsSettingsInteractionTests {
                 )
                 let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
-                    .renameSettingsSaveFormat,
+                    .saveFormat(.rename),
                     calls: [
                         RecordedCall(
                             "replaceSavePreset",
@@ -477,7 +477,7 @@ extension SaveAsSettingsInteractionTests {
                 )
                 let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
-                    .refuseSettingsSaveFormatName,
+                    .saveFormat(.refuseName),
                     calls: [
                         RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
                     ]
@@ -595,7 +595,7 @@ extension SaveAsSettingsInteractionTests {
                     role: kAXButtonRole,
                     in: sheet
                 )
-                try await settings.interact(.closeSettingsSaveFormat) {
+                try await settings.interact(.saveFormat(.close)) {
                     try settings.click(done, in: sheet)
                 } check: {
                     #expect(settings.window.attachedSheet == nil)
@@ -625,7 +625,7 @@ extension SaveAsSettingsInteractionTests {
             settings in
             try await settings.withKeyFocus {
                 let more = try firstFormatMenu(in: settings)
-                try await settings.interact(.askToDeleteSettingsSaveFormat) {
+                try await settings.interact(.saveFormat(.askToDelete)) {
                     try settings.click(more)
                     try OpenMenu.press("Delete…")
                 } check: {
@@ -668,7 +668,7 @@ extension SaveAsSettingsInteractionTests {
                         in: sheet
                     )
                     try await settings.interact(
-                        .deleteSettingsSaveFormat,
+                        .saveFormat(.delete),
                         calls: [RecordedCall("deleteSavePreset", "flac")]
                     ) {
                         try settings.click(delete, in: sheet)

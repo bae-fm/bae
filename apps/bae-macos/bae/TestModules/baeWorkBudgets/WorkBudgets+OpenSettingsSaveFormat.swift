@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openSettingsSaveFormatTurns = TurnException(
-        interaction: .openSettingsSaveFormat,
+        interaction: .saveFormat(.open),
         turns: 3,
         reason:
             "The window presents the sheet and lays out the editor and its name after the preset read answers."
     )
     static let openSettingsSaveFormatExceptions = exceptions(
-        of: .openSettingsSaveFormat,
+        of: .saveFormat(.open),
         [
             (
                 "Opening the sheet changes the parent controls’ focus and the editor redraws when the preset read supplies the initial name.",

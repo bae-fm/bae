@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let addSettingsSaveFormatTurns = TurnException(
-        interaction: .addSettingsSaveFormat,
+        interaction: .saveFormat(.add),
         turns: 5,
         reason:
             "The list adds a row, the sheet takes focus, and the preset read loads the editor and its name field."
     )
     static let addSettingsSaveFormatExceptions = exceptions(
-        of: .addSettingsSaveFormat,
+        of: .saveFormat(.add),
         [
             (
                 "The saving read adds the row, opening the sheet changes the form controls’ focus, and the preset read and the initial name populate the editor.",

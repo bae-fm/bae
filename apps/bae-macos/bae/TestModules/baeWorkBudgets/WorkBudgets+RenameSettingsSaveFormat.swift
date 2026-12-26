@@ -7,13 +7,13 @@ extension WorkBudgets {
         "The Name field draws its focus ring as typing focuses it, then the typed name."
 
     static let renameSettingsSaveFormatTurns = TurnException(
-        interaction: .renameSettingsSaveFormat,
+        interaction: .saveFormat(.rename),
         turns: 4,
         reason:
             "The field changes as the person edits it and releases focus, then the two saving reads update the list and the editor."
     )
     static let renameSettingsSaveFormatExceptions = exceptions(
-        of: .renameSettingsSaveFormat,
+        of: .saveFormat(.rename),
         [
             (typedFormatNameReason, ["BoxedField": [.body: 2]]),
             (

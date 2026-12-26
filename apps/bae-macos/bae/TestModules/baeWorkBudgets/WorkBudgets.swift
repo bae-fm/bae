@@ -165,30 +165,9 @@ enum Interaction: Hashable, Sendable {
     case toggleSettingsCoverFile
     /// Turn off saving ReplayGain tags.
     case toggleSettingsLoudnessTags
-    /// Click Add format to add a FLAC format and open its editor.
-    case addSettingsSaveFormat
-    /// Click an existing format to open its editor.
-    case openSettingsSaveFormat
-    /// Choose a codec in the format editor.
-    case changeSettingsSaveCodec
-    /// Choose a bit depth for a lossless format.
-    case changeSettingsSaveBitDepth
-    /// Choose a bitrate for a lossy format.
-    case changeSettingsSaveBitrate
-    /// Submit a new name for a format.
-    case renameSettingsSaveFormat
-    /// Click Done with a format's new name in its field.
-    case leaveSettingsSaveFormatName
-    /// Press Return on a format name whose write fails.
-    case failSettingsSaveFormatRename
-    /// Choose the format the format editor already has chosen.
-    case keepSettingsSaveFormat
-    /// Choose the bitrate the format editor already has chosen.
-    case keepSettingsSaveBitrate
-    /// Submit a format name that another format uses.
-    case refuseSettingsSaveFormatName
-    /// Click Done in the format editor.
-    case closeSettingsSaveFormat
+    /// What the person does with the formats of Save as, in Settings' list
+    /// and in the format editor.
+    case saveFormat(SaveFormatInteraction)
     /// Turn on Subsonic without credentials.
     case toggleSettingsSubsonic
     /// Choose the networks Subsonic serves.
@@ -225,10 +204,6 @@ enum Interaction: Hashable, Sendable {
     case askToDisableSettingsCast
     /// Confirm turning off Play on other devices.
     case confirmDisableSettingsCast
-    /// Choose Delete in a format’s menu.
-    case askToDeleteSettingsSaveFormat
-    /// Confirm deleting a format.
-    case deleteSettingsSaveFormat
     /// Add a value to the file name pattern.
     case addSettingsFilenameValue
     /// Add a value to the folder name pattern.

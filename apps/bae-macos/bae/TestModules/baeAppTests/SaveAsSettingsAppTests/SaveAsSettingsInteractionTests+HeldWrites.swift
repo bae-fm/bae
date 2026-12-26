@@ -54,7 +54,7 @@ extension SaveAsSettingsInteractionTests {
                     try await settings.choose(
                         name,
                         in: "Format",
-                        .changeSettingsSaveCodec,
+                        .saveFormat(.changeCodec),
                         calls: [
                             RecordedCall(
                                 "changeSavePresetFormat",
@@ -82,7 +82,7 @@ extension SaveAsSettingsInteractionTests {
                     try await settings.choose(
                         "\(kbps) kbps",
                         in: "Bitrate",
-                        .changeSettingsSaveBitrate,
+                        .saveFormat(.changeBitrate),
                         calls: [
                             RecordedCall(
                                 "replaceSavePreset",
@@ -113,7 +113,7 @@ extension SaveAsSettingsInteractionTests {
                     try settings.type(name, into: field, in: sheet)
                     try await settings.settled()
                     try await settings.interact(
-                        .renameSettingsSaveFormat,
+                        .saveFormat(.rename),
                         calls: [
                             RecordedCall(
                                 "replaceSavePreset",

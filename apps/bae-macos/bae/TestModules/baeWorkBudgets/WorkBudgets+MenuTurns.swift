@@ -11,8 +11,8 @@ extension WorkBudgets {
     static let menuChoiceTurns: [TurnException] = [
         Interaction.changeSettingsCastFormat,
         .changeSettingsDownloadLimit,
-        .changeSettingsSaveBitDepth,
-        .changeSettingsSaveBitrate,
+        .saveFormat(.changeBitDepth),
+        .saveFormat(.changeBitrate),
         .changeSettingsSideCountdown,
         .changeSettingsSubsonicNetwork,
         .changeSettingsTheme,

@@ -19,6 +19,7 @@ bae_swift_test_library(
         "PersonPicturesInteraction.swift",
         "PreviewOverlayInteraction.swift",
         "RestoreCodeInteraction.swift",
+        "SaveFormatInteraction.swift",
         "SidePauseInteraction.swift",
         "StorageActionInteraction.swift",
         "WelcomeRecoveryInteraction.swift",

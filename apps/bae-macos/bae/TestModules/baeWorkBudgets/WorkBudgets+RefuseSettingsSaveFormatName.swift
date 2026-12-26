@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let refuseSettingsSaveFormatNameTurns = TurnException(
-        interaction: .refuseSettingsSaveFormatName,
+        interaction: .saveFormat(.refuseName),
         turns: 4,
         reason:
             "The sheet lays out when the field takes focus and after the write adds the error under Name."
     )
     static let refuseSettingsSaveFormatNameExceptions = exceptions(
-        of: .refuseSettingsSaveFormatName,
+        of: .saveFormat(.refuseName),
         [
             (
                 "The Name field draws its focus ring as typing focuses it, then the typed name, then the red edge of a refused name.",
