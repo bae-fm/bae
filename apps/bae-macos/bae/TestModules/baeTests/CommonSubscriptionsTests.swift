@@ -156,7 +156,7 @@ struct CommonSubscriptionsTests {
         #expect(shares.all == [nil])
 
         observeLines()
-        try #require(handle.activityBars.value)
+        try #require(handle.fakeSync.activityBars.value)
             .deliver([
                 BridgeFastValueChange(
                     key: BridgeActivityLine.uploads.streamKey(),

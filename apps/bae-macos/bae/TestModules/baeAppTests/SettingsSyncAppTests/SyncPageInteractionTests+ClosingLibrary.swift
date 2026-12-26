@@ -92,10 +92,7 @@ extension SyncPageInteractionTests {
             #expect(over == [])
             try Self.expectNoMissingLibrary(settings)
             #expect(settings.app.host.openedHandle.value != nil)
-            let shown = try settings.nodes(in: main)
-            #expect(
-                !shown.contains { $0.textWords == "Restore this library" }
-            )
+            #expect(try !settings.says("Restore this library", in: main))
         }
     }
 
@@ -159,8 +156,7 @@ extension SyncPageInteractionTests {
                         ["closeLibrary", "confirmDeviceReset"].contains($0)
                     }
                 #expect(order == ["closeLibrary", "confirmDeviceReset"])
-                let shown = try settings.nodes(in: main)
-                #expect(!shown.contains { $0.textWords == replaced })
+                #expect(try !settings.says(replaced, in: main))
                 #expect(main.attachedSheet == nil)
             }
         }

@@ -24,6 +24,8 @@
         /// sets it.
         public let copyResetError = Recorded<BridgeError?>(nil)
         private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
+        /// The stream of the Activity lines' bars that the app opened last.
+        public let activityBars = Recorded<FakeFastValueStream?>(nil)
         /// The sync status that `deliverStatus` handed the app last.
         private let currentStatus = Recorded<BridgeSyncStatusSnapshot?>(nil)
         private let unmeteredState = Recorded<Bool>(false)
@@ -166,6 +168,13 @@
         {
             uploadingLine.subscriptionMade()
             return uploadingLine
+        }
+
+        /// A new stream of the Activity lines' bars.
+        func feedActivityBars() -> FastValueStream {
+            let stream = FakeFastValueStream(line: line)
+            activityBars.change { $0 = stream }
+            return stream
         }
 
         public override func subscribePinningLine() -> PinningLineSubscription {
