@@ -94,6 +94,42 @@ extension AccessibilityTree {
         roles: Set<String>,
         named name: String
     ) throws -> [String?] {
+        try elements(of: window, roles: roles, named: name)
+            .map { try Reader.string($0, kAXHelpAttribute) }
+    }
+
+    /// Whether each element of `window`'s tree whose role is one of `roles`
+    /// and whose title or description is `name` says it is expanded, in the
+    /// tree's order.
+    @MainActor
+    static func expanded(
+        of window: NSWindow,
+        roles: Set<String>,
+        named name: String
+    ) throws -> [Bool?] {
+        try elements(of: window, roles: roles, named: name)
+            .map { yesOrNo(kAXExpandedAttribute, of: $0) }
+    }
+
+    /// The yes or no `element` answers for `attribute`; nil when it answers
+    /// neither.
+    static func yesOrNo(
+        _ attribute: String,
+        of element: AXUIElement
+    ) -> Bool? {
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        return value as? Bool
+    }
+
+    /// The elements of `window`'s tree whose role is one of `roles` and whose
+    /// title or description is `name`, in the tree's order.
+    @MainActor
+    private static func elements(
+        of window: NSWindow,
+        roles: Set<String>,
+        named name: String
+    ) throws -> [AXUIElement] {
         try elements(
             of: window,
             roles: roles,
@@ -101,7 +137,6 @@ extension AccessibilityTree {
             in: [kAXTitleAttribute, kAXDescriptionAttribute],
             subject: name
         )
-        .map { try Reader.string($0, kAXHelpAttribute) }
     }
 
     /// The elements of `window`'s tree whose role is one of `roles` and that

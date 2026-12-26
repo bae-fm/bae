@@ -236,7 +236,8 @@ extension MacMenuAccessibilityTests {
             try await SnapshotTestSupport.settle(host)
             let control = try Self.popUp(of: window)
             #expect(
-                Self.value(of: kAXEnabledAttribute, of: control) == false
+                AccessibilityTree.yesOrNo(kAXEnabledAttribute, of: control)
+                    == false
             )
             // The API's answer to a refused press differs by element, so the
             // test reads what the press did.
@@ -266,18 +267,21 @@ extension MacMenuAccessibilityTests {
             try await SnapshotTestSupport.settle(host)
             let control = try Self.popUp(of: window)
             #expect(
-                Self.value(of: kAXExpandedAttribute, of: control) == false
+                AccessibilityTree.yesOrNo(kAXExpandedAttribute, of: control)
+                    == false
             )
             #expect(
                 AXUIElementPerformAction(control, kAXPressAction as CFString)
                     == .success
             )
             #expect(
-                Self.value(of: kAXExpandedAttribute, of: control) == true
+                AccessibilityTree.yesOrNo(kAXExpandedAttribute, of: control)
+                    == true
             )
             try HostedMenus.close()
             #expect(
-                Self.value(of: kAXExpandedAttribute, of: control) == false
+                AccessibilityTree.yesOrNo(kAXExpandedAttribute, of: control)
+                    == false
             )
         }
     }
@@ -323,17 +327,6 @@ extension MacMenuAccessibilityTests {
             .first,
             "the tree holds no pop-up"
         )
-    }
-
-    /// The yes or no `element` answers for `attribute`, or nil when it
-    /// answers neither.
-    private static func value(
-        of attribute: String,
-        of element: AXUIElement
-    ) -> Bool? {
-        var value: CFTypeRef?
-        AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
-        return value as? Bool
     }
 }
 

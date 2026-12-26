@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import BaeKitStore
 import FakeCore
@@ -413,28 +412,15 @@ extension LibraryModeScrollTests {
     /// Whether the accessibility API says that the menu of the view's name,
     /// *Albums*, is open; nil when it says nothing of the menu.
     private func viewMenuExpanded(_ run: HarnessWindow) throws -> Bool? {
-        let buttons = try AccessibilityTree.elements(
-            of: run.window,
-            roles: [NSAccessibility.Role.popUpButton.rawValue],
-            subject: run.subject
-        )
-        func read(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
-            var value: CFTypeRef?
-            AXUIElementCopyAttributeValue(
-                element,
-                attribute as CFString,
-                &value
+        try #require(
+            AccessibilityTree.expanded(
+                of: run.window,
+                roles: [NSAccessibility.Role.popUpButton.rawValue],
+                named: "Albums"
             )
-            return value
-        }
-        let button = try #require(
-            buttons.first { element in
-                [kAXTitleAttribute, kAXDescriptionAttribute]
-                    .contains { read(element, $0) as? String == "Albums" }
-            },
+            .first,
             "the window has no button that names the Albums view"
         )
-        return read(button, kAXExpandedAttribute) as? Bool
     }
 
     /// Scrolls the album grid until the heading has collapsed.
