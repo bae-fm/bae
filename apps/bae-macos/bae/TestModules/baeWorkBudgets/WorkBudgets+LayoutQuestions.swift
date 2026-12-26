@@ -10,6 +10,7 @@ extension WorkBudgets {
             importLayoutQuestionTotals, castPickerQuestionTotals,
             librarySearchLayoutQuestionTotals, appLifecycleQuestionTotals,
             syncAndPeopleLayoutQuestionTotals,
+            libraryOpeningLayoutQuestionTotals,
         ]
         .reduce(otherLayoutQuestionTotals) { totals, more in
             totals.merging(more) { _, _ in
@@ -20,8 +21,8 @@ extension WorkBudgets {
         }
 
     /// The totals of the interactions of screens other than Import's and the
-    /// Play on popover, and other than library search's and those of the Sync
-    /// and People pages.
+    /// Play on popover, and other than library search's, opening a library's
+    /// and those of the Sync and People pages.
     private static let otherLayoutQuestionTotals: [Interaction: Int] = [
         // The menu's panel answers as it opens: its face, content and shadow.
         .notice(.openChoices): 29,
@@ -421,22 +422,6 @@ extension WorkBudgets {
         // AppKit places the title-bar controls as the library window opens.
         .retryLockedWelcomeLibrary: 1253,
         .retryBusyWelcomeLibrary: 1253,
-        // The alert's panel of causes answers as the alert opens.
-        .libraryOpening(.showListFailureDetails): 8,
-        .libraryOpening(.retryStillLocked): 57,
-        // The welcome gives way to the loading screen, and lays out again
-        // as it comes back with the second failure.
-        .libraryOpening(.retryList): 426,
-        // The library's shell takes the locked screen's place whole.
-        .libraryOpening(.pickOpenLibrary): 687,
-        // The loading screen takes the shell's place, then the locked screen.
-        .libraryOpening(.lockedSwitch): 75,
-        // The loading screen takes the shell's place, then the shell comes
-        // back whole, with the Activity button the failure brings.
-        .libraryOpening(.failedSwitch): 803,
-        // The sheet goes and the window's shell is built over the new
-        // library.
-        .libraryOpening(.createOverOpenOne): 810,
         .showWelcomeOpenFailureDetails: 12,
         .cancelSignInOnResetScreen: 74,
         // The welcome comes back with its library list in its first draw, and

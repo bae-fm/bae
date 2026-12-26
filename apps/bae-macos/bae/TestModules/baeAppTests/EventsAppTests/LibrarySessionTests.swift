@@ -133,8 +133,11 @@ struct LibrarySessionTests {
             #expect(try welcome.control("Details") == nil)
         }
     }
+}
 
-    // MARK: Switching libraries
+// MARK: Switching libraries
+
+extension LibrarySessionTests {
 
     @Test("a failed or locked switch leaves the open library open")
     func librarySessionKeepsTheOpenLibraryThroughAFailedSwitch() async throws {
