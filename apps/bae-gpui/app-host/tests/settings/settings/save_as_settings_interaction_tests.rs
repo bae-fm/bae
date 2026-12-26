@@ -347,6 +347,57 @@ async fn a_failed_rename_keeps_the_typed_name_and_can_be_sent_again(_cx: &mut Te
     settings.finish();
 }
 
+#[gpui::test]
+async fn a_name_typed_back_while_a_rename_runs_is_written(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+    let line = settings.app.host.line.clone();
+    line.hold("replace_save_preset");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    type_name(&mut settings, "FLAC");
+
+    let budget = WorkBudget::discrete("a_name_typed_back_while_a_rename_runs_is_written")
+        .allow_draws(5, "the key, and each write's new name in the row and its return");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        // The second name waits for core's answer to the first.
+        assert_eq!(line.call_count("replace_save_preset"), 1);
+        line.release("replace_save_preset");
+    });
+
+    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed), replaced(flac())]);
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
+    let row = words_in(&mut settings, "save-format-flac");
+    assert!(row.contains(&"FLAC".to_string()), "{row:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_taken_name_typed_while_a_rename_runs_stays_in_its_field(_cx: &mut TestAppContext) {
+    let mut settings = open_format(two_formats(), "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+    let line = settings.app.host.line.clone();
+    line.hold("replace_save_preset");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    type_name(&mut settings, "MP3");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+
+    line.release("replace_save_preset");
+    settings.app.settle().expect("both writes return");
+
+    assert_eq!(settings.writes("replace_save_preset").len(), 2);
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "MP3");
+    assert!(settings.texts().contains(&"Another format has this name.".to_string()));
+    settings.finish();
+}
+
 /// Sends a taken name from the FLAC sheet and holds core's refusal.
 async fn send_a_taken_name() -> Settings {
     let mut settings = open_format(two_formats(), "save-format-flac").await;

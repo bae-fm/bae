@@ -28,7 +28,9 @@ use bae_gpui_components::{
 };
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{
+    commit_fields::FieldNotStored,
     outputs::{OutputCalls, Outputs},
+    serial_commands::SerialCommands,
     ui_store::UiStore,
 };
 use gpui::{
@@ -78,6 +80,8 @@ struct NameWrites {
     refused: Option<String>,
     /// Counts the names sent, so that an answer to an older one marks nothing.
     count: u64,
+    /// Sends one name at a time, so that core ends with the name sent last.
+    queue: SerialCommands,
 }
 
 /// A name that was sent to core.
@@ -202,7 +206,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     ) -> Delivery {
         match answer {
             Ok(Some(preset)) => {
-                if self.preset.as_ref().map(|shown| &shown.name) != Some(&preset.name) {
+                // While a name is being written, the field keeps what the person typed, not
+                // the name of an earlier write.
+                let writing = matches!(self.names.sent, Some(SentName::Unanswered(_)));
+                if !writing && self.preset.as_ref().map(|shown| &shown.name) != Some(&preset.name) {
                     self.show_name(preset.name.clone(), cx);
                 }
                 self.preset = Some(preset);
@@ -246,17 +253,17 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         self.commit_name(window, cx);
     }
 
-    /// Writes the typed name, unless core has it, has refused it or has not answered it, or it is
-    /// blank.
+    /// Writes the typed name, unless it is blank, core has refused it, or it is the name core is
+    /// writing or, with no write unanswered, the name core has.
     fn commit_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(preset) = &self.preset else { return };
         let name = self.name.read(cx).text().to_owned();
-        let unanswered = match &self.names.sent {
-            Some(SentName::Unanswered(sent)) => Some(sent),
-            Some(SentName::Failed(_)) | None => None,
+        let latest = match &self.names.sent {
+            Some(SentName::Unanswered(sent)) => sent,
+            Some(SentName::Failed(_)) | None => &preset.name,
         };
-        let known = [Some(&preset.name), unanswered, self.names.refused.as_ref()];
-        if name.trim().is_empty() || known.contains(&Some(&name)) {
+        let refused = self.names.refused.as_ref() == Some(&name);
+        if name.trim().is_empty() || refused || name == *latest {
             return;
         }
         let changed = BridgeSavePreset { name: name.clone(), ..preset.clone() };
@@ -264,34 +271,56 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         self.names.count += 1;
         let count = self.names.count;
         let write = self.outputs.read(cx).replace_save_preset(changed);
-        let mut sent = self.parts.command();
+        let unanswered = self.parts.unanswered().clone();
         let (report, ui, strings) =
             (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
-        let window = window.window_handle().window_id();
-        cx.spawn(async move |editor, cx| {
-            match sent.run(write).await {
-                Ok(written) => {
-                    let taken = written == BridgeSavePresetWrite::NameTaken;
-                    // A sheet that has closed shows the refusal in the window's alert.
-                    let marked = editor
-                        .update(cx, |editor, cx| editor.name_answered(name, taken, count, cx))
-                        .unwrap_or(false);
-                    if taken && !marked {
-                        cx.update(|cx| {
-                            let line = name_taken_line(strings.read(cx));
-                            show_refused_name(&ui, window, line, cx);
-                        });
-                    }
-                }
-                Err(error) => {
-                    // The failure is marked before the alert takes the focus from the field.
-                    editor.update_unless_released(cx, |editor, _| editor.name_failed(name, count));
-                    cx.update(|cx| report("Rename a save format", &error, cx));
-                }
-            }
-            drop(sent);
-        })
-        .detach();
+        let window_id = window.window_handle().window_id();
+        let editor = cx.entity().downgrade();
+        // The task handles core's answer, and nothing waits for the queue's.
+        drop(self.names.queue.push(
+            move |_, cx| {
+                // The command starts as the write leaves the queue: a write that waits for the
+                // one before it runs nothing.
+                let mut sent = unanswered.command();
+                cx.spawn(async move |cx| {
+                    let stored = match sent.run(write).await {
+                        Ok(written) => {
+                            let taken = written == BridgeSavePresetWrite::NameTaken;
+                            // A sheet that has closed shows the refusal in the window's alert.
+                            let marked = editor
+                                .update(cx, |editor, cx| {
+                                    editor.name_answered(name, taken, count, cx)
+                                })
+                                .unwrap_or(false);
+                            if taken && !marked {
+                                cx.update(|cx| {
+                                    let line = name_taken_line(strings.read(cx));
+                                    show_refused_name(&ui, window_id, line, cx);
+                                });
+                            }
+                            if taken {
+                                Err(FieldNotStored)
+                            } else {
+                                Ok(())
+                            }
+                        }
+                        Err(error) => {
+                            // The failure is marked before the alert takes the focus from the
+                            // field.
+                            editor.update_unless_released(cx, |editor, _| {
+                                editor.name_failed(name, count)
+                            });
+                            cx.update(|cx| report("Rename a save format", &error, cx));
+                            Err(FieldNotStored)
+                        }
+                    };
+                    drop(sent);
+                    stored
+                })
+            },
+            window,
+            cx,
+        ));
         cx.notify();
     }
 

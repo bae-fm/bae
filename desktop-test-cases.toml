@@ -4790,6 +4790,8 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/picture_load.rs::another_size_of_the_same_image_keeps_the_picture_until_it_arrives",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_failed_rename_keeps_the_typed_name_and_can_be_sent_again",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_name_typed_back_while_a_rename_runs_is_written",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_the_chosen_format_again_writes_nothing",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_the_chosen_rate_again_writes_nothing",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::leaving_the_name_field_writes_the_name",
