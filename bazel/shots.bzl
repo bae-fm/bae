@@ -31,13 +31,18 @@ def shots_env_inherit(platform):
     names = ["SELECT", "BOARD_SIZES", "ENVIRONMENT"] + (["WINDOWS"] if platform == "mac" else [])
     return ["BUILDS_SHOTS_%s_%s" % (name, platform.upper()) for name in names]
 
-def shots_properties(platform, properties):
-    """`properties`, with what the test action of `platform`'s shots asks for:
-    the shots run's environment and, for a Mac, one `mac_shots`."""
-    asked = SHOTS_PROPERTIES[platform]
+def shots_room(platform, properties):
+    """`properties`, with what a test that draws `platform`'s shots takes of its
+    worker: for a Mac, one `mac_shots`."""
 
     # Mac shots runs that run at once on one Mac slow each other, so each Mac
     # offers a count of them.
     if platform == "mac":
-        asked = asked | {"mac_shots": "1"}
-    return properties | {"test." + name: value for name, value in asked.items()}
+        return properties | {"test.mac_shots": "1"}
+    return properties
+
+def shots_properties(platform, properties):
+    """`properties`, with what the test action of `platform`'s shots asks for:
+    its room (shots_room) and the shots run's environment."""
+    asked = SHOTS_PROPERTIES[platform]
+    return shots_room(platform, properties) | {"test." + name: value for name, value in asked.items()}

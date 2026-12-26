@@ -4,8 +4,9 @@ load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load("@shots//shots:shots_test.bzl", "shots_test")
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "apple_test_runner", "foreground_limit")
-load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel:shots.bzl", "compared_shots_tags", "shots_env_inherit", "shots_properties", "shots_room", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
 load("//bazel:view_comparisons.bzl", "EXACT_VIEW_COMPARISONS")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists", "test_case_limit")
@@ -95,8 +96,9 @@ def bae_mac_test(
             (builds repeats other hosted targets in one launch).
         shots: the Swift Testing type, as <Module>.<Type>, whose test takes the
             bundle's Mac shots (bazel/shots.bzl), if it has one. The target `name` then runs that
-            type alone, which Bazel's `timeout` alone limits, and the target
-            `name`Tests runs the bundle's other tests.
+            type alone, which Bazel's `timeout` alone limits, the target
+            `compared_shots` runs it for selected scenes and compares each with
+            its board, and the target `name`Tests runs the bundle's other tests.
         shots_parts: the parts a whole capture of the shots runs in, each a
             shard of the target `name` that launches the host on a display of
             its own and takes its part of the scenes (ShotPart in the shots
@@ -217,9 +219,10 @@ def bae_mac_test(
         # The capture takes every scene in one test, and the renderer's own
         # tests open windows on the same display, so each runs in a run of
         # its own.
+        shots_args = shots_host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)]
         macos_unit_test(
             name = name,
-            args = shots_host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)],
+            args = shots_args,
             env_inherit = shots_env_inherit("mac"),
             exec_properties = shots_properties("mac", _display(opens_windows)),
             infoplists = infoplists,
@@ -231,6 +234,16 @@ def bae_mac_test(
             test_host = test_host,
             timeout = timeout,
             deps = deps + [name + "_resources"],
+        )
+        shots_test(
+            name = "compared_shots",
+            args = shots_args,
+            capture = ":" + name,
+            exec_properties = shots_room("mac", _display(opens_windows)),
+            platform = "mac",
+            shard_count = shots_parts,
+            tags = _tags(opens_windows) + compared_shots_tags("mac"),
+            timeout = timeout,
         )
 
     macos_unit_test(
