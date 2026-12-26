@@ -56,6 +56,8 @@ extension WorkBudgets {
         .importList(.importSelection): 190,
         .importList(.separateRow): 207,
         .importList(.revealBrokenRow): 0,
+        // The list scrolls to the folder among the Skipped rows.
+        .importList(.followSkippedLink): 35,
         .importList(.revealImportedRow): 0,
         .importList(.showRowInLibrary): 270,
         .importList(.leaveImportWhileCombining): 258,

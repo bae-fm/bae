@@ -50,7 +50,9 @@ extension MacImportWindow {
                         services: mappingServices
                     ),
                     onNavigateToPlacement: {
-                        uiStore.setImportCandidateTab(.skipped)
+                        uiStore.navigateToImportCandidate(
+                            invalid.head.candidateKey
+                        )
                     }
                 )
                 .frame(

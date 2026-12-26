@@ -4829,6 +4829,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+DroppedCovers.swift::aClearBehindARefusedCoverSendsNothing",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+DroppedCovers.swift::aCoverRefusedAfterAClearDoesNotStopIt",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Single.swift::followsSkippedLink",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::showInFileManagerRevealsAWatchedFolder",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",

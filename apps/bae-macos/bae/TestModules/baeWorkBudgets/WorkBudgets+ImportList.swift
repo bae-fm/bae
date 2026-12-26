@@ -35,6 +35,8 @@ enum ImportListInteraction: Hashable {
     case importSelection
     case separateRow
     case revealBrokenRow
+    /// The *Skipped* link of a broken folder's pane.
+    case followSkippedLink
     case revealImportedRow
     case showRowInLibrary
     /// A row's *Clear metadata*, which asks first.

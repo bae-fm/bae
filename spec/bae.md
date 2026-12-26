@@ -2903,6 +2903,9 @@ damaged file's reason and skips the warning icon before it. Where a release's
 Import would be, the pane states the reason. On macOS, Windows and Linux,
 the notice says *Folder skipped*, states the reason and gives one sentence
 of advice for that reason.
+The *Skipped* link in a broken folder's pane reveals the folder:
+the list shows the Skipped tab with its filters cleared, selects that folder
+alone and scrolls to it.
 
 - Files with the same name. “Rename the files that share a name so each has a different name.”
 - Damaged audio. “Replace the damaged files with playable copies.”

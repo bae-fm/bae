@@ -332,7 +332,7 @@ public class UiStore: @unchecked Sendable {
         }
     }
 
-    public func setImportCandidateTab(_ tab: BridgeTriageTab) {
+    func setImportCandidateTab(_ tab: BridgeTriageTab) {
         importCandidateTab = tab
     }
 

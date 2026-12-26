@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeImportTestSupport
@@ -41,6 +42,70 @@ extension ImportSelectionInteractionTests {
     func shiftArrowsDown() async throws {
         try await selectSeveral(.shiftArrowRow, through: 1) { run, _ in
             try run.key(.downArrow, modifiers: .shift)
+        }
+    }
+
+    @Test("A broken folder's Skipped link shows the folder under Skipped")
+    func followsSkippedLink() async throws {
+        let folder = Self.invalidFolders[0]
+        let key = folder.candidateKey
+        let found = ImportListFixture.item(folder.sourceFolderName)
+        let skipped = PreviewData.invalidItem(folder)
+        let fixture = FakeImportList.Fixture(
+            summary: .init(hasWatchedFolders: true, hasGroups: false),
+            entries: [],
+            list: { request in
+                .init(
+                    rows: request.view.tab == .skipped ? [skipped] : [found],
+                    count: .init(
+                        rows: 1,
+                        narrowed: nil,
+                        tabs: .init(pending: 1, done: 0, skipped: 1)
+                    )
+                )
+            },
+            change: { _, _, _ in .init(opening: .top, left: []) }
+        )
+        let under = ImportListFixture.request(
+            tab: .skipped,
+            order: .newestFirst
+        )
+        // The scan found the Found folder broken.
+        let prepare = { (fake: FakeImport) in
+            Self.prepareSkipped(fake)
+            fake.list.revealAnswer.change {
+                $0 = { _, _ in .init(request: under, position: 0) }
+            }
+        }
+        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
+            run in
+            let table = try ImportListFixture.table(in: run)
+            let list = run.handle.fakeImport.list
+            let asked = try #require(list.countRequests.all.last)
+            // The table takes the keyboard, which needs the Mac's key focus.
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 0, in: table)
+                try await run.settled("the broken folder's pane") {
+                    try run.lists("Folder skipped")
+                }
+                let over = try await run.overBudget(
+                    .importList(.followSkippedLink),
+                    settling: "the Skipped rows to show",
+                    until: { list.countRequests.all.last == under }
+                ) {
+                    try run.press("Skipped", as: .button)
+                }
+                #expect(run.target.uiStore.importCandidateTab == .skipped)
+                #expect(
+                    run.calls("importList.revealCandidate") == [
+                        "\(asked), \(key.base64EncodedString())"
+                    ]
+                )
+                #expect(table.selectedRowIndexes == [0])
+                #expect(try run.lists("Folder skipped"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 

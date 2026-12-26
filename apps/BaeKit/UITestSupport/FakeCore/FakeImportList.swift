@@ -26,6 +26,13 @@
             )
             public let extendBesideAnswer = Recorded<ExtendBesideAnswer?>(nil)
             public let releaseTypedAnswer = Recorded<ReleaseTypedAnswer?>(nil)
+            public typealias RevealAnswer =
+                @Sendable (BridgeImportListRequest, Data)
+                throws -> BridgeImportListReveal?
+            /// What core answers a reveal with, when the release shows under
+            /// another request than the one asked about. With none set, a
+            /// reveal finds the release in the rows of the request.
+            public let revealAnswer = Recorded<RevealAnswer?>(nil)
             public let selectionSummary = Recorded<
                 (@Sendable ([Data]) throws -> BridgeSelectionSummary)?
             >(nil)
@@ -146,16 +153,20 @@
                     "importList.revealCandidate",
                     "\(FakeImportList.recorded(request)), \(candidateKey.base64EncodedString())"
                 ) {
-                    ImportListHandle.position(
-                        of: candidateKey,
-                        in: try answer(request).rows
-                    )
-                    .map {
-                        BridgeImportListReveal(
-                            request: request,
-                            position: UInt64($0)
-                        )
+                    if let revealed = revealAnswer.value {
+                        return try revealed(request, candidateKey)
                     }
+                    return
+                        ImportListHandle.position(
+                            of: candidateKey,
+                            in: try answer(request).rows
+                        )
+                        .map {
+                            BridgeImportListReveal(
+                                request: request,
+                                position: UInt64($0)
+                            )
+                        }
                 }
             }
 
