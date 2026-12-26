@@ -9862,8 +9862,9 @@ queue's upcoming tracks, History and the import list each sort by terms that
 end with a unique one, so every row has one place. A list reads its rows and
 the place of the first of them from one state of the library, so a change that
 moves rows and adds or removes others shows in one step. The list of each
-section of a person's page reads from that state how many rows the section has,
-and for *Works* how many of them the page shows, too. A list shows a placeholder
+section of a person's page reads from that state where the section ends on the
+page, too: for *Works* how many of its rows the page shows, and for each other
+section how many rows it has. A list shows a placeholder
 at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was,
 however many rows come or go at once. The album grid on Android and on the
