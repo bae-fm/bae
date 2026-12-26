@@ -101,11 +101,8 @@ struct PersonListInteractionTests {
             }
             try await run.pickPerson("Artist", showing: "Albums")
 
-            let rows = try run.nodes()
-                .filter { node in
-                    node.role == NSAccessibility.Role.button.rawValue
-                        && node.names.contains(where: names.contains)
-                }
+            let rows = try run.elements(of: .button)
+                .filter { node in node.names.contains(where: names.contains) }
 
             #expect(
                 rows.compactMap { $0.names.first(where: names.contains) }

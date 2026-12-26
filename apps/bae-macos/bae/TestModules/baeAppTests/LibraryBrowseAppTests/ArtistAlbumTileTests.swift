@@ -162,10 +162,9 @@ struct ArtistAlbumTileTests {
     private static func tiles(_ run: HarnessWindow) throws
         -> (count: Int, width: Double)
     {
-        let tiles = try run.nodes()
+        let tiles = try run.elements(of: .button)
             .filter { node in
-                node.role == NSAccessibility.Role.button.rawValue
-                    && node.names.contains { $0.hasPrefix("Album ") }
+                node.names.contains { $0.hasPrefix("Album ") }
             }
         return (tiles.count, try #require(tiles.first).width)
     }
