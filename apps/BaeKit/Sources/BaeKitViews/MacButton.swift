@@ -41,7 +41,11 @@ public struct MacButton<Label: View>: View {
     private enum Press {
         case action(() -> Void)
         #if canImport(AppKit)
-            case menu(() -> [MacMenuEntry], isOpen: Binding<Bool>?)
+            case menu(
+                () -> [MacMenuEntry],
+                isOpen: Binding<Bool>?,
+                opened: (MacMenuHandle) -> Void
+            )
         #endif
     }
 
@@ -172,12 +176,13 @@ public struct MacButton<Label: View>: View {
                 .macButtonStyle(kind, tinted: isTinted)
         }
         #if canImport(AppKit)
-            if case .menu(let content, let isOpen) = press {
+            if case .menu(let content, let isOpen, let opened) = press {
                 MacMenuOpener(
                     kind: kind,
                     tinted: isTinted,
                     content: content,
                     isOpen: isOpen,
+                    opened: opened,
                     label: words
                 )
             }
@@ -285,15 +290,17 @@ extension MacButton where Label == Text {
 #if canImport(AppKit)
     extension MacButton {
         /// A button that opens bae's menu of `menu` under itself, with
-        /// `isOpen` true while the menu is open.
+        /// `isOpen` true while the menu is open. `opened` is given each menu
+        /// as it opens, for a caller that changes its lines while it is open.
         public init(
             kind: MacButtonKind = .secondary,
             isOpen: Binding<Bool>? = nil,
             @MacMenuBuilder menu: @escaping () -> [MacMenuEntry],
+            opened: @escaping (MacMenuHandle) -> Void = { _ in },
             @ViewBuilder label: () -> Label
         ) {
             self.kind = kind
-            self.press = .menu(menu, isOpen: isOpen)
+            self.press = .menu(menu, isOpen: isOpen, opened: opened)
             self.label = label()
         }
     }

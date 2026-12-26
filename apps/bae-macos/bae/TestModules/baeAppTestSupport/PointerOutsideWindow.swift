@@ -26,4 +26,20 @@ class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
     override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 
     override func animationResizeTime(_: NSRect) -> TimeInterval { 0 }
+
+    /// Whether Tab stops at buttons, checkboxes and switches
+    /// (`SnapshotTestSupport.withKeyboardNavigation`).
+    let keyboardNavigation = HostedKeyboardNavigation()
+
+    /// Answers AppKit's private `-[NSWindow _allowsAnyValidResponder]`, by
+    /// which a window decides whether Tab stops at those controls, so that a
+    /// test can turn the Mac's Keyboard navigation on for its window. No
+    /// documented way does the job: AppKit reads the setting from the person's
+    /// global preferences, past a process's own defaults, and never reads an
+    /// override of `NSApplication.isFullKeyboardAccessEnabled`, which answers
+    /// here while no test has set the window's own.
+    @objc(_allowsAnyValidResponder)
+    func allowsAnyValidResponder() -> Bool {
+        keyboardNavigation.isOn ?? NSApp.isFullKeyboardAccessEnabled
+    }
 }

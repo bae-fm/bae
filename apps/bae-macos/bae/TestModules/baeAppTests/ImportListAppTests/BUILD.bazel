@@ -6,6 +6,7 @@ bae_swift_test_library(
         "ImportFoundFilterTests.swift",
         "ImportFoundFilterTests+Entries.swift",
         "ImportListControlsTests.swift",
+        "ImportListControlsTests+Keyboard.swift",
         "ImportListCoverTests.swift",
         "ImportListEntryCellTests.swift",
         "ImportListGroupTests.swift",

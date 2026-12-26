@@ -89,6 +89,8 @@ import BaeKit
         /// True while the menu is open, for a caller that draws the button
         /// differently then.
         let isOpen: Binding<Bool>?
+        /// Given each menu as it opens.
+        let opened: (MacMenuHandle) -> Void
         let label: Label
 
         @State
@@ -109,12 +111,14 @@ import BaeKit
             tinted: Bool,
             content: @escaping () -> [MacMenuEntry],
             isOpen: Binding<Bool>?,
+            opened: @escaping (MacMenuHandle) -> Void,
             label: Label
         ) {
             self.kind = kind
             self.tinted = tinted
             self.content = content
             self.isOpen = isOpen
+            self.opened = opened
             self.label = label
         }
 
@@ -148,8 +152,9 @@ import BaeKit
                 presentation?.session = nil
                 isOpen?.wrappedValue = false
             }
-            if presentation.session != nil {
+            if let session = presentation.session {
                 isOpen?.wrappedValue = true
+                opened(MacMenuHandle(session))
             }
         }
     }

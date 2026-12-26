@@ -156,17 +156,21 @@ extension SnapshotTestSupport {
     }
 
     /// Runs `body` with Tab stopping at the buttons, checkboxes and switches
-    /// of `window`, a hosted window, and with its views told that the Mac's
-    /// Keyboard navigation is on, as both go while that setting is on.
+    /// of `window`, a test's window, as it does while the Mac's Keyboard
+    /// navigation is on. The views of a window that `withHostedWindow` made
+    /// are told that the setting is on too.
     @MainActor
     public static func withKeyboardNavigation<Value>(
         in window: NSWindow,
         _ body: () async throws -> Value
     ) async throws -> Value {
-        let hosted = try snapshotWindow(window)
-        let before = hosted.keyboardNavigation.isOn
-        hosted.keyboardNavigation.isOn = true
-        defer { hosted.keyboardNavigation.isOn = before }
+        let tested = try #require(
+            window as? PointerOutsideWindow,
+            "only a test's window takes this scope"
+        )
+        let before = tested.keyboardNavigation.isOn
+        tested.keyboardNavigation.isOn = true
+        defer { tested.keyboardNavigation.isOn = before }
         return try await body()
     }
 
@@ -287,6 +291,8 @@ extension SnapshotTestSupport {
             backing: .buffered,
             defer: false
         )
+        // A hosted view's window does not follow the Mac's setting.
+        window.keyboardNavigation.isOn = false
         let host = HostedView(
             rootView: HostedRoot(
                 content: view,
@@ -422,12 +428,13 @@ public struct HostedRoot<Content: View>: View {
     }
 }
 
-/// Whether a hosted window behaves as one does while the Mac's Keyboard
+/// Whether a test's window behaves as one does while the Mac's Keyboard
 /// navigation is on (`SnapshotTestSupport.withKeyboardNavigation`).
 @MainActor
 @Observable
 final class HostedKeyboardNavigation {
-    var isOn = false
+    /// nil while the window follows the Mac's setting.
+    var isOn: Bool?
 }
 
 /// Tells the hosted view the window's answer. The answer is read here, so that
@@ -436,7 +443,10 @@ private struct HearsKeyboardNavigation: ViewModifier {
     let navigation: HostedKeyboardNavigation
 
     func body(content: Content) -> some View {
-        content.environment(\.keyboardNavigation, .fixed(navigation.isOn))
+        content.environment(
+            \.keyboardNavigation,
+            .fixed(navigation.isOn == true)
+        )
     }
 }
 
@@ -457,19 +467,6 @@ final class SnapshotTestWindow: PointerOutsideWindow {
         }
         super.sendEvent(event)
     }
-
-    /// Whether Tab stops at buttons, checkboxes and switches
-    /// (`SnapshotTestSupport.withKeyboardNavigation`).
-    let keyboardNavigation = HostedKeyboardNavigation()
-
-    /// Answers AppKit's private `-[NSWindow _allowsAnyValidResponder]`, by
-    /// which a window decides whether Tab stops at those controls, so that a
-    /// test's result does not follow the Mac's Keyboard navigation setting. No
-    /// documented way does the job: AppKit reads the setting from the person's
-    /// global preferences, past a process's own defaults, and never reads an
-    /// override of `NSApplication.isFullKeyboardAccessEnabled`.
-    @objc(_allowsAnyValidResponder)
-    func allowsAnyValidResponder() -> Bool { keyboardNavigation.isOn }
 
     /// Whether the window can become key
     /// (`SnapshotTestSupport.withKeyWindow`).

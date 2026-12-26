@@ -1,16 +1,14 @@
-import AppKit
 import BaeKit
 import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// The candidate list's menu trigger: the "more" glyph, marked when a filter
-/// hides Found's rows or a scan failed, opening
-/// `CandidateListMenuController`'s menu on a press.
+/// The candidate list's menu: its button, and the controller that the view
+/// hands each new state.
 ///
 /// Found's filter entries and the folder scans are read here from
-/// `importStore`, so a count moving or a scan stepping re-renders the trigger
-/// alone and reaches the menu, open or not.
+/// `importStore`, so a count moving or a scan stepping reaches the menu, open
+/// or not, and leaves the button and the rest of the list as they are.
 struct CandidateListMenu: View {
     @CountsBody(CandidateListMenu.self)
     private var countsBody
@@ -30,10 +28,8 @@ struct CandidateListMenu: View {
     let pendingFilterApplies: Bool
     let actions: CandidateListMenuActions
 
-    @Environment(\.surfaceTone)
-    private var tone
-    @Environment(\.accentChoice)
-    private var accent
+    @State
+    private var slot = CandidateListMenuControllerSlot()
 
     private var state: CandidateListMenuState {
         CandidateListMenuState(
@@ -52,119 +48,86 @@ struct CandidateListMenu: View {
 
     var body: some View {
         let state = state
-        Image(systemName: "ellipsis")
-            .themeIcon(ImportFilterBarLayout.glyph)
-            .overlay(alignment: .topTrailing) {
-                if state.hasScanProblem {
-                    Image(systemName: "exclamationmark.circle")
-                        .themeIcon(.badge)
-                        .foregroundStyle(Theme.danger)
-                        .offset(x: 3, y: -3)
-                }
-            }
-            .filterBarControl()
-            .overlay(alignment: .topTrailing) {
-                // A filter hiding Found's rows marks the trigger, so a short
-                // list never reads as a short queue. The dot is in the
-                // corner of the button's square, clear of the glyph.
-                if pendingFilter != .all && !state.hasScanProblem {
-                    Circle()
-                        .fill(Theme.accent)
-                        .frame(width: 6, height: 6)
-                        .padding(5)
-                }
-            }
-            .foregroundStyle(Theme.textSecondary)
-            // The trigger above it is the element a person and VoiceOver
-            // press.
-            .accessibilityHidden(true)
-            .overlay {
-                CandidateListMenuTrigger(
-                    state: state,
-                    actions: actions,
-                    appearance: HostedAppearance(tone: tone, accent: accent)
-                )
-            }
-            .countsLayout(countsBody)
+        let controller = slot.controller {
+            CandidateListMenuController(state: state, actions: actions)
+        }
+        CandidateListMenuButton(
+            hasScanProblem: state.hasScanProblem,
+            isFiltered: pendingFilter != .all,
+            controller: controller
+        )
+        .equatable()
+        .onChange(of: state) { _, state in controller.show(state) }
+        .countsLayout(countsBody)
     }
 }
 
-/// The view a press on opens the menu from, below itself, keeping the menu's
-/// controller across renders and handing it each new state.
-private struct CandidateListMenuTrigger: NSViewRepresentable {
-    let state: CandidateListMenuState
-    let actions: CandidateListMenuActions
-    let appearance: HostedAppearance
+/// Makes the menu's controller from the first state its view shows, and keeps
+/// it for as long as the view.
+@MainActor
+private final class CandidateListMenuControllerSlot {
+    private var made: CandidateListMenuController?
 
-    func makeCoordinator() -> CandidateListMenuController {
-        CandidateListMenuController(state: state, actions: actions)
+    func controller(
+        making make: () -> CandidateListMenuController
+    ) -> CandidateListMenuController {
+        if let made { return made }
+        let controller = make()
+        made = controller
+        return controller
+    }
+}
+
+/// The "more" glyph, marked when a scan failed or a filter hides Found's rows,
+/// which opens the controller's menu. A change of the menu's lines alone runs
+/// no body here.
+private struct CandidateListMenuButton: View, Equatable {
+    @CountsBody(CandidateListMenuButton.self)
+    private var countsBody
+
+    let hasScanProblem: Bool
+    let isFiltered: Bool
+    let controller: CandidateListMenuController
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.hasScanProblem == rhs.hasScanProblem
+            && lhs.isFiltered == rhs.isFiltered
+            && lhs.controller === rhs.controller
     }
 
-    func makeNSView(context: Context) -> TriggerView {
-        TriggerView(
-            controller: context.coordinator,
-            appearance: appearance,
-            layoutDirection: context.environment.layoutDirection
-        )
-    }
-
-    func updateNSView(_ view: TriggerView, context: Context) {
-        view.menuAppearance = appearance
-        view.menuLayoutDirection = context.environment.layoutDirection
-        context.coordinator.actions = actions
-        context.coordinator.show(state)
-    }
-
-    /// Opens the menu on mouse down, as a pull-down button does, and to
-    /// VoiceOver presents itself as one.
-    final class TriggerView: NSView {
-        private let controller: CandidateListMenuController
-        var menuAppearance: HostedAppearance
-        var menuLayoutDirection: LayoutDirection
-
-        init(
-            controller: CandidateListMenuController,
-            appearance: HostedAppearance,
-            layoutDirection: LayoutDirection
+    var body: some View {
+        let name = String(localized: "Sorting, filtering and watched folders")
+        MacButton(
+            kind: .plain,
+            menu: { controller.entries },
+            opened: { controller.opened($0) }
         ) {
-            self.controller = controller
-            menuAppearance = appearance
-            menuLayoutDirection = layoutDirection
-            super.init(frame: .zero)
-            let label = String(
-                localized: "Sorting, filtering and watched folders"
-            )
-            toolTip = label
-            setAccessibilityElement(true)
-            setAccessibilityRole(.menuButton)
-            setAccessibilityLabel(label)
+            Image(systemName: "ellipsis")
+                .themeIcon(ImportFilterBarLayout.glyph)
+                .overlay(alignment: .topTrailing) {
+                    if hasScanProblem {
+                        Image(systemName: "exclamationmark.circle")
+                            .themeIcon(.badge)
+                            .foregroundStyle(Theme.danger)
+                            .offset(x: 3, y: -3)
+                    }
+                }
+                .filterBarControl()
+                .overlay(alignment: .topTrailing) {
+                    // A filter hiding Found's rows marks the button, so a
+                    // short list never reads as a short queue. The dot is in
+                    // the corner of the button's square, clear of the glyph.
+                    if isFiltered && !hasScanProblem {
+                        Circle()
+                            .fill(Theme.accent)
+                            .frame(width: 6, height: 6)
+                            .padding(5)
+                    }
+                }
+                .foregroundStyle(Theme.textSecondary)
         }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) {
-            fatalError("init(coder:) has not been implemented")
-        }
-
-        override func mouseDown(with _: NSEvent) {
-            popUp()
-        }
-
-        override func accessibilityPerformPress() -> Bool {
-            popUp()
-            return true
-        }
-
-        override func accessibilityPerformShowMenu() -> Bool {
-            popUp()
-            return true
-        }
-
-        private func popUp() {
-            controller.present(
-                from: self,
-                appearance: menuAppearance,
-                layoutDirection: menuLayoutDirection
-            )
-        }
+        .help(name)
+        .accessibilityLabel(name)
+        .countsLayout(countsBody)
     }
 }

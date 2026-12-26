@@ -9,6 +9,7 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -305,24 +306,17 @@ extension HarnessWindow {
         )
     }
 
-    func importMenu() throws -> NSView {
-        let content = try #require(window.contentView)
-        return try #require(
-            SnapshotTestSupport.descendants(of: content)
-                .first {
-                    $0.accessibilityRole() == .menuButton
-                        && $0.accessibilityLabel()
-                            == "Sorting, filtering and watched folders"
-                }
+    func importMenu() throws -> AccessibilityTree.Node {
+        try control(
+            "Sorting, filtering and watched folders",
+            as: .popUpButton
         )
     }
 
-    func openImportMenu(_ menu: NSView) throws {
-        try HostedInput.click(
-            at: NSPoint(x: menu.bounds.midX, y: menu.bounds.midY),
-            in: menu
-        )
+    func openImportMenu(_ menu: AccessibilityTree.Node) throws {
+        try click(centerOf: menu)
     }
+
     /// The one view change asked since the first `count` of them.
     func expectViewChange(
         _ before: BridgeImportListRequest,

@@ -1,4 +1,3 @@
-import AppKit
 import BaeKit
 import BaeKitViews
 import MacComponents
@@ -54,7 +53,7 @@ struct CandidateListMenuActions {
 @MainActor
 final class CandidateListMenuController {
     private(set) var state: CandidateListMenuState
-    var actions: CandidateListMenuActions
+    private let actions: CandidateListMenuActions
     private var handle: MacMenuHandle?
 
     init(state: CandidateListMenuState, actions: CandidateListMenuActions) {
@@ -70,20 +69,10 @@ final class CandidateListMenuController {
         handle.update(entries)
     }
 
-    /// Opens the menu under `view`.
-    func present(
-        from view: NSView,
-        appearance: HostedAppearance,
-        layoutDirection: LayoutDirection
-    ) {
-        guard let window = view.window else { return }
-        handle = MacMenus.present(
-            entries,
-            over: window,
-            at: .below(view),
-            appearance: appearance,
-            layoutDirection: layoutDirection
-        )
+    /// Takes the menu that opened with `entries`, to change its lines while
+    /// it is open.
+    func opened(_ handle: MacMenuHandle) {
+        self.handle = handle
     }
 
     // MARK: Building
