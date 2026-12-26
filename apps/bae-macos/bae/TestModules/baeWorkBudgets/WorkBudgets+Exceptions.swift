@@ -207,6 +207,7 @@ extension WorkBudgets {
         browsePersonSourcesExceptions,
         pickKeptPictureExceptions,
         pickSourcePictureExceptions,
+        pickAnotherSourcePictureExceptions,
         addPersonPictureExceptions,
         removePersonPictureExceptions,
         editPersonExceptions,

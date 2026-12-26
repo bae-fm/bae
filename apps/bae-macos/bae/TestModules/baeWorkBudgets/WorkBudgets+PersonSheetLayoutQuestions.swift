@@ -21,6 +21,8 @@ extension WorkBudgets {
         // its actions, whose buttons answer most of the questions.
         .pickKeptPicture: 166,
         .pickSourcePicture: 105,
+        // The last pick's picture and actions keep their places.
+        .pickAnotherSourcePicture: 0,
         // The added picture's tile and its chip lay out.
         .addPersonPicture: 85,
         // Keep turns into Kept, and the copy's tile joins the kept ones.

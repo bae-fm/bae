@@ -155,7 +155,11 @@
         func sourcePictureBytes(url: String) async throws
             -> Data
         {
-            try await line.read("sourcePictureBytes", url) { [line, state, editor] in
+            try await line.cancellableCall(
+                "sourcePictureBytes",
+                url,
+                isCommand: false
+            ) { [line, state, editor] in
                 _ = try FakePeopleState.require(
                     state,
                     for: "sourcePictureBytes(\(url))",

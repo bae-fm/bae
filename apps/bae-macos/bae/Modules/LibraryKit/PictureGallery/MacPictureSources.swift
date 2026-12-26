@@ -182,13 +182,15 @@ public struct RemotePicture: View {
     @Environment(BugReports.self)
     private var bugReports
     private let logger = Logger.bae("RemotePicture")
+    /// The picture that arrived, with the address it is from. It shows only
+    /// while `address` names it, so no address shows another's picture.
     @State
-    private var image: NSImage?
+    private var loaded: (address: String, image: NSImage)?
 
     public var body: some View {
         Group {
-            if let image {
-                Image(nsImage: image).resizable().scaledToFill()
+            if let loaded, loaded.address == address {
+                Image(nsImage: loaded.image).resizable().scaledToFill()
             }
             else {
                 Rectangle().fill(Theme.surfaceElevated)
@@ -198,6 +200,9 @@ public struct RemotePicture: View {
         .readTask(id: address) {
             do {
                 let bytes = try await sources.pictureBytes(address)
+                // The bytes can arrive after `address` changed and before
+                // this task hears of its cancel.
+                try Task.checkCancellation()
                 guard let decoded = NSImage(data: bytes) else {
                     uiStore.showError(
                         logger.reportBug(
@@ -209,7 +214,7 @@ public struct RemotePicture: View {
                     )
                     return
                 }
-                image = decoded
+                loaded = (address, decoded)
             }
             catch is CancellationError {
                 return

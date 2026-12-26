@@ -374,6 +374,61 @@ extension PersonPicturesInteractionTests {
             )
         }
     }
+
+    @Test("Picking another source picture drops the first one's bytes")
+    func aLateSourcePictureIsDropped() async throws {
+        let commonsBytes = RecordedCall("sourcePictureBytes", Self.commons)
+        let discogsBytes = RecordedCall("sourcePictureBytes", Self.discogs)
+        try await withPictures(
+            sections: [
+                Self.section(.commons, Self.commons),
+                Self.section(.discogs, Self.discogs),
+            ]
+        ) { run, pictures in
+            run.app.line.hold(call: "sourcePictureBytes")
+            let commons = try #require(
+                try run.pictureTiles(named: "Wikimedia Commons", in: pictures)
+                    .first
+            )
+            let discogs = try #require(
+                try run.pictureTiles(named: "Discogs", in: pictures).first
+            )
+            try run.press(LayerControl(window: pictures, node: commons))
+            try await run.settled("the first picture's bytes to be asked") {
+                run.app.line.waitingCalls == [commonsBytes]
+            }
+
+            try await run.interact(
+                .pickAnotherSourcePicture,
+                calls: [
+                    Self.people,
+                    RecordedCall(
+                        "subscribeSourcePictureKept",
+                        "person-artist, \(Self.discogs)"
+                    ),
+                    Self.people,
+                    discogsBytes,
+                ]
+            ) {
+                try run.press(LayerControl(window: pictures, node: discogs))
+            } check: {
+                #expect(run.app.line.waitingCalls == [discogsBytes])
+            }
+
+            #expect(run.app.line.handOnHeld(call: "sourcePictureBytes"))
+            try await run.settled("the picked picture to arrive") {
+                try !run.layerWords(in: pictures).contains("Loading")
+            }
+            #expect(run.target.uiStore.alert.errors.isEmpty)
+
+            // The picture that arrived is not shown under the next pick.
+            try run.press(LayerControl(window: pictures, node: commons))
+            try await run.settled("the next picture's bytes to be asked") {
+                run.app.line.waitingCalls == [commonsBytes]
+            }
+            #expect(try run.layerWords(in: pictures).contains("Loading"))
+        }
+    }
 }
 
 extension PersonPicturesInteractionTests {

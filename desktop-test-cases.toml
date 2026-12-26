@@ -4753,7 +4753,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_ignore_a_late_answer_for_an_earlier_track",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_show_their_first_answer_and_a_name_opens_its_person",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::failed_heart_write_returns_the_row_to_its_stored_heart",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_late_source_picture_is_dropped",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::closing_the_pictures_ends_their_reads_and_writes",
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/album_page_reader_tests.rs::discards_old_release_answers_and_retries_the_current_request",
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs::a_target_keeps_one_pending_heart_until_the_write_returns",

@@ -69,6 +69,7 @@ every_build = [
 [crates.bae_bridge_people]
 every_build = [
     "BridgePeople.read_work_item",
+    "BridgePeople.source_picture_bytes",
     "PeopleListCountSubscription.cancel",
     "PeopleListCountSubscription.next",
     "PeopleListPageSubscription.cancel",

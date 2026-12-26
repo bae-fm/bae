@@ -775,6 +775,9 @@ enum Interaction: Hashable, Sendable {
     case pickKeptPicture
     /// A click on a source's picture in the pictures sheet picks it.
     case pickSourcePicture
+    /// A click on another source's picture in the pictures sheet picks it in
+    /// place of the picked one.
+    case pickAnotherSourcePicture
     /// A click on Add picture… in the pictures sheet asks for a file, which
     /// joins the kept pictures.
     case addPersonPicture
