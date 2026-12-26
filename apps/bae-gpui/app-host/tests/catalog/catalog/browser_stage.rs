@@ -1,6 +1,6 @@
 //! The Find online browser of one folder in a window, over a fake core.
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError,
@@ -161,8 +161,9 @@ impl BrowserStage {
     fn select(&mut self) {
         let selection = self.selection.clone();
         self.window.app.cx.update(|cx| {
+            let keys = BTreeSet::from([KEY.to_vec()]);
             selection
-                .update(cx, |selection, cx| selection.selection_changed(Some(KEY.to_vec()), cx))
+                .update(cx, |selection, cx| selection.take_selection(&keys, Some(KEY.to_vec()), cx))
         });
         let key = KEY.to_vec();
         let reads = &self.candidates;

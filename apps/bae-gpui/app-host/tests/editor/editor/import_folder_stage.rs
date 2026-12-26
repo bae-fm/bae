@@ -1,6 +1,6 @@
 //! A found folder's pane in a window of its own over a fake core, with the candidates it shows.
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
@@ -262,7 +262,8 @@ impl FolderStage {
     pub(super) fn select(&mut self, key: &[u8]) {
         let (pane, key) = (self.pane.clone(), key.to_vec());
         self.window.app.cx.update(|cx| {
-            pane.update(cx, |pane, cx| pane.selection_changed(Some(key), cx));
+            let keys = BTreeSet::from([key.clone()]);
+            pane.update(cx, |pane, cx| pane.take_selection(&keys, Some(key), cx));
         });
         self.window.app.settle().unwrap();
     }

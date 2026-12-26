@@ -204,7 +204,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             }
             return;
         };
-        let previous = !self.parts.selection.read(cx).is_selected(&drawn.key);
+        let previous = !self.selected(&drawn.key, cx);
         let head = drawn.candidate.head.read(cx).clone();
         let state = drawn.candidate.state.entity_id();
         let step = match &self.drawn {

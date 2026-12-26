@@ -1,7 +1,7 @@
 //! The reads that last as long as the open library and the desktop app alone follows, and the
 //! reads behind the one selected row of the import list.
 
-use std::{rc::Rc, sync::Arc};
+use std::{collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeArtistField,
@@ -235,7 +235,7 @@ macro_rules! candidate_pane {
 
 candidate_pane! {
     ImportSelectionObservation, Candidate, FirstCandidate, ImportCandidateQueries;
-    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)>, deselected: bool };
+    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)>, selected_keys: BTreeSet<Vec<u8>> };
     head: subscribe_import_candidate_head => BridgeImportCandidateHead;
     summary: subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
     album_artists: subscribe_import_candidate_album_artists => BridgeArtistField,
@@ -258,16 +258,25 @@ impl ImportSelectionObservation {
     /// Whether the pane's controls act on the candidate at `key`: the pane reads it, and the
     /// person still has it selected.
     pub fn is_selected(&self, key: &[u8]) -> bool {
-        self.selected.as_deref() == Some(key) && !self.deselected
+        self.selected.as_deref() == Some(key) && self.selected_keys.contains(key)
     }
 
-    /// Takes the keys the person has selected. They change at the person's press, and the folder
-    /// the pane reads changes once core answers what they are.
-    fn keys_changed(&mut self, selection: &Entity<ImportSelection>, cx: &mut Context<Self>) {
-        let keys = selection.read(cx).keys();
-        let deselected = self.selected.as_ref().is_some_and(|key| !keys.contains(key));
-        if self.deselected != deselected {
-            self.deselected = deselected;
+    /// Takes the selection as it is now: the keys the person has selected, and the one folder
+    /// that core has answered they are, which the pane reads. The keys change at the person's
+    /// press, and the folder once core answers.
+    pub fn take_selection(
+        &mut self,
+        keys: &BTreeSet<Vec<u8>>,
+        folder: Option<Vec<u8>>,
+        cx: &mut Context<Self>,
+    ) {
+        self.selection_changed(folder, cx);
+        // The pane draws whether the folder it reads is selected, and no other part of the keys.
+        let reads_selected =
+            |pane: &Self| pane.selected.as_deref().is_some_and(|key| pane.is_selected(key));
+        let drawn = reads_selected(self);
+        self.selected_keys = keys.clone();
+        if reads_selected(self) != drawn {
             cx.notify();
         }
     }
@@ -392,10 +401,8 @@ pub fn follow_selected_row(
             Some(BridgeSingleSelection::InvalidCandidate { key }) => (None, Some(key)),
             None => (None, None),
         };
-        candidate.update(cx, |observation, cx| {
-            observation.selection_changed(folder, cx);
-            observation.keys_changed(&selection, cx);
-        });
+        let keys = selection.read(cx).keys().clone();
+        candidate.update(cx, |observation, cx| observation.take_selection(&keys, folder, cx));
         invalid.update(cx, |observation, cx| observation.selection_changed(failed, cx));
     })
 }

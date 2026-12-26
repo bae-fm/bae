@@ -1,6 +1,8 @@
 //! Import pressed in a found folder's pane while core owes the answer to a write of a field, of
 //! a sheet's place or binding, or of the cover.
 
+use std::collections::BTreeSet;
+
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeMetadataPresentation, BridgePaneOutcome, BridgeTrackSide,
     BridgeTrackTableRun, BridgeTrackTableSide,
@@ -108,7 +110,8 @@ async fn leaving_the_folder_while_the_field_is_stored_imports_nothing(_cx: &mut 
     let pane = stage.pane.clone();
     stage.window.app.counted(WorkBudget::discrete("Another folder is selected"), |app| {
         app.cx.update(|cx| {
-            pane.update(cx, |pane, cx| pane.selection_changed(Some(SECOND.to_vec()), cx));
+            let (keys, second) = (BTreeSet::from([SECOND.to_vec()]), SECOND.to_vec());
+            pane.update(cx, |pane, cx| pane.take_selection(&keys, Some(second), cx));
         });
     });
     answer_owed_write(&mut stage, FIELD);
