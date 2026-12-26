@@ -5,15 +5,11 @@
 use super::*;
 use crate::tests::*;
 use bae_import_tables::tests::scan_candidate;
-use bae_import_tables::tests::*;
 use bae_records::test_fixtures::live_query::{live_db, RELEASE_ID};
 use bae_store::list_windows::{Keyed, OrderKey};
 use bae_store::test_fixtures::empty_db;
-use bae_store::test_fixtures::window_cost::{offsets, report, LIMIT, RUNS};
 use bae_store::ListWindow;
 use bae_util::test_channels::HANG_GUARD;
-use std::time::Duration;
-use std::time::Instant;
 
 fn candidate_names(items: &[crate::ImportListItem]) -> Vec<String> {
     items
@@ -589,20 +585,6 @@ async fn the_selection_summary_follows_its_keys_and_their_rows() {
         .any(|offer| offer.action == bae_import_base::CandidateAction::Restore));
 }
 
-/// Scan `start..end` more folders into the import list, each its own album
-/// folder under one of 100 artist folders, in a watched folder of their own.
-pub(crate) async fn grow_import_list(
-    db: &Store,
-    tmp: &bae_util::test_files::TestFolder,
-    start: u64,
-    end: u64,
-) -> Duration {
-    scan_folders(db, tmp, start, end, |i| {
-        format!("Artist {:03}/Album {:06}", (i * 7) % 100, (i * 16807) % 999_983)
-    })
-    .await
-}
-
 /// Scan `start..end` more folders, in each ten of them five in a group of
 /// their own and five in no group, most with a folder date several share and
 /// every seventh with none. A later scan's dates are newer.
@@ -631,90 +613,3 @@ async fn grow_mixed_import_list(
     )
     .await;
 }
-
-/// Scan `start..end` more folders as `Group {g:05}/Album {i}`, five albums to
-/// a group, so every five albums have a header, all of them open.
-async fn grow_grouped_import_list(
-    db: &Store,
-    tmp: &bae_util::test_files::TestFolder,
-    start: u64,
-    end: u64,
-) -> Duration {
-    scan_folders(db, tmp, start, end, |i| format!("Group {:05}/Album {i}", i / 5)).await
-}
-
-/// Scan `start..end` more folders as `Album {i}`, none below another folder,
-/// so the list holds no group.
-async fn grow_flat_import_list(
-    db: &Store,
-    tmp: &bae_util::test_files::TestFolder,
-    start: u64,
-    end: u64,
-) -> Duration {
-    scan_folders(db, tmp, start, end, |i| format!("Album {i}")).await
-}
-
-/// Scan the folders `name(start)..name(end)`, none with a folder date, into a
-/// watched folder of their own.
-async fn scan_folders(
-    db: &Store,
-    tmp: &bae_util::test_files::TestFolder,
-    start: u64,
-    end: u64,
-    name: impl Fn(u64) -> String,
-) -> Duration {
-    scan_dated_folders(db, tmp, start, end, name, |_| None).await
-}
-
-/// Scan the folders `name(start)..name(end)`, each with the folder date `date`
-/// gives it, into a watched folder of their own.
-async fn scan_dated_folders(
-    db: &Store,
-    tmp: &bae_util::test_files::TestFolder,
-    start: u64,
-    end: u64,
-    name: impl Fn(u64) -> String,
-    date: impl Fn(u64) -> Option<bae_import_base::folder_scanner::FolderDate>,
-) -> Duration {
-    let tables = bae_import_tables::ImportTables::new(db.clone());
-    let root = tmp.create_folder(format!("watched-{start}"));
-    let root = tmp.canonicalize(&root).to_str().unwrap().to_string();
-    let started = Instant::now();
-    tables.add_watched_import_folder(std::path::Path::new(&root)).await.unwrap();
-    let generation = tables
-        .begin_folder_scan(std::path::Path::new(&root), bae_import_base::VolumeKind::Local)
-        .await
-        .unwrap();
-    // In batches, as the scan writes what it reads.
-    let ends: Vec<u64> = (start..end).step_by(1_000).map(|at| (at + 1_000).min(end)).collect();
-    for (from, to) in (start..end).step_by(1_000).zip(ends) {
-        let items = (from..to)
-            .map(|i| {
-                bae_import_tables::folder_scans::FolderEntryToWrite::Release(
-                    bae_import_tables::folder_scans::ScanItemToWrite {
-                        item: bae_import_base::folder_scanner::ScanItem::Valid(candidate(
-                            std::path::Path::new(&root),
-                            &name(i),
-                        )),
-                        seed: bae_import_tables::folder_scans::ScanItemSeed::Tags(None),
-                        folder_date: date(i),
-                    },
-                )
-            })
-            .collect();
-        tables
-            .save_folder_scan_items(std::path::Path::new(&root), generation, items)
-            .await
-            .unwrap()
-            .expect("the open scan takes the entries");
-    }
-    tables
-        .finish_folder_scan(std::path::Path::new(&root), generation, None)
-        .await
-        .unwrap()
-        .unwrap();
-    started.elapsed()
-}
-
-#[path = "read_tests/cost.rs"]
-pub mod cost;

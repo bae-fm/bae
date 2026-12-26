@@ -572,13 +572,11 @@ rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false,
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
 same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features = false }
-scc-2_4_0 = { package = "scc", version = "=2.4.0", default-features = false }
 schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 scroll-0_12_0 = { package = "scroll", version = "=0.12.0", default-features = false, features = ["derive", "std"] }
 scroll_derive-0_12_1 = { package = "scroll_derive", version = "=0.12.1", default-features = false }
-sdd-3_0_10 = { package = "sdd", version = "=3.0.10", default-features = false }
 seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
 security-framework-3_7_0 = { package = "security-framework", version = "=3.7.0", default-features = true, features = ["OSX_10_14", "OSX_10_15", "alpn", "session-tickets"] }
 security-framework-sys-2_17_0 = { package = "security-framework-sys", version = "=2.17.0", default-features = true, features = ["OSX_10_13", "OSX_10_15"] }
@@ -594,8 +592,6 @@ serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-featu
 serde_spanned-0_6_9 = { package = "serde_spanned", version = "=0.6.9", default-features = false, features = ["serde"] }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
-serial_test_derive-3_4_0 = { package = "serial_test_derive", version = "=3.4.0", default-features = true, features = ["async"] }
 sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
@@ -1298,13 +1294,11 @@ rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false,
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
 same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features = false }
-scc-2_4_0 = { package = "scc", version = "=2.4.0", default-features = false }
 schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 scroll-0_12_0 = { package = "scroll", version = "=0.12.0", default-features = false, features = ["derive", "std"] }
 scroll_derive-0_12_1 = { package = "scroll_derive", version = "=0.12.1", default-features = false }
-sdd-3_0_10 = { package = "sdd", version = "=3.0.10", default-features = false }
 seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
 self_cell-1_3_0 = { package = "self_cell", version = "=1.3.0", default-features = false }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["serde", "std"] }
@@ -1318,8 +1312,6 @@ serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-featu
 serde_spanned-0_6_9 = { package = "serde_spanned", version = "=0.6.9", default-features = false, features = ["serde"] }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
-serial_test_derive-3_4_0 = { package = "serial_test_derive", version = "=3.4.0", default-features = true, features = ["async"] }
 sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
@@ -2581,13 +2573,11 @@ rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false,
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
 same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features = false }
-scc-2_4_0 = { package = "scc", version = "=2.4.0", default-features = false }
 schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 scroll-0_12_0 = { package = "scroll", version = "=0.12.0", default-features = false, features = ["derive", "std"] }
 scroll_derive-0_12_1 = { package = "scroll_derive", version = "=0.12.1", default-features = false }
-sdd-3_0_10 = { package = "sdd", version = "=3.0.10", default-features = false }
 seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
 self_cell-1_3_0 = { package = "self_cell", version = "=1.3.0", default-features = false }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["serde", "std"] }
@@ -2601,8 +2591,6 @@ serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-featu
 serde_spanned-0_6_9 = { package = "serde_spanned", version = "=0.6.9", default-features = false, features = ["serde"] }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
-serial_test_derive-3_4_0 = { package = "serial_test_derive", version = "=3.4.0", default-features = true, features = ["async"] }
 sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
@@ -3395,14 +3383,12 @@ rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false,
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
 same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features = false }
-scc-2_4_0 = { package = "scc", version = "=2.4.0", default-features = false }
 schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
 scoped-tls-1_0_1 = { package = "scoped-tls", version = "=1.0.1", default-features = false }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 scroll-0_12_0 = { package = "scroll", version = "=0.12.0", default-features = false, features = ["derive", "std"] }
 scroll_derive-0_12_1 = { package = "scroll_derive", version = "=0.12.1", default-features = false }
-sdd-3_0_10 = { package = "sdd", version = "=3.0.10", default-features = false }
 seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
 secret-service-5_1_0 = { package = "secret-service", version = "=5.1.0", default-features = false, features = ["crypto-rust"] }
 self_cell-1_3_0 = { package = "self_cell", version = "=1.3.0", default-features = false }
@@ -3418,8 +3404,6 @@ serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-featu
 serde_spanned-0_6_9 = { package = "serde_spanned", version = "=0.6.9", default-features = false, features = ["serde"] }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
-serial_test_derive-3_4_0 = { package = "serial_test_derive", version = "=3.4.0", default-features = true, features = ["async"] }
 sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }

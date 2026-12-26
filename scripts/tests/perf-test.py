@@ -120,8 +120,8 @@ class SummaryTests(unittest.TestCase):
 
 
 # Stands in for `builds bazel`: records its arguments, then answers a `--list`
-# run with a test for each filter but `gone` (none for an `:empty` target) and
-# any other run with a cost named after the target.
+# run with each measurement name but `gone` and any other run with a cost named
+# after the target and the measurement.
 STAND_IN = """
 import json
 import os
@@ -130,14 +130,12 @@ import sys
 arguments = sys.argv[1:]
 with open(os.environ["STAND_IN_CALLS"], "a") as calls:
     calls.write(json.dumps(arguments) + "\\n")
-target = arguments[arguments.index("--") - 1]
-if "--list" not in arguments:
-    print(f"COST metric={target} value=2 unit=ms")
-elif not target.endswith(":empty"):
-    filters = arguments[arguments.index("--") + 1 : arguments.index("--ignored")]
-    for name in filters or ["all"]:
-        if name != "gone":
-            print(f"measured::{name}: test")
+target, argument = arguments[arguments.index("--") - 1], arguments[-1]
+if argument == "--list":
+    print("one")
+    print("two")
+else:
+    print(f"COST metric={target}/{argument} value=2 unit=ms")
 """
 
 
@@ -176,44 +174,33 @@ class ScenarioTests(unittest.TestCase):
 
     def test_each_measurement_is_built_then_run_and_gives_its_numbers(self) -> None:
         self.run_scenario(
-            PERF.Measurement("//a:tests", ("one", "two")),
-            PERF.Measurement("//b:tests", ()),
+            PERF.Measurement("//a:measure", "one"),
+            PERF.Measurement("//b:measure", "two"),
         )
         run = ["run", "--config=perf", "--run_env=SIZES=7"]
-        first = [*run, "//a:tests", "--", "one", "two", "--ignored"]
-        second = [*run, "//b:tests", "--", "--ignored"]
-        threads = "--test-threads=1"
         self.assertEqual(
             self.recorded_calls(),
             [
-                [*first, "--list", threads],
-                [*second, "--list", threads],
-                [*first, "--nocapture", threads],
-                [*second, "--nocapture", threads],
+                [*run, "//a:measure", "--", "--list"],
+                [*run, "//b:measure", "--", "--list"],
+                [*run, "//a:measure", "--", "one"],
+                [*run, "//b:measure", "--", "two"],
             ],
         )
         last = json.loads(PERF.LAST_RUN.read_text())
         numbers = last["scenarios"]["both"]["numbers"]
-        self.assertEqual(sorted(numbers), ["//a:tests", "//b:tests"])
+        self.assertEqual(sorted(numbers), ["//a:measure/one", "//b:measure/two"])
 
-    def assert_the_run_ends_before_measuring(
-        self, unlisted: object, message: str
-    ) -> None:
+    def test_a_measurement_the_program_does_not_list_ends_the_run(self) -> None:
         with self.assertRaises(SystemExit) as ended:
-            self.run_scenario(PERF.Measurement("//a:tests", ("one",)), unlisted)
-        self.assertEqual(ended.exception.code, message)
-        self.assertFalse(any("--nocapture" in call for call in self.recorded_calls()))
-
-    def test_a_measurement_that_lists_no_test_ends_the_run(self) -> None:
-        self.assert_the_run_ends_before_measuring(
-            PERF.Measurement("//a:empty"), "both: //a:empty has no ignored test"
+            self.run_scenario(
+                PERF.Measurement("//a:measure", "one"),
+                PERF.Measurement("//a:measure", "gone"),
+            )
+        self.assertEqual(
+            ended.exception.code, "both: //a:measure has no measurement gone"
         )
-
-    def test_a_filter_that_lists_no_test_ends_the_run(self) -> None:
-        self.assert_the_run_ends_before_measuring(
-            PERF.Measurement("//a:other", ("two", "gone")),
-            "both: //a:other has no ignored test named gone",
-        )
+        self.assertTrue(all(call[-1] == "--list" for call in self.recorded_calls()))
 
 
 class RunOnceTests(unittest.TestCase):

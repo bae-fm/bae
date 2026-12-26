@@ -2797,36 +2797,36 @@ count = 1
 reason = "calls `ReleaseReads::prepare`, which prepares a catalog release"
 
 [[capabilities.allowed]]
-path = "core/bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_measurement.rs"
 item = "plain_library"
 gate = "SQL text call"
 count = 1
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "core/bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_measurement.rs"
 item = "plain_statement"
 gate = "SQL text call"
 count = 4
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "core/bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_measurement.rs"
 item = "plain_fill"
 gate = "SQL text call"
 count = 6
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "core/bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_measurement.rs"
 item = "plain_query"
 gate = "SQL text call"
 count = 1
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "core/bae-playback/src/tables/queue_tests.rs"
-item = "playback_queue_bench_library_play"
+path = "core/bae-playback/src/tables/queue_measurement.rs"
+item = "library_play"
 gate = "SQL text call"
 count = 1
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
@@ -3027,6 +3027,7 @@ homes = [
     "core/bae-playback/src/tables/queue.rs",
     "core/bae-playback/src/tables/queue.sql",
     "core/bae-playback/src/tables/queue_fill.rs",
+    "core/bae-playback/src/tables/queue_measurement.rs",
     "core/bae-playback/src/tables/queue_order.rs",
     "core/bae-playback/src/tables/queue_steps.rs",
     "core/bae-playback/src/tables/queue_reads.rs",

@@ -1,7 +1,7 @@
 //! What creating a library costs locally — coven creating the store and
 //! running bae's schema — under the log subscriber the apps install, with one
 //! sink at debug as the macOS app's unified log takes.
-//! `scripts/perf.sh run library-create` runs it optimized, on this Mac.
+//! `scripts/perf.sh run library-create` runs this measurement.
 //!
 //! Creates the library several times, each in a fresh directory, and prints
 //! each creation's time and the median.
@@ -12,16 +12,7 @@ use tracing_subscriber::filter::LevelFilter;
 
 const CREATIONS: usize = 5;
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
-async fn creating_a_library_costs() {
-    // The process's subscriber is set once, and an install after another
-    // test's keeps that one: the measurement would then time its logging.
-    assert!(
-        !tracing::dispatcher::has_been_set(),
-        "another test in this process installed the log subscriber; \
-         run this measurement alone, filtered to test_library_create_cost::"
-    );
+pub(crate) async fn creating_a_library_costs() {
     // The sink discards its lines, so the time is the logging setup's and
     // the library's, not a terminal's.
     bae_util::logging::install(vec![LogSink::new(

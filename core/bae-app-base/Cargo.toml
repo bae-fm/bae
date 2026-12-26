@@ -91,7 +91,7 @@ lofty = { workspace = true }
 # The uploader a cover test names, as hex.
 hex = { workspace = true }
 # The open-file limit the import open-files test lowers, and the CPU time the
-# playback CPU test reads.
+# playback CPU measurement reads.
 libc = { workspace = true }
 # The sign-in test parses the address a provider's sign-in presents.
 reqwest = { workspace = true }
@@ -134,10 +134,9 @@ bae-types = { workspace = true, features = ["test-utils"] }
 # read.
 bae-catalogs = { workspace = true, features = ["test-utils", "test-instrumentation"] }
 tokio = { workspace = true, features = ["test-util"] }
-# The log output of the bench examples and of the tests that time a
+# The log output of the bench examples and of the measurements of a
 # library's creation and restore.
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
-serial_test = { workspace = true }
 # The local HTTP servers tests stand in for catalogs and cover archives with.
 axum = { workspace = true, features = ["http1", "tokio", "json", "form"] }
 # coven's deterministic clock/id fakes for bae's tests (off in production
@@ -165,11 +164,18 @@ name = "integration"
 path = "tests/integration/main.rs"
 required-features = ["test-utils"]
 
-# Its own binary: it reads the process's CPU time, and runs in the release
-# profile.
+# The rule by which the playback CPU measurement fails.
 [[test]]
 name = "test_playback_cpu"
 path = "tests/test_playback_cpu.rs"
+required-features = ["test-utils"]
+
+# Creating, restoring and playback CPU measurements, which scripts/perf.sh runs:
+# a program and no test (bazel/rust_test.bzl).
+[[test]]
+name = "measure"
+path = "tests/measure.rs"
+harness = false
 required-features = ["test-utils"]
 
 [features]

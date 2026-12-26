@@ -14,6 +14,7 @@ use crate::PendingFilter;
 use crate::PendingFilterEntry;
 use bae_import_base::FolderReleaseDecisionKey;
 use bae_import_base::TriageTab;
+use std::time::{Duration, Instant};
 
 pub use bae_import_tables::test_library::*;
 
@@ -439,4 +440,104 @@ pub fn in_path_order(tab: bae_import_base::TriageTab) -> ImportListRequest {
         order: crate::ImportListOrder::PathAscending,
         ..crate::ImportListView::default()
     })
+}
+
+/// Scan `start..end` more folders into the import list, each its own album
+/// folder under one of 100 artist folders, in a watched folder of their own.
+pub(crate) async fn grow_import_list(
+    db: &Store,
+    tmp: &bae_util::test_files::TestFolder,
+    start: u64,
+    end: u64,
+) -> Duration {
+    scan_folders(db, tmp, start, end, |i| {
+        format!("Artist {:03}/Album {:06}", (i * 7) % 100, (i * 16807) % 999_983)
+    })
+    .await
+}
+
+/// Scan `start..end` more folders as `Group {g:05}/Album {i}`, five albums to
+/// a group, so every five albums have a header, all of them open.
+pub(crate) async fn grow_grouped_import_list(
+    db: &Store,
+    tmp: &bae_util::test_files::TestFolder,
+    start: u64,
+    end: u64,
+) -> Duration {
+    scan_folders(db, tmp, start, end, |i| format!("Group {:05}/Album {i}", i / 5)).await
+}
+
+/// Scan `start..end` more folders as `Album {i}`, none below another folder,
+/// so the list holds no group.
+pub(crate) async fn grow_flat_import_list(
+    db: &Store,
+    tmp: &bae_util::test_files::TestFolder,
+    start: u64,
+    end: u64,
+) -> Duration {
+    scan_folders(db, tmp, start, end, |i| format!("Album {i}")).await
+}
+
+/// Scan the folders `name(start)..name(end)`, none with a folder date, into a
+/// watched folder of their own.
+async fn scan_folders(
+    db: &Store,
+    tmp: &bae_util::test_files::TestFolder,
+    start: u64,
+    end: u64,
+    name: impl Fn(u64) -> String,
+) -> Duration {
+    scan_dated_folders(db, tmp, start, end, name, |_| None).await
+}
+
+/// Scan the folders `name(start)..name(end)`, each with the folder date `date`
+/// gives it, into a watched folder of their own.
+pub(crate) async fn scan_dated_folders(
+    db: &Store,
+    tmp: &bae_util::test_files::TestFolder,
+    start: u64,
+    end: u64,
+    name: impl Fn(u64) -> String,
+    date: impl Fn(u64) -> Option<bae_import_base::folder_scanner::FolderDate>,
+) -> Duration {
+    let tables = bae_import_tables::ImportTables::new(db.clone());
+    let root = tmp.create_folder(format!("watched-{start}"));
+    let root = tmp.canonicalize(&root).to_str().unwrap().to_string();
+    let started = Instant::now();
+    tables.add_watched_import_folder(std::path::Path::new(&root)).await.unwrap();
+    let generation = tables
+        .begin_folder_scan(std::path::Path::new(&root), bae_import_base::VolumeKind::Local)
+        .await
+        .unwrap();
+    // In batches, as the scan writes what it reads.
+    let ends: Vec<u64> = (start..end).step_by(1_000).map(|at| (at + 1_000).min(end)).collect();
+    for (from, to) in (start..end).step_by(1_000).zip(ends) {
+        let items = (from..to)
+            .map(|i| {
+                bae_import_tables::folder_scans::FolderEntryToWrite::Release(
+                    bae_import_tables::folder_scans::ScanItemToWrite {
+                        item: bae_import_base::folder_scanner::ScanItem::Valid(
+                            bae_import_tables::tests::candidate(
+                                std::path::Path::new(&root),
+                                &name(i),
+                            ),
+                        ),
+                        seed: bae_import_tables::folder_scans::ScanItemSeed::Tags(None),
+                        folder_date: date(i),
+                    },
+                )
+            })
+            .collect();
+        tables
+            .save_folder_scan_items(std::path::Path::new(&root), generation, items)
+            .await
+            .unwrap()
+            .expect("the open scan takes the entries");
+    }
+    tables
+        .finish_folder_scan(std::path::Path::new(&root), generation, None)
+        .await
+        .unwrap()
+        .unwrap();
+    started.elapsed()
 }

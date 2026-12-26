@@ -571,7 +571,7 @@ coven::read!(
 );
 
 /// The composer list's `window` under `sort`, each row with its key.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn composer_window_on(
     sql: &ReadContext<'_>,
     sort: &ListSort<BridgeComposerSortField, 3>,
@@ -733,7 +733,7 @@ pub(crate) fn composer_page_read(
 }
 
 /// How many composers come before the row at `at` under `sort`.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn composers_before_on(
     sql: &ReadContext<'_>,
     sort: &ListSort<BridgeComposerSortField, 3>,

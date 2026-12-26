@@ -35,6 +35,8 @@ pub use queue::fail_queue_writes_for_test;
 pub use queue::fill_context_lane_on;
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue::lose_up_next_for_test;
+#[cfg(feature = "test-utils")]
+pub use queue::measurement::library_play;
 pub use queue::{settle_playback_queue, ManualPlace, PlaybackQueueTables};
 pub use queue_fill::{ContextFill, ContextFilled, LeftOut, ReleaseStart, TracksStart};
 #[cfg(any(test, feature = "test-utils"))]

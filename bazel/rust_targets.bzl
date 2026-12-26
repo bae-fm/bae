@@ -9,6 +9,7 @@ RUST_TARGETS = {
         "core/bae-app-base/examples/sync_bench.rs": True,
         "core/bae-app-base/src/lib.rs": False,
         "core/bae-app-base/tests/integration/main.rs": True,
+        "core/bae-app-base/tests/measure.rs": True,
         "core/bae-app-base/tests/test_playback_cpu.rs": True,
     },
     "core/bae-app-desktop": {
@@ -39,6 +40,7 @@ RUST_TARGETS = {
     "bae-bridge/albums": {
         "bae-bridge/albums/build.rs": False,
         "bae-bridge/albums/src/lib.rs": False,
+        "bae-bridge/albums/tests/measure.rs": True,
     },
     "bae-bridge/editing": {
         "bae-bridge/editing/build.rs": False,
@@ -48,6 +50,7 @@ RUST_TARGETS = {
         "bae-bridge/import/build.rs": False,
         "bae-bridge/import/src/lib.rs": False,
         "bae-bridge/import/tests/integration/main.rs": True,
+        "bae-bridge/import/tests/integration/measure.rs": True,
     },
     "bae-bridge/motion": {
         "bae-bridge/motion/src/lib.rs": False,
@@ -59,6 +62,7 @@ RUST_TARGETS = {
     "bae-bridge/playback": {
         "bae-bridge/playback/build.rs": False,
         "bae-bridge/playback/src/lib.rs": False,
+        "bae-bridge/playback/tests/measure.rs": True,
     },
     "bae-bridge/playlists": {
         "bae-bridge/playlists/build.rs": False,
@@ -84,6 +88,7 @@ RUST_TARGETS = {
     "bae-bridge/transfers": {
         "bae-bridge/transfers/build.rs": False,
         "bae-bridge/transfers/src/lib.rs": False,
+        "bae-bridge/transfers/tests/measure.rs": True,
     },
     "core/bae-cast": {
         "core/bae-cast/build.rs": False,
@@ -298,6 +303,7 @@ RUST_TARGETS = {
     "core/bae-import/list": {
         "core/bae-import/list/build.rs": False,
         "core/bae-import/list/src/lib.rs": False,
+        "core/bae-import/list/tests/measure.rs": True,
     },
     "core/bae-import/tables": {
         "core/bae-import/tables/build.rs": False,
@@ -329,6 +335,7 @@ RUST_TARGETS = {
     "core/bae-playback": {
         "core/bae-playback/build.rs": False,
         "core/bae-playback/src/lib.rs": False,
+        "core/bae-playback/tests/measure.rs": True,
     },
     "core/bae-preferences": {
         "core/bae-preferences/build.rs": False,

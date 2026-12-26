@@ -5,17 +5,18 @@
     scripts/perf.sh run [--repeat N] [--against NAME] [scenario...]
     scripts/perf.sh accept [--as NAME] [scenario...]
 
-A scenario is one or more of the repo's ignored measurements (the `SCENARIOS`
-table: each measurement's Bazel test target and test filters). They run on a
-person's machine on demand, while it is otherwise idle; no CI run and no
-GitHub workflow starts them. `builds bazel run --config=perf` builds each
-measurement's program, on NativeLink, and runs it on this machine. That build
-compiles every crate at opt-level 3 with debug assertions off, as the release
-does, and without the release's link-time optimization. perf.py runs Bazel as
-`builds bazel`, or as the command BAZEL names.
+A scenario is one or more of the repo's measurements (the `SCENARIOS` table:
+each measurement's program and name). A crate's program is its `test_measure`
+target (bazel/rust_test.bzl), which runs one measurement in a process. The
+measurements run on a person's machine on demand, while it is otherwise idle;
+no CI run and no GitHub workflow starts them. `builds bazel run --config=perf`
+builds each measurement's program, on NativeLink, and runs it on this machine.
+That build compiles every crate at opt-level 3 with debug assertions off, as
+the release does, and without the release's link-time optimization. perf.py
+runs Bazel as `builds bazel`, or as the command BAZEL names.
 
-`run` first builds each measurement's program, by listing its tests, and exits
-when a measurement lists no test, or none for one of its filters. Then it runs
+`run` first builds each measurement's program, by listing its measurements, and
+exits when a program does not list the one a scenario names. Then it runs
 each scenario `--repeat` times (3 by default). A number's
 value is the median over those runs, its spread is (largest - smallest) /
 median. Every number is a cost, so lower is better. It is compared with the
@@ -86,16 +87,12 @@ COST = re.compile(r"^COST metric=(\S+) value=(\S+) unit=(\S+)$")
 QUEUE_BENCH = re.compile(r"^(.+): fastest [\d.]+ s, median ([\d.]+) s \(runs ")
 
 
-# A test's line in the output of a test program's `--list`.
-LISTED_TEST = re.compile(r"^(\S+): test$", re.MULTILINE)
-
-
 @dataclass(frozen=True)
 class Measurement:
-    # A Bazel test target, and the filters that pick its ignored tests (none:
-    # each of them).
+    # A measurement program's Bazel target, and the name of one of its
+    # measurements (its `--list`).
     target: str
-    filters: tuple[str, ...] = ()
+    name: str
 
 
 @dataclass(frozen=True)
@@ -107,73 +104,83 @@ class Scenario:
     env: tuple[tuple[str, str], ...] = ()
 
 
-IMPORT_LIST = "//core/bae-import/list:unit_tests"
-BRIDGE_IMPORT = "//bae-bridge/import:test_integration"
-# The test program itself: `:test_integration` is a script that runs one of
-# its shards under `bazel test`.
-APP_BASE = "//core/bae-app-base:test_integration_binary"
+IMPORT_LIST = "//core/bae-import/list:test_measure"
+BRIDGE_IMPORT = "//bae-bridge/import:test_measure"
+TRANSFERS = "//bae-bridge/transfers:test_measure"
+APP_BASE = "//core/bae-app-base:test_measure"
 
 
 SCENARIOS: tuple[Scenario, ...] = (
     Scenario(
         "import-list-windows",
-        (Measurement(IMPORT_LIST, ("import_list_window_cost",)),),
+        (Measurement(IMPORT_LIST, "windows"),),
         "reading one window of the import list, by jump and by scroll",
     ),
     Scenario(
         "import-list-search",
-        (Measurement(IMPORT_LIST, ("import_list_search_window_cost",)),),
+        (Measurement(IMPORT_LIST, "search"),),
         "a text-filtered import list's windows, first jumps and typing, each size in its own store",
     ),
     Scenario(
         "library-list-windows",
         (
-            Measurement("//bae-bridge/albums:unit_tests", ("window_cost",)),
-            Measurement("//bae-bridge/playback:unit_tests", ("upcoming_queue_window_cost",)),
-            Measurement("//bae-bridge/transfers:unit_tests", ("window_cost", "storage_list_cost")),
+            Measurement("//bae-bridge/albums:test_measure", "windows"),
+            Measurement("//bae-bridge/playback:test_measure", "windows"),
+            Measurement(TRANSFERS, "download-windows"),
+            Measurement(TRANSFERS, "storage-windows"),
         ),
         "reading one window of each library list, and the playback queue's",
     ),
     Scenario(
         "playback-queue-fill",
-        (Measurement("//core/bae-playback:unit_tests", ("playback_queue_bench",)),),
+        (Measurement("//core/bae-playback:test_measure", "library-play"),),
         "a library-sized play through the queue tables, against plain SQLite",
     ),
     Scenario(
         "scan",
-        (Measurement(BRIDGE_IMPORT, ("test_scan_cost::",)),),
+        (
+            Measurement(BRIDGE_IMPORT, "scan-flat"),
+            Measurement(BRIDGE_IMPORT, "scan-flat-list-open"),
+            Measurement(BRIDGE_IMPORT, "scan-one-tree"),
+        ),
         "a first scan of 1,000 and 5,000 folders, flat, in one tree and with the list open",
         env=(("SCAN_SIZES", "1000,5000"),),
     ),
     Scenario(
         "scan-10k",
-        (Measurement(BRIDGE_IMPORT, ("test_scan_cost::flat_folders",)),),
+        (
+            Measurement(BRIDGE_IMPORT, "scan-flat"),
+            Measurement(BRIDGE_IMPORT, "scan-flat-list-open"),
+        ),
         "a first scan of 10,000 flat folders, without and with the import list open",
         env=(("SCAN_SIZES", "10000"),),
     ),
     Scenario(
-        "import-live-query-reruns",
-        (Measurement(BRIDGE_IMPORT, ("test_import_live_query_reruns::",)),),
-        "how often the import screen's live queries rerun during a scan",
-    ),
-    Scenario(
         "first-selection",
-        (Measurement(BRIDGE_IMPORT, ("test_first_selection::",)),),
+        (Measurement(BRIDGE_IMPORT, "first-selection"),),
         "the import pane's first value and its first and second selection in a fresh store",
     ),
     Scenario(
         "library-create",
-        (Measurement(APP_BASE, ("test_library_create_cost::",)),),
+        (Measurement(APP_BASE, "library-create"),),
         "creating a library",
     ),
     Scenario(
         "library-restore",
-        (Measurement(APP_BASE, ("test_restore_cost::",)),),
+        (
+            Measurement(APP_BASE, "restore-from-floor"),
+            Measurement(APP_BASE, "restore-young"),
+            Measurement(APP_BASE, "restore-long-history"),
+            Measurement(APP_BASE, "restore-long-history-from-floor"),
+        ),
         "restoring a library on a new device",
     ),
     Scenario(
         "playback-cpu",
-        (Measurement("//core/bae-app-base:test_test_playback_cpu"),),
+        (
+            Measurement(APP_BASE, "playback-cpu-cue-flac"),
+            Measurement(APP_BASE, "playback-cpu-mp3"),
+        ),
         "steady-state playback CPU",
     ),
 )
@@ -271,25 +278,24 @@ def bazel() -> list[str]:
     return os.environ.get("BAZEL", "builds bazel").split()
 
 
-def test_command(scenario: Scenario, measurement: Measurement, output: str) -> list[str]:
-    """The command that builds a measurement's program and runs it on this
-    machine. `output` is `--nocapture`, which runs its tests and shows what
-    they print, or `--list`, which names them."""
+def program_command(scenario: Scenario, target: str, argument: str) -> list[str]:
+    """The command that builds a measurement program and runs it on this
+    machine with its one argument: a measurement's name, or `--list`, which
+    names them."""
     return [
         *bazel(), "run", "--config=perf",
         *(f"--run_env={name}={value}" for name, value in scenario.env),
-        measurement.target, "--",
-        *measurement.filters, "--ignored", output, "--test-threads=1",
+        target, "--", argument,
     ]  # fmt: skip
 
 
 def build(scenario: Scenario) -> None:
-    """Build each measurement's program, by listing its tests, so that the
-    build's load is over before the measurement. Exits when a measurement
-    lists no test, or none for one of its filters."""
+    """Build each measurement's program, by listing its measurements, so that
+    the build's load is over before the measurement. Exits when a program does
+    not list a measurement the scenario names."""
     for measurement in scenario.measurements:
         listing = subprocess.run(
-            test_command(scenario, measurement, "--list"),
+            program_command(scenario, measurement.target, "--list"),
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -300,15 +306,8 @@ def build(scenario: Scenario) -> None:
         if listing.returncode != 0:
             sys.stderr.write(listing.stdout[-4000:])
             sys.exit(f"{scenario.name}: bazel run exited {listing.returncode}")
-        tests = LISTED_TEST.findall(listing.stdout)
-        missing = [
-            filter_
-            for filter_ in measurement.filters
-            if not any(filter_ in test for test in tests)
-        ]
-        if missing or not tests:
-            named = f" named {', '.join(missing)}" if missing else ""
-            sys.exit(f"{scenario.name}: {measurement.target} has no ignored test{named}")
+        if measurement.name not in listing.stdout.splitlines():
+            sys.exit(f"{scenario.name}: {measurement.target} has no measurement {measurement.name}")
 
 
 def run_once(
@@ -349,7 +348,7 @@ def run_scenario(scenario: Scenario) -> Run:
         offset = time.monotonic() - started
         # `bazel run`, unlike `bazel test`, runs the program on this machine,
         # whose baseline the numbers are compared with and accepted into.
-        run = run_once(test_command(scenario, measurement, "--nocapture"))
+        run = run_once(program_command(scenario, measurement.target, measurement.name))
         outputs.append(run.output)
         if run.peak_load > peak:
             peak, peak_at = run.peak_load, offset + run.peak_at
@@ -362,7 +361,7 @@ def command_list(_: argparse.Namespace) -> int:
     for scenario in SCENARIOS:
         print(f"{scenario.name:26} {scenario.summary}")
         for measurement in scenario.measurements:
-            command = test_command(scenario, measurement, "--nocapture")
+            command = program_command(scenario, measurement.target, measurement.name)
             print(f"{'':26} {' '.join(command)}")
     return 0
 

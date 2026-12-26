@@ -1,12 +1,11 @@
 //! What restoring a library on a new device costs locally with bae's own
 //! schema, triggers and SQL functions (`configure_store`), on in-memory
 //! storage, so every millisecond is coven's and bae's work, not the network.
-//! `scripts/perf.sh run library-restore` runs these measurements optimized, on
-//! this Mac. To read coven's timing lines as they print:
+//! `scripts/perf.sh run library-restore` runs these measurements. To read
+//! coven's timing lines as they print:
 //!
 //!   builds bazel run --config=perf --run_env=RUST_LOG=info \
-//!     //core/bae-app-base:test_integration_binary -- test_restore_cost:: \
-//!     --ignored --nocapture --test-threads=1
+//!     //core/bae-app-base:test_measure -- restore-young
 //!
 //! The large library holds 3,000 albums of 13 tracks, written ten albums a
 //! write as the fixture writer seeds them, with a sync pass after each, as an
@@ -225,28 +224,18 @@ async fn restore_cost(library: Library) {
 }
 
 /// Install the stderr subscriber the measurements print coven's timing lines
-/// through, once for all of them. Another test's subscriber in the process
-/// would take those lines instead, so finding one fails the measurement.
+/// through.
 fn logs() {
-    static INSTALL: std::sync::Once = std::sync::Once::new();
-    INSTALL.call_once(|| {
-        tracing_subscriber::fmt()
-            .with_env_filter(
-                tracing_subscriber::EnvFilter::try_from_default_env()
-                    .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-            )
-            .with_writer(std::io::stderr)
-            .try_init()
-            .expect(
-                "another test in this process installed the log subscriber; \
-                 run these measurements alone, filtered to test_restore_cost::",
-            );
-    });
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+        )
+        .with_writer(std::io::stderr)
+        .init();
 }
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
-async fn a_library_restore_from_its_floor_costs() {
+pub(crate) async fn a_library_restore_from_its_floor_costs() {
     logs();
     restore_cost(Library {
         albums: 3_000,
@@ -258,9 +247,7 @@ async fn a_library_restore_from_its_floor_costs() {
     .await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
-async fn a_young_library_restore_costs() {
+pub(crate) async fn a_young_library_restore_costs() {
     logs();
     restore_cost(Library {
         albums: 3_000,
@@ -274,9 +261,7 @@ async fn a_young_library_restore_costs() {
 
 /// Ten albums with a long history of edits, as a development library has,
 /// restored with 100 ms per provider request.
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
-async fn a_small_library_with_a_long_history_over_slow_storage_costs() {
+pub(crate) async fn a_small_library_with_a_long_history_over_slow_storage_costs() {
     logs();
     restore_cost(Library {
         albums: 10,
@@ -289,9 +274,7 @@ async fn a_small_library_with_a_long_history_over_slow_storage_costs() {
 }
 
 /// The same library past its floor, restoring from the snapshot.
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
-async fn a_small_library_from_its_floor_over_slow_storage_costs() {
+pub(crate) async fn a_small_library_from_its_floor_over_slow_storage_costs() {
     logs();
     restore_cost(Library {
         albums: 10,

@@ -46,12 +46,21 @@ bae-util = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["full"] }
 
+# The measurements scripts/perf.sh runs: a program and no test
+# (bazel/rust_test.bzl).
+[[test]]
+name = "measure"
+path = "tests/measure.rs"
+harness = false
+required-features = ["test-utils"]
+
 [features]
 default = []
 # Mirrors bae-bridge's: casting to network receivers.
 cast = ["bae-bridge-shared/cast"]
-# What bae-bridge's tests reach that the apps do not.
-test-utils = ["bae-app-base/test-utils"]
+# What bae-bridge's tests reach that the apps do not, and the measurement of
+# the queue's window.
+test-utils = ["bae-app-base/test-utils", "bae-playback/test-utils", "bae-records/test-utils", "bae-store/test-utils"]
 
 [lints]
 workspace = true

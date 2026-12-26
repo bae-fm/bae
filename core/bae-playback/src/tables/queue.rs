@@ -796,6 +796,10 @@ coven::read!(
 "#
 );
 
+#[cfg(feature = "test-utils")]
+#[path = "queue_measurement.rs"]
+pub(crate) mod measurement;
+
 #[cfg(test)]
 #[path = "queue_tests.rs"]
 mod tests;

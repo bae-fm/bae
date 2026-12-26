@@ -44,8 +44,16 @@ coven = { workspace = true, features = ["test-utils"] }
 time = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 
+# The measurements scripts/perf.sh runs: a program and no test
+# (bazel/rust_test.bzl).
+[[test]]
+name = "measure"
+path = "tests/measure.rs"
+harness = false
+required-features = ["test-utils"]
+
 [features]
-test-utils = []
+test-utils = ["bae-records/test-utils", "bae-store/test-utils", "bae-transfers/test-utils"]
 
 [lints]
 workspace = true

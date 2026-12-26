@@ -22,6 +22,11 @@ mod audio_focus;
 mod cast;
 mod commands;
 mod local_time_zone;
+/// The measurements `tests/measure.rs` runs.
+#[cfg(feature = "test-utils")]
+pub mod measurements {
+    pub use crate::reads::upcoming::cost::window_cost;
+}
 pub mod reads;
 mod screens;
 mod subscriptions;

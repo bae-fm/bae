@@ -195,7 +195,7 @@ pub(crate) fn storage_window_of(
 }
 
 /// The list's rows in `window`, each with its key.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn storage_window_on(
     sql: &ReadContext<'_>,
     list: &StorageList,
@@ -266,7 +266,7 @@ pub(crate) fn storage_rows_before_read(
 }
 
 /// How many rows of the list come before the row at `key`.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn storage_rows_before_on(
     sql: &ReadContext<'_>,
     list: &StorageList,

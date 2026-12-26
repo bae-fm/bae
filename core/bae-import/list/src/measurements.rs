@@ -1,9 +1,14 @@
 //! What the import list's reads cost: its windows at the top, middle and end
-//! of lists of each measured size, reached by scrolling, and what typing a
-//! search and opening a view at its first selected row cost.
-//! Measurements, not checks; each is ignored and run optimized, on this Mac.
+//! of lists of each measured size, reached by scrolling, plain, narrowed and
+//! with group headers, and what typing a search costs.
+//! `tests/measure.rs` runs these measurements.
 
-use super::*;
+use crate::tests::*;
+use crate::ImportListRequest;
+use bae_store::test_fixtures::empty_db;
+use bae_store::test_fixtures::window_cost::{offsets, report, LIMIT, RUNS};
+use bae_store::{ListWindow, Store};
+use std::time::{Duration, Instant};
 
 /// The reads of the import list's Found tab at each measured offset, in each
 /// order: a window scrolled to, read from the key at the offset with the rows
@@ -56,15 +61,12 @@ async fn measure_view(
 
 /// The sizes the import list is measured at: a queue as large as any library
 /// a person holds reaches the last.
-pub(super) const SIZES: [u64; 3] = [20_000, 100_000, 500_000];
+const SIZES: [u64; 3] = [20_000, 100_000, 500_000];
 
 /// What one window of the import list costs to read, at the top, the middle
 /// and the end of the list, at [`SIZES`], reached by scrolling through the
-/// list's live query. A measurement, not a check:
-/// `scripts/perf.sh run import-list-windows` runs it optimized, on this Mac.
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
-async fn import_list_window_cost() {
+/// list's live query. `scripts/perf.sh run import-list-windows` runs it.
+pub async fn window_cost() {
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     let mut held = 0;
     for n in SIZES {
@@ -78,13 +80,10 @@ async fn import_list_window_cost() {
     measure_import_list_headers(&tmp).await;
 }
 
-/// [`import_list_window_cost`]'s reads of a text-filtered list alone, and
-/// what typing its search costs, each size grown in a store of its own. A
-/// measurement, not a check: `scripts/perf.sh run import-list-search` runs it
-/// optimized, on this Mac.
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
-async fn import_list_search_window_cost() {
+/// [`window_cost`]'s reads of a text-filtered list alone, and what typing its
+/// search costs, each size grown in a store of its own.
+/// `scripts/perf.sh run import-list-search` runs it.
+pub async fn search_window_cost() {
     for n in SIZES {
         let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
         // In watched folders of 20,000 rows each: a scan's write passes the
@@ -113,13 +112,13 @@ async fn import_list_search_window_cost() {
 }
 
 /// How many rows a list holding `view` shows, headers included.
-pub(super) async fn rows_shown(db: &Store, view: crate::ImportListView) -> u64 {
+async fn rows_shown(db: &Store, view: crate::ImportListView) -> u64 {
     let import_list = crate::ImportList::new(db.clone());
     let list = crate::ImportListRequest::of(view);
     import_list.read_import_list_for_test(list, Vec::new()).await.unwrap().count.rows
 }
 
-pub(super) fn found_view(
+fn found_view(
     filter_text: &str,
     pending_filter: crate::PendingFilter,
     order: crate::ImportListOrder,
@@ -176,7 +175,8 @@ async fn measure_import_list_typed(db: &Store) {
         let mut kept = 0;
         for _ in 0..RUNS {
             let started = Instant::now();
-            let mut window = import_list.subscribe_import_window(list.clone(), first(LIMIT));
+            let mut window =
+                import_list.subscribe_import_window(list.clone(), ListWindow::top(LIMIT));
             window.next_inline().await.unwrap().result.unwrap();
             runs.push(started.elapsed());
             kept = import_list

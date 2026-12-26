@@ -250,6 +250,10 @@ pub async fn upcoming_key_at(
     store.read(move |sql| upcoming_key_at_on(&sql, shuffled, position)).await
 }
 
+#[cfg(feature = "test-utils")]
+#[path = "upcoming_cost.rs"]
+pub(crate) mod cost;
+
 #[cfg(test)]
 #[path = "upcoming_tests.rs"]
 mod tests;

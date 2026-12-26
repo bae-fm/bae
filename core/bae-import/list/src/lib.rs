@@ -44,6 +44,8 @@ pub mod list;
 pub mod list_items;
 pub mod listed;
 pub mod mapping_rows;
+#[cfg(feature = "test-utils")]
+pub mod measurements;
 pub mod pane;
 pub mod placement;
 pub mod read;

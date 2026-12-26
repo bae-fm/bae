@@ -16,6 +16,11 @@ mod actions;
 mod app_services;
 mod lists;
 pub mod live_reads;
+/// The measurements `tests/measure.rs` runs.
+#[cfg(feature = "test-utils")]
+pub mod measurements {
+    pub use crate::reads::list_window_cost::window_cost;
+}
 pub mod reads;
 mod screens;
 mod subscriptions;

@@ -17,6 +17,12 @@ mod app_services;
 mod feeds;
 pub mod lists;
 pub mod live_reads;
+/// The measurements `tests/measure.rs` runs.
+#[cfg(feature = "test-utils")]
+pub mod measurements {
+    pub use crate::reads::download_queue::cost::window_cost as download_window_cost;
+    pub use crate::reads::storage_list::cost::storage_list_cost;
+}
 mod projections;
 pub mod reads;
 mod screens;

@@ -59,6 +59,7 @@ pub mod bare_statements;
 pub mod kept_store;
 pub mod list_checks;
 pub mod live_query;
+pub mod measurement_program;
 pub mod planted_damage;
 pub mod query_plan;
 pub mod schema_checks;

@@ -545,7 +545,7 @@ coven::read!(
 );
 
 /// The artist list's `window` under `sort`, each row with its key.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn artist_window_on(
     sql: &ReadContext<'_>,
     sort: &ListSort<BridgeArtistSortField, 2>,
@@ -629,7 +629,7 @@ fn artist_rows_read(
 }
 
 /// How many artists come before the row at `at` under `sort`.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn artists_before_on(
     sql: &ReadContext<'_>,
     sort: &ListSort<BridgeArtistSortField, 2>,

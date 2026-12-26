@@ -22,6 +22,11 @@ mod device_writer;
 mod error;
 mod error_reason;
 mod event_relay;
+/// The measurements `tests/measure.rs` runs.
+#[cfg(feature = "test-utils")]
+pub mod measurements {
+    pub use crate::tables::library_play;
+}
 mod now_playing;
 #[cfg(any(target_os = "macos", test))]
 mod output_rate;
@@ -49,7 +54,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
 /// The schema this crate's tests open their stores on: records' and release
 /// storage's parts, people's and membership's, preferences' and playback's.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 static TEST_SCHEMA: &bae_store::Schema = {
     static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
         bae_store::SCHEMA_PARTS,

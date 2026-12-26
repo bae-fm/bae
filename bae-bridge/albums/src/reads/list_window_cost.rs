@@ -1,6 +1,6 @@
 //! What one window of the album grid and the artist and composer lists costs to read, at the
 //! top, the middle and the end of the list, at 20,000, 50,000 and 100,000
-//! rows. A measurement, not a check.
+//! rows. `tests/measure.rs` runs this measurement.
 
 use crate::reads::album_grid::list::{album_key_at_on, album_window_read, albums_before_on};
 use crate::reads::album_grid::order::AlbumOrder;
@@ -15,9 +15,13 @@ use crate::types::{
     BridgeComposerSortField, BridgeSortCriterion, BridgeSortField,
 };
 use bae_bridge_shared::BridgeSortDirection;
+use bae_records::test_fixtures::bulk_library;
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::window_cost::*;
 use bae_store::Store;
+use std::future::Future;
+use std::path::Path;
+use std::pin::Pin;
 
 /// Bumped when `seed` writes different rows, so the kept seeds are made again.
 const SEED_VERSION: u32 = 1;
@@ -27,9 +31,25 @@ static SEEDS: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: SEED_VERSION,
     sizes: &SIZES,
-    seed: crate::reads::tests::seed,
-    seed_name: crate::reads::tests::SEED_NAME,
+    seed,
+    seed_name: SEED_NAME,
 };
+
+/// The name of [`seed`] in a [`KeptSeeds`].
+pub(super) const SEED_NAME: &str = concat!(module_path!(), "::seed");
+
+/// Rows `start..end` of the records' [`bulk_library`], as a kept seed's
+/// rows: albums, each with an artist, a release and a work.
+pub(super) fn seed<'a>(
+    store: &'a Store,
+    _originals: &'a Path,
+    start: u64,
+    end: u64,
+) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+    Box::pin(async move {
+        store.write(move |sql| bulk_library::insert_on(&sql, start, end)).await.unwrap()
+    })
+}
 
 /// Every sort of the album grid by one criterion, one stacking every field
 /// behind one that many albums tie on, and none.
@@ -165,9 +185,7 @@ async fn measure_composers(db: &Store, n: u64) {
 }
 
 /// Measures the album grid and both lists at each of [`SIZES`].
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, not a check"]
-async fn window_cost() {
+pub async fn window_cost() {
     for n in SIZES {
         let (db, _folder) = SEEDS.seeded_copy(n).await;
         measure_albums(&db, n).await;

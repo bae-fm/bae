@@ -4,13 +4,15 @@ action of the target's cores that runs its part of the tests. libtest has no sha
 own, so such a target runs its binary through rust_test_shard.sh. A binary that
 another test target runs is the target <name>_binary (launched_rust_test.bzl).
 Each test target of the GPUI app's crates states its kind (test_kind.bzl) by its
-package and name."""
+package and name. A crate's `test_measure` target, Cargo's `measure` test with
+`harness = false`, is a program and no test: it runs the crate's measurements
+(scripts/perf.sh), with the dependencies and data a test has."""
 
 load("//bazel/deps:gpui_display.bzl", "gpui_display_test")
 load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
 load("//bazel:launched_rust_test.bzl", "launched_rust_test")
 load("//bazel:test_kind.bzl", "kind_tag")
-load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
+load("@rules_rust//rust:defs.bzl", _rust_binary = "rust_binary", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 # The test targets whose whole run takes longer than their time limit on the
@@ -118,6 +120,13 @@ def rust_test(name, windows_runtime = None, **kwargs):
         "//conditions:default": [],
     })
     kwargs["rustc_flags"] = _test_rpaths(name, binary) + kwargs.get("rustc_flags", [])
+    if name == "test_measure":
+        # A measurement program. `bazel build` compiles it and `bazel test`
+        # never starts it.
+        kwargs.pop("size", None)
+        kwargs["env"] = dict(kwargs.get("env", {}), CARGO_MANIFEST_DIR = package)
+        _rust_binary(name = name, testonly = True, **kwargs)
+        return
     if not shards and not renderer:
         _rust_test(name = name, **kwargs)
         return

@@ -1,9 +1,8 @@
 //! What the Storage Manager list's reads cost: one window of the list at its
 //! top, its middle and its end, at 20,000, 50,000 and 100,000 releases,
 //! reached by a jump and by scrolling, and, at 100,000, narrowed by a search
-//! that finds nearly every release and by one that finds few. A measurement,
-//! not a check: `scripts/perf.sh run library-list-windows` runs it optimized,
-//! on this Mac, with the other library lists' windows.
+//! that finds nearly every release and by one that finds few.
+//! `tests/measure.rs` runs this measurement.
 
 use super::order::{StorageList, StorageScope};
 use super::*;
@@ -151,9 +150,8 @@ async fn measure_storage_search(db: &Store, n: u64) {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
-async fn storage_list_cost() {
+/// Measures the list at each of [`SIZES`], and its searches at 100,000.
+pub async fn storage_list_cost() {
     for n in SIZES {
         let (db, _copy) = SEEDS.seeded_copy(n).await;
         measure_storage(&db, n).await;

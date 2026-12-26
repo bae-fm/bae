@@ -26,7 +26,7 @@ mod window_reads;
 #[cfg(desktop)]
 pub(crate) use arrow_keys::{storage_extend_beside, storage_release_beside};
 pub(crate) use lists::{storage_key_at_on, storage_window_read};
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) use lists::{storage_rows_before_on, storage_window_on};
 
 /// How many releases the Storage Manager list holds, their files' total size,
@@ -93,7 +93,7 @@ fn storage_totals_of(rows: Vec<StoredTotals>) -> Result<(u64, u64), DbError> {
 }
 
 /// How many releases the list of `scope` holds and their files' total size.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn storage_counts_on(
     sql: &ReadContext<'_>,
     scope: &StorageScope,
@@ -223,9 +223,9 @@ fn storage_ids_on(sql: &ReadContext<'_>, scope: &StorageScope) -> Result<Vec<Str
         .collect())
 }
 
-#[cfg(test)]
-#[path = "storage_list_cost_tests.rs"]
-mod cost_tests;
+#[cfg(any(test, feature = "test-utils"))]
+#[path = "storage_list_cost.rs"]
+pub(crate) mod cost;
 #[cfg(test)]
 #[path = "storage_release_beside_tests.rs"]
 mod release_beside_tests;

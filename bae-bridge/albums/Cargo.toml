@@ -42,8 +42,16 @@ coven = { workspace = true, features = ["test-utils"] }
 rusqlite = { workspace = true }
 time = { workspace = true }
 
+# The measurements scripts/perf.sh runs: a program and no test
+# (bazel/rust_test.bzl).
+[[test]]
+name = "measure"
+path = "tests/measure.rs"
+harness = false
+required-features = ["test-utils"]
+
 [features]
-test-utils = []
+test-utils = ["bae-records/test-utils", "bae-store/test-utils"]
 # Mirrors bae-bridge's: the calls that a test of a development app makes and
 # no release exports, such as the shown picture of an app's fake gallery.
 test-hooks = []

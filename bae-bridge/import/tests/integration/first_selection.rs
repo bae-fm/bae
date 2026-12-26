@@ -2,16 +2,11 @@
 //! library, then the first candidate the person selects, then a second one:
 //! the read of each, and the statements, steps and footprints it ran. The
 //! library holds 10,000 albums of 10 tracks and one watched folder of 1,000
-//! identified candidates. Run explicitly in Debug:
-//!
-//!   builds bazel test //bae-bridge/import:test_integration \
-//!     --test_arg=test_first_selection:: --test_arg=--ignored --test_arg=--nocapture \
-//!     --test_output=all --nocache_test_results
-//!
-//! `scripts/perf.sh run first-selection` runs it optimized, on this Mac.
+//! identified candidates. `scripts/perf.sh run first-selection` runs it.
 //! It prints the time of the first value and of each selection, and their
 //! statements, steps and footprints, as costs.
 
+use crate::import_services::start_services;
 use bae_app_base::{
     FixtureAlbum, FixtureCandidate, FixtureCandidateState, FixtureTracks, FixtureWatchedFolder,
     LibraryFixture,
@@ -59,17 +54,14 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
     }
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "a measurement of the import pane's first selection, run on its own"]
-async fn the_import_pane_first_selection() {
+pub(crate) async fn the_import_pane_first_selection() {
     let temp = bae_util::test_files::TestFolder::new();
     let library = temp.create_folder("library");
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     test_library.preferences().set_identify_automatically(false).await.unwrap();
     let root = temp.path().join("watched");
     test_library.manager().write_fixture(&fixture(&root)).await.expect("write the fixture");
-    let services =
-        crate::start_services(&test_library).await.expect("the test library's services start");
+    let services = start_services(&test_library).await.expect("the test library's services start");
 
     let work = test_library.store().track_work_for_test().await.unwrap();
     work.take();

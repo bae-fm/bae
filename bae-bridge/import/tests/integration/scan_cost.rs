@@ -3,14 +3,13 @@
 //! that grows with what the scan has already stored shows as later folders
 //! costing more than early ones. Each release folder holds one small FLAC,
 //! hard-linked from one copy, so reading the disk costs the same at every
-//! size and the growth left is bae's. Run explicitly, optimized, on this Mac:
-//! `scripts/perf.sh run scan` scans 1,000 and 5,000 folders, and
-//! `scripts/perf.sh run scan-10k` scans 10,000 flat folders, without and with
-//! the import list open. For other sizes, name them in `SCAN_SIZES`:
+//! size and the growth left is bae's. `scripts/perf.sh run scan` scans 1,000
+//! and 5,000 folders, and `scripts/perf.sh run scan-10k` scans 10,000 flat
+//! folders, without and with the import list open. For other sizes, name them
+//! in `SCAN_SIZES`:
 //!
 //!   builds bazel run --config=perf --run_env=SCAN_SIZES=5000,20000 \
-//!     //bae-bridge/import:test_integration -- test_scan_cost:: \
-//!     --ignored --nocapture --test-threads=1
+//!     //bae-bridge/import:test_measure -- scan-flat
 //!
 //! `flat_folders` lists every release folder at the top of the watched
 //! folder; `one_tree` puts them all below one top-level folder, ten to a
@@ -18,7 +17,7 @@
 //! open and reading its first page, as the import tab does. Each scans 1,000,
 //! 5,000, 10,000 and 20,000 folders, or the sizes `SCAN_SIZES` lists.
 
-use crate::TestImport;
+use crate::import_services::{start_services, TestImport};
 use bae_import::{ImportListView, ScanEvent};
 use bae_store::ListWindow;
 use bae_util::test_files::TestFolder;
@@ -107,8 +106,7 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
     let library = temp.create_folder("library");
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     test_library.preferences().set_identify_automatically(false).await.unwrap();
-    let services =
-        crate::start_services(&test_library).await.expect("the test library's services start");
+    let services = start_services(&test_library).await.expect("the test library's services start");
     let mut events = services.library.import().every_scan_event_for_test();
 
     let reader = match list_open {
@@ -175,25 +173,19 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, run on its own, optimized, on this Mac"]
-async fn flat_folders() {
+pub(crate) async fn flat_folders() {
     for count in sizes() {
         measure(Shape::Flat, count, false).await;
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, run on its own, optimized, on this Mac"]
-async fn one_tree() {
+pub(crate) async fn one_tree() {
     for count in sizes() {
         measure(Shape::OneTree, count, false).await;
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, run on its own, optimized, on this Mac"]
-async fn flat_folders_with_the_list_open() {
+pub(crate) async fn flat_folders_with_the_list_open() {
     for count in sizes() {
         measure(Shape::Flat, count, true).await;
     }

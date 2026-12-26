@@ -200,6 +200,10 @@ pub(crate) fn subscribe_download_counts(
     })
 }
 
+#[cfg(feature = "test-utils")]
+#[path = "download_queue_cost.rs"]
+pub(crate) mod cost;
+
 #[cfg(test)]
 #[path = "download_queue_tests.rs"]
 mod tests;

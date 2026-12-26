@@ -49,10 +49,8 @@ pub(super) static LIBRARY: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: 2,
     sizes: &[6, 300],
-    seed: |store, originals, start, end| {
-        Box::pin(super::cost_tests::seed(store, originals, start, end))
-    },
-    seed_name: super::cost_tests::SEED_NAME,
+    seed: |store, originals, start, end| Box::pin(super::cost::seed(store, originals, start, end)),
+    seed_name: super::cost::SEED_NAME,
 };
 
 /// A copy of [`LIBRARY`].

@@ -71,5 +71,13 @@ name = "integration"
 path = "tests/integration/main.rs"
 required-features = ["test-utils"]
 
+# The calls' measurements, which scripts/perf.sh runs: a program and no test
+# (bazel/rust_test.bzl).
+[[test]]
+name = "measure"
+path = "tests/integration/measure.rs"
+harness = false
+required-features = ["test-utils"]
+
 [lints]
 workspace = true

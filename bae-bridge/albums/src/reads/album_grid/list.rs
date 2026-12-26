@@ -407,7 +407,7 @@ pub(crate) fn album_page_read(
 }
 
 /// How many rows of the grid under `order` come before the row at `key`.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn albums_before_on(
     sql: &ReadContext<'_>,
     order: &AlbumOrder,

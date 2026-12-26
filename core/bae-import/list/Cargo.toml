@@ -56,6 +56,14 @@ tokio = { workspace = true, features = ["full", "test-util"] }
 libc = { workspace = true }
 time = { workspace = true }
 
+# The measurements scripts/perf.sh runs: a program and no test
+# (bazel/rust_test.bzl).
+[[test]]
+name = "measure"
+path = "tests/measure.rs"
+harness = false
+required-features = ["test-utils"]
+
 [features]
 default = []
 # The list's reads a test of the crates above it follows. Dev/test-only: a

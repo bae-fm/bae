@@ -4,9 +4,7 @@
 //! Bazel runs the binary in shards (`bazel/rust_test.bzl`), each a process
 //! that runs its part of the tests. The tests of a shard share its process. A
 //! test that changes something process-wide or can take the process down runs
-//! its body in a process of its own (`own_process`). The playback CPU test is
-//! a binary of its own (`tests/test_playback_cpu.rs`): it reads the process's
-//! CPU time and runs optimized, on this Mac.
+//! its body in a process of its own (`own_process`).
 //!
 //! Run one area with a filter on its module: `builds bazel test
 //! //core/bae-app-base:test_integration --test_arg=test_members::`.
@@ -34,14 +32,12 @@ mod test_import_open_files;
 mod test_import_service;
 mod test_imported_release;
 mod test_joined_library;
-mod test_library_create_cost;
 mod test_members;
 mod test_open_failure;
 mod test_open_progress;
 mod test_playback_behavior;
 mod test_release_edit_commands;
 mod test_release_edit_validation;
-mod test_restore_cost;
 mod test_restore_resume;
 mod test_save_names;
 mod test_save_s3_config;
