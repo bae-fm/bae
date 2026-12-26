@@ -49,6 +49,7 @@ extension StorageManagerSelectionTests {
                         modifiers: .command
                     )
                 }
+                try Self.expectInspected("rel-row-1", in: run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 try run.key(.upArrow)
                 try await run.settled("Up to move from the release taken out") {
@@ -210,6 +211,11 @@ extension StorageManagerSelectionTests {
                         run.app.line.handOnHeld(call: "storageIds")
                     )
                 }
+                #expect(
+                    Self.lastSelection(run)
+                        == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\", \"rel-row-4\"]"
+                )
+                #expect(try run.lists("Select a release"))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 // With none picked, Down moves from the end of the selection.
                 try run.key(.downArrow)

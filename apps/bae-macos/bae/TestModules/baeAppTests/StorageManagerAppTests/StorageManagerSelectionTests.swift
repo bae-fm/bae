@@ -31,17 +31,7 @@ struct StorageManagerSelectionTests {
                 ) {
                     try HostedInput.click(row: 1, in: table)
                 }
-                #expect(
-                    run.calls("storageSelection.setSelected").last
-                        == "[\"rel-row-2\"]"
-                )
-                #expect(
-                    run.calls("storageInspector.setId").last == "rel-row-2"
-                )
-                let file = StorageManagerFixture.audioName(of: "rel-row-2")
-                #expect(
-                    try run.nodes().contains { run.isRow($0, titled: file) }
-                )
+                try Self.expectInspected("rel-row-2", in: run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -115,6 +105,15 @@ struct StorageManagerSelectionTests {
     /// The releases the list's selection read was last asked about.
     static func lastSelection(_ run: HarnessWindow) -> String? {
         run.calls("storageSelection.setSelected").last
+    }
+
+    /// Expects the screen to have told core that the release `id` names is
+    /// selected alone, and the inspector to list its file.
+    static func expectInspected(_ id: String, in run: HarnessWindow) throws {
+        #expect(lastSelection(run) == "[\"\(id)\"]")
+        #expect(run.calls("storageInspector.setId").last == id)
+        let file = StorageManagerFixture.audioName(of: id)
+        #expect(try run.nodes().contains { run.isRow($0, titled: file) })
     }
 
     /// Expects the whole of `row` in view, below the table's header.
