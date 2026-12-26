@@ -77,8 +77,8 @@ impl<Row> View<Row> {
         let Some(top) = before.get(first as usize) else { return };
         let Some(now) = rows.iter().position(|row| same(row, top)) else { return };
         let by = now as i64 - first as i64;
-        self.shown.first = first.saturating_add_signed(by);
-        self.shown.last = self.shown.last.saturating_add_signed(by);
+        let moved = Visible::new(self.shown.first, self.shown.last).moved_by(by);
+        (self.shown.first, self.shown.last) = moved.ends();
         if self.window.start > 0 {
             self.window.start = self.window.start.saturating_add_signed(by);
         }

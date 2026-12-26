@@ -68,8 +68,13 @@ impl Visible {
         self.last - self.first + 1
     }
 
+    /// The first and last position.
+    pub fn ends(self) -> (u64, u64) {
+        (self.first, self.last)
+    }
+
     /// The same number of rows, `by` positions further down the list.
-    fn moved_by(self, by: i64) -> Self {
+    pub fn moved_by(self, by: i64) -> Self {
         Self::new(self.first.saturating_add_signed(by), self.last.saturating_add_signed(by))
     }
 }
