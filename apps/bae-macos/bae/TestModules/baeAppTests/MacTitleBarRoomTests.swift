@@ -142,7 +142,7 @@ struct MacTitleBarRoomTests {
                 HostedBar(
                     width: size.width,
                     fieldTrailingInset: place.trailingInset,
-                    fieldWidth: measurements.searchFieldWidth,
+                    fieldWidth: place.width.points,
                     nodes: nodes
                 )
             )

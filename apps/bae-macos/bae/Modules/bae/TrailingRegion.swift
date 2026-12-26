@@ -1,9 +1,8 @@
 import BaeKitViews
 import SwiftUI
 
-/// A region of a window or a view measured from its trailing edge.
+/// A region of a window or a view that ends at its trailing edge.
 struct TrailingRegion: Equatable {
-    let trailingInset: CGFloat
     let top: CGFloat
     let width: CGFloat
     let height: CGFloat
@@ -15,7 +14,7 @@ struct TrailingRegion: Equatable {
     {
         direction.placed(
             CGRect(
-                x: spaceWidth - trailingInset - width,
+                x: spaceWidth - width,
                 y: top,
                 width: width,
                 height: height

@@ -46,11 +46,7 @@ struct MacSearchCardContainer: View {
             .accessibilitySortPriority(-1)
             .background(
                 SearchDismissMonitor(
-                    searchField: {
-                        place.fieldFromCard(
-                            width: measurements.searchFieldWidth
-                        )
-                    },
+                    searchField: { place.fieldFromCard },
                     onClickAway: {
                         uiStore.showSearchPopover = false
                         NSApp.keyWindow?.makeFirstResponder(nil)
