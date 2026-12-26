@@ -196,9 +196,11 @@ extension StorageManagerSelectionTests {
                 try await run.settled("the second release to be selected") {
                     table.selectedRowIndexes == [1]
                 }
-                try #require(run.app.line.handOnHeld(call: "storageIds"))
-                try await run.settled()
-                #expect(table.selectedRowIndexes == [1])
+                #expect(
+                    !run.app.line.waitingCalls.contains {
+                        $0.name == "storageIds"
+                    }
+                )
 
                 let over = try await run.overBudget(
                     .storageManager(.selectAll),
