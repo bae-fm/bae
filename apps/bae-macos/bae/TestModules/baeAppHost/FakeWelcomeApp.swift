@@ -19,7 +19,10 @@ struct FakeWelcomeApp {
     typealias OpenHandle =
         @Sendable (String, Bool, BridgeLibraryOpening) throws -> AppHandle
 
-    let window: NSWindow
+    /// The primary window as the test began.
+    let opened: NSWindow
+    /// The primary window the app has open, or the one a test closed.
+    var window: NSWindow { delegate.mainWindow?.window ?? opened }
     let counter: ViewWorkCounter
     let delegate: AppDelegate
     let host: FakeBridgeHost
@@ -82,29 +85,31 @@ struct FakeWelcomeApp {
         wiring: HostWiring,
         scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping OpenHandle,
-        launch: (AppDelegate) -> Void = { $0.presentWelcome(mode: .choose) },
+        launch: (AppDelegate) -> Void = { $0.screen = .home },
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
             defer { host.line.close() }
+            let recorder = MotionRecorder()
             let delegate = AppDelegate.overFake(
                 host,
                 wiring: wiring,
                 restoresPlaybackOnLaunch: true,
                 scannerCamera: scannerCamera,
-                openLocalHandle: openLocalHandle
+                openLocalHandle: openLocalHandle,
+                makeMainWindow: PrimaryWindow.maker(recorder: recorder)
             )
             launch(delegate)
-            return try await PrimaryWindow.with(
-                over: delegate,
+            return try await PrimaryWindow.opened(
+                by: delegate,
                 afterShutdown: {
                     delegate.appService?.deactivateMediaControls()
                 }
-            ) { window, counter in
+            ) { window in
                 try await body(
                     Self(
-                        window: window,
-                        counter: counter,
+                        opened: window,
+                        counter: recorder.viewWork,
                         delegate: delegate,
                         host: host
                     )

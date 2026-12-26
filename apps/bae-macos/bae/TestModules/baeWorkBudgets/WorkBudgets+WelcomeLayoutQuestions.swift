@@ -47,6 +47,7 @@ extension WorkBudgets {
         .cancelAddLibrarySheet: 0,
         .openCodeEntryOverLibrary: 352,
         .openCodeEntryFromMenu: 237,
+        .openCodeEntryWithWindowClosed: 269,
         .createLibraryFromSheet: 810,
         .openLibraryMenuInSheet: 29,
         .showAddLibraryMenu: 48,

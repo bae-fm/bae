@@ -33,6 +33,7 @@ enum Interaction: Hashable, Sendable {
     case openCodeEntryOverLibrary
     /// File ▸ Enter Code… with no library open shows Enter code.
     case openCodeEntryFromMenu
+    case openCodeEntryWithWindowClosed
     /// Create in the Add library sheet makes a library, which opens in place
     /// of the open one.
     case createLibraryFromSheet

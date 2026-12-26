@@ -157,6 +157,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_at_the_second_close_after_a_failed_one",
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::closing_settings_leaves_bae_running",
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::closing_the_main_window_closes_the_storage_manager",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/AddLibrarySheetTests.swift::enterCodeWithTheWindowClosedOpensItThere",
 ]
 reason = "Closing the main window quits the Windows and Linux app, and the Mac app goes on running with no window open."
 

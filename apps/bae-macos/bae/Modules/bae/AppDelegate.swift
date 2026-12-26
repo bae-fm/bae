@@ -200,6 +200,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate {
     // MARK: - Library lifecycle
 
+    /// Shows the welcome at `mode`, in the primary window, which opens if the
+    /// person closed it.
     func presentWelcome(mode: WelcomeView.Mode) {
         if !hasShell {
             firstScreenStep.mode = mode
@@ -211,6 +213,7 @@ extension AppDelegate {
         else {
             addLibrarySheet = WelcomeStep(mode: mode)
         }
+        showMainWindow()
     }
 
     /// Open Rename Library on the library's name as it stands now.

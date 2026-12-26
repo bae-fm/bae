@@ -82,6 +82,26 @@ struct AddLibrarySheetTests {
         }
     }
 
+    @Test(
+        "Enter Code… with the window closed opens it at Enter code",
+        AppHost.foreground
+    )
+    func enterCodeWithTheWindowClosedOpensItThere() async throws {
+        try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
+            let closed = welcome.window
+            closed.close()
+            try await welcome.count(.openCodeEntryWithWindowClosed) {
+                try await welcome.app.chooseInFileMenu("Enter Code…")
+            } until: {
+                welcome.window !== closed
+                    && welcome.window.attachedSheet != nil
+            }
+            try Self.expectCodePrompt(
+                in: #require(welcome.window.attachedSheet)
+            )
+        }
+    }
+
     @Test("A library created in the sheet opens in place of the open one")
     func newLibraryOverAnOpenLibraryShowsTheNewLibrarysEmptyGrid()
         async throws

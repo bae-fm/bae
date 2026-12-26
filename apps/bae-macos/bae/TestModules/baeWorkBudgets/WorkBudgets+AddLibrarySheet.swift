@@ -13,23 +13,33 @@ extension WorkBudgets {
         [codeFieldFocus]
     )
 
+    /// The first screen as it shows for the first time with the Enter code
+    /// sheet over it.
+    private static let codeSheetFirstScreen:
+        (reason: String, views: [String: [ViewWork: Int]]) = (
+            "the first screen, under the code sheet, draws before its lists are read, again as the libraries' read answers and again as the saved codes' read answers",
+            [
+                "MacWelcomeHome": [.body: 3],
+                "MacWelcomeLibraryList": [.body: 2],
+                "LibraryRow": [.body: 2],
+                "MacMoreMenu": [.body: 2],
+                "MacIconButton": [.body: 2],
+                "MacMenuOpener": [.body: 4],
+                "MacButton": [.body: 6],
+                "MacSheetFooter": [.body: 3],
+            ]
+        )
+
+    static let openCodeEntryWithWindowClosedExceptions = exceptions(
+        of: .openCodeEntryWithWindowClosed,
+        [codeFieldFocus, codeSheetFirstScreen]
+    )
+
     static let openCodeEntryOverLibraryExceptions = exceptions(
         of: .openCodeEntryOverLibrary,
         [
             codeFieldFocus,
-            (
-                "the sheet's first screen, under the code sheet, draws before its lists are read, again as the libraries' read answers and again as the saved codes' read answers",
-                [
-                    "MacWelcomeHome": [.body: 3],
-                    "MacWelcomeLibraryList": [.body: 2],
-                    "LibraryRow": [.body: 2],
-                    "MacMoreMenu": [.body: 2],
-                    "MacIconButton": [.body: 2],
-                    "MacMenuOpener": [.body: 4],
-                    "MacButton": [.body: 6],
-                    "MacSheetFooter": [.body: 3],
-                ]
-            ),
+            codeSheetFirstScreen,
         ]
     )
 
