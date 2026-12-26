@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import ScratchDefaults
 import SwiftUI
 
@@ -380,7 +381,10 @@ extension ShotScene {
     }()
 
     /// The Storage Manager `width` by `height` points as its board draws it
-    /// under the title bar, with the real inspector when `inspector`.
+    /// under the title bar, with the real inspector when `inspector`. It is
+    /// ready once its list is on screen and the fixture has answered the
+    /// reads it counts, among them the selection's, which a row's menu offers
+    /// its actions from, and the inspector's, which follows it.
     @MainActor
     static func storageManagerStage(
         width: CGFloat,
@@ -404,6 +408,7 @@ extension ShotScene {
         pinning: String = "rel-row-6",
         contextMenu: StorageContextMenu? = nil
     ) -> ShotStage {
+        let answers = UnansweredCount()
         let fixture = StorageManagerPreviewFixture(
             rows: rows,
             search: search,
@@ -412,6 +417,7 @@ extension ShotScene {
             downloads: downloads,
             outputs: [],
             uploads: uploads,
+            answers: answers,
             loading: loading,
             unloadedSize: unloadedSize,
             queues: boardStorageQueues(
@@ -449,7 +455,9 @@ extension ShotScene {
         return ShotStage(
             opening(contextMenu, over: manager),
             images: images,
-            isReady: { fixture.storageManagerStore.list != nil },
+            isReady: {
+                fixture.storageManagerStore.list != nil && answers.value == 0
+            },
             isDrawn: { host in contextMenu?.open(over: host) ?? true }
         )
     }
