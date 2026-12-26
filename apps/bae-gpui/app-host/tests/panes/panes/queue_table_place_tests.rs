@@ -3,7 +3,7 @@
 
 use bae_gpui_bae_kit::BridgeQueueEntry;
 use bae_gpui_bae_kit_services::ListAnchor;
-use gpui::{px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
+use gpui::{px, Modifiers, Pixels, Point, TestAppContext};
 
 use super::queue_table_tests::{scroll_down_rows, scroll_row, PITCH};
 use super::queue_window::{entries, entry, QueueWindow};
@@ -216,8 +216,7 @@ fn drop_under_the_placeholder(queue: &mut QueueWindow, place: usize) {
     queue.window.app.host.line.hold("reorder_entry");
     // The heading is the list's first item.
     let end = queue.drag(place + 5, place + 2);
-    queue.window.input.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
-    queue.settle();
+    queue.drop_counted("move_a_row_under_a_placeholder", 0, end);
     assert_eq!(queue.window.calls("reorder_entry").len(), 1);
 }
 
