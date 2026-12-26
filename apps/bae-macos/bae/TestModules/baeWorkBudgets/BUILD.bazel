@@ -12,6 +12,7 @@ bae_swift_test_library(
         "LibraryOpeningInteraction.swift",
         "LibraryPaneInteraction.swift",
         "LightboxInteraction.swift",
+        "PersonPicturesInteraction.swift",
         "PreviewOverlayInteraction.swift",
         "RestoreCodeInteraction.swift",
         "SidePauseInteraction.swift",

@@ -121,7 +121,7 @@ struct PersonEditorInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .browsePersonSources,
+                    .personPictures(.browsePersonSources),
                     settling: "the pictures to open",
                     until: { editor.attachedSheet != nil }
                 ) {

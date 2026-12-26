@@ -49,7 +49,7 @@ struct PersonPicturesInteractionTests {
             #expect(tiles.map { $0.selected == true } == [false, false])
 
             let over = try await run.overBudget(
-                .pickKeptPicture,
+                .personPictures(.pickKeptPicture),
                 settling: "the picked picture to show large",
                 until: {
                     !run.calls("subscribePersonPicture").isEmpty
@@ -84,7 +84,7 @@ struct PersonPicturesInteractionTests {
             #expect(tiles.map { $0.selected == true } == [false])
 
             let over = try await run.overBudget(
-                .pickSourcePicture,
+                .personPictures(.pickSourcePicture),
                 settling: "the picked picture to show large",
                 until: {
                     !run.calls("subscribeSourcePictureKept").isEmpty
@@ -112,7 +112,7 @@ extension PersonPicturesInteractionTests {
     @Test("A cancelled Add picture… writes nothing and shows no error")
     func aCancelledAddPictureWritesNothing() async throws {
         try await withPictures(kept: Self.twoKept) { run, pictures in
-            try await run.interact(.addPersonPicture) {
+            try await run.interact(.personPictures(.addPersonPicture)) {
                 try run.press(
                     try run.listedControl(named: "Add picture…", in: pictures)
                 )
@@ -139,7 +139,7 @@ extension PersonPicturesInteractionTests {
             run.panels.answer = .choose(file)
 
             try await run.interact(
-                .addPersonPicture,
+                .personPictures(.addPersonPicture),
                 calls: [Self.people, Self.keeping(bytes)]
             ) {
                 try run.press(
@@ -169,7 +169,7 @@ extension PersonPicturesInteractionTests {
             run.panels.answer = .choose(file)
 
             try await run.interact(
-                .addPersonPicture,
+                .personPictures(.addPersonPicture),
                 calls: [Self.people, Self.keeping(bytes)]
             ) {
                 try run.press(
@@ -221,7 +221,7 @@ extension PersonPicturesInteractionTests {
             run.app.handle.fakePeople.keepPictureError.change { $0 = refusal }
 
             try await run.interact(
-                .keepSourcePicture,
+                .personPictures(.keepSourcePicture),
                 calls: [Self.people, keep]
             ) {
                 try run.press(
@@ -236,7 +236,7 @@ extension PersonPicturesInteractionTests {
             run.app.handle.fakePeople.keepPictureError.change { $0 = nil }
 
             try await run.interact(
-                .keepSourcePicture,
+                .personPictures(.keepSourcePicture),
                 calls: [Self.people, keep]
             ) {
                 try run.press(
@@ -267,7 +267,7 @@ extension PersonPicturesInteractionTests {
             )
 
             try await run.interact(
-                .removePersonPicture,
+                .personPictures(.removePersonPicture),
                 calls: [
                     Self.people,
                     RecordedCall(
@@ -306,7 +306,7 @@ extension PersonPicturesInteractionTests {
             )
 
             try await run.interact(
-                .useMainPersonPicture,
+                .personPictures(.useMainPersonPicture),
                 calls: [
                     Self.people,
                     RecordedCall(
@@ -356,7 +356,7 @@ extension PersonPicturesInteractionTests {
                 run.app.line.waitingCalls == [keep]
             }
 
-            try await run.interact(.closePersonPictures) {
+            try await run.interact(.personPictures(.closePersonPictures)) {
                 try run.press(
                     try run.listedControl(named: "Done", in: pictures)
                 )
@@ -399,7 +399,7 @@ extension PersonPicturesInteractionTests {
             }
 
             try await run.interact(
-                .pickAnotherSourcePicture,
+                .personPictures(.pickAnotherSourcePicture),
                 calls: [
                     Self.people,
                     RecordedCall(

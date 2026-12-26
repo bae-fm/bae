@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let addPersonPictureTurns = TurnException(
-        interaction: .addPersonPicture,
+        interaction: .personPictures(.addPersonPicture),
         turns: 4,
         reason:
             "the window lays out again at each step as the added picture joins the kept pictures and its tile gets its chip"
     )
 
     static let addPersonPictureExceptions = exceptions(
-        of: .addPersonPicture,
+        of: .personPictures(.addPersonPicture),
         [
             (
                 "the added picture's tile comes with the kept pictures' answer, which the editor's reader takes too, and gets its chip as the call answers",

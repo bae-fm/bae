@@ -16,23 +16,23 @@ extension WorkBudgets {
         // around them measure their flexibility, and each button asks its
         // face for its alignment guides. MacPictureViewer is a view around the
         // picked picture, which the stacks measure too.
-        .browsePersonSources: 551,
+        .personPictures(.browsePersonSources): 551,
         // The tile's ring moves and the viewer shows the picked picture with
         // its actions, whose buttons answer most of the questions.
-        .pickKeptPicture: 166,
-        .pickSourcePicture: 105,
+        .personPictures(.pickKeptPicture): 166,
+        .personPictures(.pickSourcePicture): 105,
         // The last pick's picture and actions keep their places.
-        .pickAnotherSourcePicture: 0,
+        .personPictures(.pickAnotherSourcePicture): 0,
         // The added picture's tile and its chip lay out.
-        .addPersonPicture: 85,
+        .personPictures(.addPersonPicture): 85,
         // Keep turns into Kept, and the copy's tile joins the kept ones.
-        .keepSourcePicture: 194,
+        .personPictures(.keepSourcePicture): 194,
         // The kept tiles move up and the viewer empties.
-        .removePersonPicture: 50,
+        .personPictures(.removePersonPicture): 50,
         // The Main chip moves to the other tile's picture.
-        .useMainPersonPicture: 3,
+        .personPictures(.useMainPersonPicture): 3,
         // The sheet leaves without laying out.
-        .closePersonPictures: 0,
+        .personPictures(.closePersonPictures): 0,
         // The search field and the sheet's two buttons answer most of the
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.
