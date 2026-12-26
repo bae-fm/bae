@@ -163,6 +163,44 @@ struct SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A name typed before a codec is chosen is stored first")
+    func choosingACodecStoresTheTypedNameFirst() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let flac = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                answerWav(named: "Car FLAC", in: settings)
+                try settings.type("Car FLAC", into: field, in: sheet)
+                try await settings.settled()
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodecStoringName),
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, Car FLAC, \(flac)"
+                        ),
+                        RecordedCall(
+                            "changeSavePresetFormat",
+                            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
+                        ),
+                    ],
+                    window: sheet
+                ) {
+                    _ = try settings.screen.textField(
+                        showing: "Car FLAC",
+                        in: sheet
+                    )
+                }
+            }
+        }
+    }
+
     @Test("Choosing 16 bits shows it in the Bit depth pop-up")
     func choosingSixteenBitsShowsTheNewDepth() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in
@@ -506,6 +544,58 @@ extension SaveAsSettingsInteractionTests {
                             .enabled
                     )
                     try settings.expectText("FLAC")
+                }
+            }
+        }
+    }
+
+    @Test("A refused name stays in its field as the codec changes")
+    func aRefusedNameStaysAsTheCodecChanges() async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let flac = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                answerWav(named: "WAV", in: settings)
+                try settings.type("MP3", into: field, in: sheet)
+                try await settings.settled()
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodecRefusingName),
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, MP3, \(flac)"
+                        ),
+                        RecordedCall(
+                            "changeSavePresetFormat",
+                            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
+                        ),
+                    ],
+                    window: sheet
+                ) {
+                    _ = try settings.screen.textField(
+                        showing: "MP3",
+                        in: sheet
+                    )
+                    try settings.expectText(
+                        "Another format has this name.",
+                        in: sheet
+                    )
+                    #expect(
+                        try
+                            !settings.control(
+                                "Done",
+                                role: kAXButtonRole,
+                                in: sheet
+                            )
+                            .enabled
+                    )
                 }
             }
         }

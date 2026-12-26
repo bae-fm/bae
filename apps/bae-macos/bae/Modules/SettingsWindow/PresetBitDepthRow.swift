@@ -31,7 +31,7 @@ struct PresetBitDepthRow: View {
             PresetPopUpButton(
                 "Bit depth",
                 value: bitDepth,
-                write: { bitDepth in
+                write: PresetWrite { bitDepth in
                     var changed = preset
                     changed.codec = preset.codec.with(bitDepth: bitDepth)
                     try await update(changed)

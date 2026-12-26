@@ -10,8 +10,8 @@ import SwiftUI
 
 /// The edit sheet for one export preset; the format writes through
 /// `changeFormat`, the quality writes the whole preset through `update`, and
-/// the name through `rename`, so Done only closes it, and closing it writes a
-/// name still to be written.
+/// the name through `rename`, so Done only closes it. Closing it and choosing
+/// a format each write a name still to be written.
 struct SavePresetEditor: View {
     @CountsBody(SavePresetEditor.self)
     private var countsBody
@@ -35,8 +35,8 @@ struct SavePresetEditor: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// The name field, committed on submit, on focus loss and as the sheet
-    /// closes; an empty draft disables Done instead.
+    /// The name field, committed on submit, on focus loss, as a format is
+    /// chosen and as the sheet closes; an empty draft disables Done instead.
     @State
     private var nameDraft: String
     @FocusState
@@ -54,6 +54,15 @@ struct SavePresetEditor: View {
     /// holds now. Closing the sheet leaves it running.
     @State
     private var renaming = CancellableTaskSlot()
+    /// The name's writes, sent one at a time, which a format change waits for:
+    /// core then names a default format anew only after it has the typed name,
+    /// and no earlier name write, which carries the codec, puts the old codec
+    /// back.
+    @State
+    private var nameWrites = SerialCommands()
+    /// What the Format pop-up writes with.
+    @State
+    private var formatWrite = PresetWrite<BridgeSaveFormat>()
     @State
     private var presence = ScreenPresence()
 
@@ -89,8 +98,12 @@ struct SavePresetEditor: View {
                     .disabled(!nameValid)
             }
         }
-        .onChange(of: preset.name) { _, name in
-            nameDraft = name
+        // A draft that core has not stored stays, as when core names the
+        // format anew after it refused the typed name.
+        .onChange(of: preset.name) { old, name in
+            if nameDraft == old && sentName != nameDraft {
+                nameDraft = name
+            }
         }
         // No way of closing the sheet takes the focus from the field.
         .onSheetEnd(perform: commitName)
@@ -183,13 +196,25 @@ struct SavePresetEditor: View {
     }
 
     private var formatPicker: some View {
-        PresetPopUpButton(
+        formatWrite.send = changeFormatAfterName
+        return PresetPopUpButton(
             "Format",
             value: preset.codec.format,
-            write: changeFormat
+            write: formatWrite
         ) {
             Self.formatOptions
         }
+    }
+
+    /// A pop-up takes no focus from the name field, so choosing a format
+    /// sends the name. The format changes whatever becomes of the name.
+    private func changeFormatAfterName(
+        _ format: BridgeSaveFormat
+    ) async throws {
+        commitName()
+        // A turn that ends once the name writes asked for before it have.
+        await nameWrites.enqueue(counting: commandCount) {}.value
+        try await changeFormat(format)
     }
 
     private func commitName() {
@@ -198,32 +223,34 @@ struct SavePresetEditor: View {
         var changed = preset
         changed.name = nameDraft
         sentName = changed.name
-        let (presence, uiStore) = (presence, uiStore)
-        renaming.replace(counting: commandCount) {
-            do {
-                let written = try await rename(changed)
-                try Task.checkCancellation()
-                switch written {
-                case .saved:
-                    sentName = nil
-                    refusedName = nil
-                case .nameTaken:
-                    presence.show(
-                        DisplayError(line: Self.nameTakenLine),
-                        orAlertIn: uiStore
-                    ) { _ in
+        let (presence, uiStore, nameWrites) = (presence, uiStore, nameWrites)
+        renaming.replace(task: {
+            nameWrites.enqueue(counting: commandCount) {
+                do {
+                    let written = try await rename(changed)
+                    try Task.checkCancellation()
+                    switch written {
+                    case .saved:
                         sentName = nil
-                        refusedName = changed.name
+                        refusedName = nil
+                    case .nameTaken:
+                        presence.show(
+                            DisplayError(line: Self.nameTakenLine),
+                            orAlertIn: uiStore
+                        ) { _ in
+                            sentName = nil
+                            refusedName = changed.name
+                        }
                     }
                 }
+                catch is CancellationError {
+                    return
+                }
+                catch {
+                    if sentName == changed.name { sentName = nil }
+                    uiStore.showError(error)
+                }
             }
-            catch is CancellationError {
-                return
-            }
-            catch {
-                if sentName == changed.name { sentName = nil }
-                uiStore.showError(error)
-            }
-        }
+        })
     }
 }

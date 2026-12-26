@@ -31,4 +31,82 @@ extension WorkBudgets {
             ),
         ]
     )
+
+    static let changeSettingsSaveCodecStoringNameTurns = TurnException(
+        interaction: .saveFormat(.changeCodecStoringName),
+        turns: 3,
+        reason:
+            "The menu's panel lays out as it opens, the menu dismisses, and the reads of the two writes draw the typed name and the new codec."
+    )
+    static let changeSettingsSaveCodecStoringNameExceptions = exceptions(
+        of: .saveFormat(.changeCodecStoringName),
+        [
+            (
+                "The name's write redraws the format list with the typed name, and the codec's write redraws it with the new codec.",
+                [
+                    "FormatsSection": [.body: 2],
+                    "MacBoxRows": [.body: 8],
+                    "MacButton": [.body: 4],
+                    "MacIconButton": [.body: 2],
+                    "MacMenuOpener": [.body: 2],
+                    "MacMoreMenu": [.body: 2],
+                    "MacSection": [.body: 2],
+                    "PresetRow": [.body: 2],
+                    "SavePresetSummaryRow": [.body: 2],
+                    "SettingsFormSection": [.body: 6],
+                ]
+            ),
+            (
+                "The menu changes focus, and the editor redraws for the stored name and for the new codec.",
+                [
+                    "MacBox": [.body: 2],
+                    "MacFieldRow": [.body: 2],
+                    "MacPopUpButton": [.body: 5],
+                    "MacRow": [.body: 3],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                    "MacTextField": [.body: 2],
+                    "PresetBitDepthRow": [.body: 2],
+                    "SavePresetEditor": [.body: 2],
+                    "SavePresetSheet": [.body: 2],
+                ]
+            ),
+            (
+                "The pop-up that was chosen from draws the choice at once and again as its write returns, and the Bit depth pop-up redraws with its row for each read.",
+                ["PresetPopUpButton": [.body: 5]]
+            ),
+        ]
+    )
+
+    static let changeSettingsSaveCodecRefusingNameTurns = TurnException(
+        interaction: .saveFormat(.changeCodecRefusingName),
+        turns: 6,
+        reason:
+            "The menu's panel lays out as it opens, the menu dismisses, the refused write adds the error under Name, and the saving and preset reads change the format list and the editor's codec."
+    )
+    static let changeSettingsSaveCodecRefusingNameExceptions = exceptions(
+        of: .saveFormat(.changeCodecRefusingName),
+        [
+            (
+                "The refused write shows the error under Name and disables Done, and the codec's write changes the editor's codec.",
+                [
+                    "MacBox": [.body: 2],
+                    "MacBoxRows": [.body: 5],
+                    "MacButton": [.body: 3],
+                    "MacFieldRow": [.body: 2],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                    "MacTextField": [.body: 2],
+                    "SavePresetEditor": [.body: 2],
+                ]
+            ),
+            (
+                "The pop-up that was chosen from draws the choice at once, and again as its write returns.",
+                [
+                    "MacPopUpButton": [.body: 4],
+                    "PresetPopUpButton": [.body: 4],
+                ]
+            ),
+        ]
+    )
 }

@@ -7,6 +7,10 @@ enum SaveFormatInteraction: Hashable, Sendable {
     case open
     /// Choose a codec in the format editor.
     case changeCodec
+    /// Choose a codec with a typed name that no write has sent.
+    case changeCodecStoringName
+    /// Choose a codec with a typed name that another format uses.
+    case changeCodecRefusingName
     /// Choose a bit depth for a lossless format.
     case changeBitDepth
     /// Choose a bitrate for a lossy format.

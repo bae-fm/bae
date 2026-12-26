@@ -4,6 +4,20 @@ import BaeKitViews
 import MacServices
 import SwiftUI
 
+/// What a `PresetPopUpButton` writes the chosen line with. SwiftUI can't
+/// compare closures, so a view whose body runs more often than its pop-up
+/// changes keeps one in its state and hands the pop-up the same one on each
+/// run.
+@MainActor
+final class PresetWrite<Value> {
+    /// The closure that the view's latest run gave.
+    var send: (@MainActor (Value) async throws -> Void)?
+
+    init(_ send: (@MainActor (Value) async throws -> Void)? = nil) {
+        self.send = send
+    }
+}
+
 /// A pop-up of the format editor: it writes the chosen line, and draws it
 /// while that write runs.
 struct PresetPopUpButton<Value: Hashable>: View {
@@ -13,7 +27,7 @@ struct PresetPopUpButton<Value: Hashable>: View {
     private let title: LocalizedStringKey
     /// What the preset's live read has.
     private let value: Value
-    private let write: @MainActor (Value) async throws -> Void
+    private let write: PresetWrite<Value>
     private let options: () -> [MacPopUpEntry<Value>]
 
     @Environment(UiStore.self)
@@ -26,7 +40,7 @@ struct PresetPopUpButton<Value: Hashable>: View {
     init(
         _ title: LocalizedStringKey,
         value: Value,
-        write: @escaping @MainActor (Value) async throws -> Void,
+        write: PresetWrite<Value>,
         @MacPopUpBuilder<Value> options:
             @escaping () -> [MacPopUpEntry<Value>]
     ) {
@@ -53,10 +67,13 @@ struct PresetPopUpButton<Value: Hashable>: View {
         // change: core would name a format that has a default name anew.
         guard choice != shown else { return }
         HeldWhileWriting.start(&chosen, holding: choice)
+        guard let send = write.send else {
+            preconditionFailure("The pop-up's view gives its write a closure")
+        }
         let uiStore = uiStore
         UnansweredCommand.task(counting: commandCount) {
             do {
-                try await write(choice)
+                try await send(choice)
             }
             catch {
                 uiStore.showError(error)

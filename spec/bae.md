@@ -282,8 +282,9 @@ screens with the same layout, colours and controls, with these differences:
   await a pending edit before it changes values. The resulting blur does not
   send a second save. When the person sends another text during that wait, the
   wait ends once the latest write has answered, and with its answer. A save format's name and the two name patterns send as
-  §4.6 says instead: the name on Enter, when focus leaves or when its sheet
-  closes, and a pattern as each change is made.
+  §4.6 says instead: the name on Enter, when focus leaves, when the person
+  chooses a codec or when its sheet closes, and a pattern as each change is
+  made.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
   Settings and the welcome screen use *this computer* and *this Mac* in running text.
@@ -5755,8 +5756,12 @@ Two ways put a release back on disk, from desktop:
   sheet, which closes when the format no longer exists, and *Delete…* asks
   first. While bae writes a format chosen there, the sheet's bit depth or
   bitrate row takes no choice. A format's name is written on Return, when its
-  field loses the focus and when its sheet closes. A name whose write fails
-  stays in its field, and the next Return or loss of focus sends it again; the
+  field loses the focus, when the person chooses a codec and when its sheet
+  closes. The change of codec keeps the typed name. bae does not write a blank
+  name. On the Mac, the codec changes whatever becomes of the name, and a name
+  that bae refuses or cannot store stays in its field. A name whose write fails
+  stays in its field, and the next Return, loss of focus or choice of a codec
+  sends it again; the
   alert that reports the failure takes the focus without sending it. The edit
   sheet associates a refused name with the
   name field. On the desktops, closing the sheet ends no write of a name, and a

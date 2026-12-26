@@ -31,7 +31,7 @@ struct PresetBitrateRow: View {
             PresetPopUpButton(
                 "Bitrate",
                 value: bitrate,
-                write: { bitrate in
+                write: PresetWrite { bitrate in
                     var changed = preset
                     changed.codec = preset.codec.with(bitrateKbps: bitrate)
                     try await update(changed)

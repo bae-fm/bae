@@ -145,6 +145,61 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A codec chosen while a rename runs waits for it")
+    func aCodecChosenWhileARenameRunsWaitsForIt() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let flac = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                answerWav(named: "Car FLAC", in: settings)
+                settings.app.line.hold(call: "replaceSavePreset")
+                try settings.type("Car FLAC", into: field, in: sheet)
+                try await settings.settled()
+                try await settings.interact(
+                    .saveFormat(.rename),
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, Car FLAC, \(flac)"
+                        )
+                    ]
+                ) {
+                    try HostedInput.keyDown(.return, in: sheet)
+                } check: {
+                    _ = try settings.screen.textField(
+                        showing: "Car FLAC",
+                        in: sheet
+                    )
+                }
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodec),
+                    window: sheet
+                )
+                #expect(
+                    settings.screen.calls("changeSavePresetFormat").isEmpty
+                )
+                #expect(
+                    settings.app.line.handOnHeld(call: "replaceSavePreset")
+                )
+                try await settings.settled("the codec to change") {
+                    settings.screen.calls("changeSavePresetFormat").count == 1
+                }
+                settings.app.line.release(call: "replaceSavePreset")
+                try settings.expectChoice("WAV", in: "Format", of: sheet)
+                _ = try settings.screen.textField(
+                    showing: "Car FLAC",
+                    in: sheet
+                )
+            }
+        }
+    }
+
     @Test("Return sends a name again once its write has returned")
     func returnSendsANameAgainOnceItsWriteReturned() async throws {
         let renames = UnstoredRenames()
@@ -169,6 +224,21 @@ extension SaveAsSettingsInteractionTests {
                 #expect(renames.names == ["Car FLAC", "Car FLAC"])
             }
         }
+    }
+
+    /// Answers a change of the FLAC format to WAV, after which it has `name`.
+    func answerWav(named name: String, in settings: SettingsInteractionWindow) {
+        let wav = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
+        let fake = settings.app.handle.fakeSettings
+        fake.answerFormatChange(
+            of: "flac",
+            to: .wav,
+            with: BridgeSavePreset(id: "flac", name: name, codec: wav)
+        )
+        fake.answerFilenamePreview(
+            of: wav,
+            with: LibrarySessionSeed.fakeFilenamePattern(codec: wav)
+        )
     }
 
     /// Hands on the two held calls named `name` in the order the app made

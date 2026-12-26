@@ -27,6 +27,8 @@ extension WorkBudgets {
         .saveFormat(.changeBitDepth): 236,
         .saveFormat(.changeBitrate): 236,
         .saveFormat(.changeCodec): 409,
+        .saveFormat(.changeCodecStoringName): 61,
+        .saveFormat(.changeCodecRefusingName): 179,
         .changeSettingsSideCountdown: 36,
         .changeSettingsSubsonicName: 0,
         .leaveSettingsSubsonicName: 0,
