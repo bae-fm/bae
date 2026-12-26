@@ -26,6 +26,11 @@
             super.init(noHandle: WorkPartsSubscription.NoHandle())
         }
 
+        /// The next pull fails with `error`, once the test hands it on.
+        func fail(with error: any Error) {
+            values.owe(failure: error)
+        }
+
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake read is made by init(line:answer:)")
         }

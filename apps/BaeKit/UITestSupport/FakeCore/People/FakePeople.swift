@@ -30,6 +30,7 @@
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
+        private let workPartsReads = CallLog<FakeWorkPartsRead>()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         private let workHeadReads = CallLog<FakeWorkHeadRead>()
         private let removedWorks = Recorded<Set<String>>([])
@@ -227,9 +228,11 @@
 
         public override func subscribeWorkParts() -> WorkPartsSubscription {
             line.record("subscribeWorkParts")
-            return FakeWorkPartsRead(line: line) {
+            let read = FakeWorkPartsRead(line: line) {
                 try self.work($0, read: "workParts")?.parts
             }
+            workPartsReads.record(read)
+            return read
         }
 
         public override func subscribeWorkReleases() -> WorkReleasesSubscription
@@ -628,6 +631,11 @@
             for read in previewReads.all where read.pair.contains(id) {
                 read.owePersonGone()
             }
+        }
+
+        /// Makes the open reads of a work's parts owe the failure `error`.
+        public func failWorkParts(_ error: BridgeError) {
+            for read in workPartsReads.all { read.fail(with: error) }
         }
 
         /// Takes the work `workId` from the library, as a change on any device

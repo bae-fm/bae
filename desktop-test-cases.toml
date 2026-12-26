@@ -4797,7 +4797,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs::a_draft_with_no_change_sends_no_call",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs::a_save_that_fails_keeps_the_draft_and_works_again",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_see_all_read_failure_tests.rs::details_show_why_a_whole_list_failed",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_failure_tests.rs::each_failure_over_a_shown_work_is_shown",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_larger_window_keeps_the_picture_until_its_new_size_arrives",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",

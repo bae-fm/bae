@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitConcurrency
 import BaeKitStore
+import Combine
 import Foundation
 import Observation
 
@@ -67,6 +68,10 @@ extension LibraryProjectionState: Equatable where Value: Equatable {}
 public final class LibraryProjectionStore {
     /// What the work pane shows, which its five reads answer together.
     public var work: LibraryProjectionState<WorkPageValue> { workPage.state }
+    /// Each failed read of the work pane's page.
+    public var workReadFailures: AnyPublisher<DisplayError, Never> {
+        workPage.readFailures
+    }
     /// What the live search last delivered: a change of the text keeps it
     /// until the search answers the new text, and blank text empties it.
     public private(set) var search = LibraryProjectionState<SearchResults>()

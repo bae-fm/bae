@@ -41,9 +41,9 @@ public struct MacLibraryWork: View {
         .overlay { failure }
         // A page with nothing to show says why in its own place; a failure
         // over the page it shows takes the alert.
-        .onChange(of: libraryProjections.work.error?.line) { _, line in
-            if let line, libraryProjections.work.value != nil {
-                uiStore.showError(line)
+        .onReceive(libraryProjections.workReadFailures) { error in
+            if libraryProjections.work.value != nil {
+                uiStore.showError(error)
             }
         }
         .clearsPicksWhenShown()

@@ -2,16 +2,20 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import MacServices
 import SwiftUI
 import Testing
 
 @testable import LibraryBrowse
 @testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
 @testable import baeTestSupport
 
-/// A work's page one of whose reads failed before the page had anything to
-/// show: the page says so in place of the work, and offers to read again.
+/// A work's page one of whose reads failed: before the page had anything to
+/// show, the page says so in place of the work and offers to read again, and
+/// over a shown work the window's alert says so.
 @MainActor
 @Suite("A work's page whose read failed")
 struct WorkPageFailureTests {
@@ -66,6 +70,42 @@ struct WorkPageFailureTests {
                 try Self.buttons(in: window).isEmpty
             }
             #expect(heads.count == 2)
+        }
+    }
+
+    @Test("Each failed read over a shown work shows an alert")
+    func eachFailureOverAShownWorkIsShown() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "the read failed"
+        )
+        let line = try #require(DisplayError(failure)).line
+        let handle = PeopleWindow.handle { people in
+            people.works = [
+                FakeWorkPage(
+                    work: FakeWorkPage.summary(
+                        id: "work-1",
+                        title: "Work Title",
+                        composer: "Composer Name"
+                    )
+                )
+            ]
+        }
+        try await PeopleWindow.open(.composers, handle: handle) { run in
+            run.target.uiStore.openWork("work-1")
+            try await run.settled("the work to show") {
+                try run.lists("Work Title")
+            }
+            try await run.withKeyFocus {
+                // The second failure is like the first.
+                for failed in ["first", "second"] {
+                    run.handle.fakePeople.failWorkParts(failure)
+                    try await run.settled("the \(failed) failure to show") {
+                        run.questionPanel != nil
+                    }
+                    try await run.closeAlert(saying: line)
+                }
+            }
         }
     }
 

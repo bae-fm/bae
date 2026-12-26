@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitStore
+import Combine
 import Foundation
 import Observation
 import os.log
@@ -56,6 +57,14 @@ public final class WorkPageReader {
 
     @ObservationIgnored
     private let library: Library
+    /// Each failed read as it happens, one like the last included, which the
+    /// state, unchanged by such a repeat, does not tell apart.
+    public var readFailures: AnyPublisher<DisplayError, Never> {
+        failed.eraseToAnyPublisher()
+    }
+
+    @ObservationIgnored
+    private let failed = PassthroughSubject<DisplayError, Never>()
     /// The work the reads show now; `nil` before the first `show` and after
     /// `close`.
     @ObservationIgnored
@@ -170,8 +179,11 @@ public final class WorkPageReader {
                 logger.error(
                     "a work page read failed: \(String(reflecting: error))"
                 )
-                self?.failure = DisplayError(error)
-                self?.refresh()
+                guard let self else { return }
+                let displayed = DisplayError(error)
+                self.failure = displayed
+                self.refresh()
+                if let displayed { self.failed.send(displayed) }
             }
         )
     }
