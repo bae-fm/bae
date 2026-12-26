@@ -365,11 +365,8 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let reporter = VisiblePositions::new(count, move |data, cx| {
             // A released search has no list to read.
             list.update_unless_released(cx, |search, cx| {
-                let position = data.top_position;
-                let anchor = search
-                    .row(position, cx)
-                    .map(|_| ListAnchor { position, offset: data.top_offset });
-                search.set_visible(data.positions, anchor, cx);
+                let anchor = ListAnchor { position: data.top_position, offset: data.top_offset };
+                search.set_visible(data.positions, Some(anchor), cx);
             });
         });
         let sheet = sheet.clone();

@@ -102,13 +102,11 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.list.update(cx, |list, _| {
-            let anchor = list.row(visible.start).map(|_| ListAnchor {
-                position: visible.start,
-                offset: GpuiLibraryRow::height() * visible.start as f32 - top,
-            });
-            list.set_visible(visible, anchor);
-        });
+        let anchor = ListAnchor {
+            position: visible.start,
+            offset: GpuiLibraryRow::height() * visible.start as f32 - top,
+        };
+        self.list.update(cx, |list, _| list.set_visible(visible, Some(anchor)));
         // Fewer rows can move the scroll as the list lays out, where the heading hears of no
         // change until the draw is done.
         if self.kept.borrow().offset != top {

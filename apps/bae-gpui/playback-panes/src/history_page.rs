@@ -182,12 +182,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// as plays come above it. At the top of the list none does, so a new play
     /// shows there.
     fn report_visible(&mut self, plays: Range<usize>, cx: &mut Context<Self>) {
-        let scroll = self.scroll.clone();
-        self.list.update(cx, |list, _| {
-            // Item 0 is the heading.
-            let anchor = top_anchor(&scroll, 1, |position| list.row(position).is_some());
-            list.set_visible(plays, anchor);
-        });
+        // Item 0 is the heading.
+        let anchor = top_anchor(&self.scroll, 1);
+        self.list.update(cx, |list, _| list.set_visible(plays, anchor));
     }
 
     /// Wake at the next local midnight after `now`, which changes which day is

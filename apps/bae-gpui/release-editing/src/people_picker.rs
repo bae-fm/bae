@@ -603,9 +603,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
                     return;
                 }
                 search.update(cx, |search, cx| {
-                    let anchor =
-                        top_anchor(&found, failure, |position| search.row(position, cx).is_some());
-                    search.set_visible(positions, anchor, cx);
+                    search.set_visible(positions, top_anchor(&found, failure), cx);
                 });
             }),
             note,
