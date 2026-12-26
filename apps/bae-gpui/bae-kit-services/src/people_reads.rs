@@ -35,9 +35,9 @@ use bae_gpui_bae_kit::{BridgeRowsOnScreen, BugReporter};
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{
-    bridge_list_queries::{list_window, unmarked_query, ListWindow, UnmarkedRows},
+    bridge_list_queries::{list_window, unmarked_query, ListWindow},
     list_answers::{self, own_answer},
-    BridgeListQueries, KeyedDetailQuery, LibraryListCount,
+    BridgeListQueries, KeyedDetailQuery, LibraryListCount, ListViewDelivery,
 };
 
 pub trait PersonReads: PeopleLists {
@@ -201,12 +201,13 @@ pub(crate) fn people_list<Row: 'static>(
             let reporter = reporter.clone();
             Ok(unmarked_query(window, move |value: BridgePeopleListView| {
                 let shown = match &value.rows {
-                    BridgePeopleListRows::PersonWorks { shown, .. } => Some(*shown),
+                    BridgePeopleListRows::PersonWorks { shown, .. } => Some(*shown as usize),
                     _ => None,
                 };
                 let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
-                let top_row_moved_by = value.top_row_moved_by;
-                Ok(UnmarkedRows { start: value.start, rows, top_row_moved_by, shown })
+                let start = value.start as usize;
+                let delivery = ListViewDelivery::unmarked(start, rows, value.top_row_moved_by);
+                Ok(ListViewDelivery { shown, ..delivery })
             }))
         }),
         count: Box::new(move || {

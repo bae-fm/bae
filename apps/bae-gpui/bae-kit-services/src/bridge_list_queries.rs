@@ -21,6 +21,13 @@ pub struct ListViewDelivery<Row, Mark = ()> {
     pub groups: Vec<BridgeAlbumGridWindowGroup>,
 }
 
+impl<Row> ListViewDelivery<Row> {
+    /// The delivery of a list whose reads mark no row and group none.
+    pub(crate) fn unmarked(start: usize, rows: Vec<Row>, top_row_moved_by: i64) -> Self {
+        Self { start, rows, top_row_moved_by, shown: None, marked: Vec::new(), groups: Vec::new() }
+    }
+}
+
 impl<Row, Mark> ListViewDelivery<Row, Mark> {
     pub fn row(&self, position: usize) -> Option<&Row> {
         self.rows.get(position.checked_sub(self.start)?)
@@ -125,35 +132,16 @@ macro_rules! list_window {
 }
 pub(crate) use list_window;
 
-/// What a window's value of a list whose reads mark no row delivers.
-pub(crate) struct UnmarkedRows<Row> {
-    pub(crate) start: u64,
-    pub(crate) rows: Vec<Row>,
-    pub(crate) top_row_moved_by: i64,
-    /// As [`ListViewDelivery::shown`].
-    pub(crate) shown: Option<u64>,
-}
-
 /// The app's query of a window of a list whose reads mark no row. `part`
 /// answers what core's answer delivers, or why the read fails.
 pub(crate) fn unmarked_query<View: 'static, Row: 'static>(
     window: ListWindow<View>,
-    part: impl Fn(View) -> Result<UnmarkedRows<Row>, BridgeError> + Send + Sync + 'static,
+    part: impl Fn(View) -> Result<ListViewDelivery<Row>, BridgeError> + Send + Sync + 'static,
 ) -> ListViewQuery<Row> {
     ListViewQuery {
         set_visible: window.set_visible,
         set_marks: Box::new(|_| {}),
-        values: checked_values!(window.values, move |value| {
-            let UnmarkedRows { start, rows, top_row_moved_by, shown } = part(value)?;
-            Ok(ListViewDelivery {
-                start: start as usize,
-                rows,
-                top_row_moved_by,
-                shown: shown.map(|shown| shown as usize),
-                marked: Vec::new(),
-                groups: Vec::new(),
-            })
-        }),
+        values: checked_values!(window.values, part),
     }
 }
 
@@ -299,8 +287,8 @@ impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
                 let window = handle.history_window(list.clone(), on_screen)?;
                 Ok(unmarked_query(window, move |value: BridgeListView| {
                     let rows = own_answer(rows(value.rows), "Read History", reporter.as_ref())?;
-                    let top_row_moved_by = value.top_row_moved_by;
-                    Ok(UnmarkedRows { start: value.start, rows, top_row_moved_by, shown: None })
+                    let start = value.start as usize;
+                    Ok(ListViewDelivery::unmarked(start, rows, value.top_row_moved_by))
                 }))
             }),
             count: Box::new(move || {
@@ -413,8 +401,8 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
                 let window = transfers.transfers_window(list.clone(), on_screen);
                 Ok(unmarked_query(window, move |value: BridgeTransfersListView| {
                     let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
-                    let top_row_moved_by = value.top_row_moved_by;
-                    Ok(UnmarkedRows { start: value.start, rows, top_row_moved_by, shown: None })
+                    let start = value.start as usize;
+                    Ok(ListViewDelivery::unmarked(start, rows, value.top_row_moved_by))
                 }))
             }),
             count: Box::new(move || {
@@ -446,12 +434,8 @@ impl BridgeListQueries<BridgeImportListItem, BridgeImportListCount> {
             view: Box::new(move |on_screen| {
                 let window = list_window!(list.subscribe_list_view(request.clone(), on_screen)?);
                 Ok(unmarked_query(window, |value: BridgeImportListWindow| {
-                    Ok(UnmarkedRows {
-                        start: value.start,
-                        rows: value.rows,
-                        top_row_moved_by: value.top_row_moved_by,
-                        shown: None,
-                    })
+                    let start = value.start as usize;
+                    Ok(ListViewDelivery::unmarked(start, value.rows, value.top_row_moved_by))
                 }))
             }),
             count: Box::new(move || {
@@ -478,12 +462,8 @@ impl BridgeListQueries<BridgeQueueEntry> {
             view: Box::new(move |on_screen| {
                 let window = list_window!(playback.subscribe_upcoming_view(shuffled, on_screen));
                 Ok(unmarked_query(window, |value: BridgeUpcomingView| {
-                    Ok(UnmarkedRows {
-                        start: value.start,
-                        rows: value.rows,
-                        top_row_moved_by: value.top_row_moved_by,
-                        shown: None,
-                    })
+                    let start = value.start as usize;
+                    Ok(ListViewDelivery::unmarked(start, value.rows, value.top_row_moved_by))
                 }))
             }),
             count: Box::new(move || {
