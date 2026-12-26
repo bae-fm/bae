@@ -582,7 +582,8 @@ extension GridWindow {
 
     /// Waits until the window's last picture shows the open detail's panel
     /// at rest, where the grid's last pass puts it, and returns that
-    /// picture's colours of the panel.
+    /// picture's colours of the panel. Throws for a detail whose slot ends
+    /// below the view.
     func panelColoursAtRest() async throws -> GridMotionChecks.PanelColours {
         try await recording.picturesCatchUp()
         // That picture can still show the grid before its last pass, so the
@@ -593,10 +594,16 @@ extension GridWindow {
                 let slot = pass.detail,
                 let frame = self.recording.frames().last
             else { return false }
+            // A detail fades in as it grows, so while it fades its panel can
+            // already reach the view's end. Only the slot's own end, in
+            // view, shows a panel at rest.
+            try #require(
+                slot.maxY <= pass.visible.maxY,
+                "The panel's bottom at \(slot.maxY) is below the view, which ends at \(pass.visible.maxY)."
+            )
             colours = GridMotionChecks.PanelColours(
                 atRestIn: try frame.pixels(),
-                slot: slot,
-                visible: pass.visible
+                slot: slot
             )
             return colours != nil
         }

@@ -166,15 +166,10 @@ extension GridMotionChecks {
         }
 
         /// Nil unless the picture shows the panel at rest in `slot`: from
-        /// the slot's top to its bottom, or to the bottom of the view
-        /// `visible` when the view ends first.
-        init?(
-            atRestIn pixels: MotionRecording.Pixels,
-            slot: CGRect,
-            visible: CGRect
-        ) {
+        /// the slot's top to its bottom.
+        init?(atRestIn pixels: MotionRecording.Pixels, slot: CGRect) {
             guard let panel = Panel(in: pixels, slot: slot),
-                panel.ends(at: min(slot.maxY, visible.maxY))
+                panel.ends(at: slot.maxY)
             else { return nil }
             self = panel.colours
         }

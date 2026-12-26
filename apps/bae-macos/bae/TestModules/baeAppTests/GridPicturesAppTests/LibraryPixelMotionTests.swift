@@ -171,7 +171,13 @@ struct LibraryPixelMotionTests {
                 card: title,
                 then: .open
             )
-            let rest = try #require(opened.passes.last)
+            let below = try #require(opened.passes.last)
+            // The panel ends below the view, so the grid scrolls until its
+            // bottom is eight points inside it.
+            try await run.scroll(
+                by: try #require(below.detail).maxY - below.visible.maxY + 8
+            )
+            let rest = try #require(recording.passes().last)
             let slot = try #require(rest.detail)
             let panel = try await run.panelColoursAtRest().fill
             // A point of the panel clear of its contents.
