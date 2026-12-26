@@ -1,5 +1,10 @@
 package fm.bae.app.ui.work
 
+/** An interaction that a work budget counts, one entry of [Interaction] or [QueueInteraction]. */
+sealed interface BudgetedInteraction {
+    val countsWork: Boolean get() = true
+}
+
 /**
  * An interaction the person has with the app, which one interaction test performs. Its test checks what the screen
  * shows and, when [countsWork] holds, the work the interaction took against its budget.
@@ -9,8 +14,8 @@ package fm.bae.app.ui.work
  * same play composes the transport two or three times. On a fake core a play counts work like any interaction.
  */
 enum class Interaction(
-    val countsWork: Boolean = true,
-) {
+    override val countsWork: Boolean = true,
+) : BudgetedInteraction {
     /** A click on an album's card in the library opens the album's detail. */
     OPEN_ALBUM_DETAIL,
 
@@ -85,18 +90,6 @@ enum class Interaction(
 
     /** The Releases row on the Storage screen opens the list of releases. */
     OPEN_RELEASES,
-
-    /** A sync adds tracks above the upcoming tracks on screen, and the queue keeps its top track where it is. */
-    SYNC_ROWS_ABOVE_THE_QUEUE,
-
-    /** A scroll of the queue while a finger holds a row lifted, past which a sync added tracks, stays once it lifts. */
-    SCROLL_THE_QUEUE_DURING_A_DRAG,
-
-    /** A queue track dropped at the top of a scrolled queue shows there. */
-    DROP_A_QUEUE_TRACK_AT_THE_TOP,
-
-    /** The queue's top track dragged down leaves the rows where the drop left them. */
-    DRAG_THE_TOP_QUEUE_TRACK_DOWN,
 
     /** A sync adds a release above the releases on screen, and the list keeps its top release where it is. */
     SYNC_ROW_ABOVE_THE_RELEASES,
@@ -685,18 +678,6 @@ enum class Interaction(
 
     /** A tap on Collapse closes the full player. */
     COLLAPSE_FULL_PLAYER,
-
-    /** A tap on Queue in the bar opens the queue. */
-    OPEN_QUEUE,
-
-    /** A tap on a queued track plays it and closes the queue. */
-    SKIP_TO_QUEUE_ENTRY,
-
-    /** Remove from queue in a queued track's menu takes the track out of the queue. */
-    REMOVE_FROM_QUEUE,
-
-    /** A held queue row moves where the finger drags it. */
-    DRAG_QUEUE_ENTRY,
 
     /** Play on an album's page plays the album. */
     PLAY_ALBUM,

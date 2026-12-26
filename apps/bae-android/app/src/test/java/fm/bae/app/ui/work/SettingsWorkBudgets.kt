@@ -72,7 +72,7 @@ internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
 
 /** Each of [composables], which runs again as the pairing dialog goes on after [interaction]. */
 private fun pairingExceptions(
-    interaction: Interaction,
+    interaction: BudgetedInteraction,
     vararg composables: String,
 ): List<WorkBudgets.Exception> =
     composables.map {

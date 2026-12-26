@@ -10,7 +10,7 @@ import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeAppHandle
-import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.BudgetedInteraction
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -76,7 +76,7 @@ abstract class InteractionOnFake {
      * shows, then fails when a composable or View did more work than [interaction]'s budget.
      */
     protected fun perform(
-        interaction: Interaction,
+        interaction: BudgetedInteraction,
         action: () -> Unit,
         shows: () -> Unit,
     ) {

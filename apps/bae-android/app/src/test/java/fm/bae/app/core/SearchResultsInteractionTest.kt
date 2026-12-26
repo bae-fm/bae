@@ -20,6 +20,7 @@ import fm.bae.app.NEWEST_ALBUM
 import fm.bae.app.fakecore.BrowseLibrary
 import fm.bae.app.playback.playbackValues
 import fm.bae.app.playback.playingState
+import fm.bae.app.ui.work.BudgetedInteraction
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -45,7 +46,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
 
     /** Opens a page with [open] and checks that it shows each of [shows] and that the page's own reads asked [asked]. */
     private fun openedFromSearch(
-        interaction: Interaction,
+        interaction: BudgetedInteraction,
         open: () -> Unit,
         shows: List<String>,
         asked: () -> Unit = {},

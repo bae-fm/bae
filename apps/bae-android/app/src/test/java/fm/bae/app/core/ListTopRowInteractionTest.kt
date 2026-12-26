@@ -24,6 +24,7 @@ import fm.bae.app.fakecore.FakePhoneReleases
 import fm.bae.app.fakecore.FakePlayer
 import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.QueueInteraction
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -200,7 +201,7 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         val top = topOf("Queue track 041")
 
         perform(
-            Interaction.SYNC_ROWS_ABOVE_THE_QUEUE,
+            QueueInteraction.SYNC_ROWS_ABOVE_THE_QUEUE,
             action = {
                 player.syncAddsNext((300..499).map(::numberedTrack))
             },
@@ -240,7 +241,7 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         var top = topOf("Queue track 041")
 
         perform(
-            Interaction.SCROLL_THE_QUEUE_DURING_A_DRAG,
+            QueueInteraction.SCROLL_THE_QUEUE_DURING_A_DRAG,
             action = {
                 val held = compose.onNodeWithText("Queue track 046")
                 compose.lift(held)
@@ -274,7 +275,7 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         val above = pixelsFromTop("Queue track 041") - pixelsFromTop("Queue track 044")
 
         perform(
-            Interaction.DROP_A_QUEUE_TRACK_AT_THE_TOP,
+            QueueInteraction.DROP_A_QUEUE_TRACK_AT_THE_TOP,
             action = {
                 compose.lift(compose.onNodeWithText("Queue track 044"))
                 // The list scrolls for as long as the finger is near its top, so the finger lifts two frames after it
@@ -303,7 +304,7 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         var below = topOf("Queue track 045")
 
         perform(
-            Interaction.DRAG_THE_TOP_QUEUE_TRACK_DOWN,
+            QueueInteraction.DRAG_THE_TOP_QUEUE_TRACK_DOWN,
             action = {
                 compose.lift(compose.onNodeWithText("Queue track 041"))
                 compose.drag(queueList(), down)
@@ -334,7 +335,7 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         val top = topOf("Queue track 041")
 
         perform(
-            Interaction.SYNC_ROWS_ABOVE_THE_QUEUE,
+            QueueInteraction.SYNC_ROWS_ABOVE_THE_QUEUE,
             action = { player.syncAddsNext((300..499).map(::numberedTrack)) },
             shows = {
                 compose.onNodeWithText("Queue track 041").assertIsDisplayed()

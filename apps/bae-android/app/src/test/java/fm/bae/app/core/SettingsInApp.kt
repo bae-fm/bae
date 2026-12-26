@@ -20,7 +20,7 @@ import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.fakecore.SettingsLibraryReads
 import fm.bae.app.fakecore.SettingsPlayback
-import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.BudgetedInteraction
 import fm.bae.app.ui.work.WorkBudgets
 import fm.bae.app.ui.work.WorkCounter
 import org.junit.Assert.assertEquals
@@ -106,7 +106,7 @@ internal fun InAppRule.counting(interaction: () -> Unit): WorkCounter {
  * for an interaction that counts no work ([Interaction.countsWork]).
  */
 internal fun assertWithinBudget(
-    interaction: Interaction,
+    interaction: BudgetedInteraction,
     counter: WorkCounter,
 ) {
     if (!interaction.countsWork) return

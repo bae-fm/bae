@@ -140,7 +140,7 @@ internal object LibraryScreenBudgets {
         )
 
     /** The entries of [leave], a way of leaving the open library from the Libraries screen. */
-    private fun leavingTheOpenLibrary(leave: Interaction): List<WorkBudgets.Exception> =
+    private fun leavingTheOpenLibrary(leave: BudgetedInteraction): List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("AndroidMenu", leave, Work.COMPOSITIONS, 2, ROW_MENU_AND_MENU_AS_QUESTION_SHOWS),
             WorkBudgets.Exception("AndroidRow", leave, Work.COMPOSITIONS, 4, REMOVAL_STEPS),

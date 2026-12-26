@@ -30,7 +30,7 @@ object WorkBudgets {
     /** [name] may do [number] of [work] in [interaction], for [reason]. */
     class Exception(
         val name: String,
-        val interaction: Interaction,
+        val interaction: BudgetedInteraction,
         val work: Work,
         val number: Int,
         val reason: String,
@@ -38,7 +38,7 @@ object WorkBudgets {
 
     /** [interaction] may lay the window out in [frames] frames, for [reason]. */
     class FrameException(
-        val interaction: Interaction,
+        val interaction: BudgetedInteraction,
         val frames: Int,
         val reason: String,
     )
@@ -82,7 +82,7 @@ object WorkBudgets {
 
     /** Each composable and View class whose work in [interaction] [counter] found over its budget, with its counts. */
     fun overBudget(
-        interaction: Interaction,
+        interaction: BudgetedInteraction,
         counter: WorkCounter,
     ): List<String> {
         val frames = counter.layoutFrames()
@@ -112,7 +112,7 @@ object WorkBudgets {
 
     private fun budgets(
         name: String,
-        interaction: Interaction,
+        interaction: BudgetedInteraction,
         instances: Int,
         dialogInstances: Int,
         frames: Int,

@@ -17,6 +17,7 @@ import fm.bae.app.fakecore.FakePlayer
 import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.QueueInteraction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -101,7 +102,7 @@ class PlayerInteractionTest : InteractionOnFake() {
     @Test
     fun queueOpensThePlayingTrackAndWhatFollows() =
         perform(
-            Interaction.OPEN_QUEUE,
+            QueueInteraction.OPEN_QUEUE,
             action = { compose.onNodeWithContentDescription("Queue").performClick() },
             shows = {
                 compose.onNodeWithText("Now playing").assertIsDisplayed()
@@ -114,7 +115,7 @@ class PlayerInteractionTest : InteractionOnFake() {
         compose.onNodeWithContentDescription("Queue").performClick()
         compose.waitForIdle()
         perform(
-            Interaction.SKIP_TO_QUEUE_ENTRY,
+            QueueInteraction.SKIP_TO_QUEUE_ENTRY,
             action = { compose.onAllNodesWithText(third).onFirst().performClick() },
             shows = { showsPlaying(third) },
         )
@@ -126,7 +127,7 @@ class PlayerInteractionTest : InteractionOnFake() {
         compose.onNodeWithContentDescription("Queue").performClick()
         compose.waitForIdle()
         perform(
-            Interaction.REMOVE_FROM_QUEUE,
+            QueueInteraction.REMOVE_FROM_QUEUE,
             action = {
                 compose.onAllNodesWithText(second).onFirst().performTouchInput { longClick() }
                 compose.onNodeWithText("Remove from queue").performClick()
@@ -151,7 +152,7 @@ class PlayerInteractionTest : InteractionOnFake() {
         val oneRow = top(third) - top(second)
 
         perform(
-            Interaction.DRAG_QUEUE_ENTRY,
+            QueueInteraction.DRAG_QUEUE_ENTRY,
             action = {
                 compose.lift(row)
                 compose.onNodeWithText("Remove from queue").assertIsDisplayed()

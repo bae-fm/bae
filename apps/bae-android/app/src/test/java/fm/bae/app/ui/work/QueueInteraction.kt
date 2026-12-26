@@ -1,0 +1,28 @@
+package fm.bae.app.ui.work
+
+/** An interaction with the queue's sheet, performed and checked as an [Interaction] is. */
+enum class QueueInteraction : BudgetedInteraction {
+    /** A tap on Queue in the bar opens the queue. */
+    OPEN_QUEUE,
+
+    /** A tap on a queued track plays it and closes the queue. */
+    SKIP_TO_QUEUE_ENTRY,
+
+    /** Remove from queue in a queued track's menu takes the track out of the queue. */
+    REMOVE_FROM_QUEUE,
+
+    /** A held queue row moves where the finger drags it. */
+    DRAG_QUEUE_ENTRY,
+
+    /** A sync adds tracks above the upcoming tracks on screen, and the queue keeps its top track where it is. */
+    SYNC_ROWS_ABOVE_THE_QUEUE,
+
+    /** A scroll of the queue while a finger holds a row lifted, past which a sync added tracks, stays once it lifts. */
+    SCROLL_THE_QUEUE_DURING_A_DRAG,
+
+    /** A queue track dropped at the top of a scrolled queue shows there. */
+    DROP_A_QUEUE_TRACK_AT_THE_TOP,
+
+    /** The queue's top track dragged down leaves the rows where the drop left them. */
+    DRAG_THE_TOP_QUEUE_TRACK_DOWN,
+}
