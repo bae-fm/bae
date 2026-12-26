@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.FakeCoreTestApp
@@ -60,6 +62,9 @@ private fun numberedTrack(number: Int): BridgeListedTrack {
         display = track.display.copy(title = "Queue track %03d".format(number)),
     )
 }
+
+/** Two frames of the test's clock. */
+private const val TWO_FRAMES_MS = 32L
 
 /** More rows than fit on the screen. */
 private const val ROWS_PAST_A_SCREEN = 40
@@ -253,5 +258,61 @@ class ListTopRowInteractionTest : InteractionOnFake() {
             },
         )
         assertEquals(emptyList<String>(), player.transportCalls)
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aTrackDroppedAtTheTopOfAScrolledQueueShowsThere() {
+        val player = openQueue()
+        // The track 041 is the first item on screen, at the list's top edge.
+        queueList().performScrollToIndex(42)
+        compose.waitForIdle()
+        val top = topOf("Queue track 041")
+        val above = pixelsFromTop("Queue track 041") - pixelsFromTop("Queue track 044")
+
+        perform(
+            Interaction.DROP_A_QUEUE_TRACK_AT_THE_TOP,
+            action = {
+                compose.lift(compose.onNodeWithText("Queue track 044"))
+                // The list scrolls for as long as the finger is near its top, so the finger lifts two frames after it
+                // gets there.
+                compose.mainClock.autoAdvance = false
+                queueList().performTouchInput { moveBy(Offset(0f, above)) }
+                compose.mainClock.advanceTimeBy(TWO_FRAMES_MS)
+                queueList().performTouchInput { up() }
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            },
+            shows = {
+                compose.onNodeWithText("Queue track 044").assertIsDisplayed()
+                assertEquals(top, topOf("Queue track 044"))
+            },
+        )
+        assertEquals(listOf("reorderEntry entry-45"), player.transportCalls)
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aTrackDraggedDownFromTheTopLeavesTheRowsWhereTheDropLeftThem() {
+        val player = openQueue()
+        scrollIntoTheRow(42, queueList())
+        val down = pixelsFromTop("Queue track 044") - pixelsFromTop("Queue track 041")
+        var below = topOf("Queue track 045")
+
+        perform(
+            Interaction.DRAG_THE_TOP_QUEUE_TRACK_DOWN,
+            action = {
+                compose.lift(compose.onNodeWithText("Queue track 041"))
+                compose.drag(queueList(), down)
+                below = topOf("Queue track 045")
+                compose.release(queueList())
+            },
+            shows = {
+                compose.onNodeWithText("Queue track 041").assertIsDisplayed()
+                assertEquals(below, topOf("Queue track 045"))
+                assertTrue(topOf("Queue track 042") < topOf("Queue track 041"))
+            },
+        )
+        assertEquals(listOf("reorderEntry entry-42"), player.transportCalls)
     }
 }

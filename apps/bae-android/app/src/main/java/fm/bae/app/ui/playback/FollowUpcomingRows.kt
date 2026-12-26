@@ -8,7 +8,7 @@ import uniffi.bae_bridge_playback.BridgeQueueLane
 
 /**
  * Tells the tail which of its rows show in [listState], and keeps the top one where it is while an upcoming track is
- * the first item on screen.
+ * the first item on screen and no drag's moves show over core's order.
  */
 @Composable
 internal fun FollowUpcomingRows(
@@ -22,6 +22,7 @@ internal fun FollowUpcomingRows(
         topRowMovedBy = { queue.order.context.topRowMovedBy },
         position = { item -> (item.key as? String)?.let(queue::upcomingIndex) },
         item = { index -> queue.itemsAboveUpcoming(hasNowPlaying) + index },
+        reordered = { queue.order.context.hasMoves },
         report = session.playback.upcoming::show,
     )
 }

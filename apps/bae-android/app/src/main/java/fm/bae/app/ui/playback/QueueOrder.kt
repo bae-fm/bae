@@ -203,6 +203,10 @@ class ContextLaneOrder {
         moves.clear()
     }
 
+    /** Whether a drag's moves show over core's read, so the rows are in an order core does not have. */
+    val hasMoves: Boolean
+        get() = moves.isNotEmpty()
+
     /** How far the tail's top row has moved, as of the context the lane shows. */
     val topRowMovedBy: TopRowMovedBy? by derivedStateOf { source?.topRowMovedBy }
 

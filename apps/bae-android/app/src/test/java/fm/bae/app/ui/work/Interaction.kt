@@ -92,6 +92,12 @@ enum class Interaction(
     /** A scroll of the queue while a finger holds a row lifted, past which a sync added tracks, stays once it lifts. */
     SCROLL_THE_QUEUE_DURING_A_DRAG,
 
+    /** A queue track dropped at the top of a scrolled queue shows there. */
+    DROP_A_QUEUE_TRACK_AT_THE_TOP,
+
+    /** The queue's top track dragged down leaves the rows where the drop left them. */
+    DRAG_THE_TOP_QUEUE_TRACK_DOWN,
+
     /** A sync adds a release above the releases on screen, and the list keeps its top release where it is. */
     SYNC_ROW_ABOVE_THE_RELEASES,
 

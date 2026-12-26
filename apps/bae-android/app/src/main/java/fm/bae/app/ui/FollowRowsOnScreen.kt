@@ -43,7 +43,8 @@ fun FollowPageRows(
  * gives the item that draws the row at a place. The list keeps its top row while the first item on screen draws a row,
  * except that a list that [staysAtTop] keeps none while it is at its top, so a row that arrives above the first one
  * shows. [topRowMovedBy] is that of the value the list draws. When the next value says the kept row moved, the list
- * scrolls as far, from the row it has on top, at the offset it has, in the frame that first draws that value.
+ * scrolls as far, from the row it has on top, at the offset it has, in the frame that first draws that value. While
+ * [reordered], the list draws its rows in an order core does not have, so it keeps none.
  */
 @Composable
 fun FollowRowsOnScreen(
@@ -52,6 +53,7 @@ fun FollowRowsOnScreen(
     position: (LazyListItemInfo) -> Int?,
     item: (Int) -> Int,
     staysAtTop: Boolean = false,
+    reordered: () -> Boolean = { false },
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
     val current = topRowMovedBy()
@@ -70,8 +72,11 @@ fun FollowRowsOnScreen(
     LaunchedEffect(listState, report) {
         // Of the list's values, only the layout is read, so that no report names the rows of one delivery at the places
         // of another. The layout is that of the value [drawn] names.
-        snapshotFlow { rowsOnScreen()?.let { it to drawn.value } }
-            .filterNotNull()
+        snapshotFlow {
+            rowsOnScreen()?.let { rows ->
+                (if (reordered()) rows.copy(keepsTopRow = false) else rows) to drawn.value
+            }
+        }.filterNotNull()
             .distinctUntilChanged()
             .collect { (rows, value) -> report(rows, value) }
     }
