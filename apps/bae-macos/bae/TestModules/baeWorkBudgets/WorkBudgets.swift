@@ -557,23 +557,6 @@ enum Interaction: Hashable, Sendable {
     case exportRelease
     /// Manage storage… in the album's menu opens the release's Storage sheet.
     case manageStorage
-    /// A click on Details opens the release's Details sheet.
-    case openDetails
-    /// A click on Done closes the Details sheet.
-    case closeDetails
-    /// A click on a catalog's link in Details opens the catalog's page.
-    case openCatalogFromDetails
-    /// A click on Details opens the sheet, whose read of the release fails.
-    case openDetailsWhoseReadFails
-    /// Details on a Details sheet whose read failed shows the causes.
-    case showDetailsFailureCauses
-    /// Core answers that the release left the library while its Details
-    /// sheet shows.
-    case releaseLeftUnderDetails
-    /// A click on the artist's name in Details opens the artist's page.
-    case openArtistFromDetails
-    /// A click on a work's title in Details opens the work's page.
-    case openWorkFromDetails
     /// A click on the artist's name on the album's page opens the artist's
     /// page.
     case openArtistFromAlbum
@@ -976,6 +959,7 @@ enum Interaction: Hashable, Sendable {
     case syncPage(SyncPageInteraction)
     case peoplePage(PeoplePageInteraction)
     case storageAction(StorageActionInteraction)
+    case details(DetailsInteraction)
     case leaving(LeavingInteraction)
     case storageManager(StorageManagerInteraction)
     case welcomeCode(WelcomeCodeInteraction)

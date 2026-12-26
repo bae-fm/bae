@@ -54,7 +54,7 @@ struct AlbumPageReleaseTests {
         try await PageAlbum.open { run in
             try await run.withKeyFocus {
                 let details = try run.enabledElement(named: "Details")
-                let over = try await run.overBudget(.openDetails) {
+                let over = try await run.overBudget(.details(.open)) {
                     try run.click(centerOf: details)
                 }
                 let sheet = try #require(run.window.attachedSheet)
@@ -83,7 +83,7 @@ struct AlbumPageReleaseTests {
                     showing: PageAlbum.work
                 )
                 let done = try await run.layerControl(named: "Done", "Done")
-                let over = try await run.overBudget(.closeDetails) {
+                let over = try await run.overBudget(.details(.close)) {
                     try run.press(done)
                 }
                 #expect(run.window.attachedSheet == nil)
@@ -99,7 +99,7 @@ struct AlbumPageReleaseTests {
             try await run.withKeyFocus {
                 try await run.openDetails()
                 let artist = try await run.layerElement(PageAlbum.artist)
-                let over = try await run.overBudget(.openArtistFromDetails) {
+                let over = try await run.overBudget(.details(.openArtist)) {
                     try run.press(artist, at: .wordsStart)
                 }
                 #expect(run.window.attachedSheet == nil)

@@ -174,7 +174,7 @@ struct WorkPageInteractionTests {
             try await run.withKeyFocus {
                 try await run.openDetails()
                 let work = try await run.layerElement(Fixture.work)
-                let over = try await run.overBudget(.openWorkFromDetails) {
+                let over = try await run.overBudget(.details(.openWork)) {
                     try run.press(work, at: .wordsStart)
                 }
 

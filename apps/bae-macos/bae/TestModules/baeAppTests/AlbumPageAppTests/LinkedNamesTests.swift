@@ -60,7 +60,7 @@ struct LinkedNamesTests {
                 )
                 let wrapped = try Self.wrappedName(in: text)
                 let point = wrapped.lines[line].center
-                let over = try await run.overBudget(.openArtistFromDetails) {
+                let over = try await run.overBudget(.details(.openArtist)) {
                     try HostedInput.click(at: point, in: sheet)
                 }
                 #expect(run.window.attachedSheet == nil)

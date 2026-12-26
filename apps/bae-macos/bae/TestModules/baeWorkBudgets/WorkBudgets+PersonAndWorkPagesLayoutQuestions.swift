@@ -11,7 +11,7 @@ extension WorkBudgets {
         .openArtistFromAlbum: 1598,
         // Four runs count from 2052 to 2228, as some runs split the steps
         // over more turns.
-        .openArtistFromDetails: 2228,
+        .details(.openArtist): 2228,
         // 4 of the questions place the strip that covers the gap above a
         // person page's section headings.
         .pickArtistInList: 480,

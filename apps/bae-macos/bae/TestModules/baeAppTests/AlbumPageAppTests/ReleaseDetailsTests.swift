@@ -35,7 +35,7 @@ struct ReleaseDetailsTests {
                 let link = try await run.layerElement(
                     bridgeCatalogName(catalog: .musicBrainz)
                 )
-                let over = try await run.overBudget(.openCatalogFromDetails) {
+                let over = try await run.overBudget(.details(.openCatalog)) {
                     try run.press(link)
                 }
                 #expect(
@@ -58,8 +58,9 @@ struct ReleaseDetailsTests {
             }
             try await run.withKeyFocus {
                 let details = try run.enabledElement(named: "Details")
-                var over = try await run.overBudget(.openDetailsWhoseReadFails)
-                {
+                var over = try await run.overBudget(
+                    .details(.openWhoseReadFails)
+                ) {
                     try run.click(centerOf: details)
                 }
                 let sheet = try #require(run.window.attachedSheet)
@@ -67,7 +68,7 @@ struct ReleaseDetailsTests {
                     named: "Details",
                     "the failure's Details"
                 )
-                over += try await run.overBudget(.showDetailsFailureCauses) {
+                over += try await run.overBudget(.details(.showFailureCauses)) {
                     try run.press(causes)
                     try await run.settled("the causes to show") {
                         sheet.attachedSheet != nil
@@ -155,7 +156,7 @@ struct ReleaseDetailsTests {
                 try run.click(centerOf: segments[1])
                 try await run.settled()
                 let second = try run.enabledElement(named: "Details")
-                let over = try await run.overBudget(.openDetails) {
+                let over = try await run.overBudget(.details(.open)) {
                     try run.click(centerOf: second)
                     try await run.settled("the second sheet's read") {
                         run.calls("releaseDetails.setId").count == 2
@@ -184,7 +185,7 @@ struct ReleaseDetailsTests {
             try await run.withKeyFocus {
                 try await Self.openDetails(run)
                 let over = try await run.overBudget(
-                    .releaseLeftUnderDetails,
+                    .details(.releaseLeft),
                     settling: "the sheet to close",
                     until: { run.window.attachedSheet == nil }
                 ) {
@@ -202,7 +203,7 @@ struct ReleaseDetailsTests {
                 try await Self.openDetails(run)
                 let sheet = try #require(run.window.attachedSheet)
                 let over = try await run.overBudget(
-                    .closeDetails,
+                    .details(.close),
                     settling: "the sheet to close",
                     until: { run.window.attachedSheet == nil }
                 ) {

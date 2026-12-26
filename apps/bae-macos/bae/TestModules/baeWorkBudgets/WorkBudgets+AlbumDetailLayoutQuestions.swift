@@ -83,13 +83,13 @@ extension WorkBudgets {
         .retryAlbumPageRead: 182,
         .albumPageReadAgain: 182,
         .clearPickedTracks: 0,
-        .closeDetails: 116,
+        .details(.close): 116,
         .exportRelease: 78,
-        .openDetails: 328,
-        .openCatalogFromDetails: 0,
-        .openDetailsWhoseReadFails: 84,
-        .showDetailsFailureCauses: 8,
-        .releaseLeftUnderDetails: 0,
+        .details(.open): 328,
+        .details(.openCatalog): 0,
+        .details(.openWhoseReadFails): 84,
+        .details(.showFailureCauses): 8,
+        .details(.releaseLeft): 0,
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
         // title, which the fake core answers in frames of their own. The
@@ -98,7 +98,7 @@ extension WorkBudgets {
         // count (21 questions). Repeats give the same count.
         .openFromTrackCredits: 776,
         // As for Credits, with the sheet in place of the popover.
-        .openWorkFromDetails: 973,
+        .details(.openWork): 973,
         .pickTrack: 0,
         .pickTrackRange: 0,
         .saveAlbumAs: 78,
