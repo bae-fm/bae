@@ -276,6 +276,15 @@ pub fn import_pane_separate_unpicked() -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the pick's answer")
 }
 
+/// The *Skipped* link of a broken folder's pane, which has core reveal the folder under Skipped.
+pub fn import_pane_follow_skipped() -> WorkBudget {
+    WorkBudget::discrete("follow the Skipped link").allow_draws(
+        4,
+        "GPUI draws the press, the release, the list starting to read the Skipped tab and the tab's \
+         rows",
+    )
+}
+
 /// [`import_step_line`] of the folder the Import section's pane shows, which leaves the list and
 /// the combined folders above the pane as they were drawn.
 pub fn import_pane_step() -> WorkBudget {

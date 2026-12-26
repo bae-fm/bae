@@ -9,15 +9,14 @@ use std::{
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
-    BridgeCandidateImportStatus, BridgeError, BridgeErrorCategory, BridgeImportStep,
-    BridgeImportedRelease, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
-    BridgeInvalidReason, BridgeMetadataPresentation, BridgePrepareStep, BridgeReleasePart,
-    BridgeSelectionOffer,
+    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImportStatus,
+    BridgeError, BridgeErrorCategory, BridgeImportStep, BridgeImportedRelease,
+    BridgeMetadataPresentation, BridgePrepareStep, BridgeReleasePart, BridgeSelectionOffer,
+    BridgeTriageTab,
 };
 use bae_gpui_work_budgets::{
-    import_pane_retry_imported, import_pane_separate_unpicked, import_section_drag_away,
-    import_section_drop, WorkBudget,
+    import_pane_follow_skipped, import_pane_retry_imported, import_pane_separate_unpicked,
+    import_section_drag_away, import_section_drop, WorkBudget,
 };
 use gpui::{point, px, ExternalPaths, FileDropEvent, Pixels, Point, TestAppContext};
 
@@ -77,22 +76,28 @@ async fn shows_the_pane_for_several_folders(_cx: &mut TestAppContext) {
 async fn looks_into_a_folder_that_failed_the_scan(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[BROKEN]);
-    let head = BridgeInvalidCandidate {
-        candidate_key: BROKEN.to_vec(),
-        folder_path: BROKEN.to_vec(),
-        source_folder_name: "Broken Folder".into(),
-        watched_folder_path: b"/watch".to_vec(),
-        separable: false,
-        reason: BridgeInvalidReason::SameName { name: "01.flac".into() },
-        tags: None,
-        cover: None,
-    };
-    let key = BROKEN.to_vec();
-    stage.invalid.head.answer(key.clone(), Some(head));
-    stage.invalid.files.answer(key.clone(), Some(BridgeInvalidCandidateFiles { files: vec![] }));
-    stage.invalid.images.answer(key, Some(BridgeCandidateImages { images: vec![] }));
-    stage.settle();
+    stage.answer_broken_folder();
     assert!(stage.paints("Broken Folder"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn follows_skipped_link(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::skipping_the_broken_folder().await;
+    stage.select(&[BROKEN]);
+    stage.answer_broken_folder();
+    let asked = stage.shown_request().expect("the list shows the Found tab");
+    stage.counted(import_pane_follow_skipped(), |stage| {
+        stage.window.click("import-folder-line-tab");
+    });
+    let call = (asked, BROKEN.to_vec());
+    assert_eq!(stage.calls("reveal_candidate"), [format!("{call:?}")]);
+    let shown = stage.shown_request().expect("the list shows the Skipped tab");
+    assert_eq!(shown.view.tab, BridgeTriageTab::Skipped);
+    stage.selection.read_with(&stage.app.cx, |selection, _| {
+        assert_eq!(selection.keys().iter().collect::<Vec<_>>(), [&BROKEN.to_vec()]);
+    });
+    assert!(stage.paints("Folder skipped"));
     stage.finish();
 }
 

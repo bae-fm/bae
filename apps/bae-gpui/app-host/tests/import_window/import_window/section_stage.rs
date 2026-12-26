@@ -12,13 +12,15 @@ use bae_gpui_app_host::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCoverImageSource,
-    BridgeError, BridgeErrorCategory, BridgeFolderImageFocus, BridgeFolderImages,
-    BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeImportListCount,
-    BridgeImportListItem, BridgeImportQueueSummary, BridgeMappingImage, BridgeMetadataPresentation,
-    BridgePictureFit, BridgeReleaseEditHead, BridgeSelectionActionFailure, BridgeSelectionOffer,
+    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
+    BridgeCoverImageSource, BridgeError, BridgeErrorCategory, BridgeFolderImageFocus,
+    BridgeFolderImages, BridgeFolderImagesRequest, BridgeFolderImagesSnapshot,
+    BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, BridgeImportListReveal,
+    BridgeImportQueueSummary, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
+    BridgeInvalidReason, BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit,
+    BridgeReleaseEditHead, BridgeSelectionActionFailure, BridgeSelectionOffer,
     BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageListLiveState, BridgeTriageRow,
-    BridgeTriageTabCounts,
+    BridgeTriageTab, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -57,6 +59,20 @@ use tempfile::TempDir;
 pub(super) const BROKEN: &[u8] = b"broken";
 pub(super) const RELEASE: &str = "release";
 pub(super) const ALBUM: &str = "album";
+
+/// The folder at [`BROKEN`] as the scan found it.
+fn broken_folder() -> BridgeInvalidCandidate {
+    BridgeInvalidCandidate {
+        candidate_key: BROKEN.to_vec(),
+        folder_path: BROKEN.to_vec(),
+        source_folder_name: "Broken Folder".into(),
+        watched_folder_path: b"/watch".to_vec(),
+        separable: false,
+        reason: BridgeInvalidReason::SameName { name: "01.flac".into() },
+        tags: None,
+        cover: None,
+    }
+}
 
 pub(super) type Section = GpuiImportWindow<FakeImages>;
 
@@ -474,6 +490,44 @@ impl SectionStage {
             fixtures.action.set((request(), action, keys), vec![Ok(failures)]);
         }
         Self::open_with(fixtures).await
+    }
+
+    /// The section of a library whose Skipped tab lists the folder at [`BROKEN`], which core
+    /// reveals there.
+    pub(super) async fn skipping_the_broken_folder() -> Self {
+        let mut fixtures = fixtures(true);
+        let mut skipped = request();
+        skipped.view.tab = BridgeTriageTab::Skipped;
+        let item = BridgeImportListItem::Invalid {
+            stable_key: "broken".into(),
+            invalid_candidate: broken_folder(),
+        };
+        let count = BridgeImportListCount {
+            rows: 1,
+            narrowed: None,
+            tabs: BridgeTriageTabCounts { pending: 0, done: 0, skipped: 1 },
+        };
+        fixtures
+            .pages
+            .set(skipped.clone(), vec![Ok(FakeImportListPage { rows: vec![item], count })]);
+        let reveal = BridgeImportListReveal { request: skipped, position: 0 };
+        fixtures.reveal.set((request(), BROKEN.to_vec()), vec![Ok(Some(reveal))]);
+        Self::open_with(fixtures).await
+    }
+
+    /// Answers each read of the selected folder, the one at [`BROKEN`].
+    pub(super) fn answer_broken_folder(&mut self) {
+        let key = BROKEN.to_vec();
+        self.invalid.head.answer(key.clone(), Some(broken_folder()));
+        let files = BridgeInvalidCandidateFiles { files: Vec::new() };
+        self.invalid.files.answer(key.clone(), Some(files));
+        self.invalid.images.answer(key, Some(BridgeCandidateImages { images: Vec::new() }));
+        self.app.settle().unwrap();
+    }
+
+    /// The request whose rows the list shows.
+    pub(super) fn shown_request(&self) -> Option<BridgeImportListRequest> {
+        self.slot.read_with(&self.app.cx, |slot, _| slot.request().cloned())
     }
 
     /// Opens the menu of the list's row and picks the action it offers.

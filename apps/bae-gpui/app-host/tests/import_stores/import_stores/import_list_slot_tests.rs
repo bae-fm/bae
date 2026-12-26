@@ -127,6 +127,7 @@ pub(super) struct Test {
     pub(super) work: ViewWorkCounter,
     pub(super) list: Slot,
     preferences: BrowseSortPreferences,
+    pub(super) fake: Rc<FakeImportList>,
     handle: Rc<ImportListHandle>,
     scrolls: Rc<RefCell<Vec<ImportListScroll>>>,
     reports: Reports,
@@ -143,7 +144,8 @@ impl Test {
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let handle = Rc::new(FakeImportList::new(line.clone(), fixtures).handle());
+        let fake = FakeImportList::new(line.clone(), fixtures);
+        let handle = Rc::new(fake.handle());
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
         let reports = Reports::default();
@@ -163,6 +165,7 @@ impl Test {
             work,
             list,
             preferences,
+            fake,
             handle,
             scrolls,
             reports,
