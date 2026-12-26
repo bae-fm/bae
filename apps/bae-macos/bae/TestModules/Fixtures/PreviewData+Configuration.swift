@@ -476,6 +476,7 @@ public actor PreviewReleaseLibrary {
                 )
             },
             facts: { await session.release.draft.facts },
+            formDelivered: {},
             cancel: { await session.replace(with: await self.open()) },
             save: {
                 try await self.save(session, acceptsTrackDataLoss: $0)

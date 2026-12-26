@@ -278,7 +278,7 @@ fn a_save_that_waits_long_logs_the_read_it_waits_for() {
             let save =
                 bae_util::test_spawn::task(operations.save("test save", || async { Ok(()) }));
 
-            tokio::time::sleep(SAVE_WAIT_LOGGED_AFTER * 2).await;
+            tokio::time::sleep(WAIT_LOGGED_AFTER * 2).await;
             assert_eq!(
                 changes.saves_waiting(),
                 [("test save", vec!["StuckSubscription".to_string()])]
@@ -288,7 +288,7 @@ fn a_save_that_waits_long_logs_the_read_it_waits_for() {
             save.await.expect("the save's task ends").expect("the save succeeds");
         });
     });
-    assert!(logs.contains("a save waits for screen reads to deliver"), "{logs}");
+    assert!(logs.contains("a call waits for screen reads to deliver"), "{logs}");
     assert!(logs.contains("test save") && logs.contains("StuckSubscription"), "{logs}");
-    assert!(logs.contains("the save that waited for screen reads returned"), "{logs}");
+    assert!(logs.contains("the call that waited for screen reads returned"), "{logs}");
 }

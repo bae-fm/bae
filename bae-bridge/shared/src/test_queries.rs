@@ -22,6 +22,10 @@ impl bae_store::live_results::CovenLiveQuery for AnswersOnce {
         self.0.is_none()
     }
 
+    fn revision(_: &u8) -> u64 {
+        0
+    }
+
     fn waits(&self) -> Option<coven::ReaderWaits> {
         None
     }

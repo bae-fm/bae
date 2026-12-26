@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use bae_diagnostics::Diagnostics;
 use bae_store::live_query::{ReadDelivery, UndeliveredChanges};
+use bae_store::live_results::Delivered;
 use bae_util::task_failure::{caught, joined, Bug, TaskFailed};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
@@ -10,9 +11,9 @@ use tokio::time::Instant;
 
 use crate::BridgeError;
 
-/// How long a save waits for its screen reads before it logs which of them it
-/// waits for. The log changes nothing about the wait.
-const SAVE_WAIT_LOGGED_AFTER: Duration = Duration::from_secs(5);
+/// How long a call waits for screen reads to deliver before it logs which of
+/// them it waits for. The log changes nothing about the wait.
+const WAIT_LOGGED_AFTER: Duration = Duration::from_secs(5);
 
 /// Schedule an operation builder, named `operation`, on its owning runtime.
 /// The outer async block is constructed on the caller, but `build` is not
@@ -113,7 +114,7 @@ impl OperationRuntime {
         self.call(operation, move || async move {
             let changes = changes.expect("a save runs over an open library");
             let result = build().await;
-            delivered(&changes, operation).await;
+            logged_wait(changes.delivered(operation), operation).await;
             result
         })
         .await
@@ -199,6 +200,20 @@ pub struct PullRuntime {
 }
 
 impl PullRuntime {
+    /// Wait for `delivered`, the wait of the call `operation` on an object that
+    /// only pulls, on the owning runtime.
+    pub async fn request_delivered(
+        self,
+        operation: &'static str,
+        delivered: Delivered,
+    ) -> Result<(), BridgeError> {
+        self.run(operation, move || async move {
+            logged_wait(delivered, operation).await;
+            Ok(())
+        })
+        .await
+    }
+
     /// Run a fallible operation on its owning runtime. Dropping the returned
     /// future aborts the runtime task, which makes UniFFI cancellation own the
     /// work it started instead of detaching it.
@@ -224,25 +239,24 @@ impl PullRuntime {
     }
 }
 
-/// Wait until each screen read has delivered the changes marked until now, for
-/// the save `operation`. A wait that lasts logs the reads it waits for, so
-/// that one with no end can be seen.
-async fn delivered(changes: &UndeliveredChanges, operation: &'static str) {
-    let mut delivered = changes.delivered(operation);
+/// Wait until the screen reads of `delivered` have delivered, for the call
+/// `operation`. A wait that lasts logs the reads it waits for, so that one with
+/// no end can be seen.
+async fn logged_wait(mut delivered: Delivered, operation: &'static str) {
     let asked = Instant::now();
-    if tokio::time::timeout(SAVE_WAIT_LOGGED_AFTER, delivered.wait()).await.is_ok() {
+    if tokio::time::timeout(WAIT_LOGGED_AFTER, delivered.wait()).await.is_ok() {
         return;
     }
     tracing::warn!(
         call = operation,
         reads = ?delivered.waiting_for(),
-        "a save waits for screen reads to deliver"
+        "a call waits for screen reads to deliver"
     );
     delivered.wait().await;
     tracing::warn!(
         call = operation,
         waited = ?asked.elapsed(),
-        "the save that waited for screen reads returned"
+        "the call that waited for screen reads returned"
     );
 }
 

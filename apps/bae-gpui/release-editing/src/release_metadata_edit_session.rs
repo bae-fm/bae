@@ -17,15 +17,16 @@ use bae_gpui_bae_kit_services::{
     ReleaseFormChange, SavedReleaseEdit,
 };
 use bae_gpui_bae_kit_store::{
-    Delivery, PulledSubscription, PulledValues, ScreenSubscription, UnansweredCount,
+    await_answer, Delivery, PulledSubscription, PulledValues, ScreenSubscription,
+    UnansweredCommand, UnansweredCount,
 };
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_services::{
     commit_fields::{FieldNotStored, Stored},
     ui_store::UiStore,
 };
-use futures_util::future::{AbortHandle, Abortable};
-use gpui::{App, Context, Entity, EventEmitter, Window, WindowId};
+use futures_util::future::{join_all, AbortHandle, Abortable, JoinAll};
+use gpui::{App, AsyncApp, Context, Entity, EventEmitter, Task, Window, WindowId};
 
 use crate::ReleaseFieldWriter;
 
@@ -123,7 +124,26 @@ struct PartValues {
     files_to_read: Option<Option<Vec<String>>>,
 }
 
-type SetForm<F> = Box<dyn Fn(F) -> Result<(), BridgeError>>;
+/// What the session calls on the read of one part: the form it reads from now on, and what
+/// waits until the app has what the part shows of it.
+struct PartCalls<F> {
+    set_form: Box<dyn Fn(F) -> Result<(), BridgeError>>,
+    form_delivered: Box<dyn Fn() -> ImportAnswer<()>>,
+}
+
+/// The wait until the editor's parts show the form they were last pointed at: one wait for
+/// each part.
+type FormShown = JoinAll<ImportAnswer<()>>;
+
+/// What a command's answer leaves to do once the session has taken it.
+#[derive(Default)]
+struct Answered {
+    /// What waits until the parts show the form the answer gave; `None` when there is nothing
+    /// to wait for.
+    shown: Option<FormShown>,
+    /// What the session says once the command has ended.
+    then: Option<ReleaseSessionChange>,
+}
 
 /// One release editor's working state: every editor holds its own, so two editors on one release
 /// never share an edit.
@@ -134,7 +154,7 @@ pub(crate) struct ReleaseMetadataEditSession<E: ReleaseEditing> {
     services: ReleaseEditServices,
     /// The window whose alert says why a save failed after its editor closed.
     window: WindowId,
-    set_forms: Vec<SetForm<E::Form>>,
+    part_calls: Vec<PartCalls<E::Form>>,
     reads: Vec<ScreenSubscription>,
     parts: PartValues,
     operation: Option<Operation>,
@@ -164,7 +184,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             form,
             services,
             window,
-            set_forms: Vec::new(),
+            part_calls: Vec::new(),
             reads: Vec::new(),
             parts: PartValues::default(),
             operation: None,
@@ -208,9 +228,9 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     ) where
         PulledValues<V>: PulledSubscription<Value = V>,
     {
-        let ReleaseEditRead { set_form, values } = read;
+        let ReleaseEditRead { set_form, form_delivered, values } = read;
         let subscription = self.subscribe(values, cx, store);
-        self.set_forms.push(set_form);
+        self.part_calls.push(PartCalls { set_form, form_delivered });
         self.reads.push(subscription);
     }
 
@@ -325,21 +345,50 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         }
     }
 
-    /// Makes one change of the form, at once. A stored change clears the last failure, except
-    /// while a command runs: the command cleared the older one as it started, so a failure held
-    /// then, such as why core refused a field's text, is the command's own.
-    pub(crate) fn change(&mut self, change: ReleaseFormChange, cx: &mut Context<Self>) -> Stored {
+    /// Makes one change of the form, at once, and answers it stored once the parts show it. A
+    /// stored change clears the last failure, except while a command runs: the command cleared
+    /// the older one as it started, so a failure held then, such as why core refused a field's
+    /// text, is the command's own.
+    pub(crate) fn change(
+        &mut self,
+        change: ReleaseFormChange,
+        cx: &mut Context<Self>,
+    ) -> Task<Stored> {
         match self.form.changing(change) {
             Ok(form) => {
                 if self.operation.is_none() {
                     self.failure = None;
                 }
-                self.hold(form, cx);
-                Ok(())
+                let Some(shown) = self.hold(form, cx) else {
+                    return Task::ready(Ok(()));
+                };
+                let mut command = self.services.unanswered.command();
+                let session = cx.entity();
+                cx.spawn(async move |_, cx| {
+                    Self::wait_until_shown(&session, &mut command, shown, cx).await;
+                    Ok(())
+                })
             }
             Err(error) => {
                 self.fail(&error, cx);
-                Err(FieldNotStored)
+                Task::ready(Err(FieldNotStored))
+            }
+        }
+    }
+
+    /// Waits, as part of `command`, until the parts show the form that `shown` waits for. The
+    /// form stands either way, so a wait that fails only shows its error.
+    async fn wait_until_shown(
+        session: &Entity<Self>,
+        command: &mut UnansweredCommand,
+        shown: FormShown,
+        cx: &mut AsyncApp,
+    ) {
+        for answer in command.run(shown).await {
+            match answer {
+                // A cancelled call and a closing runtime end the wait.
+                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+                Err(error) => session.update(cx, |session, cx| session.fail(&error, cx)),
             }
         }
     }
@@ -361,18 +410,22 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         cx.emit(ReleaseSessionChange::Command);
     }
 
-    fn hold(&mut self, form: E::Form, cx: &mut Context<Self>) {
+    /// Holds `form` and points the reads of the parts at it; answers what waits until they
+    /// show it. A closed editor has no part left to point or to wait for.
+    fn hold(&mut self, form: E::Form, cx: &mut Context<Self>) -> Option<FormShown> {
         self.form = form;
-        if self.open {
+        let shown = self.open.then(|| {
             self.point_reads(cx);
-        }
+            join_all(self.part_calls.iter().map(|part| (part.form_delivered)()))
+        });
         cx.emit(ReleaseSessionChange::Values);
         cx.emit(ReleaseSessionChange::Command);
+        shown
     }
 
     fn point_reads(&mut self, cx: &mut Context<Self>) {
-        for index in 0..self.set_forms.len() {
-            if let Err(error) = (self.set_forms[index])(self.form.clone()) {
+        for index in 0..self.part_calls.len() {
+            if let Err(error) = (self.part_calls[index].set_form)(self.form.clone()) {
                 self.fail(&error, cx);
             }
         }
@@ -393,17 +446,21 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             |_| Operation::Saving,
             move |editing, form| editing.save(form, accepts_track_data_loss),
             |session, answer, cx| match answer {
-                Ok(SavedReleaseEdit { album_id, form }) => {
-                    session.hold(form, cx);
-                    if session.open {
-                        cx.emit(ReleaseSessionChange::Saved { album_id });
-                    }
-                }
+                Ok(SavedReleaseEdit { album_id, form }) => Answered {
+                    shown: session.hold(form, cx),
+                    then: Some(ReleaseSessionChange::Saved { album_id }),
+                },
                 Err(BridgeError::Diagnostic {
                     category: BridgeErrorCategory::TrackDataWouldBeLost,
                     ..
-                }) if session.open => cx.emit(ReleaseSessionChange::TrackDataWouldBeLost),
-                Err(error) => session.save_failed(&error, cx),
+                }) if session.open => Answered {
+                    then: Some(ReleaseSessionChange::TrackDataWouldBeLost),
+                    ..Answered::default()
+                },
+                Err(error) => {
+                    session.save_failed(&error, cx);
+                    Answered::default()
+                }
             },
             window,
             cx,
@@ -463,10 +520,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             writer,
             move |stop| Operation::Applying { stop, step: None, _steps: reading },
             move |editing, form| editing.apply_catalog(form, link, apply),
-            |session, answer, cx| match answer {
-                Ok(form) => session.hold(form, cx),
-                Err(error) => session.fail(&error, cx),
-            },
+            Self::replaced,
             window,
             cx,
         );
@@ -484,24 +538,39 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             writer,
             |stop| Operation::Replacing { stop },
             work,
-            |session, answer, cx| match answer {
-                Ok(form) => session.hold(form, cx),
-                Err(error) => session.fail(&error, cx),
-            },
+            Self::replaced,
             window,
             cx,
         );
     }
 
+    /// Holds the form that a command answered in place of the one held, or shows why it did
+    /// not answer one.
+    fn replaced(
+        &mut self,
+        answer: Result<E::Form, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Answered {
+        match answer {
+            Ok(form) => Answered { shown: self.hold(form, cx), then: None },
+            Err(error) => {
+                self.fail(&error, cx);
+                Answered::default()
+            }
+        }
+    }
+
     /// Runs `work` on the form as `operation`, once the field with the focus has sent its text
     /// and the changes before it have answered. The command does nothing when that text is
-    /// refused. `operation` takes what ends the run.
+    /// refused. `operation` takes what ends the run. The command ends once the parts show the
+    /// form it left.
     fn command<T: 'static>(
         session: &Entity<Self>,
         writer: &ReleaseFieldWriter,
         operation: impl FnOnce(AbortHandle) -> Operation,
         work: impl FnOnce(&E, E::Form) -> ImportAnswer<T> + 'static,
-        answered: impl FnOnce(&mut Self, Result<T, BridgeError>, &mut Context<Self>) + 'static,
+        answered: impl FnOnce(&mut Self, Result<T, BridgeError>, &mut Context<Self>) -> Answered
+            + 'static,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -517,7 +586,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         let (session, writer) = (session.clone(), writer.clone());
         window
             .spawn(cx, async move |cx| {
-                if committed.await.is_err() {
+                if command.run(await_answer(committed)).await.is_err() {
                     // The refused write says why.
                     session.update(cx, |session, cx| {
                         session.operation = None;
@@ -535,11 +604,22 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                             let answer = Abortable::new(answer, stopped);
                             // Without an answer, the editor closed and stopped the run.
                             if let Ok(answer) = command.run(answer).await {
-                                session.update(cx, |session, cx| {
-                                    session.operation = None;
-                                    cx.emit(ReleaseSessionChange::Command);
-                                    answered(session, answer, cx);
+                                // With nothing to wait for, the command ends in the update
+                                // that takes its answer.
+                                let waits = session.update(cx, |session, cx| {
+                                    let Answered { shown, then } = answered(session, answer, cx);
+                                    match shown {
+                                        Some(shown) => Some((shown, then)),
+                                        None => {
+                                            session.end_command(then, cx);
+                                            None
+                                        }
+                                    }
                                 });
+                                if let Some((shown, then)) = waits {
+                                    Self::wait_until_shown(&session, &mut command, shown, cx).await;
+                                    session.update(cx, |session, cx| session.end_command(then, cx));
+                                }
                             }
                             Ok(())
                         })
@@ -553,6 +633,16 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                 }
             })
             .detach();
+    }
+
+    /// Ends the command under way, then says `then`.
+    fn end_command(&mut self, then: Option<ReleaseSessionChange>, cx: &mut Context<Self>) {
+        self.operation = None;
+        cx.emit(ReleaseSessionChange::Command);
+        // A closed editor has nobody left to tell.
+        if let Some(then) = then.filter(|_| self.open) {
+            cx.emit(then);
+        }
     }
 
     fn save_failed(&mut self, error: &BridgeError, cx: &mut Context<Self>) {

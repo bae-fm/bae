@@ -5,7 +5,7 @@
 //! last.
 
 use super::{CancellableLiveQuery, LiveQueryError, ReadDelivery};
-use crate::live_results::Counted;
+use crate::live_results::{Counted, Delivered};
 use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
@@ -96,6 +96,13 @@ impl<Request, Value, E> LiveRead<Request, Value, E> {
     /// nothing again.
     pub fn set(&self, request: Request) -> Result<u64, LiveQueryError<E>> {
         self.read.set(request)
+    }
+
+    /// The wait for the answer to the request set last: it resolves once the
+    /// reader that handles the read's values has taken one that answers it, or
+    /// a newer request's, and has asked for the next one.
+    pub fn request_delivered(&self) -> Delivered {
+        self.read.delivery().request_delivered()
     }
 
     /// The next value that answers the request last set, or the end of the

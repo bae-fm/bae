@@ -1,12 +1,14 @@
 //! What a store's live reads have yet to deliver to the screens, which a save
-//! waits for, in every build. In debug builds the same parts also make the
-//! store's counts (`counting`, spec §11.5).
+//! and a wait for one read's request wait for, in every build. In debug builds
+//! the same parts also make the store's counts (`counting`, spec §11.5).
 //!
 //! A read delivers one result at a time. Its part ([`Undelivered`]) goes with
 //! the value until the reader that applies it asks for the next one, through
 //! each reader that passes it on. A save's wait ([`Delivered`]) gives each
 //! screen read one sender of a channel, which the read keeps until a run of
-//! its query takes it into that run's part. The wait ends once each sender has
+//! its query takes it into that run's part. The wait for the request a read
+//! was set last gives that one read such a sender, which the read keeps until
+//! a run answers the request. A wait ends once each of its senders has
 //! dropped: with its part, or with its read.
 
 use super::counting::{self, ScreenPull};
@@ -19,7 +21,7 @@ use tokio::sync::mpsc;
 /// thread.
 pub type Marked = Box<dyn Fn() -> bool + Send + Sync>;
 
-/// What a save waits on of one read: it waits until the value drops.
+/// What a wait has of one read: it waits until the value drops.
 type Waiter = Arc<mpsc::Sender<Infallible>>;
 
 /// Locks `mutex`. Each change under these locks moves senders and sets flags,
@@ -74,7 +76,13 @@ impl UndeliveredChanges {
             delivering: Mutex::new(Delivering {
                 marked: None,
                 screen: None,
-                open: Some(Open { run: Run::NotBegun, waiting: Vec::new(), parts: Vec::new() }),
+                open: Some(Open {
+                    run: Run::NotBegun,
+                    waiting: Vec::new(),
+                    // A new query has its first request to answer.
+                    request: Asked { revision: 0, unanswered: Some(Vec::new()) },
+                    parts: Vec::new(),
+                }),
             }),
         }))
     }
@@ -247,14 +255,34 @@ impl Screen {
     }
 }
 
-/// What a read that has not ended keeps for the saves.
+/// What a read that has not ended keeps for the waits.
 struct Open {
     run: Run,
     /// The saves that wait for the run under way, or between two runs for the
     /// next one.
     waiting: Vec<Waiter>,
+    /// The request of the read's query set last.
+    request: Asked,
     /// The parts of the read's results that still exist, the latest last.
     parts: Vec<Weak<Delivery>>,
+}
+
+impl Open {
+    /// Has `waiter` wait until the app has asked past the read's last result:
+    /// `None` when the app has done so.
+    fn wait_on_last_part(&self, waiter: Waiter) -> Option<()> {
+        let part = self.parts.last()?.upgrade()?;
+        locked(&part.0).push(waiter);
+        Some(())
+    }
+}
+
+/// A request set on a read's query.
+struct Asked {
+    revision: u64,
+    /// The waits for its answer, while no run has given a result that answers
+    /// it; `None` once one has.
+    unanswered: Option<Vec<Waiter>>,
 }
 
 /// Where the runs of a read's query stand.
@@ -268,6 +296,14 @@ enum Run {
     UnderWay { asked_during: Vec<Waiter> },
 }
 
+/// What a wait that sends on `sender` has of one read, and what tells it
+/// whether the read still has it.
+fn waiter(sender: &mpsc::Sender<Infallible>) -> (Waiter, Weak<mpsc::Sender<Infallible>>) {
+    let waiter = Arc::new(sender.clone());
+    let kept = Arc::downgrade(&waiter);
+    (waiter, kept)
+}
+
 impl Read {
     /// Has a save that sends on `sender` wait for this read, when it has a
     /// change to deliver: `None` when the save does not wait for it.
@@ -276,8 +312,7 @@ impl Read {
         let delivering = &mut *delivering;
         let name = delivering.screen.as_ref()?.name()?;
         let open = delivering.open.as_mut()?;
-        let waiter: Waiter = Arc::new(sender.clone());
-        let waits = Arc::downgrade(&waiter);
+        let (waiter, kept) = waiter(sender);
         match &mut open.run {
             // Its first run reads what is committed, and the screen shows no
             // row of it yet.
@@ -287,12 +322,26 @@ impl Read {
                 if *owed || delivering.marked.as_ref().is_some_and(|marked| marked()) {
                     open.waiting.push(waiter);
                 } else {
-                    let part = open.parts.last()?.upgrade()?;
-                    locked(&part.0).push(waiter);
+                    open.wait_on_last_part(waiter)?;
                 }
             }
         }
-        Some(WaitedRead { name, waiter: waits })
+        Some(WaitedRead { name, waiter: kept })
+    }
+
+    /// Has a wait that sends on `sender` wait for the answer to this read's
+    /// request: `None` when there is nothing to wait for.
+    fn wait_for_request(&self, sender: &mpsc::Sender<Infallible>) -> Option<WaitedRead> {
+        let mut delivering = locked(&self.delivering);
+        let delivering = &mut *delivering;
+        let name = delivering.screen.as_ref()?.name()?;
+        let open = delivering.open.as_mut()?;
+        let (waiter, kept) = waiter(sender);
+        match &mut open.request.unanswered {
+            Some(waiting) => waiting.push(waiter),
+            None => open.wait_on_last_part(waiter)?,
+        }
+        Some(WaitedRead { name, waiter: kept })
     }
 
     fn end(&self) {
@@ -371,6 +420,33 @@ impl ReadDelivery {
         self.0.tally.pull()
     }
 
+    /// Sets the request of the read's query through `set`, which answers the
+    /// revision whose result will answer the request. The read's lock spans
+    /// `set`, so that no run answers a new revision before the read counts it
+    /// as unanswered.
+    pub(crate) fn set_request<E>(&self, set: impl FnOnce() -> Result<u64, E>) -> Result<u64, E> {
+        let mut delivering = locked(&self.0.delivering);
+        let revision = set()?;
+        if let Some(Open { request, .. }) = &mut delivering.open {
+            if revision != request.revision {
+                request.revision = revision;
+                request.unanswered.get_or_insert_default();
+            }
+        }
+        Ok(revision)
+    }
+
+    /// The wait for the answer to the request set last: it resolves once the
+    /// app has taken a result that answers it, or a newer request's, and has
+    /// asked for the next one. There is nothing to wait for once the app has
+    /// done so, once the read ended, and while the app pulls no read that
+    /// shows the rows.
+    pub fn request_delivered(&self) -> Delivered {
+        let (sender, receiver) = mpsc::channel(1);
+        let waited = Arc::new(self.0.wait_for_request(&sender).into_iter().collect());
+        Delivered { receiver, waited }
+    }
+
     /// The read's query answers whether a commit has marked it with `marked`.
     pub(super) fn follows(&self, marked: Marked) {
         locked(&self.0.delivering).marked = Some(marked);
@@ -421,18 +497,21 @@ pub(super) struct RunUnderWay<'a> {
 }
 
 impl RunUnderWay<'_> {
-    /// The run returned, with a result or with none, and gives the part of the
-    /// result's saves. A save that asked while the run was under way takes the
-    /// next run instead when a commit marked the query during it. A run with no
-    /// result, which equals the last, leaves its saves with the last result's
-    /// part while that exists, since the screen may not show it yet.
-    pub(super) fn finish(mut self, has_result: bool) -> Option<Undelivered> {
+    /// The run returned, with a result that answers the request of revision
+    /// `answers` or with none, and gives the part of the result's waits. A save
+    /// that asked while the run was under way takes the next run instead when a
+    /// commit marked the query during it. A run with no result, which equals
+    /// the last, leaves its saves with the last result's part while that
+    /// exists, since the screen may not show it yet. The waits for the request
+    /// set last stay until a result answers it, which neither a run with no
+    /// result nor the result of a request replaced during the run does.
+    pub(super) fn finish(mut self, answers: Option<u64>) -> Option<Undelivered> {
         self.finished = true;
         let read = &self.read.0;
         let mut delivering = locked(&read.delivering);
         let delivering = &mut *delivering;
         let Some(open) = &mut delivering.open else {
-            return has_result.then(|| self.read.part());
+            return answers.map(|_| self.read.part());
         };
         let asked_during = match std::mem::replace(&mut open.run, Run::Between { owed: false }) {
             Run::UnderWay { asked_during } => asked_during,
@@ -447,11 +526,14 @@ impl RunUnderWay<'_> {
             waiters.extend(asked_during);
         }
         open.parts.retain(|part| part.strong_count() > 0);
-        if !has_result {
+        let Some(revision) = answers else {
             if let Some(last) = open.parts.last().and_then(Weak::upgrade) {
                 locked(&last.0).append(&mut waiters);
             }
             return None;
+        };
+        if revision == open.request.revision {
+            waiters.extend(open.request.unanswered.take().into_iter().flatten());
         }
         let delivery = Arc::new(Delivery(Mutex::new(waiters)));
         open.parts.push(Arc::downgrade(&delivery));
@@ -467,7 +549,7 @@ impl Drop for RunUnderWay<'_> {
     }
 }
 
-/// The saves that wait for one result to reach the app.
+/// The waits for one result to reach the app.
 struct Delivery(Mutex<Vec<Waiter>>);
 
 /// One change's part of its store's [`UndeliveredChanges`], from its making
@@ -476,7 +558,7 @@ struct Delivery(Mutex<Vec<Waiter>>);
 #[derive(Clone)]
 pub struct Undelivered {
     _tally: counting::TallyPart,
-    /// The results the part stands for, whose saves wait until it drops.
+    /// The results the part stands for, whose waits last until it drops.
     deliveries: Vec<Arc<Delivery>>,
 }
 
@@ -505,10 +587,10 @@ impl std::fmt::Debug for Undelivered {
     }
 }
 
-/// One screen read a save waits for.
+/// One screen read a wait is for.
 struct WaitedRead {
     name: String,
-    /// Gone once the save no longer waits for the read.
+    /// Gone once the wait no longer is for the read.
     waiter: Weak<mpsc::Sender<Infallible>>,
 }
 
@@ -520,21 +602,23 @@ fn waiting_for(waited: &[WaitedRead]) -> Vec<String> {
         .collect()
 }
 
-/// One save's wait for the screen reads, from [`UndeliveredChanges::delivered`].
+/// One wait for screen reads to deliver: a save's, from
+/// [`UndeliveredChanges::delivered`], or one for a read's request, from
+/// [`ReadDelivery::request_delivered`].
 pub struct Delivered {
     receiver: mpsc::Receiver<Infallible>,
     waited: Arc<Vec<WaitedRead>>,
 }
 
 impl Delivered {
-    /// Resolves once each read the save waits for has delivered or ended. A
-    /// call that is dropped loses nothing.
+    /// Resolves once each read the wait is for has delivered or ended. A call
+    /// that is dropped loses nothing.
     pub async fn wait(&mut self) {
         // Nothing can be sent: the channel ends with its last sender.
         let None = self.receiver.recv().await;
     }
 
-    /// The names of the screen reads the save still waits for.
+    /// The names of the screen reads the wait is still for.
     pub fn waiting_for(&self) -> Vec<String> {
         waiting_for(&self.waited)
     }

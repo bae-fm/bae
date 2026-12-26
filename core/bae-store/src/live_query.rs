@@ -162,15 +162,16 @@ where
         // counted.
         let mut asked = self.asked();
         let count = self.delivery.part();
-        let revision = self
-            .requests
-            .lock()
-            .expect("live query request mutex poisoned")
-            .as_ref()
-            .ok_or(LiveQueryCancelled)?
-            .set(request)
-            .map_err(|_| LiveQueryCancelled)?
-            .0;
+        let revision = self.delivery.set_request(|| {
+            self.requests
+                .lock()
+                .expect("live query request mutex poisoned")
+                .as_ref()
+                .ok_or(LiveQueryCancelled)?
+                .set(request)
+                .map(|revision| revision.0)
+                .map_err(|_| LiveQueryCancelled)
+        })?;
         if revision != asked.revision {
             *asked = Asked { revision, count: Some(count) };
         }

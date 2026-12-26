@@ -64,11 +64,18 @@ pub(super) struct Read {
     pub pull: Pull,
     pub ready: bool,
     session: Option<usize>,
+    /// What waits until the reader has caught up with the read.
+    followers: Vec<Waker>,
 }
 
 impl Read {
     fn in_flight(&self) -> bool {
         matches!(self.pull, Pull::Offered | Pull::Taken)
+    }
+
+    /// Whether the reader has taken each answer the read owed and pulled again.
+    fn caught_up(&self) -> bool {
+        !self.ready && !self.in_flight()
     }
 }
 
@@ -563,6 +570,7 @@ impl OwedAnswers {
                 first,
                 ready: false,
                 pull: Pull::Idle,
+                followers: Vec::new(),
             },
         );
         id
@@ -577,7 +585,29 @@ impl OwedAnswers {
     }
 
     pub(super) fn read<T>(&self, id: usize, change: impl FnOnce(&mut Read) -> T) -> Option<T> {
-        self.state.lock().unwrap().reads.get_mut(&id).map(change)
+        let (answer, followers) = {
+            let mut state = self.state.lock().unwrap();
+            let read = state.reads.get_mut(&id)?;
+            let answer = change(read);
+            let followers =
+                if read.caught_up() { std::mem::take(&mut read.followers) } else { Vec::new() };
+            (answer, followers)
+        };
+        followers.into_iter().for_each(Waker::wake);
+        Some(answer)
+    }
+
+    /// Answers once the reader of the read `id` has taken each answer the read owes and pulled
+    /// again, or the read has ended. The wait takes no turn in the line and no place in its log.
+    pub(super) async fn caught_up(&self, id: usize) {
+        await_answer(poll_fn(|cx| match self.state.lock().unwrap().reads.get_mut(&id) {
+            Some(read) if !read.caught_up() => {
+                read.followers.push(cx.waker().clone());
+                Poll::Pending
+            }
+            _ => Poll::Ready(()),
+        }))
+        .await
     }
 
     pub(super) fn end(&self, id: usize) -> Option<RecordedCall> {
@@ -585,6 +615,7 @@ impl OwedAnswers {
         if let Pull::Waiting(waker) = read.pull {
             waker.wake();
         }
+        read.followers.into_iter().for_each(Waker::wake);
         Some(read.subscription)
     }
 
@@ -606,6 +637,7 @@ impl OwedAnswers {
                 if let Pull::Waiting(waker) = read.pull {
                     wake.push(waker);
                 }
+                wake.extend(read.followers);
             }
             let State { calls, past_close, .. } = &mut *state;
             for (_, call) in calls.extract_if(.., |_, c| {

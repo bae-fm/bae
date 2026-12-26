@@ -280,8 +280,16 @@ impl FakeReleaseEditing {
             differs.set(Some(!form.opening && (changed || differed)));
             Ok(())
         });
+        let shown = source.clone();
+        let form_delivered = Box::new(move || {
+            let shown = shown.clone();
+            Box::pin(async move {
+                shown.caught_up().await;
+                Ok(())
+            }) as ImportAnswer<()>
+        });
         let values = PulledValues::map(source.clone(), std::convert::identity);
-        (source, ReleaseEditRead { set_form, values })
+        (source, ReleaseEditRead { set_form, form_delivered, values })
     }
 }
 

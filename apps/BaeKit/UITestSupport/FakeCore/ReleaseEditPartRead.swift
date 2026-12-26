@@ -45,6 +45,7 @@
         }
 
         func next() async throws -> Value { try await values.next() }
+        func formDelivered() async { await values.caughtUp() }
         func cancel() async throws { try await values.cancelWhenHandedOn() }
         func publish(_ answer: Value) { values.owe(answer) }
     }
@@ -70,6 +71,9 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
         func publish(_ head: BridgeReleaseEditHead) { read.publish(head) }
     }
 
@@ -98,6 +102,9 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
     }
 
     final class FakeReleaseEditTracksRead: ReleaseEditTracksSubscription,
@@ -125,6 +132,9 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
         func publish(_ tracks: [BridgeTrackTableSide]?) { read.publish(tracks) }
     }
 
@@ -153,6 +163,9 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
     }
 
     final class FakeReleaseEditImagesRead: ReleaseEditImagesSubscription,
@@ -180,6 +193,9 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
     }
 
     final class FakeReleaseEditFiledAlbumRead:
@@ -207,6 +223,9 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
     }
 
     final class FakeReleaseEditFilesToReadRead:
@@ -232,6 +251,9 @@
         }
         override func next() async throws -> [String]? { try await read.next() }
         override func cancel() async throws { try await read.cancel() }
+        override func formDelivered() async throws {
+            await read.formDelivered()
+        }
     }
 
 #endif

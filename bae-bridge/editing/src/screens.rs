@@ -1,11 +1,12 @@
-//! The parts of a library release's editor as the Mac pulls them: one
+//! The parts of a library release's editor as the desktop apps pull them: one
 //! subscription for each thing the editor shows, each set to the form the
 //! editor holds.
 
 use bae_bridge_shared::BridgeError;
 
 /// One part of a release editor as a pulled read, with the call that sets the
-/// form it reads.
+/// form it reads and the call that waits until the app has what the part shows
+/// of that form.
 macro_rules! release_edit_part {
     (
         $(#[doc = $doc:literal])*
@@ -19,7 +20,7 @@ macro_rules! release_edit_part {
             built by $make
         }
 
-        #[uniffi::export]
+        #[uniffi::export(async_runtime = "tokio")]
         impl $object {
             /// Read the part of `form` from now on: the form the editor holds
             /// after its last change.
@@ -31,6 +32,22 @@ macro_rules! release_edit_part {
                     .set(Some(form.core().clone()))
                     .map(|_revision| ())
                     .map_err(BridgeError::from)
+            }
+
+            /// Returns once the app has taken what the part shows of the form
+            /// set last, or of a newer one, and has asked for the next value.
+            /// A read that failed or ended stops the wait.
+            pub async fn form_delivered(
+                self: std::sync::Arc<Self>,
+            ) -> Result<(), BridgeError> {
+                // In debug builds the call counts until it returns, as a
+                // save's call does.
+                let _counted = self.inner.delivery().part();
+                let delivered = self.inner.request_delivered();
+                let runtime = self.runtime.clone();
+                runtime
+                    .request_delivered(concat!(stringify!($object), ".form_delivered"), delivered)
+                    .await
             }
         }
     };

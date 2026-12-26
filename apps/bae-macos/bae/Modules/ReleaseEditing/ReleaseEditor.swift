@@ -351,6 +351,18 @@ final class HeldReleaseEditParts {
         )
     }
 
+    /// Returns once the editor has taken what each part shows of the form
+    /// shown last.
+    func formDelivered() async throws {
+        try await head.formDelivered()
+        try await albumArtists.formDelivered()
+        try await tracks.formDelivered()
+        try await files.formDelivered()
+        try await images.formDelivered()
+        try await filedAlbum.formDelivered()
+        try await filesToRead.formDelivered()
+    }
+
     /// Point every part's read at `form`.
     func show(_ form: BridgeReleaseEditForm) throws {
         try head.setForm(form: form)

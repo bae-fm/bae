@@ -50,6 +50,12 @@ impl<T> PullQueue<T> {
         self.buffer.lock().unwrap().clear();
     }
 
+    /// Answers once the reader has taken each answer owed and pulled again, or the read has
+    /// ended.
+    pub(super) async fn caught_up(&self) {
+        self.line.caught_up(self.id).await;
+    }
+
     pub(super) fn expect_answer(&self) {
         self.line.read(self.id, |read| read.first = true);
     }

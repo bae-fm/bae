@@ -53,6 +53,7 @@ extension ReleaseEditFormCommands {
                 }
             },
             facts: { await form.facts() },
+            formDelivered: { try await form.parts.formDelivered() },
             cancel: { try await form.reopen() },
             save: { try await form.save(acceptsTrackDataLoss: $0) }
         )

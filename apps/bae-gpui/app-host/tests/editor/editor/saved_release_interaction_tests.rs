@@ -18,9 +18,9 @@ use super::{
     album_fixtures::untitled,
     host::change_album_people,
     release_editor_interaction_tests_pressing::{menu_line, stepper_up},
-    release_table_fixtures::{one_side, track_row},
+    release_table_fixtures::{change_track, one_side, track_row},
     saved_release_stage::{
-        changed, error_line, reason_line, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL,
+        changed, error_line, reason_line, saved, Fixtures, SavedEditor, Shown, ALBUM, ALERT_CANCEL,
         ALERT_SAVE, CANCEL, RELEASE, SAVE,
     },
     sheet_caption_part::{container, offer, one_line_sheet},
@@ -112,7 +112,7 @@ async fn cancels_release_edits(_cx: &mut TestAppContext) {
     editor.press_answering("Remove a release artist", "people-credit-2-remove", 2);
     assert!(!editor.paints("Guest Three"));
     editor.window.input("Close the artist field", |input| input.shortcut("escape"));
-    editor.press_answering("Cancel", CANCEL, 2);
+    editor.press_answering("Cancel", CANCEL, 3);
     assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
     assert!(editor.field_reads("Northern Sound") && editor.paints("Guest Three"));
     assert!(editor.calls("save_release_edit").is_empty());
@@ -175,7 +175,7 @@ async fn resets_to_file_metadata(_cx: &mut TestAppContext) {
     .await;
     editor.ask_metadata_command("menu-line-0");
     assert!(editor.calls("apply_release_edit_file_tags").is_empty());
-    editor.accept_metadata_command(1);
+    editor.accept_metadata_command(2);
     assert_eq!(editor.calls("apply_release_edit_file_tags"), [format!("{RELEASE}, FileTags")]);
     assert!(editor.field_reads("From the files"));
     assert!(editor.window.shows("release-editor-unlink"));
@@ -240,7 +240,7 @@ async fn clears_metadata(_cx: &mut TestAppContext) {
     let placeholders = editor.painted("Album artist");
     editor.ask_metadata_command("menu-line-1");
     assert!(editor.calls("clear_release_edit").is_empty());
-    editor.accept_metadata_command(4);
+    editor.accept_metadata_command(5);
     assert_eq!(editor.calls("clear_release_edit"), [format!("{RELEASE}, Clear")]);
     assert!(!editor.field_reads("Northern Sound"));
     assert!(editor.window.shows("release-editor-unlink"));
@@ -268,7 +268,7 @@ async fn refuses_to_save_cleared_metadata(_cx: &mut TestAppContext) {
         editing.answer_saves(move |_, _| Err(refusal()))
     })
     .await;
-    editor.run_metadata_command("menu-line-1", 3);
+    editor.run_metadata_command("menu-line-1", 4);
     editor.press_answering("Save", SAVE, 1);
     assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
     assert!(editor.is_open() && editor.paints(&error_line(&refusal())));
@@ -317,6 +317,49 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
     // The failure that arrives after the sheet closed opens the window's alert.
     let shown = editor.alert_message().expect("the alert states the failure");
     assert_eq!(shown, "Save failed: Album title is required");
+    editor.finish();
+}
+
+/// A person changes a track's title and presses Save before the tracks read has delivered the
+/// change: the field keeps the new title, and Save reaches core once the row shows it.
+#[gpui::test]
+async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_in(
+        Shown::Pane,
+        saved(one_side(vec![track_row(1)])),
+        |before, edit| match edit {
+            FakeReleaseEdit::Change(change @ ReleaseFormChange::Track { .. }) => {
+                let mut after = changed(before, edit)?;
+                change_track(&mut after, change);
+                after.changed_parts = [ReleaseEditPart::Tracks].into();
+                Ok(after)
+            }
+            _ => changed(before, edit),
+        },
+        |editing| editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone()))),
+    )
+    .await;
+    editor.press("Focus the title", "track-title-track-1");
+    editor.window.input.shortcut("cmd-a");
+    editor.window.input.shortcut("ctrl-a");
+    editor.window.input.type_text("Changed Track");
+
+    // Leaving the field sends the title, and none of these hands an answer on.
+    editor.window.input.click("album-year");
+    editor.window.input.click(SAVE);
+    // `field_reads` settles, which would hand the read on.
+    let shows_title = |editor: &mut SavedEditor| {
+        editor.window.input.activate_accessibility();
+        editor.window.app.cx.run_until_parked();
+        let nodes = editor.window.input.read_in_order();
+        nodes.iter().any(|node| node["aria"]["value"] == "Changed Track")
+    };
+    assert!(shows_title(&mut editor));
+    assert!(editor.calls("save_release_edit").is_empty());
+
+    editor.window.app.settle().unwrap();
+    assert!(editor.field_reads("Changed Track"));
+    assert_eq!(editor.calls("save_release_edit").len(), 1);
     editor.finish();
 }
 

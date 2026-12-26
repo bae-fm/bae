@@ -4543,7 +4543,9 @@ and no Files list without files.
 **Typing in a field.** On macOS, Windows and Linux, a field takes what the
 person typed when they press Return, leave it or stop typing for 400
 milliseconds. An undo or a redo changes what the form has, as typing does.
-Changes reach the form in the order the person made them. Adding, replacing or
+Changes reach the form in the order the person made them. In a library
+release's editor, a field that the person has left keeps the text they typed
+until the editor's parts show it. Adding, replacing or
 removing a credit, typing a track's title and adding, changing or removing a
 label or a barcode each reach core as that one change, which core makes to the
 draft or the form as core has it then. So a second change to an artist field, a
@@ -10662,12 +10664,23 @@ the app has already asked past. Closing the library and cancelling the call end
 the wait too, and no timer does. A save that has waited five seconds logs one
 warning that names the call and each screen read it still waits for, and logs
 how long it waited when it returns. A call that writes no row, such as one that
-reads an image's bytes or a set of ids, does not wait. No save waits for a fast
+reads an image's bytes or a set of ids, does not wait, except the change of a
+library release's editor's form, which the paragraph after this one describes.
+No save waits for a fast
 value or a server's status, which no live query reads for a screen.
 `save_playback_state` does not wait either: the apps call it as they go to the
 background, where no control waits for it and the system may stop the process.
 Code that awaits a save pulls its live reads in another task, since a save
 awaited between two pulls of one task waits for itself.
+
+A change of the form of a library release's editor writes no row, so the rule
+for a save does not cover it. The app sets the new form on the read of each
+part, and the change returns once the app has taken each read's answer for that
+form, or for a newer one, and has asked for the next. The answer arrives also
+when it equals the one before. A read that fails or ends stops the wait, no
+timer does, and a wait that has lasted five seconds logs as a save's does. The
+form contains a change whose read failed, so the change answers as stored, and
+the editor shows the read's error.
 
 ### 11.2 Languages, telemetry and failures
 
@@ -11713,7 +11726,10 @@ made them, and calls by name and arguments, then by arrival. An answer counts
 as on its way from its hand-on until the app has taken it. A save, a call that
 writes the library's rows, makes its change on its turn. When the change gives
 a read a new value, the save answers on a later turn, after the app took that
-value. A test of what the app does over a host, such as opening, creating,
+value. A release editor part's wait for its form (§11.1) answers once the app
+has taken the values its read owes and has asked for the next, or the read has
+ended, and at once when the read owes none. The wait takes no turn in the line,
+and the fake records no call for it. A test of what the app does over a host, such as opening, creating,
 restoring or removing a library, uses the fake host, which hands out its own
 progress objects, since the bridge makes the real ones from a real host.
 
@@ -11941,6 +11957,11 @@ A save, a call that writes the library’s rows, makes its change when the
 fixture answers it. When a reader then waits with an answer, the save waits for
 another turn, so it returns after the app took that answer, as a save of the
 bridge does. A save whose change fails returns its error at the same point.
+
+A release editor part's wait for its form (§11.1) answers once the app has
+taken the values its read owes and has asked for the next, or the read has
+ended, and at once when the read owes none. The wait takes no turn in the
+queue, and the fake records no call for it.
 
 The test can check which reads remain open, which calls wait, how many
 readers await a first answer, how many images the fake owes and whether

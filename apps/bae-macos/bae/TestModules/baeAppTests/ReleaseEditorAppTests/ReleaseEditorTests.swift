@@ -440,6 +440,7 @@ extension ReleaseEditorTests {
                     },
                     setSheetFile: preview.setSheetFile,
                     facts: preview.facts,
+                    formDelivered: preview.formDelivered,
                     cancel: preview.cancel,
                     save: preview.save
                 )
@@ -612,6 +613,7 @@ extension ReleaseEditorTests {
                     setSheetPlace: preview.setSheetPlace,
                     setSheetFile: preview.setSheetFile,
                     facts: preview.facts,
+                    formDelivered: preview.formDelivered,
                     cancel: preview.cancel,
                     save: { accepting in
                         saves.change { $0 += 1 }

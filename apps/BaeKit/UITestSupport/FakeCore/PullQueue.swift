@@ -46,6 +46,24 @@
 
         var state = State.open(Open())
 
+        /// What waits until the reader has caught up with the read.
+        var followers: [() -> Void] = []
+
+        /// Whether the reader has taken each answer the read owed and pulled
+        /// again, or the read has ended.
+        var isCaughtUp: Bool {
+            guard let open else { return true }
+            return open.pending.isEmpty && !open.isOnItsWay
+        }
+
+        /// The waits to resume now that the reader has caught up, none while
+        /// it has not. Call under the line's lock.
+        func takeFollowers() -> [() -> Void] {
+            guard isCaughtUp else { return [] }
+            defer { followers = [] }
+            return followers
+        }
+
         var open: Open? {
             if case .open(let open) = state { return open }
             return nil
@@ -133,9 +151,15 @@
         }
 
         func takeWaiting() -> (() -> Void)? {
-            guard let puller else { return nil }
+            let puller = self.puller
+            let followers = self.followers
             self.puller = nil
-            return { puller.resume(throwing: BridgeError.Cancelled) }
+            self.followers = []
+            guard puller != nil || !followers.isEmpty else { return nil }
+            return {
+                puller?.resume(throwing: BridgeError.Cancelled)
+                for resume in followers { resume() }
+            }
         }
 
         func takeOwed() -> (() -> Void)? {
@@ -280,6 +304,7 @@
 
         public func next() async throws -> Value {
             try await withCheckedThrowingContinuation { continuation in
+                defer { resumeFollowers() }
                 let handOn: (() -> Void)? = slot.line.locked {
                     if case .ended = slot.state {
                         return {
@@ -334,6 +359,35 @@
                 return resume
             }
             resume?()
+        }
+
+        /// Returns once the reader has taken each answer the read owes and
+        /// pulled again, or the read has ended. The wait takes no turn in the
+        /// line and no place in its log of calls.
+        public func caughtUp() async {
+            let command = UnansweredCommand.current
+            await withCheckedContinuation { continuation in
+                let waits = slot.line.locked {
+                    guard !slot.isCaughtUp else { return false }
+                    slot.followers.append {
+                        command?.changeWaits(by: -1)
+                        continuation.resume()
+                    }
+                    return true
+                }
+                if waits {
+                    command?.changeWaits(by: 1)
+                }
+                else {
+                    continuation.resume()
+                }
+            }
+        }
+
+        /// Resumes the waits for the reader to catch up, once it has.
+        private func resumeFollowers() {
+            let followers = slot.line.locked { slot.takeFollowers() }
+            for resume in followers { resume() }
         }
 
         /// The reader has taken the answer last handed on. Call under the

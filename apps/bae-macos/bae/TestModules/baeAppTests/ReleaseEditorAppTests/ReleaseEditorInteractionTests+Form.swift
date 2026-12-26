@@ -578,6 +578,57 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
+    @Test("Save waits until a changed track title's row shows it")
+    func savesTrackTitleOnceItsRowShowsIt() async throws {
+        let (first, second) = (
+            EditorFixture.tracks[0], EditorFixture.tracks[1]
+        )
+        let handle = EditorFixture.handle(save: EditorFixture.savedCredits)
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            handle.line.hold(read: "releaseEdit.tracks")
+            try EditorFixture.type(
+                EditorFixture.editedTrack,
+                into: try run.textField(showing: first.title, in: sheet),
+                in: run
+            )
+            try await run.settled()
+            // The second title takes the focus, which sends the first.
+            try run.press(try run.textField(showing: second.title, in: sheet))
+            try await run.settled("core to take the title") {
+                run.calls("releaseEdit.withTrackChange").count == 1
+            }
+            try run.press(
+                try await run.layerControl(
+                    named: "Save",
+                    "the editor's Save button"
+                )
+            )
+            try await run.settled()
+            _ = try run.textField(showing: EditorFixture.editedTrack, in: sheet)
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+
+            // The held save keeps the editor open over the delivered row.
+            handle.line.hold(call: "saveReleaseEdit")
+            #expect(handle.line.handOn(read: "releaseEdit.tracks"))
+            try await run.settled("Save to reach core") {
+                !run.calls("saveReleaseEdit").isEmpty
+            }
+            _ = try run.textField(showing: EditorFixture.editedTrack, in: sheet)
+            #expect(run.calls("saveReleaseEdit").count == 1)
+
+            handle.line.release(call: "releaseEdit.tracks")
+            handle.line.release(call: "saveReleaseEdit")
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
+        }
+    }
+
     @Test("Save keeps the form and says why a track title was refused")
     func refusesToSaveOverRefusedTrackTitle() async throws {
         let refusal = BridgeError.Diagnostic(

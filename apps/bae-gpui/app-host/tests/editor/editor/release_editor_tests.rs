@@ -292,7 +292,7 @@ async fn saving_after_a_replaced_list(_cx: &mut TestAppContext) {
     let save = editor.window.input.visual.debug_bounds(SAVE).expect("Save").center();
 
     let budget = WorkBudget::discrete("Name a label twice and save")
-        .allow_draws(21, "GPUI draws each typed key, the press, the release and each answer");
+        .allow_draws(22, "GPUI draws each typed key, the press, the release and each answer");
     editor.window.counted(budget, |input| {
         // The second name is typed before core has the first.
         for name in ["Label X", "Label Y"] {
@@ -453,7 +453,7 @@ async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
     )
     .await;
     editor.retitle("Saved title");
-    editor.press_answering("Save", SAVE, 2);
+    editor.press_answering("Save", SAVE, 3);
     assert_eq!(*titles.borrow(), ["Saved title"]);
     assert!(editor.field_reads("Saved title"));
     // Nothing differs from what was saved, so Cancel is off.
@@ -462,7 +462,7 @@ async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
 
     editor.retitle("Unsaved title");
     editor.leave_title();
-    editor.press_answering("Cancel", CANCEL, 1);
+    editor.press_answering("Cancel", CANCEL, 2);
     assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
     assert!(editor.field_reads("Saved title"));
     // Nothing differs from what was saved, so Cancel is off.
@@ -499,7 +499,7 @@ async fn cancel_restores_saved_form(_cx: &mut TestAppContext) {
     pick(&mut editor.window, "Choose a country", "Japan");
     assert_eq!(editor.window.popup_value("Country"), "Japan");
 
-    editor.press_answering("Cancel", CANCEL, 1);
+    editor.press_answering("Cancel", CANCEL, 2);
     assert!(editor.field_reads("Northern Sound"));
     assert_eq!(editor.window.popup_value("Country"), country);
     editor.finish();

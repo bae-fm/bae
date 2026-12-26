@@ -45,6 +45,10 @@ impl CovenLiveQuery for Answers {
         self.results.is_empty()
     }
 
+    fn revision(_: &u8) -> u64 {
+        0
+    }
+
     fn waits(&self) -> Option<coven::ReaderWaits> {
         None
     }
@@ -136,6 +140,10 @@ impl CovenLiveQuery for Panics {
 
     fn has_ended(&self) -> bool {
         false
+    }
+
+    fn revision(_: &u8) -> u64 {
+        0
     }
 
     fn waits(&self) -> Option<coven::ReaderWaits> {

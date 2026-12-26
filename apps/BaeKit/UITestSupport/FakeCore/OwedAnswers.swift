@@ -69,8 +69,9 @@
         /// Takes the owed answer and returns what hands it to the reader. Called
         /// under the line's lock.
         func takeOwed() -> (() -> Void)?
-        /// Takes the reader that waits, if any, and returns what answers it
-        /// that the read was cancelled. Called under the line's lock.
+        /// Takes the reader that waits and what waits for it to catch up, and
+        /// returns what ends them, the reader answered that the read was
+        /// cancelled; nil when neither waits. Called under the line's lock.
         func takeWaiting() -> (() -> Void)?
         /// What tells whether the app has taken the values the read has for
         /// its reader now, the one on its way included, or has ended the

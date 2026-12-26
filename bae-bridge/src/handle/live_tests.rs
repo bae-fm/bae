@@ -197,6 +197,57 @@ fn a_moved_playlist_entry_returns_after_the_entries_took_it() {
     });
 }
 
+/// A change of a release editor's form writes no row, and returns once the app
+/// has taken the tracks of the changed form and asked past them.
+#[cfg(desktop)]
+#[test]
+fn a_form_change_returns_after_the_app_took_its_tracks() {
+    use bae_bridge_shared::{BridgeTrackChange, BridgeTrackTableRun};
+
+    let test = crate::handle::tests::fresh_bridge_handle();
+    let app = test.handle();
+    let changes = app.library.store().undelivered_changes();
+
+    app.runtime.block_on(async {
+        let (_, [first, second]) = saved_tracks(app).await;
+        let release = bae_util::test_ids::test_uuid("saved-release");
+        // The editor loads a release whose tracks have their audio.
+        for track in [&first, &second] {
+            let records = app.library.records();
+            bae_records::test_fixtures::audio::store_audio(
+                records,
+                test.root(),
+                &release,
+                track,
+                false,
+            )
+            .await;
+        }
+        let form = app.editing().open_release_edit(release).await.unwrap();
+        let tracks = app.editing().subscribe_release_edit_tracks();
+        tracks.set_form(form.clone()).unwrap();
+        tracks.clone().next().await.unwrap();
+
+        let title = BridgeTrackChange::Title { title: "Changed Track".to_string() };
+        tracks.set_form(form.with_track_change(first, title).unwrap()).unwrap();
+        let (delivered, taken) = changes
+            .save_after_the_app_takes(tracks.clone().form_delivered(), || tracks.clone().next())
+            .await;
+        delivered.unwrap();
+        let titles: Vec<String> = taken
+            .expect("the release has tracks")
+            .into_iter()
+            .flat_map(|side| side.runs)
+            .flat_map(|run| match run {
+                BridgeTrackTableRun::Track { row } => vec![row],
+                BridgeTrackTableRun::Sheet { rows, .. } => rows,
+            })
+            .map(|row| row.track.title)
+            .collect();
+        assert_eq!(titles, ["Changed Track", "Second Track"]);
+    });
+}
+
 /// A call that writes no row returns while a save waits for the app.
 #[test]
 fn a_read_call_does_not_wait() {

@@ -62,6 +62,9 @@ pub trait CovenLiveQuery: LiveQueryEvent<Event: Send + 'static> + Send + 'static
     fn run_changed(&mut self) -> Option<Self::Event>;
     /// Whether the query answers nothing more.
     fn has_ended(&self) -> bool;
+    /// The revision of the request `event` answers. A query whose request is
+    /// never replaced has one request, of revision 0.
+    fn revision(event: &Self::Event) -> u64;
     /// Where coven hears that the query's reader waits for it, `None` for a
     /// stand-in that no write marks.
     fn waits(&self) -> Option<coven::ReaderWaits>;
@@ -85,6 +88,10 @@ where
 
     fn has_ended(&self) -> bool {
         coven::LiveQuery::has_ended(self)
+    }
+
+    fn revision(_: &Self::Event) -> u64 {
+        0
     }
 
     fn waits(&self) -> Option<coven::ReaderWaits> {
@@ -113,6 +120,10 @@ where
 
     fn has_ended(&self) -> bool {
         coven::ReconfigurableLiveQuery::has_ended(self)
+    }
+
+    fn revision(event: &Self::Event) -> u64 {
+        event.revision.0
     }
 
     fn waits(&self) -> Option<coven::ReaderWaits> {
@@ -293,7 +304,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
                         let counted = delivery.part();
                         let run = delivery.begin_run();
                         let event = held.query.run_changed();
-                        let part = run.finish(event.is_some());
+                        let part = run.finish(event.as_ref().map(L::revision));
                         held.unread = event.zip(part);
                         drop(counted);
                     }

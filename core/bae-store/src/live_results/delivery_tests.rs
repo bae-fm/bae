@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// A live read of how many notes topic "a" has.
 type Notes = LiveResults<coven::LiveQuery<i64, DbError>>;
 
-/// Whether the save that waits on `save` returns now.
+/// Whether the wait on `save` returns now.
 async fn returned(save: &mut Delivered) -> bool {
     tokio::select! {
         biased;
@@ -74,16 +74,25 @@ struct Gate {
 }
 
 impl Gate {
-    fn on(store: &Store) -> (Self, coven::LiveQuery<i64, DbError>) {
+    /// A gate, and what a run calls to stop at it.
+    fn new() -> (Self, impl Fn() + Send + Sync + 'static) {
         let (started_sender, started) = tokio::sync::mpsc::unbounded_channel();
         let (open, opened) = std::sync::mpsc::channel();
         let opened = std::sync::Mutex::new(opened);
-        let query = notes(store).process(move |count| {
+        let stop = move || {
             started_sender.send(()).expect("the test listens");
             opened.lock().expect("one run at a time").recv().expect("the test opens the gate");
+        };
+        (Self { started, open }, stop)
+    }
+
+    fn on(store: &Store) -> (Self, coven::LiveQuery<i64, DbError>) {
+        let (gate, stop) = Self::new();
+        let query = notes(store).process(move |count| {
+            stop();
             Ok::<_, DbError>(count)
         });
-        (Self { started, open }, query)
+        (gate, query)
     }
 
     /// The gated read, handed to the app past its first result.
@@ -95,14 +104,14 @@ impl Gate {
         (gate, results)
     }
 
-    /// Start the next run, do `during` while it is under way, then let it
-    /// finish and give its result.
-    async fn run_while(
+    /// Start the next run, which `result` waits for, do `during` while it is
+    /// under way, then let it finish and give what `result` gives.
+    async fn run_while<R>(
         &mut self,
-        results: &mut Notes,
+        result: impl Future<Output = R>,
         during: impl Future<Output = ()>,
-    ) -> Counted<Result<i64, DbError>> {
-        let (result, ()) = tokio::join!(take(results), async {
+    ) -> R {
+        let (result, ()) = tokio::join!(result, async {
             self.started.recv().await.expect("a run starts");
             during.await;
             self.open.send(()).expect("the run waits for its gate");
@@ -165,7 +174,7 @@ async fn a_save_asked_during_a_run_waits_for_its_result() {
     add_note(&store, "a", "one").await;
 
     let mut asked = None;
-    let value = gate.run_while(&mut results, async { asked = Some(save(&store)) }).await;
+    let value = gate.run_while(take(&mut results), async { asked = Some(save(&store)) }).await;
     let mut save = asked.expect("the save asked");
     assert!(!returned(&mut save).await);
     drop(value);
@@ -183,7 +192,7 @@ async fn a_save_waits_for_two_runs_at_most_under_continuous_commits() {
 
     let mut asked = None;
     let first = gate
-        .run_while(&mut results, async {
+        .run_while(take(&mut results), async {
             add_note(&store, "a", "two").await;
             asked = Some(save(&store));
         })
@@ -192,7 +201,7 @@ async fn a_save_waits_for_two_runs_at_most_under_continuous_commits() {
     drop(first);
     assert!(!returned(&mut save).await, "the run began before the save's commit");
 
-    let second = gate.run_while(&mut results, add_note(&store, "a", "three")).await;
+    let second = gate.run_while(take(&mut results), add_note(&store, "a", "three")).await;
     assert!(!returned(&mut save).await);
     drop(second);
     assert!(returned(&mut save).await, "the query is marked again, for a later commit");
@@ -208,7 +217,7 @@ async fn a_run_with_an_equal_result_leaves_its_saves_with_the_last_value() {
     let marked = Arc::new(AtomicBool::new(false));
     let mark = Arc::clone(&marked);
     read.follows(Box::new(move || mark.load(Ordering::SeqCst)));
-    let shown = read.begin_run().finish(true);
+    let shown = read.begin_run().finish(Some(0));
     let marked_save = || {
         marked.store(true, Ordering::SeqCst);
         let save = changes.delivered("save");
@@ -217,13 +226,13 @@ async fn a_run_with_an_equal_result_leaves_its_saves_with_the_last_value() {
     };
 
     let mut save = marked_save();
-    assert!(read.begin_run().finish(false).is_none());
+    assert!(read.begin_run().finish(None).is_none());
     assert!(!returned(&mut save).await, "the last value is on its way");
     drop(shown);
     assert!(returned(&mut save).await);
 
     let mut save = marked_save();
-    assert!(read.begin_run().finish(false).is_none());
+    assert!(read.begin_run().finish(None).is_none());
     assert!(returned(&mut save).await, "the app has asked past the last value");
 }
 
@@ -360,4 +369,166 @@ async fn a_part_that_joins_two_keeps_the_saves_of_both_waiting() {
     assert!(!returned(&mut save).await);
     drop(joined);
     assert!(returned(&mut save).await);
+}
+
+/// The wait for the request `read` was set last.
+fn answer(read: &CancellableLiveQuery<Topic, Vec<i64>>) -> Delivered {
+    read.delivery().request_delivered()
+}
+
+#[tokio::test]
+async fn a_wait_for_a_new_request_ends_once_the_app_asked_past_its_answer() {
+    let (store, _tmp) = notes_store().await;
+    add_note(&store, "b", "one").await;
+    let read = requested_notes(&store).await;
+
+    read.set(topic("b")).expect("the read is open");
+    let mut wait = answer(&read);
+    assert_eq!(wait.waiting_for(), ["notes"]);
+    assert!(!returned(&mut wait).await, "no run has read the request");
+    let value = read.next_counted().await.expect("the query answers");
+    assert!(!returned(&mut wait).await, "the answer is on its way");
+    drop(value);
+    assert!(returned(&mut wait).await);
+}
+
+#[tokio::test]
+async fn a_wait_for_a_request_ends_with_an_answer_equal_to_the_one_before() {
+    let (store, _tmp) = notes_store().await;
+    let read = requested_notes(&store).await;
+
+    read.set(topic("b")).expect("the read is open");
+    let mut wait = answer(&read);
+    assert!(!returned(&mut wait).await);
+    drop(read.next_counted().await.expect("an equal answer arrives"));
+    assert!(returned(&mut wait).await);
+}
+
+/// A live read of the notes of the topic its request names, whose every run
+/// stops at the gate. With `counted` false, each run answers the same.
+async fn gated_requested_notes(
+    store: &Store,
+    counted: bool,
+) -> (Gate, CancellableLiveQuery<Topic, Vec<i64>>) {
+    let (mut gate, stop) = Gate::new();
+    let query = store
+        .subscribe_reconfigurable(topic("a"), |topic: &Topic| Ok::<_, DbError>(Count::from(topic)))
+        .process(move |_, notes| {
+            stop();
+            Ok(if counted { notes } else { Vec::new() })
+        });
+    let read = CancellableLiveQuery::new(
+        query,
+        tokio_util::sync::CancellationToken::new(),
+        coven::task::HeardBugs::shared(),
+        store.undelivered_changes(),
+    );
+    read.delivery().hand_to_app_as("notes");
+    gate.open.send(()).expect("the query keeps the gate");
+    drop(read.next_counted().await.expect("the query answers"));
+    gate.started.recv().await.expect("the first run started");
+    (gate, read)
+}
+
+/// The run of a write reads the request before it, so it answers the request
+/// set during it neither with an equal result nor with a new one.
+#[tokio::test]
+async fn a_request_set_during_a_run_that_answers_equally_keeps_its_wait() {
+    let (store, _tmp) = notes_store().await;
+    let (mut gate, read) = gated_requested_notes(&store, false).await;
+    add_note(&store, "a", "one").await;
+
+    let mut asked = None;
+    let next = async { read.next_counted().await.expect("the query answers") };
+    let (value, ()) = tokio::join!(next, async {
+        gate.started.recv().await.expect("the write's run starts");
+        read.set(topic("b")).expect("the read is open");
+        asked = Some(answer(&read));
+        gate.open.send(()).expect("the run waits for its gate");
+        gate.started.recv().await.expect("the request's run starts");
+        let wait = asked.as_mut().expect("the wait was asked");
+        assert!(!returned(wait).await, "no run has answered the request");
+        gate.open.send(()).expect("the run waits for its gate");
+    });
+    let mut wait = asked.expect("the wait was asked");
+    assert!(!returned(&mut wait).await);
+    drop(value);
+    assert!(returned(&mut wait).await);
+}
+
+#[tokio::test]
+async fn a_result_of_the_request_before_does_not_end_the_wait_for_the_newer_one() {
+    let (store, _tmp) = notes_store().await;
+    let (mut gate, read) = gated_requested_notes(&store, true).await;
+    add_note(&store, "a", "one").await;
+
+    let mut asked = None;
+    let next = async { read.next_counted().await.expect("the query answers") };
+    let older = gate
+        .run_while(next, async {
+            read.set(topic("b")).expect("the read is open");
+            asked = Some(answer(&read));
+        })
+        .await;
+    let mut wait = asked.expect("the wait was asked");
+    drop(older);
+    assert!(!returned(&mut wait).await, "the app took the request before");
+
+    let next = async { read.next_counted().await.expect("the query answers") };
+    let newer = gate.run_while(next, async {}).await;
+    drop(newer);
+    assert!(returned(&mut wait).await);
+}
+
+#[tokio::test]
+async fn a_replaced_request_moves_the_wait_to_the_newer_answer() {
+    let (store, _tmp) = notes_store().await;
+    let read = requested_notes(&store).await;
+    read.set(topic("b")).expect("the read is open");
+    let mut wait = answer(&read);
+
+    let answers = |request: &Topic| {
+        let replaced = *request == topic("b");
+        if replaced {
+            read.set(topic("c")).expect("the read is open");
+        }
+        !replaced
+    };
+    let value = read.next_counted_answering(answers).await.expect("the query answers");
+    assert!(value.value.request == topic("c"));
+    assert!(!returned(&mut wait).await, "the newer answer is on its way");
+    drop(value);
+    assert!(returned(&mut wait).await);
+}
+
+#[tokio::test]
+async fn setting_the_answered_request_again_leaves_nothing_to_wait_for() {
+    let (store, _tmp) = notes_store().await;
+    let read = requested_notes(&store).await;
+    read.set(topic("b")).expect("the read is open");
+    drop(read.next_counted().await.expect("the query answers"));
+
+    read.set(topic("b")).expect("the read is open");
+    assert!(returned(&mut answer(&read)).await);
+}
+
+#[tokio::test]
+async fn cancelling_a_read_ends_the_wait_for_its_request() {
+    let (store, _tmp) = notes_store().await;
+    let read = requested_notes(&store).await;
+    read.set(topic("b")).expect("the read is open");
+    let mut wait = answer(&read);
+    assert!(!returned(&mut wait).await);
+
+    read.close().await;
+    assert!(returned(&mut wait).await);
+}
+
+#[tokio::test]
+async fn a_save_does_not_wait_for_a_request_no_run_has_answered() {
+    let (store, _tmp) = notes_store().await;
+    let read = requested_notes(&store).await;
+    read.set(topic("b")).expect("the read is open");
+
+    assert!(returned(&mut save(&store)).await);
 }

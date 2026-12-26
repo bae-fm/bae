@@ -830,6 +830,7 @@ non_owner_types = [
     "bae_store::live_results::delivery::Read",
     "bae_store::live_results::delivery::Delivering",
     "bae_store::live_results::delivery::Open",
+    "bae_store::live_results::delivery::Asked",
     "bae_store::live_results::delivery::Run",
     "bae_store::live_results::counting::Holder",
     # One change's part, which goes with the value it stands for and drops
@@ -2871,6 +2872,7 @@ runs = [
     "bae_bridge_shared::operation_runtime::OperationRuntime::run",
     "bae_bridge_shared::operation_runtime::OperationRuntime::save",
     "bae_bridge_shared::operation_runtime::PullRuntime::run",
+    "bae_bridge_shared::operation_runtime::PullRuntime::request_delivered",
     "bae_bridge_shared::operation_runtime::OperationRuntime::run_to_completion",
     "bae_bridge_shared::fast_value_stream::StreamPulls::pull",
 ]

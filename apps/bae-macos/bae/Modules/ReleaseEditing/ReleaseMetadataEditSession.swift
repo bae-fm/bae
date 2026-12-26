@@ -14,7 +14,8 @@ private let logger = Logger.bae("ReleaseMetadataEditSession")
 /// and an editor that closes drops its form, writing nothing to the release.
 /// Each change replaces the form and points the reads of the editor's parts at
 /// it; an apply, a save and a Cancel return once core has answered. Each command
-/// that can change the form's values returns them, which the editor draws.
+/// that can change the form's values returns them, which the editor draws, and
+/// `formDelivered` returns once the editor's parts show the form.
 struct ReleaseEditFormCommands: Sendable {
     let setField:
         @Sendable (BridgeCandidateEditField, String) async throws ->
@@ -57,6 +58,9 @@ struct ReleaseEditFormCommands: Sendable {
     let setSheetFile: @Sendable (String, String, String?) async throws -> Void
     /// What the form answers on its own, as its last command left it.
     let facts: @Sendable () async -> ReleaseFormFacts
+    /// Returns once the editor has taken what each part shows of the form
+    /// held now.
+    let formDelivered: @Sendable () async throws -> Void
     /// Discard every change: the editor opens its form again on the release
     /// as the library holds it now.
     let cancel: @Sendable () async throws -> BridgeRawReleaseEdit
@@ -387,7 +391,8 @@ public final class ReleaseMetadataEditSession {
     }
 
     /// Run `step` once the change made before it has finished, so the form
-    /// takes the editor's changes in the order they were made. Cancelling
+    /// takes the editor's changes in the order they were made. A step that
+    /// succeeds ends once the editor's parts show the form it left. Cancelling
     /// the caller cancels the step.
     @discardableResult
     private func serially<Value: Sendable>(
@@ -407,6 +412,7 @@ public final class ReleaseMetadataEditSession {
             // update.
             if case .success(let value) = outcome {
                 applying(value)
+                await awaitFormDelivered(form)
             }
             return outcome
         }
@@ -416,6 +422,22 @@ public final class ReleaseMetadataEditSession {
             task.cancel()
         }
         return try outcome.get()
+    }
+
+    /// Wait until the editor's parts show the form that `form` holds. The
+    /// form stands either way, so a wait that fails only shows its error.
+    private func awaitFormDelivered(_ form: ReleaseEditFormCommands) async {
+        do { try await form.formDelivered() }
+        catch {
+            // A cancelled call and a closing runtime end the wait, and have
+            // no error to show.
+            if let shown = DisplayError(error) {
+                logger.error(
+                    "Waiting for the editor's parts failed: \(String(reflecting: error))"
+                )
+                failure = shown
+            }
+        }
     }
 
     private func begin(_ next: Operation) -> Int {

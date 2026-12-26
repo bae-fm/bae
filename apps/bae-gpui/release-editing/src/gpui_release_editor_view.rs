@@ -26,7 +26,7 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, AnyView, App, AppContext, Context, Entity, EventEmitter, FocusHandle, IntoElement,
-    ParentElement, Render, Styled, Task, Window,
+    ParentElement, Render, Styled, Window,
 };
 
 use crate::{
@@ -242,7 +242,7 @@ where
         let writer = {
             let session = session.clone();
             ReleaseFieldWriter::new(move |change, _, cx| {
-                Task::ready(session.update(cx, |session, cx| session.change(change, cx)))
+                session.update(cx, |session, cx| session.change(change, cx))
             })
         };
         cx.observe(services.strings(), |view, _, cx| view.show_actions(cx)).detach();

@@ -68,6 +68,7 @@ struct ReleaseEditorWaitTests {
             setSheetPlace: { _, _ in },
             setSheetFile: { _, _, _ in },
             facts: { release.draft.facts },
+            formDelivered: {},
             cancel: { values },
             save: { _ in try await Task.neverAnswers() }
         )
