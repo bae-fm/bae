@@ -15,7 +15,7 @@ use gpui::TestAppContext;
 
 use super::{
     gpui_import_window_tests::combined_draft, import_pane_lookup_tests::key,
-    section_stage::SectionStage,
+    import_pane_lookup_tests_cover::choose_the_back_cover, section_stage::SectionStage,
 };
 
 const FIELD: &str = "set_candidate_edit_field";
@@ -424,19 +424,6 @@ fn drop_a_cover(stage: &mut SectionStage) {
     let dropping = WorkBudget::discrete("Drop the picture")
         .allow_draws(3, "GPUI draws the move, the release and core's answer");
     stage.counted(dropping, |stage| component_window::drop_on_the_cover(&mut stage.window.visual));
-    assert_eq!(stage.calls(SET_COVER).len(), 1);
-}
-
-/// The section of the folder at [`FIRST`] whose title core owes the answer of, so that a *Clear
-/// metadata* that `clear` picks waits, with a cover that core refused after the pick.
-async fn refused_a_cover_after(clear: fn(&mut SectionStage)) -> SectionStage {
-    let mut stage = SectionStage::listing_first(&[]).await;
-    send_title(&mut stage, FIRST);
-    clear(&mut stage);
-    stage.app.host.line.refuse_next(SET_COVER, BridgeError::config("The disk is full"));
-    drop_a_cover(&mut stage);
-    assert_errors(&mut stage, &[COVER_REFUSED]);
-    stage
 }
 
 /// The section of the folder at [`FIRST`] with a *Clear metadata* that `clear` picks while core
@@ -447,6 +434,7 @@ async fn refused_a_cover_before(clear: fn(&mut SectionStage)) -> SectionStage {
     stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
     stage.app.host.line.hold(SET_COVER);
     drop_a_cover(&mut stage);
+    assert_eq!(stage.calls(SET_COVER).len(), 1);
     clear(&mut stage);
     stage.app.host.line.refuse_next(SET_COVER, BridgeError::config("The disk is full"));
     stage
@@ -476,34 +464,72 @@ mod a_clear_behind_a_refused_cover_sends_nothing {
     }
 }
 
-mod a_cover_refused_after_a_clear_does_not_stop_it {
+/// The section of the folder at [`FIRST`] with a *Clear metadata* that `clear` picks, whose
+/// call `owed` core has yet to answer.
+async fn owing_a_clear(clear: fn(&mut SectionStage), owed: &str) -> SectionStage {
+    let mut stage = SectionStage::listing_first(&[]).await;
+    stage.select(&[FIRST]);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.app.host.line.hold(owed);
+    clear(&mut stage);
+    assert_eq!(stage.calls(owed).len(), 1);
+    stage
+}
+
+mod a_cover_dropped_after_a_clear_goes_after_it {
     use super::*;
+
+    async fn check(clear: fn(&mut SectionStage), owed: &str) {
+        let mut stage = owing_a_clear(clear, owed).await;
+        drop_a_cover(&mut stage);
+        assert_eq!(stage.calls(SET_COVER), Vec::<String>::new());
+
+        stage.counted(import_command_answer("core answers the clear"), |stage| answer(stage, owed));
+
+        assert_eq!(stage.calls(SET_COVER).len(), 1);
+        assert_errors(&mut stage, &[]);
+        stage.finish();
+    }
 
     #[gpui::test]
     async fn from_the_pane(_cx: &mut TestAppContext) {
-        let mut stage = refused_a_cover_after(clear_from_the_pane).await;
-        assert_eq!(stage.calls(CLEAR), Vec::<String>::new());
-
-        stage
-            .counted(import_command_answer("core answers the title"), |stage| answer(stage, FIELD));
-
-        assert_eq!(stage.calls(CLEAR), [key()]);
-        assert_errors(&mut stage, &[]);
-        stage.finish();
+        check(clear_from_the_pane, CLEAR).await;
     }
 
     #[gpui::test]
     async fn from_the_list_row(_cx: &mut TestAppContext) {
-        let mut stage = refused_a_cover_after(SectionStage::confirm_from_the_row_menu).await;
-        assert_eq!(stage.calls(RUN), Vec::<String>::new());
-
-        stage
-            .counted(import_command_answer("core answers the title"), |stage| answer(stage, FIELD));
-
-        assert_eq!(stage.calls(RUN).len(), 1);
-        assert_errors(&mut stage, &[]);
-        stage.finish();
+        check(SectionStage::confirm_from_the_row_menu, RUN).await;
     }
+}
+
+#[gpui::test]
+async fn a_cover_picked_after_a_clear_goes_after_it(_cx: &mut TestAppContext) {
+    let mut stage = owing_a_clear(clear_from_the_pane, CLEAR).await;
+    choose_the_back_cover(&mut stage);
+    stage.window.click("cover-use");
+    stage.settle();
+    assert_eq!(stage.calls(SET_COVER), Vec::<String>::new());
+    assert!(stage.shows("cover-done"), "the sheet waits for its save");
+
+    stage.counted(import_command_answer("core answers the clear"), |stage| answer(stage, CLEAR));
+
+    assert_eq!(stage.calls(SET_COVER).len(), 1);
+    assert!(!stage.shows("cover-done"), "the sheet closes on the new cover");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_cover_goes_when_core_refuses_the_clear_before_it(_cx: &mut TestAppContext) {
+    let mut stage = owing_a_clear(clear_from_the_pane, CLEAR).await;
+    drop_a_cover(&mut stage);
+    assert_eq!(stage.calls(SET_COVER), Vec::<String>::new());
+    stage.app.host.line.refuse_next(CLEAR, BridgeError::config("The disk is full"));
+
+    stage.counted(import_command_answer("core refuses the clear"), |stage| answer(stage, CLEAR));
+
+    assert_eq!(stage.calls(SET_COVER).len(), 1);
+    assert_errors(&mut stage, &[FIELD_REFUSED]);
+    stage.finish();
 }
 
 #[gpui::test]

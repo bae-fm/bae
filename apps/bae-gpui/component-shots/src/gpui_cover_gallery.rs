@@ -199,7 +199,7 @@ fn staged(
     let list = GpuiCoverGallery::<bae_gpui_fake_core::FakeImages>::sections_list();
     cx.set_global(Scroll { list: list.clone(), stuck: sample.stuck });
     let actions = CoverActions {
-        save: Rc::new(|_| unreachable!("a shot saves nothing")),
+        save: Rc::new(|_, _, _| unreachable!("a shot saves nothing")),
         find_release: Some(FindRelease { find: Rc::new(|_, _| {}), held: None }),
         done: Rc::new(|_, _| {}),
     };

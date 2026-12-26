@@ -460,7 +460,7 @@ async fn follows_a_cover_change(_cx: &mut TestAppContext) {
         refresh: Rc::new(refresh),
         find_release: None,
         opens_on: None,
-        save: Rc::new(|_| unreachable!("Use as cover is off on the folder's cover")),
+        save: Rc::new(|_, _, _| unreachable!("Use as cover is off on the folder's cover")),
     };
     let images = ["front", "back"].map(|id| file(id, false).picture.image).to_vec();
     let mut window = open_sheet(&mut app, "en-US", images, parts).await.window;

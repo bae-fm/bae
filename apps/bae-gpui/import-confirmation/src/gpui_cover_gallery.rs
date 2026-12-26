@@ -56,9 +56,12 @@ pub struct FindRelease {
     pub held: Option<Entity<bool>>,
 }
 
+/// Stores the cover the person picks, and answers as core answers it.
+pub type SaveCover = Rc<dyn Fn(BridgeCoverSelection, &mut Window, &mut App) -> ImportAnswer<()>>;
+
 /// What the gallery's presses do.
 pub struct CoverActions {
-    pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
+    pub save: SaveCover,
     /// Finds the release to link, where the owner can.
     pub find_release: Option<FindRelease>,
     pub done: WindowAction,
@@ -221,12 +224,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn use_cover(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(selection) = self.usable(cx) else { return };
         let save = self.actions.save.clone();
-        let (ui, window) = (self.services.ui.clone(), window.window_handle().window_id());
+        let (ui, shown_in) = (self.services.ui.clone(), window.window_handle().window_id());
         self.picker.update(cx, |picker, cx| {
             picker.save(
-                move || save(selection),
+                move |cx| save(selection, window, cx),
                 move |failure, cx| {
-                    ui.update(cx, |ui, cx| ui.show_error(window, failure, None, cx));
+                    ui.update(cx, |ui, cx| ui.show_error(shown_in, failure, None, cx));
                 },
                 cx,
             )

@@ -40,7 +40,7 @@ impl CoverPickerState {
     /// closed before it did.
     pub fn save(
         &mut self,
-        apply: impl FnOnce() -> ImportAnswer<()>,
+        apply: impl FnOnce(&mut App) -> ImportAnswer<()>,
         closed: impl FnOnce(DisplayError, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
@@ -49,7 +49,7 @@ impl CoverPickerState {
         }
         self.saving = true;
         self.error = None;
-        let apply = apply();
+        let apply = apply(cx);
         let mut command = self.unanswered.command();
         let strings = self.strings.clone();
         cx.spawn(async move |state, cx| {

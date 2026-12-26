@@ -640,7 +640,9 @@ where
         let find_release = Some(self.find_release(cx));
         let save = {
             let cover_writes = self.parts.cover_writes.clone();
-            Rc::new(move |selection| cover_writes.change_cover(release.clone(), selection))
+            Rc::new(move |selection, _: &mut Window, _: &mut App| {
+                cover_writes.change_cover(release.clone(), selection)
+            })
         };
         let parts = CoverSheetParts { owner, refresh, find_release, opens_on, save };
         let covers = self.parts.covers.clone();

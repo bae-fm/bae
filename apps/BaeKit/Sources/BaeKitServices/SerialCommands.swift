@@ -119,10 +119,22 @@ public final class KeyedSerialCommands<Key: Hashable> {
         of keys: some Sequence<Key>,
         counting unanswered: UnansweredCount?
     ) async {
+        await earlierEnded(of: keys, counting: unanswered).value
+    }
+
+    /// A task that ends once the commands of `keys` asked for before this
+    /// call have ended. Its turns are taken at this call, so no command asked
+    /// for later is among those it waits for.
+    public func earlierEnded(
+        of keys: some Sequence<Key>,
+        counting unanswered: UnansweredCount?
+    ) -> Task<Void, Never> {
         let turns = keys.compactMap {
             commands[$0]?.turn(counting: unanswered) {}
         }
-        for turn in turns { await turn.value }
+        return Task { @MainActor in
+            for turn in turns { await turn.value }
+        }
     }
 
     /// A task that ends once the commands of `keys` asked for before it starts

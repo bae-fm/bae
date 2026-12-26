@@ -440,15 +440,24 @@ extension Importer {
 
     /// Record the cover this candidate commits with. A save can download the
     /// picture from its catalog while another is asked for, so one candidate's
-    /// saves reach core one at a time, in the order the person made them.
+    /// saves reach core one at a time, in the order the person made them. Each
+    /// also reaches core after the draft writes asked for before it, those
+    /// core refused included: a cover depends on none of them.
     @MainActor
     public func setCandidateCover(
         _ candidateKey: Data,
         _ cover: BridgeCoverSelection
     ) async throws {
         let write = operations.setCandidateCover
+        // Taken at this call: a draft write asked for later can wait for this
+        // cover, which therefore must not wait for that write.
+        let drafts = draftWrites.earlierEnded(
+            of: [candidateKey],
+            counting: unanswered
+        )
         try await coverWrites[candidateKey]
             .perform(counting: unanswered) {
+                await drafts.value
                 try await write(candidateKey, cover)
             }
     }

@@ -23,7 +23,7 @@ use gpui::{App, AppContext, Entity, Window};
 
 pub use cover_picker_state::{CoverPickerState, CoverSaved};
 pub use gpui_album_change_cover::{CoverSheetParts, GpuiAlbumChangeCover};
-pub use gpui_cover_gallery::{CoverActions, FindRelease, GpuiCoverGallery};
+pub use gpui_cover_gallery::{CoverActions, FindRelease, GpuiCoverGallery, SaveCover};
 pub use gpui_cover_preview::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
 pub use gpui_cover_tile::GpuiCoverTile;
 pub use import_confirmation_banners::{

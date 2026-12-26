@@ -7,10 +7,10 @@ use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::ImportAnswer;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_import_confirmation::{CoverPickerState, CoverSaved};
-use gpui::{AppContext, TestAppContext};
+use gpui::{App, AppContext, TestAppContext};
 
-fn answer(result: Result<(), BridgeError>) -> impl FnOnce() -> ImportAnswer<()> {
-    move || Box::pin(async move { result })
+fn answer(result: Result<(), BridgeError>) -> impl FnOnce(&mut App) -> ImportAnswer<()> {
+    move |_| Box::pin(async move { result })
 }
 
 #[gpui::test]
@@ -56,7 +56,7 @@ fn a_failure_after_the_picker_closed_reaches_the_app(cx: &mut TestAppContext) {
     let shown = failure.clone();
     state.update(cx, |state, cx| {
         state.save(
-            move || Box::pin(async move { answered.recv().await.expect("the test answers") }),
+            move |_| Box::pin(async move { answered.recv().await.expect("the test answers") }),
             move |error, _| *shown.borrow_mut() = Some(error.line),
             cx,
         )

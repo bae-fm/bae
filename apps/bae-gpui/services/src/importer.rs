@@ -28,9 +28,10 @@ use crate::{
 pub struct ImporterWrites {
     /// The changes to a candidate's draft and the commands that replace it.
     pub draft_writes: KeyedSerialCommands,
-    /// The writes of the pictures dropped on a candidate's cover: core refuses a cover write
-    /// that another one overtook. core runs one to its end, so nothing cancels one, and the
-    /// person is told of a refused one whatever the pane shows by then.
+    /// The writes of the covers the person drops on a candidate's cover or picks in *Change
+    /// cover*: core refuses a cover write that another one overtook. core runs one to its end, so
+    /// nothing cancels one, and the person is told of a refused one whatever the pane shows by
+    /// then.
     pub cover_writes: KeyedSerialCommands,
 }
 

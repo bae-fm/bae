@@ -7,8 +7,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
     BridgeCandidateDraftSummary, BridgeCandidatePanePlacement, BridgeCandidateStage,
-    BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination, BridgeMappingFileRow,
-    BridgeReleaseLink,
+    BridgeCoverSelection, BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination,
+    BridgeMappingFileRow, BridgeReleaseLink,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, ImportPictureReads, PersonSources, PreviewAudio,
@@ -503,16 +503,18 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         Some(CoverWellCommands { open, drop_picture: Some(DropPicture { from, set }) })
     }
 
-    /// Makes the dropped picture the cover, once core has answered the drops before it: core
-    /// refuses a cover write that another one overtook.
+    /// Makes the dropped picture the cover, once core has answered the covers and the draft
+    /// writes before it: core refuses a cover write that another change overtook.
     fn drop_cover(&self, file_id: String, window: &Window, cx: &App) {
         let shown = self.shown.as_ref().expect("a cover takes drops for a shown candidate");
         let (key, services) = (shown.reads.key.clone(), self.parts.mapping.clone());
-        let write = move |_: &mut Window, cx: &mut App| {
-            ImportMappingFlow::drop_cover(key, file_id, &services, cx)
+        let cover = BridgeCoverSelection::ReleaseImage { file_id };
+        let write = ImportMappingFlow::cover_write(key.clone(), cover, &services);
+        let send = move |_: &mut Window, cx: &mut App| {
+            ImportMappingFlow::send_dropped_cover(write, &services, cx)
         };
-        let covers = self.parts.writes.cover_writes.of(&shown.reads.key);
-        drop(covers.push(write, window, cx));
+        let covers = self.parts.writes.cover_writes.of(&key);
+        drop(covers.push(send, window, cx));
     }
 
     fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

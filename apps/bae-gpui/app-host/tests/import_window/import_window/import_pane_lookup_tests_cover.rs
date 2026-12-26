@@ -49,9 +49,8 @@ fn request(focus: Option<&str>) -> BridgeCoverGalleryRequest {
     BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: focus.map(file_key) }
 }
 
-#[gpui::test]
-async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
-    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+/// Opens the pane's *Change cover* sheet and chooses the folder's back picture in it.
+pub(super) fn choose_the_back_cover(stage: &mut SectionStage) {
     stage.click("Change the cover", "release-editor-cover", 1);
     assert_eq!(stage.calls("refresh_candidate_covers"), [key()]);
     stage.cover_reads.galleries.answer(request(None), Some(gallery(None)));
@@ -63,6 +62,12 @@ async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
     stage.counted(choosing, |stage| stage.window.click(tile));
     stage.cover_reads.galleries.answer(request(Some("back")), Some(gallery(Some("back"))));
     stage.settle();
+}
+
+#[gpui::test]
+async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+    choose_the_back_cover(&mut stage);
 
     // The picker reads the picture at its own sizes, and the pane's cover at this one.
     let slot = BridgePictureSlot {

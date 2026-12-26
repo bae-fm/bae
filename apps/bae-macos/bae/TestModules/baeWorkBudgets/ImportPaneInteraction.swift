@@ -282,9 +282,15 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of one folder's title, which stopped a selection's
     /// command that the other folder's *Import* waited behind.
     case refuseImportOverStoppedSelectionTitle
-    /// Core's answer to a title, after which a *Clear metadata* pressed before
-    /// core refused a dropped cover is sent.
-    case writeClearBeforeRefusedCover
+    /// Core's answer to the pane's *Clear metadata*, after which a picture
+    /// dropped on the cover meanwhile is sent.
+    case writeDroppedCoverAfterClear
     /// The same for the *Clear metadata* of the folder's row.
-    case writeListClearBeforeRefusedCover
+    case writeDroppedCoverAfterListClear
+    /// Core's answer to the pane's *Clear metadata*, after which the cover
+    /// picked in *Change cover* meanwhile is sent and the sheet closes.
+    case writePickedCoverAfterClear
+    /// Core's refusal of the pane's *Clear metadata*, after which a picture
+    /// dropped on the cover meanwhile is sent.
+    case writeCoverAfterRefusedClear
 }

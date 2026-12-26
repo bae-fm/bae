@@ -1,7 +1,7 @@
 //! What the import editor's parts do to a candidate. Separate from the views, so what each part
 //! sends is exercised without one.
 
-use std::{collections::BTreeSet, future::Future, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, text, BridgeCoverSelection, BridgeError,
@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use bae_gpui_import_confirmation::SaveCover;
 use bae_gpui_services::{
     app_error_alert::ShowWordedError,
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
@@ -34,9 +35,6 @@ pub type OpenImagesOfCandidate = Rc<dyn Fn(Vec<u8>, String, &mut Window, &mut Ap
 
 /// Looks a candidate's covers up.
 type CoverRefresh = Rc<dyn Fn() -> ImportAnswer<()>>;
-
-/// Stores the cover the person picks for a candidate.
-type CoverSave = Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>;
 
 /// The services the import editor's actions drive.
 pub struct ImportMappingServices<I: Importer, P: PreviewAudio> {
@@ -236,9 +234,9 @@ impl ImportMappingFlow {
 
     /// Asks core for `command`, which replaces what the fields and cover of the folder at `key`
     /// show, after the text of the field with the focus, the changes sent before it and the
-    /// covers dropped before it, and gives it a place among the changes, where commit requests
-    /// and later changes wait for it. `command` takes the task that answers whether core stored
-    /// what came before, and answers whether core did what it asks.
+    /// covers dropped or picked before it, and gives it a place among the changes, where commit
+    /// requests and later changes wait for it. `command` takes the task that answers whether core
+    /// stored what came before, and answers whether core did what it asks.
     pub(crate) fn replace(
         commit: &CommitFields,
         writes: &ImporterWrites,
@@ -260,8 +258,8 @@ impl ImportMappingFlow {
     }
 
     /// Runs `action`, which replaces the drafts of the folders at `keys`, as one change to each
-    /// of them, after the text of the field with the focus and the changes and dropped covers of
-    /// those folders sent before it. `action` takes the task that answers, once core has answered
+    /// of them, after the text of the field with the focus and the changes and covers of those
+    /// folders sent before it. `action` takes the task that answers, once core has answered
     /// those changes too, whether core stored the text, and the keys of the folders of which it
     /// refused one of those changes. `action` answers the keys of the folders core did not change.
     /// The commit requests and later changes of each folder at `keys` wait for that answer, and
@@ -338,33 +336,67 @@ impl ImportMappingFlow {
         window.defer(cx, move |window, cx| send(field, window, cx));
     }
 
-    /// Makes the candidate's picture, named by its file id, its cover.
-    pub(crate) fn drop_cover<I: Importer, P: PreviewAudio>(
+    /// Asks core to make `cover` the cover of the candidate at `key`, once core has answered the
+    /// writes of the candidate's draft that it has not answered at this call. Make it at the
+    /// person's press: a write asked for later can wait for this cover, which must not wait for
+    /// that write.
+    pub(crate) fn cover_write<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        file_id: String,
+        cover: BridgeCoverSelection,
+        services: &ImportMappingServices<I, P>,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
+        let drafts = services.writes.draft_writes.of(&key).drain();
+        let importer = services.importer.clone();
+        async move {
+            // A refused write stops no cover, which depends on none of what it would have stored.
+            let (Ok(()) | Err(FieldNotStored)) = await_answer(drafts).await;
+            importer.set_candidate_cover(key, cover).await
+        }
+    }
+
+    /// Sends `write`, the [`Self::cover_write`] of a dropped picture, and tells the person why
+    /// core refused it.
+    pub(crate) fn send_dropped_cover<I: Importer, P: PreviewAudio>(
+        write: impl Future<Output = Result<(), BridgeError>> + 'static,
         services: &ImportMappingServices<I, P>,
         cx: &mut App,
     ) -> Task<Stored> {
-        let importer = services.importer.clone();
-        let cover = BridgeCoverSelection::ReleaseImage { file_id };
-        let command = async move { importer.set_candidate_cover(key, cover).await };
-        let sent = Self::send(services, command, could_not_change_cover, cx);
+        let sent = Self::send(services, write, could_not_change_cover, cx);
         cx.spawn(async move |_| sent.await.ok_or(FieldNotStored))
     }
 
     /// What the Change cover sheet of the candidate at `key` asks of core: to look its covers up,
-    /// and to store the one the person picks.
+    /// and to store the one the person picks, which takes its turn among the folder's covers.
     pub(crate) fn cover_calls<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        services: &ImportMappingServices<I, P>,
-    ) -> (CoverRefresh, CoverSave) {
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> (CoverRefresh, SaveCover) {
         let (importer, candidate) = (services.importer.clone(), key.clone());
         let refresh = Rc::new(move || -> ImportAnswer<()> {
             Box::pin(importer.clone().refresh_candidate_covers(candidate.clone()))
         });
-        let importer = services.importer.clone();
-        let save = Rc::new(move |cover| -> ImportAnswer<()> {
-            Box::pin(importer.clone().set_candidate_cover(key.clone(), cover))
+        let services = services.clone();
+        let save = Rc::new(move |cover, window: &mut Window, cx: &mut App| -> ImportAnswer<()> {
+            let write = Self::cover_write(key.clone(), cover, &services);
+            // Core's error, for the sheet to show: the queue keeps only whether core stored it.
+            let refusal = Rc::new(RefCell::new(None));
+            let (refused, unanswered) = (refusal.clone(), services.unanswered.clone());
+            let send = move |_: &mut Window, cx: &mut App| {
+                let mut sent = unanswered.command();
+                cx.spawn(async move |_| {
+                    sent.run(write).await.map_err(|error| {
+                        refused.replace(Some(error));
+                        FieldNotStored
+                    })
+                })
+            };
+            let stored = services.writes.cover_writes.of(&key).push(send, window, cx);
+            Box::pin(async move {
+                await_answer(stored).await.map_err(|FieldNotStored| {
+                    // With no error of core's, the write never ran: the window had closed.
+                    refusal.take().unwrap_or(BridgeError::Cancelled)
+                })
+            })
         });
         (refresh, save)
     }

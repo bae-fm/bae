@@ -210,8 +210,11 @@ extension WorkBudgets {
         .importPane(.writeClearAfterDroppedCover): 0,
         .importPane(.writeListClearAfterDroppedCover): 0,
         .importPane(.refuseClearOverDroppedCover): 0,
-        .importPane(.writeClearBeforeRefusedCover): 0,
-        .importPane(.writeListClearBeforeRefusedCover): 0,
+        .importPane(.writeDroppedCoverAfterClear): 0,
+        .importPane(.writeDroppedCoverAfterListClear): 0,
+        // The sheet's spinner lays out once more before the sheet closes.
+        .importPane(.writePickedCoverAfterClear): 13,
+        .importPane(.writeCoverAfterRefusedClear): 0,
         .importPane(.writeSheetPlaceAfterTitle): 0,
         .importPane(.importOverTitleOfReturnedFolder): 52,
         .importPane(.writeTitleTypedWhileRowImportWaits): 0,

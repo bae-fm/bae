@@ -4,6 +4,7 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppHost
@@ -34,12 +35,12 @@ extension ImportPaneLookupTests {
             }
         }
 
-        /// The work of core's answer to a title, after which a *Clear
-        /// metadata* is sent though core refused a cover dropped after it.
-        fileprivate var laterRefusalBudget: ImportPaneInteraction {
+        /// The work of core's answer to a *Clear metadata*, after which a
+        /// picture dropped on the cover meanwhile is sent.
+        fileprivate var droppedCoverBudget: ImportPaneInteraction {
             switch self {
-            case .pane: .writeClearBeforeRefusedCover
-            case .listRow: .writeListClearBeforeRefusedCover
+            case .pane: .writeDroppedCoverAfterClear
+            case .listRow: .writeDroppedCoverAfterListClear
             }
         }
 
@@ -113,49 +114,145 @@ extension ImportPaneLookupTests {
     }
 
     @Test(
-        "Clear metadata is sent when core refuses a cover dropped after it",
+        "A cover dropped after Clear metadata is sent once core answered it",
         arguments: ClearPlace.allCases
     )
-    func aCoverRefusedAfterAClearDoesNotStopIt(
+    func aCoverDroppedAfterAClearGoesAfterIt(
         _ place: ClearPlace
     ) async throws {
-        let title = "import.setCandidateEditField"
         let drop = PendingWrite.droppedCover
-        try await ImportPaneFixture.openInMainWindow(candidate: drop.candidate)
-        { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
-            Self.offeringClear(refusingCovers: true)(fake)
+        try await Self.withOwedClear(place) { run in
+            try await drop.press(in: run)
+            try await run.settled()
+            #expect(run.calls(drop.call).isEmpty)
+            let over = try await run.overBudget(
+                .importPane(place.droppedCoverBudget),
+                settling: "the cover to be sent",
+                until: { run.calls(drop.call).count == 1 }
+            ) {
+                #expect(run.app.line.handOnHeld(call: place.call))
+            }
+            try await run.settled()
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A cover picked after Clear metadata is sent once core answered it")
+    func aCoverPickedAfterAClearGoesAfterIt() async throws {
+        let write = PendingWrite.droppedCover.call
+        try await Self.withOwedClear(
+            .pane,
+            pictureBytes: BoardArtwork.gradient(named: "Import pane cover"),
+            offering: Self.offerCoversOverPendingWrites
+        ) { run in
+            let picker = try await Self.openPicker(in: run)
+            try run.press(
+                run.listedControl(named: Self.back.name, in: picker)
+            )
+            let use = try await run.layerControl(
+                named: "Use as cover",
+                "the picker's Use as cover"
+            )
+            try run.press(use)
+            try await run.settled()
+            #expect(run.calls(write).isEmpty)
+            let over = try await run.overBudget(
+                .importPane(.writePickedCoverAfterClear),
+                settling: "the picker to close on the new cover",
+                until: { run.window.attachedSheet == nil }
+            ) {
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: PendingWrite.clearMetadata.call
+                    )
+                )
+            }
+            try await run.settled()
+            #expect(
+                run.calls(write) == [
+                    "\(ImportPaneFixture.encodedKey), \(Self.back.selection)"
+                ]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A cover is sent when core refuses the Clear metadata before it")
+    func aCoverGoesWhenCoreRefusesTheClearBeforeIt() async throws {
+        let drop = PendingWrite.droppedCover
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        try await Self.withOwedClear(
+            .pane,
+            offering: Self.refuseClear
+        ) { run in
+            try await drop.press(in: run)
+            try await run.settled()
+            #expect(run.calls(drop.call).isEmpty)
+            let over = try await run.overBudget(
+                .importPane(.writeCoverAfterRefusedClear),
+                settling: "the cover to be sent and the refusal to show",
+                until: {
+                    run.calls(drop.call).count == 1
+                        && run.window.attachedSheet != nil
+                }
+            ) {
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: PendingWrite.clearMetadata.call
+                    )
+                )
+            }
+            try await run.settled()
+            try await run.closeAlert(saying: refusal.line)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Picks *Clear metadata* at `place`, then runs `body` with core's answer
+    /// to it held. `offer` changes what the fake core offers and answers, and
+    /// `pictureBytes` are its pictures.
+    private static func withOwedClear(
+        _ place: ClearPlace,
+        pictureBytes: Data? = nil,
+        offering offer: (FakeImport) -> Void = { _ in },
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: PendingWrite.droppedCover.candidate,
+            pictureBytes: pictureBytes
+        ) { fake in
+            answerPendingWrites(on: fake, refusing: false)
+            offeringClear(refusingCovers: false)(fake)
+            offer(fake)
         } _: { run in
             try await run.withKeyFocus {
-                try await ImportPaneFixture.typeAlbumTitle(
-                    "Edited Album Title",
-                    in: run
-                )
-                run.app.line.hold(call: title)
+                run.app.line.hold(call: place.call)
                 try await place.clear(in: run)
-                try await run.settled("the title to be sent") {
-                    run.calls(title).count == 1
+                try await run.settled("Clear metadata to be sent") {
+                    run.calls(place.call).count == 1
                 }
-                try await drop.press(in: run)
-                try await run.settled("the refusal to show") {
-                    run.window.attachedSheet != nil
+                try await body(run)
+            }
+        }
+    }
+
+    /// The folder's pictures for the *Change cover* sheet, with the pane's
+    /// writes answered.
+    private static func offerCoversOverPendingWrites(on fake: FakeImport) {
+        offerCovers(in: fake)
+        answerPendingWrites(on: fake, refusing: false)
+    }
+
+    /// Core refuses each *Clear metadata* and takes each other write.
+    private static func refuseClear(on fake: FakeImport) {
+        fake.candidates.write.change {
+            $0 = { command, candidate in
+                if case .clearMetadata = command {
+                    throw ImportPaneFixture.titleRefusal
                 }
-                try await run.closeAlert(
-                    saying: #require(
-                        DisplayError(ImportPaneFixture.titleRefusal)
-                    )
-                    .line
-                )
-                #expect(run.calls(place.call).isEmpty)
-                let over = try await run.overBudget(
-                    .importPane(place.laterRefusalBudget),
-                    settling: "Clear metadata to be sent",
-                    until: { run.calls(place.call).count == 1 }
-                ) {
-                    #expect(run.app.line.handOnHeld(call: title))
-                }
-                try await run.settled()
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                return candidate
             }
         }
     }

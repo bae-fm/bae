@@ -25,8 +25,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, AppContext, Entity, IntoElement, Modifiers, MouseButton, MouseDownEvent,
-    MouseUpEvent, WindowId,
+    div, px, size, App, AppContext, Entity, IntoElement, Modifiers, MouseButton, MouseDownEvent,
+    MouseUpEvent, Window, WindowId,
 };
 
 use crate::{
@@ -180,7 +180,7 @@ impl CoverSheet {
         };
         let save = {
             let (saved, saves) = (saved.clone(), saves.clone());
-            move |selection| {
+            move |selection, _: &mut Window, _: &mut App| {
                 saved.borrow_mut().push(selection);
                 held(&saves)
             }

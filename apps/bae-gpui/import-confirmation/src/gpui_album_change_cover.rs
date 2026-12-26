@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{text, BridgeCoverKey, BridgeCoverSelection};
+use bae_gpui_bae_kit::{text, BridgeCoverKey};
 use bae_gpui_bae_kit_services::{ImageCore, ImportAnswer};
 use bae_gpui_bae_kit_views::{EntitySheet, Presentations, WindowAction};
 use bae_gpui_components::{GpuiSheet, SheetLayout};
@@ -15,7 +15,7 @@ use gpui::{
 
 use crate::{
     cover_picker_state::{CoverPickerState, CoverSaved},
-    gpui_cover_gallery::{CoverActions, FindRelease, GpuiCoverGallery},
+    gpui_cover_gallery::{CoverActions, FindRelease, GpuiCoverGallery, SaveCover},
     CoverServices,
 };
 
@@ -31,7 +31,7 @@ pub struct CoverSheetParts {
     pub find_release: Option<FindRelease>,
     /// The picture the sheet opens on, with the lightbox up once a picture arrives.
     pub opens_on: Option<BridgeCoverKey>,
-    pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
+    pub save: SaveCover,
 }
 
 /// The pictures that could be the owner's cover, in a sheet over its window, which closes when
