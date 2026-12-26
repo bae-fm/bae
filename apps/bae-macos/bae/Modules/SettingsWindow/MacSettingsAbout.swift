@@ -10,11 +10,15 @@ public struct BuildStamp: Sendable {
 
     /// The stamp in the running app's Info.plist.
     public static var ofThisApp: BuildStamp {
-        let info = Bundle.main.infoDictionary
-        return BuildStamp(
-            version: info?["CFBundleShortVersionString"] as? String,
-            commit: info?["BaeGitCommit"] as? String
-        )
+        BuildStamp(info: Bundle.main.infoDictionary)
+    }
+}
+
+extension BuildStamp {
+    /// The stamp in `info`, an app's Info.plist.
+    init(info: [String: Any]?) {
+        version = BuildInfo.infoString("CFBundleShortVersionString", in: info)
+        commit = BuildInfo.infoString("BaeGitCommit", in: info)
     }
 }
 

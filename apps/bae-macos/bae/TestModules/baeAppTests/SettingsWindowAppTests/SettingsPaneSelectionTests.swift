@@ -153,6 +153,15 @@ struct SettingsPaneSelectionTests {
         }
     }
 
+    @Test("A build that leaves the commit empty names no commit")
+    func aBuildThatLeavesTheCommitEmptyNamesNone() {
+        let stamp = BuildStamp(
+            info: ["CFBundleShortVersionString": "1.2.3", "BaeGitCommit": ""]
+        )
+        #expect(stamp.version == "1.2.3")
+        #expect(stamp.commit == nil)
+    }
+
     @Test("Check for updates… on About asks for an update")
     func aboutChecksForUpdatesByPress() async throws {
         var asked = 0

@@ -2133,6 +2133,12 @@ reason = "These check the iCloud screens, and Windows and Linux have no iCloud."
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SettingsPaneSelectionTests.swift::aBuildThatLeavesTheCommitEmptyNamesNone",
+]
+reason = "The Mac reads the commit from its Info.plist, whose signed development build keeps the key with an empty value, and the GPUI app takes it from a build variable that a development build leaves unset."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::confirmingDeleteRemovesTheSavedCode",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::deleteOnASavedCodeAsksFirst",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::restoreOnASavedCodeShowsItsStep",

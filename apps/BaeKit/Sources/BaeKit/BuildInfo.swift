@@ -5,12 +5,13 @@ public enum AppEdition: String, Sendable {
     case baeium
 }
 
-/// Info.plist values shared by diagnostics and crash-reporting setup. Values
-/// may be missing or left as unsubstituted `$(...)` placeholders in dev builds.
-enum BuildInfo {
+/// Info.plist values shared by diagnostics, crash-reporting setup and the About
+/// pane. Values may be missing, empty or left as unsubstituted `$(...)`
+/// placeholders in dev builds.
+public enum BuildInfo {
     /// The trimmed string for `key` in `info`, the app's Info.plist, or nil
     /// when absent, empty, or an unsubstituted `$(...)` placeholder.
-    static func infoString(
+    public static func infoString(
         _ key: String,
         in info: [String: Any]? = Bundle.main.infoDictionary
     ) -> String? {
