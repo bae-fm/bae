@@ -30,7 +30,7 @@ struct MacInvalidCandidateCard: View {
                             ImageContent.init(bridge:)
                         ),
                         onEditCover: nil,
-                        onDropImage: nil
+                        drop: nil
                     )
                     if let tags = invalid.tags {
                         MacImportReleaseSummary(

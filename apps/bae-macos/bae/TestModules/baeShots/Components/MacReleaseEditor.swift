@@ -231,7 +231,7 @@ extension ShotScene {
             cover: ReleaseCover(
                 content: { art.map { .localFile($0.file) } },
                 onEdit: scanned ? {} : nil,
-                onDropImage: nil
+                drop: nil
             ),
             sourceAudio: { scanned ? draft.head.sourceAudio : nil },
             album: { album },

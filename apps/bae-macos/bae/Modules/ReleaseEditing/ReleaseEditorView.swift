@@ -157,7 +157,7 @@ public struct ReleaseEditorView: View {
             cover: ReleaseCover(
                 content: { session.head?.cover.map { .libraryImage($0) } },
                 onEdit: presentCoverPicker,
-                onDropImage: nil
+                drop: nil
             ),
             sourceAudio: { session.head?.sourceAudio },
             album: { session.filedAlbum },

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import SwiftUI
 
 /// The status banners above the confirm form: already in the library, the
@@ -16,7 +17,9 @@ public struct ImportConfirmationBanners: View, @MainActor Equatable {
     let error: DisplayError?
     /// The last failed import of this candidate, kept across relaunches.
     let failure: BridgeError?
-    let canEdit: Bool
+    /// Whether Retry is on. The failed import's notice reads it, so a change
+    /// runs no body of the banners.
+    let canEdit: Reading<Bool>
     /// Try the failed import again.
     let onRetry: () -> Void
     let onViewInLibrary: (String) -> Void
@@ -26,7 +29,7 @@ public struct ImportConfirmationBanners: View, @MainActor Equatable {
         importStatus: BridgeCandidateImportStatus?,
         error: DisplayError?,
         failure: BridgeError?,
-        canEdit: Bool,
+        canEdit: Reading<Bool>,
         onRetry: @escaping () -> Void,
         onViewInLibrary: @escaping (String) -> Void
     ) {
@@ -127,9 +130,30 @@ public struct ImportConfirmationBanners: View, @MainActor Equatable {
     }
 
     private func persistedFailure(_ error: DisplayError) -> some View {
+        PersistedFailureNotice(
+            error: error,
+            canEdit: canEdit,
+            onRetry: onRetry
+        )
+    }
+}
+
+/// A failed import's notice, whose Retry is off while `canEdit` answers false.
+/// Turning off the whole notice would turn off its Details button too, so the
+/// notice reads `canEdit` itself and gives it to Retry.
+private struct PersistedFailureNotice: View {
+    @CountsBody(PersistedFailureNotice.self)
+    private var countsBody
+
+    let error: DisplayError
+    let canEdit: Reading<Bool>
+    let onRetry: () -> Void
+
+    var body: some View {
         MacNotice(
             error: error,
-            action: error.retryAction(isDisabled: !canEdit, perform: onRetry)
+            action: error.retryAction(isDisabled: !canEdit(), perform: onRetry)
         )
+        .countsLayout(countsBody)
     }
 }

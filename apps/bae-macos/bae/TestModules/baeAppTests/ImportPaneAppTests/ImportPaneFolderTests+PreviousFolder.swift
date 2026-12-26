@@ -159,6 +159,12 @@ extension ImportPaneFolderTests {
                 in: ImportListFixture.table(in: run)
             )
         }
+        // The controls turn off by themselves: the views around them draw
+        // nothing new. Read before the accessibility tree, whose reads run
+        // bodies.
+        let ran = ["MacImportFolder", "MacReleaseEditor"]
+            .filter { (run.viewWork.work(of: $0)?.instances ?? 0) > 0 }
+        #expect(ran == [], "\(ran) ran their body")
         // Before core says what the selection is now.
         try expect(off, enabled: false, in: run)
         let secondFolderRead: @MainActor @Sendable () -> Bool = {

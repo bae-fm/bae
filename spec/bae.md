@@ -3111,7 +3111,8 @@ answered, the previous candidate's draft takes no change, while its folder's
 line, picture tiles and catalog links still work. *Keep as separate releases*
 above the pane turns off with the draft. An imported folder's release editor
 turns off as a whole, with its catalog search, while the folder's line and
-*View in library* still work.
+*View in library* still work. A picture dropped on the earlier folder's cover
+meanwhile does nothing, and the cover shows no highlight for it.
 
 On Windows and Linux, the pane keeps those reads open when the person moves
 between candidates. A read that answers with no row still counts toward the

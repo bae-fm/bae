@@ -78,7 +78,6 @@ extension WorkBudgets {
         removeTwoAlbumArtistsExceptions,
         pickTrackArtistWhileTitleStoredExceptions,
         refuseSelectionImportOverPendingUnlinkExceptions,
-        refuseImportOverStoppedSelectionCommandExceptions,
         pickOverPendingRetryExceptions,
         openFindOnlineSearchExceptions,
         openFolderExceptions,
@@ -721,29 +720,6 @@ extension WorkBudgets {
                     "ReleaseEditorCardView": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let refuseImportOverStoppedSelectionCommandExceptions = exceptions(
-        of: .importPane(.refuseImportOverStoppedSelectionCommand),
-        [
-            (
-                "The folder's pane turns its controls off while the refused folder is the selected one, and on again.",
-                [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 8],
-                    "IconHoverButtonStyle.Hovering": [.body: 2],
-                    "ImportConfirmationBanners": [.body: 2],
-                    "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "RecordsSection": [.body: 2],
-                    "ReleaseCoverWell": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
                 ]
             )
         ]

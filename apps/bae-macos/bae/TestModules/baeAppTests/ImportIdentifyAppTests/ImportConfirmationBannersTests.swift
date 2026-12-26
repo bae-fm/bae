@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import MacComponents
 import SwiftUI
 import Testing
 
@@ -195,7 +196,7 @@ struct ImportConfirmationBannersTests {
                     importStatus: importStatus,
                     error: error,
                     failure: failure,
-                    canEdit: canEdit,
+                    canEdit: .value(canEdit),
                     onRetry: { asked.ways.append("retry") },
                     onViewInLibrary: { asked.ways.append($0) }
                 )

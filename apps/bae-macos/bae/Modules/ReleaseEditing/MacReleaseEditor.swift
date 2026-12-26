@@ -282,9 +282,17 @@ struct ReleaseCover {
     let content: @MainActor () -> ImageContent?
     /// Open Change cover; `nil` where there is no artwork to pick from.
     let onEdit: (() -> Void)?
-    /// Send a folder image dropped on the cover, by its file id, for core
-    /// to make the cover or refuse; `nil` where the cover takes no drop.
-    let onDropImage: ((String) -> Void)?
+    /// What a drop of a folder image does; `nil` where the cover takes none.
+    let drop: ReleaseCoverDrop?
+}
+
+/// The drop of a folder image on the cover.
+struct ReleaseCoverDrop {
+    /// Whether the cover takes a drop now. The cover calls it as a drag
+    /// reaches it and as the drop comes, so a change runs no body.
+    let enabled: Reading<Bool>
+    /// Send the image, by its file id, for core to make the cover or refuse.
+    let send: (String) -> Void
 }
 
 /// What the editor shows under its card: the release's images, its track
@@ -574,7 +582,7 @@ private struct CardHeader: View {
                 ReleaseCoverWell(
                     coverContent: card.cover.content(),
                     onEditCover: card.cover.onEdit,
-                    onDropImage: card.cover.onDropImage
+                    drop: card.cover.drop
                 )
             },
             audioFacts: {
@@ -607,16 +615,15 @@ struct ReleaseCoverWell: View, @MainActor Equatable {
     let coverContent: ImageContent?
     /// Open Change cover; `nil` where there is no artwork to pick from.
     let onEditCover: (() -> Void)?
-    /// Send a folder image dropped on the well, by its file id, for core to
-    /// make the cover or refuse; `nil` where the well takes no drop.
-    let onDropImage: ((String) -> Void)?
+    /// What a drop of a folder image does; `nil` where the well takes none.
+    let drop: ReleaseCoverDrop?
 
     static let coverSize = ReleaseMetadataLayout.coverSize
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.coverContent == rhs.coverContent
             && (lhs.onEditCover == nil) == (rhs.onEditCover == nil)
-            && (lhs.onDropImage == nil) == (rhs.onDropImage == nil)
+            && lhs.drop?.enabled == rhs.drop?.enabled
     }
 
     @State
@@ -647,13 +654,13 @@ struct ReleaseCoverWell: View, @MainActor Equatable {
                 )
         }
         .dropDestination(for: String.self) { fileIds, _ in
-            guard let onDropImage, let fileId = fileIds.first else {
+            guard let drop, drop.enabled(), let fileId = fileIds.first else {
                 return false
             }
-            onDropImage(fileId)
+            drop.send(fileId)
             return true
         } isTargeted: {
-            dropTargeted = $0
+            dropTargeted = $0 && drop?.enabled() == true
         }
         .countsLayout(countsBody)
     }

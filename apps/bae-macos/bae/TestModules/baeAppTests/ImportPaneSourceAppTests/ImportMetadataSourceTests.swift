@@ -495,7 +495,10 @@ struct ImportMetadataCardLayoutTests {
                 cover: ReleaseCover(
                     content: { nil },
                     onEdit: nil,
-                    onDropImage: { _ in }
+                    drop: ReleaseCoverDrop(
+                        enabled: .value(true),
+                        send: { _ in }
+                    )
                 ),
                 sourceAudio: { candidate.draft.summary?.sourceAudio },
                 album: { nil },

@@ -124,9 +124,18 @@ public struct MacImportFolder: View {
     }
 
     /// Whether the folder takes changes: it is the selected one, and core can
-    /// act on it.
-    private var actionable: Bool {
-        isSelected() && candidate.head?.actionable == true
+    /// act on it. The views that turn off read it in their own bodies, and it
+    /// reads the store for the head core last sent.
+    private var actionable: Reading<Bool> {
+        let isSelected = isSelected
+        let importStore = importStore
+        let key = candidate.key
+        return .live {
+            guard isSelected(), let shown = importStore.shownCandidate,
+                shown.key == key
+            else { return false }
+            return shown.head?.actionable == true
+        }
     }
 
     private var searching: Bool {
@@ -164,8 +173,10 @@ public struct MacImportFolder: View {
                     cover: ReleaseCover(
                         content: { coverContent },
                         onEdit: hasCoverOptions ? onEditCover : nil,
-                        // A turned off view still takes a drop.
-                        onDropImage: actionable ? onDropCoverImage : nil
+                        drop: ReleaseCoverDrop(
+                            enabled: actionable,
+                            send: onDropCoverImage
+                        )
                     ),
                     sourceAudio: { summary.sourceAudio },
                     // A blank draft files under nothing yet.
@@ -189,7 +200,7 @@ public struct MacImportFolder: View {
                     actions: mappingActions.trackTable
                 ),
                 editingCommands: editingCommands,
-                editable: .value(actionable),
+                editable: actionable,
                 searching: searching,
                 search: { onlineBrowser }
             )

@@ -148,7 +148,7 @@ extension ShotScene {
                 )
                 : nil,
             onEditCover: cover ? {} : nil,
-            onDropImage: nil
+            drop: nil
         )
         .disabled(!canEdit)
     }
