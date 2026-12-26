@@ -20,7 +20,8 @@ struct MacSearchCardContainer: View {
     @Binding
     var searchText: String
     /// Where the search field is, once the title bar reports it.
-    let place: SearchFieldPlace?
+    @Binding
+    var place: SearchFieldPlace?
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let

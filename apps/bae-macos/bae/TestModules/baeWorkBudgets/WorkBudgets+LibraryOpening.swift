@@ -114,24 +114,9 @@ extension WorkBudgets {
                     ]
                 ),
                 (
-                    "the failure's Activity button widens the title bar's trailing part, which moves the search field, and the window, which places the search card by the field, draws its title bar, its content and its playback bar again",
+                    "the title bar pads for the Activity button that the failure brings, so that the search field keeps its width",
                     [
-                        "MacIconButton": [.body: 8],
-                        "MacMainWindow": [.body: 2],
-                        "MacMainWindowContainer": [.body: 2],
-                        "MacNowPlayingBar": [.body: 2],
-                        "MacNowPlayingBarContainer": [.body: 2],
-                        "MacPlayPause": [.body: 2],
-                        "MacSearchCardContainer": [.body: 2],
-                        "MacShuffleButton": [.body: 2],
-                        "MacTitleBar": [.body: 4],
-                        "MacTransport": [.body: 2],
-                        "MacVolumeSlider": [.body: 2],
-                        "ModalHosted": [.body: 8],
-                        "NowPlayingQueueButtonContainer": [.body: 2],
-                        "PlayPauseControl": [.body: 2],
-                        "PlaybackFailureAlert": [.body: 2],
-                        "PlaybackProgressView": [.body: 2],
+                        "MacTitleBar": [.body: 2]
                     ]
                 ),
             ]

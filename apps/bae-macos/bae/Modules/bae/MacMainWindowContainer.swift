@@ -60,7 +60,8 @@ struct MacMainWindowContainer: View {
     private var lightboxLoad: LightboxImageLoad
     /// Where the search field is, measured from the window's trailing edge,
     /// as the title bar reports it. It holds no width of the window, so a
-    /// resize does not change it and does not rerun this view.
+    /// resize does not change it. This view passes its binding on and never
+    /// reads it, so a field that moves does not rerun this view.
     @State
     private var searchFieldPlace: SearchFieldPlace?
 
@@ -168,7 +169,7 @@ struct MacMainWindowContainer: View {
         .overlay {
             MacSearchCardContainer(
                 searchText: $searchText,
-                place: searchFieldPlace
+                place: $searchFieldPlace
             )
         }
         .coordinateSpace(name: SearchOverlaySpace.name)
