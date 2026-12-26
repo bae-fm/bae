@@ -58,10 +58,6 @@ struct LibraryBackTests {
         run.buttonNames().filter { $0.hasPrefix("Back") }
     }
 
-    private func pressBack(_ run: HarnessWindow) throws {
-        try run.pressElement { $0.hasPrefix("Back") }
-    }
-
     @Test(
         "Back from a person picked beside the list names the view and reads nothing"
     )
@@ -73,7 +69,7 @@ struct LibraryBackTests {
             #expect(backNames(run) == ["Back to Artists"])
 
             try await run.interact(.goBackToArtistList) {
-                try pressBack(run)
+                try run.pressBack()
             } check: {
                 #expect(run.session.selectedArtistId == nil)
                 #expect(backNames(run).isEmpty)
@@ -124,7 +120,7 @@ struct LibraryBackTests {
                 settling: "the page before to show",
                 until: { uiStore.libraryPages.count == 2 }
             ) {
-                try pressBack(run)
+                try run.pressBack()
             }
 
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -184,7 +180,7 @@ struct LibraryBackTests {
                 settling: "the work's page to show",
                 until: { uiStore.libraryPages == [.work("work-1")] }
             ) {
-                try pressBack(run)
+                try run.pressBack()
             }
 
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

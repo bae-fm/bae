@@ -196,6 +196,11 @@ extension HarnessWindow {
         )
     }
 
+    /// Presses the Back of the Library's heading.
+    func pressBack() throws {
+        try pressElement { $0.hasPrefix("Back") }
+    }
+
     /// The window's elements of `role` as the app's own process lists them:
     /// those the accessibility API lists, and those of a view that has faded
     /// out, such as a detail that is closing, which the API leaves out.

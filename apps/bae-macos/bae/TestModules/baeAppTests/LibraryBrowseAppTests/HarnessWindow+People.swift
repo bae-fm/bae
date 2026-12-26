@@ -81,9 +81,4 @@ extension HarnessWindow {
             window.contentView?.firstDescendant(ofType: NSScrollView.self)
         )
     }
-
-    /// Presses the Back of the Library's heading.
-    func pressBack() throws {
-        try pressElement { $0.hasPrefix("Back") }
-    }
 }

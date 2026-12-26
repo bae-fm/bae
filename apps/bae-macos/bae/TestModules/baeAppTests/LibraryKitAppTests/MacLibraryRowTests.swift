@@ -16,11 +16,6 @@ import Testing
 @MainActor
 @Suite("A library row")
 struct MacLibraryRowTests {
-    @MainActor
-    private final class Presses {
-        var count = 0
-    }
-
     private func hosting(
         _ row: some View,
         _ body: (HostedComponent) async throws -> Void
@@ -46,13 +41,13 @@ struct MacLibraryRowTests {
         "VoiceOver reads a row that opens something as one button with its title and second line"
     )
     func aRowThatOpensIsOneButton() async throws {
-        let presses = Presses()
+        let presses = Counter()
         try await hosting(
             MacLibraryRowButton(
                 title: "Mara Quill",
                 subtitle: "Low Tide Hours",
                 selected: true,
-                action: { presses.count += 1 }
+                action: { presses.increment() }
             )
         ) { component in
             let name = "Mara Quill, Low Tide Hours"
@@ -71,14 +66,14 @@ struct MacLibraryRowTests {
         "VoiceOver reads a row's words, then its Remove, and a press on the words does nothing"
     )
     func aRowWithARemoveButtonReadsItsWordsThenTheButton() async throws {
-        let presses = Presses()
+        let presses = Counter()
         // The row as the people picker shows a new credit, the one screen
         // with rows that end in Remove: it has no second line.
         try await hosting(
             MacLibraryRow(
                 title: "Mara Quill",
                 chip: "New",
-                remove: { presses.count += 1 }
+                remove: { presses.increment() }
             )
         ) { component in
             let read = try component.elements()
