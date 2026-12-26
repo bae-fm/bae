@@ -210,10 +210,6 @@ extension WorkBudgets {
                 ["StorageManagerWindowRoot": [.body: 2]]
             ),
             (
-                "the toolbar's filter field takes the off window's empty text and dims",
-                ["StorageFilterField": [.body: 2]]
-            ),
-            (
                 "the alerts of the three windows take the store that replaces the closed library's",
                 [
                     "ErrorAlert": [.body: 4],

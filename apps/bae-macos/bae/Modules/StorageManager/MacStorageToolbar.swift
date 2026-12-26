@@ -54,7 +54,7 @@ public struct MacStorageToolbar: ViewModifier {
                 }
                 .unboxed()
                 ToolbarItem(placement: .primaryAction) {
-                    StorageFilterField(text: controls.search)
+                    StorageFilterField(edits: controls.search)
                         .disabled(controls.isUnavailable)
                 }
                 .unboxed()
@@ -82,15 +82,14 @@ private struct StorageFilterField: View {
     @CountsBody(StorageFilterField.self)
     private var countsBody
 
-    @Binding
-    var text: String
+    let edits: TextEdits
     @FocusState
     private var focused: Bool
 
     var body: some View {
         MacSearchField(
             kind: .filter,
-            edits: TextEdits($text),
+            edits: edits,
             prompt: "Filter",
             focused: $focused,
             onEscape: { focused = false }
@@ -132,10 +131,16 @@ extension MacStorageToolbar.Controls {
         }
     }
 
-    var search: Binding<String> {
+    /// What the off field takes. One value, since each `.constant` binding
+    /// differs from the one before it and would run the field's body again.
+    @MainActor
+    private static let noText = TextEdits(.constant(""))
+
+    @MainActor
+    var search: TextEdits {
         switch self {
-        case .unavailable: .constant("")
-        case .active(_, let search, _, _): search
+        case .unavailable: Self.noText
+        case .active(_, let search, _, _): TextEdits(search)
         }
     }
 
