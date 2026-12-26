@@ -11,12 +11,12 @@ extension WorkBudgets {
                 (
                     "Pair turns the PIN's boxes off while the code is out, then a field for the password replaces them and takes the keyboard",
                     [
-                        "IosPinField": [.body: 5],
+                        "IosPinField": [.body: 3],
                         "IosPlaybackCastCodeEntry": [.body: 4],
                         "IosPlaybackCastPin": [.body: 2],
                         "IosSection": [.body: 4],
                         "IosSheet": [.body: 5],
-                        "PinBoxes": [.body: 3],
+                        "PinBoxes": [.body: 2],
                     ]
                 )
             ]
@@ -32,7 +32,7 @@ extension WorkBudgets {
                         "IosPlaybackCastPin": [.body: 2],
                         "IosSection": [.body: 4],
                         "IosSheet": [.body: 4],
-                        "PinBoxes": [.body: 4],
+                        "PinBoxes": [.body: 3],
                     ]
                 )
             ]

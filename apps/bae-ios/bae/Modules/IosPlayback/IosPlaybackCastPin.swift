@@ -46,13 +46,11 @@ private struct IosPlaybackCastCodeEntry: View {
     @Environment(CastStart.self)
     private var castStart
     /// The code as typed, which stays through a refused code of the same
-    /// kind. Kept in memory only: a password never goes into saved state.
+    /// kind. Kept in memory only: a password never goes into saved state. Its
+    /// field gets a key path's binding, which SwiftUI compares: a binding made
+    /// of closures runs the field's body again whenever the focus reports.
     @State
-    private var code: String
-    /// Whether the person edited the code since core last asked, which
-    /// hides core's line about the code it refused.
-    @State
-    private var editedSinceAsked = false
+    private var typed: TypedCode
     /// The sheet gives its code field the keyboard when the field shows.
     @FocusState
     private var pinFocused: Bool
@@ -61,7 +59,7 @@ private struct IosPlaybackCastCodeEntry: View {
 
     init(sheet: CastStart.CodeSheet, typed: String) {
         self.sheet = sheet
-        self._code = State(initialValue: typed)
+        self._typed = State(initialValue: TypedCode(typed))
     }
 
     var body: some View {
@@ -70,7 +68,7 @@ private struct IosPlaybackCastCodeEntry: View {
             end: .action(
                 Text("Pair"),
                 off: !canPair,
-                run: { castStart.pair(code: code) }
+                run: { castStart.pair(code: typed.code) }
             )
         ) {
             IosSection(
@@ -79,7 +77,7 @@ private struct IosPlaybackCastCodeEntry: View {
                 field
             }
         }
-        .onChange(of: sheet) { editedSinceAsked = false }
+        .onChange(of: sheet) { typed.askedAgain() }
         .countsLayout(countsBody)
     }
 
@@ -87,7 +85,7 @@ private struct IosPlaybackCastCodeEntry: View {
     private var field: some View {
         if let digits = sheet.request.digits {
             IosPinField(
-                code: edited,
+                code: $typed.code,
                 digits: Int(digits),
                 label: Text("PIN"),
                 focus: $pinFocused,
@@ -101,7 +99,7 @@ private struct IosPlaybackCastCodeEntry: View {
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 IosList {
                     IosTextField(
-                        text: edited,
+                        text: $typed.code,
                         placeholder: Text(verbatim: ""),
                         title: Text("Password"),
                         kind: .secret
@@ -125,30 +123,36 @@ private struct IosPlaybackCastCodeEntry: View {
         }
     }
 
-    /// The code, marking it edited as the person types.
-    private var edited: Binding<String> {
-        Binding(
-            get: { code },
-            set: { typed in
-                // The field writes back the code it was given when it takes
-                // focus, which is no edit.
-                guard typed != code else { return }
-                code = typed
-                editedSinceAsked = true
-            }
-        )
-    }
-
     /// Core's line about the code it refused, until the person edits it.
     private var fieldLine: String? {
-        guard !editedSinceAsked, !sheet.pairing else { return nil }
+        guard !typed.editedSinceAsked, !sheet.pairing else { return nil }
         return sheet.request.localizedFieldLine
     }
 
     /// Pair is on once the PIN has every digit, or the password a
     /// character, and bae is not pairing.
     private var canPair: Bool {
-        !sheet.pairing && bridgeAirplayCodeFits(code: sheet.request.code, entered: code)
+        !sheet.pairing && bridgeAirplayCodeFits(code: sheet.request.code, entered: typed.code)
+    }
+}
+
+/// The code in the sheet's field, and whether the person edited it since core
+/// last asked for one, which hides core's line about the code it refused.
+private struct TypedCode {
+    private(set) var editedSinceAsked = false
+
+    var code: String {
+        // The field writes back the code it was given when it takes focus,
+        // which is no edit.
+        didSet { if code != oldValue { editedSinceAsked = true } }
+    }
+
+    init(_ code: String) {
+        self.code = code
+    }
+
+    mutating func askedAgain() {
+        editedSinceAsked = false
     }
 }
 
