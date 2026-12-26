@@ -71,7 +71,7 @@ extension View {
         from offset: Double? = nil,
         staysAtTop: Bool = true,
         list: @escaping @MainActor () -> LoadEpoch? = { nil },
-        reading: @escaping @MainActor () -> (any TopRowKeeping)? = { nil },
+        reading: @escaping @MainActor () -> (any TopRowKeeping)?,
         revision: @escaping @MainActor () -> Revision
     ) -> some View {
         modifier(
