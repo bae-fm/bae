@@ -396,8 +396,9 @@ impl StorageManagerStore {
         self.open.as_ref()?.list.read(cx).count()
     }
 
-    pub fn position_count(&self, cx: &App) -> usize {
-        self.open.as_ref().map_or(0, |open| open.list.read(cx).position_count())
+    /// How many rows the table lays out; see [`PaginatedList::stack_position_count`].
+    pub fn stack_position_count(&self, cx: &App) -> usize {
+        self.open.as_ref().map_or(0, |open| open.list.read(cx).stack_position_count())
     }
 
     /// The failure of the list's first read, which leaves it nothing to show.
