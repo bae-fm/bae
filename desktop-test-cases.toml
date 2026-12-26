@@ -4746,6 +4746,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::remove_takes_an_other_name_away_and_save_sends_it",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::return_in_the_name_field_searches_again",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::use_as_main_makes_a_kept_picture_the_main_one",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_late_head_of_the_person_before_shows_nothing",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_link_to_another_site_asks_first",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_member_opens_their_page",

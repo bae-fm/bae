@@ -120,7 +120,7 @@ fn typed_text_shows_its_list(cx: &mut TestAppContext) {
     search.wait(cx);
     assert_eq!(search.shown(1, cx).as_deref(), Some("artist-2"));
     search.reader.read_with(cx, |reader, cx| {
-        assert_eq!(reader.position_count(cx), Some(2));
+        assert_eq!(reader.stack_position_count(cx), Some(2));
     });
 }
 

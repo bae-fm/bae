@@ -1,10 +1,13 @@
-use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory, BridgePeopleListCount,
+    BridgePeopleListView,
+};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
     person_merge_find, person_merge_find_again, person_merge_head, person_merge_open,
     person_merge_press, person_merge_preview, person_merge_retry,
 };
-use gpui::{point, TestAppContext};
+use gpui::{point, px, ScrollDelta, ScrollEvent, TestAppContext};
 
 use super::{
     merge_stage::{
@@ -386,5 +389,41 @@ fn a_search_after_one_person_reads_the_rows_listed(cx: &mut TestAppContext) {
     let asked = stage.calls("subscribe_people_list_view").pop().unwrap();
     assert_eq!(asked, opening.replace(&merge_key(""), &merge_key("xy")));
     assert!(shows(&mut stage, "Composer 13"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end(cx: &mut TestAppContext) {
+    let found: Vec<_> =
+        (0..=40).map(|number| (format!("found-{number}"), format!("Found {number:02}"))).collect();
+    let mut found: Vec<_> = found.iter().map(|(id, name)| (&**id, &**name)).collect();
+    let mut fixtures = merge_fixtures();
+    // The last person found arrives first, once the list is at its end.
+    find(&mut fixtures, "Found", &found[..40]);
+    let mut stage = open_merge(fixtures, cx);
+    type_name(&mut stage, "Found", cx);
+    let over = stage.control(Role::Button, &found_row("Found 01"));
+    stage.window.visual.simulate_event(ScrollEvent {
+        position: over,
+        delta: ScrollDelta::Pixels(point(px(0.), px(-100_000.))),
+        ..Default::default()
+    });
+    stage.settle(cx);
+    let before = stage.window.placed_texts("Found ");
+    assert_eq!(before.last().map(|(name, _)| name.as_str()), Some("Found 39"), "{before:?}");
+
+    found.rotate_right(1);
+    let key = merge_key("Found");
+    let grown = rows(&found);
+    stage.people.set_list(key.clone(), Vec::new());
+    let view = BridgePeopleListView { start: 0, rows: grown };
+    stage.people.answer_window(&key, Ok(view));
+    stage.settle(cx);
+    assert_eq!(stage.window.placed_texts("Found "), before);
+
+    let total = found.len() as u64;
+    stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: total, items: total }));
+    stage.settle(cx);
+    assert_eq!(stage.window.placed_texts("Found "), before);
     stage.close();
 }

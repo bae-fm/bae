@@ -361,7 +361,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         if let Some(error) = search.error(cx) {
             return self.find_failure(error, cx);
         }
-        let count = search.position_count(cx)?;
+        let count = search.stack_position_count(cx)?;
         let list = self.search.downgrade();
         let reporter = VisiblePositions::new(count, move |data, cx| {
             // A released search has no list to read.
