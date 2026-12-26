@@ -1,4 +1,5 @@
 import ApplicationServices
+import BaeKit
 import Combine
 import FakeCore
 import Foundation
@@ -142,6 +143,7 @@ struct SettingsPaneSelectionTests {
         ) { settings in
             try settings.expectText("Version 1.2.3")
             try settings.expectText("0a1b2c3")
+            try settings.expectText(bridgeDiscogsApiNotice())
             #expect(
                 try
                     !settings.control(

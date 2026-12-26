@@ -3,7 +3,8 @@ import BaeKitViews
 import IosComponents
 import SwiftUI
 
-/// About: bae's logo, 96 points wide, over the version installed.
+/// About: bae's logo, 96 points wide, over the version installed, then the
+/// notice about Discogs' API.
 struct IosSettingsAbout: View {
     @CountsBody(IosSettingsAbout.self)
     private var countsBody
@@ -21,7 +22,7 @@ struct IosSettingsAbout: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, ThemeSpace.page)
                         .padding(.bottom, ThemeSpace.edge)
-                    IosSection {
+                    IosSection(note: Text(verbatim: bridgeDiscogsApiNotice())) {
                         IosList {
                             IosRow(Text("Version"), value: Text(verbatim: AppVersion.shown))
                         }

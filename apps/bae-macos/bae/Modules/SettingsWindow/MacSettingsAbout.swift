@@ -31,6 +31,9 @@ struct MacSettingsAbout: View {
     /// The app's build, whose version a shot names as the board draws it.
     var build = BuildStamp.ofThisApp
 
+    /// The widest the notice about Discogs' API runs before it wraps.
+    private static var noticeWidth: CGFloat { 420 }
+
     var body: some View {
         SettingsPane(.about) {
             content
@@ -39,21 +42,28 @@ struct MacSettingsAbout: View {
     }
 
     private var content: some View {
-        VStack(spacing: ThemeSpace.related) {
-            Logo(size: 96, bob: true, glow: false)
-            if let version = build.version {
-                Text("Version \(version)")
-                    .foregroundStyle(Theme.textSecondary)
+        VStack(spacing: ThemeSpace.page) {
+            VStack(spacing: ThemeSpace.related) {
+                Logo(size: 96, bob: true, glow: false)
+                if let version = build.version {
+                    Text("Version \(version)")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                if let commit = build.commit {
+                    Text(commit)
+                        .themeText(.mono)
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                MacButton("Check for updates…") {
+                    onCheckForUpdates()
+                }
+                .disabled(!canCheckForUpdates)
             }
-            if let commit = build.commit {
-                Text(commit)
-                    .themeText(.mono)
-                    .foregroundStyle(Theme.textTertiary)
-            }
-            MacButton("Check for updates…") {
-                onCheckForUpdates()
-            }
-            .disabled(!canCheckForUpdates)
+            Text(verbatim: bridgeDiscogsApiNotice())
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: Self.noticeWidth)
         }
         .padding(.top, ThemeSpace.page + ThemeSpace.related)
         .frame(maxWidth: .infinity, alignment: .top)

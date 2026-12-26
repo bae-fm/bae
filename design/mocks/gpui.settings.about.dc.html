@@ -16,10 +16,13 @@ body{margin:0}
 </style>
 </helmet>
 <x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="About" title="About">
-  <div style="display: flex; flex-direction: column; align-items: center; gap:var(--space-related); padding-top: 40px">
-    <x-import component-from-global-scope="Bae.Logo" size="96" bob="{{yes}}"></x-import>
-    <div style="font-size:var(--type-body-size); color: var(--text-secondary)">Version 0.0-dev</div>
-    <x-import component-from-global-scope="Bae.GpuiButton" off="{{yes}}">Check for updates…</x-import>
+  <div style="display: flex; flex-direction: column; align-items: center; gap:var(--space-page); padding-top: 40px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap:var(--space-related)">
+      <x-import component-from-global-scope="Bae.Logo" size="96" bob="{{yes}}"></x-import>
+      <div style="font-size:var(--type-body-size); color: var(--text-secondary)">Version 0.0-dev</div>
+      <x-import component-from-global-scope="Bae.GpuiButton" off="{{yes}}">Check for updates…</x-import>
+    </div>
+    <div style="max-width: 420px; text-align: center; font-size: var(--type-detail-size); line-height: var(--type-detail-line-height); color: var(--text-secondary)">This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.</div>
   </div>
 </x-import>
 </x-dc>

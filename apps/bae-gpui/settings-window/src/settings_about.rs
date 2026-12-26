@@ -1,10 +1,10 @@
-//! The About pane: the logo, the version and its revision, and the update
-//! check.
+//! The About pane: the logo, the version and its revision, the update check,
+//! and the notice about Discogs' API.
 
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    text,
+    bridge_discogs_api_notice, text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -12,11 +12,14 @@ use bae_gpui_bae_kit_views::{
     FloatingLogo, GpuiButton, LogoSlot, WindowAction,
 };
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
+    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels, Render,
+    Styled, Subscription, Window,
 };
 
 use crate::settings_pane_parts::SettingsPaneParts;
+
+/// The widest the notice about Discogs' API runs before it wraps.
+const NOTICE_WIDTH: Pixels = px(420.);
 
 /// What the running build says it is.
 #[derive(Clone, Copy)]
@@ -102,16 +105,29 @@ impl Render for GpuiSettingsAbout {
             },
             cx,
         );
+        let about = div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(ThemeSpace::RELATED)
+            .child(logo)
+            .child(version)
+            .children(revision)
+            .child(check);
+        let notice = GpuiThemeTextStyle::DETAIL
+            .styled_div(true)
+            .max_w(NOTICE_WIDTH)
+            .text_center()
+            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+            .child(shown_text(bridge_discogs_api_notice(), cx));
         div()
             .w_full()
             .flex()
             .flex_col()
             .items_center()
-            .gap(ThemeSpace::RELATED)
+            .gap(ThemeSpace::PAGE)
             .pt(ThemeSpace::PAGE + ThemeSpace::RELATED)
-            .child(logo)
-            .child(version)
-            .children(revision)
-            .child(check)
+            .child(about)
+            .child(notice)
     }
 }

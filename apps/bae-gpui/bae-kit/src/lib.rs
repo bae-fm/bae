@@ -119,6 +119,7 @@ pub use bae_bridge_settings::{
     BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
 pub use bae_bridge_shared::bridge_clock;
+pub use bae_bridge_shared::bridge_discogs_api_notice;
 pub use bae_bridge_shared::from_app::{entered_name_is_blank, path as path_from_bytes, path_bytes};
 pub use bae_bridge_shared::lists::view::{BridgeRowsOnScreen, Visible, WindowSpan};
 pub use bae_bridge_shared::{bridge_catalog_apply_step_line, BridgeCatalogApplyStep};

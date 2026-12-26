@@ -12776,7 +12776,11 @@ are pop-up buttons. On the phones, each opens a screen of checked rows that
 stays open after a choice. On Windows and Linux, Theme and Tone are pop-up buttons, as on the
 Mac. On the phones, Settings' Playback row names what is on, "Pauses
 between sides · Restores on launch", or says "Off". iOS's About page shows
-the logo at 96 points over the version. Changing the
+the logo at 96 points over the version. The About page of each app ends with
+the notice that Discogs' API terms require of an application, in English in each
+language: "This application uses Discogs’ API but is not affiliated with,
+sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC."
+Changing the
 app's Accent leaves system controls such as the menu bar and the save
 panel's Format pop-up as they were.
 

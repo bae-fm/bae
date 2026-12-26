@@ -72,6 +72,7 @@ final class SettingsInteractionTests: HostedTestCase {
             try await screen.activate(about)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try XCTUnwrap(screen.find(.any(starting: bridgeDiscogsApiNotice())))
     }
 
     func testTappingToneOpensItsChoicesAndAChoiceChecksIt() async throws {

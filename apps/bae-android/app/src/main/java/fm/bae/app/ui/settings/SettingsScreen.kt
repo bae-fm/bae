@@ -24,6 +24,7 @@ import fm.bae.app.R
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
+import fm.bae.app.ui.components.AndroidNote
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.Logo
@@ -32,6 +33,7 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
 import uniffi.bae_bridge_settings.BridgeConfig
+import uniffi.bae_bridge_shared.bridgeDiscogsApiNotice
 
 /** Per-device settings, reached from the gear in the library top bar. */
 @Composable
@@ -133,7 +135,7 @@ fun AndroidSettingsList(
     }
 }
 
-/** The About page: the sheep over the installed [version]. */
+/** The About page: the sheep over the installed [version], then the notice about Discogs' API. */
 @Composable
 fun AndroidSettingsAbout(
     version: String,
@@ -186,6 +188,7 @@ internal fun SettingsAboutSection(version: String) {
         AndroidCard {
             AndroidRow(title = stringResource(R.string.settings_version), subtitle = version)
         }
+        AndroidNote(bridgeDiscogsApiNotice(), modifier = Modifier.padding(top = ThemeSpace.related))
     }
 }
 

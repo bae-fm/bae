@@ -27,6 +27,7 @@ async fn about_names_the_version_and_offers_no_update_check_in_a_development_bui
     assert!(texts.contains(&"Version 1.2.3".to_string()), "{texts:?}");
     assert!(texts.contains(&"0a1b2c3".to_string()), "{texts:?}");
     assert!(!enabled(&mut settings.window, "Check for updates…"));
+    assert!(texts.contains(&bae_gpui_bae_kit::bridge_discogs_api_notice()), "{texts:?}");
     settings.finish();
 }
 

@@ -81,6 +81,15 @@ pub fn bridge_catalog_name(catalog: crate::BridgeCatalog) -> String {
     catalog.name().to_string()
 }
 
+/// The notice about Discogs' API that each app's About page shows.
+///
+/// Discogs' terms give its words, so the apps show it in English in each
+/// language and it needs no catalog key.
+#[uniffi::export]
+pub fn bridge_discogs_api_notice() -> String {
+    bae_catalogs::discogs::API_NOTICE.to_string()
+}
+
 mirror_enum! {
     BridgeCatalog = bae_catalogs::catalog::Catalog,
     from_core: pub fn,

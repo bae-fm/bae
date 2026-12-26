@@ -3,6 +3,11 @@ pub mod documents;
 pub mod formats;
 mod markup;
 pub mod models;
+
+/// The notice that Discogs' API terms require of an application that uses the
+/// API, in the words the terms give. Each app shows it in English.
+pub const API_NOTICE: &str = "This application uses Discogs’ API but is not affiliated with, \
+    sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.";
 use crate::catalog::Catalog;
 use crate::remote_image::{CoverLabel, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet};
 pub use models::*;

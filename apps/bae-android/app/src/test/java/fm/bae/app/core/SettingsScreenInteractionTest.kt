@@ -10,6 +10,7 @@ import fm.bae.app.ui.work.Interaction
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.bridgeDiscogsApiNotice
 
 /** Each interaction with the settings list, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -67,6 +68,7 @@ class SettingsScreenInteractionTest : SettingsInteraction() {
         val counter = compose.counting { compose.clickText("About") }
 
         compose.onNodeWithText("Version").assertIsDisplayed()
+        compose.onNodeWithText(bridgeDiscogsApiNotice()).assertIsDisplayed()
         assertWithinBudget(Interaction.OPEN_ABOUT, counter)
     }
 
