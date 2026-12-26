@@ -249,6 +249,27 @@ struct HistoryPaneInteractionTests {
         }
     }
 
+    @Test("Rows that arrive before their count move no row at the list's end")
+    func rowsAheadOfTheirCountMoveNoRowAtTheEnd() async throws {
+        let plays = (1...30).map(Self.numberedPlay)
+        try await Self.open(history: Self.history(of: plays.dropFirst())) {
+            app,
+            run in
+            try await run.showHistory(listing: plays[1].track.display.title)
+            try await run.scrollHistoryToEnd()
+            let before = try run.placedPlays()
+            #expect(before.last?.title == plays.last?.track.display.title)
+
+            app.line.hold(read: Self.countRead)
+            app.handle.publishHistory(plays)
+            try await run.settled("History to take the new rows")
+            #expect(app.line.handOn(read: Self.countRead))
+            try await run.settled("History to take their count")
+
+            #expect(try run.placedPlays() == before)
+        }
+    }
+
     @Test("A play above the first row of the list shows at the top")
     func aPlayAboveTheFirstRowOfTheListShowsAtTheTop() async throws {
         let plays = (1...30).map(Self.numberedPlay)
@@ -645,6 +666,14 @@ extension HarnessWindow {
         scroll.contentView.scroll(to: NSPoint(x: 0, y: offset))
         scroll.reflectScrolledClipView(scroll.contentView)
         try await settled()
+    }
+
+    /// Scrolls History's plays to their end, as the test's setup.
+    fileprivate func scrollHistoryToEnd() async throws {
+        let scroll = try historyScrollView()
+        try await scrollHistory(
+            to: historyRowsHeight() - scroll.contentView.bounds.height
+        )
     }
 
     /// The plays whose titles are wholly on screen, top to bottom, each where

@@ -217,6 +217,26 @@ extension HistoryScreenTests {
     }
 
     @MainActor
+    func testRowsAheadOfTheirCountLeaveHistorysEndInPlace() async throws {
+        let (screen, library) = try await history(
+            FakeHistory(plays: HistoryFixture.manyPlays, people: HistoryFixture.people),
+            showing: .button(containing: "Track 1-01")
+        )
+        try await screen.scrollToEnd()
+        try await screen.untilSettled("History to scroll to its end")
+        let before = try await screen.element(.button(containing: "Track 3-13")).frame
+
+        library.line.hold(read: "ListCountSubscription")
+        library.handle.publishHistory([HistoryFixture.laterPlay] + HistoryFixture.manyPlays)
+        try await screen.untilSettled("History to take the new rows")
+        XCTAssertTrue(library.line.handOn(read: "ListCountSubscription"))
+        try await screen.untilSettled("History to take their count")
+
+        let after = try XCTUnwrap(screen.find(.button(containing: "Track 3-13"))).frame
+        XCTAssertEqual(after.minY, before.minY, accuracy: 0.5)
+    }
+
+    @MainActor
     func testAPlayThatArrivesBehindAnAlbumLeavesTheTopRowInPlace() async throws {
         let (screen, library) = try await history(
             FakeHistory(plays: HistoryFixture.manyPlays, people: HistoryFixture.people),

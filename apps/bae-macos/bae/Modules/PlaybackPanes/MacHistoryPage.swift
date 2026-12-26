@@ -66,7 +66,8 @@ struct MacHistoryPage: View {
                 }
             )
         }
-        else if let count = store.count, let positionCount = store.positionCount
+        else if let count = store.count,
+            let stackPositionCount = store.stackPositionCount
         {
             let menu = HistoryWords.Menu(extra: count.extra)
             if count.rows == 0 {
@@ -77,7 +78,7 @@ struct MacHistoryPage: View {
                     HistoryPlays(
                         store: store,
                         epoch: shown.epoch,
-                        positionCount: positionCount,
+                        stackPositionCount: stackPositionCount,
                         now: now,
                         tracks: .history(member: shown.person),
                         menu: menu.inlineMenu(action: false, choose: choose)
@@ -150,7 +151,7 @@ private struct HistoryPlays: View {
 
     let store: HistoryStore
     let epoch: LoadEpoch
-    let positionCount: Int
+    let stackPositionCount: Int
     /// The moment every day heading words Today and Yesterday against.
     let now: Date
     /// The list the plays' tracks are picked in: History under its filter.
@@ -170,7 +171,7 @@ private struct HistoryPlays: View {
         }
         // Read here, so that each delivery gives the rows their ids again.
         let delivered = store.delivered
-        let places = ListPlace.places(in: epoch, count: positionCount) {
+        let places = ListPlace.places(in: epoch, count: stackPositionCount) {
             delivered?.row(at: $0)?.id
         }
         ScrollView {

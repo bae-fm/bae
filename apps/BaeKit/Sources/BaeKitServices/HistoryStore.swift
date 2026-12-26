@@ -24,7 +24,9 @@ public final class HistoryStore {
         active.map { Shown(person: $0.person, epoch: $0.list.loadEpoch) }
     }
 
-    public var positionCount: Int? { active?.list.positionCount }
+    /// How many positions History's stack lays out, which keeps its top row
+    /// (`PaginatedList.stackPositionCount`).
+    public var stackPositionCount: Int? { active?.list.stackPositionCount }
 
     public var count: LibraryListCount? { active?.list.count }
     public var initialLoadError: DisplayError? { active?.list.initialLoadError }

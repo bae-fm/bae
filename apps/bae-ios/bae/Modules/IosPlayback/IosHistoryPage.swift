@@ -194,8 +194,8 @@ private struct HistoryPlays: View {
         // Read here, so that each delivery gives the rows their ids again.
         let delivered = store.delivered
         LazyVStack(spacing: 0) {
-            if let positionCount = store.positionCount {
-                let places = ListPlace.places(in: epoch, count: positionCount) {
+            if let stackPositionCount = store.stackPositionCount {
+                let places = ListPlace.places(in: epoch, count: stackPositionCount) {
                     delivered?.row(at: $0)?.id
                 }
                 ForEach(places) { place in

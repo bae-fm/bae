@@ -166,6 +166,32 @@ async fn a_play_above_moves_no_row_on_the_screen(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mut TestAppContext) {
+    let plays = |from: usize| {
+        (from..=30).map(|number| play(number, "member-1", 1, number == from)).collect::<Vec<_>>()
+    };
+    let mut stage = Stage::open(|history| history.give(None, plays(2), menu(None))).await;
+    // Each wheel turn goes as far as the rows the list has measured.
+    for _ in 0..30 {
+        stage.scroll_down(12.);
+    }
+    let before = stage.placed_titles();
+    assert_eq!(before.last().map(|(text, _)| text.clone()), Some(title(30)), "{before:?}");
+
+    let line = stage.window.app.host.line.clone();
+    line.hold("subscribe_list_count");
+    stage.history.give(None, plays(1), menu(None));
+    stage.window.app.cx.run_until_parked();
+    assert!(line.hand_on("subscribe_list_view"), "the rows owe no answer");
+    stage.window.app.cx.run_until_parked();
+    line.release("subscribe_list_count");
+    stage.window.app.settle().unwrap();
+
+    assert_eq!(stage.placed_titles(), before);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_play_above_the_first_row_of_the_list_shows_at_the_top(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(give_three).await;
     let mut plays = three_plays();

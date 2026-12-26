@@ -299,7 +299,7 @@ private struct MacFoundPeople: View {
         let delivered = list.delivered
         let places = ListPlace.places(
             in: list.loadEpoch,
-            count: list.positionCount
+            count: list.stackPositionCount
         ) {
             delivered?.row(at: $0)?.id
         }

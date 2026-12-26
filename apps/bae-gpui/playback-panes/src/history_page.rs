@@ -161,7 +161,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// the page shows.
     fn follow_list(&mut self, cx: &mut Context<Self>) {
         let list = self.list.read(cx);
-        let plays = list.position_count();
+        let plays = list.stack_position_count();
         let items = if plays == 0 { 0 } else { plays + 1 };
         let anchor = list.anchor_position();
         let failure = list.replacement_error().cloned();
@@ -306,7 +306,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         };
         let list = self.list.read(cx);
         let next = list.row(position + 1).filter(|play| play.opens_day).cloned();
-        let last = position + 1 == list.position_count();
+        let last = position + 1 == list.stack_position_count();
         let heading = next.map(|play| self.heading(&play, now, None, theme, cx));
         div()
             .relative()
@@ -420,10 +420,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if let Some(error) = list.replacement_error().cloned() {
             return self.failed(&error, theme, cx);
         }
-        let (counted, plays) = (list.count().is_some(), list.position_count());
+        let (counted, total) = (list.count().is_some(), list.position_count());
+        let plays = list.stack_position_count();
         if !counted {
             div().into_any_element()
-        } else if plays == 0 {
+        } else if total == 0 {
             self.empty(theme, cx)
         } else {
             let now = SystemTime::UNIX_EPOCH + Duration::from_millis(now.max(0).unsigned_abs());
