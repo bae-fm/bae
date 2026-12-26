@@ -372,6 +372,24 @@ async fn combine_takes_the_rows_selected_at_the_press(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
+async fn a_second_press_of_combine_starts_no_run(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Combine]).await;
+    stage.select(&[FIRST, SECOND]);
+    stage.app.host.line.hold(COMBINE);
+    stage.click("Combine as one release", "bulk-combine", 1);
+
+    stage.click("Combine as one release while core combines", "bulk-combine", 0);
+
+    assert_eq!(stage.calls(COMBINE), [format!("{:?}", (request(), both_keys()))]);
+    assert!(stage.shows("bulk-cancel"));
+    stage.counted(import_command_answer("core combines the folders"), |stage| {
+        answer(stage, COMBINE)
+    });
+    assert_eq!(selected(&stage), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn separate_takes_the_release_selected_at_the_press(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
