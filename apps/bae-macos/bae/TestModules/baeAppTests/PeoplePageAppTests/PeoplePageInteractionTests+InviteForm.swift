@@ -117,8 +117,7 @@ extension PeoplePageInteractionTests {
                 ) {
                     try settings.click(create, in: sheet)
                 } check: {
-                    let saysWhy = try settings.says(why, in: sheet)
-                    #expect(saysWhy)
+                    try settings.expectLabel(containing: why, in: sheet)
                     try settings.expectText("Invite a person", in: sheet)
                     let field = try settings.control(
                         "Dropbox email",
