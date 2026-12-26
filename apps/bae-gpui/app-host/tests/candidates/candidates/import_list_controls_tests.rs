@@ -165,6 +165,44 @@ async fn the_buttons_are_named_and_reached_in_order(_cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// Whether assistive technology reads the list menu's button, named `name`, as open.
+fn expanded(stage: &mut Stage<ImportListControls>, name: &str) -> bool {
+    stage.node("Button", name)["aria"]["expanded"]
+        .as_bool()
+        .expect("a menu button says if it is open")
+}
+
+#[gpui::test]
+async fn tab_reaches_the_list_menu_button_and_space_opens_it(_cx: &mut TestAppContext) {
+    let menu = "Sorting, filtering and watched folders";
+    let state = ImportListControlsState {
+        counts: Some(counts(0, 0, 1)),
+        ..menu_state(entries(0), complete())
+    };
+    let mut stage = controls(state).await;
+    assert!(!expanded(&mut stage, menu));
+    stage.keys("tab");
+    assert_eq!(stage.focused(), "Importing…");
+
+    stage.keys_within(WorkBudget::discrete("Tab to the list menu's button"), "tab");
+    assert_eq!(stage.focused(), menu);
+
+    stage
+        .layers
+        .component
+        .counted(WorkBudget::discrete("Space opens the list menu"), |window| window.press_space());
+    assert!(expanded(&mut stage, menu));
+    assert!(stage.words().contains(&"Newest first".to_owned()), "{:?}", stage.words());
+
+    stage.keys_within(WorkBudget::discrete("Escape closes the list menu"), "escape");
+    assert!(!expanded(&mut stage, menu));
+    assert!(stage.words().is_empty(), "{:?}", stage.words());
+    assert_eq!(stage.focused(), menu);
+    // Opening and closing the menu chose none of its lines.
+    assert!(stage.log().is_empty(), "{:?}", stage.log());
+    stage.close();
+}
+
 #[gpui::test]
 async fn a_screen_reader_opens_and_closes_the_list_menu(_cx: &mut TestAppContext) {
     let mut stage = controls(menu_state(entries(0), complete())).await;
