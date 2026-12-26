@@ -110,5 +110,10 @@ public struct IosSyncStatus: View {
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .accessibilityElement(children: .combine)
+        // The countdown is a UIKit label, and SwiftUI gives an element that
+        // combines one with texts no traits.
+        .accessibilityAddTraits(
+            countdown == nil ? [] : [.isStaticText, .updatesFrequently]
+        )
     }
 }

@@ -124,6 +124,8 @@ final class SyncInteractionTests: HostedTestCase {
         // The status row is one element, which reads the line with the rest.
         let status = try await screen.element(.any(containing: "Resuming in 10 seconds."))
         XCTAssertTrue(status.label.contains(shown.statusLine), status.label)
+        XCTAssertTrue(status.traits.contains(.staticText), "\(status.traits.rawValue)")
+        XCTAssertTrue(status.traits.contains(.updatesFrequently), "\(status.traits.rawValue)")
         let over = try await screen.performing(
             .countDown,
             settling: "the countdown to reach 9 seconds",
