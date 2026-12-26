@@ -155,6 +155,9 @@ enum class Interaction(
     /** Details on a held invite's dialog opens the error behind its reason. */
     SHOW_HELD_INVITE_DETAILS,
 
+    /** A tap on the row of an invite that can't be read shows its dialog, which says why. */
+    OPEN_UNREAD_INVITE,
+
     /** Show code on the Sync page reveals the restore code. */
     SHOW_RESTORE_CODE,
 

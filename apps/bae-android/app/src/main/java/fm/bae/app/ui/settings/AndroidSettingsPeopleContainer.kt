@@ -136,14 +136,25 @@ class MembersModel(
             ::showReadError,
         )
 
+    /** Why the read of the invite whose dialog shows failed, until it returns a value or the dialog closes. */
+    var inviteFailure by mutableStateOf<DisplayError?>(null)
+        private set
+
     /** The open invite whose dialog shows, by its id: no invite once it has ended. */
     val invite =
         KeyedRead<String, BridgeInvite?>(
             scope,
             "an invite",
             { inviteId -> settings.subscribeInvite(inviteId).let { pulled(it::next, it::cancel) } },
-            ::showReadError,
+            onError = { inviteFailure = errors.display(it) },
+            onValue = { inviteFailure = null },
         )
+
+    /** End the read of an invite as its dialog closes. */
+    fun hideInvite() {
+        invite.hide()
+        inviteFailure = null
+    }
 
     /** The person whose page is open, by their member id: no person once they have left the library. */
     val person =
@@ -218,7 +229,7 @@ class MembersModel(
             stopWatchingPeople()
             person.hide()
             waitingRequest.hide()
-            invite.hide()
+            hideInvite()
             open.stop()
             adminChanges.stopReading()
         }

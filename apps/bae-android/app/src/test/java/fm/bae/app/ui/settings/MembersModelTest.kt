@@ -224,6 +224,25 @@ class MembersModelTest {
         assertEquals(null, model.invite.shown)
     }
 
+    @Test
+    fun aFailedInviteReadIsNoPageError() {
+        val settings = FakeSettings()
+        val model =
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+
+        model.invite.show("11")
+        settings.inviteReads
+            .last()
+            .second.pulls
+            .fail(offline())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(DisplayError("couldn't reach the cloud"), model.inviteFailure)
+        assertEquals(null, model.error)
+
+        model.hideInvite()
+        assertEquals(null, model.inviteFailure)
+    }
+
     private val ana = PreviewData.person()
     private val twoPeople = BridgeMembersView(own = ana, others = listOf(PreviewData.person()), members = 2uL, devices = 3uL)
 

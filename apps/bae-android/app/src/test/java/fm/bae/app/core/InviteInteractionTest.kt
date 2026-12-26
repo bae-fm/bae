@@ -1,8 +1,11 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -10,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SettingsFakeApp
+import fm.bae.app.displayError
 import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
@@ -20,9 +24,12 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_settings.BridgeInvite
 import uniffi.bae_bridge_settings.BridgeInviteAccess
 import uniffi.bae_bridge_settings.BridgeInviteLifetime
+import uniffi.bae_bridge_settings.BridgeInviteProgress
 import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePendingReason
 import uniffi.bae_bridge_shared.BridgePendingWait
 
@@ -161,17 +168,8 @@ class InviteInteractionTest : SettingsInteraction() {
     @Test
     fun aHeldInvitesDetailsOpensTheErrorBehindItsReason() {
         val cause = "the fixture's storage refused the request"
-        settings.giveInvite(
-            BridgeInvite(
-                id = SettingsLibrary.INVITE_ID,
-                member = "member-held",
-                label = "ari-key",
-                labelInitials = "AK",
-                access = BridgeMemberAccess.S3AccessKey("ari-key"),
-                shown = BridgeInviteShown.Granting,
-                held = BridgePendingWait(BridgePendingReason("core.pending.reason.storage", cause, emptyList())),
-            ),
-        )
+        val held = BridgePendingWait(BridgePendingReason("core.pending.reason.storage", cause, emptyList()))
+        settings.giveInvite(ariInvite(shown = BridgeInviteShown.Granting, held = held))
         compose.openPeople()
         compose.clickText("ari-key")
         compose.onNodeWithText("Cancel invite").assertIsDisplayed()
@@ -181,5 +179,75 @@ class InviteInteractionTest : SettingsInteraction() {
             compose.onNodeWithText(cause, substring = true).assertExists()
             assertEquals(emptyList<SettingsCall>(), settings.calls)
         }
+    }
+
+    private fun ariInvite(
+        shown: BridgeInviteShown = BridgeInviteShown.Code("CVI1 TEST", BridgeInviteProgress.Waiting),
+        held: BridgePendingWait? = null,
+    ) = BridgeInvite(
+        id = SettingsLibrary.INVITE_ID,
+        member = "member-held",
+        label = "ari-key",
+        labelInitials = "AK",
+        access = BridgeMemberAccess.S3AccessKey("ari-key"),
+        shown = shown,
+        held = held,
+    )
+
+    private val busy = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "database is busy")
+
+    /** The line the app shows for [busy]. */
+    private val busyLine get() = checkNotNull(compose.activity.displayError(busy)).line
+
+    private fun assertDialogSaysWhy() {
+        compose.onNode(hasText("Invite") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onAllNodesWithText(busyLine).assertCountEquals(1)
+        compose.onNodeWithText("Done").assertIsDisplayed()
+        compose.onNodeWithText("Cancel invite").assertDoesNotExist()
+        compose.onNodeWithText("Scan or enter the code on their device.").assertDoesNotExist()
+    }
+
+    @Test
+    fun anInviteThatCannotBeReadSaysWhy() {
+        settings.giveInvite(ariInvite())
+        settings.failInviteReads(busy)
+        compose.openPeople()
+
+        val counter =
+            compose.counting {
+                compose.clickText("ari-key")
+                compose.waitForText(busyLine)
+            }
+
+        assertDialogSaysWhy()
+        assertWithinBudget(Interaction.OPEN_UNREAD_INVITE, counter)
+    }
+
+    @Test
+    fun anInviteReadAfterAFailureShowsItsCode() {
+        settings.giveInvite(ariInvite())
+        settings.failInviteReads(busy)
+        compose.openPeople()
+        compose.clickText("ari-key")
+        compose.waitForText(busyLine)
+
+        settings.giveInvite(ariInvite())
+        compose.waitForText("Scan or enter the code on their device.")
+
+        compose.onNodeWithText("Cancel invite").assertIsDisplayed()
+        compose.onNodeWithText(busyLine).assertDoesNotExist()
+    }
+
+    @Test
+    fun aReadThatFailsReplacesTheOpenCode() {
+        settings.giveInvite(ariInvite())
+        compose.openPeople()
+        compose.clickText("ari-key")
+        compose.waitForText("Scan or enter the code on their device.")
+
+        settings.failInviteReads(busy)
+        compose.waitForText(busyLine)
+
+        assertDialogSaysWhy()
     }
 }

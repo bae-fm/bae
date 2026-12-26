@@ -14,6 +14,7 @@ internal object LibraryMembersBudgets {
             WorkBudgets.Exception("ShownInviteDialog", Interaction.CLOSE_INVITE, Work.COMPOSITIONS, 2, SHOWS_DIALOG_WHILE_SET),
             WorkBudgets.Exception("ShownInviteDialog", Interaction.CONFIRM_INVITE_CANCEL, Work.COMPOSITIONS, 3, SHOWS_DIALOG_WHILE_SET),
             WorkBudgets.Exception("ShownInviteDialog", Interaction.REOPEN_INVITE, Work.COMPOSITIONS, 2, SHOWS_DIALOG_WHILE_SET),
+            WorkBudgets.Exception("ShownInviteDialog", Interaction.OPEN_UNREAD_INVITE, Work.COMPOSITIONS, 2, SHOWS_DIALOG_WHILE_SET),
             WorkBudgets.Exception("RenameDialog", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 2, FIELD_SHOWS_TYPED),
             WorkBudgets.Exception("YouDialogs", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 2, SHOWS_DIALOG_WHILE_SET),
             WorkBudgets.Exception("YouDialogs", Interaction.SET_LISTENING_HISTORY, Work.COMPOSITIONS, 2, SHOWS_DIALOG_WHILE_SET),

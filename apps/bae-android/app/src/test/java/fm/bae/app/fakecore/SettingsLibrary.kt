@@ -224,6 +224,24 @@ private class AdminChangesAtPlace {
     }
 }
 
+/**
+ * One open read of the invite [id]. As core's live query, it hands on a value that differs from its last one, and
+ * the first value after a failure whether or not it differs.
+ */
+private class OpenInviteRead(
+    private val id: String,
+    private val read: FakeOpenInviteSubscription,
+) {
+    private var owed = OweOnChange(read.pulls::deliver)
+
+    fun owe(invite: BridgeInvite?) = owed.owe(invite?.takeIf { it.id == id })
+
+    fun fail(error: BridgeException) {
+        read.pulls.fail(error)
+        owed = OweOnChange(read.pulls::deliver)
+    }
+}
+
 /** The reads of the Settings pages and the changes their calls make to the library's state. */
 internal class SettingsLibraryReads(
     private val line: AnswerLine,
@@ -236,6 +254,8 @@ internal class SettingsLibraryReads(
     private var storage = BridgeFixtures.deviceStorage()
     private var ratings = BridgeRatingSystems(BridgeRatingSystem.STARS, BridgeRatingSystem.STARS, canChange = true)
     private var invite: BridgeInvite? = null
+    private val openInviteReads = mutableListOf<OpenInviteRead>()
+    private var inviteReadFailure: BridgeException? = null
     private val others = linkedMapOf<String, BridgeLibraryMember>()
 
     @Volatile
@@ -279,11 +299,23 @@ internal class SettingsLibraryReads(
             publishPeople()
         }
 
-    fun giveInvite(invite: BridgeInvite) = synchronized(this) { publishInvite(invite) }
+    fun giveInvite(invite: BridgeInvite) =
+        synchronized(this) {
+            inviteReadFailure = null
+            publishInvite(invite)
+        }
+
+    /** Fails each open read of an invite, and each one opened before the next [giveInvite], with [error]. */
+    fun failInviteReads(error: BridgeException) =
+        synchronized(this) {
+            inviteReadFailure = error
+            openInviteReads.forEach { it.fail(error) }
+        }
 
     private fun publishInvite(invite: BridgeInvite?) {
         this.invite = invite
         inviteListReads.publish(listOfNotNull(invite))
+        openInviteReads.forEach { it.owe(invite) }
     }
 
     private fun write(
@@ -511,8 +543,10 @@ internal class SettingsLibraryReads(
     override fun subscribeInvite(invite: String) =
         synchronized(this) {
             FakeOpenInviteSubscription(line).also { read ->
-                val owed = OweOnChange(read.pulls::deliver)
-                inviteListReads.add { current -> owed.owe(current.singleOrNull { it.id == invite }) }
+                val open = OpenInviteRead(invite, read)
+                openInviteReads += open
+                val failure = inviteReadFailure
+                if (failure == null) open.owe(this.invite) else open.fail(failure)
             }
         }
 

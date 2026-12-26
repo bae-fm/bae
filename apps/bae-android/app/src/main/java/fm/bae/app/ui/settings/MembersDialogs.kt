@@ -182,7 +182,7 @@ private fun InviteFormShown(
     }
 }
 
-/** The open invite shown again, once its read has returned it. */
+/** The open invite shown again, once its read has returned it, or why that read failed. */
 @Composable
 private fun ShownInviteDialog(
     session: OpenLibrary,
@@ -191,37 +191,51 @@ private fun ShownInviteDialog(
 ) {
     val shownId = dialogs.shownInvite
     DisposableEffect(model, shownId) {
-        if (shownId != null) model.invite.show(shownId)
-        onDispose { model.invite.hide() }
-    }
-    model.invite.shown
-        ?.takeIf { it.key == shownId }
-        ?.let { read ->
-            val invite = read.value
-            val storage =
-                session.configStore.recordedStorage
-                    .collectAsState()
-                    .value.location
-            if (invite == null) {
-                // Once the invite ends, its live query returns no invite, so the screen closes the dialog.
-                LaunchedEffect(read) { dialogs.shownInvite = null }
-            } else if (storage == null) {
-                // A library with an invite always has a location: a bug, told to the person by the snackbar, and the
-                // dialog doesn't open empty.
-                val bugs = LocalBugReports.current
-                LaunchedEffect(read) {
-                    bugs.report("show an invite", LibraryWithoutStorage())
-                    dialogs.shownInvite = null
-                }
-            } else {
-                AndroidSettingsInviteCode(
-                    session = session,
-                    invite = invite,
-                    storage = storage,
-                    onDismiss = { dialogs.shownInvite = null },
-                )
+        // While the dialog shows, this device syncs every few seconds, so the invite's request arrives soon after it
+        // is sent.
+        val hold =
+            shownId?.let {
+                model.invite.show(it)
+                session.appHandle.settingsArea.holdInviteScreenSync()
             }
+        onDispose {
+            hold?.release()
+            model.hideInvite()
         }
+    }
+    if (shownId == null) return
+    val read = model.invite.shown?.takeIf { it.key == shownId }
+    if (read == null) {
+        model.inviteFailure?.let { failure ->
+            InviteUnreadDialog(failure = failure, onDismiss = { dialogs.shownInvite = null })
+        }
+        return
+    }
+    val invite = read.value
+    val storage =
+        session.configStore.recordedStorage
+            .collectAsState()
+            .value.location
+    if (invite == null) {
+        // Once the invite ends, its live query returns no invite, so the screen closes the dialog.
+        LaunchedEffect(read) { dialogs.shownInvite = null }
+    } else if (storage == null) {
+        // A library with an invite always has a location: a bug, told to the person by the snackbar, and the
+        // dialog doesn't open empty.
+        val bugs = LocalBugReports.current
+        LaunchedEffect(read) {
+            bugs.report("show an invite", LibraryWithoutStorage())
+            dialogs.shownInvite = null
+        }
+    } else {
+        AndroidSettingsInviteCode(
+            session = session,
+            invite = invite,
+            storage = storage,
+            readFailure = { model.inviteFailure },
+            onDismiss = { dialogs.shownInvite = null },
+        )
+    }
 }
 
 /** The join request that waits for a decision, until its dialog is closed or decided. */
