@@ -191,7 +191,7 @@ private struct PinEditor: NSViewRepresentable {
             // Only the field this coordinator is the delegate of sends it.
             // Anything else is a bug that leaves the field as it was.
             guard let field = notification.object as? NSTextField else {
-                logger.reportBug(
+                let bug = logger.reportBug(
                     operation: "edit a PIN",
                     detail: AppBug(
                         "a PIN edit came from another object",
@@ -199,6 +199,7 @@ private struct PinEditor: NSViewRepresentable {
                     ),
                     to: parent.bugReporter
                 )
+                parent.uiStore?.showError(bug)
                 return
             }
             parent.text = field.stringValue

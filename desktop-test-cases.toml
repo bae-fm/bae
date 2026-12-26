@@ -2149,6 +2149,12 @@ reason = "AppKit's text editor can refuse a rewritten string, and a GPUI field's
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/RefusedRewriteTests.swift::aPinFieldShowsAnEditFromAnotherObject",
+]
+reason = "AppKit sends a field's delegate each edit as a notification whose object the delegate casts to the field, and a GPUI field sends its subscriber a typed event."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuChangeTests.swift::anOpenPopUpListsTheOptionsThatArrive",
 ]
 reason = "SwiftUI runs a pop-up's body again while its menu is open, and the GPUI pop-up gives its menu the lines once, as the menu opens."

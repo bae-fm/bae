@@ -9,8 +9,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// A field that rewrites what the person types loses the edit when its editor
-/// refuses the rewritten text, which the app's error alert tells them.
+/// The app's error alert tells the person when a field loses their edit, as a
+/// field that rewrites what they type does when its editor refuses the
+/// rewritten text.
 @MainActor
 struct RefusedRewriteTests {
     @Test
@@ -30,6 +31,30 @@ struct RefusedRewriteTests {
         try await refuseARewrite(
             of: MacPinField(digits: 4, value: .constant(""))
         )
+    }
+
+    /// A PIN field takes edits from its own text field alone, so an edit that
+    /// another object sends is a bug, and the field drops that edit.
+    @Test
+    func aPinFieldShowsAnEditFromAnotherObject() async throws {
+        let uiStore = UiStore()
+        try await SnapshotTestSupport.withHostedWindow(
+            MacPinField(digits: 4, value: .constant(""))
+                .environment(uiStore)
+                .environment(BugReports.recording()),
+            size: NSSize(width: 280, height: 80)
+        ) { _, host in
+            host.layoutSubtreeIfNeeded()
+            let field = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+
+            field.delegate?.controlTextDidChange?(
+                Notification(name: NSControl.textDidChangeNotification)
+            )
+
+            #expect(uiStore.lastError?.isBug == true)
+        }
     }
 
     /// `view`'s field, which keeps only digits, asked about a letter and a
