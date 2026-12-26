@@ -2,10 +2,13 @@ package fm.bae.app.ui.playback
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.R
 import fm.bae.app.playback.NowPlaying
@@ -22,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import uniffi.bae_bridge_shared.BridgeCountdown
 import java.time.Instant
 
@@ -155,6 +159,21 @@ class AndroidSidePauseTest {
 
         assertEquals(emptyMap<String, Int>(), counter.compositions())
         assertEquals(emptySet<String>(), counter.laidOut())
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Text wraps as on a device.
+    fun aCountdownWhoseSecondPassesAsItIsShownStillFitsItsBox() {
+        var reads = 0
+        // A second passes after the first read, which leaves 10 seconds. That read's next tick is a whole second away.
+        show(prompt = countingPrompt(), nowMs = { if (reads++ == 0) 5_000L else 6_000L })
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText("The next side starts in 10 seconds.")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+        assertEquals(1, layouts.single().lineCount)
     }
 
     @Test

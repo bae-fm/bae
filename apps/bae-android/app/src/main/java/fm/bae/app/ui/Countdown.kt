@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -98,7 +99,9 @@ fun CountdownLine(
     fun line(secondsLeft: Long) = context.coreString(countdown.key, mapOf("seconds" to secondsLeft))
     val measuredLines =
         remember(countdown, context, locale) {
-            countdownSecondsToMeasure(countdownSecondsLeft(deadlineMs, nowMs())).map(::line)
+            // The time that the line shows. Composition does not observe it, so a new second composes nothing.
+            val shownMs = Snapshot.withoutReadObservation { now.longValue }
+            countdownSecondsToMeasure(countdownSecondsLeft(deadlineMs, shownMs)).map(::line)
         }
 
     fun presentLine() = line(countdownSecondsLeft(deadlineMs, now.longValue))
