@@ -71,26 +71,18 @@ public final class PictureWriter {
         reportingTo bugReporter: any BridgeBugReporter,
         onAdded: @escaping @MainActor (String) -> Void = { _ in }
     ) {
-        do {
-            guard
-                let url = try Self.choosePicture(
-                    panels,
-                    reportingTo: bugReporter
+        guard
+            let url = uiStore.chosen({
+                try Self.choosePicture(panels, reportingTo: bugReporter)
+            })
+        else { return }
+        write(person, uiStore, counting: commandCount) { writes, personId in
+            onAdded(
+                try await writes.keepPicture(
+                    personId,
+                    try Data(contentsOf: url)
                 )
-            else { return }
-            write(person, uiStore, counting: commandCount) {
-                writes,
-                personId in
-                onAdded(
-                    try await writes.keepPicture(
-                        personId,
-                        try Data(contentsOf: url)
-                    )
-                )
-            }
-        }
-        catch {
-            uiStore.showError(error)
+            )
         }
     }
 
