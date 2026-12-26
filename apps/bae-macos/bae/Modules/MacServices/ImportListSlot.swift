@@ -548,6 +548,9 @@ extension ImportListSlot {
         let newList = makeList(requested, through: made)
         newList.replace(current?.list)
         await newList.loadInitial()
+        // The rows can answer before the count, and a read can fail between
+        // the two.
+        await newList.waitForCount()
         // The first read's failure never reaches `onError`: `PaginatedList`
         // keeps it as `initialLoadError` for a list view to render inline, the
         // way every other list surface reads it. The import tab is not a bare

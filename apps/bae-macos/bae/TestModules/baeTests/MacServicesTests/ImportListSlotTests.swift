@@ -144,6 +144,43 @@ struct ImportListSlotTests {
         #expect(uiStore.lastError != nil)
     }
 
+    /// A list's rows can answer before its count, and a read can fail between
+    /// the two.
+    @Test("a first read that fails before its count answers is surfaced")
+    func aFirstReadThatFailsBeforeItsCountIsSurfaced() async throws {
+        let view = BridgeListQueries<BridgeImportListItem>
+            .failing(
+                BridgeError.Diagnostic(category: .database, detail: "locked"),
+                after: 1,
+                of: (0..<2).map(candidateItem),
+                answers: UnansweredCount()
+            )
+            .view
+        let slot = ImportListSlot(
+            importStore: ImportStore(),
+            uiStore: UiStore(),
+            selection: ImportSelection(),
+            defaults: ScratchDefaults(),
+            makeHandle: {
+                .stub(queries: { _ in
+                    BridgeListQueries(
+                        view: view,
+                        count: {
+                            PulledValues(
+                                read: { try await Task.neverAnswers() },
+                                cancel: {}
+                            )
+                        }
+                    )
+                })
+            }
+        )
+
+        slot.startLoad()
+
+        try await Wait.until { slot.loadFailure != nil }
+    }
+
     /// A task that scrolls the list ends with it, and the bridge's calls throw
     /// `CancellationError`. That is no failure: no alert, no failure state, and
     /// the next change does not build the list again
