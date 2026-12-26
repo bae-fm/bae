@@ -9,6 +9,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 

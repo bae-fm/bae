@@ -11,6 +11,7 @@ import Testing
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppHost
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 

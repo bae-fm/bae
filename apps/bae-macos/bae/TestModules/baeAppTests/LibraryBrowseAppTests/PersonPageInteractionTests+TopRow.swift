@@ -8,6 +8,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 
 /// A person's page keeps the row on top of it where it is when rows come

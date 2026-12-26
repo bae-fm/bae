@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 
 /// What a person's page shows as its reads answer and change, in a window of

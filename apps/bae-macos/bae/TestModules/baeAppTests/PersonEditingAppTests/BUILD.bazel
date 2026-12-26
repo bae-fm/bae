@@ -1,0 +1,30 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "PersonEditingAppTests",
+    srcs = [
+        "HarnessWindow+PersonEditor.swift",
+        "PersonEditorAccessibilityTests.swift",
+        "PersonEditorFixture.swift",
+        "PersonEditorInteractionTests.swift",
+        "PersonMergeInteractionTests.swift",
+        "PersonMergeInteractionTests+Question.swift",
+        "PersonPicturesInteractionTests.swift",
+        "PersonSaveInteractionTests.swift",
+    ],
+    module_name = "PersonEditingAppTests",
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/Modules/LibraryKit",
+        "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/Modules/bae",
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
+        "//apps/bae-macos/bae/TestModules/baePeopleTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+    ],
+)

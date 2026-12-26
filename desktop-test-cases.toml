@@ -3401,25 +3401,6 @@ reason = "The GPUI app has a test of the press on a tile alone and one of it in 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::aWriteTheSheetStartedGoesOnAfterDone",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::closing_the_pictures_ends_their_reads_and_writes",
-]
-reason = "The Mac's picture writes cannot be cancelled, so a write goes on after Done there. On Windows and Linux, closing the pictures ends their writes."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::clickPicksAKeptPicture",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::clickPicksASourcesPicture",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::picking_another_picture_moves_one_read",
-]
-reason = "One GPUI test checks what several Mac tests check."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderHearsThePicksAndTheMenusLines",
 ]
 gpui = [
@@ -3709,6 +3690,25 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageLeavingTests.swift::cancellingGoesOnAfterDone",
 ]
 reason = "The GPUI app also checks this on the invite's sheet alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonPicturesInteractionTests.swift::aWriteTheSheetStartedGoesOnAfterDone",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::closing_the_pictures_ends_their_reads_and_writes",
+]
+reason = "The Mac's picture writes cannot be cancelled, so a write goes on after Done there. On Windows and Linux, closing the pictures ends their writes."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonPicturesInteractionTests.swift::clickPicksAKeptPicture",
+    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonPicturesInteractionTests.swift::clickPicksASourcesPicture",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::picking_another_picture_moves_one_read",
+]
+reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [

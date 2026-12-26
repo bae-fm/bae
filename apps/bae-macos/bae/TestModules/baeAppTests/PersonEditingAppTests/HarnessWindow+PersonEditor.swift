@@ -5,25 +5,11 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 
-/// How a person-page test picks a person and reads what the page shows.
+/// How a test of the person's editor opens it from the page.
 extension HarnessWindow {
-    /// Picks the person named `row` in the list, as setup, and returns once
-    /// their page lists a heading that starts with `heading`.
-    func pickPerson(_ row: String, showing heading: String) async throws {
-        try press(row)
-        try await settled("the page of \(row) to show \(heading)") {
-            try listsHeading(heading)
-        }
-    }
-
-    /// Whether a static text or an element's name of the window starts with
-    /// `words`.
-    func listsHeading(_ words: String) throws -> Bool {
-        try layerWords(in: window).contains { $0.hasPrefix(words) }
-    }
-
     /// The point in the middle of the page's menu button, named More.
     func moreMenuPoint() throws -> CGPoint {
         let menus = try elements(of: .popUpButton) + elements(of: .button)
@@ -72,14 +58,6 @@ extension HarnessWindow {
                 $0.role == NSAccessibility.Role.button.rawValue
                     && $0.names.contains(name)
             }
-    }
-
-    /// The scroll view of the artists or composers list, which comes before
-    /// the page's in the window.
-    func browseListScroll() throws -> NSScrollView {
-        try #require(
-            window.contentView?.firstDescendant(ofType: NSScrollView.self)
-        )
     }
 }
 

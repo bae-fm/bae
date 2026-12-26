@@ -4,6 +4,7 @@ import FakeCore
 import Testing
 
 @testable import baeAppHost
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 
 /// The artist as the tests of their editor give them: with one other name, a

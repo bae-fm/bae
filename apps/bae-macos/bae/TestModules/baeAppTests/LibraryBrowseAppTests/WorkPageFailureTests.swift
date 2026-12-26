@@ -11,6 +11,7 @@ import Testing
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
+@testable import baePeopleTestSupport
 @testable import baeTestSupport
 
 /// A work's page one of whose reads failed: before the page had anything to
