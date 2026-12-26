@@ -218,8 +218,8 @@ final class ImportSelectionObservation {
             readers = nil
             return
         }
-        if case .shown(let previous) = phase {
-            importStore.setAsideCandidate(forKey: previous)
+        if case .shown = phase {
+            importStore.setAsideCandidate()
         }
         phase = .arriving(key: single, first: FirstValues())
         let readers = readers ?? makeReaders()
@@ -413,7 +413,6 @@ final class InvalidCandidateSelectionObservation {
     }
 
     private struct Reading {
-        let key: Data
         var head = Arrival<BridgeInvalidCandidate>.pending
         var images = Arrival<BridgeCandidateImages>.pending
         var files = Arrival<BridgeInvalidCandidateFiles>.pending
@@ -456,17 +455,14 @@ final class InvalidCandidateSelectionObservation {
             readers = nil
             return
         }
-        if let previous = reading?.key {
-            importStore.setAsideInvalidCandidate(forKey: previous)
-        }
-        reading = Reading(key: key)
+        reading = Reading()
         let readers = readers ?? makeReaders()
         self.readers = readers
         readers.show(key)
     }
 
     /// A reader hands on only the values of the key it shows, which is the
-    /// key of `reading`.
+    /// key `reading` was started for.
     private func makeReaders() -> Readers {
         Readers(
             head: makeReader(open: queries.head, part: \.head),

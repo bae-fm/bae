@@ -72,14 +72,13 @@ struct InvalidCandidateSelectionTests {
         reads.images.emit(id: firstKey, value: nil)
         reads.files.emit(id: firstKey, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidate?.head == Self.first
+            reads.store.shownInvalidCandidate?.head == Self.first
         }
 
         observation.selectionChanged(key: secondKey)
         reads.head.emit(id: secondKey, value: Self.second)
         // The reader asks for its next value once it has handled this one.
         try await Wait.until { reads.head.asks() >= 3 }
-        #expect(reads.store.selectedInvalidCandidate == nil)
         #expect(
             reads.store.shownInvalidCandidate?.head == Self.first,
             "the pane keeps drawing the folder it showed"
@@ -90,11 +89,11 @@ struct InvalidCandidateSelectionTests {
             value: BridgeCandidateImages(images: [])
         )
         try await Wait.until { reads.images.asks() >= 3 }
-        #expect(reads.store.selectedInvalidCandidate == nil)
+        #expect(reads.store.shownInvalidCandidate?.head == Self.first)
 
         reads.files.emit(id: secondKey, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidate?.head == Self.second
+            reads.store.shownInvalidCandidate?.head == Self.second
         }
         #expect(reads.store.shownInvalidCandidate?.head == Self.second)
     }
@@ -109,16 +108,16 @@ struct InvalidCandidateSelectionTests {
         reads.images.emit(id: key, value: nil)
         reads.files.emit(id: key, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidate != nil
+            reads.store.shownInvalidCandidate != nil
         }
 
         let files = BridgeInvalidCandidateFiles(files: [])
         reads.files.emit(id: key, value: files)
         try await Wait.until {
-            reads.store.selectedInvalidCandidate?.fileRead == files
+            reads.store.shownInvalidCandidate?.fileRead == files
         }
-        #expect(reads.store.selectedInvalidCandidate?.head == Self.first)
-        #expect(reads.store.selectedInvalidCandidate?.imageRead == nil)
+        #expect(reads.store.shownInvalidCandidate?.head == Self.first)
+        #expect(reads.store.shownInvalidCandidate?.imageRead == nil)
     }
 
     /// A folder that stops failing validation has no head, and the pane draws
@@ -133,7 +132,7 @@ struct InvalidCandidateSelectionTests {
         reads.images.emit(id: key, value: nil)
         reads.files.emit(id: key, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidate != nil
+            reads.store.shownInvalidCandidate != nil
         }
 
         reads.head.emit(id: key, value: nil)
@@ -142,8 +141,8 @@ struct InvalidCandidateSelectionTests {
         }
         reads.head.emit(id: key, value: Self.second)
         try await Wait.until {
-            reads.store.selectedInvalidCandidate?.head == Self.second
+            reads.store.shownInvalidCandidate?.head == Self.second
         }
-        #expect(reads.store.selectedInvalidCandidate?.head == Self.second)
+        #expect(reads.store.shownInvalidCandidate?.head == Self.second)
     }
 }

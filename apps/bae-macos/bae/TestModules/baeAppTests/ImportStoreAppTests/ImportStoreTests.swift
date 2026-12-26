@@ -242,7 +242,7 @@ struct ImportStoreCandidateDetailTests {
         typed.searchArtist = "Artist Name"
         store.commitSearchForm(typed, forKey: key)
 
-        store.setAsideCandidate(forKey: key)
+        store.setAsideCandidate()
         store.showCandidate(key: key, reads: read())
 
         let shown = try #require(store.candidate(forKey: key))

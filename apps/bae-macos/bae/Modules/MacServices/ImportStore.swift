@@ -88,8 +88,6 @@ public class ImportStore {
     /// is for a folder that passed; it leaves once its head read says the
     /// folder no longer fails.
     public private(set) var shownInvalidCandidate: InvalidFolder?
-    /// Whether the selection is on `shownInvalidCandidate`.
-    private var isShownInvalidCandidateSelected = false
 
     /// The shown candidate, while the selection is on it.
     var selectedCandidate: Candidate? {
@@ -99,11 +97,6 @@ public class ImportStore {
     /// The shown candidate, once the selection has moved off it.
     var previousCandidate: Candidate? {
         isShownCandidateSelected ? nil : shownCandidate
-    }
-
-    /// The shown folder that failed validation, while the selection is on it.
-    var selectedInvalidCandidate: InvalidFolder? {
-        isShownInvalidCandidateSelected ? shownInvalidCandidate : nil
     }
 
     /// Where a failure no pane states goes: a pane command whose failure
@@ -266,33 +259,21 @@ public class ImportStore {
         }
     }
 
-    /// Show `folder`, which failed validation, as the selected one, with its
-    /// head, images and files as their reads last returned them.
+    /// Show `folder`, which failed validation, with its head, images and
+    /// files as their reads last returned them.
     func showInvalidCandidate(_ folder: InvalidFolder) {
         shownInvalidCandidate = folder
-        isShownInvalidCandidateSelected = true
-    }
-
-    /// Keep drawing the folder shown for `key` while the selection moves to
-    /// another, which the pane replaces once the other has returned whole.
-    func setAsideInvalidCandidate(forKey key: Data) {
-        guard selectedInvalidCandidate?.head.candidateKey == key else {
-            return
-        }
-        isShownInvalidCandidateSelected = false
     }
 
     /// Show no folder that failed validation: the selection moved off every
-    /// one.
+    /// one, or the shown folder no longer fails.
     func clearShownInvalidCandidate() {
         shownInvalidCandidate = nil
-        isShownInvalidCandidateSelected = false
     }
 
-    /// Keep drawing the candidate shown for `key` while the selection moves
-    /// to another, which the pane replaces once the other has returned whole.
-    func setAsideCandidate(forKey key: Data) {
-        guard selectedCandidate?.key == key else { return }
+    /// Keep drawing the shown candidate while the selection moves to another,
+    /// which the pane replaces once the other has returned whole.
+    func setAsideCandidate() {
         isShownCandidateSelected = false
     }
 
