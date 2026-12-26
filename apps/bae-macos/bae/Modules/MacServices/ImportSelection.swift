@@ -410,11 +410,10 @@ public final class ImportSelection {
 
     /// Run a combination of every row selected now. `around` gets their
     /// keys, and combines them with `combine` when the combination may start.
-    @discardableResult
     public func startCombination(
         around: @escaping @MainActor (Set<Data>) async -> Void
-    ) -> Task<Void, Never>? {
-        run(.combination, around)
+    ) {
+        _ = run(.combination, around)
     }
 
     /// Run `work` over the rows selected now as `starting`, which runs until
