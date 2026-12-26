@@ -7,15 +7,15 @@ import os.log
 private let logger = Logger.bae("PickedTracks")
 
 extension UiStore {
-    /// The modifiers of the click that taps the row of a track: the click's
-    /// own, not the keyboard's as the gesture ends. A tap with no current
+    /// The click that taps the row of a track, whose modifiers and count are
+    /// its own, not the keyboard's as the gesture ends. A tap with no current
     /// event is a bug: this reports it, tells the person something went wrong
     /// and returns nil.
     @MainActor
-    public func clickModifiers(
+    public func click(
         tappingRowOf trackId: String,
         reportingTo bugReports: BugReports
-    ) -> NSEvent.ModifierFlags? {
+    ) -> NSEvent? {
         guard let click = NSApp.currentEvent else {
             showError(
                 logger.reportBug(
@@ -27,7 +27,7 @@ extension UiStore {
             )
             return nil
         }
-        return click.modifierFlags
+        return click
     }
 }
 

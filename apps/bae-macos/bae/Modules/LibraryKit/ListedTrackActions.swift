@@ -160,10 +160,11 @@ private struct InstallsListedTrackActions: ViewModifier {
                 )
             },
             clickModifiers: {
-                uiStore.clickModifiers(
+                uiStore.click(
                     tappingRowOf: $0,
                     reportingTo: bugReports
-                )
+                )?
+                .modifierFlags
             },
             playRelease: {
                 playback.playRelease($0.display.releaseId, $0.trackId, false)

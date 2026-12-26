@@ -77,12 +77,11 @@ struct TrackRowView: View, @MainActor Equatable {
             onPlay: onPlay,
             onTogglePlayPause: onTogglePlayPause
         )
-        .onTapGesture(count: 2) {
-            onPlay()
-        }
-        .simultaneousGesture(
-            TapGesture().onEnded { handleTap(rowPicked: picked) }
-        )
+        // One gesture for the row's clicks, which reads each click's own
+        // count: a gesture of its own for a double click would hold each
+        // click of the lead's button until no second one can follow, and take
+        // two quick clicks of it for a double click on the row.
+        .onTapGesture { handleTap(rowPicked: picked) }
         .contentShape(Rectangle())
         .onHover { hovering in
             hoverFill?.cancel()
@@ -156,18 +155,21 @@ struct TrackRowView: View, @MainActor Equatable {
         picking != nil && uiStore.pickedTracks.contains(track.id)
     }
 
-    /// Cmd picks or unpicks the row, shift picks the range from the last
-    /// pick, and a plain click clears the picks. `rowPicked` is whether the
-    /// row draws itself picked.
+    /// A double click plays from the track. Where the person can pick tracks,
+    /// each click also picks: Cmd picks or unpicks the row, shift picks the
+    /// range from the last pick, and a plain click clears the picks.
+    /// `rowPicked` is whether the row draws itself picked.
     private func handleTap(rowPicked: Bool) {
-        guard let picking else { return }
-        let picked = uiStore.pickedTracks
         guard
-            let modifiers = uiStore.clickModifiers(
+            let click = uiStore.click(
                 tappingRowOf: track.id,
                 reportingTo: bugReports
             )
         else { return }
+        if click.clickCount == 2 { onPlay() }
+        guard let picking else { return }
+        let picked = uiStore.pickedTracks
+        let modifiers = click.modifierFlags
         if modifiers.contains(.command) {
             picked.set(track.id, picked: !rowPicked)
         }
