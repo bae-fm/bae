@@ -1,4 +1,3 @@
-import AppKit
 import BaeKit
 import BaeKitViews
 import MacServices
@@ -20,6 +19,8 @@ struct MacLinkedRecords: View {
     private var uiStore
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(\.openURL)
+    private var openURL
     @State
     private var linking: BridgeLookupCatalog?
 
@@ -110,7 +111,7 @@ struct MacLinkedRecords: View {
             operation: "open a person's linked record",
             reporting: (logger, bugReports),
             showFailure: { uiStore.showError($0) },
-            using: { NSWorkspace.shared.open($0) }
+            using: { openURL($0) }
         )
     }
 }
