@@ -66,25 +66,20 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
         failed = DisplayError(error).map { Shown(key: key, value: $0) }
     }
 
-    /// End the read and keep what it returned, while another screen covers
-    /// the one that shows it.
+    /// End the read and keep what it returned and why it failed, while
+    /// another screen covers the one that shows it, or while its sheet slides
+    /// away.
     func stop() {
         subscription = nil
         key = nil
-    }
-
-    /// End the read once its sheet closes. What it returned stays, for the
-    /// sheet to show until it is gone, and its failure goes.
-    func close() {
-        stop()
-        if failed != nil { failed = nil }
     }
 
     /// End the read and forget what it returned, once no screen shows it. It
     /// writes only what it clears: a write that changes nothing would still
     /// run each view that reads `shown` or `failure`.
     func hide() {
-        close()
+        stop()
+        if failed != nil { failed = nil }
         if shown != nil { shown = nil }
     }
 }

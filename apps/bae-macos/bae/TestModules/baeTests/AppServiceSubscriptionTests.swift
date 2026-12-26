@@ -425,7 +425,7 @@ extension InvitesSubscriptionTests {
     }
 
     @Test(
-        "a closed invite's sheet keeps its invite and leaves no failure, until the next one opens"
+        "a closed invite's sheet keeps what it showed, and the store shows no failure, until the next one opens"
     )
     func closedInviteKeepsWhatItShowed() async throws {
         let handle = FakeAppHandle()
@@ -448,10 +448,12 @@ extension InvitesSubscriptionTests {
 
         code.close()
         #expect(code.answer(for: "11")?.value?.id == "11")
+        #expect(code.failure != nil)
         #expect(store.error == nil)
 
         code.open("11", in: store)
         #expect(code.answer(for: "11") == nil)
+        #expect(code.failure == nil)
         code.close()
     }
 

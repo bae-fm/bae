@@ -474,13 +474,13 @@ extension MembershipStore {
     }
 
     /// End what `open` reads and asks for, once the code's sheet closes. What
-    /// the read returned stays until the code next opens, so the sheet keeps
-    /// its words as it slides away.
+    /// the read returned, or why it failed, stays until the code next opens,
+    /// so the sheet keeps its words as it slides away.
     func close(_ code: ShownInviteCode) {
         guard let open = openCodes.removeValue(forKey: ObjectIdentifier(code))
         else { return }
         open.releaseSync()
-        code.read.close()
+        code.read.stop()
     }
 
     #if DEBUG
