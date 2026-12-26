@@ -6,23 +6,22 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fm.bae.app.BaeLogger
 import fm.bae.app.data.TopRowMovedBy
 import fm.bae.app.playback.QueueContext
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueLane
 
-private val logger = BaeLogger("bae.QueueOrder")
-
 /**
  * The lanes as the sheet shows them: core's read of each, with the moves of a drag drawn over a lane
  * until the reorder the drag sent returns. Neither lane takes a value of the queue from a drag's lift to
  * its release. QueueOrder keeps a lane's moves on screen until core returns their reorder. When the
  * reorder returns, moved or not, the lane shows core's read again, which shows the order the queue's
- * tables hold.
+ * tables hold. A bug QueueOrder finds in its own bookkeeping goes to [reportBug], with the operation that found it.
  */
-class QueueOrder {
+class QueueOrder(
+    private val reportBug: (operation: String, error: Throwable) -> Unit,
+) {
     val manual = mutableStateListOf<BridgeQueueEntry>()
     val context = ContextLaneOrder()
 
@@ -149,7 +148,10 @@ class QueueOrder {
         val waiting = holds[lane]
         if (waiting == null) {
             // Every reorder the sheet sends holds its lane first, so a return with no hold is a bug here.
-            logger.error("reorder of a $lane row returned, but QueueOrder holds no reorder of that lane")
+            reportBug(
+                "return a reorder of a $lane row",
+                IllegalStateException("QueueOrder holds no reorder of the $lane lane"),
+            )
             return
         }
         if (waiting > 1) {

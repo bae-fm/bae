@@ -99,7 +99,7 @@ class QueueUpcomingWindowTest {
             shadowOf(Looper.getMainLooper()).idle()
             val rows = (0 until 500).map { upcomingEntry("e$it") }
             player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true), drawn = null)
-            val order = QueueOrder()
+            val order = QueueOrder { operation, error -> throw AssertionError(operation, error) }
             order.apply(emptyList(), player.queue.value.context)
             val drawn = order.context.topRowMovedBy
 

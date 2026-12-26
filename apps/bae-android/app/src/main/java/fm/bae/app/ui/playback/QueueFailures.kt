@@ -31,8 +31,8 @@ import uniffi.bae_bridge_shared.BridgeException
 private val logger = BaeLogger("bae.QueueFailures")
 
 /**
- * The queue sheet's failures as the person sees them: the last queue command that failed, shown at
- * the top of the sheet, since the library's banner sits under it.
+ * The queue sheet's failures as the person sees them: the last queue command that failed, or bug of the
+ * queue's own, shown at the top of the sheet, since the library's banner sits under it.
  */
 class QueueFailures(
     private val context: Context,
@@ -66,10 +66,19 @@ class QueueFailures(
             command = context.displayError(e)
             null
         } catch (e: Exception) {
-            bugs.reportShownInPlace(operation, e, about)
-            command = context.somethingWentWrong()
+            bug(operation, e, about)
             null
         }
+
+    /** Report a bug of the sheet's, and show "Something went wrong" at its top, where the person is looking. */
+    fun bug(
+        operation: String,
+        error: Throwable,
+        about: String? = null,
+    ) {
+        bugs.reportShownInPlace(operation, error, about)
+        command = context.somethingWentWrong()
+    }
 }
 
 @Composable

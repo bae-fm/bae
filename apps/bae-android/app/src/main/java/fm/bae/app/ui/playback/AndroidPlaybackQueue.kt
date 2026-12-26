@@ -155,8 +155,8 @@ internal fun rememberReorderableQueue(
     val readFailure =
         session.playback.readFailures.queue
             .collectAsState()
-    val order = remember { QueueOrder() }
     val failures = rememberQueueFailures()
+    val order = remember { QueueOrder(failures::bug) }
     val scope = rememberCoroutineScope()
     val reorderState =
         rememberReorderableLazyListState(listState) { from, to ->

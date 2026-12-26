@@ -36,6 +36,9 @@ class QueueOrderTest {
                 ),
         )
 
+    /** A queue order in which a bug fails the test. */
+    private fun queueOrder() = QueueOrder { operation, error -> throw AssertionError(operation, error) }
+
     private fun context(
         total: Int,
         read: ListViewDelivery<BridgeQueueEntry>? = null,
@@ -98,7 +101,7 @@ class QueueOrderTest {
 
     @Test
     fun aRowKeepsCoresPlaceWhileADragsMovesShow() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(emptyList(), context(total = 6, read = rows("a", "b", "c", "d")))
         order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
@@ -113,7 +116,7 @@ class QueueOrderTest {
 
     @Test
     fun aSecondDragBeforeTheFirstReturnsKeepsTheFirstDragsRow() {
-        val order = QueueOrder()
+        val order = queueOrder()
         val value = context(total = 4, read = rows("a", "b", "c", "d"))
         order.apply(emptyList(), value)
         order.lift(BridgeQueueLane.CONTEXT, "a", 0)
@@ -136,7 +139,7 @@ class QueueOrderTest {
 
     @Test
     fun aDragShowsItsMovesUntilItsReorderReturns() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(emptyList(), context(total = 6, read = rows("a", "b", "c", "d")))
         order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
@@ -161,7 +164,7 @@ class QueueOrderTest {
 
     @Test
     fun aReorderThatFailsShowsTheLanesReadWhenItReturns() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
         order.lift(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("c")
@@ -175,7 +178,7 @@ class QueueOrderTest {
 
     @Test
     fun anEarlierDragsReturnLeavesALaterDragsHold() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
         order.lift(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("b")
@@ -193,7 +196,7 @@ class QueueOrderTest {
 
     @Test
     fun aReturnDuringAnotherDragWaitsForTheDragToEnd() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("a"), entry("b")), context(total = 2, read = rows("x", "y")))
         order.lift(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("b")
@@ -212,7 +215,7 @@ class QueueOrderTest {
 
     @Test
     fun eachReadOfTheTailShowsTheRowsItReadAndNoMore() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(emptyList(), context(total = 4, read = rows("a", "b")))
         order.apply(emptyList(), context(total = 4, read = rows("c", "d", from = 2)))
         assertEquals("a scroll shows the rows it read", listOf(null, null, "c", "d"), order.context.shown())
@@ -223,7 +226,7 @@ class QueueOrderTest {
 
     @Test
     fun aHoldOverOneLaneLeavesTheOtherFollowingCore() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("m")), context(total = 2, read = rows("a", "b")))
         order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("b")
@@ -235,7 +238,7 @@ class QueueOrderTest {
 
     @Test
     fun aStepMovesTheDraggedRowWithinItsLane() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(
             listOf(entry("m"), entry("n")),
             context(total = 4, read = rows("a", "b", "c")),
@@ -254,7 +257,7 @@ class QueueOrderTest {
 
     @Test
     fun aDropNamesTheEntriesBesideTheDraggedRow() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("a"), entry("b"), entry("c"), entry("d"), entry("e")), null)
         order.lift(BridgeQueueLane.MANUAL, "d", 3)
         order.stepOnto("b")
@@ -264,7 +267,7 @@ class QueueOrderTest {
 
     @Test
     fun aDropNextToAnUnreadRowNamesTheReadOne() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(emptyList(), context(total = 4, read = rows("a", "b", "c")))
         order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
@@ -275,7 +278,7 @@ class QueueOrderTest {
 
     @Test
     fun aDragSendsCoreOneReorderAtItsReleaseHoldingTheLaneThroughIt() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("m"), entry("n"), entry("o"), entry("p")), context(total = 0))
         // The held row passes "n" then "o": the rows move on screen, and nothing is sent.
         order.lift(BridgeQueueLane.MANUAL, "m", 0)
@@ -298,7 +301,7 @@ class QueueOrderTest {
 
     @Test
     fun aLiftKeepsTheTopRowUntilItsReleaseShowsCoresRead() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(emptyList(), context(total = 2, read = rows("a", "b")))
         order.lift(BridgeQueueLane.CONTEXT, "b", 1)
         order.apply(emptyList(), context(total = 3, read = rows("c", "a", "b")))
@@ -312,7 +315,7 @@ class QueueOrderTest {
 
     @Test
     fun aDragThatMovedNothingSendsNothing() {
-        val order = QueueOrder()
+        val order = queueOrder()
         order.apply(listOf(entry("m"), entry("n")), context(total = 0))
         order.lift(BridgeQueueLane.MANUAL, "m", 0)
         assertNull("a step onto a section header moves nothing", order.stepOnto("uphdr"))
