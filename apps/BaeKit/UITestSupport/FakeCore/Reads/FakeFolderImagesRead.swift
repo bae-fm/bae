@@ -22,6 +22,7 @@
                 line: line,
                 name: "FolderImagesSubscription",
                 setIdCall: "folderImages.setRequest",
+                awaitsFirstAnswer: false,
                 describeId: {
                     "\($0.candidateKey.base64EncodedString()), \(String(describing: $0.focus))"
                 },

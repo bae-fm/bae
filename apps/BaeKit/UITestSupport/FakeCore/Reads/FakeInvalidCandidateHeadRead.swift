@@ -15,6 +15,7 @@
                 line: line,
                 name: "InvalidCandidateHeadSubscription",
                 setIdCall: "invalidCandidateHead.setId",
+                awaitsFirstAnswer: true,
                 describeId: { $0.base64EncodedString() },
                 snapshot: { id in
                     BridgeInvalidCandidateHeadSnapshot(

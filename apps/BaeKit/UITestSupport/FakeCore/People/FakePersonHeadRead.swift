@@ -13,7 +13,8 @@
             read = SelectedRead(
                 line: line,
                 name: "PersonHeadSubscription",
-                setIdCall: "personHead.setId"
+                setIdCall: "personHead.setId",
+                awaitsFirstAnswer: true
             ) { id in
                 BridgePersonHeadSnapshot(id: id, value: try answer(id))
             }

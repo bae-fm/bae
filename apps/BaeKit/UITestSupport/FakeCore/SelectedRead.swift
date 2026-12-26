@@ -8,6 +8,7 @@
     >: Sendable {
         private let line: OwedAnswers
         private let setIdCall: String
+        private let awaitsFirstAnswer: Bool
         private let snapshot: @Sendable (ID) throws -> Snapshot
         private let describeId: @Sendable (ID) -> String
         private let values: PullQueue<Snapshot>
@@ -16,10 +17,14 @@
         /// was owes no second time, as core's live queries do.
         private let owed = Recorded<Snapshot?>(nil)
 
+        /// `awaitsFirstAnswer` says whether the app counts this read as
+        /// unanswered again when `setId` moves it, as a `KeyedDetailReader`
+        /// does.
         init(
             line: OwedAnswers,
             name: String,
             setIdCall: String,
+            awaitsFirstAnswer: Bool,
             describeId: @escaping @Sendable (ID) -> String = {
                 String(describing: $0)
             },
@@ -27,6 +32,7 @@
         ) {
             self.line = line
             self.setIdCall = setIdCall
+            self.awaitsFirstAnswer = awaitsFirstAnswer
             self.snapshot = snapshot
             self.describeId = describeId
             values = PullQueue(
@@ -39,7 +45,10 @@
 
         func setId(_ id: ID) {
             line.record(setIdCall, describeId(id))
-            values.reads(describeId(id))
+            values.reads(
+                describeId(id),
+                awaitsFirstAnswer: awaitsFirstAnswer
+            )
             selected.change { selection in
                 selection = id
                 owe(Result { try snapshot(id) })

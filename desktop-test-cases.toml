@@ -2310,6 +2310,8 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aHeldCallWaitsForItsOwnStep",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aHeldWriteIsReleasedOnce",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aMovedReadWaitsForAFirstAnswerAgain",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aMovedReleaseFilesReadAwaitsNoFirstAnswer",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aMovedStorageSelectionReadAwaitsNoFirstAnswer",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aReadAnswerIsOnItsWayUntilThePullsAgain",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aReadAnswerIsOnItsWayUntilTheReadEnds",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aReadIsNoCommand",

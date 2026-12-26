@@ -211,9 +211,10 @@
         }
 
         /// The read now reads `arguments`: the id or query it moved to. The app
-        /// counts a detail read that moves as unanswered until the moved read's
-        /// first answer, so with `awaitsFirstAnswer` the read waits for a first
-        /// answer again. A search read's new query is not counted.
+        /// counts a read that a `KeyedDetailReader` moves as unanswered until
+        /// the moved read's first answer, so with `awaitsFirstAnswer` the read
+        /// waits for a first answer again. It counts no other move, such as a
+        /// search read's new query.
         public func reads(
             _ arguments: String,
             awaitsFirstAnswer: Bool = true

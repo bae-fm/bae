@@ -15,7 +15,8 @@
             read = SelectedRead(
                 line: line,
                 name: "WorkHeadSubscription",
-                setIdCall: "workHead.setId"
+                setIdCall: "workHead.setId",
+                awaitsFirstAnswer: true
             ) { id in
                 BridgeWorkHeadSnapshot(id: id, value: try answer(id))
             }

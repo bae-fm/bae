@@ -247,7 +247,8 @@
                 read = SelectedRead(
                     line: line,
                     name: "StorageInspectorSubscription",
-                    setIdCall: "storageInspector.setId"
+                    setIdCall: "storageInspector.setId",
+                    awaitsFirstAnswer: true
                 ) { id in
                     BridgeStorageInspectorSnapshot(id: id, value: answer(id))
                 }
@@ -280,7 +281,8 @@
                 read = SelectedRead(
                     line: line,
                     name: "StorageFileSubscription",
-                    setIdCall: "storageFile.setId"
+                    setIdCall: "storageFile.setId",
+                    awaitsFirstAnswer: true
                 ) { id in
                     BridgeStorageFileSnapshot(id: id, value: files[id])
                 }

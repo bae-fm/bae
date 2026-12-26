@@ -390,6 +390,7 @@
                 line: line,
                 name: "StorageSelectionSubscription",
                 setIdCall: "storageSelection.setSelected",
+                awaitsFirstAnswer: false,
                 describeId: { String(reflecting: $0.sorted()) },
                 snapshot: answer
             )

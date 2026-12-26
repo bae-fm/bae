@@ -21,7 +21,8 @@
             read = SelectedRead(
                 line: line,
                 name: "ReleaseFilesSubscription",
-                setIdCall: "releaseFiles.setRequest"
+                setIdCall: "releaseFiles.setRequest",
+                awaitsFirstAnswer: false
             ) { request in
                 BridgeReleaseFilesSnapshot(
                     request: request,

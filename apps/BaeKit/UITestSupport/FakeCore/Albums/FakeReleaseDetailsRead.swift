@@ -16,7 +16,8 @@
             read = SelectedRead(
                 line: line,
                 name: "ReleaseDetailsSubscription",
-                setIdCall: "releaseDetails.setId"
+                setIdCall: "releaseDetails.setId",
+                awaitsFirstAnswer: true
             ) { id in
                 BridgeReleaseDetailsSnapshot(id: id, value: try answer(id))
             }

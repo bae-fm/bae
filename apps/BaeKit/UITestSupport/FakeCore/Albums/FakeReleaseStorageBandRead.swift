@@ -16,7 +16,8 @@
             read = SelectedRead(
                 line: line,
                 name: "ReleaseStorageBandSubscription",
-                setIdCall: "releaseStorageBand.setId"
+                setIdCall: "releaseStorageBand.setId",
+                awaitsFirstAnswer: true
             ) { id in
                 BridgeReleaseStorageBandSnapshot(id: id, value: answer(id))
             }

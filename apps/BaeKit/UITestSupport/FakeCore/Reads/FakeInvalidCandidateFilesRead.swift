@@ -18,6 +18,7 @@
                 line: line,
                 name: "InvalidCandidateFilesSubscription",
                 setIdCall: "invalidCandidateFiles.setId",
+                awaitsFirstAnswer: true,
                 describeId: { $0.base64EncodedString() },
                 snapshot: { id in
                     BridgeInvalidCandidateFilesSnapshot(

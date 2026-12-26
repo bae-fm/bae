@@ -22,7 +22,8 @@
             read = SelectedRead(
                 line: line,
                 name: "AlbumTrackListSubscription",
-                setIdCall: "albumTrackList.setId"
+                setIdCall: "albumTrackList.setId",
+                awaitsFirstAnswer: true
             ) { id in
                 BridgeAlbumTrackListSnapshot(id: id, value: answer(id))
             }

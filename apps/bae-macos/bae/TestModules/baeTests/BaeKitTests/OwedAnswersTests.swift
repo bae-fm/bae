@@ -696,6 +696,61 @@ extension OwedAnswersTests {
         read.cancel()
     }
 
+    @Test("a Storage selection read that moves waits for no first answer")
+    func aMovedStorageSelectionReadAwaitsNoFirstAnswer() async throws {
+        let handle = FakeAppHandle()
+        defer { handle.line.close() }
+        let read = handle.transfers()
+            .subscribeStorageSelection(filter: .all, search: "")
+        Task { [received] in
+            while let answer = try? await read.next() {
+                received.record("\(answer.asked)")
+            }
+        }
+        try await Wait.until { handle.line.owed == 1 }
+        handle.line.handOnNext()
+        try await Wait.until {
+            received.all == ["[]"] && handle.line.readersWaiting == 1
+        }
+
+        // The app counts no new first answer for a selection it names.
+        try read.setSelected(selected: ["rel-row-1"])
+
+        #expect(handle.line.firstAnswersAwaited == 0)
+    }
+
+    @Test("a release files read that moves waits for no first answer")
+    func aMovedReleaseFilesReadAwaitsNoFirstAnswer() async throws {
+        let handle = FakeAppHandle(albumRows: [])
+        defer { handle.line.close() }
+        let read = handle.albums().subscribeReleaseFiles()
+        Task { [received] in
+            while (try? await read.next()) != nil {
+                received.record("files")
+            }
+        }
+        try read.setRequest(request: Self.files(of: "rel-1"))
+        try await Wait.until { handle.line.owed == 1 }
+        handle.line.handOnNext()
+        try await Wait.until {
+            received.all == ["files"] && handle.line.readersWaiting == 1
+        }
+
+        // The app counts no new first answer for another release it names.
+        try read.setRequest(request: Self.files(of: "rel-2"))
+
+        #expect(handle.line.firstAnswersAwaited == 0)
+    }
+
+    private static func files(of releaseId: String)
+        -> BridgeReleaseFilesRequest
+    {
+        BridgeReleaseFilesRequest(
+            releaseId: releaseId,
+            order: BridgeReleaseFileOrder(column: .name, descending: false)
+        )
+    }
+
     @Test("handing on everything owed hands on each answer in turn order")
     func handingOnEverythingOwed() async throws {
         call("b")

@@ -96,6 +96,7 @@
                 line: line,
                 name: name,
                 setIdCall: setIdCall,
+                awaitsFirstAnswer: true,
                 describeId: { $0.base64EncodedString() },
                 snapshot: { [candidates] id in
                     snapshot(id, candidates.value[id])
@@ -117,6 +118,7 @@
                 line: line,
                 name: "CoverGallerySubscription",
                 setIdCall: "coverGallery.setCandidate",
+                awaitsFirstAnswer: true,
                 describeId: {
                     "\($0.candidateKey.base64EncodedString()), \(String(describing: $0.focus))"
                 },
