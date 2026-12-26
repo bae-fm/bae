@@ -520,7 +520,7 @@ async fn another_sort_keeps_the_inspector_on_its_release_and_file(_cx: &mut Test
 }
 
 #[gpui::test]
-async fn a_search_drops_the_inspectors_release_until_core_answers(_cx: &mut TestAppContext) {
+async fn a_search_keeps_the_inspector_on_a_release_it_still_lists(_cx: &mut TestAppContext) {
     let answers: Answers = Arc::new(|request| match request.search.as_str() {
         "2" => rows()[1..2].to_vec(),
         _ => rows(),
@@ -530,26 +530,10 @@ async fn a_search_drops_the_inspectors_release_until_core_answers(_cx: &mut Test
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 3);
     pick_the_file_of_album_two(&mut stage);
     stage.window.input("Put the caret in the Filter field", |input| input.click("storage-search"));
-    let storage = stage.storage.clone();
-    let line = stage.window.app.host.line.clone();
 
-    let budget = WorkBudget::discrete("Type a digit").allow_draws(
-        7,
-        "The key, the list, its count, the selection's answer, the release and its files",
-    );
-    stage.window.counted(budget, |input| {
-        input.type_text("2");
-        hand_on(input, &line);
-        // The new list may lack the release, so nothing shows it until core answers.
-        let painted = input.painted_words();
-        assert!(painted.iter().any(|words| words == "Select a release"), "{painted:?}");
-        storage.selection_read().owe(Ok(answered(&[2])));
-        hand_on(input, &line);
-        WindowStage::owe_inspector(&storage, id(2));
-    });
+    ask_keeping_the_inspector(&mut stage, "Type a digit", |input| input.type_text("2"));
 
-    assert_eq!(stage.shown_titles()[0], "Album 02");
-    stage.point_of("rel-row-2.flac");
+    assert_eq!(stage.shown_titles(), ["Album 02"]);
     stage.finish();
 }
 
@@ -601,6 +585,25 @@ async fn a_row_kept_by_a_failed_switch_still_opens_its_release(_cx: &mut TestApp
 fn pick_the_file_of_album_two(stage: &mut WindowStage) {
     let click = |input: &mut HarnessWindow| input.click("file:rel-row-2");
     select_file(&mut stage.window, &stage.storage, "Select a file", click, &id(2));
+}
+
+/// Send `input`, which asks for another list that has Album 02, the selected release. The
+/// inspector keeps that release and its picked file while core owes the selection's answer and
+/// once it answers, and opens the release's read no second time.
+fn ask_keeping_the_inspector(
+    stage: &mut WindowStage,
+    label: &'static str,
+    input: impl FnOnce(&mut HarnessWindow),
+) {
+    let line = stage.window.app.host.line.clone();
+    let opened = stage.calls("subscribe_storage_inspector.set_request");
+    stage.ask_answering(label, &[2], |window| {
+        input(window);
+        hand_on(window, &line);
+        assert_shows_the_picked_file(window);
+    });
+    assert_shows_the_picked_file(&mut stage.window.input);
+    assert_eq!(stage.calls("subscribe_storage_inspector.set_request"), opened);
 }
 
 /// The inspector shows a release and a picked file's details.

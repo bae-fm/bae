@@ -378,7 +378,7 @@ fn another_sort_or_search_keeps_the_picked_release(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn sole_release_stays_through_a_sort_and_not_a_search(cx: &mut TestAppContext) {
+fn sole_release_stays_through_a_sort_and_a_search(cx: &mut TestAppContext) {
     let test = ManagerTest::listing(cx);
     test.select(cx, &["rel-1"]);
     test.answer(cx, &["rel-1"], &["rel-1"]);
@@ -392,11 +392,16 @@ fn sole_release_stays_through_a_sort_and_not_a_search(cx: &mut TestAppContext) {
     });
     assert_eq!(test.calls("subscribe_storage_selection"), selection_reads);
 
+    // The inspector keeps its release while core owes the answer about the search.
     test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
 
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(store.sole_release(), Some("rel-1"));
+        assert!(store.begin_action(BridgeReleaseStorageAction::Upload).is_none());
+    });
+    assert_eq!(test.calls("subscribe_storage_selection").len(), selection_reads.len() + 1);
+    test.answer(cx, &["rel-1"], &[]);
     test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
-    test.answer(cx, &["rel-1"], &["rel-1"]);
-    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), Some("rel-1")));
     test.check("Read the storage inspector's release across a sort and a search");
 }
 

@@ -187,6 +187,16 @@ struct ListRequests {
     asked: Option<StorageListRequest>,
 }
 
+impl ListRequests {
+    /// Ask core about `request` from now on. Returns whether it lists the releases the request
+    /// before it did.
+    fn show(&mut self, request: StorageListRequest) -> bool {
+        let same_releases = self.shown.same_releases(&request);
+        *self = Self { shown: request, asked: None };
+        same_releases
+    }
+}
+
 /// What the store reads from its first request until [`StorageManagerStore::suspend`], which
 /// drops it and so stops these reads.
 struct OpenReads {
@@ -227,7 +237,7 @@ enum IdsRead {
 /// Core's answer about the selected releases, or the lack of one.
 enum SelectionAnswer {
     /// Core has not answered for the request on screen and the selection. `sole` is the one
-    /// release the last answer named, before the selection changed.
+    /// release the last answer named, before the request or the selection changed.
     Unanswered {
         sole: Option<String>,
     },
@@ -289,7 +299,8 @@ impl StorageManagerStore {
             cx.notify();
         } else {
             // With no rows on screen, there is nothing else to ask core about.
-            self.show_request(request, cx);
+            let same_releases = open.requests.show(request);
+            self.follow_shown_request(same_releases, cx);
         }
     }
 
@@ -344,22 +355,21 @@ impl StorageManagerStore {
 
     /// The list has the rows of what the person asked for last: ask core about them.
     fn show_asked(&mut self, cx: &mut Context<Self>) {
-        if let Some(asked) = self.open.as_mut().and_then(|open| open.requests.asked.take()) {
-            self.show_request(asked, cx);
+        let Some(open) = &mut self.open else { return };
+        if let Some(asked) = open.requests.asked.take() {
+            let same_releases = open.requests.show(asked);
+            self.follow_shown_request(same_releases, cx);
         }
     }
 
-    /// Ask core about `request` from now on.
-    fn show_request(&mut self, request: StorageListRequest, cx: &mut Context<Self>) {
-        let Some(open) = &mut self.open else { return };
-        let same_releases = open.requests.shown.same_releases(&request);
-        open.requests = ListRequests { shown: request, asked: None };
+    /// Bring what waits on core up to the request now asked about. `same_releases` says whether
+    /// it lists the releases the request before it did.
+    fn follow_shown_request(&mut self, same_releases: bool, cx: &mut Context<Self>) {
         self.request_identity = Rc::new(());
         self.end_what_another_list_ends(same_releases);
         // Core's answer and the read that gives it follow the releases listed, not their order.
         if !same_releases {
-            // The new list may lack the release, so nothing shows it until core answers.
-            self.answer = SelectionAnswer::Unanswered { sole: None };
+            self.await_answer();
             self.reopen_selection(cx);
         }
         cx.notify();
@@ -643,8 +653,8 @@ impl StorageManagerStore {
     }
 
     /// The one selected release the list holds. While core owes the answer about a new
-    /// selection, it is the last answer's, and [`Self::held_selection`] has none for an action
-    /// to run over.
+    /// selection, filter or search, it is the last answer's, and [`Self::held_selection`] has
+    /// none for an action to run over.
     pub fn sole_release(&self) -> Option<&str> {
         match &self.answer {
             SelectionAnswer::Answered(answer) => {
@@ -757,7 +767,11 @@ impl StorageManagerStore {
 
     fn invalidate_selection(&mut self) {
         self.end_pending_actions();
-        // The inspector stays on its release until core answers about what replaces this.
+        self.await_answer();
+    }
+
+    /// Core owes another answer. The inspector stays on its release until that one comes.
+    fn await_answer(&mut self) {
         let sole = self.sole_release().map(str::to_owned);
         self.answer = SelectionAnswer::Unanswered { sole };
     }
