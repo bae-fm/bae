@@ -241,16 +241,10 @@ extension PlaybackStore {
         manualQueue = entries
     }
 
-    /// The length of the context's tail, from the upcoming list's count; 0
+    /// How many positions a queue that keeps its top row lays out for the
+    /// context's tail: the upcoming list's count, or as far as its rows reach
+    /// while they are ahead of it (`PaginatedList.stackPositionCount`); 0
     /// until the list is open and has answered.
-    @MainActor
-    public var upcomingTotal: Int {
-        upcoming?.list.positionCount ?? 0
-    }
-
-    /// How many positions a queue that keeps its top row lays out for the tail
-    /// (`PaginatedList.stackPositionCount`); 0 until the list is open and has
-    /// answered.
     @MainActor
     public var upcomingStackCount: Int {
         upcoming?.list.stackPositionCount ?? 0
@@ -300,9 +294,9 @@ extension PlaybackStore {
 
     /// Open the upcoming list in the lane's current order, shuffled or not,
     /// while a context plays, and wait for its first rows; its count arrives
-    /// after them (`upcomingTotal`). The lane keeps showing the list in the
-    /// other order until the new list's first read returns, so turning
-    /// shuffle on or off does not empty the lane.
+    /// after them. The lane keeps showing the list in the other order until
+    /// the new list's first read returns, so turning shuffle on or off does
+    /// not empty the lane.
     @MainActor
     public func showUpcoming(queue: Queue) async {
         guard upcoming?.shuffled != shuffled else { return }
@@ -353,11 +347,26 @@ extension PlaybackStore {
         upcoming?.list.fit(height: height, rowHeight: rowHeight)
     }
 
-    /// The queue keeps its top row where it is, or not, as `keeps` says.
+    /// The open upcoming list's `topRowMovedBy`, 0 while none is open.
     @MainActor
-    public func keepUpcomingTopRow(_ keeps: Bool) {
-        upcomingKeepsTopRow = keeps
-        upcoming?.list.keepsTopRow = keeps
+    public var upcomingTopRowMovedBy: Int {
+        upcoming?.list.topRowMovedBy ?? 0
+    }
+
+    /// The queue shows the upcoming track at `top`, as the queue drew it, as
+    /// the first one that it can keep in place, or none when `top` is nil. It
+    /// keeps that track where it is when tracks come or go above it, or not, as
+    /// `kept` says.
+    @MainActor
+    public func showUpcomingTopRow(_ top: DrawnListPlace?, kept: Bool) {
+        upcomingKeepsTopRow = kept
+        guard let list = upcoming?.list else { return }
+        list.showTopRow(
+            top.map {
+                list.position(of: $0.row, movedSince: $0.movedSince)
+            },
+            kept: kept
+        )
     }
 
     /// Open the upcoming list again after a failure.

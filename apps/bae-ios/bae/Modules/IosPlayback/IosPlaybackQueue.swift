@@ -111,7 +111,7 @@ private struct IosQueueSheet: View {
                 },
                 // Core has yet to store the order a pending drop shows.
                 follows: { playingFromDrop.move == nil },
-                keep: { playbackStore.keepUpcomingTopRow($0) },
+                keep: { playbackStore.showUpcomingTopRow(nil, kept: $0) },
                 place: place(of:)
             )
             .onGeometryChange(for: CGFloat.self) {

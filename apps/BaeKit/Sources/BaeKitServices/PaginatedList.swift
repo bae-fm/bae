@@ -150,7 +150,7 @@ where Row.ID: Sendable {
         ScreenSubscription<PulledValues<[BridgeLibraryBrowseSection]>>?
     /// The position of the row on top, for a screen that holds rows above it
     /// too, from which the list reports the rows on screen; nil for a screen
-    /// whose first held row is on top.
+    /// whose first held row is on top, or that shows no row of the list.
     @ObservationIgnored
     private var topRow: Int?
     /// How many holds of rows on screen each position has.
@@ -220,8 +220,10 @@ where Row.ID: Sendable {
     }
 
     /// Report the rows on screen from the row on top, `row`, and keep that
-    /// row where it is (`keepsTopRow`) when `kept`.
-    public func showTopRow(_ row: Int, kept: Bool) {
+    /// row where it is (`keepsTopRow`) when `kept`. A nil `row` says that no
+    /// row of the list is on screen, and the list reports the rows the screen
+    /// holds.
+    public func showTopRow(_ row: Int?, kept: Bool) {
         topRow = row
         if keepsTopRow == kept {
             report()
@@ -232,11 +234,9 @@ where Row.ID: Sendable {
     }
 
     /// Where the row that was at `row` when `topRowMovedBy` was `moved` is
-    /// now. Core's move is of the one row it follows, and the screen may show
-    /// a row above that one on top by now, so the move can reach past the
-    /// list's start, where no row is.
+    /// now.
     public func position(of row: Int, movedSince moved: Int) -> Int {
-        max(0, row + topRowMovedBy - moved)
+        DrawnListPlace(row: row, movedSince: moved).row(movedBy: topRowMovedBy)
     }
 
     /// Size the list's window to a screen `height` tall whose rows are
@@ -858,6 +858,27 @@ private enum FirstRead {
     /// Both have delivered: the list keeps its rows, also through a `reopen`,
     /// and a failed read goes to `onError`.
     case answered
+}
+
+/// A row's place in a list as a screen drew it: the row, and the list's
+/// `topRowMovedBy` then. Core moves the row it follows further down the list,
+/// so the place is as far down as the sum grew since.
+public struct DrawnListPlace: Equatable, Sendable {
+    public let row: Int
+    public let movedSince: Int
+
+    public init(row: Int, movedSince: Int) {
+        self.row = row
+        self.movedSince = movedSince
+    }
+
+    /// Where the place is once the list's `topRowMovedBy` is `moved`. Core's
+    /// move is of the one row it follows, and the screen may show a row above
+    /// that one on top by now, so the move can reach past the list's start,
+    /// where no row is.
+    public func row(movedBy moved: Int) -> Int {
+        max(0, row + moved - movedSince)
+    }
 }
 
 /// One of the list's live reads, in the order their failures show.

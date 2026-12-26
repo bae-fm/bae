@@ -634,6 +634,26 @@ extension PaginatedListTests {
         list.cancel()
     }
 
+    /// A screen scrolled away from every row of the list names none on top.
+    @MainActor
+    @Test("a list with no top row reports the rows the screen holds")
+    func aListWithNoTopRowReportsTheRowsTheScreenHolds() async throws {
+        let probe = ProbeList(ids(0...1999))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        list.fit(height: 100, rowHeight: 10)
+        let tasks = held(list, 1000...1010)
+        try await Wait.until { view.shown == 1000...1010 }
+        list.showTopRow(10, kept: true)
+        #expect(view.shown == 10...20)
+
+        list.showTopRow(nil, kept: false)
+
+        #expect(view.shown == 1000...1010)
+        for task in tasks { task.cancel() }
+        list.cancel()
+    }
+
     /// Core's move is of the row it followed when it read, and the screen may
     /// have named a row above that one since.
     @MainActor

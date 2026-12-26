@@ -18,8 +18,9 @@ enum QueueRowMetrics {
 enum QueueTableRow: Hashable {
     /// A lane's heading.
     case header(BridgeQueueLane)
-    /// The row of a lane's list at `source`, in the order core stores the
-    /// lane, with the entry the row shows, nil while the list has not read it.
+    /// The row of a lane's list at `source`, its place when the table read it
+    /// in the order core stores the lane, with the entry the row shows, nil
+    /// while the list has not read it.
     /// The row that a held reorder moves keeps the `source` it was dragged
     /// from, and the one it adds has the index it was added at.
     case entry(BridgeQueueLane, source: Int, entry: BridgeQueueEntry?)
@@ -30,6 +31,16 @@ enum QueueTableRow: Hashable {
     var entryId: String? {
         if case .entry(_, _, let entry) = self {
             entry?.id
+        }
+        else {
+            nil
+        }
+    }
+
+    /// The `source` of a row of what's playing from, nil for other rows.
+    var contextSource: Int? {
+        if case .entry(.context, let source, _) = self {
+            source
         }
         else {
             nil

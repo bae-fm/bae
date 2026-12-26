@@ -10,6 +10,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baePlaybackTestSupport
 @testable import baeTestSupport
 
 /// The rows on screen as rows come or go above them.
@@ -32,6 +33,7 @@ extension QueueTableTests {
             #expect(before.first == PlacedEntry(id: "entry-19", top: -20))
 
             context.items.removeFirst()
+            context.moved = -1
             try await SnapshotTestSupport.settle(host)
 
             #expect(try Self.placedEntries(of: table) == before)
@@ -98,10 +100,10 @@ extension QueueTableTests {
         try await AppHostedWindow.with(
             table(
                 numberedEntries(5, prefix: "u"),
-                context: lane(.context, numberedEntries(60)),
+                context: contextLane(Lane(numberedEntries(60))),
                 calls: Calls(),
                 recorder: MotionRecorder(),
-                keep: { kept.record($0) }
+                keep: { _, isKept in kept.record(isKept) }
             ),
             in: .stores,
             size: size
@@ -309,6 +311,7 @@ extension QueueTableTests {
             try Self.scroll(table, toRow: 41, offset: 0)
             try await SnapshotTestSupport.settle(host)
             context.items.removeFirst()
+            context.moved = -1
             try await SnapshotTestSupport.settle(host)
             let before = try Self.placedEntries(of: table)
             #expect(before.first == PlacedEntry(id: "entry-40", top: 0))
@@ -342,6 +345,7 @@ extension QueueTableTests {
             #expect(moved.id == "entry-2")
             order.insert(moved, at: 42)
             context.items = order
+            context.moved = -2
             try await SnapshotTestSupport.settle(host)
             try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
@@ -421,6 +425,158 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == before)
             try await calls.releaseWrites()
+        }
+    }
+
+    /// Core refuses a move to the top of a scrolled queue, and the dragged
+    /// row goes back: the other rows stay where the drop left them.
+    @MainActor
+    @Test("a refused drop at the top leaves the other rows in place")
+    func aRefusedDropAtTheTopLeavesTheOtherRowsInPlace() async throws {
+        let calls = Calls()
+        let context = Lane(Self.numberedEntries(60))
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            _ in
+            try Self.scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 44)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 41).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            // The write returns with the lane as it was.
+            try await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(
+                try Self.placedEntries(of: table).prefix(2) == [
+                    PlacedEntry(id: "entry-39", top: 0),
+                    PlacedEntry(id: "entry-40", top: QueueRowMetrics.height),
+                ]
+            )
+        }
+    }
+
+    /// Far more tracks than the screen shows come above it while a move is
+    /// out, and the list has yet to read the rows far from the screen.
+    @MainActor
+    @Test("tracks added above during a move leave the rows in place")
+    func tracksAddedAboveDuringAMoveLeaveTheRowsInPlace() async throws {
+        let calls = Calls()
+        let context = Lane(Self.numberedEntries(60))
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            _ in
+            try Self.scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            // The entry 42, between the entries 44 and 45.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 43)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 46).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            let dropped = try Self.placedEntries(of: table)
+
+            var order = context.items
+            order.insert(order.remove(at: 42), at: 44)
+            context.unread = Set(0..<150)
+            context.items =
+                Self.numberedEntries(200, prefix: "added") + order
+            context.moved = 200
+            try await SnapshotTestSupport.settle(host)
+            try await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try Self.placedEntries(of: table) == dropped)
+        }
+    }
+
+    /// The table shows the rows as the drop left them, and reads them from
+    /// where core has them by now.
+    @MainActor
+    @Test("a scroll during a move reports the rows where core has them")
+    func aScrollDuringAMoveReportsTheRowsWhereCoreHasThem() async throws {
+        let calls = Calls()
+        let holds = HoldRecorder()
+        let context = Lane(Self.numberedEntries(60))
+        try await AppHostedWindow.with(
+            LaneTable(
+                lane: Lane([]),
+                context: context,
+                holds: holds,
+                calls: calls,
+                recorder: MotionRecorder()
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            try Self.scroll(table, toRow: 21, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 23)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 26).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+
+            context.items =
+                Self.numberedEntries(5, prefix: "added") + context.items
+            context.moved = 5
+            try await SnapshotTestSupport.settle(host)
+            try Self.scroll(table, toRow: 22, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+
+            // The rows are as the drop left them, and each entry's number was
+            // its place then.
+            let shown = try Self.placedEntries(of: table)
+                .map {
+                    try #require(Int($0.id.dropFirst("entry-".count))) + 5
+                }
+            try await Wait.until { holds.held == Set(shown) }
+            try await calls.releaseWrites()
+        }
+    }
+
+    /// The list's rows can arrive before its count, which then says fewer
+    /// rows than the list has read to.
+    @MainActor
+    @Test("queue rows ahead of their count move no row at the end")
+    func queueRowsAheadOfTheirCountMoveNoRowAtTheEnd() async throws {
+        let entries = Self.numberedEntries(60)
+        try await PlaybackInteractionWindow.open(
+            upcoming: entries,
+            pane: .queue
+        ) { playback, run, _ in
+            let table = try #require(
+                run.window.contentView?
+                    .firstDescendant(ofType: QueueNSTableView.self)
+            )
+            table.scrollRowToVisible(table.numberOfRows - 1)
+            try await run.settled()
+            let before = try Self.placedEntries(of: table)
+            #expect(before.last?.id == "entry-59")
+
+            let more = Self.numberedEntries(1, prefix: "added") + entries
+            playback.oweUpcomingWindow(
+                0..<more.count,
+                of: more,
+                topRowMovedBy: 1
+            )
+            try await run.settled()
+            #expect(try Self.placedEntries(of: table) == before)
+
+            playback.oweUpcomingCount(more.count)
+            try await run.settled()
+            #expect(try Self.placedEntries(of: table) == before)
         }
     }
 

@@ -195,8 +195,11 @@ extension ShotScene {
                         itemAt: {
                             upcoming.indices.contains($0) ? upcoming[$0] : nil
                         },
-                        epoch: nil,
-                        holdRow: { _ in },
+                        list: QueueLaneList(
+                            epoch: nil,
+                            holdRow: { _ in },
+                            topRowMovedBy: { 0 }
+                        ),
                         failure: nil,
                         onRetry: {}
                     ),

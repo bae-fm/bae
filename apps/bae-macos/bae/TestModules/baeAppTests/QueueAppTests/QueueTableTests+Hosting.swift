@@ -54,7 +54,7 @@ extension QueueTableTests {
         context: QueueLane? = nil,
         calls: Calls,
         recorder: MotionRecorder,
-        keep: @escaping @MainActor (Bool) -> Void = { _ in }
+        keep: @escaping @MainActor (DrawnListPlace?, Bool) -> Void = { _, _ in }
     ) -> some View {
         QueueTable(
             content: QueueTableContent(
@@ -96,8 +96,7 @@ extension QueueTableTests {
             shuffled: false,
             count: items.count,
             itemAt: { items.indices.contains($0) ? items[$0] : nil },
-            loadEpoch: nil,
-            holdRow: nil,
+            list: nil,
             onClear: {},
             onSetShuffle: nil
         )
@@ -125,6 +124,9 @@ extension QueueTableTests {
     @Observable
     final class Lane {
         var items: [BridgeQueueEntry]
+        /// How far down the list core has moved the track the table keeps, as
+        /// its sum says it.
+        var moved = 0
         /// The places whose entries the lane's list has not read.
         var unread: Set<Int> = []
         init(_ items: [BridgeQueueEntry]) { self.items = items }
@@ -138,11 +140,7 @@ extension QueueTableTests {
         _ lane: Lane,
         holds: HoldRecorder? = nil
     ) -> QueueLane {
-        var holdRow: (@MainActor (Int) async -> Void)?
-        if let holds {
-            holdRow = { await holds.hold($0) }
-        }
-        return QueueLane(
+        QueueLane(
             id: .context,
             title: nil,
             shuffled: false,
@@ -151,8 +149,11 @@ extension QueueTableTests {
                 lane.items.indices.contains($0) && !lane.unread.contains($0)
                     ? lane.items[$0] : nil
             },
-            loadEpoch: nil,
-            holdRow: holdRow,
+            list: QueueLaneList(
+                epoch: nil,
+                holdRow: { await holds?.hold($0) },
+                topRowMovedBy: { lane.moved }
+            ),
             onClear: {},
             onSetShuffle: nil
         )
@@ -471,8 +472,11 @@ extension QueueTableTests {
                     shuffled: false,
                     count: count,
                     itemAt: { _ in nil },
-                    loadEpoch: name.epoch,
-                    holdRow: { await holds.hold($0) },
+                    list: QueueLaneList(
+                        epoch: name.epoch,
+                        holdRow: { await holds.hold($0) },
+                        topRowMovedBy: { 0 }
+                    ),
                     onClear: {},
                     onSetShuffle: nil
                 ),

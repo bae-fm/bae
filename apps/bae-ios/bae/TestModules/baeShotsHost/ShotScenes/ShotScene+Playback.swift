@@ -296,7 +296,7 @@ extension ShotScene {
             shot,
             sheets: 1,
             isReady: {
-                store.upcomingTotal == playingFrom.count
+                store.upcomingStackCount == playingFrom.count
                     && store.upcomingItem(at: last) != nil
                     && (!readsFailing || store.upcomingFailure != nil)
             }

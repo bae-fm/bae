@@ -160,8 +160,7 @@ struct QueueTableTests {
             shuffled: false,
             count: 1,
             itemAt: { _ in nil },
-            loadEpoch: nil,
-            holdRow: nil,
+            list: nil,
             onClear: {},
             onSetShuffle: nil
         )

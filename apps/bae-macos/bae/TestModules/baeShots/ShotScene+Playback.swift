@@ -102,7 +102,8 @@ extension ShotScene {
                     images: images,
                     isReady: {
                         backing.session.albums.list?.positionCount == 6
-                            && playbackStore.upcomingTotal == upcoming.count
+                            && playbackStore.upcomingStackCount
+                                == upcoming.count
                     }
                 )
             },
@@ -230,7 +231,7 @@ extension ShotScene {
                 backing.session.albums.list?.delivered != nil
                     && answers.value == 0
                     && (content.context == nil
-                        || playbackStore.upcomingTotal == upcoming.count
+                        || playbackStore.upcomingStackCount == upcoming.count
                             && playbackStore.upcomingItem(
                                 at: (unreadFrom ?? upcoming.count) - 1
                             ) != nil

@@ -5,9 +5,7 @@ import SwiftUI
 
 /// One queue lane's rows as the table asks for them: its title, what it
 /// offers and how to read its entries. `itemAt` returns `nil` for a row not
-/// yet read, which shows a placeholder; for each row in view the table asks
-/// the context lane's list, through `holdRow`, to read the window around its
-/// index.
+/// yet read, which shows a placeholder.
 struct QueueLane {
     let id: BridgeQueueLane
     /// `nil` hides the header label, for when only one list is visible.
@@ -15,13 +13,9 @@ struct QueueLane {
     let shuffled: Bool
     let count: Int
     let itemAt: (Int) -> BridgeQueueEntry?
-    /// Names the list the lane reads, which restarts the table's holds when
-    /// the store replaces the list. The manual lane passes `nil` because it
+    /// The list the lane reads a part of; `nil` for the manual lane, which
     /// reads all its rows at once.
-    let loadEpoch: LoadEpoch?
-    /// Hold the row at an index in the lane's list for as long as the call
-    /// runs, so the list reads around it. `nil` for the manual lane.
-    let holdRow: (@MainActor (_ index: Int) async -> Void)?
+    let list: QueueLaneList?
     /// Empties this lane; offered only while the lane has rows.
     let onClear: () -> Void
     /// Sets this lane's shuffle; `nil` on the manual lane, which has none.
@@ -39,6 +33,18 @@ struct QueueLane {
         case .context: .upcoming
         }
     }
+}
+
+/// The list that a lane reads a part of.
+struct QueueLaneList {
+    /// Names the list, which restarts the table's holds when the store
+    /// replaces it; `nil` while none is open.
+    let epoch: LoadEpoch?
+    /// Hold the row at an index in the list for as long as the call runs, so
+    /// the list reads around it. The table asks for each row in view.
+    let holdRow: @MainActor (_ index: Int) async -> Void
+    /// The list's `topRowMovedBy`.
+    let topRowMovedBy: @MainActor () -> Int
 }
 
 /// A queue lane's heading: its title as an eyebrow, then Clear and the

@@ -6,22 +6,23 @@ import MacComponents
 import SwiftUI
 
 /// The context lane as the panel draws it: its length, the rows read so far,
-/// and how to hold a row's place in its list. The container builds this
-/// value from the store, so the panel draws without the store.
+/// and the list they are read from. The container builds this value from the
+/// store, so the panel draws without the store.
 struct QueueUpcoming {
     let total: Int
     /// `nil` for a row not yet read.
     let itemAt: (Int) -> BridgeQueueEntry?
-    /// Names the list the store reads the rows from; `nil` while none is
-    /// open.
-    let epoch: LoadEpoch?
-    let holdRow: @MainActor (_ index: Int) async -> Void
+    let list: QueueLaneList
     /// Tell the list how tall the panel is, which sizes the window it reads
     /// to the rows the panel fits.
     var fit: @MainActor (_ height: CGFloat) -> Void = { _ in }
-    /// Tell the list whether the table keeps its top row where it is when
-    /// tracks come or go above it.
-    var keep: @MainActor (_ keeps: Bool) -> Void = { _ in }
+    /// Tell the list the first of its tracks that the table can keep in place,
+    /// and whether the table keeps that track where it is when tracks come or
+    /// go above it.
+    var keep: @MainActor (_ top: DrawnListPlace?, _ kept: Bool) -> Void = {
+        _,
+        _ in
+    }
     /// Why the read failed, when it did.
     let failure: DisplayError?
     let onRetry: () -> Void
@@ -36,14 +37,17 @@ extension QueueUpcoming {
         counting commandCount: UnansweredCount?
     ) {
         self.init(
-            total: store.upcomingTotal,
+            total: store.upcomingStackCount,
             itemAt: { store.upcomingItem(at: $0) },
-            epoch: store.upcomingEpoch,
-            holdRow: { await store.holdUpcoming(at: $0) },
+            list: QueueLaneList(
+                epoch: store.upcomingEpoch,
+                holdRow: { await store.holdUpcoming(at: $0) },
+                topRowMovedBy: { store.upcomingTopRowMovedBy }
+            ),
             fit: {
                 store.fitUpcoming(height: $0, rowHeight: QueueRowMetrics.height)
             },
-            keep: { store.keepUpcomingTopRow($0) },
+            keep: { store.showUpcomingTopRow($0, kept: $1) },
             failure: store.upcomingFailure,
             onRetry: {
                 UnansweredCommand.task(counting: commandCount) {
@@ -196,8 +200,7 @@ struct MacPlaybackQueue: View {
                     itemAt: {
                         manual.indices.contains($0) ? manual[$0] : nil
                     },
-                    loadEpoch: nil,
-                    holdRow: nil,
+                    list: nil,
                     onClear: onClearUpNext,
                     onSetShuffle: nil
                 ),
@@ -211,8 +214,7 @@ struct MacPlaybackQueue: View {
                             shuffled: shuffled,
                             count: upcoming.total,
                             itemAt: upcoming.itemAt,
-                            loadEpoch: upcoming.epoch,
-                            holdRow: upcoming.holdRow,
+                            list: upcoming.list,
                             onClear: onClearPlayingFrom,
                             onSetShuffle: onSetShuffle
                         ) : nil

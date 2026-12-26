@@ -114,14 +114,14 @@ struct PlaybackStoreUpcomingListTests {
         opened.latest.show((0..<300).map { queueEntry("e\($0)") })
         await list.value
 
-        try await Wait.until { store.upcomingTotal == 300 }
+        try await Wait.until { store.upcomingStackCount == 300 }
         let hold = Task { await store.holdUpcoming(at: 0) }
         try await Wait.until { store.upcomingItem(at: 0)?.entryId == "e0" }
 
         opened.latest.show((0..<250).map { queueEntry("f\($0)") })
         try await Wait.until {
             store.upcomingItem(at: 0)?.entryId == "f0"
-                && store.upcomingTotal == 250
+                && store.upcomingStackCount == 250
         }
         #expect(opened.openedOrders == [false], "a change opens no list")
         hold.cancel()
@@ -156,7 +156,7 @@ struct PlaybackStoreUpcomingListTests {
 
         #expect(opened.openedOrders == [false, true])
         #expect(store.upcomingEpoch != before)
-        try await Wait.until { store.upcomingTotal == 5 }
+        try await Wait.until { store.upcomingStackCount == 5 }
     }
 
     @MainActor
@@ -212,7 +212,7 @@ struct PlaybackStoreUpcomingListTests {
         opened.latest.show([queueEntry("n0")])
         await second.value
         // A new context opens a list again; its count arrives after its rows.
-        try await Wait.until { store.upcomingTotal == 1 }
+        try await Wait.until { store.upcomingStackCount == 1 }
     }
 
     @MainActor
@@ -246,7 +246,7 @@ struct PlaybackStoreUpcomingListTests {
         withObservationTracking {
             _ = (
                 store.manualQueue, store.upNextCount, store.queueIsEmpty,
-                store.queueContext, store.shuffled, store.upcomingTotal,
+                store.queueContext, store.shuffled, store.upcomingStackCount,
                 store.controls?.repeating.mode
             )
         } onChange: {
@@ -331,7 +331,7 @@ struct PlaybackStoreUpcomingFailureTests {
         opened.latest.show((0..<3).map { queueEntry("e\($0)") })
         await retry.value
         #expect(store.upcomingFailure == nil)
-        try await Wait.until { store.upcomingTotal == 3 }
+        try await Wait.until { store.upcomingStackCount == 3 }
     }
 
     @MainActor
