@@ -350,12 +350,7 @@ extension SaveAsSettingsInteractionTests {
                         .first { $0.role == kAXTextFieldRole }
                 )
                 let fake = settings.app.handle.fakeSettings
-                fake.presetWriteError.change {
-                    $0 = .Diagnostic(
-                        category: .config,
-                        detail: "The disk is full"
-                    )
-                }
+                failNameWrites(in: settings)
                 try settings.type("Car FLAC", into: field, in: sheet)
                 try await settings.settled()
                 let write = renameCall("Car FLAC")
@@ -402,12 +397,7 @@ extension SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                settings.app.handle.fakeSettings.presetWriteError.change {
-                    $0 = .Diagnostic(
-                        category: .config,
-                        detail: "The disk is full"
-                    )
-                }
+                failNameWrites(in: settings)
                 try settings.type("Car FLAC", into: field, in: sheet)
                 try await settings.settled()
                 let done = try settings.control(

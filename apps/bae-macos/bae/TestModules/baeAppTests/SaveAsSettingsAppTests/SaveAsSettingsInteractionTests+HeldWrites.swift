@@ -457,6 +457,84 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A failed name stays as the codec changes")
+    func aFailedNameStaysAsTheCodecChanges() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                answerWav(named: "WAV", in: settings)
+                settings.app.line.hold(call: "renameSavePreset")
+                try await type("Car FLAC", into: sheet, in: settings)
+                try await pressReturn(
+                    on: "Car FLAC",
+                    calls: [renameCall("Car FLAC")],
+                    of: sheet,
+                    in: settings
+                )
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodec),
+                    window: sheet
+                )
+                failNameWrites(in: settings)
+                try await handOnInOrder(["renameSavePreset"], in: settings)
+                try #require(
+                    sheet.attachedSheet != nil,
+                    "The failed rename showed no alert"
+                )
+                #expect(
+                    settings.screen.calls("changeSavePresetFormat").count == 1
+                )
+                try settings.expectChoice("WAV", in: "Format", of: sheet)
+                _ = try settings.screen.textField(
+                    showing: "Car FLAC",
+                    in: sheet
+                )
+            }
+        }
+    }
+
+    @Test("Choosing a codec sends a failed name again")
+    func choosingACodecSendsAFailedNameAgain() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                answerWav(named: "Car FLAC", in: settings)
+                failNameWrites(in: settings)
+                try await type("Car FLAC", into: sheet, in: settings)
+                // Leaving the field sends the name, and the field has no
+                // focus to lose again: the choice of a codec alone sends it.
+                #expect(sheet.makeFirstResponder(nil))
+                try await settings.settled("the name's write to fail") {
+                    sheet.attachedSheet != nil
+                }
+                settings.app.handle.fakeSettings.presetWriteError.change {
+                    $0 = nil
+                }
+                try await settings.screen.closeAlert(saying: "The disk is full")
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodecStoringName),
+                    calls: [renameCall("Car FLAC"), wavCall],
+                    window: sheet
+                )
+                _ = try settings.screen.textField(
+                    showing: "Car FLAC",
+                    in: sheet
+                )
+            }
+        }
+    }
+
+    /// Makes each write of a format's name fail.
+    func failNameWrites(in settings: SettingsInteractionWindow) {
+        settings.app.handle.fakeSettings.presetWriteError.change {
+            $0 = .Diagnostic(category: .config, detail: "The disk is full")
+        }
+    }
+
     /// Answers a change of the FLAC format to WAV, after which it has `name`
     /// and `bitDepth`.
     func answerWav(
