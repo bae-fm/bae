@@ -327,6 +327,34 @@ extension StorageManagerSelectionTests {
         }
     }
 
+    @Test(
+        "Down with no selection starts at the release under the header's edge"
+    )
+    func anArrowWithNoSelectionStartsAtTheFirstReleaseInSight() async throws {
+        try await StorageManagerFixture.open(rows: Self.longList) {
+            run,
+            table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                let scroll = try #require(table.enclosingScrollView)
+                // The release at position 40 stands just above what the
+                // header leaves uncovered.
+                try await scroll.wheel(
+                    to: table.rect(ofRow: 40).maxY
+                        - scroll.contentView.contentInsets.top
+                )
+                try await run.settled()
+
+                try run.key(.downArrow)
+                try await run.settled("a release to be selected") {
+                    !table.selectedRowIndexes.isEmpty
+                }
+                #expect(table.selectedRowIndexes == [41])
+                #expect(Self.lastSelection(run) == "[\"rel-row-42\"]")
+            }
+        }
+    }
+
     @Test("A scroll drops the arrow press that core is reading")
     func aScrollDropsTheArrowOnItsWay() async throws {
         try await Self.picking(1, of: Self.longList) { run, table in

@@ -121,7 +121,7 @@ extension MacTable.Coordinator {
     private func moveSelection(_ press: ArrowPress) async -> Bool {
         let kept = selection.wrappedValue
         let from = kept.picked.map { [$0.cursor] } ?? kept.ids.sorted()
-        let top = table.rows(in: table.visibleRect).location
+        let top = table.rows(in: table.uncoveredRect).location
         let picked: BridgeStorageListRelease
         if press.extend {
             guard

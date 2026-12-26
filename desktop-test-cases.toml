@@ -4906,5 +4906,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::aRenameThatFailsAsTheEditorClosesIsSentOnce",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+Folders.swift::aLongFolderListScrolls",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::anArrowWithNoSelectionStartsAtTheFirstReleaseInSight",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::aFailedSelectionReadDropsTheSoleRelease",
 ]
