@@ -33,7 +33,6 @@ pub struct CommittedTextField {
     edited: bool,
     /// Whether a pause in typing sends what was typed.
     saves_after_pause: bool,
-    suppress_blur: bool,
     /// The stored value changed while the field could not show it: it had the focus or unsent
     /// text, or its latest write had not answered.
     stored_unshown: bool,
@@ -100,7 +99,6 @@ impl CommittedTextField {
             sent,
             edited: false,
             saves_after_pause: true,
-            suppress_blur: false,
             stored_unshown: false,
             timer: None,
             write: None,
@@ -175,7 +173,6 @@ impl CommittedTextField {
         let answer = self.write.as_ref().map(|write| write.answer.clone());
         let answer = answer.filter(|answer| answer.peek().is_none());
         if self.editor.read(cx).focus_handle(cx).is_focused(window) {
-            self.suppress_blur = true;
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
         }
@@ -222,10 +219,7 @@ impl CommittedTextField {
         // A field that was left shows its text as it is stored.
         let text = self.text_to_store(cx);
         self.editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
-        // The blur that a commit request makes sends nothing: the request has sent the text.
-        if !std::mem::take(&mut self.suppress_blur) {
-            self.commit(window, cx);
-        }
+        self.commit(window, cx);
         self.show_stored(window, cx);
     }
 
