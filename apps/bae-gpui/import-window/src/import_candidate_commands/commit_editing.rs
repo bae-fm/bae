@@ -30,11 +30,12 @@ impl<I: Importer> ImportCandidateCommands<I> {
         cx: &mut App,
     ) -> Task<Stored> {
         let show_refused = self.show_refused_folders(window);
+        // Taken now, before core can answer another write. The field's own write starts after
+        // this, and the request for its text answers for it.
+        let earlier = self.writes.drain_drafts(&keys);
         let sent = (self.send_texts)(cx);
-        let writes = self.writes.clone();
         cx.spawn(async move |cx| {
-            // The field has taken the request by now, so its write is among these.
-            let refused = writes.drain_drafts(&keys).await;
+            let refused = earlier.await;
             let text = sent.answered().await;
             if cx.update(|cx| show_refused(refused, cx)) == 0 {
                 text
