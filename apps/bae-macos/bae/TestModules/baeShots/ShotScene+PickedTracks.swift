@@ -85,40 +85,44 @@ extension ShotScene {
     ]
 }
 
-/// The track menu over the rows the person picked. It reads the picks in its
-/// own body, so it draws again once the scene has picked the rows.
+/// The track menu over the rows the person picked. The menu takes its targets
+/// as it is built, and `targets(for:)` is not observed, so the body reads its
+/// track's pick through `contains` and builds the menu once the scene has
+/// picked the rows.
 private struct PickedTrackMenu: View {
     let uiStore: UiStore
     let track: Track
 
     var body: some View {
-        MacMenuInPlace(
-            {
-                TrackMenu(
-                    trackId: track.id,
-                    targets: uiStore.pickedTracks.targets(for: track.id),
-                    picking: PickedTrackActions(
-                        onPlay: { _ in },
+        if uiStore.pickedTracks.contains(track.id) {
+            MacMenuInPlace(
+                {
+                    TrackMenu(
+                        trackId: track.id,
+                        targets: uiStore.pickedTracks.targets(for: track.id),
+                        picking: PickedTrackActions(
+                            onPlay: { _ in },
+                            onAddNext: { _ in },
+                            onAddToQueue: { _ in }
+                        ),
+                        onPlay: {},
                         onAddNext: { _ in },
-                        onAddToQueue: { _ in }
-                    ),
-                    onPlay: {},
-                    onAddNext: { _ in },
-                    onAddToQueue: { _ in },
-                    onExportTrack: { _ in },
-                    onShowCredits: {},
-                    rating: .stars(mine: nil),
-                    onRate: { _ in },
-                    onSetHearted: { _ in },
-                    playlists: TrackPlaylistChoices(
-                        offer: .offered([], targetsEmpty: true),
-                        onAdd: { _, _ in },
-                        onNewPlaylist: { _ in },
-                        onShowDetails: { _ in }
+                        onAddToQueue: { _ in },
+                        onExportTrack: { _ in },
+                        onShowCredits: {},
+                        rating: .stars(mine: nil),
+                        onRate: { _ in },
+                        onSetHearted: { _ in },
+                        playlists: TrackPlaylistChoices(
+                            offer: .offered([], targetsEmpty: true),
+                            onAdd: { _, _ in },
+                            onNewPlaylist: { _ in },
+                            onShowDetails: { _ in }
+                        )
                     )
-                )
-            },
-            highlighted: 0
-        )
+                },
+                highlighted: 0
+            )
+        }
     }
 }
