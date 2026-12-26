@@ -464,9 +464,10 @@ extension WorkBudgets {
         // AppKit places the title-bar controls as the library window opens.
         // The title bar also asks how narrow its search field can get (5
         // questions), because the field narrows where the window is short of
-        // room.
-        .signInAgainOnResetScreen: 765,
-        .signInAgainOnWelcome: 759,
+        // room. The library's heading counts its controls as a view of their
+        // own (MacLibraryHeadingControls), which asks 15 of these questions.
+        .signInAgainOnResetScreen: 780,
+        .signInAgainOnWelcome: 774,
         .resumeNowPlaying: 0,
         .pauseNowPlaying: 0,
         .nextTrack: 0,
@@ -830,8 +831,10 @@ extension WorkBudgets {
         // The loading screen and its container each answer seven of these
         // questions. The title bar asks how narrow its search field can get
         // (5 questions), because the field narrows where the window is short
-        // of room.
-        .openALibraryUnderRenameLibrary: 705,
+        // of room. The library's heading counts its controls as a view of
+        // their own (MacLibraryHeadingControls), which asks 15 of these
+        // questions.
+        .openALibraryUnderRenameLibrary: 720,
         .cancelPlaylistEdit: 0,
         // The window lays out its persistent stack as it switches to
         // MacWelcomeLibraries and resizes to fit it. The stack includes the
@@ -842,8 +845,10 @@ extension WorkBudgets {
         // The new window lays out the loading screen once.
         .reopenClosedMainWindow: 68,
         // The other library's shell lays out in place of the first one's,
-        // with its one album.
-        .switchToListedLibrary: 880,
+        // with its one album. The library's heading counts its controls as a
+        // view of their own (MacLibraryHeadingControls), which asks 30 of
+        // these questions.
+        .switchToListedLibrary: 910,
         // MacRadioRows counts each provider's row beside the row's own views.
         .openCloudHomeSetup: 373,
         .chooseAlbumRatingSystem: 33,

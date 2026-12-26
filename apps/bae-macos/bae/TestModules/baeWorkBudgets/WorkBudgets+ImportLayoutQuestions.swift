@@ -59,8 +59,14 @@ extension WorkBudgets {
         // The list scrolls to the folder among the Skipped rows.
         .importList(.followSkippedLink): 35,
         .importList(.revealImportedRow): 0,
-        .importList(.showRowInLibrary): 270,
-        .importList(.leaveImportWhileCombining): 258,
+        // The Library replaces Import. Its heading counts its controls as a
+        // view of their own (MacLibraryHeadingControls), which asks 10 of
+        // these questions.
+        .importList(.showRowInLibrary): 280,
+        // The Library replaces Import. Its heading counts its controls as a
+        // view of their own (MacLibraryHeadingControls), which asks 15 of
+        // these questions.
+        .importList(.leaveImportWhileCombining): 273,
         .importList(.chooseImportFolder): 0,
         .importList(.failFolderPicker): 0,
         .importList(.pressFilterRow): 0,
@@ -138,8 +144,11 @@ extension WorkBudgets {
         .importPane(.openCoverPicker): 429,
         .importPane(.arrowsDuringCoverSave): 0,
         .importPane(.startImport): 100,
-        .importPane(.leaveImportWhileStarting): 258,
-        .importPane(.leaveImportWhileSavingRelease): 258,
+        // The Library replaces Import. Its heading counts its controls as a
+        // view of their own (MacLibraryHeadingControls), which asks 15 of
+        // these questions.
+        .importPane(.leaveImportWhileStarting): 273,
+        .importPane(.leaveImportWhileSavingRelease): 273,
         // The Details button's error box answers as it opens the alert.
         .importPane(.openDraftFailureDetails): 8,
         .importPane(.openFindOnlineFailureDetails): 8,
@@ -210,7 +219,10 @@ extension WorkBudgets {
         .importPane(.refuseImportOverStoppedSelectionTitle): 873,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
-        .importPane(.leaveImportWhileTitleStored): 258,
+        // The Library replaces Import. Its heading counts its controls as a
+        // view of their own (MacLibraryHeadingControls), which asks 15 of
+        // these questions.
+        .importPane(.leaveImportWhileTitleStored): 273,
         .importPane(.importOverTypedLabel): 0,
         .importPane(.removeLabelWithRefusedText): 44,
         .importPane(.removeLabelDuringAPause): 44,
