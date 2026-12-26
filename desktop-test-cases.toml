@@ -4727,6 +4727,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::keep_as_separate_releases",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::skip",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_second_press_of_combine_starts_no_run",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::cancel_ends_a_combine",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_opens_and_closes_a_source_menu",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_reads_the_link_sheet_from_its_name_field",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_reads_the_persons_editor_in_order",

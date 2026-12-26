@@ -390,6 +390,25 @@ async fn a_second_press_of_combine_starts_no_run(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn cancel_ends_a_combine(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Combine]).await;
+    stage.select(&[FIRST, SECOND]);
+    stage.app.host.line.hold(COMBINE);
+    stage.click("Combine as one release", "bulk-combine", 1);
+    assert_eq!(stage.calls(COMBINE).len(), 1);
+
+    stage.click("Cancel the combination", "bulk-cancel", 1);
+    stage.app.host.line.release(COMBINE);
+
+    assert!(!stage.app.host.line.hand_on(COMBINE), "*Cancel* left the combination waiting");
+    stage.settle();
+    assert!(!stage.shows("bulk-cancel"));
+    assert_eq!(selected(&stage), both_keys());
+    assert_eq!(stage.error(), None);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn separate_takes_the_release_selected_at_the_press(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
