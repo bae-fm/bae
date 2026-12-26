@@ -83,14 +83,15 @@ extension WorkBudgets {
         of: .releaseEditor(.openEditorCoverPicker),
         [
             (
-                "AppKit attaches the cover picker. Its gallery read, refresh and arriving artwork lay out the new sheet.",
+                "AppKit attaches the cover picker. Its gallery read, refresh and arriving artwork lay out the new sheet, and each of its two tiles takes its picture as it comes near the view.",
                 [
-                    "Artwork": [.body: 8],
+                    "Artwork": [.body: 10],
+                    "ArtworkPicture": [.body: 10],
                     "MacAlbumChangeCover": [.body: 3],
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 2],
-                    "MacCoverTile": [.body: 4],
+                    "MacCoverTile": [.body: 6],
                     "MacModalHeader": [.body: 3],
                 ]
             )
@@ -108,14 +109,15 @@ extension WorkBudgets {
         of: .releaseEditor(.openImageInEditor),
         [
             (
-                "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land.",
+                "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land. Each of the picker's two tiles takes its picture as it comes near the view.",
                 [
-                    "Artwork": [.body: 12],
+                    "Artwork": [.body: 14],
+                    "ArtworkPicture": [.body: 14],
                     "MacAlbumChangeCover": [.body: 3],
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 2],
-                    "MacCoverTile": [.body: 4],
+                    "MacCoverTile": [.body: 6],
                     "MacLightbox": [.body: 2],
                     "MacLightboxStageImage": [.body: 5],
                     "MacModalHeader": [.body: 3],

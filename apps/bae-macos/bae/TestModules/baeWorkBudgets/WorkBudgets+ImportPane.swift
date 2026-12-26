@@ -370,15 +370,16 @@ extension WorkBudgets {
         of: .importPane(.openCoverPicker),
         [
             (
-                "The picker runs as it opens with no gallery, again when the gallery's read answers, and again when the lookup answers. Its pictures and buttons run again as they arrive.",
+                "The picker runs as it opens with no gallery, again when the gallery's read answers, and again when the lookup answers. Its pictures and buttons run again as they arrive, and each of its two tiles takes its picture as it comes near the view.",
                 [
-                    "Artwork": [.body: 8],
+                    "Artwork": [.body: 10],
+                    "ArtworkPicture": [.body: 10],
                     "MacAlbumChangeCover": [.body: 3],
                     "MacButton": [.body: 9],
                     "MacContentUnavailable": [.body: 2],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 2],
-                    "MacCoverTile": [.body: 4],
+                    "MacCoverTile": [.body: 6],
                     "MacModalHeader": [.body: 3],
                 ]
             )
