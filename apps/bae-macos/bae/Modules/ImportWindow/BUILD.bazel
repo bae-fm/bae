@@ -17,6 +17,7 @@ bae_swift_library(
         "ImportCandidateTableCoordinator+Selection.swift",
         "ImportCandidateTableView.swift",
         "ImportCombinedSourceView.swift",
+        "ImportCommandSlots.swift",
         "ImportListControls.swift",
         "ImportListCoverDecodes.swift",
         "ImportListEntryView.swift",

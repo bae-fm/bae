@@ -41,11 +41,13 @@ public struct MacImportWindow: View {
         }
     }
 
-    /// Candidate commands by what they act on; a repeated command cancels the
-    /// one it replaces. Leaving the view cancels the reads that reveal folders
-    /// and leaves the writes running.
+    /// The commands over found folders. Leaving the view cancels the reads
+    /// that reveal folders and leaves the writes running.
+    ///
+    /// One object keeps the slots: with a dictionary of them as view state,
+    /// SwiftUI updated the split's list and pane at each run of this body.
     @State
-    var candidateMutationTasks: [ImportTaskKey: Task<Void, Never>] = [:]
+    var commandSlots = ImportCommandSlots()
     /// The *Import* or *Retry import* that waits for core to answer each
     /// change to the folder, before the import is sent.
     @State
@@ -115,14 +117,7 @@ public struct MacImportWindow: View {
                 cancelImportWaitingForWrites()
                 // The reads that reveal folders end with the view, and the
                 // writes run on.
-                for (key, task) in candidateMutationTasks {
-                    switch key {
-                    case .revealSources, .revealSelection:
-                        task.cancel()
-                    case .candidate, .combineFolder, .separateSelection:
-                        break
-                    }
-                }
+                commandSlots.cancelReveals()
             }
         }
         .macAlert(item: $candidateActionConfirmation) { offer in
@@ -191,16 +186,4 @@ public struct MacImportWindow: View {
             }
         }
     }
-}
-
-/// What one of the import view's candidate commands acts on.
-enum ImportTaskKey: Hashable {
-    /// A write to one candidate, by its key.
-    case candidate(Data)
-    /// Revealing one candidate's folders in Finder.
-    case revealSources(Data)
-    /// Reading every release below a folder as one.
-    case combineFolder(BridgeFolderReleaseDecisionKey)
-    case separateSelection
-    case revealSelection
 }

@@ -45,6 +45,9 @@ enum ImportListInteraction: Hashable {
     case clearRowMetadata
     /// A row's *Reveal in Finder*.
     case revealRow
+    /// A third press of a selection's *Reveal in Finder* while core has yet
+    /// to answer the second.
+    case revealSelectionAgain
     /// Two rows' *Skip*, asked for at once.
     case skipTwoRows
     /// A row's *Reveal in Finder* and *Import*, then the Library tab before
@@ -187,6 +190,16 @@ extension WorkBudgets {
             ]
         )
     }
+
+    static let revealSelectionAgainExceptions = exceptions(
+        of: .importList(.revealSelectionAgain),
+        [
+            (
+                "The pressed row draws pressed and then released.",
+                ["MacBulkActionRowButtonStyle.Row": [.body: 2]]
+            )
+        ]
+    )
 
     static let separateImportRowTurns = TurnException(
         interaction: .importList(.separateRow),

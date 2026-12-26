@@ -3027,7 +3027,10 @@ syncs, *Import*'s row also shows where the import goes, as its own control, so
 choosing a destination starts no import. A screen reader hears each row as its
 name and count in one phrase, with the destination between them on *Import*'s.
 While an action runs, the rows take no press, and the action's progress, when
-core reports it, and *Cancel*, which stops it, show under the card.
+core reports it, and *Cancel*, which stops it, show under the card. Showing the
+folders is not such an action: while bae finds them the rows take presses, no
+*Cancel* shows, and another press of that row replaces the showing that still
+waits.
 
 Each offer shows the number of rows it runs on and whether it can run. A row's
 own offers act on that row alone and leave out Combine; each but showing the

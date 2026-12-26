@@ -47,6 +47,10 @@
             public let combination = Recorded<
                 (@Sendable ([Data]) throws -> Data)?
             >(nil)
+            /// The folders core answers the selected rows are read from.
+            public let selectionFolders = Recorded<
+                (@Sendable ([Data]) throws -> [Data])?
+            >(nil)
             /// The releases core answers a separation of the selected row
             /// with.
             public let separation = Recorded<
@@ -333,6 +337,24 @@
                         typed,
                         keepsSelected
                     )
+                }
+            }
+
+            public override func selectionSourceFolders(
+                request: BridgeImportListRequest,
+                selected: [Data]
+            ) async throws -> [Data] {
+                let paths = selected.map { $0.base64EncodedString() }
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(paths)"
+                return try await line.cancellableCall(
+                    "importList.selectionSourceFolders",
+                    arguments
+                ) {
+                    try set(
+                        selectionFolders,
+                        for: "revealing the selection"
+                    )(selected)
                 }
             }
 

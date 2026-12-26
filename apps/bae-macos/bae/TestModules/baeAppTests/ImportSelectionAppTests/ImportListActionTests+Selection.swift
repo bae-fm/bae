@@ -394,6 +394,54 @@ extension ImportListActionTests {
         }
     }
 
+    @Test("A third press of Reveal in Finder replaces the second")
+    func aThirdPressReplacesTheSecond() async throws {
+        let call = "importList.selectionSourceFolders"
+        let folders = Self.folders
+        try await ImportPaneFixture.openInMainWindow(offers: []) { fake in
+            ImportPaneFixture.addSecondFolder(
+                to: fake,
+                offeringBoth: .revealFolder
+            )
+            fake.list.allKeys.change {
+                $0 = { _ in
+                    [ImportPaneFixture.key, ImportPaneFixture.secondKey]
+                }
+            }
+            fake.list.selectionFolders.change { $0 = { _ in folders } }
+        } _: { run in
+            try await selectBothRows(in: run)
+            try await run.withKeyFocus {
+                run.app.line.hold(call: call)
+                let button = try run.control("Reveal in Finder 2")
+                for press in 1...2 {
+                    try HostedInput.click(button, in: run.window)
+                    try await run.settled("press \(press) to ask core") {
+                        run.calls(call).count == press
+                    }
+                }
+                let over = try await run.overBudget(
+                    .importList(.revealSelectionAgain),
+                    settling: "the third press to ask core",
+                    until: { run.calls(call).count == 3 }
+                ) {
+                    try HostedInput.click(button, in: run.window)
+                }
+                #expect(
+                    run.app.line.waitingCalls.count { $0.name == call } == 1
+                )
+                try run.press("Library", as: .tab)
+                try await run.settled("the Library to show") {
+                    run.target.uiStore.activeSection == .library
+                }
+                #expect(!run.app.line.handOnHeld(call: call))
+                try await run.settled()
+                #expect(run.panels.revealed.isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     private static let keys = titles.map { ImportListFixture.key(for: $0) }
 
     /// The folder core names for each of the two rows.

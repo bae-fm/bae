@@ -120,6 +120,7 @@ extension WorkBudgets {
         clearImportRowExceptions,
         skipTwoImportRowsExceptions,
         skipImportSelectionExceptions,
+        revealSelectionAgainExceptions,
         identifyImportSelectionExceptions,
         importImportSelectionExceptions,
         showFoundImportExceptions,

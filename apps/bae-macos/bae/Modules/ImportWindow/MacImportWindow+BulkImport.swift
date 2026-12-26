@@ -80,19 +80,15 @@ extension MacImportWindow {
 
     /// Show every selected folder in Finder.
     private func revealSelectionSources() {
-        let taskKey = ImportTaskKey.revealSelection
-        candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = UnansweredCommand.task(
-            counting: importer.unanswered
-        ) {
-            defer { candidateMutationTasks[taskKey] = nil }
-            do {
-                let paths = try await importSelection.sourceFolders()
-                try Task.checkCancellation()
-                for path in paths { filePanels.reveal(folder: path) }
+        commandSlots[.revealSelection]
+            .replace(counting: importer.unanswered) {
+                do {
+                    let paths = try await importSelection.sourceFolders()
+                    try Task.checkCancellation()
+                    for path in paths { filePanels.reveal(folder: path) }
+                }
+                catch is CancellationError {}
+                catch { uiStore.showError(error) }
             }
-            catch is CancellationError {}
-            catch { uiStore.showError(error) }
-        }
     }
 }

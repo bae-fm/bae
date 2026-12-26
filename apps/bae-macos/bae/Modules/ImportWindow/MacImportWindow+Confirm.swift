@@ -52,11 +52,8 @@ extension MacImportWindow {
         candidate: Candidate,
         operation: @escaping @MainActor () async throws -> BridgePaneOutcome
     ) {
-        candidateMutationTasks[.candidate(candidate.key)]?.cancel()
-        candidateMutationTasks[.candidate(candidate.key)] =
-            UnansweredCommand.task(
-                counting: importer.unanswered
-            ) {
+        commandSlots[.candidate(candidate.key)]
+            .replace(counting: importer.unanswered) {
                 do {
                     _ = try await operation()
                 }
