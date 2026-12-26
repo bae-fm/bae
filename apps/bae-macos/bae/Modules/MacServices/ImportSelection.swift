@@ -463,40 +463,34 @@ extension ImportSelection {
         top: Int
     ) async -> BridgeImportListRelease? {
         let from = picked.map { [$0.cursor] } ?? keys.inByteOrder
-        do {
-            let request = try shownRequest()
-            guard press.extend else {
-                let release = try await operations.releaseBeside(
+        guard press.extend else {
+            let release = await answer(
+                cancelled: "an arrow press was cancelled"
+            ) { request in
+                try await operations.releaseBeside(
                     request,
                     from,
                     UInt64(top),
                     !press.down
                 )
-                try Task.checkCancellation()
-                guard let release else { return nil }
-                select([release.candidateKey])
-                return release
             }
-            let extended = try await operations.extendBeside(
+            guard let release else { return nil }
+            select([release.candidateKey])
+            return release
+        }
+        let extended = await answer(cancelled: "an arrow press was cancelled") {
+            request in
+            try await operations.extendBeside(
                 request,
                 from,
                 picked?.anchor,
                 UInt64(top),
                 !press.down
             )
-            try Task.checkCancellation()
-            guard let extended else { return nil }
-            extend(with: extended)
-            return extended.release
         }
-        catch is CancellationError {
-            importSelectionLogger.debug("an arrow press was cancelled")
-            return nil
-        }
-        catch {
-            onError(error)
-            return nil
-        }
+        guard let extended else { return nil }
+        extend(with: extended)
+        return extended.release
     }
 
     /// Select the release the typed letters `text` name, and answer with it.
@@ -507,20 +501,34 @@ extension ImportSelection {
     public func selectTyped(
         _ text: String
     ) async -> BridgeImportListRelease? {
-        do {
-            let release = try await operations.releaseTyped(
-                try shownRequest(),
+        let release = await answer(cancelled: "a typed search was cancelled") {
+            request in
+            try await operations.releaseTyped(
+                request,
                 keys.inByteOrder,
                 text,
                 text.count > 1
             )
+        }
+        guard let release else { return nil }
+        select([release.candidateKey])
+        return release
+    }
+
+    /// What core answers a key press that `read` asks it about, in the list the
+    /// sidebar shows. Nil when core names no release, the read fails, or the
+    /// press is cancelled, which the log says as `cancelled`.
+    private func answer<Answer>(
+        cancelled: String,
+        _ read: (BridgeImportListRequest) async throws -> Answer?
+    ) async -> Answer? {
+        do {
+            let answer = try await read(try shownRequest())
             try Task.checkCancellation()
-            guard let release else { return nil }
-            select([release.candidateKey])
-            return release
+            return answer
         }
         catch is CancellationError {
-            importSelectionLogger.debug("a typed search was cancelled")
+            importSelectionLogger.debug(cancelled)
             return nil
         }
         catch {
