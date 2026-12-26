@@ -149,6 +149,9 @@ struct LibraryDetailSwitchTests {
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            // The grid's last pass comes as the fade ends, and the samples
+            // after it show the slot with no spring on it.
+            try await run.recording.samplesCatchUp()
             #expect(run.recording.samples().last?.opacities[slot] == 1)
             #expect(try run.lists("\(other) Track 1"))
         }
