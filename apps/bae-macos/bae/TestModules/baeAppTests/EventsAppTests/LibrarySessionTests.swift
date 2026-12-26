@@ -236,7 +236,7 @@ extension LibrarySessionTests {
         try await Welcome.with(libraries: [Self.home]) { welcome in
             try await welcome.launch { welcome.app.libraryIsOpen }
             try await welcome.withKeyFocus {
-                welcome.app.chooseNewLibrary()
+                try await welcome.app.chooseInFileMenu("New Library…")
                 try await welcome.settle {
                     welcome.window.attachedSheet?.isKeyWindow == true
                 }
