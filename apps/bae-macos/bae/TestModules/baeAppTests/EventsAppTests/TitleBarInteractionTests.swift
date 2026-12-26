@@ -425,17 +425,14 @@ extension TitleBarInteractionTests {
                 )
                 try await run.checkBudget(.openSetupFromCloudHomeFirst) {
                     try run.press(setUp)
-                    try await run.settled("the setup to take its place") {
-                        // The sheet's window stays, and shows the setup
-                        // in place of the question.
-                        guard let sheet = run.window.attachedSheet else {
-                            return false
-                        }
-                        return try run.alertWords(in: sheet)
-                            .contains("Set up a cloud home")
-                    }
                 }
+                // The sheet's window stays, and shows the setup in place of
+                // the question.
                 let setup = try #require(run.window.attachedSheet)
+                #expect(
+                    try run.alertWords(in: setup)
+                        .contains("Set up a cloud home")
+                )
                 let cancel = try run.listedControl(named: "Cancel", in: setup)
                 try run.window.closeSheet { try run.press(cancel) }
                 try await run.settled("the sheet to close") {

@@ -34,10 +34,8 @@ struct SyncPageInteractionTests {
             let sync = try #require(try Self.syncRow(settings))
             try await settings.interact(.syncPage(.openSyncPage)) {
                 try settings.click(sync)
-                try await settings.settled("the Sync page to open") {
-                    try settings.nodes().contains { $0.textWords == "Status" }
-                }
             } check: {
+                try settings.expectText("Status")
                 try settings.expectText("Synced")
                 try settings.expectText("Restore code, partly hidden")
             }
@@ -215,11 +213,8 @@ struct SyncPageInteractionTests {
                 calls: [RecordedCall("previewStop")]
             ) {
                 try settings.click(reset)
-                try await settings.settled("the reset screen to open") {
-                    try settings.nodes(in: main)
-                        .contains { $0.textWords == "This device cannot sync." }
-                }
             } check: {
+                try settings.expectText("This device cannot sync.", in: main)
                 try settings.expectText(line, in: main)
             }
         }
@@ -566,9 +561,6 @@ extension SyncPageInteractionTests {
             }
             try await settings.interact(.syncPage(.signInRefused)) {
                 #expect(line.handOnHeld(call: "signInAgain"))
-                try await settings.settled("the failure to show") {
-                    try Self.words(settings).contains(why)
-                }
             } check: {
                 try settings.expectText(why)
             }

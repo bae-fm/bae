@@ -88,10 +88,8 @@ struct MacSettingsPeopleTests {
             let retry = try settings.control("Retry", role: kAXButtonRole)
             try await settings.interact(.peoplePage(.retryPeopleRead)) {
                 try settings.click(retry)
-                try await settings.settled("the people to show") {
-                    try settings.nodes().contains { $0.textWords == "People" }
-                }
             } check: {
+                try settings.expectText("People")
                 try settings.expectLabel(containing: "Ben")
                 #expect(
                     try !settings.nodes().contains { $0.controlName == "Retry" }

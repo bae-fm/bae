@@ -32,11 +32,9 @@ struct PlaybackBarTests {
                 run.app.handle.deliverTimeline(
                     FakePlaybackState.timeline(of: track, positionMs: 120_000)
                 )
-                try await run.settled("the bar to show the new position") {
-                    try run.lists("2:00")
-                }
             }
 
+            #expect(try run.lists("2:00"))
             #expect(run.recording.passes().count == passes)
         }
     }

@@ -133,10 +133,12 @@ extension CloudHomeSetupInteractionTests {
                 ]
             ) {
                 try HostedInput.queuedPress(.return, in: sheet)
-                try await settings.settled("the restore code to show") {
-                    try Self.find("Done", kAXButtonRole, settings, sheet) != nil
-                }
             } check: {
+                _ = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
                 try settings.expectText("Restore code", in: sheet)
             }
         }

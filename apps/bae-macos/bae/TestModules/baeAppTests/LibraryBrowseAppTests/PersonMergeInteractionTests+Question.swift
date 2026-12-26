@@ -210,13 +210,12 @@ extension PersonMergeInteractionTests {
 
                 let over = try await run.overBudget(
                     .pickKeptName,
-                    settling: "the merged page to take the name",
-                    until: { true }
-                ) {
-                    try run.press(choice)
-                    try await run.settled("Composer 01 to be chosen") {
+                    settling: "Composer 01 to be chosen",
+                    until: {
                         try run.chosenNames(in: sheet) == ["Composer 01"]
                     }
+                ) {
+                    try run.press(choice)
                 }
 
                 #expect(try run.mergedName(in: sheet) == "Composer 01")

@@ -119,12 +119,13 @@ extension ImportPaneLookupTests {
             }
         } _: { run in
             try await run.withKeyFocus {
+                let change = try run.control("Change cover")
                 let over = try await run.overBudget(
                     .importPane(.openCoverPicker)
                 ) {
-                    _ = try await Self.openPicker(in: run)
+                    try run.click(centerOf: change)
                 }
-                let picker = try #require(run.window.attachedSheet)
+                let picker = try await Self.shownPicker(in: run)
                 let words = try run.layerWords(in: picker)
                 #expect(
                     words.contains(
@@ -151,12 +152,13 @@ extension ImportPaneLookupTests {
     func keepsUseAsCoverWithNoPicture() async throws {
         try await ImportPaneFixture.open(prepare: Self.offerNoCovers) { run in
             try await run.withKeyFocus {
+                let change = try run.control("Change cover")
                 let over = try await run.overBudget(
                     .importPane(.openCoverPicker)
                 ) {
-                    _ = try await Self.openPicker(in: run)
+                    try run.click(centerOf: change)
                 }
-                let picker = try #require(run.window.attachedSheet)
+                let picker = try await Self.shownPicker(in: run)
                 let tree = try AccessibilityTree.layerNodes(in: picker)
                 let use = try #require(
                     tree.first { $0.controlName == "Use as cover" },
@@ -214,6 +216,13 @@ extension ImportPaneLookupTests {
     /// Presses the pane's *Change cover* and waits for the picker it opens.
     static func openPicker(in run: HarnessWindow) async throws -> NSWindow {
         try run.press("Change cover")
+        return try await shownPicker(in: run)
+    }
+
+    /// Waits for the cover picker, and returns its sheet.
+    private static func shownPicker(in run: HarnessWindow) async throws
+        -> NSWindow
+    {
         _ = try await run.layerControl(
             named: "Done",
             "the cover picker's Done button"

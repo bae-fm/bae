@@ -655,9 +655,10 @@ extension MacSettingsImportTests {
         let button = try settings.control(tip, role: kAXButtonRole)
         try await settings.interact(.openSettingsInfoTip) {
             try settings.click(button)
-            _ = try await settings.screen.layerElement(words)
         } check: {
-            try check(try #require(settings.screen.popover))
+            let popover = try #require(settings.screen.popover)
+            try settings.expectText(words, in: popover)
+            try check(popover)
         }
     }
 

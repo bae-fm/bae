@@ -107,9 +107,6 @@ extension AlbumPagePlaybackTests {
                 )
                 await clock.untilSleeps(begun: begun + 1)
                 clock.advance(by: .milliseconds(50))
-                try await run.settled("the row's Pause") {
-                    try run.button(named: "Pause", in: row) != nil
-                }
             }
             #expect(row.view.frame.size == size)
             #expect(try await run.pageText(title) == titleFrame)
@@ -124,10 +121,8 @@ extension AlbumPagePlaybackTests {
 
             over += try await run.overBudget(.leaveTrackRow) {
                 try HostedInput.leave(row.view, of: run.window)
-                try await run.settled("the row to hide its Pause") {
-                    try run.button(named: "Pause", in: row) == nil
-                }
             }
+            #expect(try run.button(named: "Pause", in: row) == nil)
             #expect(try run.pageMarksPlaying(title))
             #expect(row.view.frame.size == size)
             #expect(try await run.pageText(title) == titleFrame)

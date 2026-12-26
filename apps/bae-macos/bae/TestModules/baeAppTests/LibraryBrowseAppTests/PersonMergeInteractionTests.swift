@@ -120,7 +120,10 @@ struct PersonMergeInteractionTests {
                 let over = try await run.overBudget(
                     .findMergePerson,
                     settling: "the people found to list",
-                    until: { true }
+                    until: {
+                        try !run.layerWords(in: sheet)
+                            .contains { $0.hasPrefix("Composer 02") }
+                    }
                 ) {
                     typing.insertText(
                         "01",
@@ -128,10 +131,6 @@ struct PersonMergeInteractionTests {
                     )
                     await clock.untilSleeps(begun: 1)
                     clock.advance(by: .milliseconds(200))
-                    try await run.settled("the people found to list") {
-                        try !run.layerWords(in: sheet)
-                            .contains { $0.hasPrefix("Composer 02") }
-                    }
                 }
 
                 let words = try run.layerWords(in: sheet)
@@ -162,13 +161,12 @@ struct PersonMergeInteractionTests {
                 let over = try await run.overBudget(
                     .pickMergePerson,
                     settling: "Merge… to be enabled",
-                    until: { true }
-                ) {
-                    try run.press(found)
-                    try await run.settled("Merge… to be enabled") {
+                    until: {
                         try run.enabledLayerControl(named: "Merge…", in: sheet)
                             != nil
                     }
+                ) {
+                    try run.press(found)
                 }
 
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -254,13 +252,12 @@ struct PersonMergeInteractionTests {
                 let over = try await run.overBudget(
                     .previewMerge,
                     settling: "the preview to show",
-                    until: { true }
-                ) {
-                    try run.press(merge)
-                    try await run.settled("the preview to show") {
+                    until: {
                         try run.layerWords(in: sheet)
                             .contains("Merge Artist and Composer 01?")
                     }
+                ) {
+                    try run.press(merge)
                 }
 
                 let words = try run.layerWords(in: sheet)
@@ -500,13 +497,12 @@ extension PersonMergeInteractionTests {
                 let over = try await run.overBudget(
                     .retryMergeFind,
                     settling: "the people found to list",
-                    until: { true }
-                ) {
-                    try run.press(retry)
-                    try await run.settled("the people found to list") {
+                    until: {
                         try run.layerWords(in: sheet)
                             .contains { $0.hasPrefix("Composer 01") }
                     }
+                ) {
+                    try run.press(retry)
                 }
 
                 let again = run.calls("people.subscribeListView")
@@ -558,7 +554,10 @@ extension PersonMergeInteractionTests {
                 let over = try await run.overBudget(
                     .findMergePerson,
                     settling: "the people found to list",
-                    until: { true }
+                    until: {
+                        try run.layerWords(in: sheet)
+                            .contains { $0.hasPrefix("Composer 01") }
+                    }
                 ) {
                     typing.insertText(
                         "1",
@@ -566,10 +565,6 @@ extension PersonMergeInteractionTests {
                     )
                     await clock.untilSleeps(begun: 2)
                     clock.advance(by: .milliseconds(200))
-                    try await run.settled("the people found to list") {
-                        try run.layerWords(in: sheet)
-                            .contains { $0.hasPrefix("Composer 01") }
-                    }
                 }
 
                 let words = try run.layerWords(in: sheet)

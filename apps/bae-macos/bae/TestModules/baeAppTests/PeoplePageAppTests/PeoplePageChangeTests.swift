@@ -111,12 +111,11 @@ struct PeoplePageChangeTests {
                     calls: [RecordedCall("removeMember", Self.benId)]
                 ) {
                     HostedInput.press(remove)
-                    try await settings.settled("the people to show") {
-                        try settings.window.attachedSheet == nil
-                            && settings.nodes()
-                                .contains { $0.controlName == "Invite…" }
+                    try await settings.settled("the question to close") {
+                        settings.window.attachedSheet == nil
                     }
                 } check: {
+                    _ = try settings.control("Invite…", role: kAXButtonRole)
                     let ben = try settings.screen.element(
                         startingWith: "Ben",
                         as: .button

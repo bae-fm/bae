@@ -78,16 +78,13 @@ struct PlaybackMessageTests {
                 answer: { run.app.handle.deliverPlayback(.fake(.stopped)) }
             ) {
                 HostedInput.press(pair)
-                try await run.settled("the refusal to show") {
-                    guard let sheet = run.window.attachedSheet else {
-                        return false
-                    }
-                    return try run.alertWords(in: sheet)
-                        .contains("Could not play on Kitchen")
-                }
             }
 
             let refusal = try await run.openSheet()
+            #expect(
+                try run.alertWords(in: refusal)
+                    .contains("Could not play on Kitchen")
+            )
             let ok = try run.button("OK", of: refusal)
             try await run.checkBudget(.dismissCastRefusal) {
                 HostedInput.press(ok)

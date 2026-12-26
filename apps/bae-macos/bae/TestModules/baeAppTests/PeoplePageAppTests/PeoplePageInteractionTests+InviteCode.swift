@@ -48,12 +48,6 @@ extension PeoplePageInteractionTests {
                     calls: [RecordedCall("holdInviteScreenSync")]
                 ) {
                     try settings.click(row)
-                    try await settings.settled("the sheet to say why") {
-                        try settings.window.attachedSheet.map {
-                            try settings.nodes(in: $0)
-                                .contains { $0.textWords == why }
-                        } ?? false
-                    }
                 } check: {
                     let sheet = try #require(settings.window.attachedSheet)
                     try settings.expectText(why, in: sheet)
@@ -102,9 +96,6 @@ extension PeoplePageInteractionTests {
                     #expect(
                         settings.app.line.handOnHeld(call: "cancelInvite")
                     )
-                    try await settings.settled("the failed cancel to show") {
-                        try Self.lines(why, settings, in: sheet) == 2
-                    }
                 } check: {
                     let shown = try Self.lines(why, settings, in: sheet)
                     #expect(shown == 2)

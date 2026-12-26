@@ -48,10 +48,8 @@ struct IdentifierBandTests {
         try await Self.hosting(pane) { band in
             try await band.interact(.identifierBand(.listIsrcs)) {
                 try band.click("+10")
-                try await band.settle("the codes to be listed") {
-                    try Self.listed(band).contains("XX0000000011")
-                }
             }
+            #expect(try Self.listed(band).contains("XX0000000011"))
             #expect(pane.take() == [])
         }
     }

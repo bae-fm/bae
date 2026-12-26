@@ -50,10 +50,8 @@ struct AlbumPageRowTests {
             #expect(try run.button(named: "Play", in: row) == nil)
             over += try await run.overBudget(.restOnTrackRow) {
                 clock.advance(by: .milliseconds(1))
-                try await run.settled("the row to show its Play") {
-                    try run.button(named: "Play", in: row) != nil
-                }
             }
+            #expect(try run.button(named: "Play", in: row) != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

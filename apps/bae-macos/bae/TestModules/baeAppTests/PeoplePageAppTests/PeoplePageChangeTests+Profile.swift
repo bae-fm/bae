@@ -46,10 +46,8 @@ extension PeoplePageChangeTests {
                 ]
             ) {
                 try settings.click(remove)
-                try await settings.settled("the page to say why") {
-                    try settings.nodes().contains { $0.textWords == line }
-                }
             } check: {
+                try settings.expectText(line)
                 _ = try settings.control("Remove", role: kAXButtonRole)
             }
         }
@@ -154,9 +152,6 @@ extension PeoplePageChangeTests {
                 ]
             ) {
                 try settings.click(choose)
-                try await settings.settled("Remove to show") {
-                    try settings.nodes().contains { $0.controlName == "Remove" }
-                }
             } check: {
                 #expect(settings.panels.shown != nil)
                 _ = try settings.control("Remove", role: kAXButtonRole)

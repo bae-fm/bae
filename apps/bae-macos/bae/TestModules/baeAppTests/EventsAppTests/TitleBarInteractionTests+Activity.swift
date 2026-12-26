@@ -30,11 +30,11 @@ extension TitleBarInteractionTests {
                 )
                 try await run.checkBudget(.activity(.dismissProblem)) {
                     try run.press(dismiss)
-                    try await run.settled("the panel to be up to date") {
-                        try Self.panelWords(run)
-                            .contains("Everything is up to date.")
-                    }
                 }
+                #expect(
+                    try Self.panelWords(run)
+                        .contains("Everything is up to date.")
+                )
                 #expect(try !Self.panelWords(run).contains("Dismiss"))
 
                 // Another value of the same failure lists nothing again.
@@ -121,8 +121,8 @@ extension TitleBarInteractionTests {
             try await run.withKeyFocus {
                 try await run.checkBudget(.activity(.openWithProblems)) {
                     try run.click(at: run.middle(of: "Activity", as: .button))
-                    _ = try await run.layerElement("Uploading")
                 }
+                _ = try await run.layerElement("Uploading")
                 let panel = try #require(run.popover)
                 let roles: Set = [
                     HarnessWindow.Role.button.rawValue,

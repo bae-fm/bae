@@ -110,11 +110,12 @@ extension PeoplePageChangeTests {
                     calls: [RecordedCall("confirmDeviceCutOff", "6")]
                 ) {
                     HostedInput.press(again)
-                    try await settings.settled("the next refusal to show") {
-                        try settings.screen.calls("confirmDeviceCutOff").count
-                            == 2 && shows()
+                    try await settings.settled("the second confirmation") {
+                        settings.screen.calls("confirmDeviceCutOff").count == 2
                     }
                 } check: {
+                    let refusalShows = try shows()
+                    #expect(refusalShows)
                     #expect(
                         settings.screen.calls("confirmDeviceCutOff")
                             == ["6", "6"]

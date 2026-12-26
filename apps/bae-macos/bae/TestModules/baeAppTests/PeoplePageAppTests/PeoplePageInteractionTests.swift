@@ -31,10 +31,8 @@ struct PeoplePageInteractionTests {
             )
             try await settings.interact(.peoplePage(.openPeopleAndDevices)) {
                 try settings.click(row)
-                try await settings.settled("the page to open") {
-                    try settings.nodes().contains { $0.textWords == "People" }
-                }
             } check: {
+                try settings.expectText("People")
                 try settings.expectLabel(containing: "Ben")
             }
         }
@@ -99,10 +97,6 @@ struct PeoplePageInteractionTests {
                 .peoplePage(.openInviteWithNoStorage)
             ) {
                 try settings.click(invite)
-                try await settings.settled("the failure to show") {
-                    try settings.nodes()
-                        .contains { $0.textWords == "Something went wrong." }
-                }
             } check: {
                 try settings.expectText("Something went wrong.")
                 #expect(settings.window.attachedSheet == nil)
@@ -121,12 +115,6 @@ struct PeoplePageInteractionTests {
             )
             try await settings.interact(.peoplePage(.openPerson)) {
                 try settings.click(row)
-                try await settings.settled("the person's page to open") {
-                    try settings.nodes()
-                        .contains {
-                            $0.controlName == "Make admin"
-                        }
-                }
             } check: {
                 _ = try settings.control("Make admin", role: kAXButtonRole)
             }
@@ -166,13 +154,8 @@ struct PeoplePageInteractionTests {
             )
             try await settings.interact(.peoplePage(.openDevices)) {
                 try settings.click(row)
-                try await settings.settled("the devices to show") {
-                    try settings.nodes()
-                        .contains {
-                            $0.controlName == "Add device…"
-                        }
-                }
             } check: {
+                _ = try settings.control("Add device…", role: kAXButtonRole)
                 try settings.expectText("This device")
             }
         }
@@ -189,11 +172,8 @@ struct PeoplePageInteractionTests {
             )
             try await settings.interact(.peoplePage(.openRemovedDevices)) {
                 try settings.click(label)
-                try await settings.settled("the removed devices to show") {
-                    try settings.nodes()
-                        .contains { $0.textWords == "Old phone" }
-                }
             } check: {
+                try settings.expectText("Old phone")
                 try settings.expectText("Old Mac")
             }
         }
@@ -357,10 +337,6 @@ extension PeoplePageInteractionTests {
                 calls: [RecordedCall("approveAddDevice", "1")]
             ) {
                 try settings.click(add, in: sheet)
-                try await settings.settled("the sheet to add the device") {
-                    try settings.nodes(in: sheet)
-                        .contains { $0.textWords == "Adding Tablet…" }
-                }
             } check: {
                 try settings.expectText("Adding Tablet…", in: sheet)
                 try settings.expectText("Laptop wants to join", in: other)

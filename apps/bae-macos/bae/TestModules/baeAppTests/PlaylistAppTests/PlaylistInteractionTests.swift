@@ -246,14 +246,14 @@ extension PlaylistInteractionTests {
                                 )
                             }
                         }
-                        try await run.settled("the list to show") {
+                    },
+                    shows: { () throws in
+                        #expect(
                             try run.element(
                                 startingWith: "Shared Mix,",
                                 as: .button
                             ) != nil
-                        }
-                    },
-                    shows: { () throws in
+                        )
                         #expect(
                             try run.element(
                                 startingWith: "\(Self.name),",
@@ -489,12 +489,10 @@ extension PlaylistInteractionTests {
                     perform: {
                         try run.rightClick(at: row.center)
                         try await run.chooseInMenu("Remove from playlist")
-                        try await run.settled("the entry to go") {
-                            try !run.lists(Self.entries[1])
-                        }
                     },
                     shows: { () throws in
                         #expect(try run.lists(Self.entries[0]))
+                        #expect(try !run.lists(Self.entries[1]))
                         #expect(try run.lists(Self.entries[2]))
                         #expect(
                             run.calls("removePlaylistEntry")

@@ -80,11 +80,10 @@ extension PeoplePageInteractionTests {
                     )
                 ) {
                     try HostedInput.queuedPress(.return, in: sheet)
-                    try await settings.settled("the code's sheet to open") {
-                        try Self.showsTheMadeInvite(settings)
-                    }
                 } check: {
                     let code = try #require(settings.window.attachedSheet)
+                    let shown = try Self.showsTheMadeInvite(settings)
+                    #expect(shown)
                     #expect(
                         try !settings.nodes(in: code)
                             .contains { $0.textWords == "Invite a person" }
@@ -117,10 +116,9 @@ extension PeoplePageInteractionTests {
                     ]
                 ) {
                     try settings.click(create, in: sheet)
-                    try await settings.settled("the form to say why") {
-                        try settings.says(why, in: sheet)
-                    }
                 } check: {
+                    let saysWhy = try settings.says(why, in: sheet)
+                    #expect(saysWhy)
                     try settings.expectText("Invite a person", in: sheet)
                     let field = try settings.control(
                         "Dropbox email",
@@ -179,9 +177,6 @@ extension PeoplePageInteractionTests {
                     )
                 ) {
                     try settings.click(create, in: sheet)
-                    try await settings.settled("the code's sheet to open") {
-                        try Self.showsTheMadeInvite(settings)
-                    }
                 } check: {
                     let shown = try Self.showsTheMadeInvite(settings)
                     #expect(shown)

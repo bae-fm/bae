@@ -33,8 +33,8 @@ struct ImportPaneSkippedFolderTests {
                     .importPane(.openFolderDocument)
                 ) {
                     try HostedInput.click(document, in: run.window)
-                    _ = try await run.layerElement("Rip log")
                 }
+                _ = try await run.layerElement("Rip log")
                 #expect(
                     run.calls("import.readCandidateDocument") == [
                         "\(Self.encodedKey), notes.log"

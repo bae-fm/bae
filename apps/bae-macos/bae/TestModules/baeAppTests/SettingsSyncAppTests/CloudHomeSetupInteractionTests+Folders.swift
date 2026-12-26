@@ -67,11 +67,12 @@ extension CloudHomeSetupInteractionTests {
                     settings.control("Cancel", role: kAXButtonRole, in: sheet),
                     in: sheet
                 )
-                try await settings.settled("the list of providers to show") {
-                    try Self.find("Continue", kAXButtonRole, settings, sheet)
-                        != nil
-                }
             } check: {
+                _ = try settings.control(
+                    "Continue",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
                 try Self.expectSelected(Self.dropboxSummary, settings, sheet)
             }
             try settings.click(

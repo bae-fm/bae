@@ -87,10 +87,8 @@ extension SheetCancelInteractionTests {
 
                 try await run.checkBudget(.endSidePauseUnderRenameLibrary) {
                     run.app.handle.deliverPlayback(.fake(.stopped))
-                    try await run.settled("the card to go with its pause") {
-                        try !run.lists(Self.sidePause.title())
-                    }
                 }
+                #expect(try !run.lists(Self.sidePause.title()))
                 #expect(run.window.attachedSheet === sheet)
                 let cancel = try run.listedControl(named: "Cancel", in: sheet)
                 try run.window.closeSheet { try run.press(cancel) }
