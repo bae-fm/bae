@@ -100,7 +100,7 @@ private struct PositionRows<
                     row(entry)
                 }
                 else {
-                    Color.clear.frame(height: ThemeSize.rowArtwork)
+                    Color.clear.frame(height: MacLibraryRow.coveredHeight)
                 }
             }
         }
