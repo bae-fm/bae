@@ -425,6 +425,8 @@ async fn a_name_sent_while_a_rename_runs_is_written_after_the_window_closes(
     let budget =
         WorkBudget::discrete("a_name_sent_while_a_rename_runs_is_written_after_the_window_closes");
     settings.interaction(budget, |window| {
+        // The sheet covers the title bar's close button, so the desktop closes the window.
+        assert!(window.visual.simulate_close(), "the window closes");
         window.visual.update(|window, _| window.remove_window());
         window.visual.run_until_parked();
         line.release("replace_save_preset");
