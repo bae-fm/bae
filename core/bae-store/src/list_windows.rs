@@ -16,31 +16,54 @@ pub enum SortDirection {
 use crate::{exactly_one, DbError};
 pub use rusqlite::types::Value as SortValue;
 
-/// The values a row has for its list's order terms, which say where it sits.
-/// The terms together tell any two of the list's rows apart.
-#[derive(Debug, Clone)]
-pub struct OrderKey(Vec<SortValue>);
+/// The values a row has for its list's order terms, which say where it sits,
+/// and what names the row.
+///
+/// Two keys are equal when they hold the same values and name the row the same
+/// way: a window's request and the request a read answers compare so.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OrderKey {
+    values: Vec<SortValue>,
+    named_by: NamedBy,
+}
+
+/// What names the row of an [`OrderKey`].
+#[derive(Debug, Clone, PartialEq)]
+enum NamedBy {
+    /// The key's sort values, which tell any two of the list's rows apart.
+    SortValues,
+    /// An id the list gives beside the sort values, which the row keeps while
+    /// writes change its sort values.
+    Id(i64),
+}
 
 impl OrderKey {
+    /// A key whose sort values name its row.
     pub fn new(values: Vec<SortValue>) -> Self {
-        Self(values)
+        Self { values, named_by: NamedBy::SortValues }
+    }
+
+    /// A key of the row that `id` names, which has the sort values `values`.
+    pub fn with_id(id: i64, values: Vec<SortValue>) -> Self {
+        Self { values, named_by: NamedBy::Id(id) }
     }
 
     pub fn values(&self) -> &[SortValue] {
-        &self.0
+        &self.values
     }
 
     /// The key's `N` values, or `None` when it holds another number.
     pub fn values_array<const N: usize>(&self) -> Option<[SortValue; N]> {
-        <[SortValue; N]>::try_from(self.0.clone()).ok()
+        <[SortValue; N]>::try_from(self.values.clone()).ok()
     }
-}
 
-/// Two keys are equal when they hold the same values: a window's request
-/// and the request a read answers compare so.
-impl PartialEq for OrderKey {
-    fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
+    /// Whether `other` is a key of the same row, wherever each key has it.
+    pub fn names_row_of(&self, other: &Self) -> bool {
+        match (&self.named_by, &other.named_by) {
+            (NamedBy::SortValues, NamedBy::SortValues) => self.values == other.values,
+            (NamedBy::Id(id), NamedBy::Id(other_id)) => id == other_id,
+            (NamedBy::SortValues, NamedBy::Id(_)) | (NamedBy::Id(_), NamedBy::SortValues) => false,
+        }
     }
 }
 

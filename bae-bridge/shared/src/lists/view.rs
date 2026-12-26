@@ -13,21 +13,22 @@
 //! it looks for among the window's rows ([`ListViewHandle::set_marks`]),
 //! which the view asks its window's query for with the window.
 //!
-//! While the screen keeps its top row, the view also has that row's sort
-//! values. When an answer places the row at another position, because rows
-//! came or went above it, the view moves the positions on screen with it
-//! before it places the window. When an answer lacks the row, the view asks
-//! for the window that starts at the row's sort values, whose answer says
-//! where the row is, or that the row is gone. A report names positions of the
-//! value the screen has, so the view adds to it how far it has moved the
-//! positions since that value. The handle gives each value with how many rows
+//! While the screen keeps its top row, the view also has that row's key: its
+//! sort values, and what names it, which is those values or an id that the
+//! list gives beside them. When an answer places the row at another position,
+//! because rows came, went or moved above it, the view moves the positions on
+//! screen with it before it places the window. When an answer lacks the row,
+//! the view asks for the window that starts at the row's sort values, whose
+//! answer says where the row is, or that the row is gone. A report names
+//! positions of the value the screen has, so the view adds to it how far it
+//! has moved the positions since that value. The handle gives each value with how many rows
 //! further down the list the kept row is than in the value the screen has,
 //! which the screen adds to the position it has that row at.
 //!
 //! The view holds the latest answer of the window's live query, until it
 //! reruns, the rows on screen and the marks last reported, whether the screen
-//! keeps its top row, that row's sort values and position, how far the view
-//! has moved the positions on screen, and nothing else.
+//! keeps its top row, that row's key and position, how far the view has moved
+//! the positions on screen, and nothing else.
 //!
 //! In debug builds, the store counts each value from the run of its query
 //! until the screen asks for the value after it (`Counted`), so the view
@@ -107,8 +108,8 @@ struct OnScreen {
     moved: i64,
 }
 
-/// The row a screen keeps on top: its sort values, and its position in the
-/// answer that last had it.
+/// The row a screen keeps on top: its key, which has its sort values and names
+/// it, and its position in the answer that last had it.
 struct TopRow {
     key: OrderKey,
     position: u64,
@@ -223,10 +224,9 @@ impl<'a> Placed<'a> {
         self.keys.get(at)
     }
 
-    /// The position of the row whose sort values are `key`, when the window
-    /// has it.
+    /// The position of the row that `key` names, when the window has it.
     fn position_of(&self, key: &OrderKey) -> Option<u64> {
-        let at = self.keys.iter().position(|held| held == key)?;
+        let at = self.keys.iter().position(|held| held.names_row_of(key))?;
         Some(self.start + at as u64)
     }
 }

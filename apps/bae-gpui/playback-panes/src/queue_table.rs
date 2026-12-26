@@ -344,13 +344,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         matches!(self.rows.row(row), Some(QueueRow::Item { .. })).then_some(row)
     }
 
-    /// Read the context's tracks around the rows on screen.
+    /// Read the context's tracks around the rows on screen. While a move in
+    /// what's playing from is out, core keeps no top row for it: the rows are
+    /// the ones the drop left, in places core's order does not have.
     fn hold(&mut self, visible: Range<usize>, cx: &mut Context<Self>) {
         self.painted = visible.clone();
         let Some((start, count)) = self.rows.layout().context else { return };
         let (first, end) = (visible.start.max(start), visible.end.min(start + count));
         if first < end {
-            let anchor = top_anchor(&self.list, start);
+            let anchor = match self.held_move(BridgeQueueLane::Context) {
+                Some(_) => None,
+                None => top_anchor(&self.list, start),
+            };
             self.store.update(cx, |store, cx| {
                 store.hold_upcoming(first - start..end - start, anchor, cx);
             });
@@ -457,6 +462,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let held = self.keep(&drag.entry, lane, (start, count), place, cx);
         self.held.push(held);
         self.sync(cx);
+        // Before the write goes out, so core has no row kept from before the
+        // drop to follow to where the move puts it.
+        self.hold(self.painted.clone(), cx);
         self.follow_rows(cx);
         cx.notify();
         let table = cx.entity();

@@ -1,7 +1,7 @@
 use super::*;
 use crate::test_support::{seeded_library, SeededLibrary};
 use bae_app_base::CancellationToken;
-use bae_bridge_shared::lists::view::{BridgeRowsOnScreen, ListView};
+use bae_bridge_shared::lists::view::{BridgeRowsOnScreen, ListView, ListViewValue};
 use bae_util::test_channels::HANG_GUARD;
 
 /// A seeded library playing its release from the first track, so the queue's
@@ -89,6 +89,54 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
             break;
         }
     }
+}
+
+/// A move of another track renumbers the places between its old and new one,
+/// so the kept track's place changes while the track stays.
+#[tokio::test]
+async fn a_move_of_another_track_moves_the_kept_track_with_it() {
+    let seeded = playing_library(40).await;
+    let library = &seeded.library;
+    wait_for_queue_context(library).await;
+    let lane = upcoming_window(library, false, ListWindow::top(39));
+    let entries: Vec<_> = tokio::time::timeout(HANG_GUARD, lane.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .rows
+        .iter()
+        .map(|row| row.entry_id.parse().unwrap())
+        .collect();
+    let (view, task) = ListView::open(
+        upcoming_list(library, false),
+        BridgeRowsOnScreen { first: 10, last: 14, keeps_top_row: true },
+        CancellationToken::new(),
+        library.store().undelivered_changes(),
+    );
+    #[expect(clippy::disallowed_methods, reason = "test code: it runs the view's task")]
+    let task = tokio::spawn(task);
+    let kept = |value: &ListViewValue<Rows>, position: u64| {
+        let at = usize::try_from(position - value.before.row).unwrap();
+        value.rows[at].entry_id.parse::<bae_playback::QueueEntryId>().unwrap()
+    };
+    let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    assert_eq!(kept(&first, 10), entries[10]);
+
+    // A track from below the kept one, above it.
+    let gap = bae_playback::QueueGap::Above(entries[7].clone());
+    library.playback().reorder_entry(entries[20].clone(), gap).await.unwrap();
+    let above = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    assert_eq!((above.top_row_moved_by, kept(&above, 11)), (1, entries[10].clone()));
+
+    // A track from above the kept one, below it.
+    let gap = bae_playback::QueueGap::Below(entries[14].clone());
+    library.playback().reorder_entry(entries[7].clone(), gap).await.unwrap();
+    let below = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    assert_eq!((below.top_row_moved_by, kept(&below, 10)), (-1, entries[10].clone()));
+
+    view.cancel();
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, task).await.unwrap().unwrap();
 }
 
 /// A play numbers the lane's places from 1 again, so another track takes the

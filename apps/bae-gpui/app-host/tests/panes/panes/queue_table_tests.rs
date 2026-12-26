@@ -499,6 +499,42 @@ fn scroll_row(queue: &mut QueueWindow, position: Point<Pixels>, by: Pixels) {
 }
 
 #[gpui::test]
+async fn a_row_dropped_at_the_top_of_a_scrolled_queue_shows_there(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open_with(Vec::new(), Some(entries(&ids)), |fake| {
+        fake.queue_move = Some(Ok(Some(43)));
+    })
+    .await;
+    // The heading above the first entry is as tall as the list's top is above
+    // that entry, and it scrolls off too.
+    let first = queue.row(1);
+    let position = first.center();
+    scroll_down_rows(&mut queue, position, 40);
+    scroll_row(&mut queue, position, -first.top());
+    assert_eq!((queue.row(41).top(), queue.titles()[0].as_str()), (px(0.), "Track 40"));
+    queue.window.app.host.line.hold("reorder_entry");
+    // The entry 43, to the gap above the entry 40.
+    let end = queue.drag(44, 41);
+    queue.drop_counted("move_a_row_to_the_top_of_a_scrolled_queue", 1, end);
+    assert_eq!(
+        queue.window.calls("reorder_entry"),
+        [r#"43, Between { above: "39", below: "40" }"#]
+    );
+    let reports = queue.window.calls("upcoming.set_visible");
+    assert!(!reports.last().expect("a report").ends_with(", keeps"), "{reports:?}");
+
+    let mut order = ids.clone();
+    order.retain(|id| *id != "43");
+    order.insert(40, "43");
+    queue.upcoming.give(entries(&order));
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.titles()[..2], ["Track 43", "Track 40"]);
+    queue.finish();
+}
+
+#[gpui::test]
 async fn a_drop_names_its_gap_after_playback_takes_a_row(_cx: &mut TestAppContext) {
     let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
     let ids: Vec<&str> = ids.iter().map(String::as_str).collect();

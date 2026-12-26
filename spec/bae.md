@@ -9858,9 +9858,12 @@ it there. History and the queue, on a Mac, on an iPhone, on Windows, on Linux
 and on Android, stay at their top while the person has them there, so a row
 that arrives above the first one shows, and on a Mac so does an artist
 picker's search. While an Android queue shows a drag's moves before the move
-returns, it keeps no top row. When another order, a reopen or a jump changes
-the list, the list keeps drawing the rows it has until the new rows arrive, so
-the screen never empties. When a read of another order's rows or count fails,
+returns, it keeps no top row. While a move in what's playing from is out on
+Windows and Linux, the queue follows no top row, so tracks that come or go above
+during the move can shift the rows when it returns. When another order, a reopen
+or a jump changes the list, the list keeps drawing the rows it has until the new
+rows arrive, so the screen never empties. When a read of another order's rows or
+count fails,
 the album grid, the artist list and the composer list on a Mac, on Windows and
 on Linux keep the old order's rows, and the window's alert shows the failure. On
 the iPhone the list shows the failure in its place. On a Mac these three lists
@@ -9878,9 +9881,9 @@ and offset when rows shift above it. If the row disappears, the list uses the
 current position. When a change gives the top row another place in the order, as
 a rename does in a list sorted by name, the import list and the other lists on
 Windows and Linux use the current position, though the album grid on Windows and
-Linux still follows its top album (§2.1). Elsewhere the list follows the row if
-the rows it reads around the screen still include it, and otherwise uses the
-current position. When the iPhone's queue loses its top row in one of these
+Linux still follows its top album (§2.1) and the queue there follows its top
+track. Elsewhere the list follows the row if the rows it reads around the screen
+still include it, and otherwise uses the current position. When the iPhone's queue loses its top row in one of these
 ways, it keeps in place the next row on screen that it still reads, and uses the
 current position when it reads none of them. When tracks come or go above while
 that queue still scrolls after the finger has lifted, the scroll ends there with

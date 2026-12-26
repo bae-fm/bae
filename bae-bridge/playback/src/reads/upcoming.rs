@@ -140,16 +140,18 @@ coven::read!(
 );
 
 /// The key of the upcoming row of `entry` at `place`. The list sorts by the
-/// place, and the entry names the row: a play numbers its places from 1 again,
-/// so another entry can take a place.
+/// place, and the entry names the row: a move renumbers the places between a
+/// row's old and new one, and a play numbers its places from 1 again, so a
+/// place can pass to another entry. The queue never gives an entry number to a
+/// second row.
 fn key_of(entry: i64, place: i64) -> OrderKey {
-    OrderKey::new(vec![SortValue::Integer(place), SortValue::Integer(entry)])
+    OrderKey::with_id(entry, vec![SortValue::Integer(place)])
 }
 
-/// The place that `key` of the upcoming list names.
+/// The place that `key` of the upcoming list has its row at.
 fn place_of(key: &OrderKey) -> Result<i64, DbError> {
     match key.values() {
-        [SortValue::Integer(place), SortValue::Integer(_)] => Ok(*place),
+        [SortValue::Integer(place)] => Ok(*place),
         other => Err(DbError::unreadable("a key of the upcoming list", format!("{other:?}"))),
     }
 }
