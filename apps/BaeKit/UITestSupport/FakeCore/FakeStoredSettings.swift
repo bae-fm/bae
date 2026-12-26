@@ -12,6 +12,9 @@
         /// The error a format's replacement answers with, when the test sets
         /// one.
         public let presetWriteError = Recorded<BridgeError?>(nil)
+        /// Whether another write puts each replaced format back, so that a
+        /// replacement answers saved and the stored format stays.
+        public let presetWriteUndone = Recorded(false)
 
         private struct Saving {
             var state: BridgeSaving?
@@ -114,7 +117,9 @@
                             $0.id != preset.id && $0.name == preset.name
                         })
                     else { return .nameTaken }
-                    try put(preset, in: &value)
+                    if !presetWriteUndone.value {
+                        try put(preset, in: &value)
+                    }
                     return .saved
                 }
             }

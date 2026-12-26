@@ -181,26 +181,25 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("Return sends a name again once its write has returned")
     func returnSendsANameAgainOnceItsWriteReturned() async throws {
-        let renames = UnstoredRenames()
-        try await SettingsInteractionWindow.open(
-            .saveAs,
-            outputs: renames.outputs(over:)
-        ) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
                 let field = try #require(
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                try settings.type("Car FLAC", into: field, in: sheet)
-                for count in 1...2 {
-                    try await settings.settled()
-                    try HostedInput.keyDown(.return, in: sheet)
-                    try await settings.settled("the name to be sent") {
-                        renames.names.count == count
-                    }
+                settings.app.handle.fakeSettings.presetWriteUndone.change {
+                    $0 = true
                 }
-                #expect(renames.names == ["Car FLAC", "Car FLAC"])
+                try settings.type("Car FLAC", into: field, in: sheet)
+                for _ in 1...2 {
+                    try await settings.settled()
+                    try await pressReturn(
+                        sending: "Car FLAC",
+                        of: sheet,
+                        in: settings
+                    )
+                }
             }
         }
     }
@@ -283,27 +282,5 @@ extension SaveAsSettingsInteractionTests {
             try await settings.settled()
         }
         settings.app.line.release(call: name)
-    }
-}
-
-/// Core's answer that it stored a rename, with a read that still shows the old
-/// name, as after another write put the old name back.
-@MainActor
-private final class UnstoredRenames {
-    private(set) var names: [String] = []
-
-    /// The outputs of `app`'s core, whose renames change nothing.
-    func outputs(over app: FakeApp) -> Outputs {
-        let core = Outputs(
-            handle: app.handle,
-            unanswered: app.line.unanswered
-        )
-        return Outputs(
-            subscribeSavePreset: core.subscribeSavePreset,
-            replaceSavePreset: { @MainActor preset in
-                self.names.append(preset.name)
-                return .saved
-            }
-        )
     }
 }
