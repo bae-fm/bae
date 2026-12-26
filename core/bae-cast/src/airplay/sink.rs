@@ -14,7 +14,7 @@ use bae_playback::airplay_output::{
     AirPlayControlError, AirPlayFailed, AirPlaySink, AirPlayStreamControl, PcmSource, PcmWake,
 };
 use bae_playback::renderer::CastReceiver;
-use bae_playback::AudioError;
+use bae_playback::{AudioError, AudioFault};
 
 use super::ap2_session::{Ap2Auth, Ap2Error, Ap2Session};
 use super::capabilities::RaopEncryption;
@@ -85,7 +85,7 @@ impl AirPlaySink for RaopSink {
         let cipher = match self.encryption {
             RaopEncryption::None => RaopCipher::none(),
             RaopEncryption::RsaAes => RaopCipher::new_aes(&apple_public_key())
-                .map_err(|e| AudioError::Unexpected(format!("RAOP key wrap: {e}")))?,
+                .map_err(|e| AudioError::Unexpected(AudioFault::RaopKeyWrap(e.to_string())))?,
         };
         let session = RaopSession::start(
             &self.diagnostics,

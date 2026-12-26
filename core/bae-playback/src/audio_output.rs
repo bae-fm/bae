@@ -9,12 +9,13 @@
 use crate::event_relay::{event_relay, EventRelay, RelayWake};
 use crate::source::{PlaybackSource, TrackCrossing, TrackFmt};
 use bae_audio::stream_wake::StreamWake;
+use bae_diagnostics::{error_kind, ErrorFields, ErrorKind, TypedError};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::sync::{Mutex, PoisonError};
 
-use bae_util::task_failure::caught_sync;
+use bae_util::task_failure::{caught_sync, Bug};
 
 const AUDIO_EVENT_CAPACITY: usize = 2048;
 
@@ -313,9 +314,9 @@ impl AudioDrain {
         Self { controls, source, audio_events, reports, failed: false }
     }
 
-    /// Tell playback the output stopped sending, for the reason `detail` states.
-    pub(crate) fn report_output_failure(&mut self, detail: String) {
-        self.audio_events.push_required(AudioEvent::OutputFailed { detail });
+    /// Tell playback the output stopped sending, for `fault`.
+    pub(crate) fn report_output_failure(&mut self, fault: AudioFault) {
+        self.audio_events.push_required(AudioEvent::OutputFailed { fault });
     }
 
     pub(crate) fn drain_iteration(
@@ -329,12 +330,12 @@ impl AudioDrain {
         }
 
         let locked = match lock {
-            SourceLock::Wait => self.source.lock().map_err(|poisoned| {
+            SourceLock::Wait => self.source.lock().map_err(|_poisoned| {
                 // A panic while the lock was held leaves the source in an
                 // unknown state: stop reading it, and say why.
                 self.failed = true;
                 self.audio_events
-                    .push_required(AudioEvent::OutputFailed { detail: poisoned.to_string() });
+                    .push_required(AudioEvent::OutputFailed { fault: AudioFault::SourcePoisoned });
             }),
             SourceLock::Try(lock_miss) => match self.source.try_lock() {
                 Ok(guard) => {
@@ -363,8 +364,9 @@ impl AudioDrain {
             Ok(read) => read,
             Err(failed) => {
                 self.failed = true;
-                self.audio_events
-                    .push_required(AudioEvent::OutputFailed { detail: failed.to_string() });
+                self.audio_events.push_required(AudioEvent::OutputFailed {
+                    fault: AudioFault::PullPanicked(failed),
+                });
                 return DrainStatus::Idle;
             }
         };
@@ -440,7 +442,205 @@ pub enum AudioError {
     AirPlayPairingLost(crate::renderer::CastReceiver),
     /// Anything else: a failure bae didn't expect from its own audio path.
     #[error("{0}")]
-    Unexpected(String),
+    Unexpected(AudioFault),
+}
+
+impl TypedError for AudioError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            AudioError {
+                DeviceUnavailable,
+                UnsupportedFormat,
+                AirPlayRefused,
+                AirPlayPairingLost,
+                Unexpected
+            }
+        ));
+        match self {
+            Self::Unexpected(fault) => fault.record(fields),
+            Self::DeviceUnavailable
+            | Self::UnsupportedFormat { .. }
+            | Self::AirPlayRefused(_)
+            | Self::AirPlayPairingLost(_) => {}
+        }
+    }
+}
+
+/// What a device stream said when it failed: the error's kind, which a bug's
+/// report names, and its text, which stays on the device.
+#[derive(Clone, Debug, thiserror::Error)]
+#[error("{text}")]
+pub struct DeviceFailure {
+    pub(crate) kind: ErrorKind,
+    pub(crate) text: String,
+}
+
+/// The step of bae's own audio path that failed, with what the step has of
+/// why. Its text is for the device's log: a bug's report names the step and
+/// the kind of its error.
+#[derive(Clone, Debug, thiserror::Error)]
+pub enum AudioFault {
+    #[error("starting the output's event relay failed: {0}")]
+    EventRelayThread(Arc<std::io::Error>),
+    #[cfg(not(target_os = "android"))]
+    #[error("starting the stream: {0}")]
+    StartStream(cpal::Error),
+    #[cfg(target_os = "macos")]
+    #[error("reading the device's sample rates: {0}")]
+    ReadSampleRates(cpal::Error),
+    #[cfg(target_os = "macos")]
+    #[error("reading the output device's format: {0}")]
+    ReadDeviceFormat(String),
+    #[cfg(target_os = "macos")]
+    #[error("reading the output device's new format: {0}")]
+    ReadNewDeviceFormat(String),
+    #[cfg(not(target_os = "android"))]
+    #[error("building the stream: {0}")]
+    BuildStream(cpal::Error),
+    #[cfg(target_os = "android")]
+    #[error("opening the AAudio stream: {0}")]
+    OpenStream(DeviceFailure),
+    #[cfg(target_os = "android")]
+    #[error("opening the AAudio stream: {0}")]
+    OpenStreamPanicked(Bug),
+    #[cfg(target_os = "android")]
+    #[error("the AAudio writer thread could not start: {0}")]
+    WriterThread(Arc<std::io::Error>),
+    #[cfg(target_os = "android")]
+    #[error("the AAudio writer thread exited before opening its stream")]
+    WriterExited,
+    #[cfg(any(target_os = "android", test))]
+    #[error("{operation}: the device it was opened on disconnected it")]
+    StreamDisconnected { operation: &'static str },
+    #[cfg(any(target_os = "android", test))]
+    #[error("{operation}: {failure}")]
+    StreamFailed { operation: &'static str, failure: DeviceFailure },
+    #[cfg(any(target_os = "android", test))]
+    #[error("reopen the device stream after its device changed: {0}")]
+    ReopenStream(DeviceFailure),
+    #[cfg(any(target_os = "android", test))]
+    #[error("{0}")]
+    WriteStepPanicked(Bug),
+    #[error("converting {what} for {output} failed: {error}")]
+    Conversion { what: &'static str, output: &'static str, error: String },
+    #[cfg(not(target_os = "android"))]
+    #[error("feeding {output}: {failed}")]
+    FeedPanicked { output: &'static str, failed: Bug },
+    #[error("a panic left the playing source's lock poisoned")]
+    SourcePoisoned,
+    #[error("{0}")]
+    PullPanicked(Bug),
+    #[error("RAOP key wrap: {0}")]
+    RaopKeyWrap(String),
+    #[cfg(any(test, feature = "test-utils"))]
+    #[error("capture receiver dropped")]
+    CaptureReceiverDropped,
+    #[cfg(any(test, feature = "test-utils"))]
+    #[error("stream build failure")]
+    TestStreamBuild,
+}
+
+impl TypedError for AudioFault {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            AudioFault {
+                EventRelayThread,
+                #[cfg(not(target_os = "android"))]
+                StartStream,
+                #[cfg(target_os = "macos")]
+                ReadSampleRates,
+                #[cfg(target_os = "macos")]
+                ReadDeviceFormat,
+                #[cfg(target_os = "macos")]
+                ReadNewDeviceFormat,
+                #[cfg(not(target_os = "android"))]
+                BuildStream,
+                #[cfg(target_os = "android")]
+                OpenStream,
+                #[cfg(target_os = "android")]
+                OpenStreamPanicked,
+                #[cfg(target_os = "android")]
+                WriterThread,
+                #[cfg(target_os = "android")]
+                WriterExited,
+                #[cfg(any(target_os = "android", test))]
+                StreamDisconnected,
+                #[cfg(any(target_os = "android", test))]
+                StreamFailed,
+                #[cfg(any(target_os = "android", test))]
+                ReopenStream,
+                #[cfg(any(target_os = "android", test))]
+                WriteStepPanicked,
+                Conversion,
+                #[cfg(not(target_os = "android"))]
+                FeedPanicked,
+                SourcePoisoned,
+                PullPanicked,
+                RaopKeyWrap,
+                #[cfg(any(test, feature = "test-utils"))]
+                CaptureReceiverDropped,
+                #[cfg(any(test, feature = "test-utils"))]
+                TestStreamBuild
+            }
+        ));
+        match self {
+            Self::EventRelayThread(error) => error.record(fields),
+            #[cfg(not(target_os = "android"))]
+            Self::StartStream(error) | Self::BuildStream(error) => fields.kind(cpal_kind(error)),
+            #[cfg(target_os = "macos")]
+            Self::ReadSampleRates(error) => fields.kind(cpal_kind(error)),
+            #[cfg(target_os = "macos")]
+            Self::ReadDeviceFormat(_) | Self::ReadNewDeviceFormat(_) => {}
+            #[cfg(target_os = "android")]
+            Self::OpenStream(failure) => fields.kind(failure.kind),
+            #[cfg(target_os = "android")]
+            Self::OpenStreamPanicked(bug) => bug.record(fields),
+            #[cfg(target_os = "android")]
+            Self::WriterThread(error) => error.record(fields),
+            #[cfg(target_os = "android")]
+            Self::WriterExited => {}
+            #[cfg(any(target_os = "android", test))]
+            Self::StreamFailed { failure, .. } | Self::ReopenStream(failure) => {
+                fields.kind(failure.kind)
+            }
+            #[cfg(any(target_os = "android", test))]
+            Self::WriteStepPanicked(bug) => bug.record(fields),
+            #[cfg(any(target_os = "android", test))]
+            Self::StreamDisconnected { .. } => {}
+            #[cfg(not(target_os = "android"))]
+            Self::FeedPanicked { failed, .. } => failed.record(fields),
+            Self::PullPanicked(bug) => bug.record(fields),
+            Self::Conversion { .. } | Self::SourcePoisoned | Self::RaopKeyWrap(_) => {}
+            #[cfg(any(test, feature = "test-utils"))]
+            Self::CaptureReceiverDropped | Self::TestStreamBuild => {}
+        }
+    }
+}
+
+/// The kind a bug's report names for an error of cpal's.
+#[cfg(not(target_os = "android"))]
+fn cpal_kind(error: &cpal::Error) -> ErrorKind {
+    error_kind!(
+        error.kind(),
+        cpal::ErrorKind {
+            DeviceBusy,
+            DeviceChanged,
+            DeviceNotAvailable,
+            HostUnavailable,
+            InvalidInput,
+            PermissionDenied,
+            RealtimeDenied,
+            ResourceExhausted,
+            StreamInvalidated,
+            UnsupportedConfig,
+            UnsupportedOperation,
+            Xrun,
+            BackendError,
+            Other
+        } else unlisted
+    )
 }
 
 /// A running audio stream. Drop to stop.
@@ -519,10 +719,10 @@ pub(crate) enum AudioEvent {
         samples_decoded: u64,
         decode_errors: u32,
     },
-    /// The output stopped sending partway through, for the reason `detail`
-    /// states — bae's own failure, which stops playback and is reported.
+    /// The output stopped sending partway through, for `fault` — bae's own
+    /// failure, which stops playback and is reported.
     OutputFailed {
-        detail: String,
+        fault: AudioFault,
     },
 }
 
@@ -753,7 +953,7 @@ impl AudioOutput for FailingAudioOutput {
         _audio_events: AudioEventSender,
         _position_update_interval_ms: u32,
     ) -> Result<Box<dyn AudioStream>, AudioError> {
-        Err(AudioError::Unexpected("stream build failure".to_string()))
+        Err(AudioError::Unexpected(AudioFault::TestStreamBuild))
     }
 }
 

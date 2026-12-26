@@ -554,7 +554,7 @@ impl PlaybackService {
                 }
             }
             AudioEvent::StarvationEnded { .. } => self.reset_starvation_episode(),
-            AudioEvent::OutputFailed { detail } => self.output_stopped_sending(detail).await,
+            AudioEvent::OutputFailed { fault } => self.output_stopped_sending(fault).await,
             AudioEvent::SourceLockMissed { .. } | AudioEvent::SourceLockReacquired { .. } => {}
         }
     }

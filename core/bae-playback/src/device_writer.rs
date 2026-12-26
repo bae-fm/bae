@@ -14,7 +14,9 @@
 //! The device stream is behind [`DeviceStream`], so the writer's reaction to a
 //! disconnect runs in tests against streams that disconnect on cue.
 
-use super::audio_output::{AudioDrain, AudioOutputControls, AudioState, DrainStatus, SourceLock};
+use super::audio_output::{
+    AudioDrain, AudioFault, AudioOutputControls, AudioState, DeviceFailure, DrainStatus, SourceLock,
+};
 use bae_util::task_failure::caught_sync;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,7 +29,7 @@ pub(crate) enum DeviceStreamError {
     /// stream can't be used again; one opened now plays on the current default.
     Disconnected,
     /// Any other failure, as the device described it.
-    Failed(String),
+    Failed(DeviceFailure),
 }
 
 /// A device output stream as the writer drives it.
@@ -88,7 +90,7 @@ pub(crate) struct DeviceWriter<S: DeviceStream, O> {
 impl<S, O> DeviceWriter<S, O>
 where
     S: DeviceStream,
-    O: FnMut() -> Result<S, String>,
+    O: FnMut() -> Result<S, DeviceFailure>,
 {
     /// A writer over `stream`, already opened, that opens its replacements
     /// with `open`. `buf_len` is the number of samples drained at a time.
@@ -122,7 +124,7 @@ where
                 return;
             }
             let step = caught_sync("write to the device stream", || self.step())
-                .unwrap_or_else(|failed| self.end(failed.to_string()));
+                .unwrap_or_else(|failed| self.end(AudioFault::WriteStepPanicked(failed)));
             match step {
                 WriterStep::Wrote => {}
                 WriterStep::Paused | WriterStep::Starved => self.controls.wait_for_drain_work(seen),
@@ -180,15 +182,17 @@ where
     /// close it and open one on the current default, keeping what it didn't
     /// take. Anything else, or a disconnect of a stream that never started,
     /// ends the output and tells playback why.
-    fn stream_failed(&mut self, operation: &str, error: DeviceStreamError) -> WriterStep {
+    fn stream_failed(&mut self, operation: &'static str, error: DeviceStreamError) -> WriterStep {
         match error {
             DeviceStreamError::Disconnected if self.current.phase != StreamPhase::Opened => {
                 self.reopen()
             }
             DeviceStreamError::Disconnected => {
-                self.end(format!("{operation}: the device it was opened on disconnected it"))
+                self.end(AudioFault::StreamDisconnected { operation })
             }
-            DeviceStreamError::Failed(detail) => self.end(format!("{operation}: {detail}")),
+            DeviceStreamError::Failed(failure) => {
+                self.end(AudioFault::StreamFailed { operation, failure })
+            }
         }
     }
 
@@ -206,16 +210,14 @@ where
                 self.current = OpenStream { stream, phase: StreamPhase::Opened };
                 WriterStep::Wrote
             }
-            Err(detail) => {
-                self.end(format!("reopen the device stream after its device changed: {detail}"))
-            }
+            Err(failure) => self.end(AudioFault::ReopenStream(failure)),
         }
     }
 
-    /// Tell playback the output stopped, for the reason `detail` states: a
-    /// device stream that can't go on, or a step that panicked.
-    pub(crate) fn end(&mut self, detail: String) -> WriterStep {
-        self.drain.report_output_failure(detail);
+    /// Tell playback the output stopped, for `fault`: a device stream that
+    /// can't go on, or a step that panicked.
+    pub(crate) fn end(&mut self, fault: AudioFault) -> WriterStep {
+        self.drain.report_output_failure(fault);
         WriterStep::Ended
     }
 }

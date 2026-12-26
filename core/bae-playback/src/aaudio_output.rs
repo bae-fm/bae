@@ -9,11 +9,12 @@
 //! default device when AAudio disconnects it because the output device changed.
 
 use super::audio_output::{
-    AudioDrain, AudioError, AudioEventSender, AudioOutput, AudioOutputControls, AudioStream,
+    AudioDrain, AudioError, AudioEventSender, AudioFault, AudioOutput, AudioOutputControls,
+    AudioStream, DeviceFailure,
 };
 use super::device_writer::{DeviceStream, DeviceStreamError, DeviceWriter};
 use crate::source::PlaybackSource;
-use bae_diagnostics::{Diagnostics, ReportedThread};
+use bae_diagnostics::{error_kind, Diagnostics, ReportedThread};
 use bae_util::task_failure::caught_sync;
 use ndk::audio::{
     AudioDirection, AudioError as NdkAudioError, AudioFormat, AudioPerformanceMode,
@@ -93,7 +94,7 @@ fn open_error(error: NdkAudioError, sample_rate: u32, channels: u32) -> AudioErr
             AudioError::UnsupportedFormat { sample_rate, channels }
         }
         NdkAudioError::Disconnected => AudioError::DeviceUnavailable,
-        other => AudioError::Unexpected(format!("opening the AAudio stream: {other:?}")),
+        other => AudioError::Unexpected(AudioFault::OpenStream(device_failure(other))),
     }
 }
 
@@ -102,8 +103,35 @@ fn open_error(error: NdkAudioError, sample_rate: u32, channels: u32) -> AudioErr
 fn stream_error(error: NdkAudioError) -> DeviceStreamError {
     match error {
         NdkAudioError::Disconnected => DeviceStreamError::Disconnected,
-        other => DeviceStreamError::Failed(format!("{other:?}")),
+        other => DeviceStreamError::Failed(device_failure(other)),
     }
+}
+
+/// What a report and the log say of an AAudio error.
+fn device_failure(error: NdkAudioError) -> DeviceFailure {
+    let kind = error_kind!(
+        error,
+        ndk::audio::AudioError {
+            Base,
+            Disconnected,
+            IllegalArgument,
+            Internal,
+            InvalidState,
+            InvalidHandle,
+            Unimplemented,
+            Unavailable,
+            NoFreeHandles,
+            NoMemory,
+            Null,
+            Timeout,
+            WouldBlock,
+            InvalidFormat,
+            OutOfRange,
+            NoService,
+            InvalidRate
+        } else unlisted
+    );
+    DeviceFailure { kind, text: format!("{error:?}") }
 }
 
 impl DeviceStream for AAudioDeviceStream {
@@ -201,7 +229,7 @@ impl AudioOutput for AAudioOutput {
                 let opened = caught_sync("open the AAudio stream", || {
                     open_output_stream(source_sample_rate, source_channels)
                 })
-                .map_err(|failed| AudioError::Unexpected(failed.to_string()))
+                .map_err(|failed| AudioError::Unexpected(AudioFault::OpenStreamPanicked(failed)))
                 .and_then(|opened| {
                     opened.map_err(|error| open_error(error, source_sample_rate, source_channels))
                 });
@@ -229,7 +257,7 @@ impl AudioOutput for AAudioOutput {
                     stream,
                     move || {
                         open_output_stream(source_sample_rate, source_channels)
-                            .map_err(|error| format!("{error:?}"))
+                            .map_err(device_failure)
                     },
                     controls,
                     drain,
@@ -244,17 +272,14 @@ impl AudioOutput for AAudioOutput {
             // is all there is to do.
             |_| {},
         );
-        let thread = thread.map_err(|error| {
-            AudioError::Unexpected(format!("the AAudio writer thread could not start: {error}"))
-        })?;
+        let thread = thread
+            .map_err(|error| AudioError::Unexpected(AudioFault::WriterThread(Arc::new(error))))?;
 
         let handle = AAudioStreamHandle { stop, controls: handle_controls, thread: Some(thread) };
         match opened_rx.recv() {
             Ok(Ok(())) => Ok(Box::new(handle)),
             Ok(Err(error)) => Err(error),
-            Err(_) => Err(AudioError::Unexpected(
-                "the AAudio writer thread exited before opening its stream".to_string(),
-            )),
+            Err(_) => Err(AudioError::Unexpected(AudioFault::WriterExited)),
         }
     }
 }

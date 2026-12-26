@@ -1,4 +1,5 @@
 //! Playback error types
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use thiserror::Error;
 #[derive(Error, Debug)]
 pub(crate) enum PlaybackError {
@@ -22,6 +23,20 @@ pub(crate) enum PlaybackError {
     #[error(transparent)]
     PlayRecord(bae_members::history::PlayRecordError),
 }
+impl TypedError for PlaybackError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            PlaybackError { Database, NotFound, TaskFailed, Internal, AudioOutput, PlayRecord }
+        ));
+        match self {
+            Self::AudioOutput(error) => error.record(fields),
+            Self::PlayRecord(error) => error.record(fields),
+            Self::Database(_) | Self::NotFound(..) | Self::TaskFailed(_) | Self::Internal(_) => {}
+        }
+    }
+}
+
 impl From<bae_store::DbError> for PlaybackError {
     fn from(error: bae_store::DbError) -> Self {
         Self::database(error)

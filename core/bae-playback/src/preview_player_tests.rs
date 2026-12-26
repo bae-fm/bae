@@ -517,7 +517,7 @@ async fn preview_listener_ends_a_preview_whose_output_failed() {
         audio_rx,
     );
 
-    audio_tx.push_required(AudioEvent::OutputFailed { detail: "the device broke".to_string() });
+    audio_tx.push_required(AudioEvent::OutputFailed { fault: crate::AudioFault::SourcePoisoned });
 
     let cmd = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, command_rx.recv())
         .await

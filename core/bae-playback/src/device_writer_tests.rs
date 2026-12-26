@@ -83,7 +83,9 @@ impl DeviceStream for FakeStream {
 }
 
 /// Opens connected streams onto `heard`, counting the opens.
-fn reopening(heard: &Heard) -> (Arc<AtomicUsize>, impl FnMut() -> Result<FakeStream, String>) {
+fn reopening(
+    heard: &Heard,
+) -> (Arc<AtomicUsize>, impl FnMut() -> Result<FakeStream, DeviceFailure>) {
     let opens = Arc::new(AtomicUsize::new(0));
     let counted = opens.clone();
     let heard = heard.clone();
@@ -93,10 +95,15 @@ fn reopening(heard: &Heard) -> (Arc<AtomicUsize>, impl FnMut() -> Result<FakeStr
     })
 }
 
+/// A device's failure that says `text`.
+fn device_failure(text: &str) -> DeviceFailure {
+    DeviceFailure { kind: bae_diagnostics::error_kind!(name FakeStream), text: text.to_string() }
+}
+
 /// Step until `heard` holds the whole source.
 fn play_out<O>(writer: &mut DeviceWriter<FakeStream, O>, heard: &Heard)
 where
-    O: FnMut() -> Result<FakeStream, String>,
+    O: FnMut() -> Result<FakeStream, DeviceFailure>,
 {
     for _ in 0..1_000 {
         if heard.lock().unwrap().len() >= SAMPLES {
@@ -109,8 +116,8 @@ where
 
 fn output_failure(rx: &mut AudioEventReceiver) -> Option<String> {
     while let Some(event) = rx.pop() {
-        if let AudioEvent::OutputFailed { detail } = event {
-            return Some(detail);
+        if let AudioEvent::OutputFailed { fault } = event {
+            return Some(fault.to_string());
         }
     }
     None
@@ -170,7 +177,7 @@ fn a_reopen_that_fails_ends_the_output_with_the_reason() {
     let heard = Heard::default();
     let mut writer = DeviceWriter::new(
         FakeStream::new(&heard, Some(0)),
-        || Err::<FakeStream, _>("no output device".to_string()),
+        || Err::<FakeStream, _>(device_failure("no output device")),
         controls,
         drain,
         1_024,
@@ -224,14 +231,14 @@ fn a_write_failure_ends_the_output_without_reopening() {
             Ok(())
         }
         fn write(&self, _samples: &[f32]) -> Result<usize, DeviceStreamError> {
-            Err(DeviceStreamError::Failed("Internal".to_string()))
+            Err(DeviceStreamError::Failed(device_failure("Internal")))
         }
     }
 
     let (controls, drain, mut rx) = playing_drain();
     let mut writer = DeviceWriter::new(
         FailingStream,
-        || -> Result<FailingStream, String> { panic!("a failed write must not reopen") },
+        || -> Result<FailingStream, DeviceFailure> { panic!("a failed write must not reopen") },
         controls,
         drain,
         1_024,
@@ -281,7 +288,7 @@ impl RunningWriter {
         let (written_tx, written) = std::sync::mpsc::channel();
         let writer = DeviceWriter::new(
             ChannelStream(written_tx),
-            || -> Result<ChannelStream, String> { panic!("nothing disconnects") },
+            || -> Result<ChannelStream, DeviceFailure> { panic!("nothing disconnects") },
             controls.clone(),
             drain,
             1_024,

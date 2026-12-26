@@ -34,8 +34,8 @@
 //! current default, or fails to build when there is none.
 
 use super::audio_output::{
-    AudioDrain, AudioError, AudioEventSender, AudioLockMissLog, AudioOutput, AudioOutputControls,
-    AudioStream, InvalidationReport,
+    AudioDrain, AudioError, AudioEventSender, AudioFault, AudioLockMissLog, AudioOutput,
+    AudioOutputControls, AudioStream, InvalidationReport,
 };
 #[cfg(target_os = "macos")]
 use super::device_formats::{CoreAudioDeviceFormats, DeviceFormats, PlayerFormat, StreamFormat};
@@ -65,7 +65,7 @@ impl AudioStream for CpalStream {
     fn play(&self) -> Result<(), AudioError> {
         cpal::traits::StreamTrait::play(&self.stream).map_err(|error| match error.kind() {
             ErrorKind::DeviceNotAvailable | ErrorKind::DeviceBusy => AudioError::DeviceUnavailable,
-            _ => AudioError::Unexpected(format!("starting the stream: {error}")),
+            _ => AudioError::Unexpected(AudioFault::StartStream(error)),
         })
     }
 
@@ -125,7 +125,7 @@ fn output_rate(device: &cpal::Device, track_rate: u32, channels: u32) -> Result<
         .supported_output_configs()
         .map_err(|error| match error.kind() {
             ErrorKind::DeviceNotAvailable | ErrorKind::DeviceBusy => AudioError::DeviceUnavailable,
-            _ => AudioError::Unexpected(format!("reading the device's sample rates: {error}")),
+            _ => AudioError::Unexpected(AudioFault::ReadSampleRates(error)),
         })?
         .map(|range| range.min_sample_rate()..=range.max_sample_rate())
         .collect();
@@ -218,9 +218,10 @@ impl AudioOutput for CpalAudioOutput {
             let (device, device_id) = resolve_default_device(resolve)?;
             // Taken before cpal changes the device's format, so the end of
             // this playback puts it back.
-            let lease = self.device_formats.lease(device_id).map_err(|error| {
-                AudioError::Unexpected(format!("reading the output device's format: {error}"))
-            })?;
+            let lease = self
+                .device_formats
+                .lease(device_id)
+                .map_err(|error| AudioError::Unexpected(AudioFault::ReadDeviceFormat(error)))?;
             (device, lease)
         };
         #[cfg(not(target_os = "macos"))]
@@ -287,13 +288,13 @@ impl AudioOutput for CpalAudioOutput {
                     sample_rate: source_sample_rate,
                     channels: source_channels,
                 },
-                _ => AudioError::Unexpected(format!("building the stream: {error}")),
+                _ => AudioError::Unexpected(AudioFault::BuildStream(error)),
             })?;
 
         #[cfg(target_os = "macos")]
-        format_lease.settle().map_err(|error| {
-            AudioError::Unexpected(format!("reading the output device's new format: {error}"))
-        })?;
+        format_lease
+            .settle()
+            .map_err(|error| AudioError::Unexpected(AudioFault::ReadNewDeviceFormat(error)))?;
 
         Ok(Box::new(CpalStream {
             stream,

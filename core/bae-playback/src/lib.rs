@@ -69,7 +69,7 @@ static TEST_SCHEMA: &bae_store::Schema = {
 pub use audio_focus::{AudioFocus, AudioFocusRefused, AudioFocusSystem};
 #[cfg(any(test, feature = "test-utils"))]
 pub use audio_output::AudioOutput;
-pub use audio_output::{AudioError, AudioOutputDevice};
+pub use audio_output::{AudioError, AudioFault, AudioOutputDevice};
 #[cfg(any(test, feature = "test-utils"))]
 pub use capture_output::{
     AudioClock, CaptureAudioDevice, CapturedStream, CapturedStreams, ManualCaptureDevice,

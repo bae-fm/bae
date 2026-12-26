@@ -451,7 +451,11 @@ async fn an_output_that_stops_sending_stops_playback_and_reports_the_bug() {
 
     service
         .handle_audio_event(AudioEvent::OutputFailed {
-            detail: "converting a chunk for the AirPlay speaker failed: swr_convert".to_string(),
+            fault: crate::AudioFault::Conversion {
+                what: "a chunk",
+                output: "the AirPlay speaker",
+                error: "swr_convert".to_string(),
+            },
         })
         .await;
 
@@ -463,6 +467,28 @@ async fn an_output_that_stops_sending_stops_playback_and_reports_the_bug() {
     assert!(matches!(service.slot, PlaybackSlot::Stopped));
     assert_eq!(bugs.reports().len(), 1);
     assert!(bugs.reports()[0].1.contains("swr_convert"));
+}
+
+/// A start that fails in a step of bae's own audio path reports the step.
+#[tokio::test]
+async fn a_start_that_fails_reports_the_step_that_failed() {
+    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
+    let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
+    let store = seeded_store(&[]).await;
+    let (mut service, _progress_rx) = playback_service_over(store.store(), diagnostics.clone());
+    service.audio_output = crate::audio_output::PlayerOutput::new(
+        crate::audio_output::FailingAudioDevice.open_output(),
+        AudioOutputControls::new(crate::Volume::FULL),
+    );
+    let (_sink, stream, _r) = create_track_stream_pair(44_100, 2);
+    service.attach_track(stream, TrackFmt::for_test("t"), 44_100, 2, StagedNextOnReplace::Discard);
+    let error = service.open_stream_to_play(&TrackPhase::Playing).expect_err("no stream builds");
+
+    output_start_failed(&diagnostics, "Start the audio output", None, &error);
+
+    let fields: Vec<_> = bugs.report_fields()[0].iter().collect();
+    let kind = "PlaybackError::AudioOutput > AudioError::Unexpected > AudioFault::TestStreamBuild";
+    assert_eq!(fields, [("kind", kind.to_string())]);
 }
 
 /// A level asked for past full or below silent is held to that range where

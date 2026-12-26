@@ -8,8 +8,8 @@
 //! decided, however busy the machine is.
 
 use crate::audio_output::{
-    AudioDrain, AudioError, AudioEventSender, AudioOutput, AudioOutputControls, AudioOutputDevice,
-    AudioStream, DrainStatus, PositionEvent, SourceLock,
+    AudioDrain, AudioError, AudioEventSender, AudioFault, AudioOutput, AudioOutputControls,
+    AudioOutputDevice, AudioStream, DrainStatus, PositionEvent, SourceLock,
 };
 use crate::silent_output::DrainThread;
 use crate::source::{PlaybackSource, TrackFmt};
@@ -124,7 +124,9 @@ impl CaptureOutputCore {
         *self.active.lock().unwrap() = runs_tx;
         self.notify_tx
             .send(CapturedStream { runs, samples: Vec::new(), clock: self.clock.clone() })
-            .map_err(|error| AudioError::Unexpected(format!("capture receiver dropped: {error}")))
+            .map_err(|tokio::sync::mpsc::error::SendError(_)| {
+                AudioError::Unexpected(AudioFault::CaptureReceiverDropped)
+            })
     }
 
     /// The one capture thread keeps running across a same-format swap; start

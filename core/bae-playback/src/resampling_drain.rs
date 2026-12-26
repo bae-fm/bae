@@ -6,7 +6,8 @@
 //! at the track's rate, and passes the samples through everywhere else.
 
 use crate::audio_output::{
-    AudioDrain, AudioLockMissLog, AudioOutputControls, AudioState, DrainStatus, SourceLock,
+    AudioDrain, AudioFault, AudioLockMissLog, AudioOutputControls, AudioState, DrainStatus,
+    SourceLock,
 };
 use bae_audio::Resampler;
 #[cfg(not(target_os = "android"))]
@@ -150,8 +151,8 @@ impl ResamplingDrain {
     }
 
     /// Stop yielding after a conversion failed, and tell playback why.
-    fn conversion_failed(&mut self, what: &str, error: String) -> Pull {
-        self.fail(format!("converting {what} for {} failed: {error}", self.output_name));
+    fn conversion_failed(&mut self, what: &'static str, error: String) -> Pull {
+        self.fail(AudioFault::Conversion { what, output: self.output_name, error });
         Pull::Idle
     }
 
@@ -160,13 +161,13 @@ impl ResamplingDrain {
     /// cpal's, which Android's output does not use.
     #[cfg(not(target_os = "android"))]
     pub(crate) fn panicked(&mut self, failed: Bug) {
-        self.fail(format!("feeding {}: {failed}", self.output_name));
+        self.fail(AudioFault::FeedPanicked { output: self.output_name, failed });
     }
 
-    fn fail(&mut self, detail: String) {
+    fn fail(&mut self, fault: AudioFault) {
         self.failed = true;
         self.converted.clear();
-        self.drain.report_output_failure(detail);
+        self.drain.report_output_failure(fault);
     }
 }
 

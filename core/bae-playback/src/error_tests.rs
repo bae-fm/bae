@@ -40,7 +40,8 @@ fn an_audio_output_failure_names_its_reason() {
         );
     }
 
-    let error = PlaybackError::AudioOutput(AudioError::Unexpected("RAOP key wrap".to_string()));
+    let fault = crate::AudioFault::RaopKeyWrap("message too long".to_string());
+    let error = PlaybackError::AudioOutput(AudioError::Unexpected(fault));
     assert!(error.is_bug());
     let PlaybackErrorReason::Diagnostic { failure, detail } = error.ui_reason() else {
         panic!("an unexpected failure is a diagnostic");

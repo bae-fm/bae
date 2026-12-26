@@ -13,7 +13,8 @@
 //! this.
 
 use super::*;
-use crate::audio_output::audio_event_channel;
+use crate::audio_output::{audio_event_channel, AudioError, AudioFault};
+use bae_diagnostics::ErrorFields;
 
 impl PlaybackService {
     /// Attach `track_stream` to the output: if there is an output in this
@@ -124,7 +125,8 @@ impl PlaybackService {
         }
         let (mut audio_event_tx, audio_events) =
             audio_event_channel(&self.diagnostics).map_err(|error| {
-                PlaybackError::task(format!("starting the output's event relay failed: {error}"))
+                let fault = AudioFault::EventRelayThread(Arc::new(error));
+                PlaybackError::AudioOutput(AudioError::Unexpected(fault))
             })?;
         for event in carry_events {
             audio_event_tx.push(event);
@@ -149,12 +151,11 @@ impl PlaybackService {
     /// couldn't be reopened on a new default device. That is bae's own
     /// failure: report it, tell the person, and stop rather than play on with
     /// audio missing.
-    pub(super) async fn output_stopped_sending(&mut self, detail: String) {
-        self.diagnostics
-            .report_bug("keep the audio output playing", &bae_diagnostics::LocalDetail(&detail));
+    pub(super) async fn output_stopped_sending(&mut self, fault: AudioFault) {
+        self.diagnostics.report_bug("keep the audio output playing", &fault);
         self.fail_playback(
             PlaybackOperation::OutputStopped,
-            crate::PlaybackErrorReason::internal(detail),
+            crate::PlaybackErrorReason::internal(fault),
         );
         self.stop().await;
     }
@@ -256,7 +257,7 @@ pub(super) fn output_start_failed(
         None => cause.to_string(),
     };
     if error.is_bug() {
-        diagnostics.report_bug(operation, &bae_diagnostics::LocalDetail(&detail));
+        diagnostics.report_bug_logged_as(operation, &detail, &ErrorFields::of(error));
     } else {
         warn!("{operation}: the audio output didn't start: {detail}");
     }

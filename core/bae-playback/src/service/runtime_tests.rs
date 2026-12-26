@@ -383,7 +383,7 @@ impl crate::audio_output::AudioOutput for EndPanicsOutput {
         _audio_events: AudioEventSender,
         _position_update_interval_ms: u32,
     ) -> Result<Box<dyn AudioStream>, AudioError> {
-        Err(AudioError::Unexpected("this test's output builds no stream".to_string()))
+        Err(AudioError::Unexpected(crate::AudioFault::TestStreamBuild))
     }
 
     fn playback_ended(&mut self) {
@@ -822,7 +822,7 @@ async fn an_output_that_stopped_sending_ships_an_output_stopped_failure() {
     let store = seeded_store(&[]).await;
     let (mut service, _progress_rx) = playback_service_over(store.store(), diagnostics.clone());
 
-    service.output_stopped_sending("the conversion failed".to_string()).await;
+    service.output_stopped_sending(crate::AudioFault::SourcePoisoned).await;
 
     diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["output_stopped"]);
