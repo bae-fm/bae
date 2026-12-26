@@ -1,4 +1,4 @@
-use std::{collections::BTreeSet, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection, BridgeStorageFilter,
@@ -375,6 +375,68 @@ fn another_sort_or_search_keeps_the_picked_release(cx: &mut TestAppContext) {
     test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
 
     assert_eq!(test.moves_from(cx), ["rel-2"]);
+}
+
+#[gpui::test]
+fn sole_release_stays_through_a_sort_and_not_a_search(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-1"]);
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    let selection_reads = test.calls("subscribe_storage_selection");
+
+    test.open(cx, request(BridgeStorageFilter::All));
+
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(store.sole_release(), Some("rel-1"));
+        assert!(store.begin_action(BridgeReleaseStorageAction::Upload).is_some());
+    });
+    assert_eq!(test.calls("subscribe_storage_selection"), selection_reads);
+
+    test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
+
+    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), Some("rel-1")));
+    test.check("Read the storage inspector's release across a sort and a search");
+}
+
+/// Another sort lists the same releases, so Select All and an accepted prompt still apply. A Shift
+/// range follows the list's order, so the sort ends its read.
+#[gpui::test]
+fn another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-1"]);
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    test.line.hold("storage_ids_between");
+    test.extend_to(cx, "rel-3");
+
+    test.open(cx, request(BridgeStorageFilter::All));
+    test.line.release("storage_ids_between");
+    test.hand_on(cx);
+
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(store.selected(), &BTreeSet::from(["rel-1".into()]));
+    });
+    let prompt = test
+        .manager
+        .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
+    let accepted: Rc<RefCell<Vec<String>>> = Rc::default();
+    let acted = accepted.clone();
+    test.manager.update(cx, |store, cx| {
+        store.confirm_action(prompt, move |ids| acted.borrow_mut().extend(ids), cx);
+    });
+    test.open(cx, by_size(BridgeStorageFilter::All, ""));
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    assert_eq!(*accepted.borrow(), ["rel-1"]);
+
+    test.line.hold("storage_ids");
+    test.manager.update(cx, |store, cx| store.select_all(cx));
+    test.open(cx, request(BridgeStorageFilter::All));
+    test.line.release("storage_ids");
+    test.hand_on(cx);
+    test.manager.read_with(cx, |store, _| assert_eq!(store.selected().len(), 3));
+    test.answer(cx, &["rel-1", "rel-2", "rel-3"], &["rel-1", "rel-2", "rel-3"]);
+    test.check("Sort the storage list while the selection waits");
 }
 
 fn enqueue_upload(line: OwedAnswers, foreground: ForegroundExecutor) -> impl FnOnce(Vec<String>) {

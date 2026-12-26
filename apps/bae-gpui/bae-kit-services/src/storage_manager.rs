@@ -36,6 +36,13 @@ pub struct StorageListRequest {
     pub search: String,
 }
 
+impl StorageListRequest {
+    /// Whether this request lists the releases `other` lists, in whatever order.
+    fn same_releases(&self, other: &Self) -> bool {
+        self.filter == other.filter && self.search == other.search
+    }
+}
+
 impl From<StorageListRequest> for BridgeTransfersList {
     fn from(request: StorageListRequest) -> Self {
         Self::Storage { sort: request.sort, filter: request.filter, search: request.search }
@@ -220,7 +227,7 @@ enum IdsRead {
 /// Core's answer about the selected releases, or the lack of one.
 enum SelectionAnswer {
     /// Core has not answered for the request on screen and the selection. `sole` is the one
-    /// release the last answer named, before the request or the selection changed.
+    /// release the last answer named, before the selection changed.
     Unanswered {
         sole: Option<String>,
     },
@@ -275,9 +282,10 @@ impl StorageManagerStore {
         let queries = (self.reads.list)(request.clone());
         open.list.update(cx, |list, cx| list.replace(queries, cx));
         if open.list.read(cx).has_window() {
+            let same_releases = open.requests.shown.same_releases(&request);
             open.requests.asked = Some(request);
             self.request_identity = Rc::new(());
-            self.end_pending_actions();
+            self.end_what_another_list_ends(same_releases);
             cx.notify();
         } else {
             // With no rows on screen, there is nothing else to ask core about.
@@ -343,13 +351,17 @@ impl StorageManagerStore {
 
     /// Ask core about `request` from now on.
     fn show_request(&mut self, request: StorageListRequest, cx: &mut Context<Self>) {
+        let Some(open) = &mut self.open else { return };
+        let same_releases = open.requests.shown.same_releases(&request);
+        open.requests = ListRequests { shown: request, asked: None };
         self.request_identity = Rc::new(());
-        // The same releases stay selected, so the inspector stays on its release.
-        self.invalidate_selection();
-        if let Some(open) = &mut self.open {
-            open.requests = ListRequests { shown: request, asked: None };
+        self.end_what_another_list_ends(same_releases);
+        // Core's answer and the read that gives it follow the releases listed, not their order.
+        if !same_releases {
+            // The new list may lack the release, so nothing shows it until core answers.
+            self.answer = SelectionAnswer::Unanswered { sole: None };
+            self.reopen_selection(cx);
         }
-        self.reopen_selection(cx);
         cx.notify();
     }
 
@@ -631,8 +643,8 @@ impl StorageManagerStore {
     }
 
     /// The one selected release the list holds. While core owes the answer about a new
-    /// selection, sort or search, it is the last answer's, and [`Self::held_selection`] has
-    /// none for an action to run over.
+    /// selection, it is the last answer's, and [`Self::held_selection`] has none for an action
+    /// to run over.
     pub fn sole_release(&self) -> Option<&str> {
         match &self.answer {
             SelectionAnswer::Answered(answer) => {
@@ -731,6 +743,16 @@ impl StorageManagerStore {
         self.ids_read = None;
         self.confirming = None;
         self.selection_identity = Rc::new(());
+    }
+
+    /// End what waits on the list as it was, for a request for another list. A list of the same
+    /// releases in another order ends only the read of a Shift range, which follows that order.
+    fn end_what_another_list_ends(&mut self, same_releases: bool) {
+        if !same_releases {
+            self.end_pending_actions();
+        } else if matches!(self.ids_read, Some(IdsRead::Range { .. })) {
+            self.ids_read = None;
+        }
     }
 
     fn invalidate_selection(&mut self) {

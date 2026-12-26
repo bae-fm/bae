@@ -1258,6 +1258,12 @@ reason = "The Mac's folder panel contains the menu of formats, and the Windows a
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt",
+]
+reason = "The Windows and Linux store keeps the reads of Select All and of a Shift range, and an accepted prompt's action, which a new list can end. The Mac's views keep those reads, and its store keeps no action."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_change_of_step_fades_at_120_hz",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_change_of_step_fades_at_60_hz",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_folder_refused_after_cancel_leaves_the_keys_with_the_providers",
@@ -4802,7 +4808,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_copied_chip_pastes_as_the_chip",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::marked_text_is_stored_once_it_is_accepted",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::the_newest_waiting_pattern_replaces_an_older_one",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_search_keeps_the_inspector_on_a_release_it_still_lists",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_search_drops_the_inspectors_release_until_core_answers",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_sort_keeps_the_inspector_on_its_release_and_file",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
@@ -4826,5 +4832,4 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::soleReleaseStaysThroughASortAndNotASearch",
 ]
