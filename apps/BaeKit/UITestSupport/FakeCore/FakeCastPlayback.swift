@@ -128,14 +128,18 @@
 
         /// Asks `prompt` for each code the receiver wants, each request on a
         /// turn of the line, then waits in the line to cast to it. A receiver
-        /// whose owner decides holds the cast until the line's turn
-        /// `receiverDecision`.
+        /// whose owner decides first says so on a turn of the line, and holds
+        /// the cast until the line's turn `receiverDecision`.
         func castTo(
             deviceId: String,
             prompt: any AirPlayCodePromptCallback
         ) async throws {
             let stopsAtStart = stops.value
             if ownerDecides.value.contains(deviceId) {
+                try await line.waitToSend(
+                    PlaybackCommand.castTo.rawValue,
+                    deviceId
+                )
                 await prompt.ownerDeciding(deciding: true)
                 try await line.waitToSend("receiverDecision", deviceId)
                 await prompt.ownerDeciding(deciding: false)
