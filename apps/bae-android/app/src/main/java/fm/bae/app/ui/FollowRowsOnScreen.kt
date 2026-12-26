@@ -1,7 +1,10 @@
 package fm.bae.app.ui
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -58,9 +61,6 @@ fun FollowRowsOnScreen(
     placeNow: (key: Any) -> Int? = { null },
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
-    val current = topRowMovedBy()
-    val drawn = remember(listState) { Ref<TopRowMovedBy>().apply { value = current } }
-
     fun rowsOnScreen(): BridgeRowsOnScreen? {
         val items = listState.layoutInfo.visibleItemsInfo
         val rows = items.mapNotNull(position)
@@ -71,31 +71,124 @@ fun FollowRowsOnScreen(
             keepsTopRow = position(items.first()) != null && !(staysAtTop && !listState.canScrollBackward),
         )
     }
-    LaunchedEffect(listState, report) {
+    FollowRows(
+        state = listState,
+        topRowMovedBy = topRowMovedBy,
+        arrangement = Unit,
+        rowsOnScreen = {
+            rowsOnScreen()?.let { rows -> if (reordered()) rows.copy(keepsTopRow = false) else rows }
+        },
+        follow = { by, _ ->
+            rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
+                // The key first: core counts no moves while it keeps no row, as after a drag's first step.
+                val top = listState.layoutInfo.visibleItemsInfo.first()
+                val row = placeNow(top.key) ?: (rows.first.toInt() + by).coerceAtLeast(0)
+                listState.requestScrollToItem(item(row), listState.firstVisibleItemScrollOffset)
+            }
+        },
+        report = report,
+    )
+}
+
+/**
+ * Where the rows are among a grid's items, in which a heading comes before the row at each of [headingsBefore], places
+ * in the list in their order. A grid without headings has none.
+ */
+data class GridRows(
+    private val headingsBefore: List<Int>,
+) {
+    private val headings = headingsBefore.mapIndexed { index, position -> position + index }
+
+    /** The item of the row at [position]. */
+    fun item(position: Int): Int = position + headingsBefore.count { it <= position }
+
+    /** The position of the row that the item [item] draws. */
+    fun position(item: Int): Int = item - headings.count { it < item }
+}
+
+/**
+ * [FollowRowsOnScreen] for a grid, which keeps the line of its first row on screen at its height, in whichever column
+ * the row then is, as rows or headings come or go above it. [rows] places the rows among the items, and [isRow] says
+ * which items draw one, which a heading doesn't. The grid keeps a row while it is below its top.
+ */
+@Composable
+fun FollowGridRowsOnScreen(
+    gridState: LazyGridState,
+    topRowMovedBy: () -> TopRowMovedBy?,
+    rows: GridRows,
+    isRow: (LazyGridItemInfo) -> Boolean,
+    report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
+) {
+    // The places the grid composed last, which the reads of its layout take without observing them.
+    val composed = remember(gridState) { Ref<GridRows>().apply { value = rows } }
+    SideEffect { composed.value = rows }
+    FollowRows(
+        state = gridState,
+        topRowMovedBy = topRowMovedBy,
+        arrangement = rows,
+        rowsOnScreen = {
+            val places = checkNotNull(composed.value)
+            val shown =
+                gridState.layoutInfo.visibleItemsInfo
+                    .filter(isRow)
+                    .map { places.position(it.index) }
+            if (shown.isEmpty()) {
+                null
+            } else {
+                BridgeRowsOnScreen(
+                    first = shown.first().toULong(),
+                    last = shown.last().toULong(),
+                    keepsTopRow = gridState.canScrollBackward,
+                )
+            }
+        },
+        follow = { by, drawn ->
+            // The layout is still the one before the change. A heading can be the first item, so the kept row's own
+            // offset places it, and a layout that shows headings alone has no line to keep.
+            val kept = gridState.layoutInfo.visibleItemsInfo.firstOrNull(isRow)
+            // At its top the grid keeps no row and stays there.
+            if (kept != null && gridState.canScrollBackward) {
+                val position = (drawn.position(kept.index) + by).coerceAtLeast(0)
+                gridState.requestScrollToItem(rows.item(position), -kept.offset.y)
+            }
+        },
+        report = report,
+    )
+}
+
+/**
+ * Reports what [rowsOnScreen] reads from the layout of [state] as it changes, with the [topRowMovedBy] of the value
+ * that layout draws, and runs [follow] in the frame that first draws a value whose kept row moved, or a new
+ * [arrangement] of the items. [follow] takes how many rows further down the kept row moved, 0 when only the
+ * arrangement changed, and the arrangement the layout has until then.
+ */
+@Composable
+private fun <Arrangement> FollowRows(
+    state: ScrollableState,
+    topRowMovedBy: () -> TopRowMovedBy?,
+    arrangement: Arrangement,
+    rowsOnScreen: () -> BridgeRowsOnScreen?,
+    follow: (by: Int, drawn: Arrangement) -> Unit,
+    report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
+) {
+    val current = topRowMovedBy()
+    val drawn = remember(state) { Ref<Pair<TopRowMovedBy?, Arrangement>>().apply { value = current to arrangement } }
+    LaunchedEffect(state, report) {
         // Of the list's values, only the layout is read, so that no report names the rows of one delivery at the places
         // of another. The layout is that of the value [drawn] names.
-        snapshotFlow {
-            rowsOnScreen()?.let { rows ->
-                (if (reordered()) rows.copy(keepsTopRow = false) else rows) to drawn.value
-            }
-        }.filterNotNull()
+        snapshotFlow { rowsOnScreen()?.let { rows -> rows to checkNotNull(drawn.value).first } }
+            .filterNotNull()
             .distinctUntilChanged()
             .collect { (rows, value) -> report(rows, value) }
     }
     // Before the frame's measure, so no frame draws the delivery's rows where the kept row was.
     SideEffect {
-        val by = current?.since(drawn.value) ?: 0
-        drawn.value = current
-        if (by != 0) {
+        val (drawnMovedBy, drawnArrangement) = checkNotNull(drawn.value)
+        val by = current?.since(drawnMovedBy) ?: 0
+        drawn.value = current to arrangement
+        if (by != 0 || drawnArrangement != arrangement) {
             // Unobserved, so that no scroll runs this again.
-            Snapshot.withoutReadObservation {
-                rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
-                    // The key first: core counts no moves while it keeps no row, as after a drag's first step.
-                    val top = listState.layoutInfo.visibleItemsInfo.first()
-                    val row = placeNow(top.key) ?: (rows.first.toInt() + by).coerceAtLeast(0)
-                    listState.requestScrollToItem(item(row), listState.firstVisibleItemScrollOffset)
-                }
-            }
+            Snapshot.withoutReadObservation { follow(by, drawnArrangement) }
         }
     }
 }

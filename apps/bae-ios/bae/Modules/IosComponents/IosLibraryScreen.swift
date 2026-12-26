@@ -36,6 +36,9 @@ public struct IosLibraryScreen<
     /// update of the window while the screen appears and runs the body
     /// again for each, though nothing the screen shows changed.
     private let search: IosLibrarySearch
+    /// Whether the content stays at its top while it is there, so that rows
+    /// that come above the first one show.
+    private let staysAtTop: Bool
 
     /// Whether the content scrolled the large title under the bar.
     @State
@@ -52,6 +55,7 @@ public struct IosLibraryScreen<
     public init(
         _ title: Text,
         search: IosLibrarySearch,
+        staysAtTop: Bool,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder viewMenu: () -> ViewMenu,
         @ViewBuilder content: @escaping () -> Content,
@@ -59,6 +63,7 @@ public struct IosLibraryScreen<
     ) {
         self.title = title
         self.search = search
+        self.staysAtTop = staysAtTop
         self.trailing = trailing()
         self.viewMenu = viewMenu()
         self.content = content
@@ -96,7 +101,7 @@ public struct IosLibraryScreen<
                 } action: { _, collapsed in
                     isCollapsed = collapsed
                 }
-                .keepsTopRowOfLists()
+                .keepsTopRowOfLists(staysAtTop: staysAtTop)
             }
         }
         .iosMiniPlayerInset {

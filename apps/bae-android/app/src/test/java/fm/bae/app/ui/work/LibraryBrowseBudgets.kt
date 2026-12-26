@@ -47,12 +47,25 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.Exception("AndroidMenu", Interaction.REVERSE_ALBUM_SORT, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("AndroidMenu", Interaction.REVERSE_ARTIST_SORT, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("AndroidMenu", Interaction.REVERSE_COMPOSER_SORT, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
+            WorkBudgets.Exception(
+                "StayAtTop",
+                Interaction.SYNC_ALBUMS_ABOVE_THE_GRID,
+                Work.COMPOSITIONS,
+                5,
+                "the grid composes again for the count, for the rows and for the window core moves, and reads its first card each time",
+            ),
             WorkBudgets.Exception("CollapsingTitle", Interaction.SCROLL_ARTISTS, Work.MEASURES, 14, TITLE_WIDENS_AS_HEADING_SHRINKS),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.SCROLL_ALBUMS, 18, HEADING_SHRINKS),
+            WorkBudgets.FrameException(
+                Interaction.SHOW_ALBUMS,
+                5,
+                "the grid lays out its kept rows at the choice, and again as the new reads replace them, since its " +
+                    "measure reads its cards' names",
+            ),
             WorkBudgets.FrameException(Interaction.SHOW_ARTISTS, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.SCROLL_ARTISTS, 12, HEADING_SHRINKS),
             WorkBudgets.FrameException(Interaction.SHOW_COMPOSERS, 7, MEASURED),

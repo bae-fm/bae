@@ -18,6 +18,7 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.SettingsFakeApp
 import fm.bae.app.creditLineNamed
+import fm.bae.app.fakecore.FakeAlbumList
 import fm.bae.app.fakecore.FakeArtistList
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.FakePhoneReleases
@@ -33,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -54,6 +56,23 @@ class ManyArtistsApp : FakeCoreTestApp() {
                 FakeArtistList(line, (200..499).map(::numberedArtist))
                     .takeIf { list is BridgeAlbumsList.Artists }
                     ?.also { artists = it }
+            })
+        }
+}
+
+/** The album [number] of [ManyAlbumsApp]'s library, whose ids sort by their numbers. */
+private fun numberedAlbum(number: Int): BridgeAlbum = BridgeFixtures.album("album-%04d".format(number), "Album %04d".format(number))
+
+/** The run library with three hundred albums, numbered from 200, whose grid a test changes. */
+class ManyAlbumsApp : FakeCoreTestApp() {
+    internal var albums: FakeAlbumList? = null
+
+    override val core get() =
+        FakeCoreState(listOf(FakeCoreState.deviceLibrary("run-library", "Run Library"))) { _, line ->
+            RunLibrary.handle(line, albumLists = { list ->
+                FakeAlbumList((200..499).map(::numberedAlbum), line = line)
+                    .takeIf { list is BridgeAlbumsList.AlbumGrid }
+                    ?.also { albums = it }
             })
         }
 }
@@ -155,6 +174,41 @@ class ListTopRowInteractionTest : InteractionOnFake() {
                 compose.onNodeWithText("Artist 0040").assertDoesNotExist()
                 // Core moved the rows on screen itself, so the list reports none where they were.
                 assertEquals(reported, artists.views.single().reported)
+            },
+        )
+    }
+
+    @Test
+    @Config(application = ManyAlbumsApp::class)
+    fun aSyncThatAddsTwoHundredAlbumsAboveLeavesTheTopLineInPlace() {
+        openLibrary("Album 0200")
+        scrollIntoTheRow(40)
+        val top = topOf("Album 0240")
+        val albums = checkNotNull((compose.activity.application as ManyAlbumsApp).albums)
+        val reportedBefore =
+            albums.views
+                .single()
+                .reported.size
+
+        perform(
+            Interaction.SYNC_ALBUMS_ABOVE_THE_GRID,
+            action = {
+                albums.albums = (0..499).map(::numberedAlbum)
+                albums.changed()
+            },
+            shows = {
+                compose.onNodeWithText("Album 0240").assertIsDisplayed()
+                assertEquals(top, topOf("Album 0240"))
+                compose.onNodeWithText("Album 0040").assertDoesNotExist()
+                // Core moves its own record of the rows on screen with the row, so no report names another place.
+                assertEquals(
+                    emptyList<IntRange>(),
+                    albums.views
+                        .single()
+                        .reported
+                        .drop(reportedBefore)
+                        .filter { it.first != 240 },
+                )
             },
         )
     }

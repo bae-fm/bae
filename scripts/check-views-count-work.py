@@ -115,6 +115,7 @@ BODY_ONLY = {
         "its lazy grid is nested in the grouped grid's lazy stack, where the "
         "counting layout around it makes it build no tiles past the first artist's"
     ),
+    f"{IOS}IosLibrary/IosLibraryAlbums.swift:AlbumTiles": MOVING_ROWS,
     f"{IOS}IosLibrary/IosLibraryAlbums.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),

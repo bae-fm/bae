@@ -266,7 +266,6 @@ private fun AndroidLibraryAlbums(
             session = session,
             sortCriterion = sortCriterion,
             groupByArtist = groupByArtist,
-            gridState = gridState,
         )
     AndroidAlbumGridContainer(
         session = session,

@@ -289,7 +289,10 @@ private fun GroupedLibrary(
                     count = ordered.size,
                     layout = AlbumGridLayout.Grouped(sections),
                     rowAt = ordered::get,
+                    sectionAt = { null },
                     gridState = state.gridState,
+                    topRowMovedBy = { null },
+                    onRowsOnScreen = { _, _ -> },
                     onSelectAlbum = {},
                     onSelectArtist = {},
                 )

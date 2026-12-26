@@ -24,7 +24,8 @@ public struct IosLibraryScreenContainer: View {
     public var body: some View {
         IosLibraryScreen(
             browse.view.title,
-            search: browse.search
+            search: browse.search,
+            staysAtTop: browse.view == .albums
         ) {
             IosActivityButtonContainer()
             IosMoreMenu {

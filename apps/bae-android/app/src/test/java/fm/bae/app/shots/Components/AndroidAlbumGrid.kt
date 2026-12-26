@@ -26,7 +26,10 @@ class AndroidAlbumGridShots : BaeBoardShot() {
                             count = rows.size,
                             layout = AlbumGridLayout.Flat,
                             rowAt = rows::get,
+                            sectionAt = { null },
                             gridState = rememberLazyGridState(),
+                            topRowMovedBy = { null },
+                            onRowsOnScreen = { _, _ -> },
                             onSelectAlbum = {},
                             onSelectArtist = {},
                         )

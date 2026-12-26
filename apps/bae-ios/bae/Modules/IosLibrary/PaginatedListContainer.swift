@@ -12,6 +12,7 @@ import SwiftUI
 /// last rows and headings while the new ones load.
 public struct PaginatedListContainer<
     Row: Identifiable & Sendable & Equatable,
+    List: PaginatedList<Row>,
     Key: Hashable,
     Content: View
 >: View where Row.ID: Sendable {
@@ -19,20 +20,20 @@ public struct PaginatedListContainer<
     private var countsBody
 
     private let key: Key
-    private let open: () -> PaginatedList<Row>
-    private let content: (PaginatedList<Row>) -> Content
+    private let open: () -> List
+    private let content: (List) -> Content
 
     /// The list drawn.
     @State
-    private var list: PaginatedList<Row>?
+    private var list: List?
     /// The key of the list drawn.
     @State
     private var drawnKey: Key?
 
     public init(
         key: Key,
-        open: @escaping () -> PaginatedList<Row>,
-        @ViewBuilder content: @escaping (PaginatedList<Row>) -> Content
+        open: @escaping () -> List,
+        @ViewBuilder content: @escaping (List) -> Content
     ) {
         self.key = key
         self.open = open
@@ -74,7 +75,7 @@ public struct PaginatedListContainer<
         .countsLayout(countsBody)
     }
 
-    private func draw(_ opened: PaginatedList<Row>) {
+    private func draw(_ opened: List) {
         list = opened
         drawnKey = key
     }

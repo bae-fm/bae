@@ -121,6 +121,9 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     /** The row at [index], or null when the view's window doesn't hold it. */
     fun rowAt(index: Int): Row? = shown?.list?.rowAt(index)
 
+    /** The artist in whose group of the album grid the row at [index] is, as the view named it with the row. */
+    fun sectionAt(index: Int): String? = shown?.list?.sectionAt(index)
+
     fun activate(parameter: Parameter) {
         val running = pages.current
         if (running?.let { it.parameter == parameter } == true) return

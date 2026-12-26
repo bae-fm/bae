@@ -187,7 +187,10 @@ internal fun PlayingLibraryScreen(
                     count = albums.size,
                     layout = AlbumGridLayout.Flat,
                     rowAt = albums::get,
+                    sectionAt = { null },
                     gridState = state.gridState,
+                    topRowMovedBy = { null },
+                    onRowsOnScreen = { _, _ -> },
                     onSelectAlbum = {},
                     onSelectArtist = {},
                 )

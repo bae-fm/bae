@@ -53,10 +53,8 @@ private struct AlbumGrid: View {
     @CountsBody(AlbumGrid.self)
     private var countsBody
 
-    let list: PaginatedList<BridgeAlbumAppearance>
+    let list: AlbumList
 
-    @Environment(\.openLibraryRoute)
-    private var open
     /// The shortest line of tiles drawn, which sizes the list's window.
     @State
     private var rows = ShortestRow()
@@ -67,17 +65,28 @@ private struct AlbumGrid: View {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     ForEach(Array(list.sections.enumerated()), id: \.element.id) { index, section in
                         GroupedSection(section: section) {
-                            tiles(positions(of: index), grouped: true)
+                            AlbumTiles(
+                                list: list,
+                                positions: positions(of: index),
+                                grouped: true,
+                                rows: rows
+                            )
                         }
                     }
                 }
             }
             else {
                 IosAlbumGrid {
-                    tiles(0..<list.positionCount, grouped: false)
+                    AlbumTiles(
+                        list: list,
+                        positions: 0..<list.stackPositionCount,
+                        grouped: false,
+                        rows: rows
+                    )
                 }
             }
         }
+        .keptList(list)
         .fitsWindow(of: list, rows: rows, columns: 2)
         .countsLayout(countsBody)
     }
@@ -96,22 +105,39 @@ private struct AlbumGrid: View {
         let start = Int(sections[index].firstPosition)
         let end =
             index + 1 < sections.count
-            ? Int(sections[index + 1].firstPosition) : list.positionCount
+            ? Int(sections[index + 1].firstPosition) : list.stackPositionCount
         return start..<max(start, end)
     }
+}
 
-    private func tiles(_ positions: Range<Int>, grouped: Bool) -> some View {
-        ForEach(positions, id: \.self) { position in
-            tile(list.row(at: position), grouped: grouped)
+/// The tiles at `positions` of the album grid, each identified by its album,
+/// and grouped by its artist too, since an album can be under two artists, so
+/// that the scroll view can keep that card's line in place as others come and
+/// go above it.
+private struct AlbumTiles: View {
+    @CountsBody(AlbumTiles.self)
+    private var countsBody
+
+    let list: AlbumList
+    let positions: Range<Int>
+    let grouped: Bool
+    let rows: ShortestRow
+
+    @Environment(\.openLibraryRoute)
+    private var open
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        KeptListRows(list: list, positions: positions, items: list.loadedCards) {
+            position in
+            tile(list.row(at: position))
                 .measuresRow(into: rows)
-                .readTaskOnAppearance(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                    await list.holdPage(containing: position)
-                }
         }
     }
 
     @ViewBuilder
-    private func tile(_ row: BridgeAlbumAppearance?, grouped: Bool) -> some View {
+    private func tile(_ row: BridgeAlbumAppearance?) -> some View {
         if let row {
             IosAlbumTile(
                 title: row.album.title,

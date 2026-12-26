@@ -80,8 +80,8 @@ where Row.ID: Sendable {
     public var readsHeadings: Bool { queries.sections != nil }
 
     /// Advances when a delivery changes what the list holds: the rows at its
-    /// positions, or the total. A value that repeats what the list already
-    /// holds leaves it alone. When this value changes, the viewport scrolls
+    /// positions, the total, or the headings. A value that repeats what the
+    /// list already holds leaves it alone. When this value changes, the viewport scrolls
     /// back to the row it showed, so the row on top stays on top when rows
     /// above it come or go.
     public private(set) var contentRevision: UInt64 = 0
@@ -514,7 +514,10 @@ extension PaginatedList {
             onValue: { [weak self] sections in
                 guard let self else { return }
                 failures.answered(.sections)
-                if self.sections != sections { self.sections = sections }
+                if self.sections != sections {
+                    self.sections = sections
+                    contentRevision += 1
+                }
                 sectionsAnswered = true
                 settled()
             },
@@ -925,14 +928,14 @@ public struct ListPlace<Item: Hashable & Sendable>: Identifiable, Sendable {
     public let load: RowLoadID
     public let id: RowID
 
-    /// The list's `count` positions, where `item` names what stands at a
-    /// position whose row the list has read.
+    /// The places at `positions` of the list, where `item` names what stands
+    /// at a position whose row the list has read.
     public static func places(
         in epoch: LoadEpoch,
-        count: Int,
+        positions: Range<Int>,
         item: @escaping (Int) -> Item?
     ) -> LazyMapSequence<Range<Int>, ListPlace> {
-        (0..<count).lazy
+        positions.lazy
             .map { position in
                 let load = RowLoadID(epoch: epoch, index: position)
                 return ListPlace(

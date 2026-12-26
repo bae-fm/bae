@@ -178,7 +178,7 @@ class Library(
                     subscribe = { shown -> handle.albumsArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy).copy(groups = it.groups) },
                 ),
             count = {
                 handle.albumsArea.subscribeListCount(list).let {

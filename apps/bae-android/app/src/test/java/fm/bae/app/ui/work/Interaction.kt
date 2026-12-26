@@ -310,6 +310,9 @@ enum class Interaction(
     /** A sync adds rows above the artists on screen, and the list keeps its top row where it is. */
     SYNC_ROWS_ABOVE_THE_ARTISTS,
 
+    /** A sync adds albums above the cards on screen, and the grid keeps its top line where it is. */
+    SYNC_ALBUMS_ABOVE_THE_GRID,
+
     /** The heading's menu shows the albums again. */
     SHOW_ALBUMS,
 

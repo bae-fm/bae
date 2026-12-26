@@ -1,4 +1,12 @@
+import BaeKitViews
+
 extension WorkBudgets {
+    /// The album grid drawn anew, as when its view is chosen or a search closes.
+    static let albumRowsArrival: (reason: String, views: [String: [ViewWork: Int]]) = (
+        "the album grid's tiles draw placeholders as its count answers and then the arriving rows",
+        ["KeptListRows": [.body: 2]]
+    )
+
     static let showAlbumsExceptions = exceptions(
         of: .showAlbums,
         [
@@ -6,6 +14,7 @@ extension WorkBudgets {
                 "LibraryListState builds its rows when the list count and visible window answer",
                 ["LibraryListState": [.body: 2]]
             ),
+            albumRowsArrival,
             (
                 "PaginatedListContainer changes its active list when the replacement's first window arrives",
                 ["PaginatedListContainer": [.body: 2]]

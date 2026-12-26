@@ -9850,14 +9850,16 @@ moves rows and adds or removes others shows in one step. The *Works* list of a
 person's page reads from that state where the rows the page shows end, too. A
 list shows a placeholder at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was,
-however many rows come or go at once. History and the queue, on a Mac, on an
-iPhone, on Windows, on Linux and on Android, stay at their top while the person
-has them there, so a row that arrives above the first one shows, and on a Mac so
-does an artist picker's search. While an Android queue shows a drag's moves
-before the move returns, it keeps no top row. When another order, a reopen or a
-jump changes the list, the list keeps drawing the rows it has until the new rows
-arrive, so the screen never empties. When a read of another order's rows or
-count fails,
+however many rows come or go at once. The album grid on Android and on the
+iPhone keeps the line of its first album on screen at the same height, in
+whichever column the album then is, and stays at its top while the person has
+it there. History and the queue, on a Mac, on an iPhone, on Windows, on Linux
+and on Android, stay at their top while the person has them there, so a row
+that arrives above the first one shows, and on a Mac so does an artist
+picker's search. While an Android queue shows a drag's moves before the move
+returns, it keeps no top row. When another order, a reopen or a jump changes
+the list, the list keeps drawing the rows it has until the new rows arrive, so
+the screen never empties. When a read of another order's rows or count fails,
 the album grid, the artist list and the composer list on a Mac, on Windows and
 on Linux keep the old order's rows, and the window's alert shows the failure. On
 the iPhone the list shows the failure in its place. On a Mac these three lists

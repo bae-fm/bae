@@ -25,15 +25,20 @@ import fm.bae.app.creditLineText
 import fm.bae.app.data.AlbumPageStore
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
+import fm.bae.app.data.TopRowMovedBy
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.ALBUM_CARD_MIN_WIDTH
+import fm.bae.app.ui.FollowGridRowsOnScreen
+import fm.bae.app.ui.GridRows
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.PreviewTheme
+import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 @Composable
 internal fun AndroidAlbumGridContainer(
@@ -54,7 +59,10 @@ internal fun AndroidAlbumGridContainer(
             count = page.positionCount,
             layout = if (page.grouped) AlbumGridLayout.Grouped(page.sections) else AlbumGridLayout.Flat,
             rowAt = page::rowAt,
+            sectionAt = page::sectionAt,
             gridState = gridState,
+            topRowMovedBy = { page.topRowMovedBy },
+            onRowsOnScreen = page::reportRowsOnScreen,
             onSelectAlbum = onSelectAlbum,
             onSelectArtist = onSelectArtist,
         )
@@ -77,17 +85,30 @@ sealed interface AlbumGridLayout {
 
 /**
  * The album grid in [layout], taking its rows by index so the screenshot scenes can render it without a
- * live session.
+ * live session. [sectionAt] gives the artist in whose group the row at an index is, null in the flat grid.
+ *
+ * The grid keeps the line of its first album on screen where it is as albums or artists' headings come or go above
+ * it, and stays at its top while it is there. It reports the rows on screen to [onRowsOnScreen], with the
+ * [topRowMovedBy] of the value it draws them from, and follows each move of the row the list keeps.
  */
 @Composable
 fun AndroidAlbumGrid(
     count: Int,
     layout: AlbumGridLayout,
     rowAt: (Int) -> BridgeAlbumAppearance?,
+    sectionAt: (Int) -> String?,
     gridState: LazyGridState,
+    topRowMovedBy: () -> TopRowMovedBy?,
+    onRowsOnScreen: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
     onSelectAlbum: (String) -> Unit,
     onSelectArtist: (String) -> Unit,
 ) {
+    val sections = (layout as? AlbumGridLayout.Grouped)?.sections.orEmpty()
+
+    // A card is named by its album, and grouped by its artist too, since an album can be under two artists.
+    fun cardKey(index: Int): String =
+        rowAt(index)?.let { "album:${sectionAt(index).orEmpty()}:${it.album.id}" } ?: "slot:$index"
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = ALBUM_CARD_MIN_WIDTH),
         state = gridState,
@@ -98,30 +119,28 @@ fun AndroidAlbumGrid(
     ) {
         when (layout) {
             AlbumGridLayout.Flat -> {
-                albumItems(0 until count, rowAt, grouped = false, onSelectAlbum)
+                albumItems(0 until count, ::cardKey, rowAt, grouped = false, onSelectAlbum)
             }
 
             is AlbumGridLayout.Grouped -> {
-                layout.sections.forEach { section ->
+                layout.sections.forEachIndexed { sectionIndex, section ->
                     stickyHeader(key = section.id, contentType = ARTIST_GROUP_HEADER) { index ->
-                        val pinned by remember(gridState, index) {
-                            derivedStateOf {
-                                gridState.firstVisibleItemIndex > index ||
-                                    (
-                                        gridState.firstVisibleItemIndex == index &&
-                                            gridState.firstVisibleItemScrollOffset > 0
-                                    )
-                            }
-                        }
                         AndroidArtistGroupHeading(
                             section = section,
-                            pinned = pinned,
+                            pinned = headingPinned(gridState, index),
                             gridPadding = ThemeSpace.group,
                             onClick = { onSelectArtist(section.id) },
                         )
                     }
+                    // An artist's albums run to the next artist's first, and the last artist's to the grid's end.
+                    val end =
+                        layout.sections
+                            .getOrNull(sectionIndex + 1)
+                            ?.firstPosition
+                            ?.toInt() ?: count
                     albumItems(
-                        section.firstPosition.toInt() until (section.firstPosition + section.albumCount).toInt(),
+                        section.firstPosition.toInt() until end,
+                        ::cardKey,
                         rowAt,
                         grouped = true,
                         onSelectAlbum,
@@ -130,18 +149,49 @@ fun AndroidAlbumGrid(
             }
         }
     }
+    StayAtTop(gridState) { sections.firstOrNull()?.id to cardKey(0) }
+    FollowGridRowsOnScreen(
+        gridState = gridState,
+        topRowMovedBy = topRowMovedBy,
+        rows = GridRows(sections.map { it.firstPosition.toInt() }),
+        isRow = { it.contentType == ALBUM_CARD },
+        report = onRowsOnScreen,
+    )
+}
+
+/** Whether the heading that is the item [index] of the grid is pinned at its top, over cards scrolled under it. */
+@Composable
+private fun headingPinned(
+    gridState: LazyGridState,
+    index: Int,
+): Boolean {
+    val pinned by remember(gridState, index) {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex > index ||
+                (gridState.firstVisibleItemIndex == index && gridState.firstVisibleItemScrollOffset > 0)
+        }
+    }
+    return pinned
 }
 
 /** The content type of an artist's header among the grid's album cards. */
 private const val ARTIST_GROUP_HEADER = "artist-group-header"
 
+/** The content type of an album's card. */
+private const val ALBUM_CARD = "album-card"
+
 private fun LazyGridScope.albumItems(
     positions: IntRange,
+    cardKey: (Int) -> String,
     rowAt: (Int) -> BridgeAlbumAppearance?,
     grouped: Boolean,
     onSelectAlbum: (String) -> Unit,
 ) {
-    items(positions.count(), key = { positions.first + it }) { local ->
+    items(
+        positions.count(),
+        key = { cardKey(positions.first + it) },
+        contentType = { ALBUM_CARD },
+    ) { local ->
         val index = positions.first + local
         val row = rowAt(index)
         if (row != null) {

@@ -271,6 +271,13 @@ enum Interaction: Hashable {
     case groupAlbumsByArtist
     /// Turning off Group by artist returns to a flat grid.
     case ungroupAlbums
+    /// Albums arrive above the rows on screen in the scrolled grid.
+    case albumsArriveAbove
+    /// Albums arrive above the rows on screen in the scrolled grid grouped by
+    /// artist.
+    case albumsArriveAboveInGroups
+    /// An album arrives first while the grid is at its top.
+    case albumArrivesAtTop
     /// Title in the More menu orders the albums by title.
     case sortAlbumsByTitle
     /// Artist in the More menu orders the albums by artist.
@@ -517,6 +524,9 @@ enum WorkBudgets: WorkBudgetTable {
     static let exceptions: [Exception] =
         [
             albumPageReadAgainExceptions,
+            albumsArriveAboveExceptions,
+            albumArrivesAtTopExceptions,
+            albumsArriveAboveInGroupsExceptions,
             askToRemoveLibraryExceptions,
             backToPersonMergeFinderExceptions,
             cancelPersonEditExceptions,

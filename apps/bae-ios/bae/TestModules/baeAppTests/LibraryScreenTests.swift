@@ -561,3 +561,170 @@ extension LibraryScreenTests {
         )
     }
 }
+
+/// Where the grid stands when albums arrive above the rows on screen.
+///
+/// Spec, §9.2, *Long lists*.
+extension LibraryScreenTests {
+    @MainActor
+    func testAnAlbumThatArrivesAboveKeepsTheTopLineInPlace() async throws {
+        let albums = Self.numbered("Album", 40).map(Self.appearance)
+        let library = Self.gridLibrary(of: albums)
+        let screen = try await HostedScreen.fakeLibrary(library, showing: "Album 000", for: self)
+        try await screen.scroll(800)
+        try await screen.untilSettled("the grid to scroll")
+        let (album, before) = try await firstAlbumOfTheTopLine(on: screen)
+
+        try await screen.checkWork(.albumsArriveAbove) {
+            try Self.write(Self.numbered("Added", 3).map(Self.appearance) + albums, to: library)
+        }
+
+        let after = try XCTUnwrap(screen.find(.button(album)), "the album left the screen").frame
+        XCTAssertEqual(after.minY, before.minY, accuracy: 0.5)
+        XCTAssertNotEqual(after.minX, before.minX, "three albums above move it across")
+        XCTAssertTrue(try library.lastRowsOnScreen("listView.setVisible").keepsTopRow)
+    }
+
+    /// One album stands under both artists, so the grid tells its two cards
+    /// apart. The grid is at its end, where the line it keeps is the furthest
+    /// down the content.
+    @MainActor
+    func testAnAlbumThatArrivesAboveInAGroupedGridKeepsTheTopLineInPlace() async throws {
+        let shared = Self.appearance("Shared Album")
+        let first = [shared] + Self.numbered("First", 9).map(Self.appearance)
+        var second = Self.numbered("Second", 29).map(Self.appearance)
+        second.insert(shared, at: 26)
+        let library = Self.gridLibrary(
+            of: first + second,
+            sections: Self.sections(first: first, second: second)
+        )
+        let screen = try await HostedScreen.fakeLibrary(library, showing: "Shared Album", for: self)
+        try await screen.tap(.button("More"))
+        try await screen.tap(.button("Group by artist"))
+        try await screen.untilSettled("the grid to group")
+        try await screen.scrollToEnd()
+        try await screen.untilSettled("the grid to scroll")
+        let (album, before) = try await firstAlbumOfTheTopLine(on: screen)
+        XCTAssertTrue(album.hasPrefix("Shared Album"), "the line starts with \(album)")
+
+        let grownFirst = [Self.appearance("Added First")] + first
+        let grownSecond = Self.numbered("Added Second", 3).map(Self.appearance) + second
+        try await screen.checkWork(.albumsArriveAboveInGroups) {
+            try Self.write(
+                grownFirst + grownSecond,
+                sections: Self.sections(first: grownFirst, second: grownSecond),
+                to: library
+            )
+        }
+
+        let after = try XCTUnwrap(screen.find(.button(album)), "the album left the screen").frame
+        XCTAssertEqual(after.minY, before.minY, accuracy: 0.5)
+        XCTAssertNotEqual(after.minX, before.minX, "three albums above move it across")
+    }
+
+    @MainActor
+    func testRightToLeftTheGridKeepsTheLineOfItsFirstAlbum() async throws {
+        let albums = Self.numbered("Album", 40).map(Self.appearance)
+        let library = Self.gridLibrary(of: albums)
+        let screen = try await HostedScreen.fakeLibrary(library, showing: "Album 000", for: self)
+        screen.window.traitOverrides.layoutDirection = .rightToLeft
+        try await screen.scroll(800)
+        try await screen.untilSettled("the grid to scroll")
+        let (album, before) = try await firstAlbumOfTheTopLine(on: screen, reading: .rightToLeft)
+
+        try await screen.checkWork(.albumsArriveAbove) {
+            try Self.write(Self.numbered("Added", 3).map(Self.appearance) + albums, to: library)
+        }
+
+        let after = try XCTUnwrap(screen.find(.button(album)), "the album left the screen").frame
+        XCTAssertEqual(after.minY, before.minY, accuracy: 0.5)
+        XCTAssertNotEqual(after.minX, before.minX, "three albums above move it across")
+    }
+
+    @MainActor
+    func testAtItsTopTheGridShowsAnAlbumThatArrives() async throws {
+        let albums = Self.numbered("Album", 40).map(Self.appearance)
+        let library = Self.gridLibrary(of: albums)
+        let screen = try await HostedScreen.fakeLibrary(library, showing: "Album 000", for: self)
+        let top = try await screen.element(.button(containing: "Album 000")).frame
+
+        try await screen.checkWork(.albumArrivesAtTop) {
+            try Self.write([Self.appearance("Added")] + albums, to: library)
+        }
+
+        let added = try XCTUnwrap(screen.find(.button(containing: "Added")))
+        XCTAssertEqual(added.frame.minY, top.minY, accuracy: 0.5)
+        XCTAssertFalse(try library.lastRowsOnScreen("listView.setVisible").keepsTopRow)
+    }
+
+    /// The label and frame now of the first album in reading order of the
+    /// first line of tiles that starts under the bar.
+    @MainActor
+    private func firstAlbumOfTheTopLine(
+        on screen: HostedScreen,
+        reading direction: UIUserInterfaceLayoutDirection = .leftToRight
+    ) async throws -> (label: String, frame: CGRect) {
+        let bar = try await screen.element(.button("More")).frame
+        let tiles = screen.all(.button(containing: ", "))
+            .filter { $0.frame.minY >= bar.maxY }
+        func order(_ frame: CGRect) -> (CGFloat, CGFloat) {
+            (frame.minY, direction == .rightToLeft ? -frame.maxX : frame.minX)
+        }
+        let first = try XCTUnwrap(
+            tiles.min { order($0.frame) < order($1.frame) },
+            "no line of albums starts under \(bar.maxY): \(screen.elements.map { "\($0.label) \($0.frame)" })"
+        )
+        return (first.label, first.frame)
+    }
+
+    @MainActor
+    private static func gridLibrary(
+        of albums: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection]? = nil
+    ) -> FakeLibrary {
+        FakeLibrary(
+            handle: FakeAppHandle(albumRows: albums, albumSections: sections, albumChange: .list)
+        )
+    }
+
+    /// Writes `albums` as the grid's rows, which its open reads then owe.
+    @MainActor
+    private static func write(
+        _ albums: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection]? = nil,
+        to library: FakeLibrary
+    ) throws {
+        try XCTUnwrap(library.handle.albums() as? FakeAlbums)
+            .changeList(rows: albums, sections: sections)
+    }
+
+    /// The headings of a grid that has `first` under one artist and then
+    /// `second` under another.
+    private static func sections(
+        first: [BridgeAlbumAppearance],
+        second: [BridgeAlbumAppearance]
+    ) -> [BridgeLibraryBrowseSection] {
+        [("First Artist", 0, first), ("Second Artist", first.count, second)]
+            .map { artist, position, albums in
+                BridgeLibraryBrowseSection(
+                    id: artist,
+                    title: artist,
+                    image: nil,
+                    firstPosition: UInt64(position),
+                    albumCount: UInt64(albums.count),
+                    artistLines: albums.map { _ in false }
+                )
+            }
+    }
+
+    nonisolated private static func numbered(_ name: String, _ count: Int) -> [String] {
+        (0..<count).map { String(format: "\(name) %03d", $0) }
+    }
+
+    nonisolated private static func appearance(_ name: String) -> BridgeAlbumAppearance {
+        var appearance = FakeAlbumPage.twelveDiscs.appearance
+        appearance.album.id = name
+        appearance.album.title = name
+        return appearance
+    }
+}

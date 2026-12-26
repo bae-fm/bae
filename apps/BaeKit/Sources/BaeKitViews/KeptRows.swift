@@ -74,19 +74,27 @@ final class KeptRows {
     /// nil at the top of a list that `staysAtTop`, so that rows that come above
     /// the first one show. The first row that starts on screen is the one put
     /// back, so the row above it ends where it did even as its height changes,
-    /// as when a row that arrives takes its day's heading. Of two that start
-    /// together, the one of less height is kept: a mark of no height stays
-    /// where it is as another row takes the place under it.
-    func keepingTopRow(staysAtTop: Bool) -> (
-        (inout ScrollPosition) -> Void
-    )? {
+    /// as when a row that arrives takes its day's heading. Of those that start
+    /// together, a mark of no height is kept, since it stays where it is as
+    /// another row takes the place under it, and else the first in reading
+    /// order, as among the tiles of a grid's line.
+    func keepingTopRow(
+        staysAtTop: Bool,
+        reading direction: LayoutDirection
+    ) -> ((inout ScrollPosition) -> Void)? {
+        // `.scrollView` counts x from the left in each direction.
+        func comesFirst(_ frame: CGRect, _ other: CGRect) -> Bool {
+            if frame.minY != other.minY { return frame.minY < other.minY }
+            if (frame.height == 0) != (other.height == 0) {
+                return frame.height == 0
+            }
+            return direction == .rightToLeft
+                ? frame.maxX > other.maxX : frame.minX < other.minX
+        }
         guard !(staysAtTop && atTop),
             let top = rows.values
                 .filter({ $0.frame.minY >= 0 && $0.frame.minY < viewport })
-                .min(by: {
-                    ($0.frame.minY, $0.frame.height)
-                        < ($1.frame.minY, $1.frame.height)
-                })
+                .min(by: { comesFirst($0.frame, $1.frame) })
         else { return nil }
         // `scrollTo` lines up the point `anchor.y` of the row with the point
         // `anchor.y` of the view, so the row's top lands at `anchor.y` times
@@ -129,14 +137,15 @@ extension View {
         )
     }
 
-    /// Keep the scroll view's top row in place, also at the scroll view's top,
-    /// as rows come or go above it in the lists it shows, each marked
-    /// `keptList`.
-    public func keepsTopRowOfLists() -> some View {
-        keepsTopRow(staysAtTop: false, reading: { nil }, revision: { 0 })
+    /// Keep the scroll view's top row in place as rows come or go above it in
+    /// the lists it shows, each marked `keptList`: also at the scroll view's
+    /// top, unless it `staysAtTop`, which shows the rows that come above the
+    /// first one.
+    public func keepsTopRowOfLists(staysAtTop: Bool = false) -> some View {
+        keepsTopRow(staysAtTop: staysAtTop, reading: { nil }, revision: { 0 })
     }
 
-    /// Mark the stack of `list`'s rows (`KeptListRows`) in a scroll view that
+    /// Mark the stack or grid of `list`'s rows in a scroll view that
     /// `keepsTopRowOfLists`, `cut` when those rows have a limit. A cut stack
     /// shows the list's first rows, so its list is not told to follow the top
     /// row, which would read rows past the limit and none it shows.
@@ -250,6 +259,9 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
         RowsRevision<Revision>, (inout ScrollPosition) -> Void
     >()
 
+    @Environment(\.layoutDirection)
+    private var layoutDirection
+
     @State
     private var position: ScrollPosition
 
@@ -279,7 +291,12 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
         // The rows stand where the last layout put them until the change this
         // body sees lays them out, and SwiftUI can report their new places
         // before it runs `onChange`, so the body takes the row to keep.
-        before.take(shown) { rows.keepingTopRow(staysAtTop: staysAtTop) }
+        before.take(shown) {
+            rows.keepingTopRow(
+                staysAtTop: staysAtTop,
+                reading: layoutDirection
+            )
+        }
         return
             content
             .environment(\.keptRows, rows)

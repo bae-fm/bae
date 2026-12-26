@@ -172,7 +172,7 @@ private struct HistoryPlays: View {
                 if let stackPositionCount = store.stackPositionCount {
                     let places = ListPlace.places(
                         in: epoch,
-                        count: stackPositionCount
+                        positions: 0..<stackPositionCount
                     ) {
                         delivered?.row(at: $0)?.id
                     }

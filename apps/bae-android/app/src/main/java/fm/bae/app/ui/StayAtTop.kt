@@ -1,6 +1,8 @@
 package fm.bae.app.ui
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -17,18 +19,43 @@ fun StayAtTop(
     listState: LazyListState,
     firstKey: () -> Any?,
 ) {
+    StayAtTop(
+        state = listState,
+        atTop = { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 },
+        scrollToTop = { listState.requestScrollToItem(0) },
+        firstKey = firstKey,
+    )
+}
+
+/** [StayAtTop] for a lazy grid, which follows its first visible item by key as a lazy list does. */
+@Composable
+fun StayAtTop(
+    gridState: LazyGridState,
+    firstKey: () -> Any?,
+) {
+    StayAtTop(
+        state = gridState,
+        atTop = { gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0 },
+        scrollToTop = { gridState.requestScrollToItem(0) },
+        firstKey = firstKey,
+    )
+}
+
+@Composable
+private fun StayAtTop(
+    state: ScrollableState,
+    atTop: () -> Boolean,
+    scrollToTop: () -> Unit,
+    firstKey: () -> Any?,
+) {
     val key = firstKey()
-    val last = remember(listState) { Ref<Any?>().apply { value = key } }
+    val last = remember(state) { Ref<Any?>().apply { value = key } }
     // Before the frame's measure, so no frame draws the list with the new row off screen.
     SideEffect {
         if (last.value != key) {
             last.value = key
             // Unobserved, so that no scroll runs the list again.
-            val atTop =
-                Snapshot.withoutReadObservation {
-                    listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-                }
-            if (atTop) listState.requestScrollToItem(0)
+            if (Snapshot.withoutReadObservation(atTop)) scrollToTop()
         }
     }
 }

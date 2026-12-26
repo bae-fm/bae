@@ -8,6 +8,8 @@ import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
+import uniffi.bae_bridge_album_grid.BridgeAlbumGridWindowGroup
+import uniffi.bae_bridge_album_grid.bridgeAlbumGridWindowSection
 import uniffi.bae_bridge_albums.BridgeAlbumsListCount
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_people.BridgePeopleListCount
@@ -19,19 +21,25 @@ import uniffi.bae_bridge_transfers.BridgeTransfersListCount
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
  * [topRowMovedBy] is how many rows further down the list core has moved the row the screen keeps on top since the
  * delivery before. [shown] is how many rows from the list's top a person's page shows, which only the delivery of a
- * person's works says.
+ * person's works says. [groups] are the artists' groups the rows are in, which only the album grid grouped by artist
+ * has.
  */
 data class ListViewDelivery<Row>(
     val start: Int,
     val rows: List<Row>,
     val topRowMovedBy: Int = 0,
     val shown: Int? = null,
+    val groups: List<BridgeAlbumGridWindowGroup> = emptyList(),
 ) {
     /** The position after the window's last row. */
     val end: Int get() = start + rows.size
 
     /** The row at [position], or null when the window doesn't hold it. */
     fun rowAt(position: Int): Row? = rows.getOrNull(position - start)
+
+    /** The artist in whose group the row at [position] is, among [groups]; null in a list without groups. */
+    fun sectionAt(position: Int): String? =
+        if (groups.isEmpty()) null else bridgeAlbumGridWindowSection(groups, position.toULong())
 }
 
 /**
@@ -209,6 +217,9 @@ class OpenList<Row>(
 
     /** The row at [position], or null when the view's latest answer holds no row there. */
     fun rowAt(position: Int): Row? = view.answer?.rowAt(position)
+
+    /** The artist in whose group the latest answer has the row at [position], as [ListViewDelivery.sectionAt] says. */
+    fun sectionAt(position: Int): String? = view.answer?.sectionAt(position)
 
     /** End every read. The view's latest answer stays in [view]. */
     fun stop() {
