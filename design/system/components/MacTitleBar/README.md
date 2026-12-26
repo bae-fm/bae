@@ -9,4 +9,6 @@ The main window's title bar: the section tabs (`MacSectionTabs`) centred on the 
 | `sync` | The Activity button's state: moving, attention or paused. |
 | `avatar`, `avatarImage` | The person's name and picture. |
 
+The title bar keeps the section tabs centred and narrows the search field where the window is short of room. The narrowed field leaves room for the Activity button, so it keeps its width as the button comes and goes.
+
 **In the code:** macOS: `MacTitleBar` (`apps/bae-macos/bae/Modules/bae/MacTitleBar.swift`, and `apps/bae-macos/bae/TestModules/baeShots/Components/MacTitleBar.swift` for the shots).

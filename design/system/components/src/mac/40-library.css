@@ -1,11 +1,14 @@
 /* ---- Library and playback ---- */
 /* macOS */
-.bae-m-titlebar { position: relative; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-edge) 0 80px; box-shadow: inset 0 -1px 0 var(--hairline); }
-.bae-m-titlebar-center { position: absolute; left: 0; right: 0; width: fit-content; margin: 0 auto; }
+/* The title bar: the parts before and after the section tabs are as wide as each other, which puts the tabs in the window's middle. */
+.bae-m-titlebar { position: relative; height: 56px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: var(--space-group); align-items: center; padding: 0 var(--space-edge); box-shadow: inset 0 -1px 0 var(--hairline); }
+.bae-m-titlebar-center { grid-column: 2; }
 .bae-m-sections { display: flex; padding: var(--space-inline); border-radius: var(--radius-control); background: var(--well); }
 .bae-m-section-tab { padding: var(--space-compact) var(--space-edge); border-radius: var(--radius-bar); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-section-tab-on { color: var(--text-primary); background: var(--tile); box-shadow: 0 1px 1.5px var(--shadow); }
-.bae-m-titlebar-trail { margin-left: auto; display: flex; align-items: center; gap: var(--space-group); }
+.bae-m-titlebar-trail { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-group); }
+/* The search field narrows where its part is short of room. It keeps its width as the Activity button comes and goes: it leaves room for the button and the avatar after it. */
+.bae-m-titlebar .bae-m-sfield-search { min-width: 0; max-width: calc(100% - 2 * var(--size-hit-target) - 2 * var(--space-group)); }
 .bae-m-iconbtn { width: var(--size-hit-target); height: var(--size-hit-target); flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: var(--radius-control); background: none; color: var(--text-secondary); fill: currentColor; cursor: pointer; }
 .bae-m-iconbtn-small { width: 20px; height: 20px; }
 .bae-m-iconbtn:hover { color: var(--text-primary); background: var(--hover); }
