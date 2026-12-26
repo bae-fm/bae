@@ -3,6 +3,7 @@
 
 use std::net::Ipv4Addr;
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use tokio_stream::StreamExt;
 
 /// One IPv4 address the machine holds on a network interface, which the
@@ -14,17 +15,41 @@ pub struct NetworkAddress {
     pub address: Ipv4Addr,
 }
 
-/// Reads the machine's addresses now. A failure to read them is the system's
-/// word, as text.
-pub(crate) type NetworkLister = dyn Fn() -> Result<Vec<NetworkAddress>, String> + Send + Sync;
+/// Why the machine's addresses could not be read or watched.
+#[derive(Debug, thiserror::Error)]
+pub enum NetworkError {
+    #[error("couldn't read this machine's network addresses: {0}")]
+    Read(#[source] std::io::Error),
+    #[error("couldn't watch this machine's network addresses: {0}")]
+    StartWatch(#[source] std::io::Error),
+    #[error("watching this machine's network addresses failed: {0}")]
+    Watch(#[source] std::io::Error),
+    #[error("watching this machine's network addresses ended")]
+    WatchEnded,
+}
+
+impl TypedError for NetworkError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, NetworkError { Read, StartWatch, Watch, WatchEnded }));
+        match self {
+            Self::Read(error) | Self::StartWatch(error) | Self::Watch(error) => {
+                error.record(fields)
+            }
+            Self::WatchEnded => {}
+        }
+    }
+}
+
+/// Reads the machine's addresses now.
+pub(crate) type NetworkLister = dyn Fn() -> Result<Vec<NetworkAddress>, NetworkError> + Send + Sync;
 
 /// The addresses a Subsonic app on another device could reach this machine
 /// at, by interface name and address: every IPv4 address except the loopback
 /// one and the link-local ones a network interface gives itself when it found
 /// no network.
-pub fn machine_addresses() -> Result<Vec<NetworkAddress>, String> {
+pub fn machine_addresses() -> Result<Vec<NetworkAddress>, NetworkError> {
     let mut addresses: Vec<NetworkAddress> = if_addrs::get_if_addrs()
-        .map_err(|error| format!("couldn't read this machine's network addresses: {error}"))?
+        .map_err(NetworkError::Read)?
         .into_iter()
         .filter_map(|interface| match interface.addr {
             if_addrs::IfAddr::V4(v4)
@@ -48,20 +73,16 @@ pub struct AddressChanges(if_watch::tokio::IfWatcher);
 
 impl AddressChanges {
     /// Start watching. Must run inside a tokio runtime.
-    pub fn start() -> Result<Self, String> {
-        if_watch::tokio::IfWatcher::new()
-            .map(Self)
-            .map_err(|error| format!("couldn't watch this machine's network addresses: {error}"))
+    pub fn start() -> Result<Self, NetworkError> {
+        if_watch::tokio::IfWatcher::new().map(Self).map_err(NetworkError::StartWatch)
     }
 
     /// Wait until an address changes.
-    pub async fn changed(&mut self) -> Result<(), String> {
+    pub async fn changed(&mut self) -> Result<(), NetworkError> {
         match self.0.next().await {
             Some(Ok(_)) => Ok(()),
-            Some(Err(error)) => {
-                Err(format!("watching this machine's network addresses failed: {error}"))
-            }
-            None => Err("watching this machine's network addresses ended".to_string()),
+            Some(Err(error)) => Err(NetworkError::Watch(error)),
+            None => Err(NetworkError::WatchEnded),
         }
     }
 }

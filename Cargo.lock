@@ -2717,6 +2717,7 @@ dependencies = [
  "if-watch",
  "md-5 0.10.6",
  "serde_json",
+ "thiserror 2.0.21",
  "time",
  "tokio",
  "tokio-stream",

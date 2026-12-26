@@ -47,6 +47,8 @@ if-watch = { workspace = true }
 # is `md-5` but exposes `md5`, which machete's package-name heuristic misreads.
 md5 = { workspace = true }
 serde_json = { workspace = true }
+# The errors of reading and watching the machine's addresses.
+thiserror = { workspace = true }
 tokio = { workspace = true, features = ["net", "sync", "rt", "macros"] }
 # The token that stops the server (bae-util's embedded server).
 tokio-util = { workspace = true }

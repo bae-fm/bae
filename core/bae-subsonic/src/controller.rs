@@ -175,7 +175,7 @@ impl SubsonicServerController {
         let config = &inputs.config;
         let (listed, listing_failure) = match (self.networks)() {
             Ok(listed) => (listed, None),
-            Err(detail) => (Vec::new(), Some(detail)),
+            Err(error) => (Vec::new(), Some(error.to_string())),
         };
         let password = inputs.password.as_ref().ok().and_then(|p| p.as_deref()).unwrap_or("");
         self.credential.send_if_modified(|current| {

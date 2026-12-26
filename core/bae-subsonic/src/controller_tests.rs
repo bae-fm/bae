@@ -1,6 +1,7 @@
 use super::*;
 use std::sync::{Arc, Mutex};
 
+use crate::network::NetworkError;
 use crate::{NotRunningTone, ServedAddress, SubsonicStatus};
 use bae_app_base::OpenLibrary;
 use bae_util::test_files::TestFolder;
@@ -308,13 +309,16 @@ async fn a_network_that_cannot_be_listed_is_a_failure_with_its_detail() {
     let controller = SubsonicServerController::new(
         served(&library),
         password_provider(Some("s3cret")),
-        Arc::new(|| Err("the system refused".to_string())),
+        Arc::new(|| Err(NetworkError::Read(std::io::Error::other("the system refused")))),
         Diagnostics::noop(),
     );
     controller.apply_config(config(free_port(), "listener", SubsonicNetwork::Every)).await;
     assert_eq!(
         status(&controller).await,
-        not_running(&[NotRunning::Failed { detail: "the system refused".to_string() }])
+        not_running(&[NotRunning::Failed {
+            detail: "couldn't read this machine's network addresses: the system refused"
+                .to_string()
+        }])
     );
 }
 

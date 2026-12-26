@@ -149,19 +149,13 @@ impl DesktopServices {
                 let mut changes = match AddressChanges::start() {
                     Ok(changes) => changes,
                     Err(failure) => {
-                        address_diagnostics.report_bug(
-                            "watch network addresses",
-                            &bae_diagnostics::LocalDetail(failure),
-                        );
+                        address_diagnostics.report_bug("watch network addresses", &failure);
                         return;
                     }
                 };
                 loop {
                     if let Err(failure) = changes.changed().await {
-                        address_diagnostics.report_bug(
-                            "watch network addresses",
-                            &bae_diagnostics::LocalDetail(failure),
-                        );
+                        address_diagnostics.report_bug("watch network addresses", &failure);
                         return;
                     }
                     address_controller.networks_changed().await;
