@@ -578,6 +578,44 @@ async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mu
 }
 
 #[gpui::test]
+async fn library_session_gives_up_an_open_for_the_open_library(_cx: &mut TestAppContext) {
+    let mut broken = FakeLibrary::new("library-2");
+    broken.open = Err(BridgeOpenError::Failed {
+        error: BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure"),
+    });
+    let mut host = FakeBridgeHost::device_with_a_library();
+    host.libraries.push(Arc::new(broken));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+
+    let budget = WorkBudget::discrete("Pick the open library while another one opens")
+        .allow_draws(3, "GPUI draws as each library is asked for, and once as the app settles");
+    app.counted(budget, |app| {
+        app.host.line.hold("open_library");
+        app.switch_library("library-2");
+        app.cx.run_until_parked();
+        app.switch_library("library-1");
+        app.host.line.release("open_library");
+        while app.host.line.hand_on_next() {
+            app.cx.run_until_parked();
+        }
+    });
+
+    app.assert_library_shows();
+    app.cx.update(|cx| {
+        app.root.update(cx, |root, _, cx| assert!(root.load_error(cx).is_none())).unwrap();
+    });
+    assert_eq!(
+        session_calls(&app),
+        [
+            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("open_library", "library-2, false"),
+        ]
+    );
+    app.finish();
+}
+
+#[gpui::test]
 async fn library_session_opens_a_created_library_before_closing_the_open_one(
     _cx: &mut TestAppContext,
 ) {
