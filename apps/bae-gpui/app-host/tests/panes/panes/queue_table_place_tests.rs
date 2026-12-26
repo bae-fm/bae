@@ -127,17 +127,34 @@ async fn a_scroll_during_a_move_reports_the_rows_where_core_has_them(_cx: &mut T
 }
 
 #[gpui::test]
-async fn a_scroll_up_after_a_moves_answer_keeps_the_rows_in_place(_cx: &mut TestAppContext) {
+async fn a_scroll_up_during_a_move_keeps_the_rows_in_place_at_its_return(_cx: &mut TestAppContext) {
+    // The move left Track 39 where it was, above the two that it moved.
+    scrolls_after_the_moves_answer(PITCH, 1, 39, ["Track 39", "Track 43", "Track 40"]).await;
+}
+
+#[gpui::test]
+async fn a_scroll_down_during_a_move_keeps_the_rows_in_place_at_its_return(
+    _cx: &mut TestAppContext,
+) {
+    // The move left Track 44 where it was, under the place it took Track 43
+    // from.
+    scrolls_after_the_moves_answer(-PITCH, 4, 44, ["Track 44", "Track 45", "Track 46"]).await;
+}
+
+/// Scroll `by`, `times` over, once core's read has the move and before the write
+/// returns. The rows on screen then start with `titles`, core is told that the
+/// first of them is at `place`, and the return leaves them where they are.
+async fn scrolls_after_the_moves_answer(by: Pixels, times: usize, place: usize, titles: [&str; 3]) {
     let mut queue = on_track_40(Some(43)).await;
     let end = drop_43_on_top(&mut queue);
-    // Core's read has the move before the write returns.
     queue.upcoming.give(moved_43(0));
     queue.settle();
-    scroll_row(&mut queue, end, PITCH);
-    // The move left Track 39 where it was, above the two that it moved.
-    assert_eq!(queue.asked("upcoming.set_visible").0, 39);
+    for _ in 0..times {
+        scroll_row(&mut queue, end, by);
+    }
+    assert_eq!(queue.asked("upcoming.set_visible").0, place);
     let shown = queue.window.input.placed_texts("Track ");
-    assert_eq!(queue.titles()[..3], ["Track 39", "Track 43", "Track 40"]);
+    assert_eq!(queue.titles()[..3], titles);
 
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
