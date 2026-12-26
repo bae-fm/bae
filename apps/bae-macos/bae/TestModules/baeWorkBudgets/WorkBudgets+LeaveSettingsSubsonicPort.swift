@@ -5,8 +5,8 @@ extension WorkBudgets {
         of: .leaveSettingsSubsonicPort,
         [
             (
-                "Tab moves focus from the port to the username, the port field drops the zeros in front of its number, and a new stored port redraws the pane's three fields.",
-                ["CommittedTextField": [.body: 6]]
+                "Tab moves focus from the port to the username, the port field drops the zeros in front of its number, and runs as the new stored port reaches it.",
+                ["CommittedTextField": [.body: 4]]
             )
         ]
     )

@@ -87,7 +87,6 @@ extension WorkBudgets {
         retryImportedReleaseExceptions,
         askToClearSelectionMetadataExceptions,
         clearSelectionMetadataExceptions,
-        importOverTitleOfReturnedFolderExceptions,
         refuseImportOverStoppedSelectionTitleExceptions,
     ]
 }
@@ -486,7 +485,6 @@ extension WorkBudgets {
                     "MacImportFolder": [.body: 2],
                     "MacImportTable": [.body: 2],
                     "MacImportTrackRow": [.body: 2],
-                    "MacInlineField": [.body: 2],
                     "MacPeoplePicker": [.body: 3],
                     "MacPickList": [.body: 3],
                     "MacReleaseEditor": [.body: 2],
@@ -499,8 +497,8 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The track title's field runs as it loses the focus, as the stored title arrives and as the pane draws the stored artist.",
-                ["CommittedTextField": [.body: 3]]
+                "The track title's field runs as it loses the focus and as the stored title arrives.",
+                ["CommittedTextField": [.body: 2]]
             ),
         ]
     )
@@ -514,7 +512,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 2],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 6],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -523,7 +520,10 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
-            releaseFieldRuns(7),
+            (
+                "The catalog number's field runs as it loses the focus and as its stored number arrives, and the label's field as its stored name arrives.",
+                ["CommittedTextField": [.body: 3]]
+            ),
         ]
     )
 
@@ -542,7 +542,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 2],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 6],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -551,7 +550,6 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
-            releaseFieldRuns(6),
         ]
     )
 
@@ -570,16 +568,6 @@ extension WorkBudgets {
             )
         ]
     )
-
-    /// The work of the release form's fields in a pane that draws twice.
-    private static func releaseFieldRuns(_ runs: Int)
-        -> (reason: String, views: [String: [ViewWork: Int]])
-    {
-        (
-            "Each draw of the pane runs the fields of the year, the labels and the catalog numbers, also a field whose text stays, and the field with the typed text also runs as it loses the focus.",
-            ["CommittedTextField": [.body: runs]]
-        )
-    }
 
     static let typeDuringRefusedRemovalExceptions = exceptions(
         of: .importPane(.typeDuringRefusedRemoval),
@@ -621,7 +609,6 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 2],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 4],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -630,7 +617,6 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
-            releaseFieldRuns(4),
         ]
     )
 
@@ -660,7 +646,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 3],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 8],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -669,7 +654,10 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
-            releaseFieldRuns(11),
+            (
+                "The typed label's field runs as it takes the focus, shows the typed name and loses the focus, and the added row's two fields run as new views.",
+                ["CommittedTextField": [.body: 5]]
+            ),
         ]
     )
 
@@ -682,7 +670,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 3],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 8],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -690,8 +677,7 @@ extension WorkBudgets {
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 2],
                 ]
-            ),
-            releaseFieldRuns(8),
+            )
         ]
     )
 
@@ -704,7 +690,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 4],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 10],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -713,7 +698,10 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
-            releaseFieldRuns(12),
+            (
+                "The typed label's field runs as it loses the focus and as its stored name arrives, and the album title's field as it takes the focus.",
+                ["CommittedTextField": [.body: 3]]
+            ),
         ]
     )
 
@@ -726,7 +714,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 3],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 8],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -735,7 +722,10 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
-            releaseFieldRuns(9),
+            (
+                "The typed label's field runs as it loses the focus and as its stored name arrives.",
+                ["CommittedTextField": [.body: 2]]
+            ),
             (
                 "The pointer moves from the Remove button to Import.",
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
@@ -752,7 +742,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacIconButton": [.body: 6],
                     "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 14],
                     "MacReleaseEditor": [.body: 2],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -760,8 +749,7 @@ extension WorkBudgets {
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 2],
                 ]
-            ),
-            releaseFieldRuns(12),
+            )
         ]
     )
 }

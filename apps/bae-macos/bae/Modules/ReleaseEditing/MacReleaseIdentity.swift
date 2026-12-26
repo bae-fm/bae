@@ -42,14 +42,12 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
 
     private var identity: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AlbumField(
-                field: .albumTitle,
+            albumText(
+                .albumTitle,
                 label: String(localized: "Album title"),
                 value: values.albumTitle,
                 role: .title,
-                textColor: NSColor(Theme.textPrimary),
-                editingCommands: editingCommands,
-                writer: writer
+                textColor: NSColor(Theme.textPrimary)
             )
             AlbumArtistLine(
                 albumPeople: albumPeople,
@@ -59,14 +57,12 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
             .themeText(.body)
             .foregroundStyle(Theme.textSecondary)
             // The album's original year; the pressing's year is under Release.
-            AlbumField(
-                field: .albumYear,
+            albumText(
+                .albumYear,
                 label: String(localized: "Album year"),
                 value: values.albumYear,
                 role: .body,
-                textColor: NSColor(Theme.textTertiary),
-                editingCommands: editingCommands,
-                writer: writer
+                textColor: NSColor(Theme.textTertiary)
             )
             audioFacts()
             albumRow()
@@ -74,41 +70,21 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-}
 
-/// One album-level field of the identity, which writes what is typed through
-/// the release's writer. Two are equal when they show the same; the writer
-/// names the release alone, so it stays out of the comparison, and a run of
-/// the identity that changes another field runs no body here.
-private struct AlbumField: View, @MainActor Equatable {
-    @CountsBody(AlbumField.self)
-    private var countsBody
-
-    let field: BridgeCandidateEditField
-    /// The placeholder, which also names the field to assistive technology.
-    let label: String
-    let value: String
-    let role: ThemeText
-    let textColor: NSColor
-    let editingCommands: EditingCommitCommands
-    let writer: ReleaseFieldWriter
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.field == rhs.field && lhs.label == rhs.label
-            && lhs.value == rhs.value && lhs.role == rhs.role
-            && lhs.textColor == rhs.textColor
-            && lhs.editingCommands === rhs.editingCommands
-    }
-
-    var body: some View {
-        // The body is one view that counts its own work.
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        MacInlineField(
-            placeholder: label,
+    /// One album-level field, whose label is its placeholder and also names it
+    /// to assistive technology.
+    private func albumText(
+        _ field: BridgeCandidateEditField,
+        label: String,
+        value: String,
+        role: ThemeText,
+        textColor: NSColor
+    ) -> ReleaseTextField {
+        ReleaseTextField(
+            writes: .fact(field),
             value: value,
             name: label,
-            fitsValue: true,
+            placeholder: label,
             role: role,
             textColor: textColor,
             editingCommands: editingCommands,

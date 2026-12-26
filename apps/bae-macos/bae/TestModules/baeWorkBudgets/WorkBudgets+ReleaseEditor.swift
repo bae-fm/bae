@@ -240,7 +240,7 @@ extension WorkBudgets {
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 13],
-                    "MacInlineField": [.body: 22],
+                    "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 7],
                     "SaveRowControls": [.body: 7],
                     "SaveRowNotices": [.body: 3],
@@ -351,7 +351,7 @@ extension WorkBudgets {
             (
                 "The form's fields run for the closing search, the disabled controls and the applied values; the Save row runs for each of those changes.",
                 [
-                    "MacInlineField": [.body: 28],
+                    "MacInlineField": [.body: 21],
                     "MacButton": [.body: 34],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacIconButton": [.body: 7],
@@ -363,7 +363,7 @@ extension WorkBudgets {
             (
                 "The summary reads the applied album, artists and title after the apply returns. The card returns as the search closes, so the album title and year fields run as new views, and the title field runs again as the applied title replaces the form's.",
                 [
-                    "AlbumField": [.body: 3],
+                    "ReleaseTextField": [.body: 9],
                     "CardHeader": [.body: 3],
                     "CommittedTextField": [.body: 9],
                     "MacAlbumArtistField": [.body: 4],
@@ -476,7 +476,6 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 3],
                     "MacAlbumArtistField": [.body: 3],
-                    "MacInlineField": [.body: 10],
                     "MacReleaseIdentity": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                 ]
@@ -628,7 +627,6 @@ extension WorkBudgets {
                 "The editor replaces its form after the command. Its release fields receive the new form values and Cancel becomes enabled.",
                 [
                     "CardHeader": [.body: 3],
-                    "MacInlineField": [.body: 10],
                     "MacReleaseIdentity": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                 ]

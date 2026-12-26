@@ -18,6 +18,8 @@ struct ReleaseMetadataTrackRow: View {
 
     /// The track's title, which the title field shows.
     let title: String
+    /// What the title field writes.
+    let titleWrites: ReleaseText
     let artist: BridgeTrackArtistDisplay
     /// The length the track's audio measures, and the length its source lists
     /// when core found the two more than three seconds apart.
@@ -44,13 +46,15 @@ struct ReleaseMetadataTrackRow: View {
                     width: ReleaseMetadataTrackColumns.track,
                     alignment: .leading
                 )
-            MacInlineField(
-                placeholder: localizedCoreString("ui.import.slots.untitled"),
+            ReleaseTextField(
+                writes: titleWrites,
                 value: title,
                 name: localizedCoreString("ui.import.mapping.column.title"),
+                placeholder: localizedCoreString("ui.import.slots.untitled"),
+                fitsValue: false,
                 editingCommands: editingCommands,
                 changeTasks: changeTasks,
-                onCommit: { await onChange(.title(title: $0)) },
+                onCommit: { await onChange(.title(title: $0)) }
             )
             .frame(maxWidth: .infinity)
             artistField

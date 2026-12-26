@@ -134,8 +134,8 @@ struct SubsonicSettingsContent: View {
                 DangerNote(problem)
             }
         } control: {
-            MacPortField(
-                value: String(config.port),
+            SubsonicField(
+                setting: .port(String(config.port)),
                 invalid: portProblem != nil,
                 onCommit: { text in
                     await save { try await subsonic.setPort(UInt32(text) ?? 0) }
@@ -150,10 +150,8 @@ struct SubsonicSettingsContent: View {
                 DangerNote("Required to start the server")
             }
         } control: {
-            CommittedTextField(
-                placeholder: "",
-                value: config.username,
-                fillsWidth: true,
+            SubsonicField(
+                setting: .username(config.username),
                 invalid: causes.contains(.missingUsername),
                 onCommit: { text in
                     await save { try await subsonic.setUsername(text) }
@@ -170,16 +168,9 @@ struct SubsonicSettingsContent: View {
                 DangerNote("Required to start the server")
             }
         } control: {
-            CommittedTextField(
-                // The dots stand for a saved password, which is never read
-                // back; with none saved the field is blank.
-                placeholder: view.passwordSaved ? "••••••••" : "",
-                value: "",
-                fillsWidth: true,
-                placeholderRole: view.passwordSaved ? .emptyMark : .hint,
+            SubsonicField(
+                setting: .password(saved: view.passwordSaved),
                 invalid: causes.contains(.missingPassword),
-                kind: .secret,
-                savesOnlyWhenFinished: true,
                 onCommit: { text in
                     await save {
                         try await subsonic.setPassword(text)
@@ -360,6 +351,64 @@ extension SubsonicSettingsContent {
             return String(localized: "\(name) · not connected")
         }
         return FactList.joined([name, address])
+    }
+}
+
+/// One of the Subsonic server's settings as a field. Two are equal when they
+/// show the same, so a run of the pane that changes something else runs no
+/// body here. `onCommit` follows from the setting, so it stays out of the
+/// comparison, which SwiftUI cannot make of it.
+private struct SubsonicField: View, @MainActor Equatable {
+    /// Which setting the field takes, and what it shows of it.
+    enum Setting: Equatable {
+        case port(String)
+        case username(String)
+        /// The password is never read back, so the field shows only whether
+        /// one is saved.
+        case password(saved: Bool)
+    }
+
+    @CountsBody(SubsonicField.self)
+    private var countsBody
+
+    let setting: Setting
+    /// The field's edge turns red.
+    let invalid: Bool
+    let onCommit: @MainActor (String) async -> CommitAnswer
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.setting == rhs.setting && lhs.invalid == rhs.invalid
+    }
+
+    var body: some View {
+        // The body is one view that counts its own work.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        switch setting {
+        case .port(let value):
+            MacPortField(value: value, invalid: invalid, onCommit: onCommit)
+        case .username(let value):
+            CommittedTextField(
+                placeholder: "",
+                value: value,
+                fillsWidth: true,
+                invalid: invalid,
+                onCommit: onCommit
+            )
+        case .password(let saved):
+            CommittedTextField(
+                // The dots stand for a saved password; with none saved the
+                // field is blank.
+                placeholder: saved ? "••••••••" : "",
+                value: "",
+                fillsWidth: true,
+                placeholderRole: saved ? .emptyMark : .hint,
+                invalid: invalid,
+                kind: .secret,
+                savesOnlyWhenFinished: true,
+                onCommit: onCommit
+            )
+        }
     }
 }
 

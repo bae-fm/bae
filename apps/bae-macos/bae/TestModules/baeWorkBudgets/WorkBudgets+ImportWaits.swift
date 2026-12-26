@@ -21,36 +21,38 @@ extension WorkBudgets {
         )
     }
 
-    static let importAfterLaterTitleExceptions = [
-        ImportPaneInteraction.importAfterLaterTitle, .importAfterUnsentTitle,
-    ]
-    .flatMap {
-        exceptions(
-            of: .importPane($0),
+    static let importAfterLaterTitleExceptions =
+        [
+            ImportPaneInteraction.importAfterLaterTitle,
+            .importAfterUnsentTitle,
+            .importOverTitleOfReturnedFolder,
+        ]
+        .flatMap {
+            exceptions(
+                of: .importPane($0),
+                [
+                    (
+                        "The pane's part runs as the title is stored and as the import starts.",
+                        ["SplitPart": [.body: 2]]
+                    )
+                ]
+            )
+        }
+        + exceptions(
+            of: .importPane(.importAfterLaterTitle),
             [
                 (
-                    "The pane's part runs as the title is stored and as the import starts.",
-                    ["SplitPart": [.body: 2]]
+                    "The title's field runs as the stored title arrives and as the starting import turns it off, which takes its focus.",
+                    ["CommittedTextField": [.body: 2]]
                 )
             ]
         )
-    }
 
     static let importOverTitleOfReturnedFolderTurns = TurnException(
         interaction: .importPane(.importOverTitleOfReturnedFolder),
         turns: 2,
         reason:
             "The pane takes the title core stored, then the import's progress."
-    )
-
-    static let importOverTitleOfReturnedFolderExceptions = exceptions(
-        of: .importPane(.importOverTitleOfReturnedFolder),
-        [
-            (
-                "The pane's part runs as the title is stored and as the import starts.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
     )
 
     static let refuseImportOverStoppedSelectionTitleExceptions = exceptions(

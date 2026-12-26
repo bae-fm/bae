@@ -142,17 +142,17 @@ struct MacReleaseFields: View, @MainActor Equatable {
     /// A field as wide as its value, or as wide as an empty field is, showing
     /// the form's dash. `name` is what assistive technology calls it.
     private func valueText(
+        _ writes: ReleaseText,
         _ text: String,
         name: String,
         removal: AnyPublisher<Void, Never>? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) -> some View {
-        MacInlineField(
-            placeholder: FactMenuLabel.emptyMark,
+        ReleaseTextField(
+            writes: writes,
             value: text,
             name: name,
-            fitsValue: true,
-            role: .body,
+            placeholder: FactMenuLabel.emptyMark,
             placeholderRole: .emptyMark,
             editingCommands: editingCommands,
             removal: removal,
@@ -180,6 +180,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
     ) -> some View {
         rowLabel(label)
         valueText(
+            .fact(field),
             text,
             name: label
         ) { await writer.setField(field, $0) }
@@ -209,6 +210,7 @@ extension MacReleaseFields {
                 )
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
+                        .labelName(id: id),
                         row.label.name,
                         name: String(localized: "Label"),
                         removal: removal(of: id)
@@ -216,6 +218,7 @@ extension MacReleaseFields {
                         await sendLabel(.name(id: id, name: name))
                     }
                     valueText(
+                        .catalogNumber(labelId: id),
                         row.label.catalogNumber,
                         name: String(localized: "Catalog number"),
                         removal: removal(of: id)
@@ -304,6 +307,7 @@ extension MacReleaseFields {
                 )
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
+                        .barcode(id: id),
                         row.barcode.code,
                         name: String(localized: "Barcode"),
                         removal: removal(of: id)

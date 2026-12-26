@@ -916,10 +916,12 @@ extension ReleaseEditorTests {
             #expect(!ran.isEmpty)
             for view in [
                 "CardHeader", "ReleaseMetadataHeader", "MacReleaseIdentity",
-                "AlbumField", "AlbumArtistLine", "MacReleaseFields",
+                "AlbumArtistLine", "MacReleaseFields",
             ] {
                 #expect(ran[view] == nil, "\(view): \(ran)")
             }
+            // The renamed track's title field alone runs.
+            #expect(ran["ReleaseTextField"] == 1, "\(ran)")
 
             // The title has the keys still.
             try HostedInput.type(" Set", in: sheet)

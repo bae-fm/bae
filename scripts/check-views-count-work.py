@@ -125,7 +125,12 @@ BODY_ONLY = {
     f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumArtistLine": (
         ONE_COUNTED_VIEW
     ),
-    f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumField": ONE_COUNTED_VIEW,
+    f"{APP}ReleaseEditing/ReleaseTextField.swift:ReleaseTextField": (
+        ONE_COUNTED_VIEW
+    ),
+    f"{APP}SettingsWindow/MacSettingsSubsonic.swift:SubsonicField": (
+        ONE_COUNTED_VIEW
+    ),
     f"{APP}LibraryKit/PictureGallery/MacPictureViewer.swift:"
     "MacKeepSourcePictureButton": ONE_COUNTED_VIEW,
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,

@@ -24,6 +24,10 @@ struct MacImportTrackRow: View {
             sourceCell
             ReleaseMetadataTrackRow(
                 title: row.track.title,
+                titleWrites: .trackTitle(
+                    id: row.track.id,
+                    file: row.track.file
+                ),
                 artist: row.artist,
                 length: row.length,
                 listedLength: row.listedLength,
