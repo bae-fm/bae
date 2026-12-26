@@ -47,7 +47,7 @@ struct DeleteConfirmationTests {
             }
             let question = try #require(component.window.attachedSheet)
 
-            try await component.interact(.cancelAlbumDelete) {
+            try await component.interact(.libraryBrowse(.cancelAlbumDelete)) {
                 try component.click("Cancel", in: question)
             }
 

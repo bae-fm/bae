@@ -116,7 +116,7 @@ struct LibraryBackTests {
             #expect(openPersonReads() == 1)
 
             let over = try await run.overBudget(
-                .goBackInTheHeadingToAPage,
+                .libraryBrowse(.goBackInTheHeadingToAPage),
                 settling: "the page before to show",
                 until: { uiStore.libraryPages.count == 2 }
             ) {

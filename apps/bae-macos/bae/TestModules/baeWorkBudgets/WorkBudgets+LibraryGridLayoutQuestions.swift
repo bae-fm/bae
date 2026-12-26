@@ -66,6 +66,6 @@ extension WorkBudgets {
         // AppKit can lay out the controls again as the sheet takes focus.
         .askToDeleteAlbumFromCardMenu: 32,
         .deleteAlbum: 80,
-        .cancelAlbumDelete: 0,
+        .libraryBrowse(.cancelAlbumDelete): 0,
     ]
 }

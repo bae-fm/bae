@@ -87,7 +87,7 @@ extension WorkBudgets {
 
     private static let libraryBackExceptions: [[Exception]] = [
         exceptions(
-            of: .goBackInTheHeadingToAPage,
+            of: .libraryBrowse(.goBackInTheHeadingToAPage),
             [
                 (
                     "The new Back draws with no name, then with the name that its read answers.",

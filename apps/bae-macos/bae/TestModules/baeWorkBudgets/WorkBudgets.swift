@@ -962,16 +962,6 @@ enum Interaction: Hashable, Sendable {
     case retryStorageRead
     /// Retry under a failed read of the MCP server's status reads it again.
     case retryMcpStatusRead
-    /// Back in the Library's heading closes the page over two others.
-    case goBackInTheHeadingToAPage
-    /// Cancel on the question before an album is deleted.
-    case cancelAlbumDelete
-    /// A click on a library row opens what it names.
-    case openLibraryRow
-    /// A click on the words of a row that ends in Remove does nothing.
-    case pressLibraryRowWords
-    /// Remove at the end of a library row.
-    case removeLibraryRow
     case releaseEditor(ReleaseEditorInteraction)
     case castPicker(CastPickerInteraction)
     case syncPage(SyncPageInteraction)
@@ -992,6 +982,7 @@ enum Interaction: Hashable, Sendable {
     case coverSheet(CoverSheetInteraction)
     case appLifecycle(AppLifecycleInteraction)
     case libraryOpening(LibraryOpeningInteraction)
+    case libraryBrowse(LibraryBrowseInteraction)
     case libraryPane(LibraryPaneInteraction)
     case personPictures(PersonPicturesInteraction)
 }

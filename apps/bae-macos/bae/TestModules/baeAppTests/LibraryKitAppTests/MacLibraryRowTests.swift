@@ -54,7 +54,7 @@ struct MacLibraryRowTests {
             #expect(try buttons(component).map(\.names) == [[name]])
             #expect(try component.words().isEmpty)
 
-            try await component.interact(.openLibraryRow) {
+            try await component.interact(.libraryBrowse(.openRow)) {
                 try component.click(name)
             }
 
@@ -80,12 +80,12 @@ struct MacLibraryRowTests {
                 .compactMap { $0.textWords ?? $0.names.first }
             #expect(read == ["Mara Quill", "New", "Remove Mara Quill"])
 
-            try await component.interact(.pressLibraryRowWords) {
+            try await component.interact(.libraryBrowse(.pressRowWords)) {
                 try component.click("Mara Quill")
             }
             #expect(presses.count == 0)
 
-            try await component.interact(.removeLibraryRow) {
+            try await component.interact(.libraryBrowse(.removeRow)) {
                 try component.click("Remove Mara Quill")
             }
             #expect(presses.count == 1)

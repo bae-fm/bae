@@ -29,10 +29,10 @@ extension WorkBudgets {
         // person page's section headings.
         .goBackFromSeeAll: 437,
         .goBackFromPersonPage: 219,
-        .goBackInTheHeadingToAPage: 0,
-        .openLibraryRow: 0,
-        .pressLibraryRowWords: 0,
-        .removeLibraryRow: 0,
+        .libraryBrowse(.goBackInTheHeadingToAPage): 0,
+        .libraryBrowse(.openRow): 0,
+        .libraryBrowse(.pressRowWords): 0,
+        .libraryBrowse(.removeRow): 0,
         // The albums view, a child view whose layout counts on its own, asks 4,
         // and the grid's heading controls, which count as a view of their own
         // (MacLibraryHeadingControls), ask 10 in the runs with the highest
