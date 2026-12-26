@@ -328,6 +328,11 @@ private struct QueueLaneRows: View {
         }
     }
 
+    /// The list the lane's places are in; nil in Up next, which is read whole.
+    private var list: LoadEpoch? {
+        lane == .context ? playbackStore.upcomingEpoch : nil
+    }
+
     /// How far down its list core has moved the lane's places, summed: Up next
     /// is read whole, and core moves none of its places so.
     private var movedBy: Int {
@@ -335,11 +340,18 @@ private struct QueueLaneRows: View {
     }
 
     /// The list's slots: the lane's entries, and while a drop is pending, the
-    /// gap that received it, which moves with `movedBy` since the drop.
+    /// gap that received it, which moves with `movedBy` since the drop. A list
+    /// that replaced the drop's sums from 0, so there the gap keeps its place.
     private func slots(movedBy: Int) -> some RandomAccessCollection<LaneSlot> {
         let entries = entries
         let drop = drop.move
-        let gap = drop.map { min($0.gap.row(movedBy: movedBy), entries.count) }
+        let list = list
+        let gap = drop.map { move in
+            let place =
+                move.list == list
+                ? move.gap.row(movedBy: movedBy) : move.gap.row
+            return min(place, entries.count)
+        }
         return (0..<entries.count + (drop == nil ? 0 : 1)).lazy
             .map { slot -> LaneSlot.Content in
                 if let drop, slot == gap { return .gap(drop.entry) }
@@ -401,6 +413,7 @@ private struct QueueLaneRows: View {
         else { return }
         let move = LaneMove(
             entry: entry,
+            list: list,
             gap: DrawnListPlace(row: destination, movedSince: movedBy)
         )
         drop.start(move)
@@ -714,6 +727,8 @@ private final class LaneDrop {
 private struct LaneMove {
     let id = UUID()
     let entry: BridgeQueueEntry
+    /// The list that `gap` is a place in.
+    let list: LoadEpoch?
     let gap: DrawnListPlace
 }
 

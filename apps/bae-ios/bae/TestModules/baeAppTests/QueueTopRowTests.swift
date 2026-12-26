@@ -330,9 +330,29 @@ final class QueueTopRowTests: HostedTestCase {
     }
 }
 
-// MARK: - A scroll during a move
+// MARK: - A scroll or another list during a move
 
 extension QueueTopRowTests {
+    /// Shuffle while the move is out opens another list, whose sum starts at
+    /// 0, so the gap keeps the place it has.
+    func testAListReplacedDuringAMoveLeavesTheLiftedTrackInPlace() async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        let playback = player.library.handle.fakePlayback
+        let more = Self.entries("Added", 5) + Self.tracks
+        playback.oweUpcomingWindow(0..<60, of: more, topRowMovedBy: 5)
+        playback.oweUpcomingCount(more.count)
+        try await player.screen.untilSettled("the queue to take the tracks")
+        try await moveHeld("Track 024", to: "Track 021", of: player)
+
+        try await assertStays("Track 024", on: player.screen) {
+            player.library.handle.deliverQueueStatus(
+                .fake(hasContext: true, shuffled: true, sourceTitle: FakePlaybackState.album)
+            )
+        }
+        XCTAssertTrue(player.calls.contains { $0.hasPrefix("subscribeUpcomingView(true") })
+        XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
+    }
+
     /// The drop moves Track 020, the one core follows, a place down. A scroll
     /// up then brings a row on top that the move does not move.
     func testAScrollUpDuringAMoveKeepsTheRowsInPlaceAtItsReturn() async throws {
