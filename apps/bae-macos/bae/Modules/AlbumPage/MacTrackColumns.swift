@@ -247,18 +247,6 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
     let revealedRow: Int?
     let row: (Track) -> Row
 
-    init(
-        tracks: [Track],
-        rowHeight: CGFloat,
-        revealedRow: Int?,
-        row: @escaping (Track) -> Row
-    ) {
-        self.tracks = tracks
-        self.rowHeight = rowHeight
-        self.revealedRow = revealedRow
-        self.row = row
-    }
-
     var body: some View {
         TrackColumnLayout(rowHeight: rowHeight, count: tracks.count) {
             // A row hosted apart from this tree reports nothing to the grid,
