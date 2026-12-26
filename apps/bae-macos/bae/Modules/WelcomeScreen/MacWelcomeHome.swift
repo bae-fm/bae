@@ -90,7 +90,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         listings.localLibraries.failure != nil || !discoveredLibraries.isEmpty
             || unreadableInstallation != nil
             || listings.savedCodes.list.failure != nil
-            || listings.savedCodes.list.value?.isEmpty == false
+            || listings.savedCodes.list.value?.hasEntries == true
     }
 
     private var isBusy: Bool {
@@ -361,7 +361,7 @@ private struct SavedCodesColumn<RestoreCodes: View>: View {
                 )
                 .frame(maxWidth: WelcomeLayout.columnWidth)
             }
-            else if codes.list.value?.isEmpty == false {
+            else if codes.list.value?.hasEntries == true {
                 if let deleteError = codes.deleteError {
                     MacNotice(
                         title: String(

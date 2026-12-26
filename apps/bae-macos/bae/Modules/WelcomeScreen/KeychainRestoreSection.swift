@@ -73,7 +73,7 @@ struct KeychainRestoreContainer: View {
 
     var body: some View {
         KeychainRestoreSection(
-            entries: codes.list.value ?? [],
+            entries: codes.list.value?.entries ?? [],
             disabled: disabled || codes.deletingLibraryId != nil,
             onRestore: onRestore,
             onDelete: { codes.askToDelete($0) }

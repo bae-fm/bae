@@ -24,7 +24,7 @@ struct CreateLibraryFormTests {
                 names.yield(creatorName)
                 throw CancellationError()
             },
-            savedRestoreCodes: { [] },
+            savedRestoreCodes: { .preview([]) },
             forgetSavedRestoreCode: { _ in throw CancellationError() },
             unfinishedJoins: { [] },
             unfinishedJoinFor: { _ in nil },

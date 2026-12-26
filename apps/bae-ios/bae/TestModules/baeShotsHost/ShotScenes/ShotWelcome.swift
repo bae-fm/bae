@@ -161,7 +161,7 @@ final class ShotWelcome {
             createLibrary: { _, _ in throw UnservedRead() },
             savedRestoreCodes: { [self] in
                 await answer()
-                return savedCodes
+                return .preview(savedCodes)
             },
             forgetSavedRestoreCode: { _ in throw UnservedRead() },
             unfinishedJoins: { [self] in

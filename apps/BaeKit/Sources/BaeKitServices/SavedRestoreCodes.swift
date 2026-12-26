@@ -4,6 +4,18 @@ import os.log
 
 private let logger = Logger.bae("SavedRestoreCodes")
 
+/// The saved restore entries of this device, as core listed them.
+public struct SavedRestoreListing {
+    public let entries: [SavedRestoreEntry]
+    /// Whether any entry is saved, as core answers it.
+    public let hasEntries: Bool
+
+    public init(_ listing: BridgeSavedRestoreListing) {
+        entries = listing.entries.map(SavedRestoreEntry.init)
+        hasEntries = listing.hasEntries
+    }
+}
+
 /// The restore codes coven saved in iCloud Keychain for libraries not on this
 /// device, including ones bae can't read, and deleting one the person no
 /// longer wants offered. Deleting a code removes it from iCloud Keychain on
@@ -13,7 +25,7 @@ private let logger = Logger.bae("SavedRestoreCodes")
 @Observable
 public final class SavedRestoreCodes {
     /// The saved codes, or why they couldn't be read.
-    public private(set) var list: SectionLoad<[SavedRestoreEntry]> = .loading
+    public private(set) var list: SectionLoad<SavedRestoreListing> = .loading
     /// The code the person is asked to confirm deleting.
     public private(set) var pendingDelete: SavedRestoreEntry?
     /// The library whose code is being deleted.
@@ -29,8 +41,8 @@ public final class SavedRestoreCodes {
             let saved = try await setup.savedRestoreCodes()
             try Task.checkCancellation()
             // Only an empty result has no code whose contents may have changed.
-            if saved.isEmpty, list.value?.isEmpty == true { return }
-            list = .loaded(saved.map(SavedRestoreEntry.init))
+            if !saved.hasEntries, list.value?.hasEntries == false { return }
+            list = .loaded(SavedRestoreListing(saved))
         }
         catch is CancellationError {
             logger.debug("Saved restore code lookup cancelled")

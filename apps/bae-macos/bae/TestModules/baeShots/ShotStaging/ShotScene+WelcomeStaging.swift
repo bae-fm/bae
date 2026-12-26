@@ -50,7 +50,7 @@ final class CountedReads {
             createLibrary: { _, _ in throw UnservedReadError() },
             savedRestoreCodes: { [self] in
                 await answer()
-                return savedCodes
+                return .preview(savedCodes)
             },
             forgetSavedRestoreCode: { _ in throw UnservedReadError() },
             unfinishedJoins: { [self] in

@@ -75,4 +75,17 @@ import BaeKit
                 ]
         }
     }
+
+    extension BridgeSavedRestoreListing {
+        /// What core lists when the keychain has `entries`, for shots and
+        /// tests.
+        public static func preview(_ entries: [BridgeSavedRestoreEntry])
+            -> BridgeSavedRestoreListing
+        {
+            BridgeSavedRestoreListing(
+                entries: entries,
+                hasEntries: !entries.isEmpty
+            )
+        }
+    }
 #endif

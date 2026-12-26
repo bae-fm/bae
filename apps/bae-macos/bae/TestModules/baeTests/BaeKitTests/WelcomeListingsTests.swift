@@ -14,9 +14,9 @@ private actor WelcomeBridge {
         return []
     }
 
-    func savedRestoreCodes() -> [BridgeSavedRestoreEntry] {
+    func savedRestoreCodes() -> BridgeSavedRestoreListing {
         calls.append("list saved codes")
-        return []
+        return .preview([])
     }
 
     func remove(_ libraryId: String) -> BridgeLibraryRemoval {
@@ -107,6 +107,6 @@ struct WelcomeListingsTests {
             Set(calls[3...]) == ["list libraries", "list saved codes"]
         )
         #expect(listings.localLibraries.value?.isEmpty == true)
-        #expect(listings.savedCodes.list.value?.isEmpty == true)
+        #expect(listings.savedCodes.list.value?.hasEntries == false)
     }
 }

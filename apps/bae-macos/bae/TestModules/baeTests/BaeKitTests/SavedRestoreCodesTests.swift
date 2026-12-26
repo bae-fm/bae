@@ -62,7 +62,7 @@ struct SavedRestoreCodesTests {
             listLibraries: { throw SavedCodesTestError.notUsed },
             libraryStanding: { _ in throw SavedCodesTestError.notUsed },
             createLibrary: { _, _ in throw SavedCodesTestError.notUsed },
-            savedRestoreCodes: { await keychain.list() },
+            savedRestoreCodes: { .preview(await keychain.list()) },
             forgetSavedRestoreCode: { try await keychain.forget($0) },
             unfinishedJoins: { [] },
             unfinishedJoinFor: { _ in nil },
@@ -80,14 +80,14 @@ struct SavedRestoreCodesTests {
     }
 
     private func libraryIds(_ codes: SavedRestoreCodes) -> [String] {
-        (codes.list.value ?? []).map(\.libraryId)
+        (codes.list.value?.entries ?? []).map(\.libraryId)
     }
 
     @Test("lists each saved code under its library's name")
     func listsNames() async {
         let codes = SavedRestoreCodes()
         await codes.load(from: setup)
-        let names = (codes.list.value ?? [])
+        let names = (codes.list.value?.entries ?? [])
             .compactMap { entry -> String? in
                 guard case .readable(let saved) = entry else { return nil }
                 return saved.info.name
@@ -101,7 +101,7 @@ struct SavedRestoreCodesTests {
     func listsUnreadable() async throws {
         let codes = SavedRestoreCodes()
         await codes.load(from: setup)
-        let entries = try #require(codes.list.value)
+        let entries = try #require(codes.list.value).entries
         #expect(entries.count == 4)
         guard case .unreadable(let libraryId, let reason) = entries[3] else {
             Issue.record("the fourth entry should be unreadable")
@@ -117,7 +117,7 @@ struct SavedRestoreCodesTests {
     func confirmedDeleteRemovesUnreadableRow() async throws {
         let codes = SavedRestoreCodes()
         await codes.load(from: setup)
-        let entry = try #require(codes.list.value)[3]
+        let entry = try #require(codes.list.value).entries[3]
 
         codes.askToDelete(entry)
         #expect(codes.pendingDelete?.libraryId == "saved-04")
@@ -136,7 +136,7 @@ struct SavedRestoreCodesTests {
     func confirmedDeleteRemovesRow() async throws {
         let codes = SavedRestoreCodes()
         await codes.load(from: setup)
-        let entry = try #require(codes.list.value)[1]
+        let entry = try #require(codes.list.value).entries[1]
 
         codes.askToDelete(entry)
         #expect(codes.pendingDelete?.libraryId == "saved-02")
@@ -155,7 +155,7 @@ struct SavedRestoreCodesTests {
         let codes = SavedRestoreCodes()
         await codes.load(from: setup)
 
-        codes.askToDelete(try #require(codes.list.value)[0])
+        codes.askToDelete(try #require(codes.list.value).entries[0])
         codes.dismissDelete()
 
         #expect(codes.pendingDelete == nil)
@@ -174,7 +174,10 @@ struct SavedRestoreCodesTests {
         await codes.load(from: setup)
         await keychain.refuse()
 
-        await codes.delete(try #require(codes.list.value)[0], from: setup)
+        await codes.delete(
+            try #require(codes.list.value).entries[0],
+            from: setup
+        )
 
         #expect(codes.deleteError != nil)
         #expect(codes.deletingLibraryId == nil)

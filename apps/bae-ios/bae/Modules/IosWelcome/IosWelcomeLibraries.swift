@@ -160,7 +160,7 @@ struct IosWelcomeLibraries: View {
     /// Whether the saved codes, or the failure to read them, show.
     private var savedCodesShown: Bool {
         listings.savedCodes.list.failure != nil
-            || listings.savedCodes.list.value?.isEmpty == false
+            || listings.savedCodes.list.value?.hasEntries == true
     }
 
     private var librariesSection: some View {
@@ -279,7 +279,7 @@ private struct SavedCodesSection: View {
             .padding(.horizontal, ThemeSpace.edge)
             .padding(.top, ThemeSpace.section)
         }
-        else if let entries = codes.list.value, !entries.isEmpty {
+        else if let listing = codes.list.value, listing.hasEntries {
             IosSection(
                 Text("Saved in iCloud Keychain"),
                 note: Text(
@@ -295,7 +295,7 @@ private struct SavedCodesSection: View {
                     .padding(.bottom, ThemeSpace.related)
                 }
                 IosList {
-                    ForEach(entries, id: \.libraryId) { entry in
+                    ForEach(listing.entries, id: \.libraryId) { entry in
                         SavedCodeRow(entry: entry, codes: codes, onRestore: onRestore)
                             .modifier(
                                 LibraryActionAvailability(

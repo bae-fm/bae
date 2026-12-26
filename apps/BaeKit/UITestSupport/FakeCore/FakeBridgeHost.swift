@@ -108,11 +108,7 @@
             -> BridgeSavedRestoreListing
         {
             try await line.read("savedRestoreCodes") {
-                let entries = savedCodes.value
-                return BridgeSavedRestoreListing(
-                    entries: entries,
-                    hasEntries: !entries.isEmpty
-                )
+                .preview(savedCodes.value)
             }
         }
 

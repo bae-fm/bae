@@ -26,7 +26,7 @@ public final class LibrarySetup: Sendable, Observable {
     /// the display asleep — which a screen listing them must not read as "no
     /// restore codes".
     public let savedRestoreCodes:
-        @Sendable () async throws -> [BridgeSavedRestoreEntry]
+        @Sendable () async throws -> BridgeSavedRestoreListing
     /// Delete the library's saved restore code, readable or not, from iCloud
     /// Keychain on all the person's Apple devices. The library and its
     /// storage stay.
@@ -65,7 +65,7 @@ public final class LibrarySetup: Sendable, Observable {
             @escaping @Sendable (_ creatorName: String, BridgeLibrarySetup)
             async throws -> OpenedLibrary,
         savedRestoreCodes:
-            @escaping @Sendable () async throws -> [BridgeSavedRestoreEntry],
+            @escaping @Sendable () async throws -> BridgeSavedRestoreListing,
         forgetSavedRestoreCode:
             @escaping @Sendable (_ libraryId: String) async throws -> Void,
         unfinishedJoins:
@@ -147,7 +147,7 @@ public final class LibrarySetup: Sendable, Observable {
                     setup: $1
                 )
             },
-            savedRestoreCodes: { try await host.savedRestoreCodes().entries },
+            savedRestoreCodes: { try await host.savedRestoreCodes() },
             forgetSavedRestoreCode: {
                 try await host.forgetSavedRestoreCode(libraryId: $0)
             },
@@ -210,7 +210,7 @@ public final class LibrarySetup: Sendable, Observable {
                 listLibraries: { libraries },
                 libraryStanding: { _ in throw StubError.notImplemented },
                 createLibrary: { _, _ in throw StubError.notImplemented },
-                savedRestoreCodes: { savedCodes },
+                savedRestoreCodes: { .preview(savedCodes) },
                 forgetSavedRestoreCode: { _ in
                     throw StubError.notImplemented
                 },
