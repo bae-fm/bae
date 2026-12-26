@@ -700,10 +700,12 @@ extension HarnessWindow {
     /// and `shows` holds, and returns each view type over its budget, counted
     /// from the input on. `shows` reads state the test can see, not
     /// the accessibility tree: reading the tree starts SwiftUI transactions of
-    /// its own.
+    /// its own. `panel` is the question that another window shows, such as
+    /// the main window beside Settings.
     func overBudget(
         _ interaction: baeWorkBudgets.Interaction,
         settling what: String,
+        focusing panel: NSWindow? = nil,
         until shows: @MainActor () throws -> Bool,
         _ perform: @MainActor () async throws -> Void
     ) async throws -> [String] {
@@ -712,7 +714,7 @@ extension HarnessWindow {
         // shows, that window is its sheet. Outside a turn the app stays
         // inactive for the whole count.
         if KeyFocusCheck.turnHeld {
-            try await focus(questionPanel)
+            try await focus(panel ?? questionPanel)
             try await settled("the app to be active") { NSApp.isActive }
         }
         else {

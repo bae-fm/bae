@@ -5,6 +5,7 @@ import FakeCore
 import Testing
 
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeSettingsTestSupport
@@ -25,18 +26,27 @@ extension SyncPageInteractionTests {
                 named: "Enter restore code…",
                 settings
             )
+            let delegate = try #require(settings.delegate)
             let before = settings.app.line.calls.all.count
-            try await Self.countLibraryChange(
-                .enterRestoreCode,
-                settings,
-                what: "the restore screen to open",
+            let over = try await settings.screen.overBudget(
+                .syncPage(.enterRestoreCode),
+                settling: "the restore screen to open",
                 until: {
-                    try settings.nodes(in: main)
-                        .contains { $0.textWords == "Restore this library" }
+                    if case .restoreRequired = delegate.screen {
+                        true
+                    }
+                    else {
+                        false
+                    }
                 }
             ) {
                 try settings.click(enter)
             }
+            #expect(over == [])
+            #expect(
+                try settings.nodes(in: main)
+                    .contains { $0.textWords == "Restore this library" }
+            )
             // Core closes a library off the main thread, so the page's reads
             // end before or after the close reaches it.
             let calls = settings.app.line.calls.all.dropFirst(before)
@@ -71,14 +81,16 @@ extension SyncPageInteractionTests {
                 role: kAXButtonRole,
                 in: main
             )
-            try await Self.countLibraryChange(
-                .leaveRestoreScreen,
-                settings,
-                what: "the library to open",
-                until: { try Self.showsALibrary(settings) }
+            let delegate = try #require(settings.delegate)
+            let over = try await settings.screen.overBudget(
+                .syncPage(.leaveRestoreScreen),
+                settling: "the library to open",
+                until: { Self.showsTheLibrary(delegate) }
             ) {
                 try settings.click(back, in: main)
             }
+            #expect(over == [])
+            try Self.expectNoMissingLibrary(settings)
             #expect(settings.app.host.openedHandle.value != nil)
             let shown = try settings.nodes(in: main)
             #expect(
@@ -129,15 +141,18 @@ extension SyncPageInteractionTests {
                     "Reset",
                     of: question
                 )
+                let delegate = try #require(settings.delegate)
                 let before = settings.app.line.calls.all.count
-                try await Self.countLibraryChange(
-                    .resetFromCloud,
-                    settings,
-                    what: "the library to open again",
-                    until: { try Self.showsALibrary(settings) }
+                let over = try await settings.screen.overBudget(
+                    .syncPage(.resetFromCloud),
+                    settling: "the library to open again",
+                    focusing: question,
+                    until: { Self.showsTheLibrary(delegate) }
                 ) {
                     confirm.performClick(nil)
                 }
+                #expect(over == [])
+                try Self.expectNoMissingLibrary(settings)
                 let order = settings.app.line.calls.all.dropFirst(before)
                     .map(\.name)
                     .filter {
@@ -151,36 +166,22 @@ extension SyncPageInteractionTests {
         }
     }
 
-    /// Counts the work of `interaction`, which `input` starts, which closes
-    /// or opens the library and which ends once `shows` holds. A close and an
-    /// open make calls of their own, so each test checks those that matter to
-    /// it.
-    private static func countLibraryChange(
-        _ interaction: SyncPageInteraction,
-        _ settings: SettingsInteractionWindow,
-        what: String,
-        until shows: @MainActor () throws -> Bool,
-        _ input: () throws -> Void
-    ) async throws {
-        try await settings.settled()
-        try await settings.screen.counting(
-            "\(interaction)",
-            counter: settings.screen.viewWork
-        ) {
-            try input()
-            try await settings.settled(what, shows)
+    /// Whether the main window shows the open library.
+    private static func showsTheLibrary(_ delegate: AppDelegate) -> Bool {
+        if case .home = delegate.screen {
+            delegate.appService != nil
         }
-        WorkBudgets.expectWithin(
-            .syncPage(interaction),
-            counter: settings.screen.viewWork
-        )
+        else {
+            false
+        }
     }
 
-    /// Whether the Settings window shows the panes of a library.
-    private static func showsALibrary(_ settings: SettingsInteractionWindow)
-        throws -> Bool
-    {
-        try !settings.nodes().contains { $0.textWords == "No library loaded" }
+    /// Expects the Settings window to show the panes of a library.
+    private static func expectNoMissingLibrary(
+        _ settings: SettingsInteractionWindow
+    ) throws {
+        let words = try words(settings)
+        #expect(!words.contains("No library loaded"))
     }
 
     /// Has the open Sync page offer `fix`, and returns its button, named
