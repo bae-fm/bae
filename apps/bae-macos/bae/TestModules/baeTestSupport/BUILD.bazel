@@ -24,6 +24,7 @@ bae_swift_test_library(
         "MutableImportList.swift",
         "NowPlayingBarFixture.swift",
         "OwedAnswers+Answering.swift",
+        "OwedAnswers+Calls.swift",
         "PngFixture.swift",
         "SnapshotTestSupport.swift",
         "SnapshotTestSupport+Accent.swift",

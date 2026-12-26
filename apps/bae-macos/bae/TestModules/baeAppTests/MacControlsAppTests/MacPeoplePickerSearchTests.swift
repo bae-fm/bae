@@ -28,11 +28,6 @@ struct MacPeoplePickerSearchTests {
         return people
     }
 
-    /// The arguments of each call named `name` that the picker made.
-    private func calls(_ name: String, in line: OwedAnswers) -> [String] {
-        line.calls.all.filter { $0.name == name }.map(\.arguments)
-    }
-
     /// Focus the search field in `window`, with the insertion point after its
     /// text.
     private func editSearch(
@@ -82,8 +77,8 @@ struct MacPeoplePickerSearchTests {
                     && MacPeoplePickerFixture.top(of: "Catalog 1", in: window)
                         != nil
             }
-            #expect(calls("subscribeCatalogPeople", in: line) == [name])
-            let listed = calls("people.subscribeListView", in: line)
+            #expect(line.arguments(ofCalls: "subscribeCatalogPeople") == [name])
+            let listed = line.arguments(ofCalls: "people.subscribeListView")
             #expect(listed.count == 1, "\(listed)")
             #expect(listed.first?.contains(name) == true, "\(listed)")
         }
@@ -121,7 +116,7 @@ struct MacPeoplePickerSearchTests {
                         != nil
             }
             #expect(
-                calls("subscribeCatalogPeople", in: line) == ["Persona"]
+                line.arguments(ofCalls: "subscribeCatalogPeople") == ["Persona"]
             )
         }
     }

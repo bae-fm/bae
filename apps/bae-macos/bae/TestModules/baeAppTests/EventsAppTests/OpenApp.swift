@@ -223,6 +223,6 @@ struct OpenApp {
     }
 
     func calls(_ name: String) -> [String] {
-        app.line.calls.all.filter { $0.name == name }.map(\.arguments)
+        app.line.arguments(ofCalls: name)
     }
 }
