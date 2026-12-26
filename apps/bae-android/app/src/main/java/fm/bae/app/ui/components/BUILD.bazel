@@ -74,6 +74,7 @@ kt_jvm_library(
         "Stars.kt",
         "Status.kt",
         "TrackMenu.kt",
+        "TrackRowData.kt",
         "TrackRowHold.kt",
         "WordGap.kt",
     ],
