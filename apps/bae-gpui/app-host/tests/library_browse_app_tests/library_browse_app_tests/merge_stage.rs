@@ -47,11 +47,13 @@ pub(super) fn rows(found: &[(&str, &str)]) -> BridgePeopleListRows {
     BridgePeopleListRows::PersonMerge { rows }
 }
 
-/// The library now finds `found` for `text`, which the list's live count and rows hear.
+/// The library now finds `found` for `text`, which the list's live count and rows hear. The row
+/// the list keeps on top is now at `top_row`.
 pub(super) fn found_more(
     stage: &mut PersonStage,
     text: &str,
     found: &[(&str, &str)],
+    top_row: u64,
     cx: &mut TestAppContext,
 ) {
     let key = merge_key(text);
@@ -60,7 +62,7 @@ pub(super) fn found_more(
     stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: count, items: count }));
     stage.people.answer_window(
         &key,
-        Ok(BridgePeopleListView { start: 0, rows: rows(found), top_row_moved_to: None }),
+        Ok(BridgePeopleListView { start: 0, rows: rows(found), top_row_moved_to: Some(top_row) }),
     );
     stage.settle(cx);
 }

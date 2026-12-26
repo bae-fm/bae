@@ -3,7 +3,7 @@ use std::{cell::RefCell, fs, path::Path, rc::Rc};
 use bae_gpui_album_grid::{AlbumGridList, AlbumGridListSlot};
 use bae_gpui_app_host::browse::rows;
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeError, BridgeErrorCategory,
+    BridgeError, BridgeErrorCategory,
     BridgeSortDirection::{Ascending, Descending},
     BridgeSortField::{self, Artist, DateAdded, Title, Year},
 };
@@ -50,7 +50,6 @@ fn album_slot(
             preferences,
             sort,
             move |sort| browse.album_list(sort, AlbumGrouping { by_artist: false }),
-            |row: &BridgeAlbumAppearance| row.album.id.clone(),
             UnansweredCount::default(),
             |error| panic!("{error}"),
             cx,

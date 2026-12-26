@@ -41,7 +41,7 @@ pub trait BrowseSummaryDisplay: Sized + 'static {
     fn image(&self) -> Option<&BridgeImageRef>;
     /// Start the list's reads, and return the list.
     fn open(session: &Entity<LibraryBrowseSession>, cx: &mut App) -> Entity<PersonList<Self>>;
-    fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll<String>>>;
+    fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll>>;
     /// The person picked in the list.
     fn picked(session: &LibraryBrowseSession) -> Option<&str>;
     fn pick(
@@ -73,7 +73,7 @@ impl BrowseSummaryDisplay for BridgeArtistSummary {
         list
     }
 
-    fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll<String>>> {
+    fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll>> {
         session.artists_scroll()
     }
 
@@ -112,7 +112,7 @@ impl BrowseSummaryDisplay for BridgeComposerSummary {
         list
     }
 
-    fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll<String>>> {
+    fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll>> {
         session.composers_scroll()
     }
 

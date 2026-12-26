@@ -17,7 +17,7 @@ pub struct ReadFailureFocus {
 /// shows the list. *Retry* reads the list again.
 pub fn list_read_failure<Row, Extra, Sections, Mark>(
     id: &'static str,
-    list: &Entity<PaginatedList<Row, String, Extra, Sections, Mark>>,
+    list: &Entity<PaginatedList<Row, Extra, Sections, Mark>>,
     error: &BridgeError,
     focus: &ReadFailureFocus,
     stack: &Entity<Presentations>,

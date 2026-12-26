@@ -16,7 +16,7 @@ use crate::{
     CommandAnswer, LibraryListCount, ListAnchor, ListReadFailed, PaginatedList,
 };
 
-type StorageList = PaginatedList<BridgeStorageRow, String, BridgeTransfersListCountExtra>;
+type StorageList = PaginatedList<BridgeStorageRow, BridgeTransfersListCountExtra>;
 type StorageListQueries = BridgeListQueries<BridgeStorageRow, BridgeTransfersListCountExtra>;
 type Answer<T> = Pin<Box<dyn Future<Output = Result<T, BridgeError>>>>;
 type Ids = Answer<Vec<String>>;
@@ -312,12 +312,7 @@ impl StorageManagerStore {
         let unanswered = self.unanswered.clone();
         let on_error = self.on_error.clone();
         let list = cx.new(|cx| {
-            let mut list = StorageList::new(
-                queries,
-                unanswered,
-                |row| row.release.id.clone(),
-                move |error| on_error(error),
-            );
+            let mut list = StorageList::new(queries, unanswered, move |error| on_error(error));
             list.open(cx);
             list
         });
@@ -413,12 +408,7 @@ impl StorageManagerStore {
         }
     }
 
-    pub fn set_visible(
-        &self,
-        range: Range<usize>,
-        anchor: Option<ListAnchor<String>>,
-        cx: &mut App,
-    ) {
+    pub fn set_visible(&self, range: Range<usize>, anchor: Option<ListAnchor>, cx: &mut App) {
         if let Some(open) = &self.open {
             open.list.update(cx, |list, _| list.set_visible(range, anchor));
         }

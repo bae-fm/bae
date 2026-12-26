@@ -56,7 +56,6 @@ use reveal::Reveal;
 /// The album list the grid draws.
 pub type AlbumGridList = PaginatedList<
     BridgeAlbumAppearance,
-    String,
     AlbumGridFacts,
     Vec<BridgeLibraryBrowseSection>,
     AlbumCard,

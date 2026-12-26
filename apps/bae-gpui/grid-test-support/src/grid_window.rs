@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeAlbumAppearance, BridgeSortField,
+    BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
     AlbumGrouping, ImageCore, ImageStore, Library, LibraryCalls, LibrarySessionHandle,
@@ -129,7 +129,6 @@ where
             let library = library.clone();
             move |sort| library.album_list(sort, AlbumGrouping { by_artist: grouped.get() })
         },
-        |row: &BridgeAlbumAppearance| row.album.id.clone(),
         unanswered.clone(),
         |error| panic!("{error}"),
         cx,

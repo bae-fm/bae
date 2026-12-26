@@ -13,10 +13,9 @@ pub type ArtistSearchResults = LiveSearchResults<BridgeArtistSearchResult>;
 /// The picker keeps the previous window until the replacement rows and count answer.
 pub struct LiveSearchResults<Row: 'static> {
     open: Box<dyn Fn(String) -> BridgeListQueries<Row>>,
-    identify: Rc<dyn Fn(&Row) -> String>,
     count: UnansweredCount,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
-    list: Option<Entity<PaginatedList<Row, String>>>,
+    list: Option<Entity<PaginatedList<Row>>>,
     /// The positions the list reads each text around before its view reports the rows of that
     /// text it has on screen.
     opening: Option<Range<usize>>,
@@ -26,13 +25,11 @@ pub struct LiveSearchResults<Row: 'static> {
 impl<Row: 'static> LiveSearchResults<Row> {
     pub fn new(
         open: impl Fn(String) -> BridgeListQueries<Row> + 'static,
-        identify: impl Fn(&Row) -> String + 'static,
         count: UnansweredCount,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
             open: Box::new(open),
-            identify: Rc::new(identify),
             count,
             on_cancel_error: Rc::new(on_cancel_error),
             list: None,
@@ -57,16 +54,12 @@ impl<Row: 'static> LiveSearchResults<Row> {
                 None => list.replace(queries, cx),
             });
         } else {
-            let identify = self.identify.clone();
             let on_cancel_error = self.on_cancel_error.clone();
             let opening = self.opening.clone();
             let list = cx.new(|cx| {
-                let mut list = PaginatedList::new(
-                    queries,
-                    self.count.clone(),
-                    move |row| identify(row),
-                    move |error| on_cancel_error(error),
-                );
+                let mut list = PaginatedList::new(queries, self.count.clone(), move |error| {
+                    on_cancel_error(error)
+                });
                 if let Some(positions) = opening {
                     list.set_visible(positions, None);
                 }
@@ -114,7 +107,7 @@ impl<Row: 'static> LiveSearchResults<Row> {
     pub fn set_visible(
         &self,
         positions: Range<usize>,
-        anchor: Option<ListAnchor<String>>,
+        anchor: Option<ListAnchor>,
         cx: &mut Context<Self>,
     ) {
         if let Some(list) = &self.list {
@@ -134,6 +127,6 @@ impl<Row: 'static> LiveSearchResults<Row> {
     }
 }
 
-fn visible<Row: 'static>(list: &PaginatedList<Row, String>) -> bool {
+fn visible<Row: 'static>(list: &PaginatedList<Row>) -> bool {
     list.has_window() && list.replacement_error().is_none()
 }

@@ -13,9 +13,9 @@ use gpui::{App, AppContext, Context, Entity, Subscription};
 use crate::LibraryPageServices;
 
 enum PersonSectionRows {
-    Albums(Entity<PaginatedList<BridgeAlbumAppearance, String>>),
-    Works(Entity<PaginatedList<BridgePersonWork, i64>>),
-    Members(Entity<PaginatedList<BridgePersonMember, String>>),
+    Albums(Entity<PaginatedList<BridgeAlbumAppearance>>),
+    Works(Entity<PaginatedList<BridgePersonWork>>),
+    Members(Entity<PaginatedList<BridgePersonMember>>),
 }
 
 /// What a section's list has of one row of its view, each row absent until it arrives.
@@ -60,18 +60,15 @@ impl PersonSectionList {
         match kind {
             BridgePersonSectionKind::Works => {
                 let queries = people.person_works(person, reporter);
-                let id = |row: &BridgePersonWork| row.id;
-                Self::follow(PersonSectionRows::Works, queries, id, services, cx, failed)
+                Self::follow(PersonSectionRows::Works, queries, services, cx, failed)
             }
             BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => {
                 let queries = people.person_members(person, kind.clone(), reporter);
-                let id = |row: &BridgePersonMember| row.person_id.clone();
-                Self::follow(PersonSectionRows::Members, queries, id, services, cx, failed)
+                Self::follow(PersonSectionRows::Members, queries, services, cx, failed)
             }
             BridgePersonSectionKind::Albums | BridgePersonSectionKind::Role { .. } => {
                 let queries = people.person_albums(person, kind.clone(), reporter);
-                let id = |row: &BridgeAlbumAppearance| row.album.id.clone();
-                Self::follow(PersonSectionRows::Albums, queries, id, services, cx, failed)
+                Self::follow(PersonSectionRows::Albums, queries, services, cx, failed)
             }
         }
     }
@@ -120,10 +117,9 @@ impl PersonSectionList {
         each!(&self.rows, list => list.update(cx, |list, _| list.set_visible(positions, None)))
     }
 
-    fn follow<V: 'static, S, H: 'static, Row: 'static, Id: PartialEq + 'static>(
-        rows: fn(Entity<PaginatedList<Row, Id>>) -> PersonSectionRows,
+    fn follow<V: 'static, S, H: 'static, Row: 'static>(
+        rows: fn(Entity<PaginatedList<Row>>) -> PersonSectionRows,
         queries: BridgeListQueries<Row>,
-        id: impl Fn(&Row) -> Id + 'static,
         services: &LibraryPageServices<S, H>,
         cx: &mut Context<V>,
         failed: fn(&mut V, &BridgeError, &mut Context<V>),
@@ -131,7 +127,7 @@ impl PersonSectionList {
         let cancel_failed = services.pictures.cancel_failed();
         let list = cx.new(|cx| {
             let unanswered = services.pictures.unanswered().clone();
-            let mut list = PaginatedList::new(queries, unanswered, id, cancel_failed);
+            let mut list = PaginatedList::new(queries, unanswered, cancel_failed);
             list.open(cx);
             list
         });

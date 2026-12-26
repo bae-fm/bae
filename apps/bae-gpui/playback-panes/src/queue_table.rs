@@ -351,10 +351,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let (first, end) = (visible.start.max(start), visible.end.min(start + count));
         if first < end {
             let anchor = top_anchor(&self.list, start, |place| {
-                match self.shown(BridgeQueueLane::Context, place, cx) {
-                    Shown::Entry(entry) => Some(entry.entry_id),
-                    Shown::Placeholder | Shown::Nothing => None,
-                }
+                matches!(self.shown(BridgeQueueLane::Context, place, cx), Shown::Entry(_))
             });
             self.store.update(cx, |store, cx| {
                 store.hold_upcoming(first - start..end - start, anchor, cx);

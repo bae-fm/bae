@@ -59,7 +59,6 @@ impl Search {
                 move |text| {
                     read.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
                 },
-                |row| row.artist.person_id.clone(),
                 count.clone(),
                 |error| panic!("{error}"),
             )

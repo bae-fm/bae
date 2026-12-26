@@ -185,8 +185,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let scroll = self.scroll.clone();
         self.list.update(cx, |list, _| {
             // Item 0 is the heading.
-            let anchor =
-                top_anchor(&scroll, 1, |position| list.row(position).map(|play| play.id.clone()));
+            let anchor = top_anchor(&scroll, 1, |position| list.row(position).is_some());
             list.set_visible(plays, anchor);
         });
     }

@@ -23,7 +23,7 @@ pub(crate) struct BrowseList<Row: 'static> {
     list: Entity<PersonList<Row>>,
     row: RowBuilder,
     /// The offset the list keeps while it is out of view.
-    kept: Rc<RefCell<KeptScroll<String>>>,
+    kept: Rc<RefCell<KeptScroll>>,
     scroll: UniformListScrollHandle,
     /// The list's scroll on the Library's page, which the heading follows.
     page: PageScroll,
@@ -32,7 +32,7 @@ pub(crate) struct BrowseList<Row: 'static> {
 impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
     pub(crate) fn new(
         list: Entity<PersonList<Row>>,
-        kept: Rc<RefCell<KeptScroll<String>>>,
+        kept: Rc<RefCell<KeptScroll>>,
         row: RowBuilder,
         scrolls: &Entity<LibraryPageScrolls>,
         cx: &mut Context<Self>,
@@ -103,8 +103,7 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
         cx: &mut Context<Self>,
     ) {
         self.list.update(cx, |list, _| {
-            let anchor = list.row(visible.start).map(|row| ListAnchor {
-                id: row.person_id().to_owned(),
+            let anchor = list.row(visible.start).map(|_| ListAnchor {
                 position: visible.start,
                 offset: GpuiLibraryRow::height() * visible.start as f32 - top,
             });

@@ -11,7 +11,7 @@ use bae_gpui_test_support::Settling;
 use gpui::{px, AppContext, Entity, TestAppContext};
 
 type Row = &'static str;
-type List = PaginatedList<Row, Row>;
+type List = PaginatedList<Row>;
 
 type OpenRead<T> = Rc<RefCell<Option<Arc<PullQueue<T>>>>>;
 
@@ -81,6 +81,7 @@ impl Probe {
         self.rows().owe(Ok(ListViewDelivery {
             start: 0,
             rows,
+            top_row_moved_to: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -102,12 +103,9 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
     let (probe, queries) = Probe::new(&line);
     let count = UnansweredCount::default();
     let list = cx.new(|_| {
-        List::new(
-            queries,
-            count.clone(),
-            |row| *row,
-            |error| panic!("The list cancellation failed with {error}"),
-        )
+        List::new(queries, count.clone(), |error| {
+            panic!("The list cancellation failed with {error}")
+        })
     });
     list.update(cx, |list, cx| list.open(cx));
     probe.deliver(vec!["first", "second", "third"], 100);
@@ -125,6 +123,7 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
     probe.rows().owe(Ok(ListViewDelivery {
         start: 71,
         rows: vec!["target"],
+        top_row_moved_to: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -144,23 +143,37 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     let (probe, queries) = Probe::new(&line);
     let count = UnansweredCount::default();
     let list = cx.new(|_| {
-        List::new(
-            queries,
-            count.clone(),
-            |row| *row,
-            |error| panic!("The list cancellation failed with {error}"),
-        )
+        List::new(queries, count.clone(), |error| {
+            panic!("The list cancellation failed with {error}")
+        })
     });
     list.update(cx, |list, cx| list.open(cx));
     probe.deliver(vec!["first", "second", "third"], 3);
     settled.wait(cx, |_| count.value()).unwrap();
 
     list.update(cx, |list, _| {
-        list.set_visible(1..3, Some(ListAnchor { id: "second", position: 1, offset: px(-3.) }));
+        list.set_visible(1..3, Some(ListAnchor { position: 1, offset: px(-3.) }));
     });
-    probe.deliver(vec!["new", "first", "second", "third"], 4);
+    // Seven rows arrive above. The window's rows lack the row kept on top, and core says
+    // where it went.
+    probe.count().owe(Ok(LibraryListCount { rows: 10, items: 10, extra: () }));
+    let show = |top_row_moved_to| {
+        probe.rows().owe(Ok(ListViewDelivery {
+            start: 0,
+            rows: vec!["new-1", "new-2", "new-3"],
+            top_row_moved_to,
+            marked: Vec::new(),
+            groups: Vec::new(),
+        }))
+    };
+    show(Some(8));
     settled.wait(cx, |_| count.value()).unwrap();
-    list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((2, px(-3.)))));
+    list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((8, px(-3.)))));
+
+    // Core says where the row went in one answer: a later one that says nothing leaves it there.
+    show(None);
+    settled.wait(cx, |_| count.value()).unwrap();
+    list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((8, px(-3.)))));
 }
 
 struct TestList {
@@ -189,12 +202,9 @@ impl TestList {
         let (probe, queries) = probe(&line);
         let count = UnansweredCount::default();
         let list = cx.new(|_| {
-            List::new(
-                queries,
-                count.clone(),
-                |row| *row,
-                |error| panic!("The list cancellation failed with {error}"),
-            )
+            List::new(queries, count.clone(), |error| {
+                panic!("The list cancellation failed with {error}")
+            })
         });
         Self { line, settled, count, probe, list }
     }
@@ -217,6 +227,7 @@ impl TestList {
         self.probe.rows().owe(Ok(ListViewDelivery {
             start,
             rows,
+            top_row_moved_to: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -365,7 +376,7 @@ fn distinct_item_count(cx: &mut TestAppContext) {
     let count = UnansweredCount::default();
     let list = cx.new(|_| {
         let queries = BridgeListQueries::fixed(vec!["shared", "shared"], 1, (), None);
-        List::new(queries, count.clone(), |row| *row, |error| panic!("{error}"))
+        List::new(queries, count.clone(), |error| panic!("{error}"))
     });
     list.update(cx, |list, cx| list.open(cx));
     settled.wait(cx, |_| count.value()).unwrap();
@@ -393,6 +404,7 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
     replacement.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec!["new"],
+        top_row_moved_to: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -432,6 +444,7 @@ fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
     replacement.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec!["new"],
+        top_row_moved_to: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -455,6 +468,7 @@ fn replacement_outlasts_a_count_failure(cx: &mut TestAppContext) {
     replacement.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec!["new"],
+        top_row_moved_to: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -593,12 +607,9 @@ fn a_command_waiting_for_answers_counts_nothing(cx: &mut TestAppContext) {
     let (probe, queries) = Probe::new(&line);
     let count = UnansweredCount::default();
     let list = cx.new(|_| {
-        List::new(
-            queries,
-            count.clone(),
-            |row| *row,
-            |error| panic!("The list cancellation failed with {error}"),
-        )
+        List::new(queries, count.clone(), |error| {
+            panic!("The list cancellation failed with {error}")
+        })
     });
     list.update(cx, |list, cx| list.open(cx));
 

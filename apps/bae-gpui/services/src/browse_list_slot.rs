@@ -11,7 +11,7 @@ use crate::{
     user_defaults_codable::BrowseSortPreferences,
 };
 
-type BrowseList<Row, Extra, Sections> = PaginatedList<Row, String, Extra, Sections, AlbumCard>;
+type BrowseList<Row, Extra, Sections> = PaginatedList<Row, Extra, Sections, AlbumCard>;
 type Queries<Row, Extra, Sections> = BridgeListQueries<Row, Extra, Sections, AlbumCard>;
 type Open<F, Row, Extra, Sections> =
     Box<dyn Fn(Vec<<F as SortCriterionField>::Criterion>) -> Queries<Row, Extra, Sections>>;
@@ -40,13 +40,11 @@ impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
         preferences: BrowseSortPreferences,
         sort: SortCriteria<F>,
         open: impl Fn(Vec<F::Criterion>) -> Queries<Row, Extra, Sections> + 'static,
-        identify: impl Fn(&Row) -> String + 'static,
         count: UnansweredCount,
         on_cancel_error: impl Fn(BridgeError) + 'static,
         cx: &mut App,
     ) -> (Entity<Self>, Entity<BrowseList<Row, Extra, Sections>>) {
-        let list =
-            cx.new(|_| PaginatedList::new(open(sort.bridge()), count, identify, on_cancel_error));
+        let list = cx.new(|_| PaginatedList::new(open(sort.bridge()), count, on_cancel_error));
         let slot = cx.new(|cx| {
             cx.observe(&list, |slot: &mut Self, list, cx| {
                 if list.read(cx).has_requested_window()

@@ -86,6 +86,7 @@ impl Fixture {
         self.reads.borrow()[index].rows.owe(Ok(ListViewDelivery {
             start: 0,
             rows: vec![fake_history_play(id, member)],
+            top_row_moved_to: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -159,7 +160,7 @@ fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
     test.owe_rows(0, "play-1", "Ana");
     test.owe_count(0, BridgeHistoryShown::Everyone);
     test.settle(cx);
-    let anchor = ListAnchor { id: "play-1".to_owned(), position: 0, offset: px(0.) };
+    let anchor = ListAnchor { position: 0, offset: px(0.) };
     cx.update(|cx| test.list.update(cx, |list, _| list.set_visible(0..1, Some(anchor))));
 
     cx.update(|cx| test.store.deactivate(&test.list, cx));
@@ -169,6 +170,7 @@ fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
     test.reads.borrow()[1].rows.owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec![fake_history_play("play-2", "Ana"), fake_history_play("play-1", "Ana")],
+        top_row_moved_to: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));

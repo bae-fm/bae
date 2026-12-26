@@ -5,9 +5,8 @@ use std::{
 
 use bae_gpui_album_grid::{AlbumGridList, AlbumGridListSlot};
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField,
-    BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection, BridgePersonSectionKind,
-    BridgeSortField,
+    BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField, BridgeComposerSummary,
+    BridgeError, BridgeLibraryBrowseSection, BridgePersonSectionKind, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGrouping, KeyedDetailQuery, KeyedDetailReader, Library, LibraryCalls,
@@ -36,8 +35,7 @@ pub type ComposerListSlot = BrowseListSlot<
 >;
 
 /// The artists or composers list: one row for each person.
-pub type PersonList<Row> =
-    PaginatedList<Row, String, (), Vec<BridgeLibraryBrowseSection>, AlbumCard>;
+pub type PersonList<Row> = PaginatedList<Row, (), Vec<BridgeLibraryBrowseSection>, AlbumCard>;
 
 /// A section of a person's page opened to its whole list in the page's place.
 #[derive(Clone)]
@@ -105,7 +103,6 @@ impl BrowseLists {
                 let grouped = grouped_by_artist.clone();
                 move |sort| library.album_list(sort, AlbumGrouping { by_artist: grouped.get() })
             },
-            |row: &BridgeAlbumAppearance| row.album.id.clone(),
             unanswered.clone(),
             log_cancel(&cancel_failed, "Cancel an album list read"),
             cx,
@@ -117,7 +114,6 @@ impl BrowseLists {
                 let library = library.clone();
                 move |sort| library.composer_list(sort)
             },
-            |row: &BridgeComposerSummary| row.person_id.clone(),
             unanswered.clone(),
             log_cancel(&cancel_failed, "Cancel a composer list read"),
             cx,
@@ -126,7 +122,6 @@ impl BrowseLists {
             preferences.clone(),
             saved_sort::<BridgeArtistSortField>(&preferences, &report, cx),
             move |sort| library.artist_list(sort),
-            |row: &BridgeArtistSummary| row.person_id.clone(),
             unanswered.clone(),
             log_cancel(&cancel_failed, "Cancel an artist list read"),
             cx,
@@ -154,8 +149,8 @@ pub struct LibraryBrowseSession {
     open_selection: Box<dyn Fn() -> KeyedDetailQuery<Vec<String>, Vec<String>>>,
     /// The picked albums that the library no longer has, read live while any album is picked.
     selection_read: KeyedDetailReader<Vec<String>, Vec<String>>,
-    artists_scroll: Rc<RefCell<KeptScroll<String>>>,
-    composers_scroll: Rc<RefCell<KeptScroll<String>>>,
+    artists_scroll: Rc<RefCell<KeptScroll>>,
+    composers_scroll: Rc<RefCell<KeptScroll>>,
     selected_composer_id: Option<String>,
     selected_artist_id: Option<String>,
     see_all: Option<PersonSeeAll>,
@@ -239,11 +234,11 @@ impl LibraryBrowseSession {
         (&self.lists.composers, &self.lists.composer_list)
     }
 
-    pub fn artists_scroll(&self) -> &Rc<RefCell<KeptScroll<String>>> {
+    pub fn artists_scroll(&self) -> &Rc<RefCell<KeptScroll>> {
         &self.artists_scroll
     }
 
-    pub fn composers_scroll(&self) -> &Rc<RefCell<KeptScroll<String>>> {
+    pub fn composers_scroll(&self) -> &Rc<RefCell<KeptScroll>> {
         &self.composers_scroll
     }
 
@@ -390,7 +385,7 @@ impl LibraryBrowseSession {
 
     /// Logs or shows each new failure of `list`'s reads.
     fn follow_failures<Row: 'static, Extra: 'static, Sections: 'static>(
-        list: &Entity<PaginatedList<Row, String, Extra, Sections, AlbumCard>>,
+        list: &Entity<PaginatedList<Row, Extra, Sections, AlbumCard>>,
         operation: &'static str,
         cx: &mut Context<Self>,
     ) {

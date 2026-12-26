@@ -121,7 +121,6 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let search = cx.new(|cx| {
             let mut search = LiveSearchResults::new(
                 move |text| reads.clone().merge_finder(found_for.clone(), text, reporter.clone()),
-                |candidate: &BridgeMergeCandidate| candidate.found.artist.person_id.clone(),
                 count,
                 cancel_failed,
             )
@@ -367,11 +366,9 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             // A released search has no list to read.
             list.update_unless_released(cx, |search, cx| {
                 let position = data.top_position;
-                let anchor = search.row(position, cx).map(|candidate| ListAnchor {
-                    id: candidate.found.artist.person_id.clone(),
-                    position,
-                    offset: data.top_offset,
-                });
+                let anchor = search
+                    .row(position, cx)
+                    .map(|_| ListAnchor { position, offset: data.top_offset });
                 search.set_visible(data.positions, anchor, cx);
             });
         });

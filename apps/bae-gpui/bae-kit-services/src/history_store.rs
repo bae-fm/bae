@@ -8,7 +8,7 @@ use gpui::{App, AppContext, Entity};
 use crate::{BridgeListQueries, PaginatedList};
 
 pub type HistoryQueries = BridgeListQueries<BridgeHistoryPlay, HistoryCountExtra>;
-pub type HistoryList = PaginatedList<BridgeHistoryPlay, String, HistoryCountExtra>;
+pub type HistoryList = PaginatedList<BridgeHistoryPlay, HistoryCountExtra>;
 
 /// What a History count answers beside its number: the person it was read for,
 /// and its menu of whose plays.
@@ -47,9 +47,7 @@ impl HistoryStore {
         on_cancel_error: impl Fn(BridgeError) + 'static,
         cx: &mut App,
     ) -> (Self, Entity<HistoryList>) {
-        let list = cx.new(|_| {
-            HistoryList::new(queries(None), unanswered, |play| play.id.clone(), on_cancel_error)
-        });
+        let list = cx.new(|_| HistoryList::new(queries(None), unanswered, on_cancel_error));
         (Self { queries: Box::new(queries), requested: None, active: false }, list)
     }
 

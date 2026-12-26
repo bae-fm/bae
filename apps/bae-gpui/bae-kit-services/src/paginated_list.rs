@@ -11,14 +11,20 @@ use gpui::{Context, EventEmitter, Pixels};
 use crate::waiting::Waiting;
 use crate::{BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery};
 
-/// The top row's identity and its offset from the clip's top edge.
-pub struct ListAnchor<Id> {
-    pub id: Id,
+/// The top row's position and its offset from the clip's top edge.
+pub struct ListAnchor {
     pub position: usize,
     pub offset: Pixels,
 }
 
-type RowId<Row, Id> = Box<dyn Fn(&Row) -> Id>;
+/// The top row that the list keeps on screen.
+struct KeptTopRow {
+    /// The row as the view last reported it.
+    anchor: ListAnchor,
+    /// Where core moved the row since that report.
+    moved_to: Option<usize>,
+}
+
 type SameRows<Row> = fn(&[Row], &[Row]) -> bool;
 
 /// The list's live reads, which it tells apart to keep their failures.
@@ -45,8 +51,8 @@ enum Replacement<Row, Extra, Mark> {
 /// A read that failed after the list's rows arrived, said once for each failure.
 pub struct ListReadFailed(pub BridgeError);
 
-impl<Row: 'static, Id: 'static, Extra: 'static, Sections: 'static, Mark: 'static>
-    EventEmitter<ListReadFailed> for PaginatedList<Row, Id, Extra, Sections, Mark>
+impl<Row: 'static, Extra: 'static, Sections: 'static, Mark: 'static> EventEmitter<ListReadFailed>
+    for PaginatedList<Row, Extra, Sections, Mark>
 {
 }
 
@@ -55,13 +61,13 @@ impl<Row: 'static, Id: 'static, Extra: 'static, Sections: 'static, Mark: 'static
 /// of notifying, since those rows draw as before.
 pub struct ListFollowedMarkAnswered;
 
-impl<Row: 'static, Id: 'static, Extra: 'static, Sections: 'static, Mark: 'static>
-    EventEmitter<ListFollowedMarkAnswered> for PaginatedList<Row, Id, Extra, Sections, Mark>
+impl<Row: 'static, Extra: 'static, Sections: 'static, Mark: 'static>
+    EventEmitter<ListFollowedMarkAnswered> for PaginatedList<Row, Extra, Sections, Mark>
 {
 }
 
 /// One live window and independent count and section reads.
-pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
+pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     queries: BridgeListQueries<Row, Extra, Sections, Mark>,
     view: Option<ListViewQuery<Row, Mark>>,
     /// The rows the window's read is to mark.
@@ -76,7 +82,6 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     sections_read: ScreenSubscription,
     unanswered: UnansweredCount,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
-    id: RowId<Row, Id>,
     window: Option<ListViewDelivery<Row, Mark>>,
     fresh_window: bool,
     count: Option<LibraryListCount<Extra>>,
@@ -91,8 +96,8 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     viewport: Range<usize>,
     reported: Option<BridgeRowsOnScreen>,
     reveal: Option<Range<usize>>,
-    anchor: Option<ListAnchor<Id>>,
-    /// Where the answers alone put the view while the anchor's row is past the rows counted:
+    kept: Option<KeptTopRow>,
+    /// Where the answers alone put the view while the kept row is past the rows counted:
     /// the position and offset of the first such report after the last answer.
     placed_by_answers: Option<(usize, Pixels)>,
     waiting: Waiting<ListWait>,
@@ -100,10 +105,9 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     sections_revision: u64,
 }
 
-impl<Row, Id, Extra, Sections, Mark> PaginatedList<Row, Id, Extra, Sections, Mark>
+impl<Row, Extra, Sections, Mark> PaginatedList<Row, Extra, Sections, Mark>
 where
     Row: 'static,
-    Id: PartialEq + 'static,
     Extra: 'static,
     Sections: 'static,
     Mark: Clone + PartialEq + 'static,
@@ -111,7 +115,6 @@ where
     pub fn new(
         queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         unanswered: UnansweredCount,
-        id: impl Fn(&Row) -> Id + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
@@ -125,7 +128,6 @@ where
             sections_read: ScreenSubscription::default(),
             unanswered,
             on_cancel_error: Rc::new(on_cancel_error),
-            id: Box::new(id),
             window: None,
             fresh_window: false,
             count: None,
@@ -138,7 +140,7 @@ where
             viewport: 0..1,
             reported: None,
             reveal: None,
-            anchor: None,
+            kept: None,
             placed_by_answers: None,
             waiting: Waiting::default(),
             sections_answered: false,
@@ -192,7 +194,7 @@ where
         cx: &mut Context<Self>,
     ) {
         self.viewport = positions;
-        self.anchor = None;
+        self.kept = None;
         self.queries = queries;
         self.retry(cx);
     }
@@ -408,6 +410,11 @@ where
     }
 
     fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
+        // Core says where the kept row went in one answer, so the list holds the position
+        // until the view reports its top row again.
+        if let (Some(kept), Some(position)) = (&mut self.kept, next.top_row_moved_to) {
+            kept.moved_to = Some(position);
+        }
         self.fresh_window = true;
         self.window = Some(next);
         if let Some(count) = &self.count {
@@ -425,31 +432,29 @@ where
         }
     }
 
-    pub fn wait_for_rows(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
+    pub fn wait_for_rows(&self) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
         self.wait_for(ListWait::Rows)
     }
 
-    pub fn wait_for_count(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
+    pub fn wait_for_count(&self) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
         self.wait_for(ListWait::Count)
     }
 
-    pub fn wait_for_answers(
-        &self,
-    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
+    pub fn wait_for_answers(&self) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
         self.wait_for(ListWait::Answers)
     }
 
     pub fn wait_for_reveal(
         &self,
         position: usize,
-    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
+    ) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
         self.wait_for(ListWait::Reveal(position))
     }
 
     fn wait_for(
         &self,
         key: ListWait,
-    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
+    ) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
         let ready = self.is_settled(&key);
         let answered = self.waiting.wait(key, ready);
         // The list's reads count themselves, so a command that waits for their
@@ -605,7 +610,7 @@ where
     }
 
     /// Report final data positions and the top row after layout.
-    pub fn set_visible(&mut self, range: Range<usize>, anchor: Option<ListAnchor<Id>>) {
+    pub fn set_visible(&mut self, range: Range<usize>, anchor: Option<ListAnchor>) {
         if range.is_empty() {
             return;
         }
@@ -613,7 +618,7 @@ where
         // The rows of a window that is being replaced can be in another order than the ones
         // asked for, so none of them anchors those.
         if self.replacement.is_none() && !self.keeps_anchor(anchor.as_ref()) {
-            self.anchor = anchor;
+            self.kept = anchor.map(|anchor| KeptTopRow { anchor, moved_to: None });
         }
         if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
             self.reveal = None;
@@ -622,12 +627,12 @@ where
         self.settle_waits();
     }
 
-    /// Whether the anchor stays through the report of `top`, the view's top row. While the
-    /// anchor's row is past the rows counted, the list may have too few rows below it to put it
-    /// on top, so the anchor stays until the person scrolls from where the answers put the view.
-    fn keeps_anchor(&mut self, top: Option<&ListAnchor<Id>>) -> bool {
-        let past_count =
-            self.anchored_row().is_some_and(|(position, _)| position >= self.position_count());
+    /// Whether the kept row stays through the report of `top`, the view's top row. While the
+    /// kept row is past the rows counted, the list may have too few rows below it to put it
+    /// on top, so it stays until the person scrolls from where the answers put the view.
+    fn keeps_anchor(&mut self, top: Option<&ListAnchor>) -> bool {
+        let moved_to = self.kept.as_ref().and_then(|kept| kept.moved_to);
+        let past_count = moved_to.is_some_and(|position| position >= self.position_count());
         let Some(top) = top.filter(|_| past_count) else { return false };
         let place = (top.position, top.offset);
         place == *self.placed_by_answers.get_or_insert(place)
@@ -650,21 +655,13 @@ where
         self.settle_waits();
     }
 
-    /// Where the row last reported at the top stands now, and its offset from the top of the
-    /// view, when rows that came or went above it moved it. None while
+    /// Where core moved the row last reported at the top, and the offset from the top of the
+    /// view that the row had. None until core moves it, and while
     /// [`Self::stack_position_count`] lays out no row there.
     pub fn anchor_position(&self) -> Option<(usize, Pixels)> {
-        let (position, anchor) = self.anchored_row()?;
-        (position != anchor.position && position < self.stack_position_count())
-            .then_some((position, anchor.offset))
-    }
-
-    /// The anchor, and the position at which the window has its row.
-    fn anchored_row(&self) -> Option<(usize, &ListAnchor<Id>)> {
-        let anchor = self.anchor.as_ref()?;
-        let window = self.window.as_ref()?;
-        let position = window.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
-        Some((window.start.saturating_add(position), anchor))
+        let kept = self.kept.as_ref()?;
+        let position = kept.moved_to?;
+        (position < self.stack_position_count()).then_some((position, kept.anchor.offset))
     }
 
     fn report(&mut self) {
@@ -694,12 +691,13 @@ where
     }
 
     /// The rows at `positions` on screen as the list reports them. The list keeps its top row
-    /// while it has an anchor, and no reveal or replacement waits to take the screen elsewhere.
+    /// once the view has reported one, while no reveal or replacement waits to take the screen
+    /// elsewhere.
     fn on_screen(&self, positions: &Range<usize>) -> BridgeRowsOnScreen {
         BridgeRowsOnScreen {
             first: positions.start as u64,
             last: (positions.end - 1) as u64,
-            keeps_top_row: self.anchor.is_some()
+            keeps_top_row: self.kept.is_some()
                 && self.reveal.is_none()
                 && self.replacement.is_none(),
         }

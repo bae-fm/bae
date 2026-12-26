@@ -359,7 +359,8 @@ fn people_found_above_leave_the_top_person_in_place(cx: &mut TestAppContext) {
 
     // A sync adds someone who sorts before everyone found.
     let found: Vec<_> = [("person-9", "Composer 09")].into_iter().chain(found).collect();
-    found_more(&mut stage, "x", &found, cx);
+    // The second person found was on top, and is now third.
+    found_more(&mut stage, "x", &found, 2, cx);
     assert_eq!(stage.control(Role::Button, &found_row("Composer 14")), held);
     stage.window.wheel(over_the_list, point(0., 100.));
     stage.settle(cx);
@@ -412,7 +413,7 @@ fn merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end(cx: &mut TestAp
     let key = merge_key("Found");
     let grown = rows(&found);
     stage.people.set_list(key.clone(), Vec::new());
-    let view = BridgePeopleListView { start: 0, rows: grown, top_row_moved_to: None };
+    let view = BridgePeopleListView { start: 0, rows: grown, top_row_moved_to: Some(37) };
     stage.people.answer_window(&key, Ok(view));
     stage.settle(cx);
     assert_eq!(stage.window.placed_texts("Found "), before);

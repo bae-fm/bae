@@ -17,7 +17,7 @@ use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Pixels, Sub
 use crate::{BridgeListQueries, ListAnchor, PaginatedList, PlaybackSettings, Queue};
 
 pub type UpcomingQueries = BridgeListQueries<BridgeQueueEntry>;
-pub type UpcomingList = PaginatedList<BridgeQueueEntry, String>;
+pub type UpcomingList = PaginatedList<BridgeQueueEntry>;
 
 pub struct CurrentTrack<'a> {
     pub id: &'a str,
@@ -381,7 +381,7 @@ impl PlaybackStore {
     pub fn hold_upcoming(
         &mut self,
         visible: Range<usize>,
-        anchor: Option<ListAnchor<String>>,
+        anchor: Option<ListAnchor>,
         cx: &mut Context<Self>,
     ) {
         if let Some(upcoming) = &self.upcoming {
@@ -447,12 +447,8 @@ impl PlaybackStore {
         // replaces them whole.
         let shown = self.upcoming.as_ref().map(|shown| shown.list.read(cx).viewport());
         let list = cx.new(|cx| {
-            let mut list = UpcomingList::new(
-                queries,
-                unanswered,
-                |row| row.entry_id.clone(),
-                move |error| on_cancel_error(error),
-            );
+            let mut list =
+                UpcomingList::new(queries, unanswered, move |error| on_cancel_error(error));
             if let Some(shown) = shown {
                 list.set_visible(shown, None);
             }

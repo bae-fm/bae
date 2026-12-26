@@ -157,14 +157,9 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         let count = services.unanswered.clone();
         let cancel_failed = pictures.cancel_failed();
         let search = cx.new(|_| {
-            ArtistSearchResults::new(
-                move |text| open(text),
-                |row| row.artist.person_id.clone(),
-                count,
-                cancel_failed,
-            )
-            // The rows the dropdown lists at its tallest.
-            .opening_at(0..GpuiLibraryRow::covering(GpuiPickList::FOUND_HEIGHT))
+            ArtistSearchResults::new(move |text| open(text), count, cancel_failed)
+                // The rows the dropdown lists at its tallest.
+                .opening_at(0..GpuiLibraryRow::covering(GpuiPickList::FOUND_HEIGHT))
         });
         let observe = [
             cx.observe(&search, |picker, _, cx| picker.follow_search(cx)),
@@ -608,9 +603,8 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
                     return;
                 }
                 search.update(cx, |search, cx| {
-                    let anchor = top_anchor(&found, failure, |position| {
-                        Some(search.row(position, cx)?.artist.person_id.clone())
-                    });
+                    let anchor =
+                        top_anchor(&found, failure, |position| search.row(position, cx).is_some());
                     search.set_visible(positions, anchor, cx);
                 });
             }),

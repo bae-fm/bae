@@ -21,7 +21,7 @@ use crate::{
     user_defaults_codable::BrowseSortPreferences,
 };
 
-pub type ImportRows = PaginatedList<BridgeImportListItem, String, BridgeImportListCount>;
+pub type ImportRows = PaginatedList<BridgeImportListItem, BridgeImportListCount>;
 
 /// The key of the release `item` shows; a group's header shows none.
 pub fn candidate_key(item: &BridgeImportListItem) -> Option<&[u8]> {
@@ -216,11 +216,8 @@ impl ImportListSlot {
         let folds = BridgeImportListFolds::Only { groups: Vec::new() };
         let queries = (handle.queries)(request(ui.read(cx).import_filters(), order, &folds));
         let report_cancel = on_cancel_error.clone();
-        let rows = cx.new(|_| {
-            PaginatedList::new(queries, count.clone(), stable_key, move |error| {
-                report_cancel(error)
-            })
-        });
+        let rows = cx
+            .new(|_| PaginatedList::new(queries, count.clone(), move |error| report_cancel(error)));
         let slot = cx.new(|cx| {
             // A read that fails after the list's first answers.
             cx.subscribe(&rows, |slot: &mut Self, _, failure: &ListReadFailed, cx| {
@@ -776,12 +773,4 @@ fn holding(
         });
     }
     next
-}
-
-fn stable_key(row: &BridgeImportListItem) -> String {
-    match row {
-        BridgeImportListItem::GroupHeader { header } => header.stable_key.clone(),
-        BridgeImportListItem::Candidate { stable_key, .. }
-        | BridgeImportListItem::Invalid { stable_key, .. } => stable_key.clone(),
-    }
 }

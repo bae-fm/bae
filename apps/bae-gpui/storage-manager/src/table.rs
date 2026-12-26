@@ -71,8 +71,8 @@ pub struct TableParts {
 #[derive(PartialEq)]
 struct Seen {
     range: Range<usize>,
-    /// The release of the top row, none while it is being read.
-    top: Option<String>,
+    /// Whether the list has the top row's release, which it may still be reading.
+    top_read: bool,
     /// How far past the top row's top edge the view has scrolled.
     offset: Pixels,
 }
@@ -248,20 +248,17 @@ impl<H: ImageCore> GpuiTable<H> {
     fn report(&mut self, range: Range<usize>, scroll: Point<Pixels>, cx: &mut Context<Self>) {
         let manager = self.manager.read(cx);
         let id_at = |position| manager.row(position, cx).map(|row| row.release.id.clone());
-        let top = id_at(range.start);
+        let top_read = id_at(range.start).is_some();
         // The list measures its first row whether or not that row is on screen.
         let kept: BTreeSet<String> = range.clone().chain([0]).filter_map(id_at).collect();
         self.rows.retain(|id, _| kept.contains(id));
         let offset = -scroll.y - ROW_HEIGHT * range.start as f32;
-        let seen = Seen { range, top, offset };
+        let seen = Seen { range, top_read, offset };
         if self.seen.as_ref() == Some(&seen) {
             return;
         }
-        let anchor = seen.top.clone().map(|id| ListAnchor {
-            id,
-            position: seen.range.start,
-            offset: seen.offset,
-        });
+        let anchor =
+            seen.top_read.then_some(ListAnchor { position: seen.range.start, offset: seen.offset });
         let range = seen.range.clone();
         self.seen = Some(seen);
         self.manager.update(cx, |manager, cx| manager.set_visible(range, anchor, cx));

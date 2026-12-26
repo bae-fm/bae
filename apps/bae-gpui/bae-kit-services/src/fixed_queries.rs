@@ -125,6 +125,7 @@ where
                     ListViewDelivery {
                         start: window.start,
                         rows: rows[window].to_vec(),
+                        top_row_moved_to: None,
                         marked: Vec::new(),
                         groups: Vec::new(),
                     }
