@@ -4779,7 +4779,6 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::tab_reaches_the_list_menu_button_and_space_opens_it",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
@@ -4823,7 +4822,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/ImportListControlsTests+Keyboard.swift::tabReachesTheListMenuButtonAndSpaceOpensIt",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::showInFileManagerRevealsAWatchedFolder",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
