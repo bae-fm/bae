@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection,
-    BridgeSortField, RecordingBugReporter,
+    BridgeError, BridgeLibraryBrowseSection, BridgeRowsOnScreen, BridgeSortCriterion,
+    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
@@ -58,7 +58,8 @@ fn the_albums_area_answers_its_rows(cx: &mut TestAppContext) {
         Vec::new(),
     );
     let grid = fake.album_list(Vec::new(), AlbumGrouping { by_artist: false });
-    let answer = pull((grid.view)(0, 0).unwrap().values, line, cx).unwrap();
+    let top = BridgeRowsOnScreen { first: 0, last: 0, keeps_top_row: false };
+    let answer = pull((grid.view)(top).unwrap().values, line, cx).unwrap();
     assert_eq!(answer.start, 0);
     assert!(answer.rows.is_empty());
 }

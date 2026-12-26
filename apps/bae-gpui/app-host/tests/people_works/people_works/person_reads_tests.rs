@@ -1,7 +1,9 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::people_fixtures::head;
-use bae_gpui_bae_kit::{BridgeKeptName, BridgePersonHead, RecordingBugReporter};
+use bae_gpui_bae_kit::{
+    BridgeKeptName, BridgePersonHead, BridgeRowsOnScreen, RecordingBugReporter,
+};
 use bae_gpui_bae_kit_services::{DetailReader, PersonReads, PersonWrites};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
@@ -79,7 +81,8 @@ fn artist_search_rejects_unrelated_rows(cx: &mut TestAppContext) {
     let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
     let reporter = Arc::new(RecordingBugReporter::default());
     let query = people.artist_search(text, reporter.clone());
-    let window = (query.view)(0, 4).unwrap();
+    let shown = BridgeRowsOnScreen { first: 0, last: 4, keeps_top_row: false };
+    let window = (query.view)(shown).unwrap();
     let count = UnansweredCount::default();
     let search = cx.new(|_| Search::default());
     search.update(cx, |search, cx| {
