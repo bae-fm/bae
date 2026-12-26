@@ -496,6 +496,7 @@ reason = "The Mac's seek bar takes the pointer's events until the release, and G
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_count_after_its_rows_while_away_keeps_the_top_row",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_row_that_came_above_while_away_keeps_the_top_row",
 ]
 reason = "On Windows and Linux alone, an artists or composers list that comes back into view follows the row it left at its top."

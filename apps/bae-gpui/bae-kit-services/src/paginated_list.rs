@@ -412,13 +412,14 @@ where
     fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
         // Core says where the kept row went in one answer, so the list holds the position
         // until the view reports its top row again.
-        if let Some(position) = next.top_row_moved_to {
-            // Core moved its positions on screen with the row, so the next report reaches it
-            // even when it names the positions of the last one.
+        if let (Some(kept), Some(position)) = (&mut self.kept, next.top_row_moved_to) {
+            kept.moved_to = Some(position);
+            // Core keeps the first row on screen, and moved its positions on screen with it. The
+            // list moves its own too, so that a report it makes before the view lays out again
+            // names them. The next report reaches core even when it names the positions of the
+            // last one.
+            self.viewport = position..position + self.viewport.len();
             self.reported = None;
-            if let Some(kept) = &mut self.kept {
-                kept.moved_to = Some(position);
-            }
         }
         self.fresh_window = true;
         self.window = Some(next);

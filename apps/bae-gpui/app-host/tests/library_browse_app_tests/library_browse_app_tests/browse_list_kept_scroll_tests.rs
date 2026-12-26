@@ -17,6 +17,17 @@ fn listed() -> Listed {
     Listed { artists: artists(200), composers: composers(200), ..Default::default() }
 }
 
+/// [`listed`] with `added` more artists above the ones it has.
+fn grown(added: usize) -> Listed {
+    let mut grown = listed();
+    let newcomers = artists(added).into_iter().enumerate().map(|(at, mut newcomer)| {
+        (newcomer.person_id, newcomer.name) = (format!("newcomer-{at}"), format!("New {at}"));
+        newcomer
+    });
+    grown.artists.splice(0..0, newcomers);
+    grown
+}
+
 fn artists_offset(window: &PeopleWindow) -> Pixels {
     window.read(|cx| window.session.read(cx).artists_scroll().borrow().offset)
 }
@@ -225,16 +236,37 @@ async fn a_row_that_came_above_while_away_keeps_the_top_row(cx: &mut TestAppCont
     let shown = window.painted("Artist ");
     window.hide();
 
-    let mut grown = listed();
-    let mut newcomer = artists(1).remove(0);
-    (newcomer.person_id, newcomer.name) = ("newcomer".into(), "Artist new".into());
-    grown.artists.insert(0, newcomer);
     let listing = window.listing.clone();
-    window.update(move |_| listing.change(grown.rows(), Vec::new()));
+    window.update(move |_| listing.change(grown(1).rows(), Vec::new()));
     window.show::<BridgeArtistSummary>();
 
     assert_eq!(window.painted("Artist "), shown);
     assert_eq!(artists_offset(&window), kept + GpuiLibraryRow::height());
+}
+
+#[gpui::test]
+async fn a_count_after_its_rows_while_away_keeps_the_top_row(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let kept = artists_offset(&window);
+    let shown = window.painted("Artist ");
+    window.hide();
+
+    // A row comes above, and the list's rows answer before its count while no view lays out.
+    window.line.hold("subscribe_list_count");
+    let listing = window.listing.clone();
+    window.begin(move |_| listing.change(grown(1).rows(), Vec::new()));
+    assert!(window.line.hand_on("subscribe_list_view"), "the rows owe no answer");
+    window.wait_for_read();
+    window.line.release("subscribe_list_count");
+    window.settle();
+    let listing = window.listing.clone();
+    window.update(move |_| listing.change(grown(2).rows(), Vec::new()));
+    window.show::<BridgeArtistSummary>();
+
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), kept + GpuiLibraryRow::height() * 2.);
 }
 
 #[gpui::test]
@@ -247,12 +279,8 @@ async fn at_the_end_rows_before_their_count_keep_the_top_row(cx: &mut TestAppCon
     assert_eq!(shown.last().map(String::as_str), Some("Artist 199"));
 
     window.line.hold("subscribe_list_count");
-    let mut grown = listed();
-    let mut newcomer = artists(1).remove(0);
-    (newcomer.person_id, newcomer.name) = ("newcomer".into(), "Artist new".into());
-    grown.artists.insert(0, newcomer);
     let listing = window.listing.clone();
-    window.begin(move |_| listing.change(grown.rows(), Vec::new()));
+    window.begin(move |_| listing.change(grown(1).rows(), Vec::new()));
     assert!(window.line.hand_on("subscribe_list_view"), "the rows owe no answer");
     window.wait_for_read();
     assert_eq!(window.painted("Artist "), shown);
@@ -275,14 +303,8 @@ async fn a_sync_that_adds_five_screens_above_leaves_the_top_row_in_place(cx: &mu
     let (first, last) = *reports.last().expect("the list reported its rows");
     let added = 5 * (last - first + 1);
 
-    let mut grown = listed();
-    let newcomers = artists(added).into_iter().enumerate().map(|(at, mut newcomer)| {
-        (newcomer.person_id, newcomer.name) = (format!("newcomer-{at}"), format!("New {at}"));
-        newcomer
-    });
-    grown.artists.splice(0..0, newcomers);
     let listing = window.listing.clone();
-    window.update(move |_| listing.change(grown.rows(), Vec::new()));
+    window.update(move |_| listing.change(grown(added).rows(), Vec::new()));
     window.settle();
 
     assert_eq!(window.painted("Artist "), shown);

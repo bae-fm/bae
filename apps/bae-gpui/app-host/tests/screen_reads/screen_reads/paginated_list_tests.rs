@@ -170,6 +170,12 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     settled.wait(cx, |_| count.value()).unwrap();
     list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((8, px(-3.)))));
 
+    // The count can answer before the view lays out again, and the report it brings names where
+    // core has the positions now.
+    probe.count().owe(Ok(LibraryListCount { rows: 11, items: 11, extra: () }));
+    settled.wait(cx, |_| count.value()).unwrap();
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (1, 2), (8, 9)]);
+
     // Core says where the row went in one answer: a later one that says nothing leaves it there.
     show(None);
     settled.wait(cx, |_| count.value()).unwrap();
@@ -181,7 +187,7 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
         list.set_visible(1..3, Some(ListAnchor { position: 1, offset: px(-3.) }));
         assert_eq!(list.anchor_position(), None);
     });
-    assert_eq!(*probe.reads.borrow(), [(0, 0), (1, 2), (1, 2)]);
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (1, 2), (8, 9), (1, 2)]);
 }
 
 struct TestList {
