@@ -44,13 +44,20 @@ extension IosLibraryRowArt {
 
 /// One row of a plain library list, such as the artist and composer lists
 /// and the artist, composer and work pages' rows: its art, its `title` over
-/// its `subtitle`, and its `trailing` words. `part` sets the row in from its
+/// its `subtitle`, and its `trailing` words. A row with art keeps its height
+/// with no `subtitle`, its title centred, and a row without art is then
+/// shorter. `part` sets the row in from its
 /// work's row, as a movement under its work. No line divides the rows. A tap runs `action`; a row
 /// with no `action` opens nothing, and its words are plain texts. A track's
 /// row is `IosTrackRow`.
 public struct IosLibraryRow: View {
     @CountsBody(IosLibraryRow.self)
     private var countsBody
+
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
+    @Environment(\.pixelLength)
+    private var pixelLength
 
     private let title: String
     private let subtitle: String?
@@ -107,7 +114,7 @@ public struct IosLibraryRow: View {
                 }
             }
             .lineLimit(1)
-            .padding(.vertical, hasArt ? 0 : ThemeSpace.compact)
+            .padding(.vertical, textPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let trailing {
                 Text(verbatim: trailing)
@@ -131,6 +138,47 @@ public struct IosLibraryRow: View {
     }
 
     private var hasArt: Bool { !art.isNone }
+
+    /// The space above and below the text. A row without art pads its text.
+    /// A row with art and no `subtitle` puts half of the second line's height
+    /// on each side of its title, so that the row keeps its height.
+    private var textPadding: CGFloat {
+        guard hasArt else { return ThemeSpace.compact }
+        guard subtitle == nil else { return 0 }
+        return ThemeText.detail.iOSLineBoxHeight(
+            at: dynamicTypeSize,
+            pixelLength: pixelLength
+        ) / 2
+    }
+}
+
+/// The place of an `IosLibraryRow` with art that its list has not read yet.
+/// It draws nothing.
+public struct IosLibraryRowPlaceholder: View {
+    @CountsBody(IosLibraryRowPlaceholder.self)
+    private var countsBody
+
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
+    @Environment(\.pixelLength)
+    private var pixelLength
+
+    public init() {}
+
+    public var body: some View {
+        // The row is as tall as its art or its two lines, the taller, in its
+        // padding.
+        let lines = [ThemeText.body, .detail]
+            .map {
+                $0.iOSLineBoxHeight(at: dynamicTypeSize, pixelLength: pixelLength)
+            }
+        Color.clear
+            .frame(
+                height: max(ThemeSize.rowArtwork, lines.reduce(0, +))
+                    + 2 * ThemeSpace.compact
+            )
+            .countsLayout(countsBody)
+    }
 }
 
 /// A row's press: the pressed fill under the whole row while a finger is on

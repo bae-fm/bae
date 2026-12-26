@@ -275,6 +275,18 @@ extension Font.Weight {
             max(0, uiLineHeight(at: size) - uiFont(at: size).lineHeight)
         }
 
+        /// How tall one line of the role is as `themeText` lays it out at the
+        /// text size `size`: its line height, or the font's own line rounded
+        /// up to a display pixel of `pixelLength` points when that is taller.
+        public func iOSLineBoxHeight(
+            at size: DynamicTypeSize,
+            pixelLength: CGFloat
+        ) -> CGFloat {
+            let fontLine = uiFont(at: size).lineHeight
+            let rounded = (fontLine / pixelLength).rounded(.up) * pixelLength
+            return max(uiLineHeight(at: size), rounded)
+        }
+
         /// What the role's line height adds to the words at the text size
         /// `size`. SwiftUI puts its spacing between lines only, at the font's
         /// own line height, and rounds the height of all the words up to a

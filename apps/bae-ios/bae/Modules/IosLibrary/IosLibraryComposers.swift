@@ -72,7 +72,7 @@ private struct ComposerRows: View {
             }
         }
         else {
-            Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+            IosLibraryRowPlaceholder()
         }
     }
 }

@@ -33,6 +33,7 @@ bae_ios_swift_test_library(
         "KeptListRowTests.swift",
         "LabelTextSizeTests.swift",
         "LibrariesScreenTests.swift",
+        "LibraryRowHeightTests.swift",
         "LibraryScreenTests.swift",
         "ListTopRowTests.swift",
         "LiveReadContainerTests.swift",

@@ -220,7 +220,7 @@ private struct PersonMemberRows: View {
                 }
             }
             else {
-                Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+                IosLibraryRowPlaceholder()
             }
         }
         .countsLayout(countsBody)
@@ -252,7 +252,7 @@ private struct PersonAlbumRows: View {
                 }
             }
             else {
-                Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+                IosLibraryRowPlaceholder()
             }
         }
         .countsLayout(countsBody)
@@ -290,7 +290,7 @@ private struct PersonWorkRows: View {
                 }
             }
             else {
-                Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+                IosLibraryRowPlaceholder()
             }
         }
         .countsLayout(countsBody)
