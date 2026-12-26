@@ -8,7 +8,7 @@ import uniffi.bae_bridge_playback.BridgeQueueLane
 
 /**
  * Tells the tail which of its rows show in [listState], and keeps the top one where it is while an upcoming track is
- * the first item on screen. The items above the upcoming tracks are those [queueContent] adds before them.
+ * the first item on screen.
  */
 @Composable
 internal fun FollowUpcomingRows(
@@ -21,7 +21,7 @@ internal fun FollowUpcomingRows(
         listState = listState,
         topRowMove = { queue.order.context.topRowMove },
         position = { item -> (item.key as? String)?.let(queue::upcomingIndex) },
-        item = { index -> itemsAboveUpcoming(queue, hasNowPlaying) + index },
+        item = { index -> queue.itemsAboveUpcoming(hasNowPlaying) + index },
         report = session.playback.upcoming::show,
     )
 }
@@ -34,18 +34,6 @@ private fun ReorderableQueue.upcomingIndex(key: String): Int? =
     } else {
         order.placeOf(key)?.takeIf { it.lane == BridgeQueueLane.CONTEXT }?.position
     }
-
-/** How many items [queueContent] adds above the upcoming tracks, with the now playing item when [hasNowPlaying]. */
-private fun itemsAboveUpcoming(
-    queue: ReorderableQueue,
-    hasNowPlaying: Boolean,
-): Int {
-    val nowPlaying = if (hasNowPlaying) 1 else 0
-    val commandFailure = if (queue.failures.command != null) 1 else 0
-    val upNext = if (queue.value.upNextCount > 0u) 1 + queue.order.manual.size else 0
-    val contextHeader = 1
-    return nowPlaying + commandFailure + upNext + contextHeader
-}
 
 /** The start of the key of an upcoming track's item while its row is not read, before its index in the tail. */
 internal const val PLACEHOLDER_KEY = "placeholder-"

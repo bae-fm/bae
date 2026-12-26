@@ -137,6 +137,21 @@ internal class ReorderableQueue(
      * and whether nothing is to play after the playing track.
      */
     val value: QueueProjection get() = valueState.value
+
+    /** Whether the queue lists Up Next, above what's playing from. */
+    val listsUpNext: Boolean get() = value.upNextCount > 0u
+
+    /**
+     * How many items are above the upcoming tracks while the list shows them: those [queueContent] adds before them,
+     * and the sheet's own item above the queue when [hasNowPlaying].
+     */
+    fun itemsAboveUpcoming(hasNowPlaying: Boolean): Int {
+        val nowPlaying = if (hasNowPlaying) 1 else 0
+        val commandFailure = if (failures.command != null) 1 else 0
+        val upNext = if (listsUpNext) 1 + order.manual.size else 0
+        val contextLabel = 1
+        return nowPlaying + commandFailure + upNext + contextLabel
+    }
 }
 
 /** The optimistic queue order and its reorderable list state, re-seeded from core except during a drag. */
@@ -259,7 +274,7 @@ private fun LazyListScope.queueLanes(
     onSkipped: (() -> Unit)?,
 ) {
     val order = queue.order
-    if (queue.value.upNextCount > 0u) {
+    if (queue.listsUpNext) {
         item(key = "uphdr") { UpNextSectionLabel(session, queue.failures) }
         // Core reads Up Next whole, so each of its rows is read.
         queueRows(

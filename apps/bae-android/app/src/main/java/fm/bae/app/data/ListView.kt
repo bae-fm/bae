@@ -114,6 +114,13 @@ class OpenList<Row>(
     var topRowMove by mutableStateOf<ListViewDelivery<Row>?>(null, referentialEqualityPolicy())
         private set
 
+    /**
+     * How many positions a screen lays out: the count's rows, and no fewer than reach the last row the view delivered,
+     * since the two answer apart; 0 until either answers with a value.
+     */
+    val positionCount: Int
+        get() = maxOf(count.answer?.rows?.toInt() ?: 0, view.answer?.end ?: 0)
+
     /** Whether the count and the view have both answered with a value. */
     val answered: Boolean get() = count is LiveQueryState.Answered && view is LiveQueryState.Answered
 
@@ -181,6 +188,32 @@ class OpenList<Row>(
         viewDeliveries = null
         countDeliveries?.stop()
         countDeliveries = null
+    }
+}
+
+/**
+ * The rows of a list the screen last reported, which the list [current] gives, the one whose reads run, is told. The
+ * screen reports them only when they change, so they stand until [forget].
+ */
+class ReportedRows(
+    private val current: () -> OpenList<*>?,
+) {
+    var rows: BridgeRowsOnScreen? = null
+        private set
+
+    /** The screen shows the rows [rows] now. */
+    fun report(rows: BridgeRowsOnScreen) {
+        this.rows = rows
+        tell()
+    }
+
+    /** Tell the current list the rows, as after it opens. */
+    fun tell() {
+        rows?.let { current()?.show(it) }
+    }
+
+    fun forget() {
+        rows = null
     }
 }
 

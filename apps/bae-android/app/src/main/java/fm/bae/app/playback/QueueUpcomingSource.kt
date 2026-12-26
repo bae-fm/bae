@@ -7,6 +7,7 @@ import fm.bae.app.data.ListReadSwitch
 import fm.bae.app.data.ListReads
 import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.OpenList
+import fm.bae.app.data.ReportedRows
 import fm.bae.app.data.answer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,21 +47,8 @@ class UpcomingTail(
     private val reads = ListReadSwitch<OrderReads> { it.stop() }
     private val shown: OrderReads? get() = reads.shown
 
-    /**
-     * The tail's length: as the shown count last said it, and no less than reaches the last row the view delivered,
-     * since the two answer apart; 0 until they deliver and after they fail.
-     */
-    val total: Int
-        get() =
-            maxOf(
-                shown
-                    ?.list
-                    ?.count
-                    ?.answer
-                    ?.rows
-                    ?.toInt() ?: 0,
-                delivery?.end ?: 0,
-            )
+    /** The tail's length, as [OpenList.positionCount] says; 0 until the reads deliver and after they fail. */
+    val total: Int get() = shown?.list?.positionCount ?: 0
 
     /** The shown view's latest delivery, at indexes in the tail; null until it delivers and after it fails. */
     val delivery: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.view?.answer
@@ -68,8 +56,7 @@ class UpcomingTail(
     /** The shown list's latest delivery that moved its top row, at indexes in the tail. */
     val topRowMove: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.topRowMove
 
-    /** The rows the screen last reported, which each view opened for the tail is told of. */
-    private var onScreen: BridgeRowsOnScreen? = null
+    private val onScreen = ReportedRows { reads.current?.list }
 
     /**
      * Read the tail in `shuffled`'s order. A list open in the other order shows its rows until the new order
@@ -81,7 +68,7 @@ class UpcomingTail(
             if (shown?.shuffled == shuffled) {
                 if (reads.pending != null) {
                     reads.dropPending()
-                    tellRowsOnScreen()
+                    onScreen.tell()
                 }
                 return
             }
@@ -90,10 +77,7 @@ class UpcomingTail(
     }
 
     /** The screen shows the tail's rows [rows] now. */
-    fun show(rows: BridgeRowsOnScreen) {
-        onScreen = rows
-        tellRowsOnScreen()
-    }
+    fun show(rows: BridgeRowsOnScreen) = onScreen.report(rows)
 
     /** Open the list again after a failure stopped it. */
     fun retry() {
@@ -113,7 +97,7 @@ class UpcomingTail(
     /** The screen no longer shows the tail: [close] it, and forget the rows on screen. */
     fun hide() {
         close()
-        onScreen = null
+        onScreen.forget()
     }
 
     /** Open the reads of `shuffled`'s order. */
@@ -121,12 +105,8 @@ class UpcomingTail(
         mutableFailure.value = null
         val fresh = OrderReads(shuffled)
         reads.open(fresh)
-        fresh.list.start(onScreen?.first?.toInt() ?: 0, onScreen?.last?.toInt() ?: 0)
-        tellRowsOnScreen()
-    }
-
-    private fun tellRowsOnScreen() {
-        onScreen?.let { reads.current?.list?.show(it) }
+        fresh.list.start(onScreen.rows?.first?.toInt() ?: 0, onScreen.rows?.last?.toInt() ?: 0)
+        onScreen.tell()
     }
 
     private fun changed(answer: OrderReads) {

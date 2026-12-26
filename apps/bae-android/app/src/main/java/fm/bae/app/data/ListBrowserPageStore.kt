@@ -57,23 +57,10 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     /** The latest delivery of the list on screen that moved its top row. */
     val topRowMove: ListViewDelivery<Row>? get() = shown?.list?.topRowMove
 
-    /**
-     * How many positions a screen lays out: the count's rows, and no fewer than reach the last row the view delivered,
-     * since the two answer apart.
-     */
-    val positionCount: Int by derivedStateOf {
-        maxOf(
-            totalCount,
-            shown
-                ?.list
-                ?.view
-                ?.answer
-                ?.end ?: 0,
-        )
-    }
+    /** How many positions a screen lays out, as [OpenList.positionCount] says. */
+    val positionCount: Int by derivedStateOf { shown?.list?.positionCount ?: 0 }
 
-    /** The rows the screen last reported, which each view opened for the list is told of. */
-    private var onScreen: BridgeRowsOnScreen? = null
+    private val onScreen = ReportedRows { pages.current?.list }
 
     /**
      * A failed read, else the list's count once it answers, else waiting for it. It changes only when what it says
@@ -137,26 +124,23 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         val reads = PageReads(parameter, open(parameter))
         pages.open(reads)
         reads.start(0, maxOf(screenRows, 1) - 1)
-        onScreen?.let(reads.list::show)
+        onScreen.tell()
     }
 
     /** Stops the list's reads and keeps its rows, which it shows when it reads the same parameters again. */
     fun deactivate() {
-        onScreen = null
+        onScreen.forget()
         pages.stopReading()
     }
 
     /** Stops the list's reads and forgets its rows. */
     fun end() {
-        onScreen = null
+        onScreen.forget()
         pages.close()
     }
 
     /** The screen shows the rows [rows] now. */
-    fun reportRowsOnScreen(rows: BridgeRowsOnScreen) {
-        onScreen = rows
-        pages.current?.list?.show(rows)
-    }
+    fun reportRowsOnScreen(rows: BridgeRowsOnScreen) = onScreen.report(rows)
 
     fun retry() {
         pages.current?.let { start(it.parameter) }
