@@ -552,16 +552,6 @@
             secondId: String
         ) throws -> BridgeMergePreview? {
             if let error = mergePreviewError.value { throw error }
-            let gone = [firstId, secondId]
-                .contains { id in
-                    if case .some(.none) = heads.value[id] {
-                        true
-                    }
-                    else {
-                        false
-                    }
-                }
-            if gone { return nil }
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId
@@ -629,8 +619,8 @@
 
         /// Makes the page opened under `id` read as `head`, which names
         /// another person once core has merged the two, or as `nil` once the
-        /// library no longer has the person. A merge preview that names a
-        /// person the library no longer has reads as `nil` too.
+        /// library no longer has the person. An open merge preview that names
+        /// the person then reads as `nil` too.
         public func publishHead(_ head: BridgePersonHead?, for id: String) {
             heads.change { $0.updateValue(head, forKey: id) }
             for read in headReads.all { read.changed(id: id) }
