@@ -44,12 +44,7 @@ enum AppRuntime: Equatable {
     /// Whether the app's launch prepares Vision's text reading. A UI test's
     /// launch does not, so that it reads only the pictures its test imports.
     static func preparesTextReading(environment: [String: String]) -> Bool {
-        #if DEBUG
-            if environment["BAE_UI_TESTING"] == "1" {
-                return false
-            }
-        #endif
-        return true
+        !isUITest(environment: environment)
     }
 
     private static func isPreview(environment: [String: String]) -> Bool {
@@ -57,12 +52,18 @@ enum AppRuntime: Equatable {
     }
 
     private static func isTestHost(environment: [String: String]) -> Bool {
+        !isUITest(environment: environment)
+            && environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    /// Whether a UI test launched this process. A build without `DEBUG` treats
+    /// no launch as a UI test's.
+    private static func isUITest(environment: [String: String]) -> Bool {
         #if DEBUG
-            if environment["BAE_UI_TESTING"] == "1" {
-                return false
-            }
+            environment["BAE_UI_TESTING"] == "1"
+        #else
+            false
         #endif
-        return environment["XCTestConfigurationFilePath"] != nil
     }
 
     #if BAE_TEST_KEYRING
