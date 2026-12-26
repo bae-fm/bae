@@ -14,7 +14,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{LatestSource, LatestStream, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Pixels, Subscription, Task};
 
-use crate::{BridgeListQueries, ListAnchor, PaginatedList, PlaybackSettings, Queue};
+use crate::{
+    BridgeListQueries, DrawnListPlace, ListAnchor, PaginatedList, PlaybackSettings, Queue,
+};
 
 pub type UpcomingQueries = BridgeListQueries<BridgeQueueEntry>;
 pub type UpcomingList = PaginatedList<BridgeQueueEntry>;
@@ -380,6 +382,36 @@ impl PlaybackStore {
     ) {
         if let Some(upcoming) = &self.upcoming {
             upcoming.list.update(cx, |list, _| list.set_visible(visible, anchor));
+        }
+    }
+
+    /// Read the upcoming list around `rows` of its rows from the track at `place`, as the queue
+    /// drew it, and keep that track `offset` under the queue's top; keep none with no offset.
+    pub fn show_upcoming_top_row(
+        &mut self,
+        place: DrawnListPlace,
+        rows: usize,
+        offset: Option<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(upcoming) = &self.upcoming else { return };
+        let position = upcoming.list.read(cx).position_of(place);
+        let anchor = offset.map(|offset| ListAnchor { position, offset });
+        self.hold_upcoming(position..position + rows, anchor, cx);
+    }
+
+    /// Keep the upcoming track at `place`, as the queue drew it, where it is, though the queue
+    /// has scrolled it off and shows other tracks, `screen` rows of them.
+    pub fn keep_upcoming_off_screen_row(
+        &mut self,
+        place: DrawnListPlace,
+        screen: usize,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(upcoming) = &self.upcoming {
+            upcoming
+                .list
+                .update(cx, |list, _| list.keep_off_screen_row(list.position_of(place), screen));
         }
     }
 

@@ -10,7 +10,8 @@ use gpui::{Context, EventEmitter, Pixels};
 
 use crate::waiting::Waiting;
 use crate::{
-    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, PersonSectionEnd,
+    BridgeListQueries, DrawnListPlace, LibraryListCount, ListViewDelivery, ListViewQuery,
+    PersonSectionEnd,
 };
 
 /// The top row's position and its offset from the clip's top edge.
@@ -20,10 +21,11 @@ pub struct ListAnchor {
     pub offset: Pixels,
 }
 
-/// The top row that the list keeps on screen.
+/// The top row that the list keeps where it is.
 struct KeptTopRow {
-    /// The row as the view last reported it.
-    anchor: ListAnchor,
+    /// How far under the view's top the row was as the view last reported it;
+    /// None for a row the view scrolled off.
+    offset: Option<Pixels>,
     /// Where core moved the row since that report.
     moved_to: Option<usize>,
 }
@@ -213,13 +215,14 @@ where
         cx: &mut Context<Self>,
     ) {
         let positions = anchor.position..anchor.position.saturating_add(self.viewport.len());
-        self.read_instead(queries, positions, Some(KeptTopRow { anchor, moved_to: None }), cx);
+        let kept = KeptTopRow { offset: Some(anchor.offset), moved_to: None };
+        self.read_instead(queries, positions, Some(kept), cx);
     }
 
     /// The kept row is `offset` from the view's top now.
     pub fn keep_offset(&mut self, offset: Pixels) {
         if let Some(kept) = &mut self.kept {
-            kept.anchor.offset = offset;
+            kept.offset = Some(offset);
         }
     }
 
@@ -683,10 +686,29 @@ where
         // The rows of a window that is being replaced can be in another order than the ones
         // asked for, so none of them anchors those.
         if self.replacement.is_none() && !self.keeps_anchor(anchor.as_ref()) {
-            self.kept = anchor.map(|anchor| KeptTopRow { anchor, moved_to: None });
+            self.kept =
+                anchor.map(|anchor| KeptTopRow { offset: Some(anchor.offset), moved_to: None });
         }
         if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
             self.reveal = None;
+        }
+        self.report();
+        self.settle_waits();
+    }
+
+    /// Where the row drawn at `place` is now.
+    pub fn position_of(&self, place: DrawnListPlace) -> usize {
+        place.row_moved_by(self.top_row_moved_by)
+    }
+
+    /// Keep `row` where it is though the view scrolled it off and shows other
+    /// rows, none of which it draws from what core reads until it reports a row
+    /// on screen again. The list reports `screen` rows from `row`, so core's
+    /// window stays around it.
+    pub fn keep_off_screen_row(&mut self, row: usize, screen: usize) {
+        self.viewport = row..row + screen;
+        if self.replacement.is_none() {
+            self.kept = Some(KeptTopRow { offset: None, moved_to: None });
         }
         self.report();
         self.settle_waits();
@@ -721,12 +743,13 @@ where
     }
 
     /// Where core moved the row last reported at the top, and the offset from the top of the
-    /// view that the row had. None until core moves it, and while
-    /// [`Self::stack_position_count`] lays out no row there.
+    /// view that the row had. None until core moves it, for a row the view scrolled off, and
+    /// while [`Self::stack_position_count`] lays out no row there.
     pub fn anchor_position(&self) -> Option<(usize, Pixels)> {
         let kept = self.kept.as_ref()?;
         let position = kept.moved_to?;
-        (position < self.stack_position_count()).then_some((position, kept.anchor.offset))
+        let offset = kept.offset?;
+        (position < self.stack_position_count()).then_some((position, offset))
     }
 
     fn report(&mut self) {

@@ -182,6 +182,21 @@ fn a_move_past_the_start_stays_at_the_start(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_row_kept_off_screen_is_reported_as_a_screen_of_rows(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["first", "second", "third"], 2000);
+    test.settle(cx);
+    test.list.update(cx, |list, _| {
+        list.set_visible(1000..1011, Some(ListAnchor { position: 1000, offset: px(0.) }));
+        list.keep_off_screen_row(20, 11);
+    });
+
+    assert_eq!(test.probe.reads.borrow().last(), Some(&(20, 30)));
+    test.list.read_with(cx, |list, _| assert_eq!(list.viewport(), 20..31));
+}
+
+#[gpui::test]
 fn the_list_sums_how_far_core_moved_its_top_row(cx: &mut TestAppContext) {
     let test = TestList::new(cx);
     test.open(cx);

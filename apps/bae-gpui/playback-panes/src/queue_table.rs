@@ -20,7 +20,7 @@ use bae_gpui_bae_kit::{
     BridgeQueueLane,
 };
 use bae_gpui_bae_kit_services::{
-    ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, ListAnchor, PlaybackStore,
+    ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
     next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter, AnchorBounds,
@@ -46,7 +46,7 @@ use crate::{
 
 mod held_move;
 
-use held_move::Held;
+use held_move::{HeldRows, QueueTopTrack};
 
 /// How tall a listed track's row is, with the gap under it: an entry of the
 /// queue, or a play of History.
@@ -108,7 +108,7 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     /// What the list's items stand for.
     rows: QueueRows,
     /// Reorders whose writes have not returned, one at most for each lane.
-    held: Vec<Held>,
+    held: Vec<HeldRows>,
     /// The removed entries whose writes have not returned, whose rows draw
     /// nothing.
     removing: BTreeSet<String>,
@@ -292,7 +292,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.removing.contains(&entry.entry_id)
                 || held.is_some_and(|held| {
                     held.removed.contains(&entry.entry_id)
-                        || (held.entry_id == entry.entry_id && held.place != place)
+                        || (held.dragged == entry.entry_id && held.place != place)
                 })
         };
         match entry {
@@ -320,26 +320,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         matches!(self.rows.row(row), Some(QueueRow::Item { .. })).then_some(row)
     }
 
-    /// Read the context's tracks around the rows on screen, and keep the first
-    /// of them that the person did not drag. While a move in what's playing from
-    /// is out, the rows are the ones the drop left, so this names the places
-    /// that core has them at.
+    /// Read the context's tracks around the rows on screen, or around the track
+    /// that a move kept once the person scrolls it off, and keep that track or
+    /// the first one on screen. While a move in what's playing from is out, the
+    /// rows are the ones the drop left, so core follows that one track alone.
     fn hold(&mut self, visible: Range<usize>, cx: &mut Context<Self>) {
         self.painted = visible.clone();
-        let Some((start, count)) = self.rows.layout().context else { return };
-        let (first, end) = (visible.start.max(start), visible.end.min(start + count));
-        if first < end {
-            let kept = self.kept_row(BridgeQueueLane::Context, cx);
-            let held = self.held_move(BridgeQueueLane::Context);
-            let top = kept.map_or(first - start, |kept| kept.position);
-            let position = held.map_or(top, |held| self.core_place(held, top, cx));
-            let at_drop = |place| held.map_or(place, |held| held.place_at_drop(place));
-            let positions = position..position + at_drop(end - start).saturating_sub(at_drop(top));
-            let anchor = kept.map(|kept| ListAnchor { position, ..kept });
-            self.store.update(cx, |store, cx| {
-                store.hold_upcoming(positions, anchor, cx);
-            });
-        }
+        let Some(track) = self.top_track(&visible, cx) else { return };
+        self.store.update(cx, |store, cx| match track {
+            QueueTopTrack::OnScreen { place, rows, offset } => {
+                store.show_upcoming_top_row(place, rows, offset, cx);
+            }
+            QueueTopTrack::OffScreen(place) => {
+                store.keep_upcoming_off_screen_row(place, visible.len(), cx);
+            }
+        });
     }
 
     /// Take the row of the entry `entry_id`, the list's item `item`, out at

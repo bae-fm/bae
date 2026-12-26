@@ -18,6 +18,7 @@ mod detail_reader;
 mod device_storage;
 mod device_time_zone;
 mod downloads;
+mod drawn_list_place;
 mod elapsed_anchor;
 #[cfg(debug_assertions)]
 mod fixed_queries;
@@ -103,6 +104,7 @@ pub use detail_reader::{
 pub use device_storage::{DeviceStorageCalls, DeviceStorageStore};
 pub use device_time_zone::{read_device_zone, DeviceTimeZone};
 pub use downloads::{AppHandleDownloads, Downloads};
+pub use drawn_list_place::DrawnListPlace;
 pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;

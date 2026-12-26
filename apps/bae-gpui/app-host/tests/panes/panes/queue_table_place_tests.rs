@@ -3,7 +3,7 @@
 
 use bae_gpui_bae_kit::BridgeQueueEntry;
 use bae_gpui_bae_kit_services::ListAnchor;
-use gpui::{px, Modifiers, Pixels, Point, TestAppContext};
+use gpui::{px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
 
 use super::queue_table_tests::{scroll_down_rows, scroll_row, PITCH};
 use super::queue_window::{entries, entry, QueueWindow};
@@ -129,7 +129,7 @@ async fn a_scroll_during_a_move_reports_the_rows_where_core_has_them(_cx: &mut T
 #[gpui::test]
 async fn a_scroll_up_during_a_move_keeps_the_rows_in_place_at_its_return(_cx: &mut TestAppContext) {
     // The move left Track 39 where it was, above the two that it moved.
-    scrolls_after_the_moves_answer(PITCH, 1, 39, ["Track 39", "Track 43", "Track 40"]).await;
+    scrolls_after_the_moves_answer(PITCH, 1, ["Track 39", "Track 43", "Track 40"]).await;
 }
 
 #[gpui::test]
@@ -137,14 +137,12 @@ async fn a_scroll_down_during_a_move_keeps_the_rows_in_place_at_its_return(
     _cx: &mut TestAppContext,
 ) {
     // The move left Track 44 where it was, under the place it took Track 43
-    // from.
-    scrolls_after_the_moves_answer(-PITCH, 4, 44, ["Track 44", "Track 45", "Track 46"]).await;
+    // from. Track 40, which the drop kept, is off screen above.
+    scrolls_after_the_moves_answer(-PITCH, 4, ["Track 44", "Track 45", "Track 46"]).await;
 }
 
 #[gpui::test]
-async fn a_scroll_past_the_kept_rows_during_a_move_leaves_the_rows_in_place_at_its_return(
-    _cx: &mut TestAppContext,
-) {
+async fn a_scroll_past_a_screen_during_a_move_keeps_the_rows_in_place(_cx: &mut TestAppContext) {
     let mut queue = on_track_40(Some(43)).await;
     let screen = queue.titles().len();
     let end = drop_43_on_top(&mut queue);
@@ -157,8 +155,8 @@ async fn a_scroll_past_the_kept_rows_during_a_move_leaves_the_rows_in_place_at_i
     }
     let shown = queue.window.input.placed_texts("Track ");
     assert_eq!(queue.titles()[0], format!("Track {}", 40 - screen));
-    // Core is told the place of the placeholder on top, above the move.
-    assert_eq!(queue.asked("upcoming.set_visible").0, 37 - screen);
+    // Core is told where it has Track 40, which the drop kept, off screen.
+    assert_eq!(queue.asked("upcoming.set_visible").0, 41);
 
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
@@ -168,9 +166,10 @@ async fn a_scroll_past_the_kept_rows_during_a_move_leaves_the_rows_in_place_at_i
 }
 
 /// Scroll `by`, `times` over, once core's read has the move and before the write
-/// returns. The rows on screen then start with `titles`, core is told that the
-/// first of them is at `place`, and the return leaves them where they are.
-async fn scrolls_after_the_moves_answer(by: Pixels, times: usize, place: usize, titles: [&str; 3]) {
+/// returns. The rows on screen then start with `titles`, core is told where it
+/// has Track 40, which the drop kept, and the return leaves the rows where they
+/// are.
+async fn scrolls_after_the_moves_answer(by: Pixels, times: usize, titles: [&str; 3]) {
     let mut queue = on_track_40(Some(43)).await;
     let end = drop_43_on_top(&mut queue);
     queue.upcoming.give(moved_43(0));
@@ -178,13 +177,70 @@ async fn scrolls_after_the_moves_answer(by: Pixels, times: usize, place: usize, 
     for _ in 0..times {
         scroll_row(&mut queue, end, by);
     }
-    assert_eq!(queue.asked("upcoming.set_visible").0, place);
+    assert_eq!(queue.asked("upcoming.set_visible").0, 41);
     let shown = queue.window.input.placed_texts("Track ");
     assert_eq!(queue.titles()[..3], titles);
 
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
     assert_eq!(queue.window.input.placed_texts("Track "), shown);
+    queue.finish();
+}
+
+/// What's playing from scrolled up from Track 40 while core's read answers no
+/// window, until a placeholder is on top with a row that core has read under
+/// it, where core answers a move with `from`. The placeholder's place, and
+/// where the top of the first title under it is.
+async fn under_a_placeholder(from: Option<u64>) -> (QueueWindow, usize, Pixels) {
+    let mut queue = on_track_40(from).await;
+    let at = queue.row(41).center();
+    let (_, top) = first_title(&mut queue);
+    queue.window.app.host.line.hold("subscribe_list_view");
+    while first_title(&mut queue).1 == top {
+        scroll_row(&mut queue, at, PITCH);
+    }
+    let (title, under) = first_title(&mut queue);
+    assert_eq!(under, top + PITCH);
+    let number = title.strip_prefix("Track ").expect("a track's title");
+    let place = number.parse::<usize>().expect("a track's number") - 1;
+    (queue, place, under)
+}
+
+fn first_title(queue: &mut QueueWindow) -> (String, Pixels) {
+    queue.window.input.placed_texts("Track ").swap_remove(0)
+}
+
+/// Drop the entry four places under the placeholder on top between it and the
+/// entry under it, and hold the write.
+fn drop_under_the_placeholder(queue: &mut QueueWindow, place: usize) {
+    queue.window.app.host.line.hold("reorder_entry");
+    // The heading is the list's first item.
+    let end = queue.drag(place + 5, place + 2);
+    queue.window.input.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    assert_eq!(queue.window.calls("reorder_entry").len(), 1);
+}
+
+#[gpui::test]
+async fn a_placeholder_on_top_keeps_its_place_as_a_row_is_dropped_under_it(
+    _cx: &mut TestAppContext,
+) {
+    let (mut queue, place, _) = under_a_placeholder(None).await;
+    drop_under_the_placeholder(&mut queue, place);
+    assert_eq!(queue.asked("upcoming.set_visible").0, place);
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_refused_drop_under_a_placeholder_leaves_the_rows_in_place(_cx: &mut TestAppContext) {
+    let (mut queue, place, under) = under_a_placeholder(None).await;
+    drop_under_the_placeholder(&mut queue, place);
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(first_title(&mut queue), (format!("Track {}", place + 1), under));
     queue.finish();
 }
 
