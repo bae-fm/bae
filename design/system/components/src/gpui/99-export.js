@@ -20,8 +20,7 @@
     },
     unreadableLibraryRemove: { kind: 'borderless', destructive: true },
     keptPictureAddLabel: '+ Add',
-    // Each kept picture's tile is a picture with a name, and the picked row of a catalog's matches reads as selected.
-    keptPictureTileName: 'Kept in your library',
+    // The picked row of a catalog's matches reads as selected.
     catalogMatchSelected: true,
     otherNameRemove: { kind: 'borderless', destructive: true },
     inviteOwnKeyNote: 'To remove them later, make a new key for yourself and enter it on each of your devices.',

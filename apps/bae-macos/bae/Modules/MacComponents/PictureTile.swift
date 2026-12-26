@@ -17,6 +17,9 @@ public struct PictureTile: View {
     var round = false
     var size = Self.defaultSize
     var chip: LocalizedStringKey?
+    /// What a screen reader calls the picture, for a tile that sits in no
+    /// control that names it.
+    var name: LocalizedStringKey?
     @Environment(\.accentChoice)
     private var accent
 
@@ -25,13 +28,15 @@ public struct PictureTile: View {
         isMain: Bool = false,
         round: Bool = false,
         size: CGFloat = Self.defaultSize,
-        chip: LocalizedStringKey? = nil
+        chip: LocalizedStringKey? = nil,
+        name: LocalizedStringKey? = nil
     ) {
         self.image = image
         self.isMain = isMain
         self.round = round
         self.size = size
         self.chip = chip
+        self.name = name
     }
 
     /// The chip a tile of these values shows, which a button around the tile
@@ -50,8 +55,7 @@ public struct PictureTile: View {
     public static let ring: CGFloat = 3
 
     public var body: some View {
-        Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
-            .frame(width: size, height: size)
+        picture
             .pictureTileFace(
                 round: round,
                 chip: Self.chipLabel(isMain: isMain, chip: chip),
@@ -61,6 +65,31 @@ public struct PictureTile: View {
             // beside the tile.
             .accessibilityElement(children: .contain)
             .countsLayout(countsBody)
+    }
+
+    /// The artwork, which a named tile reads as one picture of that name, and
+    /// the main one as selected.
+    @ViewBuilder
+    private var picture: some View {
+        let artwork = Artwork(
+            imageRef: image,
+            pointSize: size,
+            cornerRadius: nil
+        )
+        .frame(width: size, height: size)
+        if let name {
+            artwork
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(
+                    isMain ? [.isImage, .isSelected] : .isImage
+                )
+                .accessibilityLabel(Text(name))
+                // Before the chip over it, which would otherwise read first.
+                .accessibilitySortPriority(1)
+        }
+        else {
+            artwork
+        }
     }
 }
 

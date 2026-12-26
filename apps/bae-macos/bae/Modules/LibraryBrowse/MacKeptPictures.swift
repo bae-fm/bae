@@ -37,7 +37,8 @@ struct MacKeptPictures: View {
                 PictureTile(
                     image: picture.image,
                     isMain: picture.isMain,
-                    round: true
+                    round: true,
+                    name: "Kept in your library"
                 )
                 // The editor's board rings the main picture.
                 .background {

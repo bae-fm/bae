@@ -29,7 +29,7 @@
       var pics = list(props.pictures || '1');
       var main = Number(props.main || 1);
       return h('div', { className: 'bae-m-keptpics' },
-        pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, name: P.keptPictureTileName, variant: v === '1' ? null : v, round: true, main: i + 1 === main, selected: i + 1 === main }); }),
+        pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, name: 'Kept in your library', variant: v === '1' ? null : v, round: true, main: i + 1 === main, selected: i + 1 === main }); }),
         h(P.Button, null, 'Browse sources…'), h(P.Button, P.keptPictureAddLabel ? { label: 'Add picture' } : null, P.keptPictureAddLabel || 'Add picture…'));
     }
 

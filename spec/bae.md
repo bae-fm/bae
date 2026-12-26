@@ -1884,7 +1884,9 @@ source's, so every bio has the source it came from, and bae refuses a new bio
 from no source. On the Mac, Windows and Linux, closing the editor leaves a save
 running, and one that fails after the editor closed shows why in an alert.
 The editor first shows the person's kept pictures with **Browse sources…** and
-the button that opens the picture picker. The editor then shows the name and,
+the button that opens the picture picker. On a Mac, Windows and Linux, a screen
+reader reads each of those pictures as *Kept in your library*, and reads the
+main one as selected. The editor then shows the name and,
 for each library language the bio and the links (§5.3); a control that lists
 the library's languages, each by its name in its own language ("Svenska"),
 switches the per-language fields, and shows only
