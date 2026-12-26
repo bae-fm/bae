@@ -5,6 +5,7 @@ extension WorkBudgets {
         .importSettings(.changeDestination): 31,
         .importSettings(.disableAutomatic): 2,
         .importSettings(.enableAutomatic): 2,
+        .pressDisabledImportDestination: 0,
         .importList(.openImportsPopover): 54,
         .importList(.cancelImports): 0,
         .importList(.openIdentifyingPopover): 68,

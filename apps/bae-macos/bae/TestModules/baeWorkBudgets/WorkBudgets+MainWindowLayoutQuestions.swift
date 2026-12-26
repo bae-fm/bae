@@ -40,12 +40,13 @@ extension WorkBudgets {
         .syncNowFromFileMenu: 0,
         .copyLibraryIdFromFileMenu: 0,
         .openLibraryFolderFromFileMenu: 0,
+        .revealLibraryRefused: 0,
+        .cancelLibraryRename: 0,
         .reloadLibrariesOnActivation: 0,
         .openStorageManagerFromActivity: 0,
         .dropFolderOnLibrary: 30,
         .dropFolderOnImport: 0,
         .closeViewMenu: 0,
-        .pressDisabledImportDestination: 0,
         // The other library's shell lays out in place of the loading screen.
         // The loading screen and its container each answer seven of these
         // questions. The title bar asks how narrow its search field can get

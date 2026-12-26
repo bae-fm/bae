@@ -2,7 +2,6 @@ extension WorkBudgets {
     /// The totals of `layoutQuestionTotals` for the interactions of Settings.
     static let settingsLayoutQuestionTotals: [Interaction: Int] = [
         .showLibraryFolderRefused: 0,
-        .revealLibraryRefused: 0,
         .clearStorageCache: 0,
         // The count includes the pop-up's menu panel, which lays out as it
         // opens and closes.
@@ -128,7 +127,6 @@ extension WorkBudgets {
         .libraryPane(.showLibraryFolder): 0,
         .libraryPane(.dismissLibraryAdminChange): 19,
         .libraryPane(.refuseDismissLibraryAdminChange): 52,
-        .cancelLibraryRename: 0,
         .libraryPane(.chooseAlbumRatingSystem): 33,
         .libraryPane(.chooseTrackRatingSystem): 33,
     ]
