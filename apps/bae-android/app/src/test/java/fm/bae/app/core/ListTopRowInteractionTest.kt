@@ -24,6 +24,7 @@ import fm.bae.app.fakecore.FakePhoneReleases
 import fm.bae.app.fakecore.FakePlayer
 import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.ui.work.Interaction
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,8 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_shared.BridgeArtistSummary
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
@@ -314,5 +317,29 @@ class ListTopRowInteractionTest : InteractionOnFake() {
             },
         )
         assertEquals(listOf("reorderEntry entry-42"), player.transportCalls)
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aSyncAboveAQueueWithUpNextLeavesTheTopTrackInPlace() {
+        val player = openQueue()
+        runBlocking { player.addToQueue(listOf(RunLibrary.track(1, 2).trackId, RunLibrary.track(1, 3).trackId)) }
+        compose.waitForIdle()
+        player.clearUpNextFailure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "database is locked")
+        compose.onNodeWithContentDescription("Clear up next").performClick()
+        compose.waitForIdle()
+        // The playing track, the notice, Up next's label and its two rows, and the context's label are above the
+        // upcoming tracks.
+        scrollIntoTheRow(46, queueList())
+        val top = topOf("Queue track 041")
+
+        perform(
+            Interaction.SYNC_ROWS_ABOVE_THE_QUEUE,
+            action = { player.syncAddsNext((300..499).map(::numberedTrack)) },
+            shows = {
+                compose.onNodeWithText("Queue track 041").assertIsDisplayed()
+                assertEquals(top, topOf("Queue track 041"))
+            },
+        )
     }
 }

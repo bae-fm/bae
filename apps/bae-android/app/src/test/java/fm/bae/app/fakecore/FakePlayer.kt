@@ -18,6 +18,7 @@ import uniffi.bae_bridge_playback.BridgeUpcomingView
 import uniffi.bae_bridge_playback.UpcomingCountSubscription
 import uniffi.bae_bridge_playback.UpcomingViewSubscription
 import uniffi.bae_bridge_shared.BridgeCurrentTrackState
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
@@ -263,6 +264,14 @@ internal class FakePlayer(
             }
             publish()
         }
+    }
+
+    /** What a Clear up next fails with; null while no test makes it fail. */
+    var clearUpNextFailure: BridgeException? = null
+
+    override suspend fun clearUpNext() {
+        clearUpNextFailure?.let { throw it }
+        super.clearUpNext()
     }
 
     override suspend fun reorderEntry(

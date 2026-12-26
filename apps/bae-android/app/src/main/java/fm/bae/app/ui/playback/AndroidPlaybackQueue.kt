@@ -40,21 +40,16 @@ import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.TrackListing
 import fm.bae.app.ui.components.TrackMark
-import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.components.TrackRowData
-import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.components.trackLine
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.nowPlayingMenu
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import sh.calvin.reorderable.ReorderableCollectionItemScope
-import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
-import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueLane
 import uniffi.bae_bridge_playback.bridgeQueueGap
 import uniffi.bae_bridge_shared.bridgeClock
@@ -71,8 +66,32 @@ fun AndroidPlaybackQueue(
     val nowPlaying by session.playback.nowPlaying.collectAsState()
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
-    FollowUpcomingRows(session, queue, listState, hasNowPlaying = nowPlaying != null)
     val track = rememberTrackActions(session, afterOpening = onDismiss)
+    val sheet = QueueSheet(session, queue, track, onSkipped = onDismiss)
+    val aboveUpcoming: LazyListScope.() -> Boolean = {
+        itemsAboveUpcoming(sheet, hasNowPlaying = nowPlaying != null) {
+            nowPlaying?.let { np ->
+                item(key = "nowplaying") {
+                    AndroidEyebrow(
+                        text = stringResource(R.string.queue_section_now_playing),
+                        spaceAbove = 0.dp,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = ThemeSpace.edge,
+                                    top = ThemeSpace.related,
+                                    end = ThemeSpace.edge,
+                                    bottom = ThemeSpace.inline,
+                                ),
+                    )
+                    val context = LocalContext.current
+                    AndroidTrackRow(data = context.nowPlayingRow(np), menu = track.nowPlayingMenu(np))
+                }
+            }
+        }
+    }
+    FollowUpcomingRows(session, queue, listState, aboveUpcoming)
 
     // The keys of the rows that can arrive above the others, the one highest in the list first.
     StayAtTop(listState) {
@@ -87,32 +106,7 @@ fun AndroidPlaybackQueue(
         state = listState,
         modifier = Modifier.fillMaxWidth().countsLayout("AndroidPlaybackQueue"),
     ) {
-        nowPlaying?.let { np ->
-            item(key = "nowplaying") {
-                AndroidEyebrow(
-                    text = stringResource(R.string.queue_section_now_playing),
-                    spaceAbove = 0.dp,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = ThemeSpace.edge,
-                                top = ThemeSpace.related,
-                                end = ThemeSpace.edge,
-                                bottom = ThemeSpace.inline,
-                            ),
-                )
-                val context = LocalContext.current
-                AndroidTrackRow(data = context.nowPlayingRow(np), menu = track.nowPlayingMenu(np))
-            }
-        }
-        queueContent(
-            session = session,
-            queue = queue,
-            track = track,
-            hasNowPlaying = nowPlaying != null,
-            onSkipped = onDismiss,
-        )
+        queueContent(sheet, aboveUpcoming)
     }
 }
 
@@ -140,18 +134,6 @@ internal class ReorderableQueue(
 
     /** Whether the queue lists Up Next, above what's playing from. */
     val listsUpNext: Boolean get() = value.upNextCount > 0u
-
-    /**
-     * How many items are above the upcoming tracks while the list shows them: those [queueContent] adds before them,
-     * and the sheet's own item above the queue when [hasNowPlaying].
-     */
-    fun itemsAboveUpcoming(hasNowPlaying: Boolean): Int {
-        val nowPlaying = if (hasNowPlaying) 1 else 0
-        val commandFailure = if (failures.command != null) 1 else 0
-        val upNext = if (listsUpNext) 1 + order.manual.size else 0
-        val contextLabel = 1
-        return nowPlaying + commandFailure + upNext + contextLabel
-    }
 }
 
 /** The optimistic queue order and its reorderable list state, re-seeded from core except during a drag. */
@@ -217,22 +199,64 @@ internal fun rememberReorderableQueue(
     }
 }
 
-// The queue's lanes, an empty message, or the failure of its last read, below the caller's now-playing header, and
-// nothing before the first queue status; `onSkipped` runs after a tap-to-skip.
-// A failed queue command shows above the lanes, and a stopped read of the context tail below it, with Retry.
+/** The sheet that lists the queue, as its items need it. [onSkipped] runs after a tap-to-skip. */
+internal class QueueSheet(
+    val session: OpenLibrary,
+    val queue: ReorderableQueue,
+    val track: TrackActions,
+    val onSkipped: (() -> Unit)?,
+)
+
+// The queue as a sheet lists it: [aboveUpcoming], which the sheet makes with [itemsAboveUpcoming], then the upcoming
+// tracks where it says they follow, and a stopped read of them with Retry.
 internal fun LazyListScope.queueContent(
-    session: OpenLibrary,
-    queue: ReorderableQueue,
-    track: TrackActions,
-    hasNowPlaying: Boolean,
-    onSkipped: (() -> Unit)?,
+    sheet: QueueSheet,
+    aboveUpcoming: LazyListScope.() -> Boolean,
 ) {
+    if (!aboveUpcoming()) return
+    val order = sheet.queue.order
+    // The context tail can be as long as the library, and core reads only part of it: the screen reports the rows
+    // it shows, core keeps a window around them, and a row core has not read shows a placeholder.
+    queueRows(sheet, QueueLane(BridgeQueueLane.CONTEXT, size = order.context.size, itemAt = order.context::itemAt))
+    item(key = "upcoming-failure") { UpcomingFailureNotice(sheet.session) }
+}
+
+/**
+ * Adds the items above the upcoming tracks: the sheet's [own] item, a failed queue command, Up next and the
+ * context's label, with what takes the lanes' place where they don't show. Returns whether the upcoming tracks follow.
+ */
+internal fun LazyListScope.itemsAboveUpcoming(
+    sheet: QueueSheet,
+    hasNowPlaying: Boolean,
+    own: LazyListScope.() -> Unit,
+): Boolean {
+    val queue = sheet.queue
+    own()
     // No item while no command has failed: a list counts a first item of no height as scrolled past, so at its top
     // it would follow the item below, and leave a row that arrives above that one off screen.
     queue.failures.command?.let { failure ->
         item(key = "command-failure") { QueueCommandFailure(failure, onDismiss = queue.failures::dismiss) }
     }
-    queue.readFailure?.let { failure ->
+    val lanesShow = lanesShowOrWhyNot(queue, hasNowPlaying)
+    if (lanesShow && queue.listsUpNext) {
+        item(key = "uphdr") { UpNextSectionLabel(sheet.session, queue.failures) }
+        // Core reads Up Next whole, so each of its rows is read.
+        val manual = queue.order.manual
+        queueRows(sheet, QueueLane(BridgeQueueLane.MANUAL, size = manual.size, itemAt = manual::get))
+    }
+    val upcomingFollow = lanesShow && queue.order.context.size > 0
+    if (upcomingFollow) contextLabel(sheet)
+    return upcomingFollow
+}
+
+// Whether the queue's lanes show. Where they don't, adds the failure of its last read or that nothing follows, and
+// nothing before the first queue status.
+private fun LazyListScope.lanesShowOrWhyNot(
+    queue: ReorderableQueue,
+    hasNowPlaying: Boolean,
+): Boolean {
+    val failure = queue.readFailure
+    if (failure != null) {
         item(key = "read-failure") {
             AndroidNotice(
                 error = failure,
@@ -240,120 +264,40 @@ internal fun LazyListScope.queueContent(
                 look = NoticeLook.QUIET,
             )
         }
-        return
+        return false
     }
     // Only show the empty message when nothing follows at all; with a context
     // present, the "Playing from" section below carries the queue.
-    when (queue.value.isEmpty) {
-        // Before the first queue status, whether anything follows is not known.
-        null -> {
-            Unit
-        }
-
-        true -> {
-            item(key = "empty") {
-                Text(
-                    text = stringResource(if (hasNowPlaying) R.string.queue_nothing_up_next else R.string.queue_empty),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(ThemeSpace.page),
-                )
-            }
-        }
-
-        false -> {
-            queueLanes(session, queue, track, onSkipped)
+    val isEmpty = queue.value.isEmpty
+    if (isEmpty == true) {
+        item(key = "empty") {
+            Text(
+                text = stringResource(if (hasNowPlaying) R.string.queue_nothing_up_next else R.string.queue_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(ThemeSpace.page),
+            )
         }
     }
+    // Before the first queue status, whether anything follows is not known.
+    return isEmpty == false
 }
 
-// Up next and what's playing from.
-private fun LazyListScope.queueLanes(
-    session: OpenLibrary,
-    queue: ReorderableQueue,
-    track: TrackActions,
-    onSkipped: (() -> Unit)?,
-) {
-    val order = queue.order
-    if (queue.listsUpNext) {
-        item(key = "uphdr") { UpNextSectionLabel(session, queue.failures) }
-        // Core reads Up Next whole, so each of its rows is read.
-        queueRows(
-            session,
-            QueueLane(BridgeQueueLane.MANUAL, size = order.manual.size, itemAt = order.manual::get),
-            queue,
-            track,
-            onSkipped,
-        )
-    }
-
-    if (order.context.size > 0) {
-        contextLane(session, queue, track, onSkipped)
-    }
-}
-
-// The context section: its label, its rows, and a stopped read of its tail with Retry.
-private fun LazyListScope.contextLane(
-    session: OpenLibrary,
-    queue: ReorderableQueue,
-    track: TrackActions,
-    onSkipped: (() -> Unit)?,
-) {
-    val order = queue.order
+// The label of what's playing from.
+private fun LazyListScope.contextLabel(sheet: QueueSheet) {
+    val queue = sheet.queue
     item(key = "ctxhdr") {
         val labelRes =
-            when (order.context.kind) {
+            when (queue.order.context.kind) {
                 BridgePlaybackSourceKind.LIBRARY -> R.string.queue_section_your_library
                 BridgePlaybackSourceKind.TRACKS -> R.string.queue_section_these_tracks
                 BridgePlaybackSourceKind.RELEASE, null -> R.string.queue_section_playing_from
             }
         ContextSectionLabel(
-            session = session,
+            session = sheet.session,
             failures = queue.failures,
             text = stringResource(labelRes),
             shuffled = queue.value.shuffled,
         )
-    }
-    // The context tail can be as long as the library, and core reads only part of it: the screen reports the rows
-    // it shows, core keeps a window around them, and a row core has not read shows a placeholder.
-    queueRows(
-        session,
-        QueueLane(BridgeQueueLane.CONTEXT, size = order.context.size, itemAt = order.context::itemAt),
-        queue,
-        track,
-        onSkipped,
-    )
-    item(key = "upcoming-failure") { UpcomingFailureNotice(session) }
-}
-
-/** One lane's rows for [queueRows], one row per index. */
-private class QueueLane(
-    val lane: BridgeQueueLane,
-    val size: Int,
-    val itemAt: (Int) -> BridgeQueueEntry?,
-)
-
-// One lane's reorderable rows, keyed by entry id; a row shows a placeholder until core reads the row at that index.
-private fun LazyListScope.queueRows(
-    session: OpenLibrary,
-    lane: QueueLane,
-    queue: ReorderableQueue,
-    track: TrackActions,
-    onSkipped: (() -> Unit)?,
-) {
-    val laneKind = lane.lane
-    items(count = lane.size, key = { index -> lane.itemAt(index)?.entryId ?: "$PLACEHOLDER_KEY$index" }) { index ->
-        val item = lane.itemAt(index)
-        if (item == null) {
-            AndroidQueuePlaceholderRow()
-        } else {
-            DisposableEffect(item.entryId, index) {
-                queue.order.placed(item.entryId, RowPlace(laneKind, index))
-                onDispose { queue.order.unplaced(item.entryId) }
-            }
-            ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->
-                QueueEntryRow(session, queue, RowPlace(laneKind, index), item, track, isDragging, onSkipped)
-            }
-        }
     }
 }
 
@@ -408,59 +352,5 @@ private fun ContextSectionLabel(
             }
         },
         modifier = Modifier.countsLayout("ContextSectionLabel"),
-    )
-}
-
-/** One queue entry's row: its track, Play and Remove from queue in its menu, and the handle that drags it. */
-@Composable
-private fun ReorderableCollectionItemScope.QueueEntryRow(
-    session: OpenLibrary,
-    queue: ReorderableQueue,
-    place: RowPlace,
-    item: BridgeQueueEntry,
-    track: TrackActions,
-    isDragging: Boolean,
-    onSkipped: (() -> Unit)?,
-) {
-    val failures = queue.failures
-    val scope = rememberCoroutineScope()
-    // The list gives each run of this item a new scope, so the row takes the modifier the scope makes, which the
-    // item keeps for the row's place, and the row skips when its own values are the same.
-    val entryId = item.entryId
-    val handle =
-        remember(entryId, place, queue) {
-            Modifier.longPressDraggableHandle(
-                onDragStarted = { queue.order.started(entryId, place) },
-                onDragStopped = queue.onDropped,
-            )
-        }
-    val skip: () -> Unit = {
-        scope.launch {
-            failures
-                .answer("skipToEntry ${item.entryId}") {
-                    session.appHandle.playbackArea.skipToEntry(item.entryId)
-                }?.let { onSkipped?.invoke() }
-        }
-    }
-    AndroidTrackRow(
-        // A queued entry is not the playing one, which the queue's own row of the track playing shows.
-        data = LocalContext.current.listedTrackRow(item.track, current = null),
-        menu =
-            track.menu(
-                track = item.track,
-                onPlay = skip,
-                removal =
-                    TrackRemoval(R.string.track_menu_remove_from_queue) {
-                        scope.launch {
-                            failures.answer("removeEntry ${item.entryId}") {
-                                session.appHandle.playbackArea.removeEntry(item.entryId)
-                            }
-                        }
-                    },
-            ),
-        onClick = skip,
-        dragging = isDragging,
-        drag = handle,
-        modifier = Modifier.countsLayout("QueueEntryRow"),
     )
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,13 +75,27 @@ fun AndroidFullPlayerContainer(
 
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
-    // The player is the one item above the queue, where the queue's own sheet has its now playing item.
-    FollowUpcomingRows(session, queue, listState, hasNowPlaying = true)
     // A page a menu item opens is under this sheet, so the sheet closes as the page opens.
     val trackActions = rememberTrackActions(session, afterOpening = onDismiss)
     // Pad past the navigation bar so the last queue row clears it.
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     AndroidSheet(onDismiss = onDismiss, paneTitle = null) { closeSheet ->
+        // The player is the one item above the queue, where the queue's own sheet has its now playing item.
+        val sheet = QueueSheet(session, queue, trackActions, onSkipped = null)
+        val aboveUpcoming: LazyListScope.() -> Boolean = {
+            itemsAboveUpcoming(sheet, hasNowPlaying = true) {
+                item(key = "player") {
+                    ExpandedPlayer(
+                        session = session,
+                        track = track,
+                        menu = trackActions.nowPlayingMenu(track),
+                        failure = valuesFailure,
+                        onCollapse = closeSheet,
+                    )
+                }
+            }
+        }
+        FollowUpcomingRows(session, queue, listState, aboveUpcoming)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth().countsLayout("AndroidFullPlayerContainer"),
@@ -93,24 +108,9 @@ fun AndroidFullPlayerContainer(
                     bottom = bottomInset + ThemeSpace.edge,
                 ),
         ) {
-            item(key = "player") {
-                ExpandedPlayer(
-                    session = session,
-                    track = track,
-                    menu = trackActions.nowPlayingMenu(track),
-                    failure = valuesFailure,
-                    onCollapse = closeSheet,
-                )
-            }
             // The player shows the current track, so the queue lists only what
             // is next; tapping a row skips without closing the sheet.
-            queueContent(
-                session = session,
-                queue = queue,
-                track = trackActions,
-                hasNowPlaying = true,
-                onSkipped = null,
-            )
+            queueContent(sheet, aboveUpcoming)
         }
     }
 }

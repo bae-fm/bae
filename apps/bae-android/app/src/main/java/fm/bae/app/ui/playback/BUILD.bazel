@@ -10,6 +10,7 @@ kt_jvm_library(
         "AndroidPlaybackCastPin.kt",
         "AndroidPlaybackQueue.kt",
         "AndroidQueuePlaceholderRow.kt",
+        "AndroidQueueRows.kt",
         "AndroidQueueSection.kt",
         "AndroidSeekBar.kt",
         "AndroidSidePause.kt",
