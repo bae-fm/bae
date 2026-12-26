@@ -8,9 +8,10 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-/// The edit sheet for one export preset; every control writes the whole
-/// preset through `update`, and the name through `rename`, so Done only
-/// closes it, and closing it writes a name still to be written.
+/// The edit sheet for one export preset; the format writes through
+/// `changeFormat`, the quality writes the whole preset through `update`, and
+/// the name through `rename`, so Done only closes it, and closing it writes a
+/// name still to be written.
 struct SavePresetEditor: View {
     @CountsBody(SavePresetEditor.self)
     private var countsBody
@@ -18,8 +19,10 @@ struct SavePresetEditor: View {
     let preset: BridgeSavePreset
     /// Whether what presents the editor still presents it.
     let isPresented: @MainActor () -> Bool
-    let changeFormat: (BridgeSaveFormat) -> Void
-    let update: (BridgeSavePreset) -> Void
+    /// Switch the preset to a format; core renames it from the stored presets
+    /// in the same write.
+    let changeFormat: @MainActor (BridgeSaveFormat) async throws -> Void
+    let update: @MainActor (BridgeSavePreset) async throws -> Void
     /// Write the preset with a new name; core answers whether another format
     /// has it.
     let rename:
@@ -42,8 +45,8 @@ struct SavePresetEditor: View {
     /// field still holds it.
     @State
     private var refusedName: String?
-    /// The name last sent to core, which isn't sent again unless its write
-    /// failed or the stored name has changed since.
+    /// The name core is writing, until its write returns. A refused name
+    /// stays here when the sheet is closing and can't mark it.
     @State
     private var sentName: String?
     /// The write of the last name the person committed, which a newer name
@@ -57,8 +60,9 @@ struct SavePresetEditor: View {
     init(
         preset: BridgeSavePreset,
         isPresented: @escaping @MainActor () -> Bool,
-        changeFormat: @escaping (BridgeSaveFormat) -> Void,
-        update: @escaping (BridgeSavePreset) -> Void,
+        changeFormat:
+            @escaping @MainActor (BridgeSaveFormat) async throws -> Void,
+        update: @escaping @MainActor (BridgeSavePreset) async throws -> Void,
         rename:
             @escaping @MainActor (BridgeSavePreset) async throws
             -> BridgeSavePresetWrite
@@ -87,7 +91,6 @@ struct SavePresetEditor: View {
         }
         .onChange(of: preset.name) { _, name in
             nameDraft = name
-            sentName = nil
         }
         // No way of closing the sheet takes the focus from the field.
         .onSheetEnd(perform: commitName)
@@ -180,18 +183,18 @@ struct SavePresetEditor: View {
     }
 
     private var formatPicker: some View {
-        MacPopUpButton(
+        PresetPopUpButton(
             "Format",
-            selection: preset.codec.format,
-            select: changeFormat
+            value: preset.codec.format,
+            write: changeFormat
         ) {
             Self.formatOptions
         }
     }
 
     private func commitName() {
-        guard nameValid, nameDraft != preset.name, nameDraft != sentName
-        else { return }
+        // The name core is writing, or else the one it has.
+        guard nameValid, nameDraft != sentName ?? preset.name else { return }
         var changed = preset
         changed.name = nameDraft
         sentName = changed.name
@@ -201,12 +204,17 @@ struct SavePresetEditor: View {
                 let written = try await rename(changed)
                 try Task.checkCancellation()
                 switch written {
-                case .saved: refusedName = nil
+                case .saved:
+                    sentName = nil
+                    refusedName = nil
                 case .nameTaken:
                     presence.show(
                         DisplayError(line: Self.nameTakenLine),
                         orAlertIn: uiStore
-                    ) { _ in refusedName = changed.name }
+                    ) { _ in
+                        sentName = nil
+                        refusedName = changed.name
+                    }
                 }
             }
             catch is CancellationError {

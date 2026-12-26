@@ -24,7 +24,11 @@ extension WorkBudgets {
                     "MacTextField": [.body: 2],
                     "SavePresetEditor": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "The pop-up that was chosen from draws the choice at once, and again as its write returns.",
+                ["PresetPopUpButton": [.body: 4]]
+            ),
         ]
     )
 }

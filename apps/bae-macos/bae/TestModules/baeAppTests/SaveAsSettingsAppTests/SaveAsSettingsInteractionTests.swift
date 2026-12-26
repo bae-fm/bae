@@ -762,7 +762,7 @@ extension SaveAsSettingsInteractionTests {
         return try #require(menus.min { $0.y < $1.y })
     }
 
-    private var twoFormats: LibrarySessionSeed {
+    var twoFormats: LibrarySessionSeed {
         var saving = LibrarySessionSeed.fake.saving
         saving.filenamePattern = BridgeSaveFilenamePattern(
             pieces: [.value(value: .title)],
@@ -842,7 +842,7 @@ extension SaveAsSettingsInteractionTests {
         try #require(settings.nodes().first { $0.textWords == name })
     }
 
-    private func openFormat(
+    func openFormat(
         _ name: String,
         in settings: SettingsInteractionWindow
     ) async throws -> NSWindow {

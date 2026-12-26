@@ -9,7 +9,11 @@ extension WorkBudgets {
                 [
                     "MacPopUpButton": [.body: 6]
                 ]
-            )
+            ),
+            (
+                "The pop-up that was chosen from draws the choice at once, and again as its write returns.",
+                ["PresetPopUpButton": [.body: 4]]
+            ),
         ]
     )
 }

@@ -9,7 +9,7 @@ struct PresetBitDepthRow: View {
 
     let preset: BridgeSavePreset
     let bitDepth: BridgeSaveBitDepth
-    let update: (BridgeSavePreset) -> Void
+    let update: @MainActor (BridgeSavePreset) async throws -> Void
 
     /// The bit depths the pop-up offers.
     @MacPopUpBuilder<BridgeSaveBitDepth>
@@ -28,13 +28,13 @@ struct PresetBitDepthRow: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacRow("Bit depth") {
-            MacPopUpButton(
+            PresetPopUpButton(
                 "Bit depth",
-                selection: bitDepth,
-                select: { bitDepth in
+                value: bitDepth,
+                write: { bitDepth in
                     var changed = preset
                     changed.codec = preset.codec.with(bitDepth: bitDepth)
-                    update(changed)
+                    try await update(changed)
                 }
             ) {
                 Self.options

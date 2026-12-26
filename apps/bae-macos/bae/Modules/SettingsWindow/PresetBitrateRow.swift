@@ -11,7 +11,7 @@ struct PresetBitrateRow: View {
     let preset: BridgeSavePreset
     let bitrate: UInt32
     let accepted: [UInt32]
-    let update: (BridgeSavePreset) -> Void
+    let update: @MainActor (BridgeSavePreset) async throws -> Void
 
     /// The bitrates of `accepted` as the pop-up offers them.
     @MacPopUpBuilder<UInt32>
@@ -28,13 +28,13 @@ struct PresetBitrateRow: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacRow("Bitrate") {
-            MacPopUpButton(
+            PresetPopUpButton(
                 "Bitrate",
-                selection: bitrate,
-                select: { bitrate in
+                value: bitrate,
+                write: { bitrate in
                     var changed = preset
                     changed.codec = preset.codec.with(bitrateKbps: bitrate)
-                    update(changed)
+                    try await update(changed)
                 }
             ) {
                 Self.options(accepted)

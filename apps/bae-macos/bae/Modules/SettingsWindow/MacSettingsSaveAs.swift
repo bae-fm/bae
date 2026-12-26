@@ -106,11 +106,9 @@ struct MacSettingsSaveAs: View {
     }
 
     /// Write a change of a preset's codec or quality, which keeps its name.
-    private func replacePreset(_ preset: BridgeSavePreset) {
-        set {
-            if try await outputs.replaceSavePreset(preset) == .nameTaken {
-                throw SavePresetNameTaken(name: preset.name)
-            }
+    private func replacePreset(_ preset: BridgeSavePreset) async throws {
+        if try await outputs.replaceSavePreset(preset) == .nameTaken {
+            throw SavePresetNameTaken(name: preset.name)
         }
     }
 
@@ -192,15 +190,13 @@ private struct SavePresetSheet: View {
     let presetId: String
     /// Whether the pane still presents this sheet.
     let isPresented: @MainActor () -> Bool
-    let update: (BridgeSavePreset) -> Void
+    let update: @MainActor (BridgeSavePreset) async throws -> Void
     let onEnded: () -> Void
 
     @Environment(Outputs.self)
     private var outputs
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(\.commandCount)
-    private var commandCount
     @State
     private var read = SavePresetRead()
 
@@ -212,9 +208,10 @@ private struct SavePresetSheet: View {
                 SavePresetEditor(
                     preset: preset,
                     isPresented: isPresented,
-                    changeFormat: { changeFormat(of: preset, to: $0) },
-                    // A pop-up also selects the line it already has chosen.
-                    update: { if $0 != preset { update($0) } },
+                    changeFormat: {
+                        try await outputs.changeSavePresetFormat(preset.id, $0)
+                    },
+                    update: update,
                     rename: { try await outputs.replaceSavePreset($0) }
                 )
             }
@@ -235,27 +232,6 @@ private struct SavePresetSheet: View {
             if state == .ended { onEnded() }
         }
         .countsLayout(countsBody)
-    }
-
-    /// Switch the preset to `format`; core renames it from the stored
-    /// presets in the same write.
-    private func changeFormat(
-        of preset: BridgeSavePreset,
-        to format: BridgeSaveFormat
-    ) {
-        // The chosen format again changes nothing, and core would name a
-        // format that has a default name anew.
-        guard format != preset.codec.format else { return }
-        let outputs = outputs
-        let uiStore = uiStore
-        UnansweredCommand.task(counting: commandCount) {
-            do {
-                try await outputs.changeSavePresetFormat(preset.id, format)
-            }
-            catch {
-                uiStore.showError(error)
-            }
-        }
     }
 }
 

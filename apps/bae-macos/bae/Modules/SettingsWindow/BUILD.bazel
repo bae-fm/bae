@@ -52,6 +52,7 @@ bae_swift_library(
         "PictureRow.swift",
         "PresetBitDepthRow.swift",
         "PresetBitrateRow.swift",
+        "PresetPopUpButton.swift",
         "RatingSystemsSection.swift",
         "RestoreCodePrinting.swift",
         "SaveNameField.swift",
