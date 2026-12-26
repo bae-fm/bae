@@ -8,6 +8,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure,
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeConfig, BridgeReleaseStorageAction, BridgeSaveBitDepth, BridgeSaveCodec,
@@ -25,7 +26,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
-    file_panels::{FilePanel, PathAnswer},
+    file_panels::{FilePanel, FilePanelError, FilePanelResult, PathAnswer},
     outputs::Outputs,
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
@@ -295,10 +296,31 @@ impl Actions {
 
     /// Answer the folder panel: a folder, or none as a cancelled panel does.
     pub fn answer_panel(&mut self, folder: Option<PathBuf>) {
+        self.end_panel(Ok(folder));
+    }
+
+    /// Fail the folder panel with `error`, as a panel that the system can't show does.
+    pub fn fail_panel(&mut self, error: FilePanelError) {
+        self.end_panel(Err(error));
+    }
+
+    fn end_panel(&mut self, result: FilePanelResult<PathBuf>) {
         let (_, answer) = self.panels.borrow_mut().remove(0);
         self.stage.update("Answer the folder panel", move |_, window, cx| {
-            answer(Ok(folder), window, cx);
+            answer(result, window, cx);
         });
+    }
+
+    /// The line that the window's alert shows for `failure`.
+    pub fn line_of(&mut self, failure: &impl LocalizedFailure) -> Option<String> {
+        let window = self.stage.window;
+        self.stage
+            .app
+            .cx
+            .update(|cx| {
+                window.update(cx, |stage, _, cx| failure.localized_line(stage.strings.read(cx)))
+            })
+            .unwrap()
     }
 
     /// Release the runner, and with it the fake library and the reads its sync opened, then

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeUploadReleasesOutcome,
 };
 use bae_gpui_fake_core::RecordedCall;
-use bae_gpui_services::file_panels::FilePanel;
+use bae_gpui_services::file_panels::{FilePanel, FilePanelError};
 use gpui::TestAppContext;
 
 use crate::storage_action_stage::{ids, named, Actions};
@@ -47,20 +47,7 @@ async fn refused_release_of_a_batch_shows_its_reason(_cx: &mut TestAppContext) {
         actions.calls(&["upload_releases"]),
         [RecordedCall::new("upload_releases", r#"["a", "b"]"#)]
     );
-    let strings = actions.stage.window;
-    let line = actions
-        .stage
-        .app
-        .cx
-        .update(|cx| {
-            strings.update(cx, |stage, _, cx| {
-                bae_gpui_bae_kit::bridge_words::LocalizedFailure::localized_line(
-                    &refused,
-                    stage.strings.read(cx),
-                )
-            })
-        })
-        .unwrap();
+    let line = actions.line_of(&refused);
     assert_eq!(actions.error(), line);
     drop(selected);
     actions.finish();
@@ -116,6 +103,22 @@ async fn cancelled_folder_panel_sends_no_call(_cx: &mut TestAppContext) {
         runner.export(named("a", "Low Tide Hours"), window, cx)
     });
     actions.answer_panel(None);
+    assert!(actions.calls(OUTPUTS).is_empty());
+    assert!(actions.error().is_none());
+    actions.finish();
+}
+
+#[gpui::test]
+async fn a_failed_panel_shows_its_error(_cx: &mut TestAppContext) {
+    let mut actions = Actions::open(|_, _| {}).await;
+    let runner = actions.runner.clone();
+    actions.stage.update("Export", move |_, window, cx| {
+        runner.export(named("a", "Low Tide Hours"), window, cx);
+    });
+    let failure = FilePanelError::Portal("no portal answers".into());
+    let line = actions.line_of(&failure);
+    actions.fail_panel(failure);
+    assert_eq!(actions.error(), line);
     assert!(actions.calls(OUTPUTS).is_empty());
     actions.finish();
 }

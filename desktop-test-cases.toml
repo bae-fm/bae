@@ -3986,6 +3986,16 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests.swift::cancelledFolderPanelSendsNoCall",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aCancelledPanelShowsNothing",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_folder_panel_sends_no_call",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests.swift::editFormatsOpensSettingsAtSaveAs",
 ]
 gpui = [
@@ -4826,6 +4836,4 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::aCountdownUnderTheStatusCountsDown",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/NarrowedCountTests.swift::aNewCountOfTheListShown",
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aCancelledPanelShowsNothing",
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aFailedPanelShowsItsError",
 ]
