@@ -25,8 +25,10 @@ public struct MacAlbumGrid<ExpansionContent: View>: View, Equatable {
     private var sidePane
     @Environment(\.accessibilityReduceMotion)
     private var reducesMotion
-    @Environment(\.albumGridAnimates)
-    private var animates
+    #if DEBUG
+        @Environment(\.albumGridAnimates)
+        private var animates
+    #endif
     /// The album browse slot, which says what list the library shows. The
     /// list switch reads that, so that a next list runs no body of the grid.
     let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
@@ -833,7 +835,9 @@ extension MacAlbumGrid {
     /// follows the scroll.
     private func connectViewport() {
         viewport.reducesMotion = reducesMotion
-        viewport.animatesChanges = animates
+        #if DEBUG
+            viewport.animatesChanges = animates
+        #endif
         viewport.onMove = { move in moved(move) }
         viewport.onAnchor = { followAnchor() }
         // The list sizes its window from the slots the grid fits before any

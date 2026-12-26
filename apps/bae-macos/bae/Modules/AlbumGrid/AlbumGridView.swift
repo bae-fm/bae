@@ -8,14 +8,16 @@ import os.log
 
 private let albumGridViewLogger = Logger.bae("AlbumGridView")
 
-extension EnvironmentValues {
-    /// Whether the album grid moves its changes on springs. A host that holds
-    /// its views still, such as a test's, turns this off. A transaction that
-    /// turns animations off does not: SwiftUI also runs one as it inserts the
-    /// grid.
-    @Entry
-    public var albumGridAnimates = true
-}
+#if DEBUG
+    extension EnvironmentValues {
+        /// Whether the album grid moves its changes on springs. A host that
+        /// holds its views still, such as a test's or a shot's, turns this
+        /// off. A transaction that turns animations off does not: SwiftUI
+        /// also runs one as it inserts the grid.
+        @Entry
+        public var albumGridAnimates = true
+    }
+#endif
 
 /// The album grid's view, with the library's heading above the grid: an
 /// AppKit view the grid owns, so that a change of the rows, the scroll offset
