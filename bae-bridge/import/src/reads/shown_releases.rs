@@ -91,11 +91,11 @@ coven::read!(
 "#
 );
 
-// The first release the list shows whose shown title starts with `typed`,
-// searched down from the first listed release of `keys`, a JSON array of keys
-// as hex, or from below that release unless `keeps_selected`. The search goes
-// back to the top after the last release, and starts at the top when the list
-// shows none of `keys`.
+// The first release the list shows whose shown title, or folder name where the
+// row shows that, starts with `typed`, ignoring case, searched down from the
+// first listed release of `keys`, a JSON array of keys as hex, or from below
+// that release unless `keeps_selected`. The search goes back to the top after
+// the last release, and starts at the top when the list shows none of `keys`.
 coven::read!(
     ShownTyped(
         list_order: String, tab: Option<String>, filter: Option<String>,
@@ -117,8 +117,8 @@ coven::read!(
     SELECT listed.release_position AS position, listed.release_key AS key
     FROM listed
     CROSS JOIN start
-    JOIN @bae_import_list::list_items::ReleasesStarting(typed: :typed) AS named
-        ON named.release_key = listed.release_key
+    JOIN @bae_import_list::fragments::PlacedReleases AS p ON p.placed_key = listed.release_key
+    WHERE substr(p.placed_filter_title, 1, length(bae_fold_case(:typed))) = bae_fold_case(:typed)
     ORDER BY listed.release_position < coalesce(start.position, 0), listed.release_position
     LIMIT 1
 "#

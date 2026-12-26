@@ -3,8 +3,9 @@
 //! watches any folder and Found has any group.
 
 // Each release the list places: its key, what it is, its tab, its watched
-// folder, the folder of the group it is listed under, its row's number and the
-// commands it offers. A group's header is none.
+// folder, the folder of the group it is listed under, its row's number, the
+// commands it offers, and the title or folder name its row shows, case folded
+// as `bae_fold_case` folds it. A group's header is none.
 coven::fragment!(
     PlacedReleases {
         placed_key: sql,
@@ -13,13 +14,15 @@ coven::fragment!(
         placed_root: sql,
         placed_group: sql,
         placed_entry: sql,
-        placed_actions: sql
+        placed_actions: sql,
+        placed_filter_title: sql
     },
     r#"
     SELECT placed.key AS placed_key, placed.item AS placed_item, placed.tab AS placed_tab,
            placed.watched_folder_path AS placed_root, placed.group_folder AS placed_group,
            placed.entry AS placed_entry,
-           @crate::row_fragments::ListedActions(parent: placed) AS placed_actions
+           @crate::row_fragments::ListedActions(parent: placed) AS placed_actions,
+           placed.filter_title AS placed_filter_title
     FROM import_list_placement AS placed
     WHERE placed.item <> 'group'
 "#
