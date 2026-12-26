@@ -47,8 +47,6 @@ public struct MacPictureSections: View {
     /// The picture the person added with Add picture…, which carries a chip.
     @State
     private var added: String?
-    @State
-    private var writer = PictureWriter()
     @Environment(\.commandCount)
     private var commandCount
     @Environment(\.filePanels)
@@ -76,7 +74,7 @@ public struct MacPictureSections: View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
-                    writer.addPicture(
+                    PictureWriter.addPicture(
                         PictureWriter.Person(writes, personId),
                         uiStore,
                         counting: commandCount,
@@ -107,10 +105,7 @@ public struct MacPictureSections: View {
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
-        .onDisappear {
-            reader.close()
-            writer.cancel()
-        }
+        .onDisappear { reader.close() }
         // The sheet aligns nothing by a guide of its views.
         .stoppingAlignmentQuestions()
         .countsLayout(countsBody)
@@ -141,8 +136,7 @@ public struct MacPictureSections: View {
             MacPictureViewer(
                 personId: personId,
                 personName: personName,
-                pick: $pick,
-                writer: writer
+                pick: $pick
             )
         }
     }

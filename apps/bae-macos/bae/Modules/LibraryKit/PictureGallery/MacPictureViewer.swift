@@ -20,8 +20,6 @@ struct MacPictureViewer: View {
     /// The picked picture, which Remove clears.
     @Binding
     var pick: MacPictureSections.Pick?
-    /// The sheet's writes, which stop when the sheet goes away.
-    let writer: PictureWriter
 
     @Environment(PersonEditorReads.self)
     private var reads
@@ -95,8 +93,7 @@ struct MacPictureViewer: View {
             MacKeepSourcePictureButton(
                 personId: personId,
                 url: url,
-                kept: kept,
-                writer: writer
+                kept: kept
             )
         }
     }
@@ -147,7 +144,7 @@ struct MacPictureViewer: View {
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        writer.write(
+        PictureWriter.write(
             PictureWriter.Person(writes, personId),
             uiStore,
             counting: commandCount,
@@ -167,7 +164,6 @@ private struct MacKeepSourcePictureButton: View {
     let personId: String
     let url: String
     let kept: Bool
-    let writer: PictureWriter
 
     @Environment(PersonWrites.self)
     private var writes
@@ -185,7 +181,7 @@ private struct MacKeepSourcePictureButton: View {
         }
         else {
             MacButton("Keep", kind: .primary) {
-                writer.write(
+                PictureWriter.write(
                     PictureWriter.Person(writes, personId),
                     uiStore,
                     counting: commandCount

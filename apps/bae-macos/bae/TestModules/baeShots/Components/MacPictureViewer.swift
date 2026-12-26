@@ -49,8 +49,7 @@ extension ShotScene {
             MacPictureViewer(
                 personId: person,
                 personName: person,
-                pick: .constant(shot.pick(among: kept)),
-                writer: PictureWriter()
+                pick: .constant(shot.pick(among: kept))
             )
             .frame(height: 660)
             .environment(

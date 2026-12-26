@@ -7,12 +7,10 @@ import MacServices
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Runs the writes of one person's pictures for the view that shows them and
-/// stops them when that view goes away. A failed write shows its error.
+/// Runs the writes of one person's pictures. A write runs to its end, also
+/// after the view that started it closes. A failed write shows its error.
 @MainActor
-public final class PictureWriter {
-    public init() {}
-
+public enum PictureWriter {
     /// The person whose pictures a write changes, and the writes that change
     /// them.
     public struct Person {
@@ -25,28 +23,21 @@ public final class PictureWriter {
         }
     }
 
-    private var tasks: [Task<Void, Never>] = []
-
     /// Run `body` on `person`, counted in `commandCount` from now.
-    public func write(
+    public static func write(
         _ person: Person,
         _ uiStore: UiStore,
         counting commandCount: UnansweredCount?,
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        tasks.append(
-            UnansweredCommand.task(counting: commandCount) {
-                do {
-                    try await body(person.writes, person.id)
-                }
-                catch is CancellationError {
-                    return
-                }
-                catch {
-                    uiStore.showError(error)
-                }
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                try await body(person.writes, person.id)
             }
-        )
+            catch {
+                uiStore.showError(error)
+            }
+        }
     }
 
     /// The picture file the person chooses in the system's picker, or `nil`
@@ -63,7 +54,7 @@ public final class PictureWriter {
 
     /// The picture file the person chooses joins the kept pictures, and
     /// `onAdded` gets its id.
-    public func addPicture(
+    public static func addPicture(
         _ person: Person,
         _ uiStore: UiStore,
         counting commandCount: UnansweredCount?,
@@ -73,7 +64,7 @@ public final class PictureWriter {
     ) {
         guard
             let url = uiStore.chosen({
-                try Self.choosePicture(panels, reportingTo: bugReporter)
+                try choosePicture(panels, reportingTo: bugReporter)
             })
         else { return }
         write(person, uiStore, counting: commandCount) { writes, personId in
@@ -84,10 +75,5 @@ public final class PictureWriter {
                 )
             )
         }
-    }
-
-    public func cancel() {
-        for task in tasks { task.cancel() }
-        tasks = []
     }
 }
