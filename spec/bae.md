@@ -4295,6 +4295,9 @@ when the window's width or a picture's arrival regroups the rows. On a desktop
 the sheet asks for the pictures in view and in the row above and below, and for
 the others as the person scrolls to them.
 Clicking an entry shows it in the preview; double-clicking opens the lightbox at that picture.
+On the Mac the preview's picture is one stop for Tab. The picture wears the
+focus ring while it has the keyboard and macOS's Keyboard navigation setting is
+on.
 On Windows and Linux, clicking the preview's picture, or pressing Space while the
 sheet's keys are on the gallery or on that picture, opens the lightbox too. The
 lightbox covers the whole window. Closing it puts the keys on the preview's

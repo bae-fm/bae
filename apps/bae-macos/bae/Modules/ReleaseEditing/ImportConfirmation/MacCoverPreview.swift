@@ -50,13 +50,25 @@ struct MacCoverPreview: View {
                         )
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.accentPlain)
+                    .buttonStyle(PlainButtonLook())
                     .accessibilityLabel(Text("View in lightbox"))
                     .help("View in lightbox")
                     .keyboardShortcut(.space, modifiers: [])
+                    // The button takes no focus of its own: the preview takes
+                    // the keyboard with the Mac's Keyboard navigation off too,
+                    // and is Tab's one stop here.
+                    .focusable(false)
                     .focusable()
                     .focusEffectDisabled()
                     .focused(previewFocused)
+                    // The gallery gives the preview the keyboard as it opens,
+                    // which the board draws with no ring, so the ring shows
+                    // only while Keyboard navigation is on.
+                    .accentFocusRing(
+                        NSApp.isFullKeyboardAccessEnabled
+                            && previewFocused.wrappedValue,
+                        cornerRadius: ThemeRadius.artwork
+                    )
                     .disabled(isSaving)
                     // The button is as large as its picture, in the middle
                     // of the stage.

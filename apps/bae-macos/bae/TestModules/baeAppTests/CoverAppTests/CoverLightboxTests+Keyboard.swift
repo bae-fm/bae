@@ -114,14 +114,34 @@ extension CoverLightboxTests {
     )
     func closedTabStopsAreNamed() async throws {
         try await withGallery(CoverGalleryFixture()) { window, host in
-            let walk = try await tabWalk(in: window, host: host, steps: 24)
-            // Every stop is a named button; none is the gallery itself, which
-            // the tree lists as no focused element.
+            let walk = try await SnapshotTestSupport.withKeyboardNavigation(
+                in: window
+            ) {
+                try await tabWalk(in: window, host: host, steps: 24)
+            }
+            // Every stop is a named button, and Tab goes round the gallery's
+            // controls, each once in a loop. The preview's picture is one
+            // stop.
             #expect(
                 walk.allSatisfy { stop in
-                    stop.contains { $0.hasPrefix("AXButton ") }
-                        && !stop.contains { $0 == "AXButton unnamed" }
-                }
+                    stop.count == 1 && stop[0].hasPrefix("AXButton ")
+                        && stop[0] != "AXButton unnamed"
+                },
+                "\(walk)"
+            )
+            let stops = walk.flatMap { $0 }
+            let loop = Set(stops).count
+            #expect(
+                zip(stops, stops.dropFirst(loop)).allSatisfy(==),
+                "\(stops)"
+            )
+            #expect(
+                Set(stops)
+                    .isSuperset(of: [
+                        "AXButton Previous image", "AXButton Next image",
+                        "AXButton Done", "AXButton View in lightbox",
+                    ]),
+                "\(stops)"
             )
         }
     }
