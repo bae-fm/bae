@@ -39,7 +39,6 @@ extension WorkBudgets {
         openAutomationSettingsExceptions,
         openImportSettingsExceptions,
         openSettingsSaveFormatExceptions,
-        openSubsonicSettingsExceptions,
         refuseAlbumDetailExceptions,
         refuseSettingsMcpExceptions,
         refuseSettingsSaveFormatNameExceptions,

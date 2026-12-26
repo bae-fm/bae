@@ -92,7 +92,6 @@ extension WorkBudgets {
                 "The warning closes and the editor disables its fields while the file tags reach the form. The replaced form enables editing again.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 9],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 11],
                     "MacInlineField": [.body: 28],
@@ -100,7 +99,13 @@ extension WorkBudgets {
                     "SaveRowControls": [.body: 7],
                     "SaveRowNotices": [.body: 3],
                 ]
-            )
+            ),
+            (
+                "The file tags give the album title's field a new title. The field runs as the title reaches it, and again as the title becomes its text.",
+                [
+                    "CommittedTextField": [.body: 2]
+                ]
+            ),
         ]
     )
 
@@ -118,7 +123,6 @@ extension WorkBudgets {
                 "The warning closes and the editor disables its fields. The pressing's carrier rows disappear, the header shows the empty artist field, and the validation notice appears.",
                 [
                     "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 13],
                     "MacAlbumArtistField": [.body: 4],
                     "MacButton": [.body: 29],
                     "MacInlineField": [.body: 23],
@@ -131,7 +135,13 @@ extension WorkBudgets {
                     "SaveRowControls": [.body: 10],
                     "SaveRowNotices": [.body: 3],
                 ]
-            )
+            ),
+            (
+                "The clear empties the album title, both years and both tracks' titles. Each of those fields runs as the empty value reaches it, and again as that value becomes its text.",
+                [
+                    "CommittedTextField": [.body: 10]
+                ]
+            ),
         ]
     )
 
@@ -142,7 +152,6 @@ extension WorkBudgets {
                 "Cancel disables editing while the library opens the saved form. The title and the wider artist field lay out as the form and artist read arrive. The editor then enables editing again.",
                 [
                     "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 11],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacAlbumArtistField": [.body: 2],
                     "MacButton": [.body: 16],
@@ -153,7 +162,13 @@ extension WorkBudgets {
                     "SaveRowControls": [.body: 8],
                     "SaveRowNotices": [.body: 3],
                 ]
-            )
+            ),
+            (
+                "Cancel gives the album title's field the library's title. The field runs as the title reaches it, and again as the title becomes its text.",
+                [
+                    "CommittedTextField": [.body: 2]
+                ]
+            ),
         ]
     )
 

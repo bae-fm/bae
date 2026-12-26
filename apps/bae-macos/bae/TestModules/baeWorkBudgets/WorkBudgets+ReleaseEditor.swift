@@ -185,7 +185,6 @@ extension WorkBudgets {
         typeInALabelAfterARefusedRemovalExceptions,
         refuseSaveDroppingTrackDataExceptions,
         identifyReleaseAutomaticallyExceptions,
-        leaveReleaseSearchExceptions,
         pickReleasePressingExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
@@ -240,7 +239,6 @@ extension WorkBudgets {
             (
                 "The editor disables its controls while the place changes and enables them once the form answers. The rows under Disc 2 arrive in the same turn as one of those changes or in a turn of their own.",
                 [
-                    "CommittedTextField": [.body: 4],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 13],
                     "MacInlineField": [.body: 22],
@@ -289,7 +287,6 @@ extension WorkBudgets {
             (
                 "The editor disables its controls while the sheet moves to Files and the whole-file track replaces the old rows with its own controls.",
                 [
-                    "CommittedTextField": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 18],
                     "MacInlineField": [.body: 21],
@@ -355,7 +352,6 @@ extension WorkBudgets {
             (
                 "The form's fields run for the closing search, the disabled controls and the applied values; the Save row runs for each of those changes.",
                 [
-                    "CommittedTextField": [.body: 27],
                     "MacInlineField": [.body: 28],
                     "MacButton": [.body: 34],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
@@ -366,10 +362,11 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The summary reads the applied album, artists and title after the apply returns. The card returns as the search closes, so the album title and year fields run as new views, and the title field runs again as the applied title replaces the form's.",
+                "The summary reads the applied album, artists and title after the apply returns. The card returns as the search closes, so the album title and year fields run as new views, and the title field runs again as the applied title replaces the form's: its committed field runs as the title reaches it, and again as the title becomes its text.",
                 [
                     "AlbumField": [.body: 3],
                     "CardHeader": [.body: 3],
+                    "CommittedTextField": [.body: 10],
                     "MacAlbumArtistField": [.body: 4],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
@@ -377,18 +374,6 @@ extension WorkBudgets {
                     "SubscriptionReader": [.body: 2],
                 ]
             ),
-        ]
-    )
-
-    static let leaveReleaseSearchExceptions = exceptions(
-        of: .releaseEditor(.leaveReleaseSearch),
-        [
-            (
-                "The summary's fields lay out again as the search leaves, and the fields run for the focus and the returned form.",
-                [
-                    "CommittedTextField": [.body: 18]
-                ]
-            )
         ]
     )
 
@@ -491,7 +476,6 @@ extension WorkBudgets {
                 "The dropdown closes as the new credit reaches the field and the changed form enables Cancel. The artist field draws its box while its dropdown is open, so it runs once more as the dropdown closes.",
                 [
                     "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 10],
                     "MacAlbumArtistField": [.body: 3],
                     "MacInlineField": [.body: 10],
                     "MacReleaseIdentity": [.body: 2],
@@ -551,8 +535,7 @@ extension WorkBudgets {
             (
                 "The editor receives the form's parts in separate turns and installs its editable fields.",
                 [
-                    "CommittedTextField": [.body: 20],
-                    "ReleaseEditorView": [.body: 8],
+                    "ReleaseEditorView": [.body: 8]
                 ]
             )
         ]
@@ -600,7 +583,6 @@ extension WorkBudgets {
             (
                 "Save takes the focus from the title and disables the editor while it sends the title, and the editor enables again with the refusal in the error row.",
                 [
-                    "CommittedTextField": [.body: 21],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 10],
                     "MacInlineField": [.body: 20],
@@ -616,9 +598,8 @@ extension WorkBudgets {
         of: .releaseEditor(.pickReleasesAlbumAgain),
         [
             (
-                "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers. Each field and the committed field inside it run as the editor disables and enables.",
+                "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers. Each inline field runs as the editor disables and enables.",
                 [
-                    "CommittedTextField": [.body: 20],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 11],
                     "MacInlineField": [.body: 20],
@@ -648,7 +629,6 @@ extension WorkBudgets {
                 "The editor replaces its form after the command. Its release fields receive the new form values and Cancel becomes enabled.",
                 [
                     "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 10],
                     "MacInlineField": [.body: 10],
                     "MacReleaseIdentity": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],

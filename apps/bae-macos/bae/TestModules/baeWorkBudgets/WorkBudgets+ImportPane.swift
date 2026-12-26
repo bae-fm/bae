@@ -679,7 +679,7 @@ extension WorkBudgets {
                 "The pane is drawn once as the other write's label arrives and once as the added row is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 10],
+                    "CommittedTextField": [.body: 8],
                     "MacIconButton": [.body: 3],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 8],
@@ -749,7 +749,7 @@ extension WorkBudgets {
                 "The pane is drawn once as the other write's removal arrives and once as the first added row is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 18],
+                    "CommittedTextField": [.body: 12],
                     "MacIconButton": [.body: 6],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 14],

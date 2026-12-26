@@ -23,7 +23,6 @@ extension WorkBudgets {
                 "The carrier and stepper leave the row. The wider Add medium control and its restored choice change the field layout. The enclosing form lays out at its new height.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 14],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
                     "MacButton": [.body: 14],
                     "MacIconButton": [.body: 7],
@@ -44,7 +43,6 @@ extension WorkBudgets {
                 "The detail and its Remove button leave the pressing grid.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 14],
                     "DiscogsDetailsEditor": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
                     "MacButton": [.body: 9],
@@ -139,7 +137,6 @@ extension WorkBudgets {
                 "The menu closes and the card lays out the new detail and its Remove button.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 14],
                     "DiscogsDetailsEditor": [.body: 2],
                     "MacButton": [.body: 9],
                     "MacIconButton": [.body: 7],
@@ -207,7 +204,6 @@ extension WorkBudgets {
                 "The menu closes and the pressing fields lay out with the added carrier and its stepper.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 14],
                     "MacButton": [.body: 19],
                     "MacIconButton": [.body: 9],
                     "MacInlineField": [.body: 14],

@@ -231,10 +231,12 @@ extension View {
     }
 }
 
-/// The latest write of a committed field's text, and core's answer to it. They
-/// are outside the view's state, so that a write runs no body.
+/// The latest write of a committed field's text, and core's answer to it. No
+/// body reads them, so a write runs no body. They are a value: each init over
+/// the same stored value makes an equal one, so SwiftUI finds no change in them
+/// when a parent makes the field again.
 @MainActor
-private final class FieldWrites {
+private struct FieldWrites {
     struct Write {
         let text: String
         let sent: SentWrite
@@ -274,7 +276,7 @@ private final class FieldWrites {
     /// Records core's answer to the write of `text`, which no later write
     /// replaced, and returns a stored value that arrived while the field
     /// waited for the answer.
-    func answered(
+    mutating func answered(
         _ answer: CommitAnswer,
         to text: String,
         _ state: WriteState

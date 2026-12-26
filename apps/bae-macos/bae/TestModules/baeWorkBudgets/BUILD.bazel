@@ -146,7 +146,6 @@ bae_swift_test_library(
         "WorkBudgets+OpenSeeAll.swift",
         "WorkBudgets+OpenSettingsSaveFormat.swift",
         "WorkBudgets+OpenSettingsServerFailureDetails.swift",
-        "WorkBudgets+OpenSubsonicSettings.swift",
         "WorkBudgets+OpenWelcomeCodeEntry.swift",
         "WorkBudgets+OpenWelcomeLibrary.swift",
         "WorkBudgets+OpenWorkFromComposerPage.swift",
