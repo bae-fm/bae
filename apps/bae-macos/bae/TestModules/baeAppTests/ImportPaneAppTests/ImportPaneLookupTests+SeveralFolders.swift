@@ -614,7 +614,7 @@ extension ImportPaneLookupTests {
                 #expect(!run.app.line.handOnHeld(call: combine))
                 #expect(table.selectedRowIndexes == [0, 1])
                 #expect(run.window.attachedSheet == nil)
-                #expect((try? run.control("Cancel")) == nil)
+                #expect(try !run.nodes().flatMap(run.names).contains("Cancel"))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
