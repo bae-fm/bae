@@ -380,24 +380,18 @@
     final class FakeStorageSelectionRead: StorageSelectionSubscription,
         @unchecked Sendable
     {
-        private let line: OwedAnswers
-        private let values: PullQueue<BridgeStorageSelection>
-        private let answer: @Sendable ([String]) -> BridgeStorageSelection
-        /// The selection the read answers for; nil before the app named one or
-        /// pulled.
-        private let asked = Recorded<[String]?>(nil)
+        private let read: SelectedRead<[String], BridgeStorageSelection>
 
         init(
             line: OwedAnswers,
             answer: @escaping @Sendable ([String]) -> BridgeStorageSelection
         ) {
-            self.line = line
-            self.answer = answer
-            values = PullQueue(
+            read = SelectedRead(
                 line: line,
                 name: "StorageSelectionSubscription",
-                arguments: .nothing,
-                owesFirstAnswer: true
+                setIdCall: "storageSelection.setSelected",
+                describeId: { String(reflecting: $0.sorted()) },
+                snapshot: answer
             )
             super.init(noHandle: StorageSelectionSubscription.NoHandle())
         }
@@ -407,36 +401,18 @@
         }
 
         override func setSelected(selected: [String]) throws {
-            line.record(
-                "storageSelection.setSelected",
-                String(reflecting: selected.sorted())
-            )
-            asked.change { asked in
-                asked = selected
-                values.owe(answer(selected))
-            }
+            read.setId(selected)
         }
 
         /// The list's releases changed: the read answers for the selection
         /// it was last asked about.
-        func listChanged() {
-            asked.change { asked in
-                if let asked { values.owe(answer(asked)) }
-            }
-        }
+        func listChanged() { read.changed { _ in true } }
 
         override func next() async throws -> BridgeStorageSelection {
-            asked.change { asked in
-                if asked == nil {
-                    asked = []
-                    values.owe(answer([]))
-                }
-            }
-            return try await values.next()
+            read.selectIfNone([])
+            return try await read.next()
         }
 
-        override func cancel() async throws {
-            try await values.cancelWhenHandedOn()
-        }
+        override func cancel() async throws { try await read.cancel() }
     }
 #endif

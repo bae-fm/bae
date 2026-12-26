@@ -338,19 +338,8 @@ extension StorageManagerSelectionTests {
             try run.key(.downArrow)
             try await run.settled()
 
-            let top = table.visibleRect.minY
-            let middle = table.convert(
-                NSPoint(x: table.visibleRect.midX, y: table.visibleRect.midY),
-                to: nil
-            )
-            try HostedInput.sendScroll(
-                CGSize(width: 0, height: 140),
-                at: middle,
-                in: run.window
-            )
-            try await run.settled("the list to scroll") {
-                table.visibleRect.minY > top
-            }
+            let scroll = try #require(table.enclosingScrollView)
+            try await scroll.wheel(to: scroll.contentView.bounds.origin.y + 140)
             let scrolled = table.visibleRect.minY
 
             let over = try await run.overBudget(

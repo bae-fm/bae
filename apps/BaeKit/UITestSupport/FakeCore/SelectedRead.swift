@@ -46,6 +46,16 @@
             }
         }
 
+        /// Selects `id` when nothing is selected yet, and records no call: what
+        /// a read answers that is pulled before the app names a selection.
+        func selectIfNone(_ id: ID) {
+            selected.change { selection in
+                guard selection == nil else { return }
+                selection = id
+                owe(Result { try snapshot(id) })
+            }
+        }
+
         func changed(id: ID) { changed { $0 == id } }
 
         func changed(where matches: (ID) -> Bool) {
