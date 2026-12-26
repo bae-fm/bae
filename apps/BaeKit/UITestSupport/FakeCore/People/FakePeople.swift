@@ -447,24 +447,7 @@
         private func listCount(of list: BridgePeopleList)
             throws -> BridgePeopleListCount
         {
-            let rowCount: Int
-            switch try rows(of: list) {
-            case .albums(let rows): rowCount = rows.count
-            case .personMembers(let rows): rowCount = rows.count
-            case .personMerge(let rows): rowCount = rows.count
-            case .artistSearch(let rows): rowCount = rows.count
-            case .personWorks(let rows):
-                return BridgePeopleListCount(
-                    rows: UInt64(rows.count),
-                    items: UInt64(rows.count { !$0.part })
-                )
-            default:
-                preconditionFailure(
-                    "a fake core's people list \(list) has no row count"
-                )
-            }
-            let count = UInt64(rowCount)
-            return BridgePeopleListCount(rows: count, items: count)
+            try rows(of: list).listCount
         }
     }
 
@@ -656,7 +639,6 @@
         ) {
             lists.publish(
                 .personWorks(rows: works),
-                count: works.count,
                 of: .personSection(personId: personId, section: .works)
             )
         }
@@ -704,7 +686,6 @@
         ) {
             lists.publish(
                 .artistSearch(rows: matches),
-                count: matches.count,
                 of: .artistSearch(text: text)
             )
         }
@@ -718,7 +699,6 @@
         ) {
             lists.publish(
                 .personMerge(rows: candidates),
-                count: candidates.count,
                 of: .personMerge(personId: personId, text: text)
             )
         }

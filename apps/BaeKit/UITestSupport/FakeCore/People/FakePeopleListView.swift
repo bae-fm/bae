@@ -56,11 +56,10 @@
             changed.value[list]
         }
 
-        /// Changes the rows of `list` to `rows`, `count` of them, which its
-        /// open reads then owe.
+        /// Changes the rows of `list` to `rows`, which its open reads then
+        /// owe with their count.
         func publish(
             _ rows: BridgePeopleListRows,
-            count: Int,
             of list: BridgePeopleList
         ) {
             changed.change { $0[list] = rows }
@@ -73,10 +72,35 @@
                     )
                 )
             }
-            let count = UInt64(count)
+            let count = rows.listCount
             for read in counts.all where read.list == list {
-                read.owe(BridgePeopleListCount(rows: count, items: count))
+                read.owe(count)
             }
+        }
+    }
+
+    extension BridgePeopleListRows {
+        /// The count of a list that has these rows. A work's part is a row
+        /// and no item of its own.
+        var listCount: BridgePeopleListCount {
+            let rowCount: Int
+            switch self {
+            case .albums(let rows): rowCount = rows.count
+            case .personMembers(let rows): rowCount = rows.count
+            case .personMerge(let rows): rowCount = rows.count
+            case .artistSearch(let rows): rowCount = rows.count
+            case .personWorks(let rows):
+                return BridgePeopleListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(rows.count { !$0.part })
+                )
+            default:
+                preconditionFailure(
+                    "a fake core's people list has no count for \(self)"
+                )
+            }
+            let count = UInt64(rowCount)
+            return BridgePeopleListCount(rows: count, items: count)
         }
     }
 
