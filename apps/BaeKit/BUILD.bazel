@@ -290,6 +290,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeStorageSetupRun.swift",
         "UITestSupport/FakeCore/FakeStoredSettings.swift",
         "UITestSupport/FakeCore/FakeSync.swift",
+        "UITestSupport/FakeCore/FakeSyncStorageSetup.swift",
         "UITestSupport/FakeCore/FakeTransfers.swift",
         "UITestSupport/FakeCore/FakeTransfersListView.swift",
         "UITestSupport/FakeCore/FakeUnfinishedWork.swift",
