@@ -3,7 +3,9 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "LibraryBrowseAppTests",
     srcs = [
+        "ArtistAlbumTileTests.swift",
         "BrowseListKeptScrollTests.swift",
+        "BrowseListScreenTests.swift",
         "BrowseListTopRowTests.swift",
         "HarnessWindow+People.swift",
         "PeopleWindow.swift",

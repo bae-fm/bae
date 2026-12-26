@@ -713,6 +713,16 @@ enum Interaction: Hashable, Sendable {
     case goBackFromPersonPage
     /// A click on an album of an artist's Albums section opens the album.
     case openAlbumFromPersonPage
+    /// Retry on a tile of a person's page whose cover failed reads it again.
+    case retryTileCover
+    /// A turn of the wheel scrolls the artists list beside an open page.
+    case scrollPeopleList
+    /// Retry under *Could not read your library* reads the artists again.
+    case retryFailedArtists
+    /// A step of a window resize keeps a person's page's column count.
+    case resizePersonPage
+    /// A step of a window resize crosses a column count of a person's page.
+    case resizePersonPageAcrossColumns
     /// Edit… in a person page's menu opens the editor.
     case editPerson
     /// A click on Cancel in the person editor closes it.

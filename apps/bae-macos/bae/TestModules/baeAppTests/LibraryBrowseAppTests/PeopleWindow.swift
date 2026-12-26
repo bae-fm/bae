@@ -36,12 +36,33 @@ enum PeopleWindow {
         debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await HarnessWindow.open(
+        try await open(
+            mode,
             handle: handle(
                 artistPictures: artistPictures,
                 artistSources: artistSources,
                 sourceImage: sourceImage
             ),
+            debounceClock: debounceClock
+        ) { run in
+            try await run.settled("the \(mode) list to show \(row)") {
+                try run.element(named: row, as: .button) != nil
+            }
+            try await body(run)
+        }
+    }
+
+    /// Opens the Library alone on the list of `mode` over `handle`, in the
+    /// app's library window with its sheets, and runs `body` once the window
+    /// holds it.
+    static func open(
+        _ mode: LibraryBrowserMode,
+        handle: FakeAppHandle,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await HarnessWindow.open(
+            handle: handle,
             prepare: {
                 $0.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
             },
@@ -51,12 +72,7 @@ enum PeopleWindow {
                 window.identifier = ErrorAlertWindow.main.identifier
             },
             screen: { LibraryView().sheetStack() },
-            { run in
-                try await run.settled("the \(mode) list to show \(row)") {
-                    try run.element(named: row, as: .button) != nil
-                }
-                try await body(run)
-            }
+            body
         )
     }
 
@@ -73,11 +89,19 @@ enum PeopleWindow {
         )
     }
 
-    /// The fake core that lists the run library's albums and people.
+    /// The fake core that lists the run library's albums and people. A test
+    /// that needs other people changes them with `change`, one whose lists
+    /// depend on their sort gives their rows as `browseRows`, and one whose
+    /// list reads fail gives `browseFailure`.
     static func handle(
         artistPictures: [BridgePersonPicture]? = nil,
         artistSources: BridgePersonSourcePictures? = nil,
-        sourceImage: Data? = nil
+        sourceImage: Data? = nil,
+        change: (inout FakePeopleState) -> Void = { _ in },
+        browseRows: (
+            @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
+        )? = nil,
+        browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? = nil
     ) -> FakeAppHandle {
         let albums = FakeAlbumPage.runLibrary()
         var people = FakePeopleState.runLibrary(albums: albums)
@@ -91,9 +115,12 @@ enum PeopleWindow {
         if let artistSources {
             people.persons[0].sourcePictures = artistSources
         }
+        change(&people)
         return FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
+            browseRows: browseRows,
+            browseFailure: browseFailure,
             people: people,
             personEditor: sourceImage.map(sourcesEditor),
             coverBytes: FakeAlbumPage.runCover

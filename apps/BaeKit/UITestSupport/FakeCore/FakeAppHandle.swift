@@ -424,6 +424,12 @@
                 pictures.seededCovers.change { $0[image] = bytes }
             }
 
+            /// Each read of a cover or portrait from now on throws `error`,
+            /// or answers again for nil.
+            public func seedLibraryImageFailure(_ error: BridgeError?) {
+                pictures.libraryImageFailure.change { $0 = error }
+            }
+
             /// Each read of a release's picture from now on throws `error`,
             /// or answers again for nil.
             public func seedReleaseImageFailure(_ error: BridgeError?) {
@@ -506,8 +512,9 @@
         let coversById: [String: Data]
         /// The covers a test seeds for one version of a picture.
         let seededCovers = Recorded<[BridgeImageRef: Data]>([:])
-        /// What a test has a read of a release's picture, or of a tile,
-        /// throw; nil while the read answers.
+        /// What a test has a read of a cover or portrait, of a release's
+        /// picture, or of a tile, throw; nil while the read answers.
+        let libraryImageFailure = Recorded<BridgeError?>(nil)
         let releaseImageFailure = Recorded<BridgeError?>(nil)
         let tileFailure = Recorded<BridgeError?>(nil)
 
@@ -521,7 +528,8 @@
                 OwedAnswers.ImageFetch.fetchLibraryImageBytes.rawValue,
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: slot))"
             ) {
-                switch image.imageType {
+                if let error = libraryImageFailure.value { throw error }
+                return switch image.imageType {
                 case .cover:
                     seededCovers.value[image] ?? coversById[image.id] ?? cover
                 case .artist, .personPicture: picture

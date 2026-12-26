@@ -131,6 +131,7 @@ extension WorkBudgets {
             openLinkCatalogSheetTurns,
             openMergeSheetTurns,
             pickArtistInListTurns,
+            retryFailedArtistsTurns,
             pickComposerInListTurns,
             previewMergeTurns,
         ] + filterFoundImportsTurns

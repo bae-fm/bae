@@ -77,6 +77,14 @@ extension HarnessWindow {
             }
     }
 
+    /// The scroll view of the artists or composers list, which comes before
+    /// the page's in the window.
+    func browseListScroll() throws -> NSScrollView {
+        try #require(
+            window.contentView?.firstDescendant(ofType: NSScrollView.self)
+        )
+    }
+
     /// Presses the Back of the Library's heading.
     func pressBack() throws {
         try pressElement { $0.hasPrefix("Back") }

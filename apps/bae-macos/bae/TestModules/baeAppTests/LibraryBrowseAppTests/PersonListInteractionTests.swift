@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import LibraryKit
@@ -9,6 +10,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person picks a person in the artists or the composers list, and goes
@@ -75,6 +77,43 @@ struct PersonListInteractionTests {
                 }
             #expect(rows.map { $0.selected == true } == [true, false])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("VoiceOver reads the rows as buttons in order, the pick selected")
+    func eachRowIsAButtonReadInOrderWithThePickSelected() async throws {
+        let names = ["Artist 001", "Artist 002", "Artist", "Artist 003"]
+        let handle = PeopleWindow.handle(change: { people in
+            let artist = people.artists[0]
+            people.artists = names.map { name in
+                if name == artist.name { return artist }
+                return BridgeArtistSummary(
+                    personId: FakePeopleState.personId(name),
+                    name: name,
+                    countLine: artist.countLine,
+                    image: nil
+                )
+            }
+        })
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.settled("the artists to show") {
+                try run.element(named: "Artist", as: .button) != nil
+            }
+            try await run.pickPerson("Artist", showing: "Albums")
+
+            let rows = try run.nodes()
+                .filter { node in
+                    node.role == NSAccessibility.Role.button.rawValue
+                        && node.names.contains(where: names.contains)
+                }
+
+            #expect(
+                rows.compactMap { $0.names.first(where: names.contains) }
+                    == names
+            )
+            #expect(
+                rows.map { $0.selected == true } == [false, false, true, false]
+            )
         }
     }
 

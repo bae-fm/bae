@@ -920,6 +920,16 @@ extension WorkBudgets {
         .goBackFromPersonPage: 219,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 453,
+        // The retried cover's picture view draws, which asks SwiftUI nothing.
+        .retryTileCover: 0,
+        // The rows that scroll into view lay out.
+        .scrollPeopleList: 124,
+        // The list's rows lay out as they take the failure's place.
+        .retryFailedArtists: 93,
+        // The page's twelve tiles lay out at their new width.
+        .resizePersonPage: 400,
+        // The twelve tiles lay out in one column fewer and read their covers.
+        .resizePersonPageAcrossColumns: 761,
         // The sheet lays out as it attaches and as the person's head and
         // texts answer. Save's own view asks 9 of the questions.
         .editPerson: 400,

@@ -3191,6 +3191,15 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListScreenTests.swift::beforeTheCountTheListReportsTheRowsThatCoverIt",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::before_the_answer_the_list_reports_the_rows_that_cover_it",
+]
+reason = "The Mac shows a list once its first rows arrive and measures a row to know how many fill its height, so its test holds the count alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonListInteractionTests.swift::pickedArtistShowsTheirPage",
 ]
 gpui = [
@@ -4601,15 +4610,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_pane",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_cover_refused_after_a_clear_does_not_stop_it::from_the_list_row",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_cover_refused_after_a_clear_does_not_stop_it::from_the_pane",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_failed_first_read_is_retried_in_its_place",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_list_with_no_credits_says_so",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_scroll_beside_a_page_leaves_the_page_alone",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::before_the_answer_the_list_reports_the_rows_that_cover_it",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_failed_cover_retries_without_opening_the_album",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_resize_within_one_column_count_decodes_no_cover_again",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::an_unplayable_tile_still_runs_its_action",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::columns_and_widest_tile_follow_the_width",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_opens_and_closes_a_source_menu",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_reads_the_link_sheet_from_its_name_field",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_reads_the_persons_editor_in_order",
@@ -4626,7 +4626,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::remove_takes_an_other_name_away_and_save_sends_it",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::return_in_the_name_field_searches_again",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::use_as_main_makes_a_kept_picture_the_main_one",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_list_interaction_tests.rs::each_row_is_a_button_read_in_order_with_the_pick_selected",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_failed_merge_keeps_the_sheet_and_the_choice",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_failed_preview_keeps_the_finder_and_merge_reads_again",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_late_answer_for_an_earlier_text_changes_no_row",

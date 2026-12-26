@@ -149,6 +149,7 @@ extension WorkBudgets {
         dropTracksIntoPlaylistExceptions,
         reverseAlbumSortExceptions,
         retryFailedAlbumsExceptions,
+        retryFailedArtistsExceptions,
         showArtistsExceptions,
         showComposersExceptions,
         showComposersAfterArtistScroll.views,
