@@ -22,7 +22,7 @@ extension ImportPaneLookupTests {
         let call = PendingWrite.pickedPressing.call
         try await Self.withHeldPicks { run in
             try await Self.sendThePick(of: "6006-2", in: run)
-            try Self.changeTheAudio(in: run)
+            try ImportPaneFixture.changeTheAudio(in: run)
             try await run.settled()
             let over = try await run.overBudget(
                 .importPane(.pickOverCancelledPick),
@@ -54,7 +54,7 @@ extension ImportPaneLookupTests {
             try ImportPaneFixture.pick("AL-1234", in: run)
             try await run.settled()
             #expect(run.calls(call).count == 1)
-            try Self.changeTheAudio(in: run)
+            try ImportPaneFixture.changeTheAudio(in: run)
             try await run.settled()
             let over = try await run.overBudget(
                 .importPane(.pickOverCancelledPicks),
@@ -86,7 +86,7 @@ extension ImportPaneLookupTests {
                 settling: "the import to be asked for",
                 until: { run.calls("import.startImport").count == 1 }
             ) {
-                try Self.changeTheAudio(in: run)
+                try ImportPaneFixture.changeTheAudio(in: run)
             }
             try await run.settled()
             #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
@@ -159,16 +159,5 @@ extension ImportPaneLookupTests {
         try await run.settled("the pick to be sent") {
             run.calls(PendingWrite.pickedPressing.call).count == 1
         }
-    }
-
-    /// The folder's head arrives with other audio files, which cancels the
-    /// folder's pick.
-    private static func changeTheAudio(in run: HarnessWindow) throws {
-        let candidates = run.app.handle.fakeImport.candidates
-        var candidate = try #require(
-            candidates.candidates.value[ImportPaneFixture.key]
-        )
-        candidate.head.candidate.fileMetadataIdentity = "other-audio"
-        candidates.deliver(candidate, for: ImportPaneFixture.key)
     }
 }

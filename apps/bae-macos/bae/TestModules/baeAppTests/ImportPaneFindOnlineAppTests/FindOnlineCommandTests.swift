@@ -22,8 +22,8 @@ import Testing
 struct FindOnlineCommandTests {
     static let selectCall = "import.selectCandidateRelease"
     static let cancelCall = "import.cancelCandidateIdentification"
-    static let keepCall = "import.keepCandidateDraft"
-    static let linkCall = "import.linkCandidateSharedAlbum"
+    nonisolated static let keepCall = "import.keepCandidateDraft"
+    nonisolated static let linkCall = "import.linkCandidateSharedAlbum"
     static let retryCall = "import.retryCandidateSearch"
 
     /// The catalog numbers of the two pressings identification found.

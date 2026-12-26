@@ -15,8 +15,8 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// What the person answers a folder with on Find online, and what core
-/// refuses of it. Spec §3.5.
+/// What the person answers a folder with on Find online, what core refuses of
+/// it, and what a change of the folder's audio cancels. Spec §3.5 and §3.6.
 extension FindOnlineCommandTests {
     @Test("A refused Cancel says why and keeps Find online")
     func aFailedCancelIsToldAndKeepsThePane() async throws {
@@ -74,6 +74,57 @@ extension FindOnlineCommandTests {
                 #expect(try run.element(named: "Back", as: .button) != nil)
                 #expect(
                     try run.element(named: "None of these", as: .button) != nil
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "A change of the audio cancels the answer core has not given",
+        arguments: [
+            (button: "None of these", call: keepCall),
+            (button: "Not sure", call: linkCall),
+        ],
+        [false, true]
+    )
+    func aChangeOfTheAudioCancelsThePendingAnswer(
+        answer: (button: String, call: String),
+        refusing: Bool
+    ) async throws {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.waiting()
+        ) { fake in
+            fake.candidates.write.change {
+                $0 = { _, candidate in
+                    if refusing { throw Self.refusal }
+                    return candidate
+                }
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.showMatches(in: run, offersSharedAlbum: true)
+                run.app.line.hold(call: answer.call)
+                try HostedInput.click(
+                    try run.control(answer.button),
+                    in: run.window
+                )
+                try await run.settled("the answer to be sent") {
+                    run.calls(answer.call).count == 1
+                }
+
+                let over = try await run.overBudget(
+                    .importPane(.changeAudioOverPendingAnswer)
+                ) {
+                    try ImportPaneFixture.changeTheAudio(in: run)
+                    try await run.settled()
+                    #expect(run.app.line.handOnHeld(call: answer.call))
+                }
+
+                #expect(run.window.attachedSheet == nil)
+                #expect(try run.element(named: "Back", as: .button) != nil)
+                #expect(
+                    try run.element(named: "Album title", as: .textField) == nil
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }

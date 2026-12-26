@@ -95,7 +95,6 @@ extension WorkBudgets {
         importOverPendingPickExceptions,
         importOverCancelledPickExceptions,
         pickOverCancelledPickExceptions,
-        refuseImportOverPendingResetExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,
         removeLabelDuringAPauseExceptions,
@@ -334,11 +333,11 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The pane draws as the pick starts, as the draft's summary answers with the picked release, and as the search closes to the draft's card.",
+                "The pane draws as the draft's summary answers with the picked release, and as the search closes to the draft's card.",
                 [
-                    "MacImportFolder": [.body: 3],
-                    "MacReleaseEditor": [.body: 3],
-                    "SplitPart": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacReleaseEditor": [.body: 2],
+                    "SplitPart": [.body: 2],
                 ]
             ),
         ]

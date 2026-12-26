@@ -165,7 +165,17 @@ public class ImportStore {
     /// pressing. An entry ends when its own task ends, and is cancelled only
     /// when the candidate stops being a scanned folder or its audio changes
     /// underneath it.
-    private var picks: [Data: Pick] = [:]
+    private var picks: [Data: Pick] = [:] {
+        didSet {
+            let shown = picks.compactMapValues(\.state.shownOnARow)
+            if shown != rowPicks { rowPicks = shown }
+        }
+    }
+
+    /// What the rows of each candidate's matches show of `picks`. The rows'
+    /// readers read this alone, so a change that no row shows, as *Keep my
+    /// info* is, runs no body there.
+    private var rowPicks: [Data: CandidateMetadataApplication] = [:]
 
     /// A selected candidate, shown whole: its head and the parts of its draft,
     /// as their reads first returned them for `key`. The candidate the pane
@@ -297,7 +307,7 @@ public class ImportStore {
         return session
     }
 
-    /// Whether a metadata source is being read into this candidate's draft.
+    /// Whether core has yet to answer this candidate's metadata pick.
     public func isApplyingMetadata(forKey key: Data) -> Bool {
         metadataApplicationSession(forKey: key) != nil
     }
@@ -305,7 +315,7 @@ public class ImportStore {
     /// The pick this candidate is waiting on, for the row it was made on to
     /// name what the read waits on.
     public func loadingPick(forKey key: Data) -> LoadingPick? {
-        guard let session = metadataApplicationSession(forKey: key),
+        guard case .applying(let session) = rowPicks[key],
             case .pick(let link) = session.application
         else { return nil }
         return LoadingPick(pressing: link.record, apply: session.apply)
@@ -315,7 +325,7 @@ public class ImportStore {
     public func releaseSelectionFailure(
         forKey key: Data
     ) -> ReleaseSelectionFailure? {
-        guard case .failed(let failure) = picks[key]?.state
+        guard case .failed(let failure) = rowPicks[key]
         else { return nil }
         return failure
     }

@@ -27,9 +27,6 @@ public struct MacImportFolder: View {
     let importStore: ImportStore
     /// The window's follower of identification, which Find online draws from.
     let identifyFollower: CandidateIdentifyFollower
-    /// Whether a metadata source is being read into this candidate's draft.
-    /// The store answers it: a pick outlives which candidate is on screen.
-    let isApplyingMetadata: Bool
     let libraryStatus: BridgeLibraryStatus?
     let hasCoverOptions: Bool
     let coverContent: ImageContent?
@@ -59,7 +56,6 @@ public struct MacImportFolder: View {
         isSelected: Reading<Bool>,
         importStore: ImportStore,
         identifyFollower: CandidateIdentifyFollower,
-        isApplyingMetadata: Bool,
         libraryStatus: BridgeLibraryStatus?,
         hasCoverOptions: Bool,
         coverContent: ImageContent?,
@@ -85,7 +81,6 @@ public struct MacImportFolder: View {
         self.isSelected = isSelected
         self.importStore = importStore
         self.identifyFollower = identifyFollower
-        self.isApplyingMetadata = isApplyingMetadata
         self.libraryStatus = libraryStatus
         self.hasCoverOptions = hasCoverOptions
         self.coverContent = coverContent
@@ -156,7 +151,10 @@ public struct MacImportFolder: View {
                         )
                     },
                     unlink: onUnlink,
-                    identifyEnabled: .value(!isApplyingMetadata)
+                    identifyEnabled: .live {
+                        [importStore, key = candidate.key] in
+                        !importStore.isApplyingMetadata(forKey: key)
+                    }
                 ),
                 card: ReleaseEditorCard(
                     values: { edit },

@@ -122,22 +122,4 @@ extension WorkBudgets {
             )
         ]
     )
-
-    static let refuseImportOverPendingResetExceptions = exceptions(
-        of: .importPane(.refuseImportOverPendingReset),
-        [
-            (
-                "The draft runs as the pane's failure arrives and as the reset's wait ends.",
-                [
-                    "CardHeader": [.body: 2],
-                    "MacImportFolder": [.body: 2],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
 }

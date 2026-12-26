@@ -9,8 +9,8 @@ private let logger = Logger.bae("MacImportIdentify")
 extension MacImportIdentify {
     // MARK: - Applying metadata
 
-    /// Apply one metadata source. The source browser stays where it is until
-    /// core holds the draft this read produces; the pick then puts the draft
+    /// Make one metadata pick. The source browser stays where it is until
+    /// core holds the draft the pick produces; the pick then puts the draft
     /// back in the metadata slot, whatever is being looked at by then.
     @MainActor
     static func applyMetadata(
@@ -24,7 +24,7 @@ extension MacImportIdentify {
         let apply: (any CatalogApplySource)? =
             switch application {
             case .pick: importer.catalogApply()
-            case .fileTags: nil
+            case .fileTags, .keepOwnDraft, .linkSharedAlbum: nil
             }
         guard
             let session = importStore.beginMetadataApplication(
@@ -96,6 +96,10 @@ extension MacImportIdentify {
                 )
             case .fileTags:
                 try await importer.applyCandidateFileMetadata(key)
+            case .keepOwnDraft:
+                try await importer.keepCandidateDraft(key)
+            case .linkSharedAlbum:
+                try await importer.linkCandidateSharedAlbum(key)
             }
         }
     }

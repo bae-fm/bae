@@ -71,7 +71,6 @@ enum ImportMappingPreview {
             isSelected: .value(true),
             importStore: store,
             identifyFollower: CandidateIdentifyFollower(),
-            isApplyingMetadata: false,
             libraryStatus: libraryStatus,
             hasCoverOptions: true,
             coverContent: nil,

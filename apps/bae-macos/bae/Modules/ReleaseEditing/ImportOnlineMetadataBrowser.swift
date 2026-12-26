@@ -74,8 +74,10 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                     onOpenSection: {
                         onMovePane(shownKey, .openSection($0))
                     },
-                    onKeepOwnDraft: { keepOwnDraft(shownKey) },
-                    onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
+                    onKeepOwnDraft: { apply(.keepOwnDraft, to: shownKey) },
+                    onLinkSharedAlbum: {
+                        apply(.linkSharedAlbum, to: shownKey)
+                    },
                     onCancelIdentification: {
                         cancelIdentification(shownKey)
                     }
@@ -88,13 +90,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                 },
                 onBack: { onMovePane(shownKey, .back) },
                 onSelect: { pressing in
-                    MacImportIdentify.applyMetadata(
-                        importer: importer,
-                        importStore: importStore,
-                        endEditing: endEditing,
-                        key: shownKey,
-                        application: .pick(pressing.link)
-                    )
+                    apply(.pick(pressing.link), to: shownKey)
                 }
             )
             .disabled(isPrevious)
@@ -104,11 +100,18 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
         .countsLayout(countsBody)
     }
 
-    /// Keep the candidate's own draft over what its lookup offered.
-    private func keepOwnDraft(_ candidateKey: Data) {
-        answerLookup(candidateKey) {
-            try await importer.keepCandidateDraft(candidateKey)
-        }
+    /// Answer the candidate's lookup with `application`.
+    private func apply(
+        _ application: MetadataApplication,
+        to candidateKey: Data
+    ) {
+        MacImportIdentify.applyMetadata(
+            importer: importer,
+            importStore: importStore,
+            endEditing: endEditing,
+            key: candidateKey,
+            application: application
+        )
     }
 
     /// Take the candidate off the identification queue, and go back to the
@@ -122,39 +125,5 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
             catch is CancellationError {}
             catch { importStore.reportFailure(error) }
         }
-    }
-
-    /// Link the candidate to the album the offered pressings are of, its
-    /// pressing unknown.
-    private func linkSharedAlbum(_ candidateKey: Data) {
-        answerLookup(candidateKey) {
-            try await importer.linkCandidateSharedAlbum(candidateKey)
-        }
-    }
-
-    /// Answer the candidate's lookup with `write`, a pane command, and go back
-    /// to the draft once core holds it. Its failure is stated on the pane,
-    /// from what core stored.
-    private func answerLookup(
-        _ candidateKey: Data,
-        _ write:
-            @escaping @MainActor () async throws -> BridgePaneOutcome
-    ) {
-        importer.draftChangeTasks(of: candidateKey)
-            .start(
-                counting: importer.unanswered
-            ) {
-                do {
-                    if try await importer.writeDraft(
-                        candidateKey,
-                        after: endEditing,
-                        write
-                    ) == .done {
-                        onMovePane(candidateKey, .picked)
-                    }
-                }
-                catch is CancellationError {}
-                catch { importStore.reportFailure(error) }
-            }
     }
 }

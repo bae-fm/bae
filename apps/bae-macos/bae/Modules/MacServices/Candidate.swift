@@ -102,12 +102,15 @@ public struct CandidatePanePosition: Equatable {
     public var findOnlineSection: FindOnlineSection
 }
 
-/// What one metadata application reads the draft from: a picked release,
-/// which the candidate is then linked to, or the files' own tags, which leave
-/// the link as it is.
+/// What one metadata application makes the draft from: a picked release,
+/// which the candidate is then linked to; the files' own tags, which leave the
+/// link as it is; the folder's own draft, kept over what its lookup offered;
+/// or the album that the offered pressings share, the pressing unknown.
 public enum MetadataApplication: Equatable, Sendable {
     case pick(BridgePressingLink)
     case fileTags
+    case keepOwnDraft
+    case linkSharedAlbum
 }
 
 /// The pick a person made on a row while core reads it: the release the row
@@ -137,8 +140,8 @@ public final class CandidateMetadataApplicationSession: Equatable,
 {
     let application: MetadataApplication
     /// The apply a pick's read writes its steps to, whose step the row
-    /// reads while the session lives; `nil` for a read of the files' own
-    /// tags, and where no bridge is behind the pick.
+    /// reads while the session lives; `nil` for an application that picks no
+    /// release, and where no bridge is behind the pick.
     let apply: (any CatalogApplySource)?
     /// What the pick waits on core through.
     public let waits: AudioPickWaits

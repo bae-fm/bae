@@ -334,6 +334,15 @@ extension ImportPaneFixture {
         )
     }
 
+    /// The folder's head arrives with other audio files, which cancels the
+    /// folder's pick.
+    static func changeTheAudio(in run: HarnessWindow) throws {
+        let candidates = run.app.handle.fakeImport.candidates
+        var candidate = try #require(candidates.candidates.value[key])
+        candidate.head.candidate.fileMetadataIdentity = "other-audio"
+        candidates.deliver(candidate, for: key)
+    }
+
     /// The controls of the pane beside the list, each as its role and its
     /// name, in the order a screen reader reads them.
     static func paneControls(in run: HarnessWindow) throws -> [String] {

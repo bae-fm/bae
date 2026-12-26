@@ -199,6 +199,9 @@ enum ImportPaneInteraction: Hashable {
     case refuseKeepOwnDraft
     /// *Not sure* links the shared album and shows the draft.
     case linkSharedAlbum
+    /// A change of the folder's audio that cancels the *None of these* or
+    /// *Not sure* core has not answered, then core's answer.
+    case changeAudioOverPendingAnswer
     /// A pick of another row while core holds a failed row's retry.
     case pickOverPendingRetry
     /// A press where the previous folder's *Search* was, over the next one's.

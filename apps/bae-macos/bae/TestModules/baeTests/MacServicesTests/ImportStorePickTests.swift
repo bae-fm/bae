@@ -70,10 +70,17 @@ struct ImportStorePickTests {
         )
     }
 
-    @Test("audio that changed under the pick cancels it")
-    func changedAudioCancelsThePick() throws {
+    @Test(
+        "audio that changed under the pick cancels it",
+        arguments: [
+            MetadataApplication.pick(MappingFixtures.link),
+            .keepOwnDraft,
+            .linkSharedAlbum,
+        ]
+    )
+    func changedAudioCancelsThePick(application: MetadataApplication) throws {
         let store = pickingStore()
-        _ = try #require(beginPick(on: store))
+        _ = try #require(beginPick(on: store, of: application))
 
         store.showCandidate(
             key: Self.key,
@@ -100,11 +107,12 @@ struct ImportStorePickTests {
     }
 
     private func beginPick(
-        on store: ImportStore
+        on store: ImportStore,
+        of application: MetadataApplication = .pick(MappingFixtures.link)
     ) -> CandidateMetadataApplicationSession? {
         store.beginMetadataApplication(
             key: Self.key,
-            application: .pick(MappingFixtures.link),
+            application: application,
             apply: nil
         )
     }

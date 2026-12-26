@@ -131,9 +131,6 @@ extension MacImportWindow {
             isSelected: isSelected,
             importStore: importStore,
             identifyFollower: identifyFollower,
-            isApplyingMetadata: importStore.isApplyingMetadata(
-                forKey: candidate.key
-            ),
             libraryStatus: candidate.pickedLibraryStatus,
             hasCoverOptions: candidate.draft.summary?.hasCoverOptions == true,
             coverContent: candidate.cover,
