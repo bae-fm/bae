@@ -27,19 +27,6 @@ enum Interaction: Hashable, Sendable {
     case playFromSidePauseAfterSave
     /// The pause between sides ends under Rename Library, and its card goes.
     case endSidePauseUnderRenameLibrary
-    /// Escape closes the Add library sheet over the open library.
-    case cancelAddLibrarySheet
-    /// File ▸ Enter Code… over an open library opens the sheet at Enter code.
-    case openCodeEntryOverLibrary
-    /// File ▸ Enter Code… with no library open shows Enter code.
-    case openCodeEntryFromMenu
-    case openCodeEntryWithWindowClosed
-    /// Create in the Add library sheet makes a library, which opens in place
-    /// of the open one.
-    case createLibraryFromSheet
-    /// The ⋯ button of the open library's row in the Add library sheet opens
-    /// its menu.
-    case openLibraryMenuInSheet
     /// Escape closes Edit playlist.
     case cancelPlaylistEdit
     /// Create new library opens the creator's name step.
@@ -985,6 +972,7 @@ enum Interaction: Hashable, Sendable {
     case restoreCode(RestoreCodeInteraction)
     case sidePause(SidePauseInteraction)
     case activity(ActivityInteraction)
+    case addLibrary(AddLibraryInteraction)
     case lightbox(LightboxInteraction)
     case coverSheet(CoverSheetInteraction)
     case appLifecycle(AppLifecycleInteraction)

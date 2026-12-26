@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openCodeEntryOverLibraryTurns = TurnException(
-        interaction: .openCodeEntryOverLibrary,
+        interaction: .addLibrary(.openCodeEntryOverLibrary),
         turns: 3,
         reason:
             "the Add library sheet lays out, puts the code flow over its first screen, then the code sheet lays out and focuses its field"
     )
 
     static let openCodeEntryFromMenuExceptions = exceptions(
-        of: .openCodeEntryFromMenu,
+        of: .addLibrary(.openCodeEntryFromMenu),
         [codeFieldFocus]
     )
 
@@ -31,12 +31,12 @@ extension WorkBudgets {
         )
 
     static let openCodeEntryWithWindowClosedExceptions = exceptions(
-        of: .openCodeEntryWithWindowClosed,
+        of: .addLibrary(.openCodeEntryWithWindowClosed),
         [codeFieldFocus, codeSheetFirstScreen]
     )
 
     static let openCodeEntryOverLibraryExceptions = exceptions(
-        of: .openCodeEntryOverLibrary,
+        of: .addLibrary(.openCodeEntryOverLibrary),
         [
             codeFieldFocus,
             codeSheetFirstScreen,
@@ -44,14 +44,14 @@ extension WorkBudgets {
     )
 
     static let createLibraryFromSheetTurns = TurnException(
-        interaction: .createLibraryFromSheet,
+        interaction: .addLibrary(.createFromSheet),
         turns: 6,
         reason:
             "the name step shows the running create, then the window shows the opening screen and lays out the library as its reads answer"
     )
 
     static let createLibraryFromSheetExceptions = exceptions(
-        of: .createLibraryFromSheet,
+        of: .addLibrary(.createFromSheet),
         [
             (
                 "the name step changes its field and buttons to their running state while core creates the library",

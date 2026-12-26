@@ -35,7 +35,7 @@ struct AddLibrarySheetTests {
         try await Self.withOpenLibrary { welcome in
             try await welcome.withKeyFocus {
                 let sheet = try await Self.openSheet(welcome, "New Library…")
-                try await welcome.count(.cancelAddLibrarySheet) {
+                try await welcome.count(.addLibrary(.cancelSheet)) {
                     try welcome.window.closeSheet {
                         try HostedInput.dispatch(.escape, in: sheet)
                     }
@@ -52,7 +52,8 @@ struct AddLibrarySheetTests {
     func enterCodeOverAnOpenLibraryStartsInTheSheet() async throws {
         try await Self.withOpenLibrary { welcome in
             try await welcome.withKeyFocus {
-                try await welcome.count(.openCodeEntryOverLibrary) {
+                try await welcome.count(.addLibrary(.openCodeEntryOverLibrary))
+                {
                     try await welcome.app.chooseInFileMenu("Enter Code…")
                 } until: {
                     welcome.window.attachedSheet?.attachedSheet != nil
@@ -68,7 +69,7 @@ struct AddLibrarySheetTests {
     func enterCodeWithNoLibraryOpenStartsInTheWelcome() async throws {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             try await welcome.withKeyFocus {
-                try await welcome.count(.openCodeEntryFromMenu) {
+                try await welcome.count(.addLibrary(.openCodeEntryFromMenu)) {
                     try await welcome.app.chooseInFileMenu("Enter Code…")
                 } until: {
                     welcome.window.attachedSheet != nil
@@ -90,7 +91,8 @@ struct AddLibrarySheetTests {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             let closed = welcome.window
             closed.close()
-            try await welcome.count(.openCodeEntryWithWindowClosed) {
+            try await welcome.count(.addLibrary(.openCodeEntryWithWindowClosed))
+            {
                 try await welcome.app.chooseInFileMenu("Enter Code…")
             } until: {
                 welcome.window !== closed
@@ -115,7 +117,7 @@ struct AddLibrarySheetTests {
                 try await welcome.settle()
                 try welcome.type("Nora")
                 try await welcome.settle()
-                try await welcome.count(.createLibraryFromSheet) {
+                try await welcome.count(.addLibrary(.createFromSheet)) {
                     try welcome.press("Create")
                 } until: {
                     welcome.window.attachedSheet == nil
@@ -132,7 +134,7 @@ struct AddLibrarySheetTests {
         try await Self.withOpenLibrary { welcome in
             try await welcome.withKeyFocus {
                 try await Self.openSheet(welcome, "New Library…")
-                try await welcome.count(.openLibraryMenuInSheet) {
+                try await welcome.count(.addLibrary(.openLibraryMenuInSheet)) {
                     try await welcome.openLibraryMenu()
                 }
                 #expect(OpenMenu.titles() == ["Details…", "Remove…"])
