@@ -98,7 +98,8 @@ final class PersonMergeFinderTests: HostedTestCase {
         )
     }
 
-    /// A search that fails as the one before it did says why too.
+    /// A search that fails as the one before it did says why too, in an alert
+    /// over the sheet.
     @MainActor
     func testEachFailedMergeSearchSaysWhy() async throws {
         let library = FakeLibrary(
@@ -109,18 +110,49 @@ final class PersonMergeFinderTests: HostedTestCase {
         )
         let failure = BridgeError.Diagnostic(category: .databaseBusy, detail: "locked")
         library.handle.fakePeople.mergeFind.error.change { $0 = failure }
-        let messages = library.service.messages
+        let why = HostedQuery.text(try XCTUnwrap(DisplayError(failure)).line)
         let screen = try await HostedScreen.fakeSheet(
             PersonMergeSheet(personId: "kept", name: "Kept"),
             in: library,
             for: self
         )
-        try await screen.untilSettled("the first search to say why") { messages.shown != nil }
-        messages.dismiss()
+        try await screen.untilSettled("the first search to say why")
+        XCTAssertNotNil(screen.find(why))
+        assertSearched("", calls: library.line.calls.all[...])
 
+        try await screen.settledTap(.button("OK"))
+        XCTAssertNil(screen.find(why))
+
+        let before = library.line.calls.all.count
+        screen.work.startInteraction()
         try await screen.type("a")
+        try await screen.untilSettled("the next search to say why")
 
-        try await screen.untilSettled("the next search to say why") { messages.shown != nil }
+        XCTAssertNotNil(screen.find(why))
+        XCTAssertNotNil(screen.find(.button("OK")))
+        assertSearched("a", calls: library.line.calls.all.dropFirst(before))
+        for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
+            XCTAssertLessThanOrEqual(work.bodies, work.instances, "\(view) ran a body again")
+        }
+    }
+
+    /// `calls` searched the people once, for `text`.
+    private func assertSearched(
+        _ text: String,
+        calls: ArraySlice<RecordedCall>,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let list = BridgePeopleList.personMerge(personId: "kept", text: text)
+        XCTAssertEqual(
+            calls.filter { $0.name.hasPrefix("people.") }.sorted { $0.name < $1.name },
+            [
+                RecordedCall("people.subscribeListCount", "\(list)"),
+                RecordedCall("people.subscribeListView", "\(list), 0, 0"),
+            ],
+            file: file,
+            line: line
+        )
     }
 
     /// The scroll view of the sheet on screen.
