@@ -1,5 +1,5 @@
-//! The album grid over the preview's albums. With the pointer on it, the grid holds more albums
-//! than fit, so its scroll thumb shows.
+//! The album grid over the boards' albums. The grid holds more albums than fit, so its scroll thumb
+//! shows while the pointer is over it.
 
 use std::{rc::Rc, sync::Arc};
 
@@ -31,8 +31,8 @@ use crate::{
 };
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
-    component("gpui.component.album-grid.default", |w, cx| draw(4, w, cx)),
-    component("gpui.component.album-grid.pointer-over", |w, cx| draw(8, w, cx)),
+    component("gpui.component.album-grid.default", draw),
+    component("gpui.component.album-grid.pointer-over", draw),
 ];
 
 struct Sheet {
@@ -50,17 +50,15 @@ impl Render for Sheet {
     }
 }
 
-fn draw(albums: usize, window: &mut Window, cx: &mut App) -> AnyElement {
-    let sheet =
-        window.use_keyed_state("album-grid-sheet", cx, |window, cx| sheet(albums, window, cx));
+fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
+    let sheet = window.use_keyed_state("album-grid-sheet", cx, sheet);
     preview(div().size_full().child(sheet))
 }
 
-/// The grid over the first `shown` of the boards' albums.
-fn sheet(shown: usize, window: &mut Window, cx: &mut Context<Sheet>) -> Sheet {
+/// The grid over the boards' albums.
+fn sheet(window: &mut Window, cx: &mut Context<Sheet>) -> Sheet {
     let look = BaeShotLook::COMPONENT;
     let mut albums = fixture::albums();
-    albums.truncate(shown);
     // The preview's Copper Sky has no year.
     albums[3].album.year = None;
     let host = FakeBridgeHost::empty_device();
