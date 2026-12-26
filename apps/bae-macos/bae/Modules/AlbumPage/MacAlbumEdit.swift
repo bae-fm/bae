@@ -54,6 +54,7 @@ struct MacAlbumEdit: View {
         .onChange(of: session.releaseGone) { _, gone in
             if gone { onClose() }
         }
+        .onDisappear { session.cancelTasks() }
         .background(Theme.surfaceElevated)
         .countsLayout(countsBody)
     }

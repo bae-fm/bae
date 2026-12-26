@@ -160,10 +160,6 @@ extension ReleaseEditorPressingInteractionTests {
         ) { run in
             try await EditorFixture.openEditor(in: run)
             try await Self.pickAPressingThatKeepsApplying(in: run)
-            let close = try await run.layerControl(
-                named: "Close",
-                "the editor's Close button"
-            )
             let over = try await run.overBudget(
                 .releaseEditor(.closeReleaseEditorWhileApplying),
                 settling: "the editor to close and its apply to stop",
@@ -174,7 +170,15 @@ extension ReleaseEditorPressingInteractionTests {
                         }
                 }
             ) {
-                try run.press(close)
+                // While something refers to the sheet's window, SwiftUI can
+                // keep the closed sheet's views, and their `onDisappear`,
+                // waiting, so the test keeps no reference past the press.
+                try autoreleasepool {
+                    let editor = try #require(run.window.attachedSheet)
+                    try run.press(
+                        run.listedControl(named: "Close", in: editor)
+                    )
+                }
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

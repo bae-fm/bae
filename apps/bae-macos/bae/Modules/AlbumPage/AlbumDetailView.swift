@@ -298,10 +298,7 @@ extension AlbumDetailView {
                     opened: opened,
                     commands: releaseEditor.editCommands()
                 )
-                uiStore.presentSheet(
-                    size: MacAlbumEdit.sheetSize(in:),
-                    closed: { session.cancelTasks() }
-                ) { _ in
+                uiStore.presentSheet(size: MacAlbumEdit.sheetSize(in:)) { _ in
                     MacAlbumEdit(
                         session: session,
                         albumTitle: albumTitle,

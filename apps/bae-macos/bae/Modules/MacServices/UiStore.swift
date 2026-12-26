@@ -439,12 +439,8 @@ extension UiStore {
     /// hung from the top sheet. A sheet that sizes itself to the window the
     /// sheets hang from gives `size`, its size for that window's size. `content`
     /// gets the action that closes this sheet and every sheet hung from it.
-    /// `closed` runs as the store closes the sheet, to stop the sheet's work:
-    /// SwiftUI can keep a closed sheet's views, and their `onDisappear`
-    /// waiting, until the window closes.
     public func presentSheet(
         size: (@Sendable (CGSize) -> CGSize)? = nil,
-        closed: @escaping @MainActor () -> Void = {},
         @ViewBuilder content: (
             _ close: @escaping @MainActor () -> Void
         ) -> some View
@@ -457,8 +453,7 @@ extension UiStore {
             PresentedSheet(
                 id: id,
                 size: size,
-                content: AnyView(content(close)),
-                closed: closed
+                content: AnyView(content(close))
             )
         )
     }
@@ -486,20 +481,13 @@ extension UiStore {
             )
             return
         }
-        close(from: level)
+        sheets.removeSubrange(level...)
     }
 
     /// Close every open sheet.
     @MainActor
     public func dismissAllSheets() {
-        close(from: 0)
-    }
-
-    @MainActor
-    private func close(from level: Int) {
-        let closing = sheets[level...]
-        sheets.removeSubrange(level...)
-        for sheet in closing { sheet.closed() }
+        sheets.removeAll()
     }
 }
 
@@ -516,8 +504,6 @@ public struct PresentedSheet: Identifiable {
     public let id: UUID
     public let size: (@Sendable (CGSize) -> CGSize)?
     public let content: AnyView
-    /// Stops the sheet's work, as the store closes the sheet.
-    let closed: @MainActor () -> Void
 }
 
 // MARK: - Import
