@@ -70,7 +70,7 @@ struct MacImportSidebarTests {
                     settling: "core to be asked for the letters",
                     until: {
                         run.calls("importList.releaseTyped").last?
-                            .hasSuffix(", xq, true") == true
+                            .hasSuffix(", xq, false") == true
                     }
                 ) {
                     try HostedInput.type("xq", in: run.window)

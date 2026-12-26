@@ -246,6 +246,31 @@ extension ImportSelectionInteractionTests {
         }
     }
 
+    @Test("Letters that wait for an arrow search below the release it picks")
+    func lettersThatWaitForAnArrowSearchBelowItsRelease() async throws {
+        let list = ArrowList(releases: 5)
+        let beside = "importList.releaseBeside"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            run.app.line.hold(call: beside)
+            try run.key(.downArrow)
+            try HostedInput.type("re", in: run.window)
+            try await run.settled()
+
+            try #require(run.app.line.handOnHeld(call: beside))
+            try await run.settled("the third release to be selected") {
+                table.selectedRowIndexes == [2]
+            }
+            let request = try run.importRequest()
+            let from = [list.keys[1].base64EncodedString()]
+            #expect(
+                run.calls("importList.releaseTyped")
+                    == ["\(request), \(from), re, false"]
+            )
+            #expect(list.lastSelection(run) == [list.keys[2]])
+        }
+    }
+
     @Test("Command-A while core reads drops the arrow key that waits")
     func selectAllDropsTheArrowOnItsWay() async throws {
         let list = ArrowList(releases: 200)
@@ -510,6 +535,11 @@ private struct ArrowList {
                     Self.extend(shown.value, from, anchor, Int(top), upward)
                 }
             }
+            fake.list.releaseTypedAnswer.change {
+                $0 = { _, from, typed, keepsSelected in
+                    Self.named(shown.value, from, typed, keepsSelected)
+                }
+            }
         }
         try await ImportListFixture.open(answers: fixture, prepare: prepare) {
             run in
@@ -618,6 +648,35 @@ private struct ArrowList {
             range: range,
             left: cursor.flatMap { range.contains($0) ? nil : $0 }
         )
+    }
+
+    /// The first release whose folder name starts with `typed`, from below the
+    /// first release of `from`, or from it when `keepsSelected`, going back to
+    /// the top after the last.
+    private nonisolated static func named(
+        _ rows: [BridgeImportListItem],
+        _ from: [Data],
+        _ typed: String,
+        _ keepsSelected: Bool
+    ) -> BridgeImportListRelease? {
+        let releases = rows.enumerated()
+            .compactMap { position, item in
+                guard case .candidate(_, let row, _) = item else {
+                    return nil as (position: Int, row: BridgeTriageRow)?
+                }
+                return (position, row)
+            }
+        let held = releases.firstIndex { from.contains($0.row.candidateKey) }
+        let start = held.map { keepsSelected ? $0 : $0 + 1 } ?? 0
+        let prefix = typed.lowercased()
+        return (releases[start...] + releases[..<start])
+            .first { $0.row.folderName.lowercased().hasPrefix(prefix) }
+            .map {
+                .init(
+                    candidateKey: $0.row.candidateKey,
+                    position: UInt64($0.position)
+                )
+            }
     }
 
     private nonisolated static func beside(

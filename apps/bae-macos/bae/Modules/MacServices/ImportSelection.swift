@@ -159,6 +159,9 @@ public final class ImportSelection {
     /// The releases the arrow keys and Shift gestures move from.
     @ObservationIgnored
     public private(set) var picked: Picked<Data>?
+    /// The release typed letters last selected, and those letters.
+    @ObservationIgnored
+    private var typedFind: (text: String, key: Data)?
     /// What the selected rows hold and which actions they offer, as core
     /// last said.
     public private(set) var summary = BridgeSelectionSummary(
@@ -494,24 +497,31 @@ extension ImportSelection {
     }
 
     /// Select the release the typed letters `text` name, and answer with it.
-    /// A first letter searches from below the first selected release, and a
-    /// further one from that release, which stays while its name still starts
-    /// with the letters. Answers nil, with the selection as it was, when the
-    /// letters name no release, the read fails, or the press is cancelled.
+    /// The search starts below the first selected release. When typing selected
+    /// that release, and `text` adds letters to what was typed then, the search
+    /// starts at the release, which stays while its name still starts with the
+    /// letters. Answers nil, with the selection as it was, when the letters name
+    /// no release, the read fails, or the press is cancelled.
     public func selectTyped(
         _ text: String
     ) async -> BridgeImportListRelease? {
+        let keepsSelected =
+            typedFind.map {
+                keys == [$0.key] && text.count > $0.text.count
+                    && text.hasPrefix($0.text)
+            } ?? false
         let release = await answer(cancelled: "a typed search was cancelled") {
             request in
             try await operations.releaseTyped(
                 request,
                 keys.inByteOrder,
                 text,
-                text.count > 1
+                keepsSelected
             )
         }
         guard let release else { return nil }
         select([release.candidateKey])
+        typedFind = (text, release.candidateKey)
         return release
     }
 
