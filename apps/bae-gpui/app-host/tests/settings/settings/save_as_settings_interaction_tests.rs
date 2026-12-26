@@ -721,6 +721,9 @@ async fn a_failed_name_stays_as_the_codec_changes(_cx: &mut TestAppContext) {
     settings.interaction(budget, |_| line.release("replace_save_preset"));
 
     assert!(settings.window.alert_message().is_some());
+    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
     settings.finish();
