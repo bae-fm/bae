@@ -1741,7 +1741,8 @@ counts works, not the parts beneath them), and nothing else shows a count but
 the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
 their first five rows. While the page reads a section's rows, the section keeps
-a place for each row or tile it is to show.
+a place for each row or tile it is to show, as tall as that row or tile, so that
+the sections under it stay where they are.
 When a row arrives in or leaves *Works*, the page
 shows the change and the section's new last row in one step. On Windows and
 Linux, resizing the page changes how many tiles fill its two rows. Changing the device language refreshes the bio

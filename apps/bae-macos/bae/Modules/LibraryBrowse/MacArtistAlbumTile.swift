@@ -18,6 +18,13 @@ struct MacArtistAlbumTile: View {
 
     private var album: BridgeAlbum { entry.album }
 
+    /// What a tile takes under its square cover: two gaps, the title's line
+    /// and the detail's line.
+    static var heightUnderCover: CGFloat {
+        2 * ThemeSpace.compact + ThemeText.rowTitle.macOSLineBox.height
+            + ThemeText.detail.macOSLineBox.height
+    }
+
     /// The year, after the artists when core gives the tile an artist line.
     static func detailLine(
         of entry: BridgeAlbumAppearance,

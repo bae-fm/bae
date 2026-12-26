@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import MacServices
 import SwiftUI
 import Testing
 
@@ -33,6 +34,22 @@ struct PersonPageTileTests {
         #expect(height(entry(nil, nil)) == height(entry("Mara Quill", 1990)))
     }
 
+    @Test("The place of an unread tile is as tall as its tile")
+    func anUnreadTileIsAsTallAsItsTile() {
+        #expect(
+            slotHeight(nil, width: 140)
+                == slotHeight(entry("Mara Quill", 1990), width: 140)
+        )
+    }
+
+    @Test("The place of an unread wide tile is as tall as its tile")
+    func anUnreadWideTileIsAsTallAsItsTile() {
+        #expect(
+            slotHeight(nil, width: 178)
+                == slotHeight(entry("Mara Quill", 1990), width: 178)
+        )
+    }
+
     private func entry(
         _ artist: String?,
         _ year: Int32?
@@ -61,5 +78,16 @@ struct PersonPageTileTests {
         .frame(width: 160)
         .environment(ImageStore(fetchRemoteImage: { _, _ in nil }))
         return NSHostingView(rootView: tile).fittingSize.height
+    }
+
+    private func slotHeight(
+        _ entry: BridgeAlbumAppearance?,
+        width: CGFloat
+    ) -> CGFloat {
+        let slot = MacArtistAlbumSlot(entry: entry, columns: 1)
+            .frame(width: width)
+            .environment(UiStore())
+            .environment(ImageStore(fetchRemoteImage: { _, _ in nil }))
+        return NSHostingView(rootView: slot).fittingSize.height
     }
 }

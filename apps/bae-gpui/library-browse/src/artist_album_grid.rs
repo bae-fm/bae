@@ -3,10 +3,9 @@ use std::ops::Range;
 use bae_gpui_bae_kit::theme::ThemeSpace;
 use gpui::{div, px, AnyElement, IntoElement, ParentElement, Pixels, Styled};
 
-const MINIMUM_TILE: Pixels = px(140.);
+use crate::GpuiArtistAlbumTile;
 
-/// The width over height of the cell of an album the caller has not loaded.
-const PLACEHOLDER_ASPECT: f32 = 0.75;
+const MINIMUM_TILE: Pixels = px(140.);
 
 /// The layout of a person page's album tiles at one width: rows of equal
 /// cells, with a group gap between them. The caller puts the same gap between
@@ -67,9 +66,7 @@ impl GpuiArtistAlbumGrid {
             .items_start()
             .gap(ThemeSpace::GROUP)
             .children(positions.map(|position| {
-                slot().child(cell(position).unwrap_or_else(|| {
-                    div().w_full().aspect_ratio(PLACEHOLDER_ASPECT).into_any_element()
-                }))
+                slot().child(cell(position).unwrap_or_else(GpuiArtistAlbumTile::place))
             }))
             .children((0..empty).map(|_| slot()))
             .into_any_element()

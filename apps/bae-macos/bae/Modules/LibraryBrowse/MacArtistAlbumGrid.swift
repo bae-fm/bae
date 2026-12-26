@@ -94,7 +94,11 @@ struct MacArtistAlbumSlot: View {
                 }
             }
             else {
-                Color.clear.aspectRatio(0.75, contentMode: .fit)
+                // The tile's square cover, and room for what the tile draws
+                // under it.
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .padding(.bottom, MacArtistAlbumTile.heightUnderCover)
             }
         }
         .countsLayout(countsBody)

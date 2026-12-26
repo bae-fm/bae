@@ -14,8 +14,9 @@ use bae_gpui_library_browse::{GpuiArtistAlbumGrid, GpuiArtistAlbumTile};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, AnyElement, AppContext, Context, FocusHandle, IntoElement, ParentElement,
-    Pixels, Render, SharedString, Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
+    div, px, size, AnyElement, AppContext, Context, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Render, SharedString, Styled, TestAppContext, Window, WindowAppearance,
+    WindowHandle,
 };
 
 use crate::{
@@ -25,9 +26,11 @@ use crate::{
 
 const CALL: &str = "fetch_library_image_bytes";
 
-/// A window of the grid over `albums`, at the window's width.
+/// A window of the grid over `albums` and then `unread` albums not read yet, at
+/// the window's width.
 struct Tiles {
     albums: Vec<BridgeAlbumAppearance>,
+    unread: usize,
     images: ImageStore<FakeImages>,
     strings: Strings,
     root: FocusHandle,
@@ -40,9 +43,10 @@ impl Render for Tiles {
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let grid = GpuiArtistAlbumGrid::new(window.viewport_size().width);
         let mut rows: Vec<AnyElement> = Vec::new();
-        for row in 0..grid.rows(self.albums.len()) {
-            rows.push(grid.row(row, self.albums.len(), |position| {
-                let entry = &self.albums[position];
+        let count = self.albums.len() + self.unread;
+        for row in 0..grid.rows(count) {
+            let cells = grid.row(row, count, |position| {
+                let entry = self.albums.get(position)?;
                 let id = SharedString::from(entry.album.id.clone());
                 let focus = focus::kept_focus(id.clone(), window, cx);
                 let tile = GpuiArtistAlbumTile {
@@ -64,7 +68,14 @@ impl Render for Tiles {
                     window,
                     cx,
                 ))
-            }));
+            });
+            rows.push(
+                div()
+                    .w_full()
+                    .debug_selector(move || format!("row-{row}"))
+                    .child(cells)
+                    .into_any_element(),
+            );
         }
         let column = div().w_full().flex().flex_col().gap(ThemeSpace::GROUP).children(rows);
         ViewWorkCounter::root(focus::window_root(div().size_full().child(column), &self.root), cx)
@@ -100,6 +111,7 @@ impl TilesTest {
             cx.open_window(Default::default(), move |_, cx| {
                 cx.new(|cx| Tiles {
                     albums: Vec::new(),
+                    unread: 0,
                     images: shown,
                     strings: test_strings::english(),
                     root: cx.focus_handle(),
@@ -133,6 +145,16 @@ impl TilesTest {
             })
             .unwrap();
         self.settle();
+    }
+
+    /// Shows one album's tile over one unread album's place, each `width` wide,
+    /// and returns the heights of the two.
+    fn tile_and_place_heights(&mut self, width: Pixels) -> (Pixels, Pixels) {
+        self.input.resize(size(width, px(600.)));
+        self.app.cx.update(|cx| self.window.update(cx, |tiles, _, _| tiles.unread = 1)).unwrap();
+        self.show(vec![album(1, Some("Mara Quill"), Some(1990))]);
+        let mut height = |row| self.input.visual.debug_bounds(row).unwrap().size.height;
+        (height("row-0"), height("row-1"))
     }
 
     /// Runs `input` on the settled window, settles it again and checks the work
@@ -326,6 +348,22 @@ async fn a_tile_joins_its_artists_and_year(_cx: &mut TestAppContext) {
     // A tile with neither keeps the line's height.
     let height = |test: &mut TilesTest, id| test.input.visual.debug_bounds(id).unwrap().size.height;
     assert_eq!(height(&mut test, "album-4"), height(&mut test, "album-1"));
+    test.finish();
+}
+
+#[gpui::test]
+async fn an_unread_tile_is_as_tall_as_its_tile(_cx: &mut TestAppContext) {
+    let mut test = TilesTest::open().await;
+    let (tile, place) = test.tile_and_place_heights(px(140.));
+    assert_eq!(place, tile);
+    test.finish();
+}
+
+#[gpui::test]
+async fn an_unread_wide_tile_is_as_tall_as_its_tile(_cx: &mut TestAppContext) {
+    let mut test = TilesTest::open().await;
+    let (tile, place) = test.tile_and_place_heights(px(178.));
+    assert_eq!(place, tile);
     test.finish();
 }
 

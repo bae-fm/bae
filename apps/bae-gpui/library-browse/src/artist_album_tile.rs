@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, Pixels, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Div, IntoElement, ParentElement, Pixels, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 /// One album on a person's page: the cover over the title and the line of
@@ -66,6 +66,15 @@ impl GpuiArtistAlbumTile<'_> {
         self.element(cover, strings, open, cx)
     }
 
+    /// The place of a tile whose album the caller has not loaded: as tall as
+    /// a tile at its width, and it draws nothing.
+    pub(crate) fn place() -> AnyElement {
+        let under_cover = ThemeSpace::COMPACT * 2.
+            + line_height(GpuiThemeTextStyle::ROW_TITLE)
+            + line_height(GpuiThemeTextStyle::DETAIL);
+        div().w_full().pb(under_cover).child(div().w_full().aspect_ratio(1.)).into_any_element()
+    }
+
     /// The square the cover is drawn in, as wide as the tile.
     pub fn artwork(&self, decode_side: Pixels) -> Artwork {
         Artwork {
@@ -85,9 +94,6 @@ impl GpuiArtistAlbumTile<'_> {
         open: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let detail_height = GpuiThemeTextStyle::DETAIL
-            .line_height
-            .expect("the detail style specifies a line height");
         let line = |style: GpuiThemeTextStyle, color| {
             style.styled_div(true).w_full().truncate().text_color(self.theme.color(color))
         };
@@ -100,7 +106,7 @@ impl GpuiArtistAlbumTile<'_> {
             .child(shown_text(self.entry.album.title.clone(), cx));
         // The line keeps its height when the album has no artist line or year.
         let detail = line(GpuiThemeTextStyle::DETAIL, GpuiThemeColor::TEXT_SECONDARY)
-            .h(detail_height)
+            .h(line_height(GpuiThemeTextStyle::DETAIL))
             .children(detail_line(self.entry, strings).map(|detail| shown_text(detail, cx)));
         let column = div()
             .w_full()
@@ -126,6 +132,11 @@ impl GpuiArtistAlbumTile<'_> {
         semantics.enabled = self.control.enabled;
         shot_button(button, semantics, &self.control.focus, cx)
     }
+}
+
+/// How tall one line of `style` is.
+fn line_height(style: GpuiThemeTextStyle) -> Pixels {
+    style.line_height.expect("the tile's text styles specify a line height")
 }
 
 /// The artists and the year, or the one of the two that the album has.
