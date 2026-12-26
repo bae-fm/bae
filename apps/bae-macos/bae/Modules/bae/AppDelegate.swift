@@ -314,7 +314,7 @@ extension AppDelegate {
         if case .open(let open) = librarySession, open.libraryId == libraryId {
             // An open of another library still under way gives way to it.
             opener.cancel()
-            showAddLibrarySheet = false
+            addLibrarySheet = nil
             screen = .home
             return
         }
