@@ -7,7 +7,7 @@ extension FakePeopleState {
     /// "Composer 01" and "Composer 02", who each have one work. The artist
     /// links no catalog record, so the editor offers Link for both catalogs.
     /// The merge sheet's field finds the two composers, and merging the artist
-    /// with "Composer 01" previews the page they become.
+    /// with either previews the page they become.
     static func runLibrary(albums: [FakeAlbumPage]) -> FakePeopleState {
         let artist = albumArtist("Artist", albums: albums.map(\.appearance))
         let composers = ["Composer 01", "Composer 02"].enumerated()
@@ -38,9 +38,9 @@ extension FakePeopleState {
             },
             persons: [artist] + composers,
             mergeCandidates: composers.map(mergeCandidate),
-            mergePreviews: [
-                mergePreview(artist: artist, other: composers[0])
-            ],
+            mergePreviews: composers.map {
+                mergePreview(artist: artist, other: $0)
+            },
             catalogMatches: [
                 .musicBrainz: [
                     BridgeCatalogArtistMatch(

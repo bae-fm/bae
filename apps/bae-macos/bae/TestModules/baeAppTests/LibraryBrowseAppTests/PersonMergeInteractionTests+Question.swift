@@ -51,13 +51,7 @@ extension PersonMergeInteractionTests {
                 try await run.settled("the failed merge to show") {
                     sheet.attachedSheet != nil
                 }
-                let alert = try #require(sheet.attachedSheet)
-                let words = try run.alertWords(in: alert)
-                #expect(words.contains { $0.contains(line) }, "\(words)")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    sheet.attachedSheet == nil
-                }
+                try await run.closeAlert(saying: line, over: sheet)
                 #expect(run.window.attachedSheet === sheet)
                 #expect(try run.chosenNames(in: sheet) == ["Composer 01"])
                 #expect(
@@ -88,13 +82,7 @@ extension PersonMergeInteractionTests {
                 try await run.settled("the failed read to show") {
                     sheet.attachedSheet != nil
                 }
-                let alert = try #require(sheet.attachedSheet)
-                let words = try run.alertWords(in: alert)
-                #expect(words.contains { $0.contains(line) }, "\(words)")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    sheet.attachedSheet == nil
-                }
+                try await run.closeAlert(saying: line, over: sheet)
                 let kept = try run.layerWords(in: sheet)
                 #expect(
                     kept.contains("Merge Artist with"),
@@ -113,13 +101,7 @@ extension PersonMergeInteractionTests {
 
     @Test("A second picked person's preview replaces the first pair's read")
     func replacingAMergePreviewUsesTheSelectedPair() async throws {
-        let second = FakePeopleState.personId("Composer 02")
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
-            run.handle.fakePeople.publishMergePreview(
-                Self.preview(with: "Composer 02"),
-                firstId: Self.artist,
-                secondId: second
-            )
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let sheet = try await run.pickMergePerson()
@@ -169,11 +151,7 @@ extension PersonMergeInteractionTests {
             try await run.withKeyFocus {
                 _ = try await run.openMergeQuestion()
 
-                run.handle.fakePeople.publishMergePreview(
-                    nil,
-                    firstId: Self.artist,
-                    secondId: Self.composer
-                )
+                run.handle.fakePeople.publishHead(nil, for: Self.composer)
 
                 try await run.settled("the question to close") {
                     run.window.attachedSheet == nil
@@ -326,28 +304,6 @@ extension PersonMergeInteractionTests {
                 #expect(run.calls("mergePeople").count == 1)
             }
         }
-    }
-
-    /// The preview of merging the artist with the person named `name`.
-    private static func preview(with name: String) -> BridgeMergePreview {
-        let person = { (name: String) in
-            BridgeMergePerson(
-                head: BridgePersonHead(
-                    personId: FakePeopleState.personId(name),
-                    name: name,
-                    picture: nil,
-                    alsoKnownAs: nil,
-                    linked: [],
-                    unlinked: []
-                ),
-                sections: []
-            )
-        }
-        return BridgeMergePreview(
-            first: person("Artist"),
-            second: person(name),
-            merged: BridgeMergedPage(picture: nil, sections: [])
-        )
     }
 }
 

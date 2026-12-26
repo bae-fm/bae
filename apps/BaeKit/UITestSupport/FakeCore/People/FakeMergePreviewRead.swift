@@ -3,8 +3,8 @@
     import BaeKitStore
     import Foundation
 
-    /// What merging two people shows, owed once and then again each time a
-    /// test changes it.
+    /// What merging two people shows, owed once and then again when the
+    /// library no longer has one of them.
     final class FakeMergePreviewRead: MergePreviewSubscription,
         @unchecked Sendable
     {
@@ -34,8 +34,9 @@
             )
         }
 
-        /// The next pull answers `preview`, once the test hands it on.
-        func owe(_ preview: BridgeMergePreview?) { values.owe(preview) }
+        /// The next pull answers that the library no longer has one of the two,
+        /// once the test hands it on.
+        func owePersonGone() { values.owe(nil) }
 
         override func next() async throws -> BridgeMergePreview? {
             try await values.next()

@@ -23,8 +23,6 @@
         public let mergeFind: FakeMergeFind
         private let editor: FakePersonEditor?
         private let heads = Recorded<[String: BridgePersonHead?]>([:])
-        /// The previews a test changed, by the pair of ids.
-        private let previews = Recorded<[[String]: BridgeMergePreview?]>([:])
         private let previewReads = CallLog<FakeMergePreviewRead>()
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
@@ -524,9 +522,16 @@
             secondId: String
         ) throws -> BridgeMergePreview? {
             if let error = mergePreviewError.value { throw error }
-            if let changed = previews.value[[firstId, secondId]] {
-                return changed
-            }
+            let gone = [firstId, secondId]
+                .contains { id in
+                    if case .some(.none) = heads.value[id] {
+                        true
+                    }
+                    else {
+                        false
+                    }
+                }
+            if gone { return nil }
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId
@@ -594,23 +599,14 @@
 
         /// Makes the page opened under `id` read as `head`, which names
         /// another person once core has merged the two, or as `nil` once the
-        /// library no longer has the person.
+        /// library no longer has the person. A merge preview that names a
+        /// person the library no longer has reads as `nil` too.
         public func publishHead(_ head: BridgePersonHead?, for id: String) {
             heads.change { $0.updateValue(head, forKey: id) }
             for read in headReads.all { read.changed(id: id) }
-        }
-
-        /// Makes the merge of the people `firstId` and `secondId` name read as
-        /// `preview`, or as `nil` once the library no longer has one of them.
-        public func publishMergePreview(
-            _ preview: BridgeMergePreview?,
-            firstId: String,
-            secondId: String
-        ) {
-            let pair = [firstId, secondId]
-            previews.change { $0.updateValue(preview, forKey: pair) }
-            for read in previewReads.all where read.pair == pair {
-                read.owe(preview)
+            guard head == nil else { return }
+            for read in previewReads.all where read.pair.contains(id) {
+                read.owePersonGone()
             }
         }
 
