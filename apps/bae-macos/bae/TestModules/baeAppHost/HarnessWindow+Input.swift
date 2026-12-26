@@ -301,8 +301,9 @@ extension HarnessWindow {
     }
 
     /// `point` of the window's coordinates, in points from its top left.
+    /// The flip between the two is its own inverse.
     func fromTopLeft(_ point: NSPoint) -> CGPoint {
-        CGPoint(x: point.x, y: window.frame.height - point.y)
+        inWindow(point)
     }
 
     func inWindow(_ point: CGPoint) -> NSPoint {
