@@ -213,4 +213,4 @@ fn system_time(seconds: i64, nanos: i64) -> Option<SystemTime> {
 
 #[cfg(test)]
 #[path = "attributes_tests.rs"]
-pub mod tests;
+mod tests;
