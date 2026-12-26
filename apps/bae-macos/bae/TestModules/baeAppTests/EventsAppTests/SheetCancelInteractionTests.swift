@@ -79,10 +79,7 @@ struct SheetCancelInteractionTests {
                             && run.window.attachedSheet == nil
                     }
                     #expect(run.app.line.handOnHeld(call: "renameLibrary"))
-                    try await run.settled("the failure to show") {
-                        run.window.attachedSheet != nil
-                    }
-                    let alert = try #require(run.window.attachedSheet)
+                    let alert = try await run.openSheet()
                     #expect(
                         try run.alertWords(in: alert)
                             .contains { $0.contains("Save failed") }
