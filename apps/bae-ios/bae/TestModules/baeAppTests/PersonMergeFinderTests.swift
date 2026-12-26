@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitViews
 import FakeCore
 import SwiftUI
+import WorkBudgetTable
 import XCTest
 
 @testable import IosLibrary
@@ -131,7 +132,7 @@ final class PersonMergeFinderTests: HostedTestCase {
         XCTAssertNotNil(screen.find(why))
         XCTAssertNotNil(screen.find(.button("OK")))
         assertSearched("a", calls: library.line.calls.all.dropFirst(before))
-        screen.expectNoBodyRanAgain()
+        XCTAssertEqual(WorkBudgets.overDefaultBudget(counter: screen.work), [])
     }
 
     /// `calls` searched the people once, for `text`.

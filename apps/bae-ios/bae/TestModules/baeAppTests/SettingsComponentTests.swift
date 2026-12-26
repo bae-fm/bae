@@ -3,6 +3,7 @@ import BaeKitServices
 import FakeCore
 import SwiftUI
 import Synchronization
+import WorkBudgetTable
 import XCTest
 
 @testable import baeAppTestSupport
@@ -255,7 +256,7 @@ final class SettingsComponentTests: HostedTestCase {
             "The alert should say what was not saved, then why."
         )
         XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
-        screen.expectNoBodyRanAgain()
+        XCTAssertEqual(WorkBudgets.overDefaultBudget(counter: screen.work), [])
     }
 }
 

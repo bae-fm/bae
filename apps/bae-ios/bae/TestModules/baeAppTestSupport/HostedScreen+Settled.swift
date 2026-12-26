@@ -80,20 +80,6 @@ extension HostedScreen {
         XCTAssertTrue(shown(), "After settling, \(what) did not show.", file: file, line: line)
     }
 
-    /// Fails the test when a view ran its body more often than it has
-    /// instances, in what `work` counted.
-    func expectNoBodyRanAgain(file: StaticString = #filePath, line: UInt = #line) {
-        for (view, counts) in work.allWork.sorted(by: { $0.key < $1.key }) {
-            XCTAssertLessThanOrEqual(
-                counts.bodies,
-                counts.instances,
-                "\(view) ran a body again",
-                file: file,
-                line: line
-            )
-        }
-    }
-
     /// Waits for the fake to receive the call named `name`, then returns what
     /// `drawn` reads at each of the fake's answers
     /// (`FakeSettling.drawnAtEachAnswer`).
