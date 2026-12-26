@@ -127,6 +127,26 @@ struct PlaybackStoreUpcomingListTests {
         hold.cancel()
     }
 
+    /// The queue's table can lay out while the list it shows next still reads
+    /// its first rows, and it tells its height again when that changes.
+    @MainActor
+    @Test("a height told while the list opens sizes its window")
+    func aHeightToldWhileTheListOpensSizesItsWindow() async throws {
+        let opened = OpenedLists()
+        let queue = opened.queue { _ in PreviewQueueList(initialRows: nil) }
+        let store = PlaybackStore()
+        store.applyQueueStatus(contextStatus())
+        let list = Task { @MainActor in await store.showUpcoming(queue: queue) }
+        try await Wait.until { opened.openedOrders.count == 1 }
+        // Ten rows, and one more for the rows the pane's edges cut.
+        store.fitUpcoming(height: 500, rowHeight: 50)
+        opened.latest.show((0..<100).map { queueEntry("e\($0)") })
+        await list.value
+
+        // The window is the screen of rows at the top and two more.
+        try await Wait.until { store.upcomingWindow?.rows.count == 33 }
+    }
+
     @MainActor
     @Test(
         "a shuffle flip opens the list in the other order and drops the first"

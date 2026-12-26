@@ -2453,6 +2453,12 @@ reason = "The GPUI app keeps one list and replaces its reads, so no list passes 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PlaybackStoreTests.swift::aHeightToldWhileTheListOpensSizesItsWindow",
+]
+reason = "The Mac queue tells its list the pane's height when that height changes, and the Windows and Linux queue tells its list the rows it lays out on each draw."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/TrackTests.swift::carriesStars",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/TrackTests.swift::storesCoreRenderedPositionText",
 ]

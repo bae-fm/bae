@@ -104,6 +104,10 @@ public class PlaybackStore {
     @ObservationIgnored
     @MainActor
     private var upcomingScreen: (height: CGFloat, rowHeight: CGFloat)?
+    /// The list `showUpcoming` opened last, which the side pane's height
+    /// reaches while it reads its first rows, before it is `upcoming`.
+    @ObservationIgnored
+    private weak var openingUpcomingList: PaginatedList<BridgeQueueEntry>?
 
     /// Whether the queue keeps its top upcoming track where it is when
     /// tracks come or go above it, which the upcoming list is told.
@@ -321,6 +325,7 @@ extension PlaybackStore {
         )
         let opened = OpenUpcoming(list: list, shuffled: order)
         openingList = opened
+        openingUpcomingList = list
         if let upcomingScreen {
             list.fit(
                 height: upcomingScreen.height,
@@ -345,6 +350,7 @@ extension PlaybackStore {
     public func fitUpcoming(height: CGFloat, rowHeight: CGFloat) {
         upcomingScreen = (height, rowHeight)
         upcoming?.list.fit(height: height, rowHeight: rowHeight)
+        openingUpcomingList?.fit(height: height, rowHeight: rowHeight)
     }
 
     /// The open upcoming list's `topRowMovedBy`, 0 while none is open.
