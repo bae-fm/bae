@@ -561,9 +561,7 @@ impl SidebarStage {
     pub(super) fn finish(mut self) {
         assert_eq!(*self.reported.borrow(), []);
         self.empty.set(false);
-        *self.sidebar.borrow_mut() = None;
-        *self.pane.borrow_mut() = None;
-        self.redraw();
+        self.leave();
         self.window.visual.update(|window, _| window.remove_window());
         let ends = self.slot.update(&mut self.app.cx, |slot, cx| slot.suspend(cx));
         drop(ends);
