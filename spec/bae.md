@@ -7375,7 +7375,9 @@ Return in a field presses it. A setup that fails leaves the form as typed and
 shows why, under the field that the reason names or else above the fields, and
 the next setup clears the reason. A build that offers one provider, as baeium
 offers S3, has no list: the sheet opens on that provider's screen, and *Cancel*
-closes it.
+closes it. On a Mac the sheet is at most as tall as the room under the place
+where it hangs in its window. A taller step scrolls, with its buttons in view
+below it.
 
 Setup ends on the library's restore code, for every provider, because bae can't
 tell whether the computer's keychain carries the code anywhere else, and losing

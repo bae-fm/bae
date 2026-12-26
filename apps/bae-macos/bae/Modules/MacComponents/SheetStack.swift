@@ -67,18 +67,6 @@ private struct SizedSheet: View {
     }
 }
 
-/// The watch of a sheet's window: each resize of it, and AppKit showing it.
-private struct SheetWatch {
-    let resizes: WindowNoticeWatch
-    let shown: NSKeyValueObservation
-}
-
-/// The window a sheet's stack hangs from, and the watch of its resizes.
-private struct RootWatch {
-    weak var window: NSWindow?
-    let resizes: WindowNoticeWatch
-}
-
 /// Sizes the sheet window it is in to `size` of the size of the window at
 /// the bottom of the sheets it hangs from, and again each time that window
 /// resizes: a sheet hung from another sheet takes the size it would take on
@@ -96,8 +84,8 @@ private struct WindowSizedSheet: NSViewRepresentable {
 
     private final class SizingView: NSView {
         private let size: @Sendable (CGSize) -> CGSize
-        private var sheetWatch: SheetWatch?
-        private var rootWatch: RootWatch?
+        private var sheetResizes: WindowNoticeWatch?
+        private var rootWatch: SheetRootWatch?
 
         init(size: @escaping @Sendable (CGSize) -> CGSize) {
             self.size = size
@@ -120,25 +108,19 @@ private struct WindowSizedSheet: NSViewRepresentable {
         /// its content, and whenever the window the sheets hang from
         /// resizes.
         private func follow() {
-            sheetWatch = nil
+            sheetResizes = nil
             rootWatch = nil
             guard let sheet = window else { return }
-            sheetWatch = SheetWatch(
-                resizes: refitOnResize(of: sheet),
-                shown: sheet.observe(\.isVisible, options: [.initial, .new]) {
-                    [weak self] _, change in
-                    guard change.newValue == true else { return }
-                    MainActor.assumeIsolated { self?.fit() }
-                }
-            )
+            sheetResizes = WindowNoticeWatch(of: sheet) { [weak self] _ in
+                self?.refit()
+            }
+            rootWatch = SheetRootWatch(of: sheet) { [weak self] root in
+                self?.fit(over: root)
+            }
         }
 
-        /// Fits the sheet again each time `window` resizes.
-        private func refitOnResize(of window: NSWindow) -> WindowNoticeWatch {
-            WindowNoticeWatch(of: window) { [weak self] _ in self?.fit() }
-        }
-
-        private func fit() {
+        /// Fits the sheet again after something resized it.
+        private func refit() {
             guard let sheet = window else { return }
             guard sheet.sheetParent != nil else {
                 // SwiftUI sizes the sheet's window before AppKit attaches it.
@@ -147,14 +129,12 @@ private struct WindowSizedSheet: NSViewRepresentable {
                 )
                 return
             }
-            let host = sheet.sheetRoot
-            if rootWatch?.window !== host {
-                rootWatch = RootWatch(
-                    window: host,
-                    resizes: refitOnResize(of: host)
-                )
-            }
-            let fitted = size(host.frame.size)
+            fit(over: sheet.sheetRoot)
+        }
+
+        private func fit(over root: NSWindow) {
+            guard let sheet = window else { return }
+            let fitted = size(root.frame.size)
             guard sheet.contentLayoutRect.size != fitted else { return }
             sheet.contentMinSize = fitted
             sheet.contentMaxSize = fitted

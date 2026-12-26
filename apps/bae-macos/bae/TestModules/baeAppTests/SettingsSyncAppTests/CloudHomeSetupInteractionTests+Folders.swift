@@ -14,6 +14,41 @@ import Testing
 /// Spec, §6.2 *Choosing where, on macOS*: the folders that Dropbox and
 /// OneDrive setup list in the setup sheet, and the sign-in before them.
 extension CloudHomeSetupInteractionTests {
+    @Test(
+        "A folder list taller than the window scrolls, with the buttons in the sheet"
+    )
+    func aLongFolderListScrolls() async throws {
+        try await Self.openDropboxFolders((1...40).map { "Folder \($0)" }) {
+            settings,
+            sheet in
+            #expect(sheet.frame.height <= settings.window.frame.height - 36)
+            let content = try #require(sheet.contentView)
+            let scrolls = try SnapshotTestSupport.descendants(of: content)
+                .compactMap { $0 as? NSScrollView }
+                .contains { scroll in
+                    let document = try #require(scroll.documentView)
+                    return document.frame.height
+                        > scroll.contentView.bounds.height
+                }
+            #expect(scrolls)
+            // The tree gives each element's frame from the top of the window
+            // the sheet hangs from.
+            for name in ["Set up", "Cancel"] {
+                let button = try settings.control(
+                    name,
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                let top = settings.window.frame.maxY - button.y
+                #expect(
+                    top <= sheet.frame.maxY
+                        && top - button.height >= sheet.frame.minY,
+                    "\(name) is outside the sheet"
+                )
+            }
+        }
+    }
+
     @Test("A sign-in that runs as the sheet closes opens nothing")
     func aSignInThatAnswersAfterTheSheetClosedChangesNoView() async throws {
         try await Self.open { settings, sheet in

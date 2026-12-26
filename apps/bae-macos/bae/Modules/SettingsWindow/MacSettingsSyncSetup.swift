@@ -608,8 +608,10 @@ extension View {
 
 /// Keeps a sheet no taller than its window's height less where the sheet
 /// hangs, so a taller step scrolls its form. Nothing limits the sheet before
-/// it has a window. The window's height is read here, so a change to it runs
-/// no body of the sheet's content.
+/// AppKit has attached it to a window. The window's height is read here, so a
+/// change to it runs no body of the sheet's content. macOS 27 itself keeps a
+/// sheet 36 points inside its window at the top and at the bottom, a tighter
+/// limit than this one; nobody has checked macOS 15, which bae also runs on.
 private struct FitsParentWindow: ViewModifier {
     @State
     private var parentHeight: CGFloat?
@@ -621,10 +623,11 @@ private struct FitsParentWindow: ViewModifier {
     }
 }
 
-/// Tells its owner the height of the window the sheet hangs from, when the
-/// sheet gets its window and each time that window resizes. The watch on the
-/// window ends when the view leaves its window and when the view is freed.
-struct ParentWindowHeight: NSViewRepresentable {
+/// Tells its owner the height of the window at the bottom of the sheets the
+/// sheet hangs from, once AppKit shows the sheet and each time that window
+/// resizes. The watch ends when the view leaves its window and when the view
+/// is freed.
+private struct ParentWindowHeight: NSViewRepresentable {
     @Binding
     var height: CGFloat?
 
@@ -639,20 +642,15 @@ struct ParentWindowHeight: NSViewRepresentable {
     }
 
     final class HostView: NSView {
-        var report: (CGFloat?) -> Void = { _ in }
-        private var noticeWatch: WindowNoticeWatch?
+        var report: (CGFloat) -> Void = { _ in }
+        private var rootWatch: SheetRootWatch?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            noticeWatch = nil
-            guard let parent = window?.sheetParent else {
-                report(nil)
-                return
-            }
-            report(parent.frame.height)
-            noticeWatch = WindowNoticeWatch(of: parent) {
-                [weak self] parent in
-                self?.report(parent.frame.height)
+            rootWatch = nil
+            guard let window else { return }
+            rootWatch = SheetRootWatch(of: window) { [weak self] root in
+                self?.report(root.frame.height)
             }
         }
     }
