@@ -573,6 +573,17 @@ extension QueueTableTests {
         )
     }
 
+    /// More than a screen up, the rows on top are ones that core has not read.
+    @MainActor
+    @Test("a scroll past a screen during a move keeps the rows in place")
+    func aScrollPastAScreenDuringAMoveKeepsTheRowsInPlace() async throws {
+        try await Self.assertAScrollDuringAMoveLeavesTheRows(
+            toRow: 29,
+            unread: Set(0..<36),
+            naming: .offScreen(Self.entry40)
+        )
+    }
+
     /// Entry 40's place as the table drew it before core moved it.
     private static let entry40 = DrawnListPlace(row: 40, movedSince: 0)
 
@@ -583,10 +594,12 @@ extension QueueTableTests {
     @MainActor
     private static func assertAScrollDuringAMoveLeavesTheRows(
         toRow row: Int,
+        unread: Set<Int> = [],
         naming track: QueueTopTrack
     ) async throws {
         let calls = Calls()
         let context = Lane(numberedEntries(60))
+        context.unread = unread
         let named = CallLog<QueueTopTrack>()
         try await withContextQueue(
             context,

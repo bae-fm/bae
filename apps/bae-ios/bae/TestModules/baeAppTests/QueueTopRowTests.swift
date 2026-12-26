@@ -364,20 +364,32 @@ extension QueueTopRowTests {
         try await assertAScrollDuringAMoveLeavesTheRows(by: 5.5, onTop: 25)
     }
 
+    /// More than a screen up, the row on top is one that core has not read.
+    func testAScrollPastAScreenDuringAMoveKeepsTheRowsInPlace() async throws {
+        try await assertAScrollDuringAMoveLeavesTheRows(
+            by: -14.5,
+            onTop: 4,
+            reading: 12..<72,
+            watching: 12
+        )
+    }
+
     /// Drops Track 024 on Track 020, has core store the move while its write is
-    /// out, scrolls `rows` rows, checks that the queue then names the track
-    /// that starts on top, at place `top`, and that the write's return leaves
-    /// it in place.
+    /// out and read the places of `window`, scrolls `rows` rows, checks that
+    /// the queue then names the row that starts on top, at place `top`, and
+    /// that the write's return leaves the track at place `watched` where it is.
     private func assertAScrollDuringAMoveLeavesTheRows(
         by rows: CGFloat,
-        onTop top: Int
+        onTop top: Int,
+        reading window: Range<Int> = 0..<60,
+        watching watched: Int? = nil
     ) async throws {
         let player = try await openQueue(scrolledBy: 1200)
         try await moveHeld("Track 024", to: "Track 020", of: player)
         var moved = Self.tracks
         moved.insert(moved.remove(at: 24), at: 20)
         player.library.handle.fakePlayback.oweUpcomingWindow(
-            0..<60,
+            window,
             of: moved,
             topRowMovedBy: 1
         )
@@ -391,7 +403,8 @@ extension QueueTopRowTests {
         try await player.screen.untilSettled("the queue to scroll")
 
         XCTAssertEqual(try rowsOnScreen(player).first, UInt64(top))
-        try await assertStays(String(format: "Track %03d", top), on: player.screen) {
+        let name = String(format: "Track %03d", watched ?? top)
+        try await assertStays(name, on: player.screen) {
             XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
         }
     }
