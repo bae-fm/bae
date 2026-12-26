@@ -9,6 +9,7 @@ bae_swift_test_library(
         "PlaybackSettingsInteractionTests.swift",
         "RedundantIconsHiddenTests.swift",
         "ServerSettingsInteractionTests.swift",
+        "ServerSettingsInteractionTests+Network.swift",
         "SettingsPaneSelectionTests.swift",
         "SettingsWindowButtonsPlacerTests.swift",
     ],

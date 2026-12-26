@@ -3378,9 +3378,10 @@ switched off, but not the last one asked. A library left asking none, its
 last asked catalog having lost its key, has nothing to search, and Find online
 says so. On macOS, Windows and Linux, the ⓘ after each catalog's search setting
 in Import settings opens a popover that says what the catalog is, with its name a
-link to its site; Discogs's also links to the page that gives a free API key and
-says where bae keeps the key. A screen reader reads each of these links as a
-link, and a link underlines under the pointer.
+link to its site. MusicBrainz's also says that it needs no account or key, and
+Discogs's links to the page that gives a free API key and says where bae keeps
+the key. A screen reader reads each of these links as a link, and a link
+underlines under the pointer.
 A catalog switched off is asked nothing: a read
 of a release asks its own catalog, and of the documents its pages link, only
 those on a catalog switched on; the rest it names as not asked, and a later
@@ -9329,10 +9330,11 @@ connects to his laptop, lists the artists, opens an album and plays it.
   none to translate them into, and clients act on the code.
 - **Where it listens.** On this machine only by default. Available on
   offers this machine only, each network the machine is on (Wi-Fi, a VPN),
-  by name and address, or every network. On Windows a network's name is its
-  adapter's, as Windows shows it; on Linux it is the name of the connection
-  NetworkManager has up on it, else the interface's own name (`wlan0`). bae
-  reads the names again when the list of networks changes.
+  by name and address, or every network. On the Mac a network's name is the
+  one System Settings gives it, else the interface's own name (`en0`). On
+  Windows it is its adapter's, as Windows shows it; on Linux it is the name of
+  the connection NetworkManager has up on it, else the interface's own name
+  (`wlan0`). bae reads the names again when the list of networks changes.
   A network is kept as that network,
   not its address, so the server follows it to a new address, stops when it
   has none and starts when it has one again. A network with no address is
@@ -9412,9 +9414,11 @@ setting, and *Save* and the token buttons are off while a save or a token
 button's call runs. A save and a token rotation run to their end when the person
 leaves the page, turning the switch ends no rotation, and a save or token button
 that fails after they left shows why in an alert.
-On Windows and Linux, Automation offers *Details* and *Retry* if the server
-fails to start while the switch is on. *Retry* asks bae to start the
-server with the saved settings.
+*Copy token* copies the MCP token and shows *Token copied*, and *Rotate token*
+makes a new token, copies it and shows *Token rotated and copied*.
+If the server fails to start while the switch is on, Automation offers
+*Details*, which says why. On Windows and Linux it also offers *Retry*, which
+asks bae to start the server with the saved settings.
 
 ---
 ## 9. Across the apps
@@ -10049,9 +10053,10 @@ restart. Appendix C lists the settings.
 The desktop sidebar lists **Appearance**, **Library**, **Playback**,
 **Transfers**, **Storage**, **Import**, **Save as**, **Subsonic**,
 **Automation** and **About**, in that order. Settings opens on Appearance
-when no action names another pane. Keyboard movement stops at the first and
-last panes. The sidebar shows a *Paused* chip on Transfers while this device's
-uploads or downloads are paused, with ↑, ↓ or ⇅ for which, and screen readers
+when no action names another pane. Up and Down in the sidebar choose the pane
+before and after the chosen one, and stop at the first and last panes. The
+sidebar shows a *Paused* chip on Transfers while this device's uploads or
+downloads are paused, with ↑, ↓ or ⇅ for which, and screen readers
 read *Uploads paused*, *Downloads paused* or *Uploads and downloads paused*.
 
 A pane follows what it shows while it is open. Leaving the pane ends those

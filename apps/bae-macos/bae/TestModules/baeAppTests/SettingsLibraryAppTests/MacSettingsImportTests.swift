@@ -2,9 +2,12 @@ import AppKit
 import ApplicationServices
 import BaeKit
 import BaeKitServices
+import BaeKitViews
 import FakeCore
+import SwiftUI
 import Testing
 
+@testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -359,6 +362,231 @@ extension MacSettingsImportTests {
                 )
             }
         )
+    }
+
+    @Test("A press on the MusicBrainz ⓘ shows its link and what it needs")
+    func pressingTheMusicbrainzInfoTipShowsItsParagraphs() async throws {
+        try await SettingsInteractionWindow.open(.import) { settings in
+            try await settings.withKeyFocus {
+                try await openInfoTip(
+                    "About MusicBrainz",
+                    showing: "MusicBrainz",
+                    in: settings
+                ) { popover in
+                    _ = try settings.control(
+                        "MusicBrainz",
+                        role: NSAccessibility.Role.link.rawValue,
+                        in: popover
+                    )
+                    try settings.expectText(
+                        "It needs no account or key.",
+                        in: popover
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("A press on the Discogs ⓘ shows its two links")
+    func pressingTheDiscogsInfoTipShowsItsLinks() async throws {
+        try await SettingsInteractionWindow.open(.import) { settings in
+            try await settings.withKeyFocus {
+                try await openInfoTip(
+                    "About Discogs",
+                    showing: "get your free API key",
+                    in: settings
+                ) { popover in
+                    let links = try settings.nodes(in: popover)
+                        .filter {
+                            $0.role == NSAccessibility.Role.link.rawValue
+                        }
+                    #expect(
+                        links.map(\.controlName)
+                            == ["Discogs", "get your free API key"]
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("VoiceOver reads each word of the Discogs ⓘ once")
+    func aScreenReaderReadsEachWordOfAnInfoTipOnce() async throws {
+        try await SettingsInteractionWindow.open(.import) { settings in
+            try await settings.withKeyFocus {
+                try await openInfoTip(
+                    "About Discogs",
+                    showing: "get your free API key",
+                    in: settings
+                ) { popover in
+                    let nodes = try settings.nodes(in: popover)
+                    let paragraphs = [
+                        "Discogs is a music database with detailed release info.",
+                        "To connect, get your free API key.",
+                        "Your key is kept in this Mac’s keychain.",
+                    ]
+                    #expect(nodes.compactMap(\.textWords) == paragraphs)
+                    // Each link is an element inside its paragraph's, not
+                    // beside it, where its words would be read again.
+                    let links = nodes.filter {
+                        $0.role == NSAccessibility.Role.link.rawValue
+                    }
+                    #expect(
+                        links.map { $0.parent.flatMap { nodes[$0].textWords } }
+                            == Array(paragraphs.prefix(2))
+                    )
+                    #expect(
+                        nodes.filter { !$0.namesAndValueWords.isEmpty }.count
+                            == paragraphs.count + links.count
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("A click on a link in the Discogs ⓘ opens its page")
+    func clickingALinkOpensItsPage() async throws {
+        var opened: [String] = []
+        try await SettingsInteractionWindow.open(
+            .import,
+            openURL: { address in
+                opened.append(address.absoluteString)
+                return .handled
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    try await openInfoTip(
+                        "About Discogs",
+                        showing: "get your free API key",
+                        in: settings
+                    )
+                    let link = try await settings.screen.layerElement(
+                        "get your free API key"
+                    )
+                    try await settings.interact(.openSettingsInfoTipLink) {
+                        try settings.screen.press(link)
+                    } check: {
+                        #expect(opened == [Self.keyPage])
+                    }
+                }
+            }
+        )
+    }
+
+    @Test("A click on the first letter of a wrapped link's row opens its page")
+    func clickingTheFirstLetterOfAWrappedLinksRowOpensItsPage() async throws {
+        // The French words of the link wrap onto the paragraph's second row.
+        try await withKeyParagraph(in: "fr", direction: .leftToRight) {
+            window,
+            nodes,
+            opened in
+            let paragraph = try #require(nodes.first { $0.textWords != nil })
+            let link = try #require(
+                nodes.first { $0.role == NSAccessibility.Role.link.rawValue }
+            )
+            #expect(link.height == paragraph.height)
+            // Two points in from the start of the second of the two rows.
+            try HostedInput.click(
+                at: NSPoint(
+                    x: paragraph.x + 2,
+                    y: window.frame.height - paragraph.y
+                        - paragraph.height * 0.75
+                ),
+                in: window
+            )
+            #expect(opened() == [Self.keyPage])
+        }
+    }
+
+    @Test("A click on the words of a link in Hebrew opens its page")
+    func aLinkInAHebrewParagraphOpensFromItsWords() async throws {
+        try await expectKeyLinkToOpen(
+            in: "he",
+            words: "קבל את מפתח ה-API החינמי שלך"
+        )
+    }
+
+    @Test("A click on the words of a link in Arabic opens its page")
+    func aLinkInAnArabicParagraphOpensFromItsWords() async throws {
+        try await expectKeyLinkToOpen(
+            in: "ar",
+            words: "احصل على مفتاح API المجاني"
+        )
+    }
+
+    private static let keyPage = "https://www.discogs.com/settings/developers"
+
+    /// Presses the ⓘ named `tip`, waits for its popover to show `words`, and
+    /// checks the popover with `check`.
+    private func openInfoTip(
+        _ tip: String,
+        showing words: String,
+        in settings: SettingsInteractionWindow,
+        check: (NSWindow) throws -> Void = { _ in }
+    ) async throws {
+        let button = try settings.control(tip, role: kAXButtonRole)
+        try await settings.interact(.openSettingsInfoTip) {
+            try settings.click(button)
+            _ = try await settings.screen.layerElement(words)
+        } check: {
+            try check(try #require(settings.screen.popover))
+        }
+    }
+
+    private func expectKeyLinkToOpen(in language: String, words: String)
+        async throws
+    {
+        try await withKeyParagraph(in: language, direction: .rightToLeft) {
+            window,
+            nodes,
+            opened in
+            let link = try #require(
+                nodes.first { $0.role == NSAccessibility.Role.link.rawValue }
+            )
+            #expect(link.controlName == words)
+            try HostedInput.click(link, in: window)
+            #expect(opened() == [Self.keyPage])
+        }
+    }
+
+    /// Shows the sentence about the Discogs key in `language`, in the popover
+    /// of a ⓘ in a window of its own, since the app under test shows one
+    /// language. `body` takes the window, its elements and the addresses
+    /// opened so far.
+    private func withKeyParagraph(
+        in language: String,
+        direction: LayoutDirection,
+        body: (
+            NSWindow, [AccessibilityTree.Node], () -> [String]
+        ) throws -> Void
+    ) async throws {
+        let strings = try #require(
+            Bundle.main.url(forResource: language, withExtension: "lproj")
+                .flatMap(Bundle.init(url:))
+        )
+        var opened: [String] = []
+        let popover = MacInfoTipPopover {
+            MacLinkedText(DiscogsInfoText.keySentence(in: strings))
+        }
+        .environment(\.layoutDirection, direction)
+        .environment(
+            \.openURL,
+            OpenURLAction { address in
+                opened.append(address.absoluteString)
+                return .handled
+            }
+        )
+        try await SnapshotTestSupport.withHostedWindow(
+            popover,
+            size: NSSize(width: 312, height: 100)
+        ) { window, _ in
+            let nodes =
+                try AccessibilityTree.read(
+                    of: window,
+                    subject: "the key's sentence"
+                )
+                .nodes
+            try body(window, nodes, { opened })
+        }
     }
 
     private func saveKey(

@@ -29,6 +29,19 @@ struct SettingsPaneOrderTests {
         )
     }
 
+    @Test("a step past either end of the sidebar stays on that end")
+    func stepsStopAtTheEnds() {
+        let navigation = SettingsNavigation()
+        navigation.step(by: .max)
+        #expect(navigation.selectedPage == .about)
+        navigation.step(by: 1)
+        #expect(navigation.selectedPage == .about)
+        navigation.step(by: .min)
+        #expect(navigation.selectedPage == .appearance)
+        navigation.step(by: -1)
+        #expect(navigation.selectedPage == .appearance)
+    }
+
     /// Opening settings with no pane named lands on the first one the sidebar
     /// lists.
     @Test("settings open on the first pane")

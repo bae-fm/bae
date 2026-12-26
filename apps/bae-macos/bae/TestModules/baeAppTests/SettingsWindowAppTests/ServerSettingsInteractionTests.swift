@@ -543,6 +543,179 @@ extension ServerSettingsInteractionTests {
         )
     }
 
+    @Test("Save sends the MCP port that the person typed")
+    func saveSendsTheTypedPort() async throws {
+        var config = BridgeConfig.fake()
+        config.mcp = BridgeMcpConfig(enabled: true, port: 47777)
+        try await SettingsInteractionWindow.open(.automation, config: config) {
+            settings in
+            try await settings.withKeyFocus {
+                try settings.type(
+                    "47778",
+                    into: settings.control("Port", role: kAXTextFieldRole)
+                )
+                try await settings.settled()
+                let save = try settings.control("Save", role: kAXButtonRole)
+                try await settings.interact(
+                    .changeSettingsMcpPort,
+                    calls: [
+                        RecordedCall("setMcpServerConfig", "true, 47778")
+                    ]
+                ) {
+                    try settings.click(save)
+                } check: {
+                    try expectValue("47778", field: "Port", in: settings)
+                }
+            }
+        }
+    }
+
+    @Test("Details beside a server that did not start says why")
+    func detailsSayWhyTheMcpServerFailedToStart() async throws {
+        var config = BridgeConfig.fake()
+        config.mcp.enabled = true
+        try await SettingsInteractionWindow.open(
+            .automation,
+            config: config,
+            prepare: { app in
+                app.handle.fakeSettings.publishMcpStatus(
+                    .error(error: .bindFailed(detail: "Permission denied"))
+                )
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    let details = try settings.control(
+                        "Details",
+                        role: kAXButtonRole
+                    )
+                    try await settings.interact(
+                        .openSettingsServerFailureDetails
+                    ) {
+                        try settings.click(details)
+                        _ = try await settings.screen.openSheet()
+                    } check: {
+                        try settings.expectLabel(
+                            containing: "Permission denied",
+                            in: try #require(settings.window.attachedSheet)
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    @Test("Copy token copies the MCP token and says so")
+    func copyingTheMcpTokenCopiesIt() async throws {
+        var copied: [String] = []
+        try await SettingsInteractionWindow.open(
+            .automation,
+            copyText: CopyTextAction {
+                copied.append($0)
+                return true
+            },
+            body: { settings in
+                let copy = try settings.control(
+                    "Copy token",
+                    role: kAXButtonRole
+                )
+                try await settings.interact(
+                    .copySettingsMcpToken,
+                    calls: [RecordedCall("getMcpToken")]
+                ) {
+                    try settings.click(copy)
+                } check: {
+                    try settings.expectText("Token copied")
+                    #expect(copied == ["fixture-token"])
+                }
+            }
+        )
+    }
+
+    @Test("Opening another pane saves the typed username")
+    func leavingThePaneSavesTheTypedUsername() async throws {
+        try await SettingsInteractionWindow.open(.subsonic) { settings in
+            try await settings.withKeyFocus {
+                try settings.type(
+                    "listener",
+                    into: settings.control("Username", role: kAXTextFieldRole)
+                )
+                try await settings.settled()
+                try await settings.interact(
+                    .openAboutSettings,
+                    calls: [RecordedCall("setSubsonicUsername", "listener")]
+                ) {
+                    try settings.click(
+                        settings.control("About", role: kAXButtonRole)
+                    )
+                } check: {
+                    try settings.expectText("Check for updates…")
+                }
+            }
+        }
+    }
+
+    @Test("An emptied password field saves nothing and shows the saved dots")
+    func anEmptiedPasswordFieldSavesNothing() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test configuration refusal"
+        )
+        let line = try #require(DisplayError(refusal)).line
+        try await SettingsInteractionWindow.open(
+            .subsonic,
+            prepare: { app in
+                app.handle.fakeSettings.subsonicState.change {
+                    $0 = BridgeSubsonicView(
+                        status: .off,
+                        networks: [],
+                        passwordSaved: true
+                    )
+                }
+                app.handle.fakeSettings.passwordWriteError.change {
+                    $0 = refusal
+                }
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    try await settings.submit(
+                        "fixture-password",
+                        field: "Password",
+                        interaction: .changeSettingsSubsonicPassword,
+                        calls: [
+                            RecordedCall(
+                                "setSubsonicPassword",
+                                "fixture-password"
+                            )
+                        ]
+                    ) {}
+                    try await settings.screen.closeAlert(saying: line)
+                    // Select the whole field and delete it.
+                    try settings.type(
+                        "",
+                        into: settings.control(
+                            "Password",
+                            role: kAXTextFieldRole
+                        )
+                    )
+                    try settings.screen.key(.delete)
+                    try await settings.settled()
+                    try await settings.interact(
+                        .leaveSettingsSubsonicEmptiedPassword
+                    ) {
+                        try settings.screen.key(.tab)
+                    } check: {
+                        let field = try settings.control(
+                            "Password",
+                            role: kAXTextFieldRole
+                        )
+                        #expect(field.placeholder == "••••••••")
+                        #expect(settings.window.attachedSheet == nil)
+                    }
+                }
+            }
+        )
+    }
+
     private func expectValue(
         _ text: String,
         field name: String,

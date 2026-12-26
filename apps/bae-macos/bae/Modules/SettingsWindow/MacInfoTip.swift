@@ -110,15 +110,20 @@ struct DiscogsInfoText: View {
                 )
             )
             VStack(alignment: .leading, spacing: 0) {
-                MacLinkedText(
-                    AttributedString(
-                        localized:
-                            "To connect, [get your free API key](https://www.discogs.com/settings/developers)."
-                    )
-                )
+                MacLinkedText(Self.keySentence())
                 Text("Your key is kept in this Mac’s keychain.")
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The sentence that links the page that gives a free key, in the
+    /// language of `bundle`.
+    static func keySentence(in bundle: Bundle = .main) -> AttributedString {
+        AttributedString(
+            localized:
+                "To connect, [get your free API key](https://www.discogs.com/settings/developers).",
+            bundle: bundle
+        )
     }
 }

@@ -3933,6 +3933,15 @@ reason = "The GPUI app checks the alert over the Settings window in a test of it
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SettingsPaneSelectionTests.swift::aboutChecksForUpdatesByPress",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_checks_for_updates_by_press_and_keyboard",
+]
+reason = "Tab on a Mac reaches a button only while macOS's Keyboard navigation setting is on, which a test cannot turn on, and the button answers Space with no code of bae's."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests+UploadQueue.swift::footerNamesItsPartsAndPauses",
 ]
 gpui = [
@@ -4692,13 +4701,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_zoomed_picture_keeps_its_zoom_and_place_when_its_new_size_arrives",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/picture_load.rs::another_size_of_the_same_image_keeps_the_picture_until_it_arrives",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_a_hebrew_paragraph_opens_from_its_words",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_an_arabic_paragraph_opens_from_its_words",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_screen_reader_reads_each_word_of_an_info_tip_once",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::clicking_a_link_opens_its_page",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::pressing_the_discogs_info_tip_shows_its_links",
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::pressing_the_musicbrainz_info_tip_shows_its_paragraphs",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_people_read_keeps_the_admin_changes",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_dismiss_shows_why",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_rename_shows_in_the_open_sheet",
@@ -4728,17 +4730,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_copied_chip_pastes_as_the_chip",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::marked_text_is_stored_once_it_is_accepted",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::the_newest_waiting_pattern_replaces_an_older_one",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::a_disconnected_network_says_so_in_the_menu",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::a_network_with_no_name_shows_its_interface",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::an_emptied_password_field_saves_nothing",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::copying_the_mcp_token_copies_it",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::details_say_why_the_mcp_server_failed_to_start",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::leaving_the_pane_saves_the_typed_username",
-    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::save_sends_the_typed_port",
-    "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_checks_for_updates_by_press_and_keyboard",
-    "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_names_the_version_and_offers_no_update_check_in_a_development_build",
-    "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs::an_arrow_key_chooses_the_next_pane",
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_pane_order_tests.rs::steps_stop_at_the_ends",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::a_failed_line_read_shows_until_that_line_is_read_again",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::uploading_line_and_bar_deliver_independently",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_status_store_tests.rs::a_failed_settings_read_is_heard_and_keeps_the_last_value",

@@ -62,19 +62,22 @@ public struct MacSettingsWindow: View {
     let onRestoreFromCode: () -> Void
     let onRenameLibrary: () -> Void
     let onRemoveLibrary: () -> Void
+    let build: BuildStamp
 
     public init(
         checkForUpdatesViewModel: CheckForUpdatesViewModel,
         onResetDevice: @escaping (BridgeSyncResetCause) -> Void,
         onRestoreFromCode: @escaping () -> Void,
         onRenameLibrary: @escaping () -> Void,
-        onRemoveLibrary: @escaping () -> Void
+        onRemoveLibrary: @escaping () -> Void,
+        build: BuildStamp = .ofThisApp
     ) {
         self.checkForUpdatesViewModel = checkForUpdatesViewModel
         self.onResetDevice = onResetDevice
         self.onRestoreFromCode = onRestoreFromCode
         self.onRenameLibrary = onRenameLibrary
         self.onRemoveLibrary = onRemoveLibrary
+        self.build = build
     }
 
     @Environment(SettingsNavigation.self)
@@ -126,6 +129,7 @@ public struct MacSettingsWindow: View {
                 onCheckForUpdates: {
                     checkForUpdatesViewModel.checkForUpdates()
                 },
+                build: build
             )
         }
     }

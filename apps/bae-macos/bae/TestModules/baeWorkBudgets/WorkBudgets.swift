@@ -222,6 +222,22 @@ enum Interaction: Hashable, Sendable {
     case refuseSettingsMcp
     /// Click Copy token when the pasteboard refuses the token.
     case refuseSettingsTokenCopy
+    /// A click on a catalog's ⓘ in Settings' Import pane opens its popover.
+    case openSettingsInfoTip
+    /// A click on a link in a catalog's ⓘ popover opens the link's page.
+    case openSettingsInfoTipLink
+    /// Details beside a server that did not start says why in an alert.
+    case openSettingsServerFailureDetails
+    /// Copy token in Settings' Automation pane copies the MCP token.
+    case copySettingsMcpToken
+    /// A click on Available on in Settings' Subsonic pane opens its menu.
+    case openSettingsSubsonicNetworkMenu
+    /// Tab out of the emptied Subsonic password field.
+    case leaveSettingsSubsonicEmptiedPassword
+    /// Down in Settings' list of panes opens the next pane.
+    case chooseSettingsPaneByArrowKey
+    /// A click on Check for updates… in Settings' About pane.
+    case checkSettingsForUpdates
     /// Type text into the folder name pattern.
     case typeSettingsFolderName
     /// Press Delete with the whole file name pattern selected.

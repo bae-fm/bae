@@ -1,12 +1,16 @@
 import ApplicationServices
+import Combine
 import FakeCore
 import Foundation
 import Testing
 
 @testable import MacServices
+@testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeSettingsTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 @MainActor
@@ -101,6 +105,72 @@ struct SettingsPaneSelectionTests {
                             .enabled
                     )
                 }
+            }
+        }
+    }
+
+    @Test("Down in the list of panes chooses the pane after the chosen one")
+    func anArrowKeyChoosesTheNextPane() async throws {
+        try await SettingsInteractionWindow.open { settings in
+            try await settings.withKeyFocus {
+                try settings.click(
+                    settings.control("Appearance", role: kAXButtonRole)
+                )
+                try await settings.settled()
+                try await settings.interact(.chooseSettingsPaneByArrowKey) {
+                    try settings.screen.key(.downArrow)
+                } check: {
+                    #expect(
+                        try settings.control("Library", role: kAXButtonRole)
+                            .selected == true
+                    )
+                    let shown = try settings.nodes()
+                    #expect(!shown.contains { $0.textWords == "Detail" })
+                }
+            }
+        }
+    }
+
+    @Test("About names the version and the commit, with no update check")
+    func aboutNamesTheVersionAndOffersNoUpdateCheckInADevelopmentBuild()
+        async throws
+    {
+        // The window's updater is not started, as in a development build.
+        try await SettingsInteractionWindow.open(
+            .about,
+            build: BuildStamp(version: "1.2.3", commit: "0a1b2c3")
+        ) { settings in
+            try settings.expectText("Version 1.2.3")
+            try settings.expectText("0a1b2c3")
+            #expect(
+                try
+                    !settings.control(
+                        "Check for updates…",
+                        role: kAXButtonRole
+                    )
+                    .enabled
+            )
+        }
+    }
+
+    @Test("Check for updates… on About asks for an update")
+    func aboutChecksForUpdatesByPress() async throws {
+        var asked = 0
+        try await SettingsInteractionWindow.open(
+            .about,
+            updates: CheckForUpdatesViewModel(
+                canCheck: Just(true),
+                check: { asked += 1 }
+            )
+        ) { settings in
+            let button = try settings.control(
+                "Check for updates…",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.checkSettingsForUpdates) {
+                try settings.click(button)
+            } check: {
+                #expect(asked == 1)
             }
         }
     }

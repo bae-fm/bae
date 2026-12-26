@@ -10,6 +10,8 @@
             private let subsonic = Recorded<SilentSubsonic?>(nil)
             public let subsonicState = Recorded<BridgeSubsonicView?>(nil)
             private let passwordAnswer = Recorded<BridgeSubsonicView?>(nil)
+            /// What a save of the password fails with, when a test sets it.
+            public let passwordWriteError = Recorded<BridgeError?>(nil)
         #endif
 
         private let ratingChanged: @Sendable (BridgeRatingTarget) -> Void
@@ -128,6 +130,7 @@
                 async throws
             {
                 try await line.call("setSubsonicPassword", password) {
+                    if let error = passwordWriteError.value { throw error }
                     guard let answer = passwordAnswer.value else {
                         throw line.fail(
                             "The test gave no answer for setSubsonicPassword"

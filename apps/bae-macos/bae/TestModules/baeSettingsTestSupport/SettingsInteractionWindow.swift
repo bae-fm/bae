@@ -54,6 +54,8 @@ struct SettingsInteractionWindow {
         outputs: (@MainActor (FakeApp) -> Outputs)? = nil,
         debounceClock: ManualClock = ManualClock(),
         clock: ShownClock = ShownClock(),
+        updates: CheckForUpdatesViewModel? = nil,
+        build: BuildStamp = .ofThisApp,
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -64,7 +66,9 @@ struct SettingsInteractionWindow {
             openURL: openURL,
             outputs: outputs,
             debounceClock: debounceClock,
-            clock: clock
+            clock: clock,
+            updates: updates,
+            build: build
         )
         try await GridHost.alone {
             try await FakeApp.with(
@@ -127,6 +131,11 @@ struct SettingsInteractionWindow {
         let debounceClock: ManualClock
         /// The moment the panes show as now.
         let clock: ShownClock
+        /// The update check in place of the app's, which a test does not
+        /// start, as a development build does not.
+        let updates: CheckForUpdatesViewModel?
+        /// The build the About pane names.
+        let build: BuildStamp
     }
 
     private struct Surroundings {
@@ -160,7 +169,8 @@ struct SettingsInteractionWindow {
                 surroundings: Surroundings(
                     navigation: navigation,
                     defaults: defaults,
-                    updates: CheckForUpdatesViewModel(updater: updater.updater),
+                    updates: choices.updates
+                        ?? CheckForUpdatesViewModel(updater: updater.updater),
                     panels: panels
                 ),
                 choices: choices
@@ -235,7 +245,8 @@ struct SettingsInteractionWindow {
                     onResetDevice: { _ in },
                     onRestoreFromCode: {},
                     onRenameLibrary: {},
-                    onRemoveLibrary: {}
+                    onRemoveLibrary: {},
+                    build: choices.build
                 )
                 .environment(surroundings.navigation)
             )
@@ -248,10 +259,13 @@ struct SettingsInteractionWindow {
             settings
             .shownClock(choices.clock)
             .appAppearance()
-            .environment(
-                \.openURL,
-                OpenURLAction { choices.openURL($0) }
-            )
+            // A popover's links open here too.
+            .layerEnvironment {
+                $0.environment(
+                    \.openURL,
+                    OpenURLAction { choices.openURL($0) }
+                )
+            }
             .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
             .environment(\.filePanels, surroundings.panels)
@@ -264,7 +278,9 @@ struct SettingsInteractionWindow {
                 )
             )
     }
+}
 
+extension SettingsInteractionWindow {
     func interact(
         _ interaction: Interaction,
         calls expected: [RecordedCall] = [],
@@ -296,9 +312,7 @@ struct SettingsInteractionWindow {
             check: check
         )
     }
-}
 
-extension SettingsInteractionWindow {
     func nodes(in window: NSWindow? = nil) throws -> [AccessibilityTree.Node] {
         if let window, window !== self.window {
             return try AccessibilityTree.layerNodes(in: window)

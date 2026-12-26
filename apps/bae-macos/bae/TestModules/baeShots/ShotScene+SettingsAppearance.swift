@@ -58,7 +58,7 @@ extension ShotScene {
                     page: MacSettingsAbout(
                         canCheckForUpdates: true,
                         onCheckForUpdates: {},
-                        version: "0.0-dev"
+                        build: BuildStamp(version: "0.0-dev", commit: nil)
                     )
                 )
             )
