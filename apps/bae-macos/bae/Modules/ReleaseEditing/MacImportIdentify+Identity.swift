@@ -39,6 +39,13 @@ extension MacImportIdentify {
             return
         }
 
+        let waits = session.waits
+        let call = coreCall(
+            application,
+            key: key,
+            apply: apply?.bridgeApply,
+            importer: importer
+        )
         let task = importer.draftChangeTasks(of: key)
             .start(
                 counting: importer.unanswered
@@ -46,14 +53,16 @@ extension MacImportIdentify {
                 [weak session] in
                 let result: Result<BridgePaneOutcome?, Error>
                 do {
+                    // As the candidate's next draft write. It answers nil when
+                    // core refused the pane's text or an earlier write, and
+                    // the pick did not run.
                     result = .success(
-                        try await pick(
-                            application,
-                            key: key,
-                            apply: apply?.bridgeApply,
-                            importer: importer,
-                            endEditing: endEditing
-                        )
+                        try await importer.writeDraft(key, after: endEditing) {
+                            try await waits.answer(
+                                counting: importer.unanswered,
+                                to: call
+                            )
+                        }
                     )
                 }
                 catch { result = .failure(error) }
@@ -69,19 +78,15 @@ extension MacImportIdentify {
         session.install(task)
     }
 
-    /// Run the pick in core, as the candidate's next draft write. Core writes
-    /// each network read the pick waits on to `apply`'s row while the read
-    /// runs. Answers nil when core refused the pane's text or an earlier
-    /// write, and the pick did not run.
-    @MainActor
-    private static func pick(
+    /// The call that runs the pick in core. Core writes each network read
+    /// the pick waits on to `apply`'s row while the read runs.
+    private static func coreCall(
         _ application: MetadataApplication,
         key: Data,
         apply: BridgeCatalogApply?,
-        importer: Importer,
-        endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
-    ) async throws -> BridgePaneOutcome? {
-        try await importer.writeDraft(key, after: endEditing) {
+        importer: Importer
+    ) -> @MainActor () async throws -> BridgePaneOutcome {
+        {
             switch application {
             case .pick(let link):
                 try await importer.applyCandidateExternalMetadata(

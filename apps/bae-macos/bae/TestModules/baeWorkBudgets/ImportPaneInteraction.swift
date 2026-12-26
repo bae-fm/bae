@@ -293,4 +293,15 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of the pane's *Clear metadata*, after which a picture
     /// dropped on the cover meanwhile is sent.
     case writeCoverAfterRefusedClear
+    /// A pick made after a change of the folder's audio cancelled the pick
+    /// core has not answered.
+    case pickOverCancelledPick
+    /// The same after it cancelled a pick and the one that pick replaced.
+    case pickOverCancelledPicks
+    /// A change of the folder's audio that cancels the pick an *Import* waits
+    /// for, until the import is asked for.
+    case importOverCancelledPick
+    /// Core's refusal of a pick that a newer one replaced, after which the
+    /// newer one is sent.
+    case sendPickAfterRefusedPick
 }

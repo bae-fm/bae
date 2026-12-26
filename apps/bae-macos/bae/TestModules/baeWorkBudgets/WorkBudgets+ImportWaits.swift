@@ -88,6 +88,36 @@ extension WorkBudgets {
         ]
     )
 
+    static let importOverCancelledPickExceptions = exceptions(
+        of: .importPane(.importOverCancelledPick),
+        [
+            (
+                "The pane's part runs as the audio's change ends the pick and as the import starts.",
+                ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
+
+    static let pickOverCancelledPickExceptions = exceptions(
+        of: .importPane(.pickOverCancelledPick),
+        [
+            (
+                "The picked row's step line reads the new apply: its reader runs as the apply starts and as its read begins.",
+                ["SubscriptionReader": [.body: 2]]
+            )
+        ]
+    )
+
+    static let pickOverCancelledPicksExceptions = exceptions(
+        of: .importPane(.pickOverCancelledPicks),
+        [
+            (
+                "The picked row's step line reads the new apply: its reader runs as the apply starts and as its read begins.",
+                ["SubscriptionReader": [.body: 2]]
+            )
+        ]
+    )
+
     static let importOverPendingPickExceptions = exceptions(
         of: .importPane(.importOverPendingPick),
         [

@@ -215,6 +215,10 @@ extension WorkBudgets {
         // The sheet's spinner lays out once more before the sheet closes.
         .importPane(.writePickedCoverAfterClear): 13,
         .importPane(.writeCoverAfterRefusedClear): 0,
+        .importPane(.pickOverCancelledPick): 0,
+        .importPane(.pickOverCancelledPicks): 0,
+        .importPane(.importOverCancelledPick): 34,
+        .importPane(.sendPickAfterRefusedPick): 0,
         .importPane(.writeSheetPlaceAfterTitle): 0,
         .importPane(.importOverTitleOfReturnedFolder): 52,
         .importPane(.writeTitleTypedWhileRowImportWaits): 0,

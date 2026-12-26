@@ -153,6 +153,8 @@ public class ImportStore {
         /// Audio that changes under it leaves the pick a claim about a folder
         /// that is no longer there.
         let audioIdentity: String
+        /// The waits of each pick made of that audio, those replaced included.
+        let waits: AudioPickWaits
         var state: CandidateMetadataApplication
     }
 
@@ -169,6 +171,7 @@ public class ImportStore {
     /// as their reads first returned them for `key`. The candidate the pane
     /// drew until now leaves with this call, so no frame draws the parts of
     /// two candidates.
+    @MainActor
     func showCandidate(
         key: Data,
         head: BridgeImportCandidateHead,
@@ -189,6 +192,7 @@ public class ImportStore {
 
     /// The next head of the candidate shown for `key`, which leaves its draft
     /// and the pane's own state as they were.
+    @MainActor
     func applyCandidateHead(key: Data, head: BridgeImportCandidateHead) {
         guard var candidate = selectedCandidates[key] else {
             preconditionFailure("a head arrived for a candidate not shown")
@@ -220,6 +224,7 @@ public class ImportStore {
     /// A pick is a claim about the audio the folder held when it was made;
     /// audio that changed since leaves the pick claiming a folder that is no
     /// longer there.
+    @MainActor
     private func cancelPickOnChangedAudio(
         forKey key: Data,
         fileMetadataIdentity: String
@@ -324,12 +329,17 @@ public class ImportStore {
         apply: (any CatalogApplySource)?
     ) -> CandidateMetadataApplicationSession? {
         guard let candidate = candidate(forKey: key) else { return nil }
+        // A change of the audio drops the pick, so one that is still here was
+        // made of this audio.
+        let waits = picks[key]?.waits ?? AudioPickWaits()
         let session = CandidateMetadataApplicationSession(
             application: application,
-            apply: apply
+            apply: apply,
+            waits: waits
         )
         picks[key] = Pick(
             audioIdentity: candidate.fileMetadataIdentity,
+            waits: waits,
             state: .applying(session)
         )
         return session
@@ -383,9 +393,13 @@ public class ImportStore {
 
     /// Drop this candidate's pick, cancelling the read it has in flight: the
     /// folder it claimed is gone, or is no longer the folder it was made
-    /// about.
+    /// about. No later change waits for it, or for a pick it replaced.
+    @MainActor
     func cancelMetadataApplication(forKey key: Data) {
-        picks.removeValue(forKey: key)
+        // The session goes first, which cancels its task, so that the wait
+        // that ends here counts no refusal.
+        let waits = picks.removeValue(forKey: key)?.waits
+        waits?.end()
     }
 }
 

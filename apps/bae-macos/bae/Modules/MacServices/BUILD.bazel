@@ -8,6 +8,7 @@ bae_swift_library(
         "AppCutOffAlert.swift",
         "AppErrorAlert.swift",
         "ArrowPress.swift",
+        "AudioPickWaits.swift",
         "Automation.swift",
         "BridgeCandidateAction+Label.swift",
         "BridgeFile+Identifiable.swift",

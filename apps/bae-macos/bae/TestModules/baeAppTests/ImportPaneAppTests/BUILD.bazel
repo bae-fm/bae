@@ -8,6 +8,7 @@ bae_swift_test_library(
         "FindOnlineCommandTests+Fixtures.swift",
         "ImportPaneFolderTests.swift",
         "ImportPaneLookupTests.swift",
+        "ImportPaneLookupTests+CancelledPicks.swift",
         "ImportPaneLookupTests+Cover.swift",
         "ImportPaneLookupTests+DroppedCovers.swift",
         "ImportPaneLookupTests+LabelRows.swift",

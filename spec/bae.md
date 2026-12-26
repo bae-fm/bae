@@ -4532,8 +4532,8 @@ for such a change that the person makes while they wait, and stop when core
 refuses it. A newer pick takes the place of the pick before it, so core's
 refusal of the older pick does not stop them. A change of the folder's audio
 cancels the pick that core has not answered. The cancel is no refusal, so it
-stops no save, import or later change, and on Windows and Linux none of them
-waits for that pick or for the picks it replaced. A change to a CUE sheet's
+stops no save, import or later change, and none of them waits for that pick or
+for the picks it replaced. A change to a CUE sheet's
 place or
 to a sheet's audio, *Unlink*, *Clear metadata*, *Reset to file metadata* and a
 pick from Find online (a pressing, *Keep my info* or *Not sure*) reach core

@@ -140,12 +140,19 @@ public final class CandidateMetadataApplicationSession: Equatable,
     /// reads while the session lives; `nil` for a read of the files' own
     /// tags, and where no bridge is behind the pick.
     let apply: (any CatalogApplySource)?
+    /// What the pick waits on core through.
+    public let waits: AudioPickWaits
 
     private(set) var task: Task<Void, Never>?
 
-    init(application: MetadataApplication, apply: (any CatalogApplySource)?) {
+    init(
+        application: MetadataApplication,
+        apply: (any CatalogApplySource)?,
+        waits: AudioPickWaits
+    ) {
         self.application = application
         self.apply = apply
+        self.waits = waits
     }
 
     public func install(_ task: Task<Void, Never>) {

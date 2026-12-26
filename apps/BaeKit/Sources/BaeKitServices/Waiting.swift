@@ -5,7 +5,7 @@ import Foundation
 /// what it waits for has arrived or when the owner gives up, and a cancelled
 /// task resumes itself. An owner with one thing to wait for uses the key zero.
 @MainActor
-final class Waiting {
+public final class Waiting {
     /// A suspended task.
     private struct Waiter {
         let key: Int
@@ -14,7 +14,7 @@ final class Waiting {
 
     private var waiters: [UUID: Waiter] = [:]
 
-    nonisolated init() {}
+    public nonisolated init() {}
 
     /// Suspend the task under `key`, unless `done` is already true. The wait
     /// ends with
@@ -24,7 +24,7 @@ final class Waiting {
     /// does not count until whoever ends its wait counts it again
     /// (`UnansweredCommand`): a settle wait hands on no answer while a command
     /// counts.
-    func wait(key: Int = 0, unless done: Bool) async {
+    public func wait(key: Int = 0, unless done: Bool) async {
         guard !done else { return }
         let id = UUID()
         await withTaskCancellationHandler {
@@ -54,7 +54,7 @@ final class Waiting {
         }
     }
 
-    func releaseAll() {
+    public func releaseAll() {
         release { _ in true }
     }
 }
