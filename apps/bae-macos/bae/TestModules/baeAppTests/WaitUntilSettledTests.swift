@@ -22,19 +22,7 @@ struct WaitUntilSettledTests {
     )
     func movedWindowSettles(size: NSSize) async throws {
         try await GridHost.alone {
-            let host = NSHostingView(rootView: Color.clear)
-            host.sizingOptions = []
-            let window = NSWindow(
-                contentRect: NSRect(origin: .zero, size: size),
-                styleMask: .borderless,
-                backing: .buffered,
-                defer: false
-            )
-            window.isReleasedWhenClosed = false
-            window.animationBehavior = .none
-            window.contentView = host
-            try LeasedDisplay.put(window)
-            window.orderFront(nil)
+            let window = try Self.shownWindow(size: size)
             defer { window.close() }
             try await Wait.untilSettled(window: window, core: nil)
 
@@ -49,5 +37,48 @@ struct WaitUntilSettledTests {
             try #require(notice?.subtype == .windowMoved)
             try await Wait.untilSettled(window: window, core: nil)
         }
+    }
+
+    enum Leaving: CaseIterable { case orderedOut, emptied }
+
+    @Test(
+        "a window that leaves its display during the wait settles",
+        arguments: Leaving.allCases
+    )
+    func windowLeavingItsDisplaySettles(leaving: Leaving) async throws {
+        try await GridHost.alone {
+            let window = try Self.shownWindow(
+                size: NSSize(width: 900, height: 600)
+            )
+            defer { window.close() }
+            try await Wait.untilSettled(window: window, core: nil)
+
+            // Runs once the wait has suspended for its frame.
+            Task {
+                switch leaving {
+                case .orderedOut: window.orderOut(nil)
+                case .emptied: window.setContentSize(.zero)
+                }
+            }
+            try await Wait.untilSettled(window: window, core: nil)
+            #expect(!window.isVisible || window.frame.isEmpty)
+        }
+    }
+
+    private static func shownWindow(size: NSSize) throws -> NSWindow {
+        let host = NSHostingView(rootView: Color.clear)
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
+        window.contentView = host
+        try LeasedDisplay.put(window)
+        window.orderFront(nil)
+        return window
     }
 }

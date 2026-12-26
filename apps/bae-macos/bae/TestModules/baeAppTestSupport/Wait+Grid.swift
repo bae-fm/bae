@@ -108,8 +108,9 @@ extension Wait {
     /// that wakes the main run loop, so a frame wakes it. Each hand-off and
     /// each read a view schedules is counted until it is done, so the app has
     /// settled once a reading finds nothing running, and `condition` is read
-    /// then. A window that is beyond the displays, or that is empty, receives
-    /// no frames. Read its work at each idle instead.
+    /// then. A window that is not visible, has no screen or is empty gets no
+    /// frames: from the moment it is so, the wait reads its work at each idle
+    /// instead.
     /// `core` is the open library's service, nil where the window reads
     /// fixtures.
     @MainActor
@@ -239,6 +240,28 @@ extension Wait {
         }
     }
 
+    private struct GivesNoFrames: Error {}
+
+    /// A window gets display frames while it is visible, has a screen and is
+    /// not empty. The check throws `GivesNoFrames` once it does not.
+    @MainActor
+    private static func givingFrames(_ window: NSWindow) -> Requirement {
+        Requirement(
+            notices: [
+                Notice(NSWindow.didChangeScreenNotification, of: window),
+                Notice(NSWindow.didResizeNotification, of: window),
+                // AppKit posts this when a window is ordered out.
+                Notice(
+                    NSWindow.didChangeOcclusionStateNotification,
+                    of: window
+                ),
+            ]
+        ) {
+            guard window.isVisible, window.screen != nil, !window.frame.isEmpty
+            else { throw GivesNoFrames() }
+        }
+    }
+
     @MainActor
     private static func waitForSettlement(
         _ what: () -> String,
@@ -251,17 +274,19 @@ extension Wait {
         var step = "an idle of the main run loop"
         do {
             while true {
-                if window.screen != nil, !window.frame.isEmpty,
-                    let view = window.contentView
-                {
+                if let view = window.contentView {
                     step = "a frame of the window's display"
-                    try await frames(
-                        1,
-                        of: view,
-                        by: end,
-                        file: source.file,
-                        line: source.line
-                    )
+                    do {
+                        try await frames(
+                            1,
+                            of: view,
+                            requiring: givingFrames(window),
+                            by: end,
+                            file: source.file,
+                            line: source.line
+                        )
+                    }
+                    catch is GivesNoFrames {}
                 }
                 step = "an idle of the main run loop"
                 try await nextIdle(

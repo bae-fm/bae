@@ -1859,6 +1859,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aWindowTooLarge",
     "apps/bae-macos/bae/TestModules/baeAppTests/SheetSlideTests.swift::sheetTakesOneStep",
     "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::movedWindowSettles",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::windowLeavingItsDisplaySettles",
     "apps/bae-macos/bae/TestModules/baeAppTests/WindowListingTests.swift::lateWindowIsListed",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ScratchDefaultsTests.swift::removedOnRelease",
 ]
