@@ -49,15 +49,10 @@ struct MacReleaseDetails: View {
                     Artwork(
                         imageRef: details.cover,
                         pointSize: Self.sideWidth,
-                        cornerRadius: ThemeRadius.cover
+                        cornerRadius: ThemeRadius.cover,
+                        name: Text("Cover")
                     )
                     .frame(width: Self.sideWidth, height: Self.sideWidth)
-                    // VoiceOver reads the cover by name, and a failed load's
-                    // Retry inside it.
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(Text("Cover"))
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityHidden(details.cover == nil)
                     MacSiteLinks(
                         links: (details.head.catalogs ?? [])
                             .map { record in

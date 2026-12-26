@@ -368,7 +368,7 @@
       return h('div', { className: 'bae-m-reldet' },
         h('div', { className: 'bae-m-rd-body' },
           h('div', { className: 'bae-m-rd-col' },
-            h(Artwork, { title: props.title, size: 300, radius: 'radius-cover', label: P.glyphs === 'gpui' ? 'Cover' : null }),
+            h(Artwork, { title: props.title, size: 300, radius: 'radius-cover', label: 'Cover' }),
             h(P.SiteLinks, { links: props.catalogs })),
           h('div', { className: 'bae-m-rd-main' },
             h(P.AlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, hover: props.hover }),

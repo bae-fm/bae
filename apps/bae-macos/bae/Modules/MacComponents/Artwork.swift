@@ -42,6 +42,9 @@ public struct Artwork: View {
     /// `.focused` for the picture the person looks at among the several its
     /// screen shows.
     let turn: BridgePictureTurn
+    /// What VoiceOver calls the picture, an image of its own beside a failed
+    /// load's Retry. A slot with no name or no content has no such image.
+    let name: Text?
 
     @Environment(ImageStore.self)
     private var imageStore
@@ -77,7 +80,8 @@ public struct Artwork: View {
         shadow: Shadow? = nil,
         dimmed: Bool = false,
         turn: BridgePictureTurn = .visible,
-        pulsesWhileLoading: Bool = false
+        pulsesWhileLoading: Bool = false,
+        name: Text? = nil
     ) {
         self.content = content
         self.contentMode = contentMode
@@ -89,6 +93,7 @@ public struct Artwork: View {
         self.dimmed = dimmed
         self.turn = turn
         self.pulsesWhileLoading = pulsesWhileLoading
+        self.name = name
         _imageTurn = State(initialValue: ImageTurn(turn))
     }
 
@@ -241,15 +246,29 @@ public struct Artwork: View {
         cached: NSImage?
     ) -> some View {
         base
-            .overlay {
-                ArtworkPicture(
-                    face: face,
-                    content: content,
-                    cached: cached,
-                    contentMode: contentMode
-                )
-            }
+            .overlay { picture(cached: cached) }
             .overlay { placeholderView(cached: cached) }
+    }
+
+    /// The picture view, which VoiceOver reads by the slot's `name`.
+    @ViewBuilder
+    private func picture(cached: NSImage?) -> some View {
+        let picture = ArtworkPicture(
+            face: face,
+            content: content,
+            cached: cached,
+            contentMode: contentMode
+        )
+        if let name {
+            picture
+                .accessibilityElement()
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityHidden(content == nil)
+        }
+        else {
+            picture
+        }
     }
 
     /// The retry tile of a failed load, and the pulse of a slot that pulses
@@ -268,7 +287,9 @@ public struct Artwork: View {
             ImagePlaceholderView(tile: .pulsing)
         }
     }
+}
 
+extension Artwork {
     private func load() async {
         guard let requested = content else {
             return
@@ -317,9 +338,7 @@ public struct Artwork: View {
             laidOutAnswer = answer
         }
     }
-}
 
-extension Artwork {
     /// Takes the retry tile away and asks for the picture again, in the one
     /// change the click makes.
     private func retry() {
@@ -348,7 +367,7 @@ extension Artwork: Equatable {
             && lhs.cornerRadius == rhs.cornerRadius && lhs.ring == rhs.ring
             && lhs.shadow == rhs.shadow && lhs.dimmed == rhs.dimmed
             && lhs.pulsesWhileLoading == rhs.pulsesWhileLoading
-            && lhs.turn == rhs.turn
+            && lhs.turn == rhs.turn && lhs.name == rhs.name
     }
 }
 
@@ -445,7 +464,8 @@ extension Artwork {
         cornerRadius: CGFloat? = ThemeRadius.cover,
         ring: Bool = false,
         shadow: Shadow? = nil,
-        dimmed: Bool = false
+        dimmed: Bool = false,
+        name: Text? = nil
     ) {
         self.init(
             content: imageRef.map { .libraryImage($0) },
@@ -455,7 +475,8 @@ extension Artwork {
             cornerRadius: cornerRadius,
             ring: ring,
             shadow: shadow,
-            dimmed: dimmed
+            dimmed: dimmed,
+            name: name
         )
     }
 }

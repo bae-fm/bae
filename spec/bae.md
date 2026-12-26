@@ -2199,12 +2199,14 @@ sections in this order, one under another, then the catalogs. Every block
 starts on the page's left edge, where the track numbers start, a row's tracks
 end on its right edge, where the track lengths end, and a work's parts start
 where the track titles start. On a desktop the sheet has two columns.
-The left column, 300 points wide, shows the cover and under it the *Catalogs*.
-The right column shows the album page's head without its buttons (the title,
-*Artist · year* and the *Release* as three lines: the edition, the copy and
-the audio) and under it the credits. Details lists none of the files no
-track plays from. The sheet follows its release: it closes when the library no
-longer has the release, and a failed read shows its error in the sheet.
+The left column, 300 points wide, shows the cover and under it the *Catalogs*. A
+screen reader reads the cover as a picture named *Cover*, and reads no picture
+where the release has no cover. The right column shows the album page's head
+without its buttons (the title, *Artist · year* and the *Release* as three
+lines: the edition, the copy and the audio) and under it the credits. Details
+lists none of the files no track plays from. The sheet follows its release: it
+closes when the library no longer has the release, and a failed read shows its
+error in the sheet.
 
 - *Release*: the edition line (each label followed by its catalog numbers,
   then country), the copy line (medium and length) and the audio line, each

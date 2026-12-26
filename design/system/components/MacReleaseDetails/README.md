@@ -2,7 +2,7 @@
 
 The Details sheet's content, drawn in a large `MacSheet` 1100pt wide, in two columns 24pt apart, with 24pt around them: the content starts level with the top of Done, which is in the sheet's top right corner.
 
-**Left column, 300pt wide:** the cover at 300pt, then the links that describe the release (`catalogs`, comma-separated, listed in the order the caller gives), drawn by `MacSiteLinks`.
+**Left column, 300pt wide:** the cover at 300pt, an image that VoiceOver reads as "Cover", then the links that describe the release (`catalogs`, comma-separated, listed in the order the caller gives), drawn by `MacSiteLinks`.
 
 **Right column:** the album page's own head with no buttons (`MacAlbumHeader` with `noActions`), 8pt lower than Done's top: the title, "artist · year", and the release's three lines in detail type, 2pt apart (`release`, "label|value" entries separated by semicolons: the edition line from label, catalog number and country, the copy line from medium and length, and the audio line). The released year is the head's year. Under the head, the credits in the spec's order, each section left out when it has nothing in it:
 
