@@ -204,6 +204,12 @@ pub fn import_pane_commit_field() -> WorkBudget {
         .allow_draws(3, "GPUI draws the key, the release and the draft core stored")
 }
 
+/// *Metadata* pressed from a typed field of a folder's draft, whose text core then stores.
+pub fn import_pane_leave_field_for_metadata_menu() -> WorkBudget {
+    WorkBudget::discrete("Open the Metadata menu")
+        .allow_draws(3, "GPUI draws the press, the release and the draft core stores")
+}
+
 /// Another write removes the label above the one being typed in, which the person then leaves.
 pub fn import_pane_leave_moved_label() -> WorkBudget {
     WorkBudget::discrete("leave a label after the one above it is removed").allow_draws(

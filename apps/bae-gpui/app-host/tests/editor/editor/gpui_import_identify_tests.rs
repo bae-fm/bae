@@ -2,18 +2,20 @@
 
 use bae_gpui_bae_kit::{theme::ThemeRadius, BridgeMetadataPresentation};
 use bae_gpui_release_editing::FIND_ONLINE_HEIGHT;
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{self as work_budgets, WorkBudget};
 use gpui::TestAppContext;
 
 use super::import_folder_stage::{FolderStage, Reads, FIRST};
 use crate::import_fixtures::candidate_summary;
 
-/// Replaces the title in the field with the focus by text nothing has stored yet.
+/// Replaces the title in the field with the focus by text nothing has stored yet, which core
+/// stores once the field sends it.
 async fn typing_a_title() -> FolderStage {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.input("Focus the album title", |input| input.click("album-title"));
     stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
     stage.type_text("T");
+    stage.core_stores_next("set_candidate_edit_field", candidate_summary("T", "1987"));
     stage
 }
 
@@ -40,9 +42,9 @@ mod applying_metadata_replaces_the_focused_field {
     async fn from_the_files(_cx: &mut TestAppContext) {
         let mut stage = typing_a_title().await;
 
-        stage.window.input("Open the Metadata menu", |input| {
-            input.click("release-editor-identify-metadata")
-        });
+        let budget = work_budgets::import_pane_leave_field_for_metadata_menu();
+        stage.window.counted(budget, |input| input.click("release-editor-identify-metadata"));
+        assert!(stage.fills("T"));
         stage.window.input("Reset to file metadata", |input| input.click("menu-line-0"));
         stage.confirm();
 
