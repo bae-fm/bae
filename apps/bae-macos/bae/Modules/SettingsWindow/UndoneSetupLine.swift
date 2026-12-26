@@ -16,6 +16,28 @@ struct UndoneSetupLine: View {
 
     @Environment(SyncStatusStore.self)
     private var status
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if let undone = status.snapshot?.undoneSetup,
+            let error = DisplayError(undone.error)
+        {
+            UndoneSetupNotice(operation: undone.operation, error: error)
+                .aboveBox()
+        }
+    }
+}
+
+/// The notice of the undone setup `operation`. The Dismiss under way is the
+/// notice's own state, which ends with the notice.
+private struct UndoneSetupNotice: View {
+    @CountsBody(UndoneSetupNotice.self)
+    private var countsBody
+
+    let operation: Int64
+    let error: DisplayError
+
     @Environment(Sync.self)
     private var sync
     @Environment(UiStore.self)
@@ -28,23 +50,17 @@ struct UndoneSetupLine: View {
     private var dismissTask: Task<Void, Never>?
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        if let undone = status.snapshot?.undoneSetup,
-            let error = DisplayError(undone.error)
-        {
-            MacNotice(
-                error: error,
-                tone: .warning,
-                action: ErrorAction("Dismiss", isDisabled: dismissTask != nil) {
-                    dismiss(undone.operation)
-                }
-            )
-            .aboveBox()
-        }
+        MacNotice(
+            error: error,
+            tone: .warning,
+            action: ErrorAction("Dismiss", isDisabled: dismissTask != nil) {
+                dismiss()
+            }
+        )
+        .countsLayout(countsBody)
     }
 
-    private func dismiss(_ operation: Int64) {
+    private func dismiss() {
         dismissTask = UnansweredCommand.task(counting: commandCount) {
             defer { dismissTask = nil }
             do { try await sync.dismissUndoneStorageSetup(operation) }
