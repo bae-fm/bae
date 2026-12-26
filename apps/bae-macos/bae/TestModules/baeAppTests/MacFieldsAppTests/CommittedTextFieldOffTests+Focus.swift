@@ -45,6 +45,36 @@ extension CommittedTextFieldOffTests {
         }
     }
 
+    /// Core refuses the text that Return sends before the pause would end.
+    @Test
+    func thePauseSendsNothingAfterReturn() async throws {
+        let clock = ManualClock()
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "",
+                onCommit: {
+                    sent.append($0)
+                    return .notStored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(clock)),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            await clock.untilSleeps(begun: 1)
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            clock.advance(by: CommittedTextField.commitDelay)
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent == [typed])
+        }
+    }
+
     @Test
     func focusedFieldRingsOutsideItsOwnOutline() async throws {
         try await SnapshotTestSupport.withHostedWindow(
@@ -235,6 +265,172 @@ extension CommittedTextFieldOffTests {
             #expect(editor.stringValue == typedAgain)
             // Lets go of the window, which the field's closure would keep.
             leave = {}
+        }
+    }
+
+    /// The read of the sent text arrives during the next edit, and core's
+    /// answer once the field has lost the focus, before the blur sends what was
+    /// typed after it.
+    @Test
+    func textTypedOverASentOneIsSentWhenItsReadCameBeforeTheAnswer()
+        async throws
+    {
+        var sent: [String] = []
+        var leave = {}
+        let (release, released) = AsyncStream.makeStream(of: Void.self)
+        func field(value: String) -> some View {
+            CommittedTextField(
+                placeholder: "Username",
+                value: value,
+                onCommit: {
+                    sent.append($0)
+                    guard sent.count == 1 else { return .stored }
+                    for await _ in release { break }
+                    leave()
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "old"),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.type("typed again", in: window)
+            try await SnapshotTestSupport.settle(host)
+            let typedAgain = editor.stringValue
+            host.rootView.content = field(value: typed)
+            try await SnapshotTestSupport.settle(host)
+
+            leave = { HostedInput.focus(nil, in: window) }
+            released.finish()
+            try await SnapshotTestSupport.untilWindows { sent.count == 2 }
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent.last == typedAgain)
+            #expect(editor.stringValue == typedAgain)
+            // Lets go of the window, which the field's closure would keep.
+            leave = {}
+        }
+    }
+
+    /// Two values arrive while core has not answered, one without the focus
+    /// and one with it.
+    @Test
+    func theNewestValueShowsWhenTheAnswerComesAfterTheFieldIsLeft()
+        async throws
+    {
+        var sent: [String] = []
+        var answered = false
+        let (release, released) = AsyncStream.makeStream(of: Void.self)
+        func field(value: String) -> some View {
+            CommittedTextField(
+                placeholder: "Username",
+                value: value,
+                onCommit: {
+                    sent.append($0)
+                    for await _ in release { break }
+                    answered = true
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "old"),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            host.rootView.content = field(value: "first")
+            try await SnapshotTestSupport.settle(host)
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            host.rootView.content = field(value: "second")
+            try await SnapshotTestSupport.settle(host)
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            released.finish()
+            try await SnapshotTestSupport.untilWindows { answered }
+            try await SnapshotTestSupport.settle(host)
+            #expect(editor.stringValue == "second")
+            #expect(sent == [typed])
+        }
+    }
+
+    @Test
+    func anUntouchedFieldSendsNothing() async throws {
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Album title",
+                value: "Album Title",
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let editor = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent.isEmpty)
+
+            _ = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent == [typed])
+        }
+    }
+
+    @Test
+    func clearingAFieldIsAnEdit() async throws {
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Catalog number",
+                value: "CAT-1",
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let editor = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.keyDown(.delete, in: window)
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent == [""])
         }
     }
 

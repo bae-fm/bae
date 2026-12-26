@@ -15,6 +15,7 @@ bae_swift_library(
         "CALayer+AdditiveSpring.swift",
         "CGFloat+WholePixels.swift",
         "CatalogApplyStepLine.swift",
+        "CommittedText.swift",
         "CommittedTextField.swift",
         "ContentSizedScrollView.swift",
         "CutOffAlerts.swift",

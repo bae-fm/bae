@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AddDiscogsKeyButtonTests.swift",
         "CommittedTextFieldTests.swift",
+        "CommittedTextTests.swift",
         "LightboxImageLoadTests.swift",
         "LineCutTests.swift",
         "MacTableHeaderTests.swift",
