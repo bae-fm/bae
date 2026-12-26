@@ -33,7 +33,7 @@ pub fn mb_medium(tracks: Vec<crate::musicbrainz::MbTrack>) -> crate::musicbrainz
 /// A fixture that differs in one of those names that field and takes the rest
 /// from here:
 ///
-/// ```ignore
+/// ```text
 /// MbReleaseResponse {
 ///     media: vec![test_releases::mb_medium(vec![test_releases::mb_track(1, "Only Track")])],
 ///     ..test_releases::mb_release(release_id, group_id, "Album Title")
@@ -123,7 +123,7 @@ pub fn discogs_track(position: &str, title: &str, duration: &str) -> crate::disc
 /// A fixture that differs in one of those names that field and takes the rest
 /// from here:
 ///
-/// ```ignore
+/// ```text
 /// DiscogsRelease {
 ///     master_id: Some("test-master".to_string()),
 ///     artists: vec![test_releases::discogs_artist("test-artist-1", "Test Artist")],

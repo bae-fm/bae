@@ -90,7 +90,7 @@ macro_rules! mirror_into {
 
 /// The field-for-field copy between a surface record and its core struct.
 ///
-/// ```ignore
+/// ```text
 /// mirror_struct! {
 ///     BridgeCredited = bae_import::Credited,
 ///     from_core: pub fn,
@@ -166,7 +166,7 @@ macro_rules! mirror_struct {
 
 /// The variant-for-variant copy between a surface enum and its core enum.
 ///
-/// ```ignore
+/// ```text
 /// mirror_enum! {
 ///     #[cfg(desktop)]
 ///     BridgeSheetBound = bae_import::SheetBound,

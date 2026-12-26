@@ -100,7 +100,7 @@ pub fn discogs_release(release_id: impl Into<String>) -> DraftSource {
 /// A test that differs in one of those names that field and takes the rest
 /// from here:
 ///
-/// ```ignore
+/// ```text
 /// ImportCommand {
 ///     destination: ImportDestination::Cloud,
 ///     ..bae_import::test_imports::folder_import(&import_id, album_dir, DraftSource::FileTags)
