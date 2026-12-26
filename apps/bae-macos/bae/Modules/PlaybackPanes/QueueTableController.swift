@@ -380,9 +380,8 @@ extension QueueTableController {
         madeFrom oldOrigin: QueueRowOrigin,
         returned: Int?
     ) -> (old: Int, new: Int)? {
-        let top = scrollView.contentView.bounds.minY
-        guard top > 0 else { return nil }
-        let onTop = table.row(at: NSPoint(x: 0, y: top))
+        guard scrollView.contentView.bounds.minY > 0 else { return nil }
+        let onTop = rowOnTop
         guard old.indices.contains(onTop) else { return nil }
         let first =
             old[onTop...].firstIndex { !oldOrigin.isDragged($0) } ?? onTop
@@ -413,11 +412,17 @@ extension QueueTableController {
     fileprivate func keptRowOfDrop(
         through difference: CollectionDifference<QueueTableRow>
     ) -> (old: Int, new: Int)? {
-        let top = scrollView.contentView.bounds.minY
-        guard top > 0 else { return nil }
-        var first = table.row(at: NSPoint(x: 0, y: top))
+        guard scrollView.contentView.bounds.minY > 0 else { return nil }
+        var first = rowOnTop
         if difference.offset(after: first - 1) != nil { first -= 1 }
         return difference.stayingRow(from: first) { _ in true }
+    }
+
+    /// The index of the row at the table's top edge, -1 with none there.
+    private var rowOnTop: Int {
+        table.row(
+            at: NSPoint(x: 0, y: scrollView.contentView.bounds.minY)
+        )
     }
 
     /// The index of the row of what's playing from at `place` that no drop
@@ -473,10 +478,10 @@ extension QueueTableController {
             .compactMap { self.rows[$0].contextSource }
             .first
         let place = source.flatMap { drawnPlace($0) }
-        let top = scrollView.contentView.bounds.minY
-        let onTop = table.row(at: NSPoint(x: 0, y: top))
+        let onTop = rowOnTop
         let kept =
-            top > 0 && place != nil && rows.indices.contains(onTop)
+            scrollView.contentView.bounds.minY > 0 && place != nil
+            && rows.indices.contains(onTop)
             && rows[onTop].contextSource != nil
         return .onScreen(place, kept: kept)
     }
@@ -743,16 +748,10 @@ extension QueueTableController {
         guard let gap = gap(for: dragged.item.id, at: place, in: lane) else {
             return false
         }
-        // A drop made while another's write is out keeps that one's row, which
-        // core follows already.
-        let earlier = held[id]?.kept
         hold(dragged, at: place, in: lane)
         if id == .context {
-            let top = table.row(
-                at: NSPoint(x: 0, y: scrollView.contentView.bounds.minY)
-            )
             held[id]?.kept =
-                earlier ?? origin.sourceKept(of: rows, from: max(0, top))
+                origin.sourceKept(of: rows, from: max(0, rowOnTop))
         }
         bringListUpToDate()
         let entryId = dragged.item.id
