@@ -39,6 +39,7 @@ use gpui::{
 use crate::{
     admin_changes_section::AdminChangesSection,
     device_change::removal_failed,
+    membership_read_failure::membership_read_failure,
     page_change::{Changes, PageChange, ShowsChanges},
     pane_column::pane_column,
     picture_row::ChoosePicture,
@@ -527,14 +528,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
     fn read_failure(&self, cx: &App) -> Option<FailedReadNotice> {
         let error = self.stores.membership.read(cx).error().read(cx).clone()?;
         let error = error.display_error(self.parts.strings.read(cx))?;
-        let membership = self.stores.membership.clone();
-        Some(FailedReadNotice {
-            id: "people-failed",
-            error,
-            retry: Rc::new(move |_, cx| {
-                membership.update(cx, |membership, cx| membership.retry(cx))
-            }),
-        })
+        Some(membership_read_failure(&self.stores.membership, "people-failed", error))
     }
 
     /// The notices of a failed read, with Retry, and of the last change that failed.

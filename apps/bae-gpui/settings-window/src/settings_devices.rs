@@ -28,6 +28,7 @@ use gpui::{
 
 use crate::{
     device_change::DeviceChange,
+    membership_read_failure::membership_read_failure,
     page_change::{Changes, PageChange, ShowsChanges},
     pane_column::pane_column,
     settings_add_device::GpuiSettingsAddDevice,
@@ -291,14 +292,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     fn read_failure(&self, cx: &App) -> Option<FailedReadNotice> {
         let error = self.membership.read(cx).people_error().read(cx).clone()?;
         let error = error.display_error(self.parts.strings.read(cx))?;
-        let membership = self.membership.clone();
-        Some(FailedReadNotice {
-            id: "devices-failed",
-            error,
-            retry: Rc::new(move |_, cx| {
-                membership.update(cx, |membership, cx| membership.retry(cx))
-            }),
-        })
+        Some(membership_read_failure(&self.membership, "devices-failed", error))
     }
 
     fn change_failure(

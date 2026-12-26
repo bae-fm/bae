@@ -16,15 +16,17 @@ use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, MembershipStore, Sync,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, FailedReadNotice, FailureNotice, GpuiButton,
-    GpuiRow, GpuiSection, NoticeLook, RowText, StatusChip,
+    control::Control, focus::kept_focus, ButtonAction, FailureNotice, GpuiButton, GpuiRow,
+    GpuiSection, NoticeLook, RowText, StatusChip,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{
     AnyElement, App, Context, ElementId, Entity, IntoElement, SharedString, Subscription, Window,
 };
 
-use crate::settings_pane_parts::SettingsPaneParts;
+use crate::{
+    membership_read_failure::membership_read_failure, settings_pane_parts::SettingsPaneParts,
+};
 
 /// The admin changes of one place, which the view that shows them observes and draws with
 /// [`Self::section`]. It reads them from when it is made until it is dropped.
@@ -106,17 +108,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
             })
             .collect();
         if let Some(error) = read_error {
-            let membership = section.read(cx).membership.clone();
-            rows.push(BoxRow::Notice(
-                FailedReadNotice {
-                    id: "admin-changes-failed",
-                    error,
-                    retry: Rc::new(move |_, cx| {
-                        membership.update(cx, |membership, cx| membership.retry(cx))
-                    }),
-                }
-                .element(&presentations, &strings, theme, window, cx),
-            ));
+            let membership = &section.read(cx).membership;
+            let notice = membership_read_failure(membership, "admin-changes-failed", error);
+            rows.push(BoxRow::Notice(notice.element(&presentations, &strings, theme, window, cx)));
         }
         if let Some(error) = dismiss_error {
             let details_focus = kept_focus("admin-change-failed-details", window, cx);

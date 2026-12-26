@@ -37,6 +37,7 @@ use gpui::{
 use crate::{
     admin_changes_section::AdminChangesSection,
     library_rename::LibraryRename,
+    membership_read_failure::membership_read_failure,
     pane_column::pane_column,
     rating_systems_section::{follow_rating_systems, rating_systems_section},
     settings_pane_parts::SettingsPaneParts,
@@ -593,10 +594,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> BoxRow {
-        let membership = self.stores.membership.clone();
-        let retry: WindowAction =
-            Rc::new(move |_, cx| membership.update(cx, |membership, cx| membership.retry(cx)));
-        let notice = FailedReadNotice { id, error, retry };
+        let notice = membership_read_failure(&self.stores.membership, id, error);
         BoxRow::Notice(notice.element(
             &self.parts.presentations,
             &self.parts.strings,

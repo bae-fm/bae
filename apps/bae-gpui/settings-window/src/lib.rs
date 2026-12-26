@@ -23,6 +23,7 @@ mod gpui_welcome_add_code_scanning;
 mod info_tip;
 mod library_rename;
 mod linked_paragraph;
+mod membership_read_failure;
 mod name_pieces;
 mod name_sheet;
 mod page_change;
