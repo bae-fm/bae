@@ -8534,10 +8534,11 @@ say *Could not read your library* there, with *Details*, and Android shows the
 read's error, until a later read succeeds.
 
 The queue screens keep a row dragged to a new place there until its move
-returns. On Android the other rows on screen stay where the drop left them, and
-when the move fails, the first row on screen that the person did not drag stays
-where it is as the dragged row goes back. On a Mac, Windows and Linux the part
-keeps its other rows too as the drop left them, so the dragged row shows once: a
+returns. On Android, Windows and Linux the other rows on screen stay where the
+drop left them, and when the move fails, the first row on screen that the person
+did not drag stays where it is as the dragged row goes back. On a Mac, Windows
+and Linux the part keeps its other rows too as the drop left them, so the dragged
+row shows once: a
 change that playback or another
 client makes in the meantime shows when the move returns, and a row the person
 removes leaves at once. On Windows and Linux a part that empties shows no
@@ -9868,10 +9869,9 @@ whichever column the album then is, and stays at its top while the person has
 it there. History and the queue, on a Mac, on an iPhone, on Windows, on Linux
 and on Android, stay at their top while the person has them there, so a row
 that arrives above the first one shows, and on a Mac so does an artist
-picker's search. While an Android queue shows a drag's moves, it keeps the first
-row on screen that the person did not drag. While a move in what's playing from
-is out on Windows and Linux, the queue follows no top row, so tracks that come or
-go above during the move can shift the rows when it returns. When another order,
+picker's search. While a queue on Android, Windows or Linux shows a drag's
+moves, it keeps the first row on screen that the person did not drag. When
+another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has until
 the new rows arrive, so the screen never empties. When a read of another order's
 rows or count fails,

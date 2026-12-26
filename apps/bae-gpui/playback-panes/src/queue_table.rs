@@ -3,7 +3,6 @@
 
 use std::{
     cell::Cell,
-    cmp::Ordering,
     collections::{BTreeSet, HashMap},
     ops::Range,
     rc::Rc,
@@ -21,12 +20,12 @@ use bae_gpui_bae_kit::{
     BridgeQueueLane,
 };
 use bae_gpui_bae_kit_services::{
-    ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
+    ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, ListAnchor, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
-    keep_anchor, next_frame::on_next_frame, resize_run, top_anchor,
-    view_work_counter::ViewWorkCounter, AnchorBounds, GpuiNotice, MovedDown, NoticeAction,
-    NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions, WindowAction,
+    keep_anchor, next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter,
+    AnchorBounds, GpuiNotice, MovedDown, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
+    VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
 use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions, QueueActions};
@@ -45,39 +44,15 @@ use crate::{
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
 
+mod held_move;
+
+use held_move::Held;
+
 /// How tall a listed track's row is, with the gap under it: an entry of the
 /// queue, or a play of History.
 pub(crate) const PITCH: Pixels = px(53.);
 /// How long a removed row's place takes to close.
 const MOTION: Duration = Duration::from_millis(200);
-
-/// A reorder whose write has not returned. Its lane shows the rows it had at the
-/// drop, and the dragged entry where the person dropped it.
-struct Held {
-    lane: BridgeQueueLane,
-    /// The dragged entry's id.
-    entry_id: String,
-    /// The place where the drop put the dragged entry. A row of that entry at
-    /// another place draws nothing.
-    place: usize,
-    /// How many places the lane has: one for each entry it had at the drop, and
-    /// one for the drop.
-    count: usize,
-    /// The place of the first of `rows`.
-    first: usize,
-    /// The places around the screen, each an entry, or none where the lane had
-    /// not read it.
-    rows: Vec<Option<BridgeQueueEntry>>,
-    /// The entries whose removal returned while the move was out, which `rows`
-    /// still have.
-    removed: BTreeSet<String>,
-}
-
-impl Held {
-    fn entry(&self, place: usize) -> Option<&BridgeQueueEntry> {
-        self.rows.get(place.checked_sub(self.first)?)?.as_ref()
-    }
-}
 
 /// The removed row whose place closes over [`MOTION`].
 struct Leaving {
@@ -259,11 +234,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         QueueRows { manual_header: manual > 0, manual, context }
     }
 
-    /// The reorder of `lane` whose write is out.
-    fn held_move(&self, lane: BridgeQueueLane) -> Option<&Held> {
-        self.held.iter().find(|held| held.lane == lane)
-    }
-
     /// Bring the list's items to the lanes. Each part of the table grows and
     /// shrinks at its own end, so the list keeps its scroll position, and moves
     /// it with a track of what's playing from at the top of the screen when
@@ -289,8 +259,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         self.rows = rows;
         // This is for tracks that core's reads show as come or gone above the
         // screen. A held move's rows are the ones the drop left, whatever core
-        // reads, and `reorder` moves the scroll for the move once its write
-        // returns.
+        // reads, so the scroll stays until its write returns.
         if track_at_top && self.held_move(BridgeQueueLane::Context).is_none() {
             let anchor = self.store.read(cx).upcoming_anchor_position(cx);
             if let (Some(anchor), Some((start, _))) = (anchor, self.rows.layout().context) {
@@ -331,33 +300,45 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
     }
 
-    /// The item that shows the hover: the entry's row under the pointer, or
-    /// the first one under items that draw nothing, whose place it takes.
-    fn hover_row(&self, cx: &App) -> Option<usize> {
-        let nothing = |index: &usize| match self.rows.row(*index) {
+    /// Whether the list's item `index` draws nothing: a removed entry's row, or
+    /// the row that a held move's entry was dragged from.
+    fn draws_nothing(&self, index: usize, cx: &App) -> bool {
+        match self.rows.row(index) {
             Some(QueueRow::Item { lane, place }) => {
                 matches!(self.shown(lane, place, cx), Shown::Nothing)
             }
             _ => false,
-        };
-        let row = (self.hovered?..self.rows.len()).find(|index| !nothing(index))?;
+        }
+    }
+
+    /// The item that shows the hover: the entry's row under the pointer, or
+    /// the first one under items that draw nothing, whose place it takes.
+    fn hover_row(&self, cx: &App) -> Option<usize> {
+        let row = (self.hovered?..self.rows.len()).find(|index| !self.draws_nothing(*index, cx))?;
         matches!(self.rows.row(row), Some(QueueRow::Item { .. })).then_some(row)
     }
 
-    /// Read the context's tracks around the rows on screen. While a move in
-    /// what's playing from is out, core keeps no top row for it: the rows are
-    /// the ones the drop left, in places core's order does not have.
+    /// Read the context's tracks around the rows on screen, and keep the first
+    /// of them that the person did not drag. While a move in what's playing from
+    /// is out, the rows are the ones the drop left, so this names the places
+    /// that core has them at.
     fn hold(&mut self, visible: Range<usize>, cx: &mut Context<Self>) {
         self.painted = visible.clone();
         let Some((start, count)) = self.rows.layout().context else { return };
         let (first, end) = (visible.start.max(start), visible.end.min(start + count));
         if first < end {
-            let anchor = match self.held_move(BridgeQueueLane::Context) {
-                Some(_) => None,
-                None => top_anchor(&self.list, start),
+            let kept = self.kept_row(BridgeQueueLane::Context, cx);
+            let held = self.held_move(BridgeQueueLane::Context);
+            let moved = held.map_or(0, |held| self.moved_since_drop(held, cx));
+            let core = |place: usize| {
+                held.map_or(place, |held| held.core_place(place)).saturating_add_signed(moved)
             };
+            let top = kept.as_ref().map_or(first - start, |kept| kept.place);
+            let positions = core(top)..core(end - start);
+            let anchor =
+                kept.map(|kept| ListAnchor { position: positions.start, offset: kept.offset });
             self.store.update(cx, |store, cx| {
-                store.hold_upcoming(first - start..end - start, anchor, cx);
+                store.hold_upcoming(positions, anchor, cx);
             });
         }
     }
@@ -442,90 +423,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         } else {
             self.ask_frame(window, cx);
         }
-    }
-
-    /// Ask core to move the dragged entry to `gap` of its lane, and show it
-    /// above the list's item `line`, where the person dropped it, until the
-    /// write returns. Core moves nothing for an entry that has left the lane.
-    fn reorder(
-        &mut self,
-        drag: &QueueEntryDrag,
-        gap: BridgeQueueGap,
-        line: usize,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let lane = drag.lane;
-        let (start, count) =
-            self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
-        let place = line - start;
-        let held = self.keep(&drag.entry, lane, (start, count), place, cx);
-        self.held.push(held);
-        self.sync(cx);
-        // Before the write goes out, so core has no row kept from before the
-        // drop to follow to where the move puts it.
-        self.hold(self.painted.clone(), cx);
-        self.follow_rows(cx);
-        cx.notify();
-        let table = cx.entity();
-        let entry_id = drag.entry.entry_id.clone();
-        self.queue.reorder_entry(entry_id, gap, window, cx, move |from, cx| {
-            table.update(cx, |table, cx| {
-                // When core moved the entry, the item it was dragged from, which
-                // drew nothing, leaves the list, and the items under it move up
-                // one while their rows stay where they are on screen.
-                if let Some(from) = from {
-                    let from = usize::try_from(from).expect("a place in a lane fits a usize");
-                    // The drop put a place above those from its own on.
-                    let left = start + from + usize::from(from >= place);
-                    let top = table.list.logical_scroll_top();
-                    // With the top item below the one that leaves, the scroll
-                    // moves up with the rows. Past the lane's end, at item
-                    // `start + count`, the list's splice moves it.
-                    if left < top.item_ix && top.item_ix <= start + count {
-                        table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
-                    }
-                    if let Some(hovered) = table.hovered.filter(|hovered| left < *hovered) {
-                        table.hovered = Some(hovered - 1);
-                    }
-                }
-                table.held.retain(|held| held.lane != lane);
-                table.sync(cx);
-                table.follow_rows(cx);
-                cx.notify();
-            });
-        });
-    }
-
-    /// The places of `lane` around the screen as a drop of `entry` at `place`
-    /// leaves them: the screen's, and as many again above and below. The lane's
-    /// `count` rows start at item `start`, and the drop adds a place to them.
-    fn keep(
-        &self,
-        entry: &BridgeQueueEntry,
-        lane: BridgeQueueLane,
-        (start, count): (usize, usize),
-        place: usize,
-        cx: &App,
-    ) -> Held {
-        let count = count + 1;
-        let screen = self.painted.len();
-        let first = self.painted.start.saturating_sub(screen).max(start) - start;
-        let end = (self.painted.end + screen).min(start + count).saturating_sub(start);
-        let row = |at: usize| match at.cmp(&place) {
-            Ordering::Less => self.entry_at(lane, at, cx),
-            Ordering::Equal => Some(entry.clone()),
-            Ordering::Greater => self.entry_at(lane, at - 1, cx),
-        };
-        let rows = (first..end).map(row).collect();
-        let entry_id = entry.entry_id.clone();
-        Held { lane, entry_id, place, count, first, rows, removed: BTreeSet::new() }
-    }
-
-    /// Whether a row of `lane` may start a drag: while a reorder of the lane or
-    /// any removal is out, the rows' places are not core's.
-    fn can_drag(&self, lane: BridgeQueueLane) -> bool {
-        self.removing.is_empty() && self.held.iter().all(|held| held.lane != lane)
     }
 
     /// Up next's gap `gap`, a place among its rows, as core's insert takes it:

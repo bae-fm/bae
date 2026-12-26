@@ -98,6 +98,10 @@ pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     reported: Option<BridgeRowsOnScreen>,
     reveal: Option<Range<usize>>,
     kept: Option<KeptTopRow>,
+    /// How many rows further down the list core has moved the row it keeps, summed over the
+    /// answers. A view that records a place with the sum finds the row again as far down as the
+    /// sum grew since.
+    top_row_moved_by: i64,
     /// Where the answers alone put the view while the kept row is past the rows counted:
     /// the position and offset of the first such report after the last answer.
     placed_by_answers: Option<(usize, Pixels)>,
@@ -153,6 +157,7 @@ where
             reported: None,
             reveal: None,
             kept: None,
+            top_row_moved_by: 0,
             placed_by_answers: None,
             waiting: Waiting::default(),
             sections_answered: false,
@@ -455,6 +460,7 @@ where
     /// row's position until the view reports its top row again. Each answer is taken as it
     /// arrives, also one that a later answer of the same read replaces before it is shown.
     fn follow_kept_row(&mut self, moved_by: i64) {
+        self.top_row_moved_by += moved_by;
         if let Some(kept) = self.kept.as_mut().filter(|_| moved_by != 0) {
             // Core keeps the first row on screen, and moved its positions on screen with it. The
             // list moves its own too, so that a report it makes before the view lays out again
@@ -660,6 +666,11 @@ where
     /// answered since.
     pub fn read_error(&self) -> Option<&BridgeError> {
         self.failed_reads.last().map(|(_, error)| error)
+    }
+
+    /// How far down core has moved the rows it kept, summed since the list was made.
+    pub fn top_row_moved_by(&self) -> i64 {
+        self.top_row_moved_by
     }
 
     /// Report final data positions and the top row after layout.

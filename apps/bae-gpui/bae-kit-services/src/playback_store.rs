@@ -395,6 +395,12 @@ impl PlaybackStore {
         self.upcoming.as_ref()?.list.read(cx).anchor_position()
     }
 
+    /// How far down core has moved the rows that the open upcoming list kept, summed since it
+    /// opened.
+    pub fn upcoming_top_row_moved_by(&self, cx: &App) -> i64 {
+        self.upcoming.as_ref().map_or(0, |upcoming| upcoming.list.read(cx).top_row_moved_by())
+    }
+
     /// Why the store could not read the upcoming list: its first read failed, or a later one did.
     pub fn upcoming_failure<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
         let list = self.upcoming.as_ref()?.list.read(cx);

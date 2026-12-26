@@ -11,6 +11,7 @@ mod queue_interaction_tests;
 mod queue_motion_tests;
 mod queue_section_tests;
 mod queue_status_tests;
+mod queue_table_place_tests;
 mod queue_table_tests;
 mod queue_window;
 mod side_pane_interaction_tests;

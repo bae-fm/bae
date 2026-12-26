@@ -182,6 +182,33 @@ fn a_move_past_the_start_stays_at_the_start(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_list_sums_how_far_core_moved_its_top_row(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["first", "second", "third"], 200);
+    test.settle(cx);
+    let moves = |top_row_moved_by| {
+        test.probe.rows().owe(Ok(ListViewDelivery {
+            start: 0,
+            rows: Vec::new(),
+            top_row_moved_by,
+            shown: None,
+            marked: Vec::new(),
+            groups: Vec::new(),
+        }))
+    };
+    moves(3);
+    test.settle(cx);
+    test.list.update(cx, |list, _| {
+        list.set_visible(3..14, Some(ListAnchor { position: 3, offset: px(0.) }));
+        assert_eq!(list.top_row_moved_by(), 3);
+    });
+    moves(-1);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.top_row_moved_by(), 2));
+}
+
+#[gpui::test]
 fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let settled = cx.update(|cx| Settling::install(cx, line.clone()));
