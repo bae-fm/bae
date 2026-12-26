@@ -29,6 +29,7 @@ import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.QueueInteraction
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -471,14 +472,20 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         return player
     }
 
-    /** Drags the track [dragged] up onto the place of the track [onto] and drops it, with the move's return held. */
+    /**
+     * Drags the track [dragged] up onto the place of the track [onto] and drops it, with the move's return held.
+     * [whileLifted] runs between the lift and the drag's first step.
+     */
     private fun dropWithTheReturnHeld(
         dragged: String,
         onto: String,
+        whileLifted: () -> Unit = {},
     ) {
         answers.hold("reorderEntry")
         val up = pixelsFromTop(onto) - pixelsFromTop(dragged)
         compose.lift(compose.onNodeWithText(dragged))
+        whileLifted()
+        compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         queueList().performTouchInput { moveBy(Offset(0f, up)) }
         compose.mainClock.advanceTimeBy(TWO_FRAMES_MS)
@@ -578,5 +585,51 @@ class ListTopRowInteractionTest : InteractionOnFake() {
             },
             shows = { assertEquals(tops, shown.map { it to topOf(it) }) },
         )
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun tracksAddedUnderThePlayingTrackAtALiftLeaveTheRowsInPlaceAtTheMovesReturn() {
+        val player = openQueue()
+        // The playing track is the first item on screen, so the screen keeps no top row as the person lifts.
+        dropWithTheReturnHeld("Queue track 003", onto = "Queue track 001") {
+            player.syncAddsNext((300..499).map(::numberedTrack))
+        }
+        assertEquals(listOf("reorderEntry entry-4"), player.transportCalls)
+        val shown = listOf("Queue track 010", "Queue track 011", "Queue track 012")
+        var tops = emptyList<Pair<String, Dp>>()
+
+        perform(
+            QueueInteraction.SCROLL_DOWN_DURING_A_QUEUE_MOVE,
+            action = {
+                queueList().performScrollToIndex(11)
+                compose.waitForIdle()
+                // The track 001, which neither the sync nor the drop moved among the rows the queue shows.
+                assertEquals("entry-2", player.followedUpcoming)
+                tops = shown.map { it to topOf(it) }
+                returnTheMove()
+            },
+            shows = { assertEquals(tops, shown.map { it to topOf(it) }) },
+        )
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aLiftWithNoStepKeepsNoRowOnceItEnds() {
+        val player = openQueue()
+        compose.lift(compose.onNodeWithText("Queue track 003"))
+        // The queue keeps the first upcoming track on screen from the lift.
+        assertEquals("entry-2", player.followedUpcoming)
+        player.syncAddsNext((300..499).map(::numberedTrack))
+        compose.waitForIdle()
+        compose.release(queueList())
+
+        // The playing track stays on top, with core's read under it.
+        compose.onNodeWithText("Queue track 300").assertIsDisplayed()
+        assertNull(player.followedUpcoming)
+        queueList().performScrollToIndex(11)
+        compose.waitForIdle()
+        assertEquals("entry-310", player.followedUpcoming)
+        assertEquals(emptyList<String>(), player.transportCalls)
     }
 }

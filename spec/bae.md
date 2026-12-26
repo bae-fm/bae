@@ -8540,8 +8540,10 @@ rows on screen stay where the drop left them, and when the move fails, the first
 row on screen that the person did not drag stays where it is as the dragged row
 goes back. After a move in what's playing from, the queue keeps in place the
 track of what's playing from that it kept at the drop, also after a scroll,
-except that the iPhone's queue keeps the first row on screen after the scroll. On
-a Mac, Windows and Linux the part keeps its other rows too as the drop left
+except that the iPhone's queue keeps the first row on screen after the scroll.
+Android chooses that track when the person lifts the row they drag: the first
+track of what's playing from on screen, or the next one when the person lifted
+that first one. On a Mac, Windows and Linux the part keeps its other rows too as the drop left
 them, so the dragged row shows once: a change that playback or another
 client makes in the meantime shows when the move returns, and a row the person
 removes leaves at once. On Windows and Linux a part that empties shows no

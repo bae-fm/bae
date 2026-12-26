@@ -112,6 +112,14 @@ fun AndroidPlaybackQueue(
     }
 }
 
+/** What the drag handle of a queue row calls. */
+internal class QueueDragHandle(
+    /** The person lifted a row to drag it. */
+    val onLifted: (entryId: String, place: RowPlace) -> Unit,
+    /** A drag ended: sends core the one reorder its steps made. */
+    val onDropped: () -> Unit,
+)
+
 /**
  * The queue as a sheet shows it: its optimistic order, the drag state that reorders it, and the
  * failures of the commands the sheet sends.
@@ -119,8 +127,7 @@ fun AndroidPlaybackQueue(
 internal class ReorderableQueue(
     val order: QueueOrder,
     val reorderState: ReorderableLazyListState,
-    /** A drag ended: sends core the one reorder its steps made. */
-    val onDropped: () -> Unit,
+    val dragHandle: QueueDragHandle,
     val failures: QueueFailures,
     private val readFailureState: State<DisplayError?>,
     private val valueState: State<QueueProjection>,
@@ -155,10 +162,13 @@ internal fun rememberReorderableQueue(
         rememberReorderableLazyListState(listState) { from, to ->
             // A step of the drag moves the rows on screen only; its release sends the one reorder.
             val onto = to.key as? String
-            if (onto == null || order.step(onto) { order.topUpcomingRow(listState) } == null) {
+            if (onto == null || order.step(onto) == null) {
                 logger.debug("reorder: nothing moved (from=${from.key}, to=${to.key})")
             }
         }
+    val onLifted: (String, RowPlace) -> Unit = { entryId, place ->
+        order.lifted(entryId, place) { order.topUpcomingRow(listState) }
+    }
     // QueueOrder keeps the dragged order over its lane until the reorder returns; then the lane shows core's
     // read of the order the queue's tables hold, whether the reorder moved the row, moved nothing or failed
     // (and the sheet shows its error).
@@ -187,20 +197,14 @@ internal fun rememberReorderableQueue(
         onDispose { shown.close() }
     }
 
-    // QueueOrder ignores new queue values during a drag, and replaces both lanes with core's latest rows when it ends.
-    LaunchedEffect(order, reorderState, queueState) {
-        snapshotFlow { reorderState.isAnyItemDragging to queueState.value }.collect { (dragging, queue) ->
-            if (dragging) {
-                order.dragging()
-            } else {
-                order.apply(queue.manual, queue.context)
-            }
-        }
+    LaunchedEffect(order, queueState) {
+        snapshotFlow { queueState.value }.collect { queue -> order.apply(queue.manual, queue.context) }
     }
     // One object for as long as the sheet shows, which reads the queue's values where it draws them, so a change of
     // them runs only what draws them and no row captures a new one.
-    return remember(order, reorderState, onDropped, failures) {
-        ReorderableQueue(order, reorderState, onDropped, failures, readFailure, queueState)
+    val dragHandle = remember(onLifted, onDropped) { QueueDragHandle(onLifted, onDropped) }
+    return remember(order, reorderState, dragHandle, failures) {
+        ReorderableQueue(order, reorderState, dragHandle, failures, readFailure, queueState)
     }
 }
 

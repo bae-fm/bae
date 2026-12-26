@@ -51,8 +51,9 @@ fun FollowPageRows(
  * The list takes the modifier of [followed].
  *
  * [position] gives the place in core's order of the row an item draws, or null for an item that draws none, and [item]
- * gives the item that draws the row at a place. A list can draw rows in an order core does not have. While it does,
- * [held] names a row that the list reports as the one it keeps, on screen or not, and keeps in place of its top row.
+ * gives the item that draws the row at a place. A list can draw rows in an order core does not have, or be about to.
+ * Then [held] names a row that the list keeps in place of its top row, on screen or not, and reports as the one it
+ * keeps as soon as [held] names it, also when nothing on screen changes.
  * Else the list keeps its top row while the first item on screen draws a row, except that a list that [staysAtTop]
  * keeps none while it is at its top, so a row that arrives above the first one shows. [topRowMovedBy] is that of the
  * value the list draws. When the next value says the kept row moved, or [movesTakenOff] counts that the list took those
@@ -104,7 +105,9 @@ fun FollowRowsOnScreen(
         // change that moves the held row's item, and each layout reads it anew.
         arrangement = { RowsArrangement(movesTakenOff(), Snapshot.withoutReadObservation { held() }) },
         rearranged = { last, next -> last.movesTakenOff != next.movesTakenOff },
-        rowsOnScreen = { drawn -> drawn.held?.let(::heldRows) ?: rowsOnScreen() },
+        // The held row is read here, not only as the layout draws it, so that naming one sends a report though the
+        // layout on screen stands. Once [held] names none, the row the layout on screen keeps is still the report's.
+        rowsOnScreen = { drawn -> (held() ?: drawn.held)?.let(::heldRows) ?: rowsOnScreen() },
         keep = { drawn ->
             val items = listState.layoutInfo.visibleItemsInfo
             val held = drawn.held

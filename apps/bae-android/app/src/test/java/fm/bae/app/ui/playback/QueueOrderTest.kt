@@ -66,23 +66,21 @@ class QueueOrderTest {
         place: RowPlace,
     ) = placed(entryId, rowAt(place))
 
-    /** Start dragging [entryId] of [lane], drawn at [index]. */
-    private fun QueueOrder.start(
+    /** Lift [entryId] of [lane], drawn at [index], with the tail's row at [topRow] the first on screen. */
+    private fun QueueOrder.lift(
         lane: BridgeQueueLane,
         entryId: String,
         index: Int,
+        topRow: Int = 0,
     ) {
         placeRows()
-        started(entryId, RowPlace(lane, index))
+        lifted(entryId, RowPlace(lane, index)) { topRow }
     }
 
     /** A step of the drag onto the row [onto], with the rows placed where the sheet draws them now. */
-    private fun QueueOrder.stepOnto(
-        onto: String,
-        topRow: Int = 0,
-    ): DraggedRow? {
+    private fun QueueOrder.stepOnto(onto: String): DraggedRow? {
         placeRows()
-        return step(onto) { topRow }
+        return step(onto)
     }
 
     private fun dragged(
@@ -102,8 +100,7 @@ class QueueOrderTest {
     fun aRowKeepsCoresPlaceWhileADragsMovesShow() {
         val order = QueueOrder()
         order.apply(emptyList(), context(total = 6, read = rows("a", "b", "c", "d")))
-        order.dragging()
-        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
         order.placeRows()
 
@@ -119,16 +116,14 @@ class QueueOrderTest {
         val order = QueueOrder()
         val value = context(total = 4, read = rows("a", "b", "c", "d"))
         order.apply(emptyList(), value)
-        order.dragging()
-        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
         // The drag takes the top row, a, so the lane keeps the row b.
         assertEquals(KeptLaneRow(index = 1, position = 0), order.context.keptRow)
         order.released()
 
-        order.dragging()
-        order.start(BridgeQueueLane.CONTEXT, "b", 0)
-        order.stepOnto("d", topRow = 1)
+        order.lift(BridgeQueueLane.CONTEXT, "b", 0, topRow = 1)
+        order.stepOnto("d")
         assertEquals(KeptLaneRow(index = 1, position = 3), order.context.keptRow)
         order.released()
 
@@ -143,8 +138,7 @@ class QueueOrderTest {
     fun aDragShowsItsMovesUntilItsReorderReturns() {
         val order = QueueOrder()
         order.apply(emptyList(), context(total = 6, read = rows("a", "b", "c", "d")))
-        order.dragging()
-        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
         assertEquals(listOf("b", "c", "a", "d", null, null), order.context.shown())
 
@@ -169,8 +163,7 @@ class QueueOrderTest {
     fun aReorderThatFailsShowsTheLanesReadWhenItReturns() {
         val order = QueueOrder()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
-        order.dragging()
-        order.start(BridgeQueueLane.MANUAL, "a", 0)
+        order.lift(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("c")
         order.released()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
@@ -184,12 +177,10 @@ class QueueOrderTest {
     fun anEarlierDragsReturnLeavesALaterDragsHold() {
         val order = QueueOrder()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
-        order.dragging()
-        order.start(BridgeQueueLane.MANUAL, "a", 0)
+        order.lift(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("b")
         order.released()
-        order.dragging()
-        order.start(BridgeQueueLane.MANUAL, "c", 2)
+        order.lift(BridgeQueueLane.MANUAL, "c", 2)
         order.stepOnto("a")
         order.released()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
@@ -204,19 +195,18 @@ class QueueOrderTest {
     fun aReturnDuringAnotherDragWaitsForTheDragToEnd() {
         val order = QueueOrder()
         order.apply(listOf(entry("a"), entry("b")), context(total = 2, read = rows("x", "y")))
-        order.dragging()
-        order.start(BridgeQueueLane.MANUAL, "a", 0)
+        order.lift(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("b")
         order.released()
-        order.dragging()
-        order.start(BridgeQueueLane.CONTEXT, "x", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "x", 0)
         order.stepOnto("y")
         order.reorderReturned(BridgeQueueLane.MANUAL)
+        order.apply(listOf(entry("b"), entry("a"), entry("c")), context(total = 2, read = rows("x", "y")))
         assertEquals("a drag in progress keeps every lane as it is", listOf("b", "a"), order.manual.map { it.entryId })
         assertEquals(listOf("y", "x"), order.context.shown())
 
-        order.apply(listOf(entry("b"), entry("a")), context(total = 2, read = rows("x", "y")))
-        assertEquals(listOf("b", "a"), order.manual.map { it.entryId })
+        order.released()
+        assertEquals(listOf("b", "a", "c"), order.manual.map { it.entryId })
         assertEquals("the context lane's reorder has not returned yet", listOf("y", "x"), order.context.shown())
     }
 
@@ -235,9 +225,9 @@ class QueueOrderTest {
     fun aHoldOverOneLaneLeavesTheOtherFollowingCore() {
         val order = QueueOrder()
         order.apply(listOf(entry("m")), context(total = 2, read = rows("a", "b")))
-        order.dragging()
-        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("b")
+        order.released()
         order.apply(listOf(entry("n")), context(total = 2, read = rows("a", "b")))
         assertEquals(listOf("n"), order.manual.map { it.entryId })
         assertEquals("the context lane keeps its moves", listOf("b", "a"), order.context.shown())
@@ -250,13 +240,13 @@ class QueueOrderTest {
             listOf(entry("m"), entry("n")),
             context(total = 4, read = rows("a", "b", "c")),
         )
-        order.start(BridgeQueueLane.MANUAL, "m", 0)
+        order.lift(BridgeQueueLane.MANUAL, "m", 0)
         assertEquals(dragged(BridgeQueueLane.MANUAL, "m", 1), order.stepOnto("n"))
         assertEquals(listOf("n", "m"), order.manual.map { it.entryId })
         assertNull("a step onto a row of the other lane moves nothing", order.stepOnto("a"))
         order.released()
 
-        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         assertEquals(dragged(BridgeQueueLane.CONTEXT, "a", 1), order.stepOnto("b"))
         assertEquals(listOf("b", "a", "c", null), order.context.shown())
         assertNull("a step onto a section header moves nothing", order.stepOnto("ctxhdr"))
@@ -266,8 +256,7 @@ class QueueOrderTest {
     fun aDropNamesTheEntriesBesideTheDraggedRow() {
         val order = QueueOrder()
         order.apply(listOf(entry("a"), entry("b"), entry("c"), entry("d"), entry("e")), null)
-        order.dragging()
-        order.start(BridgeQueueLane.MANUAL, "d", 3)
+        order.lift(BridgeQueueLane.MANUAL, "d", 3)
         order.stepOnto("b")
 
         assertEquals(LaneDrop("d", BridgeQueueLane.MANUAL, above = "a", below = "b"), order.released())
@@ -277,7 +266,7 @@ class QueueOrderTest {
     fun aDropNextToAnUnreadRowNamesTheReadOne() {
         val order = QueueOrder()
         order.apply(emptyList(), context(total = 4, read = rows("a", "b", "c")))
-        order.start(BridgeQueueLane.CONTEXT, "a", 0)
+        order.lift(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
         assertEquals(listOf("b", "c", "a", null), order.context.shown())
 
@@ -288,21 +277,19 @@ class QueueOrderTest {
     fun aDragSendsCoreOneReorderAtItsReleaseHoldingTheLaneThroughIt() {
         val order = QueueOrder()
         order.apply(listOf(entry("m"), entry("n"), entry("o"), entry("p")), context(total = 0))
-        order.dragging()
         // The held row passes "n" then "o": the rows move on screen, and nothing is sent.
-        order.start(BridgeQueueLane.MANUAL, "m", 0)
+        order.lift(BridgeQueueLane.MANUAL, "m", 0)
         order.stepOnto("n")
         order.stepOnto("o")
         assertEquals(listOf("n", "o", "m", "p"), order.manual.map { it.entryId })
-        // The drag's end re-seeds the lanes from core's read, which the lane's hold keeps from undoing the moves.
         order.apply(listOf(entry("m"), entry("n"), entry("o"), entry("p")), context(total = 0))
-        assertEquals("the moves stay until the reorder returns", listOf("n", "o", "m", "p"), order.manual.map { it.entryId })
 
         assertEquals(
             "one reorder, for where the row now sits",
             LaneDrop("m", BridgeQueueLane.MANUAL, above = "o", below = "p"),
             order.released(),
         )
+        assertEquals("the moves stay until the reorder returns", listOf("n", "o", "m", "p"), order.manual.map { it.entryId })
         assertNull("a release sends once", order.released())
         order.apply(listOf(entry("n"), entry("o"), entry("m"), entry("p")), context(total = 0))
         order.reorderReturned(BridgeQueueLane.MANUAL)
@@ -310,11 +297,24 @@ class QueueOrderTest {
     }
 
     @Test
+    fun aLiftKeepsTheTopRowUntilItsReleaseShowsCoresRead() {
+        val order = QueueOrder()
+        order.apply(emptyList(), context(total = 2, read = rows("a", "b")))
+        order.lift(BridgeQueueLane.CONTEXT, "b", 1)
+        order.apply(emptyList(), context(total = 3, read = rows("c", "a", "b")))
+        assertEquals("a value waits for the release", listOf("a", "b"), order.context.shown())
+        assertEquals(KeptLaneRow(index = 0, position = 0), order.context.keptRow)
+
+        assertNull(order.released())
+        assertNull(order.context.keptRow)
+        assertEquals(listOf("c", "a", "b"), order.context.shown())
+    }
+
+    @Test
     fun aDragThatMovedNothingSendsNothing() {
         val order = QueueOrder()
         order.apply(listOf(entry("m"), entry("n")), context(total = 0))
-        order.dragging()
-        order.start(BridgeQueueLane.MANUAL, "m", 0)
+        order.lift(BridgeQueueLane.MANUAL, "m", 0)
         assertNull("a step onto a section header moves nothing", order.stepOnto("uphdr"))
         assertNull(order.released())
     }

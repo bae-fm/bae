@@ -17,21 +17,19 @@ private val logger = BaeLogger("bae.QueueOrder")
 
 /**
  * The lanes as the sheet shows them: core's read of each, with the moves of a drag drawn over a lane
- * until the reorder the drag sent returns. QueueOrder keeps a lane's moves on screen while the drag runs
- * and until core returns its reorder. When the reorder returns, moved or not, the lane shows core's read
- * again, which shows the order the queue's tables hold.
+ * until the reorder the drag sent returns. Neither lane takes a value of the queue from a drag's lift to
+ * its release. QueueOrder keeps a lane's moves on screen until core returns their reorder. When the
+ * reorder returns, moved or not, the lane shows core's read again, which shows the order the queue's
+ * tables hold.
  */
 class QueueOrder {
     val manual = mutableStateListOf<BridgeQueueEntry>()
     val context = ContextLaneOrder()
 
-    /** Whether a drag is moving rows now. */
-    private var dragging = false
-
     /** How many of each lane's reorders have not returned yet, counting the drag in progress. */
     private val holds = mutableMapOf<BridgeQueueLane, Int>()
 
-    /** The last value [apply] took, which a reorder's return or the end of a drag shows again. */
+    /** The last value [apply] took, which a reorder's return or a drag's release shows. */
     private var latest: QueueValue? = null
 
     /** The row the person is dragging, or null when no drag runs. */
@@ -69,12 +67,19 @@ class QueueOrder {
         placed.remove(entryId)
     }
 
-    /** The person started dragging the row [entryId], drawn at [place]. */
-    fun started(
+    /**
+     * The person lifted the row [entryId], drawn at [place], to drag it: the lanes take no value until
+     * [released]. [topRow] is asked at a lift of a row of what's playing from: the tail index in core's read of the
+     * first of its rows on screen, which the lane keeps from now ([ContextLaneOrder.lift]). A lift of a row of
+     * Up next keeps none, since the screen then has no row of what's playing from on top.
+     */
+    fun lifted(
         entryId: String,
         place: RowPlace,
+        topRow: () -> Int,
     ) {
         drag = QueueDrag(DraggedRow(entryId, place))
+        if (place.lane == BridgeQueueLane.CONTEXT) context.lift(place.position, topRow())
     }
 
     /**
@@ -82,21 +87,17 @@ class QueueOrder {
      * where it then sits. A step onto anything but a row of the dragged row's lane (a section header, a
      * row of the other lane, a row not read yet) moves nothing and returns null. The sheet tells core
      * nothing until the drag ends: [released] returns the one reorder the drag's steps made, and
-     * QueueOrder holds the lane from the first step so that core's read cannot undo the steps before then.
-     * [topRow] is asked at a step in what's playing from: the tail index in core's read of the first of its rows
-     * on screen ([ContextLaneOrder.move]).
+     * QueueOrder holds the lane from the first step so that core's read cannot undo the steps before that
+     * reorder returns.
      */
-    fun step(
-        onto: String,
-        topRow: () -> Int,
-    ): DraggedRow? {
+    fun step(onto: String): DraggedRow? {
         val drag = drag
         val from = drag?.row?.place
         val to = placeOf(onto)?.takeIf { it.lane == from?.lane && it != from }
         if (drag == null || from == null || to == null) return null
         when (to.lane) {
             BridgeQueueLane.MANUAL -> manual.add(to.position, manual.removeAt(from.position))
-            BridgeQueueLane.CONTEXT -> context.move(from.position, to.position, topRow())
+            BridgeQueueLane.CONTEXT -> context.move(from.position, to.position)
         }
         if (!drag.moved) moveSent(to.lane)
         drag.row = DraggedRow(drag.row.entryId, to)
@@ -105,15 +106,24 @@ class QueueOrder {
     }
 
     /**
-     * The drag ended: the reorder to send core, with the entries of the rows beside the dragged row as the
-     * drag left them, or null when it moved nothing.
+     * The drag ended: a lane with no reorder out shows core's read again. Returns the reorder to send core, with
+     * the entries of the rows beside the dragged row as the drag left them, or null when it moved nothing.
      */
     fun released(): LaneDrop? {
         val ended = drag
         drag = null
-        val row = ended?.takeIf { it.moved }?.row ?: return null
-        val (lane, position) = row.place
-        return LaneDrop(row.entryId, lane, above = entryIdAt(lane, position - 1), below = entryIdAt(lane, position + 1))
+        val drop =
+            ended?.takeIf { it.moved }?.row?.let { row ->
+                val (lane, position) = row.place
+                LaneDrop(
+                    row.entryId,
+                    lane,
+                    above = entryIdAt(lane, position - 1),
+                    below = entryIdAt(lane, position + 1),
+                )
+            }
+        show()
+        return drop
     }
 
     /** The entry of the row shown at [position] of [lane], null where there is no row or it is not read. */
@@ -125,11 +135,6 @@ class QueueOrder {
             BridgeQueueLane.MANUAL -> manual.getOrNull(position)?.entryId
             BridgeQueueLane.CONTEXT -> context.itemAt(position)?.entryId
         }
-
-    /** A drag is reordering the lanes; values wait until it ends. */
-    fun dragging() {
-        dragging = true
-    }
 
     /** Hold [lane] until the reorder of one of its rows returns. The drag's first step calls this. */
     private fun moveSent(lane: BridgeQueueLane) {
@@ -155,19 +160,18 @@ class QueueOrder {
         show()
     }
 
-    /** Take the queue. A lane shows core's read whenever no reorder holds it. */
+    /** Take the queue. A lane shows core's read while no drag runs and no reorder holds it. */
     fun apply(
         manual: List<BridgeQueueEntry>,
         context: QueueContext?,
     ) {
-        dragging = false
         latest = QueueValue(manual, context)
         show()
     }
 
     private fun show() {
         val value = latest ?: return
-        if (dragging) return
+        if (drag != null) return
         for (lane in BridgeQueueLane.entries) {
             if (lane !in holds) reseed(lane, value)
         }
@@ -220,8 +224,8 @@ class ContextLaneOrder {
     private var keptIndex by mutableStateOf<Int?>(null)
 
     /**
-     * The row the lane keeps from a drag's first step until it shows core's read again, which the screen keeps
-     * where it is then, however far the person has scrolled from it; null while the lane shows no drag's moves.
+     * The row the lane keeps from a drag's lift until it shows core's read again, which the screen keeps where it
+     * is then, however far the person has scrolled from it; null while the lane keeps none.
      */
     val keptRow: KeptLaneRow?
         get() =
@@ -256,17 +260,22 @@ class ContextLaneOrder {
     fun coreIndexAt(index: Int): Int = moves.asReversed().fold(index) { at, move -> move.sourceOf(at) }
 
     /**
-     * Move the row shown at [from] to [to], as a step of a drag does. [top] is the tail index in core's read of the
-     * first row on screen, which the first step keeps ([keptRow]). Later steps, of this drag or of another before
-     * the lane shows core's read again, keep the same row.
+     * The person lifted the row shown at [lifted]: keep [top], the tail index in core's read of the first row on
+     * screen ([keptRow]). A lift of another row before the lane shows core's read again keeps the same row.
      */
-    fun move(
-        from: Int,
-        to: Int,
+    fun lift(
+        lifted: Int,
         top: Int,
     ) {
         // A drag that takes the top row itself steps onto a row below it, so the next row down stays.
-        if (keptIndex == null) keptIndex = if (top == coreIndexAt(from)) top + 1 else top
+        if (keptIndex == null) keptIndex = if (top == coreIndexAt(lifted)) top + 1 else top
+    }
+
+    /** Move the row shown at [from] to [to], as a step of a drag does. */
+    fun move(
+        from: Int,
+        to: Int,
+    ) {
         moves.add(LaneMove(from, to))
     }
 }

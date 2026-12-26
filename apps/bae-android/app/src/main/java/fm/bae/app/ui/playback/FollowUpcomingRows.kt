@@ -11,7 +11,7 @@ import fm.bae.app.ui.RowsFollowed
 
 /**
  * Tells the tail which of its rows show in [listState], at their places in core's read, and keeps the top one where it
- * is while an upcoming track is the first item on screen. From a drag's first step until the lane shows core's read
+ * is while an upcoming track is the first item on screen. From a drag's lift until the lane shows core's read
  * again, the row it tells the tail to keep is the lane's kept one ([ContextLaneOrder.keptRow]), wherever the person
  * scrolls. [aboveUpcoming] adds the list's items above the upcoming tracks. The list takes the modifier of
  * [followed].
@@ -41,8 +41,8 @@ internal fun FollowUpcomingRows(
 }
 
 /**
- * Where core's read has the first upcoming track on screen in [listState]. Asked at a step of a drag onto such a
- * track, so the screen shows one.
+ * Where core's read has the first upcoming track on screen in [listState]. Asked at a lift of such a track, so the
+ * screen shows one.
  */
 internal fun QueueOrder.topUpcomingRow(listState: LazyListState): Int =
     listState.layoutInfo.visibleItemsInfo.firstNotNullOf { upcomingRow(it.key) }

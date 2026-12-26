@@ -81,8 +81,8 @@ private fun ReorderableCollectionItemScope.QueueEntryRow(
     val handle =
         remember(entryId, place, queue) {
             Modifier.longPressDraggableHandle(
-                onDragStarted = { queue.order.started(entryId, place) },
-                onDragStopped = queue.onDropped,
+                onDragStarted = { queue.dragHandle.onLifted(entryId, place) },
+                onDragStopped = queue.dragHandle.onDropped,
             )
         }
     val skip: () -> Unit = {
