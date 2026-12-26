@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import BaeKit
+import BaeKitViews
 import FakeCore
 import Testing
 
@@ -29,12 +30,14 @@ enum PeoplePageWindow {
     static func openLibrary(
         withMainWindow: Bool = false,
         peopleFailure: BridgeError? = nil,
+        copyText: CopyTextAction = CopyTextAction { _ in true },
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await SettingsInteractionWindow.open(
             .library,
             seed: .withStorage(.fakeS3()),
             restoreCode: .fake,
+            copyText: copyText,
             withMainWindow: withMainWindow,
             prepare: { app in
                 if withMainWindow {
@@ -76,9 +79,13 @@ enum PeoplePageWindow {
     /// The People and devices page.
     static func open(
         withMainWindow: Bool = false,
+        copyText: CopyTextAction = CopyTextAction { _ in true },
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
-        try await openLibrary(withMainWindow: withMainWindow) { settings in
+        try await openLibrary(
+            withMainWindow: withMainWindow,
+            copyText: copyText
+        ) { settings in
             try settings.click(
                 #require(
                     try settings.screen.element(

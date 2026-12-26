@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import BaeKit
+import BaeKitViews
 import FakeCore
 import Testing
 
@@ -116,7 +117,13 @@ extension PeoplePageInteractionTests {
 
     @Test("Copy code copies the invite's code")
     func copyCodeCopiesTheInvitationsCode() async throws {
-        try await PeoplePageWindow.open { settings in
+        var copied: [String] = []
+        try await PeoplePageWindow.open(
+            copyText: CopyTextAction {
+                copied.append($0)
+                return true
+            }
+        ) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await PeoplePageWindow.openInviteCode(settings)
                 let copy = try settings.control(
@@ -124,14 +131,10 @@ extension PeoplePageInteractionTests {
                     role: kAXButtonRole,
                     in: sheet
                 )
-                NSPasteboard.general.clearContents()
                 try await settings.interact(.peoplePage(.copyInviteCode)) {
                     try settings.click(copy, in: sheet)
                 } check: {
-                    #expect(
-                        NSPasteboard.general.string(forType: .string)
-                            == "INVI-TE0001"
-                    )
+                    #expect(copied == ["INVI-TE0001"])
                 }
             }
         }
