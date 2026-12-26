@@ -23,8 +23,12 @@ extension GridWindow {
         fileprivate let stopped: CFTimeInterval
 
         /// How fast the clock creeps: a motion of half a second then runs
-        /// for close to a minute.
-        private static let creep: Float = 0.01
+        /// for about a minute. The speed is a power of two, whose inverse a
+        /// `Float` has exactly, so that Core Animation's conversions between
+        /// a layer's time and the media time undo each other. At a speed
+        /// such as 0.01, a time converted out and back moves by an amount
+        /// that grows with the Mac's uptime.
+        private static let creep: Float = 1.0 / 128
 
         /// Lets the clock creep on from where it stands, so that Core
         /// Animation starts the motions that wait and tells it, which it does

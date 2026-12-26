@@ -82,10 +82,8 @@ struct GridSpringBeginTests {
                 )
                 let begins = all.values.sorted()
                 let spread = try #require(begins.last) - begins[0]
-                // Core Animation shows an animation with no begin time from
-                // 0.08 ms before the begin time it gives the animation.
                 #expect(
-                    spread < 0.000_1,
+                    spread < 0.000_001,
                     "the springs begin over \(spread * 1000) ms"
                 )
             }
