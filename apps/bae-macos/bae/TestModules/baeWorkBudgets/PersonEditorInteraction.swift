@@ -24,6 +24,10 @@ enum PersonEditorInteraction: Hashable, Sendable {
     case pickSource
     /// A click on another language shows that language's texts.
     case changeEditLanguage
+    /// A click on another language, then a press on the bio's Source pop-up
+    /// before that language's texts arrive: the open menu lists the sources
+    /// of the language that arrives.
+    case openSourceMenuBeforeLanguage
     /// A click on Save that core refuses shows why over the editor.
     case refusePersonSave
 }

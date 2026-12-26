@@ -675,13 +675,19 @@ extension PersonEditorInteractionTests {
 
             // The fake answers as the test waits, so both clicks come before
             // the Swedish text.
-            try run.press(svenska)
-            try run.press(popUp)
-            try await run.settled("the menu to list the Swedish source") {
-                OpenMenu.line("Wikipedia")?.accessibilityHelp()
-                    == "Ett svenskt val."
+            let over = try await run.overBudget(
+                .personEditor(.openSourceMenuBeforeLanguage),
+                settling: "the menu to list the Swedish source",
+                until: {
+                    OpenMenu.line("Wikipedia")?.accessibilityHelp()
+                        == "Ett svenskt val."
+                }
+            ) {
+                try run.press(svenska)
+                try run.press(popUp)
             }
 
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             #expect(
                 run.calls("subscribePersonSourceMenus").last
                     == "\(FakePeopleState.personId("Artist")), sv"

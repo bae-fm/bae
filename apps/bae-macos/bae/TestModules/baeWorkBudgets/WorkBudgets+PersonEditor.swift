@@ -25,6 +25,8 @@ extension WorkBudgets {
         .personEditor(.pickSource): 18,
         // Both languages' texts take the same room.
         .personEditor(.changeEditLanguage): 0,
+        // The menu lays out with its spinner, then with the sources.
+        .personEditor(.openSourceMenuBeforeLanguage): 72,
         .personEditor(.refusePersonSave): 0,
     ]
 
@@ -66,6 +68,23 @@ extension WorkBudgets {
                     "the menu shows its spinner, then the sources as they answer",
                     ["MacMenuFace": [.body: 2]]
                 )
+            ]
+        )
+        + exceptions(
+            of: .personEditor(.openSourceMenuBeforeLanguage),
+            [
+                (
+                    "the menu shows its spinner, then the sources as they answer",
+                    ["MacMenuFace": [.body: 2]]
+                ),
+                (
+                    "each of the three fields shows the Swedish text, and then the bio's pop-up lists its sources",
+                    [
+                        "MacPopUpButton": [.body: 4],
+                        "MacSourceFieldMenu": [.body: 4],
+                        "SourceFieldMenuReader": [.body: 4],
+                    ]
+                ),
             ]
         )
 }
