@@ -158,6 +158,7 @@ extension WorkBudgets {
         switchAlbumDetailInRowExceptions,
         switchAlbumDetailToAnotherRowExceptions,
         typeSearchExceptions,
+        typeSearchOverPickedTrackExceptions,
         typeSearchAfterWheelExceptions,
         deleteTypedSearchAfterWheelExceptions,
         focusSearchWithResultsExceptions,

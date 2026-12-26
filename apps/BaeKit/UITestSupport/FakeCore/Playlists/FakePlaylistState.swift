@@ -236,25 +236,8 @@
             }
         }
 
-        func append(
-            _ ids: [String],
-            to playlist: String,
-            inReleaseOrder: Bool = false
-        ) throws {
-            let order: [String]
-            if inReleaseOrder {
-                let picked = Set(ids)
-                if let missing = picked.sorted()
-                    .first(where: { tracks[$0] == nil })
-                {
-                    throw Self.missing("track \(missing)")
-                }
-                order = trackOrder.filter { picked.contains($0) }
-            }
-            else {
-                order = ids
-            }
-            let entries = try entries(of: order, in: playlist)
+        func append(_ ids: [String], to playlist: String) throws {
+            let entries = try entries(of: ids, in: playlist)
             try change { playlists in
                 let index = try Self.index(of: playlist, in: playlists)
                 playlists[index].entries += entries
@@ -330,22 +313,31 @@
     // MARK: Picked tracks
 
     extension FakePlaylistState {
-        /// Appends the tracks of `ids` that the playlist `source` lists to
-        /// `playlist`, each once, in the order `source` shows them.
-        func append(
+        /// Appends the picked tracks `ids` of `list`, a release or a
+        /// playlist, to `playlist`, each once, in the order `list` shows them.
+        func appendPicked(
             _ ids: [String],
-            to playlist: String,
-            inOrderOf source: String
+            of list: BridgeTrackList,
+            to playlist: String
         ) throws {
-            let listed = playlists
-            var left = Set(ids)
-            let order = listed[try Self.index(of: source, in: listed)].entries
-                .map(\.track.trackId)
-                .filter { left.remove($0) != nil }
-            if let missing = left.sorted().first {
-                throw Self.missing("track \(missing) in \(source)")
+            let shown: [String]
+            switch list {
+            case .release: shown = trackOrder
+            case .playlist(let source):
+                let listed = playlists
+                shown = listed[try Self.index(of: source, in: listed)].entries
+                    .map(\.track.trackId)
+            default:
+                preconditionFailure(
+                    "the fake core has no picked tracks for \(list)"
+                )
             }
-            try append(order, to: playlist)
+            var left = Set(ids)
+            let picked = shown.filter { left.remove($0) != nil }
+            if let absent = left.sorted().first {
+                throw Self.missing("track \(absent) in \(list)")
+            }
+            try append(picked, to: playlist)
         }
     }
 

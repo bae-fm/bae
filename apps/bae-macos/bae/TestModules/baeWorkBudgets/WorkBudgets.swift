@@ -363,6 +363,9 @@ enum Interaction: Hashable, Sendable {
     case focusSearchByClick
     /// Typing in the search field shows the results.
     case typeSearch
+    /// Typing in the search field while a track the search finds is picked
+    /// shows the results with no track picked.
+    case typeSearchOverPickedTrack
     /// Typing what nothing matches shows *No matches*.
     case typeSearchWithNoMatches
     /// Typing on after a turn of the wheel hid the results shows the new

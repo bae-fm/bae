@@ -7,6 +7,7 @@ extension WorkBudgets {
         .focusSearchByClick: 104,
         // SwiftUI repeats layout as the results card measures its content.
         .typeSearch: 102,
+        .typeSearchOverPickedTrack: 58,
         .typeSearchWithNoMatches: 16,
         .typeSearchAfterWheel: 68,
         .replaceSearchWithSpace: 0,

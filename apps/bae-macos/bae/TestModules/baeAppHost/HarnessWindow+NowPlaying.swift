@@ -27,8 +27,11 @@ extension HarnessWindow {
         ) != nil
     }
 
-    /// The titles of the tracks the queue lists under Up next, in order.
-    func upNext() throws -> [String] {
+    /// The titles of the tracks the queue lists under Up next, in order:
+    /// those of its texts that `isTitle` takes.
+    func upNext(
+        listing isTitle: (String) -> Bool = { $0.contains(" Track ") }
+    ) throws -> [String] {
         let texts = try texts()
         guard let heading = texts.first(where: { $0.text == "Up next" }) else {
             return []
@@ -41,7 +44,7 @@ extension HarnessWindow {
                 $0.frame.minX >= heading.frame.minX - 1
                     && $0.frame.midY > heading.frame.maxY
                     && $0.frame.midY < end
-                    && $0.text.contains(" Track ")
+                    && isTitle($0.text)
             }
             .sorted { $0.frame.midY < $1.frame.midY }
             .map(\.text)
