@@ -520,7 +520,7 @@ class BaeCorePlayer(
     }
 
     /** The queue screen shows the context's tail from now on: the upcoming tail reads it in the lane's order, around
-     *  the rows the screen holds with [UpcomingTail.hold], until the returned closer runs. */
+     *  the rows the screen reports with [UpcomingTail.show], until the returned closer runs. */
     fun showUpcoming(): AutoCloseable {
         upcomingShown = true
         if (contextLane != null) upcoming.open(shuffled)
@@ -548,7 +548,7 @@ class BaeCorePlayer(
                         QueueContext(
                             kind = lane.kind,
                             upcomingTotal = upcoming.total,
-                            upcoming = upcoming.entries(),
+                            upcoming = upcoming.delivery,
                         )
                     },
                 shuffled = shuffled,

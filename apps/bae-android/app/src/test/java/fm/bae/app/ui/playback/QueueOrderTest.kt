@@ -1,6 +1,7 @@
 package fm.bae.app.ui.playback
 
 import fm.bae.app.creditLineNamed
+import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.playback.QueueContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,14 +38,18 @@ class QueueOrderTest {
 
     private fun context(
         total: Int,
-        read: Map<Int, String> = emptyMap(),
+        read: ListViewDelivery<BridgeQueueEntry>? = null,
     ) = QueueContext(
         kind = BridgePlaybackSourceKind.LIBRARY,
         upcomingTotal = total,
-        upcoming = read.mapValues { entry(it.value) },
+        upcoming = read,
     )
 
-    private fun rows(vararg ids: String): Map<Int, String> = ids.withIndex().associate { it.index to it.value }
+    /** The rows of [ids] as a delivery whose first row is at [from] of the tail. */
+    private fun rows(
+        vararg ids: String,
+        from: Int = 0,
+    ) = ListViewDelivery(from, ids.map(::entry))
 
     private fun ContextLaneOrder.shown(): List<String?> = (0 until size).map { itemAt(it)?.entryId }
 
@@ -81,8 +86,8 @@ class QueueOrderTest {
     @Test
     fun theLaneIsSizedToTheWholeTailAndShowsEachReadRow() {
         val lane = ContextLaneOrder()
-        lane.seed(context(total = 5, read = rows("a", "b") + mapOf(4 to "e")))
-        assertEquals(listOf("a", "b", null, null, "e"), lane.shown())
+        lane.seed(context(total = 5, read = rows("c", "d", from = 2)))
+        assertEquals(listOf(null, null, "c", "d", null), lane.shown())
     }
 
     @Test
@@ -170,8 +175,8 @@ class QueueOrderTest {
     fun eachReadOfTheTailShowsTheRowsItReadAndNoMore() {
         val order = QueueOrder()
         order.apply(emptyList(), context(total = 4, read = rows("a", "b")))
-        order.apply(emptyList(), context(total = 4, read = rows("a", "b") + mapOf(3 to "d")))
-        assertEquals("a scroll fills the rows it read", listOf("a", "b", null, "d"), order.context.shown())
+        order.apply(emptyList(), context(total = 4, read = rows("c", "d", from = 2)))
+        assertEquals("a scroll shows the rows it read", listOf(null, null, "c", "d"), order.context.shown())
 
         order.apply(emptyList(), context(total = 3, read = rows("b", "d")))
         assertEquals(listOf("b", "d", null), order.context.shown())

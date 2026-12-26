@@ -21,12 +21,13 @@ import uniffi.bae_bridge_playback.BridgePlaybackContext
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class QueueUpcomingWindowTest {
     @Test
-    fun theListOpensOnlyWhileTheScreenShowsItAndReadsWhereItHolds() {
+    fun theListOpensOnlyWhileTheScreenShowsItAndReadsWhereItIsScrolled() {
         val feed = UpcomingFeed()
         val player = playing(feed, total = 500)
         assertEquals("nothing reads the tail while no screen shows it", emptyList<Boolean>(), feed.opened)
@@ -41,12 +42,11 @@ class QueueUpcomingWindowTest {
                     ?.upcomingTotal,
             )
             assertNotNull(itemAt(player, 0))
-            assertNull("the player does not read rows far down until the screen holds one", itemAt(player, 300))
+            assertNull("the player does not read rows far down until the screen shows one", itemAt(player, 300))
 
-            val release = player.upcoming.hold(300)
+            player.upcoming.show(BridgeRowsOnScreen(300uL, 309uL, keepsTopRow = true))
             shadowOf(Looper.getMainLooper()).idle()
-            assertNotNull("the screen reads around the row it holds", itemAt(player, 300))
-            release()
+            assertNotNull("the player reads around the rows on screen", itemAt(player, 300))
         }
         assertEquals(
             "closing the screen closes the list",
@@ -57,16 +57,18 @@ class QueueUpcomingWindowTest {
     }
 
     @Test
-    fun rowsThatTakeTheirHoldsTogetherAreToldToTheViewOnce() {
+    fun anOrderOpenedWhileRowsAreOnScreenIsToldOfThem() {
         val feed = UpcomingFeed()
         val player = playing(feed, total = 500)
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
+            val shown = BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true)
+            player.upcoming.show(shown)
 
-            (0..9).forEach { player.upcoming.hold(it) }
+            player.onQueueValue(queueValue(shuffled = true))
             shadowOf(Looper.getMainLooper()).idle()
 
-            assertEquals(listOf(0..9), feed.told)
+            assertEquals(listOf(shown, shown), feed.told)
         }
     }
 

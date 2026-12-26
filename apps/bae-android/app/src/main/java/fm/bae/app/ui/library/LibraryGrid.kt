@@ -51,7 +51,7 @@ internal fun AndroidAlbumGridContainer(
         modifier = modifier.countsLayout("AndroidAlbumGridContainer"),
     ) {
         AndroidAlbumGrid(
-            count = page.totalCount,
+            count = page.positionCount,
             layout = if (page.grouped) AlbumGridLayout.Grouped(page.sections) else AlbumGridLayout.Flat,
             rowAt = page::rowAt,
             gridState = gridState,

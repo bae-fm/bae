@@ -18,7 +18,8 @@ import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 /**
  * A list as the bridge lists it, over [rows] in the order of their ids. Its view answers the way core's does: it
  * places its window around the rows on screen with [fakeWindow] and holds the window at its first row's id, so rows
- * inserted above it move the window's start and not its rows. Its pages answer the way core's do: the rows at the
+ * inserted above it move the window's start and not its rows. While the screen keeps its top row, the view moves the
+ * rows on screen with that row, places its window where they now are, and says where the row is. Its pages answer the way core's do: the rows at the
  * page's places, none past the list's end. The fake keeps every view, page and count the handle opened so a test can
  * change the list and deliver the change.
  */
@@ -58,6 +59,9 @@ internal open class FakeList<Row>(
 
     /** The first view the handle opened, once it has. */
     val firstView = CompletableDeferred<FakeListViewSubscription>()
+
+    /** The position of the row whose id is [id], null once the list has no such row. */
+    fun positionOf(id: String): Int? = rows.indexOfFirst { idOf(it) == id }.takeIf { it >= 0 }
 
     /** The id of the row at [position], where a window placed there starts. */
     fun idAt(position: Int): String? = rows.getOrNull(position)?.let(idOf)
@@ -132,6 +136,9 @@ internal class FakeListViewSubscription(
     /** Each range of rows on screen the handle reported, starting with the one it opened with. */
     val reported = mutableListOf(shown)
 
+    /** The rows on screen, which move with the row the screen keeps. */
+    private val onScreen = FakeRowsOnScreen(shown)
+
     /** The id of the window's first row; null at the list's top. */
     private var from: String? = null
     private var limit = 0
@@ -147,6 +154,7 @@ internal class FakeListViewSubscription(
 
     override fun setVisible(rows: BridgeRowsOnScreen) {
         reported += rows.first.toInt()..rows.last.toInt()
+        onScreen.report(rows, list::idAt)
         place()
         deliver()
     }
@@ -161,13 +169,20 @@ internal class FakeListViewSubscription(
 
     /** Place the window around the rows on screen. */
     private fun place() {
-        val window = fakeWindow(reported.last(), list.rows.size)
+        val window = fakeWindow(onScreen.positions, list.rows.size)
         from = if (window.start == 0) null else list.idAt(window.start)
         limit = window.limit
     }
 
     fun deliver() {
-        list.windowFailure?.let(events::fail) ?: events.deliver(list.value(from, limit))
+        val failure = list.windowFailure
+        if (failure != null) {
+            events.fail(failure)
+            return
+        }
+        val movedTo = onScreen.follow(list::positionOf)
+        if (movedTo != null) place()
+        events.deliver(list.value(from, limit).copy(topRowMovedTo = movedTo?.toULong()))
     }
 
     /** Deliver [value] as it is, whatever the list holds. */

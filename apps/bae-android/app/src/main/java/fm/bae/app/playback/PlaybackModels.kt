@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import android.content.Context
 import fm.bae.app.coreString
 import fm.bae.app.creditLineText
+import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.text
 import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
@@ -60,14 +61,14 @@ data class SidePausePrompt(
 }
 
 /** What the queue plays from (a release, a list of tracks or the library), and the not-yet-played
- *  tracks after the current one: [upcomingTotal] of them, of which [upcoming] holds those read
- *  through [BaeCorePlayer.showUpcoming], keyed by index in the whole tail. */
+ *  tracks after the current one: [upcomingTotal] of them, of which [upcoming] is the latest
+ *  delivery of those read through [BaeCorePlayer.showUpcoming], at indexes in the whole tail. */
 data class QueueContext(
     val kind: BridgePlaybackSourceKind,
     val upcomingTotal: Int,
-    val upcoming: Map<Int, BridgeQueueEntry> = emptyMap(),
+    val upcoming: ListViewDelivery<BridgeQueueEntry>? = null,
 ) {
-    fun itemAt(index: Int): BridgeQueueEntry? = upcoming[index]
+    fun itemAt(index: Int): BridgeQueueEntry? = upcoming?.rowAt(index)
 }
 
 /** The queue as two sections: tracks added by hand ([manual]) and the [context] played from, or

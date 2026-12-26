@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +38,7 @@ import fm.bae.app.data.HistoryOf
 import fm.bae.app.data.HistoryPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.CalendarDay
+import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
@@ -56,7 +56,6 @@ import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeHistoryShown
 import uniffi.bae_bridge.BridgeListCountExtra
@@ -202,13 +201,9 @@ private fun HistoryContent(
         emptyMessage = historyEmptyText(member),
         modifier = Modifier.countsLayout("HistoryContent"),
     ) {
-        LaunchedEffect(page, listState) {
-            snapshotFlow {
-                val visible = listState.layoutInfo.visibleItemsInfo
-                (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
-            }.distinctUntilChanged().collect { (first, last) -> page.reportVisibleRange(first, last) }
-        }
-        HistoryPlays(page.totalCount, page::rowAt, track, day, listState)
+        // The list stays at its top while the person has it there, so a play that arrives shows.
+        FollowPageRows(page, listState, staysAtTop = true)
+        HistoryPlays(page.positionCount, page::rowAt, track, day, listState)
     }
 }
 

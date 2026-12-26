@@ -71,6 +71,7 @@ fun AndroidPlaybackQueue(
     val nowPlaying by session.playback.nowPlaying.collectAsState()
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
+    FollowUpcomingRows(session, queue, listState, hasNowPlaying = nowPlaying != null)
     val track = rememberTrackActions(session, afterOpening = onDismiss)
 
     // The keys of the rows that can arrive above the others, the one highest in the list first.
@@ -260,10 +261,10 @@ private fun LazyListScope.queueLanes(
     val order = queue.order
     if (queue.value.upNextCount > 0u) {
         item(key = "uphdr") { UpNextSectionLabel(session, queue.failures) }
-        // Always fully resolved, so no load hook.
+        // Core reads Up Next whole, so each of its rows is read.
         queueRows(
             session,
-            QueueLane(BridgeQueueLane.MANUAL, size = order.manual.size, itemAt = order.manual::get, hold = null),
+            QueueLane(BridgeQueueLane.MANUAL, size = order.manual.size, itemAt = order.manual::get),
             queue,
             track,
             onSkipped,
@@ -297,17 +298,11 @@ private fun LazyListScope.contextLane(
             shuffled = queue.value.shuffled,
         )
     }
-    // The context tail can be as long as the library, and core reads only part of it: the lazy list
-    // asks only for the rows it places, each row the lazy list places asks core to keep its index read
-    // until the list removes the row, and a row core has not read shows a placeholder.
+    // The context tail can be as long as the library, and core reads only part of it: the screen reports the rows
+    // it shows, core keeps a window around them, and a row core has not read shows a placeholder.
     queueRows(
         session,
-        QueueLane(
-            BridgeQueueLane.CONTEXT,
-            size = order.context.size,
-            itemAt = order.context::itemAt,
-            hold = session.playback.upcoming::hold,
-        ),
+        QueueLane(BridgeQueueLane.CONTEXT, size = order.context.size, itemAt = order.context::itemAt),
         queue,
         track,
         onSkipped,
@@ -315,13 +310,11 @@ private fun LazyListScope.contextLane(
     item(key = "upcoming-failure") { UpcomingFailureNotice(session) }
 }
 
-/** One lane's rows for [queueRows], one row per index. [hold] keeps a row's index read until the returned release
- *  runs. [hold] is null for the manual lane, which core reads whole. */
+/** One lane's rows for [queueRows], one row per index. */
 private class QueueLane(
     val lane: BridgeQueueLane,
     val size: Int,
     val itemAt: (Int) -> BridgeQueueEntry?,
-    val hold: ((index: Int) -> () -> Unit)?,
 )
 
 // One lane's reorderable rows, keyed by entry id; a row shows a placeholder until core reads the row at that index.
@@ -333,14 +326,8 @@ private fun LazyListScope.queueRows(
     onSkipped: (() -> Unit)?,
 ) {
     val laneKind = lane.lane
-    items(count = lane.size, key = { index -> lane.itemAt(index)?.entryId ?: "placeholder-$index" }) { index ->
+    items(count = lane.size, key = { index -> lane.itemAt(index)?.entryId ?: "$PLACEHOLDER_KEY$index" }) { index ->
         val item = lane.itemAt(index)
-        lane.hold?.let { hold ->
-            DisposableEffect(hold, index) {
-                val release = hold(index)
-                onDispose { release() }
-            }
-        }
         if (item == null) {
             AndroidQueuePlaceholderRow()
         } else {

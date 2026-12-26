@@ -6,20 +6,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.navigation.PersonSeeAll
 import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * One section of a person's page, whole: the section's rows in the page's place, titled with the section's name and
@@ -48,12 +46,7 @@ fun PersonSeeAllScreen(
         onDispose { rows.deactivate() }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(rows, listState) {
-        snapshotFlow {
-            val visible = listState.layoutInfo.visibleItemsInfo
-            (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
-        }.distinctUntilChanged().collect { (first, last) -> rows.reportVisibleRange(first, last) }
-    }
+    FollowPageRows(rows, listState)
     AndroidScreen(
         title = seeAll.title,
         onBack = onBack,
@@ -72,7 +65,7 @@ fun PersonSeeAllScreen(
             } else {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(
-                        count = rows.totalCount,
+                        count = rows.positionCount,
                         key = { index -> rows.rowAt(index)?.key ?: "see-all-slot-$index" },
                     ) { index ->
                         rows.rowAt(index)?.let { PersonRowContent(it, opens) }

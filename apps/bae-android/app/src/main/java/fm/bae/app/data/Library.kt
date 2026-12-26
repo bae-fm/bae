@@ -135,8 +135,7 @@ class Library(
                     subscribe = { shown -> handle.playbackArea.subscribeUpcomingView(shuffled, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    start = { it.start },
-                    rows = { it.rows },
+                    delivery = { viewDelivery(it.start, it.rows, it.topRowMovedTo) },
                 ),
             count = {
                 handle.playbackArea.subscribeUpcomingCount(shuffled).let {
@@ -157,8 +156,7 @@ class Library(
                     subscribe = { shown -> handle.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    start = { it.start },
-                    rows = { rows(it.rows) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
                 ),
             count = {
                 handle.subscribeListCount(list).let {
@@ -180,8 +178,7 @@ class Library(
                     subscribe = { shown -> handle.albumsArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    start = { it.start },
-                    rows = { rows(it.rows) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
                 ),
             count = {
                 handle.albumsArea.subscribeListCount(list).let {
@@ -202,8 +199,7 @@ class Library(
                     subscribe = { shown -> handle.transfersArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    start = { it.start },
-                    rows = { rows(it.rows) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
                 ),
             count = {
                 handle.transfersArea.subscribeListCount(list).let {
@@ -223,8 +219,7 @@ class Library(
                     subscribe = { shown -> handle.peopleArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    start = { it.start },
-                    rows = { rows(it.rows) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
                 ),
             count = {
                 handle.peopleArea.subscribeListCount(list).let {
@@ -237,25 +232,23 @@ class Library(
         subscribe: (BridgeRowsOnScreen) -> View,
         viewPulls: (View) -> PulledSubscription<Value>,
         reportVisible: (View, BridgeRowsOnScreen) -> Unit,
-        start: (Value) -> ULong,
-        rows: (Value) -> List<Row>,
+        delivery: (Value) -> ListViewDelivery<Row>,
     ): (Int, Int) -> ListViewRead<Row> =
         { first, last ->
-            val subscription = subscribe(rowsOnScreen(first, last))
-            val pulls = viewPulls(subscription).map { ListViewDelivery(start(it).toInt(), rows(it)) }
+            // A view opens with no row kept: the screen says so once it has drawn the rows.
+            val subscription = subscribe(BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false))
+            val pulls = viewPulls(subscription).map(delivery)
             object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
-                override fun setVisible(
-                    first: Int,
-                    last: Int,
-                ) = reportVisible(subscription, rowsOnScreen(first, last))
+                override fun setVisible(rows: BridgeRowsOnScreen) = reportVisible(subscription, rows)
             }
         }
 
-    /** The rows from [first] to [last] on screen, of a list whose top row core does not follow. */
-    private fun rowsOnScreen(
-        first: Int,
-        last: Int,
-    ) = BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false)
+    /** A view's value as a delivery: the window's [rows] from [start], and where core moved the kept row. */
+    private fun <Row> viewDelivery(
+        start: ULong,
+        rows: List<Row>,
+        topRowMovedTo: ULong?,
+    ) = ListViewDelivery(start.toInt(), rows, topRowMovedTo?.toInt())
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it

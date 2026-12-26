@@ -11,6 +11,7 @@ import fm.bae.app.data.AlbumPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.rememberScreenSlots
 import kotlinx.coroutines.flow.distinctUntilChanged
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 
 /** The library's views, in the order the heading's menu lists them. */
@@ -46,7 +47,10 @@ internal fun rememberLibraryPage(
             Triple(visible.firstOrNull() ?: 0, visible.lastOrNull() ?: 0, page.totalCount)
         }.distinctUntilChanged()
             .collect { (first, last, total) ->
-                if (total > 0) page.reportVisibleRange(first, last)
+                // The grid keys its cards by position, so it keeps no album.
+                if (total > 0) {
+                    page.reportRowsOnScreen(BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false))
+                }
             }
     }
     return page

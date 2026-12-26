@@ -84,6 +84,15 @@ internal class FakePlayer(
             }
         }
 
+    /** A sync adds [tracks] to the context, right after the playing one. */
+    fun syncAddsNext(tracks: List<BridgeListedTrack>) {
+        synchronized(lock) {
+            val added = tracks.map { BridgeQueueEntry("entry-${++nextEntry}", it) }
+            context = context.take(index + 1) + added + context.drop(index + 1)
+            publish()
+        }
+    }
+
     /** Start a context whose tracks and starting index the caller has resolved. */
     fun startPlaying(
         kind: BridgePlaybackSourceKind,
@@ -357,21 +366,25 @@ internal class FakeUpcomingCountSubscription(
 /** The queue's tail through a window around the rows the app reports on screen. */
 internal class FakeUpcomingViewSubscription(
     line: AnswerLine?,
-    private var shown: IntRange,
+    shown: IntRange,
 ) : UpcomingViewSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<BridgeUpcomingView>(line)
     private var tail: List<BridgeQueueEntry> = emptyList()
     private val owed = OweOnChange(pulls::deliver)
 
+    /** The rows on screen, which move with the row the screen keeps. */
+    private val onScreen = FakeRowsOnScreen(shown)
+
     /** Deliver the window over [tail] when it differs from the one last delivered. */
     fun deliver(tail: List<BridgeQueueEntry>) {
         this.tail = tail
-        val window = fakeWindow(shown, tail.size)
-        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail), null))
+        val movedTo = onScreen.follow { id -> tail.indexOfFirst { it.entryId == id }.takeIf { it >= 0 } }
+        val window = fakeWindow(onScreen.positions, tail.size)
+        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail), movedTo?.toULong()))
     }
 
     override fun setVisible(rows: BridgeRowsOnScreen) {
-        shown = rows.first.toInt()..rows.last.toInt()
+        onScreen.report(rows) { tail.getOrNull(it)?.entryId }
         deliver(tail)
     }
 

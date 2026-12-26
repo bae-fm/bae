@@ -29,7 +29,7 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.PhoneReleasePageStore
 import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.ReportVisibleRows
+import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -94,12 +94,14 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
 
         else -> {
             val listState = rememberLazyListState()
-            ReportVisibleRows(page, listState)
+            // The summary line is above the releases.
+            FollowPageRows(page, listState, itemsAbove = 1)
             val totalSize =
                 (page.transfersCountExtra as? BridgeTransfersListCountExtra.Storage)?.totalSize
                     ?: error("the release list count carried ${page.transfersCountExtra}")
             AndroidReleaseList(
                 count = page.totalCount,
+                positions = page.positionCount,
                 totalSize = totalSize,
                 row = { index -> page.rowAt(index) },
                 listState = listState,
@@ -142,6 +144,7 @@ fun AndroidStorageReleases(
 @Composable
 fun AndroidReleaseList(
     count: Int,
+    positions: Int,
     totalSize: ULong,
     row: (Int) -> BridgePhoneReleaseRow?,
     listState: LazyListState,
@@ -167,8 +170,8 @@ fun AndroidReleaseList(
                 )
             }
         }
-        // Keyed by place in the list, which is what the windows read by.
-        items(count, key = { index -> index }) { index ->
+        // Keyed by release, so that a release stays on screen as others come and go above it.
+        items(positions, key = { index -> row(index)?.releaseId ?: "release-slot-$index" }) { index ->
             val release = row(index) ?: return@items
             AndroidLibraryRow(
                 title = release.title,

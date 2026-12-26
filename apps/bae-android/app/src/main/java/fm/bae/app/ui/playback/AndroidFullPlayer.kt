@@ -74,6 +74,8 @@ fun AndroidFullPlayerContainer(
 
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
+    // The player is the one item above the queue, where the queue's own sheet has its now playing item.
+    FollowUpcomingRows(session, queue, listState, hasNowPlaying = true)
     // A page a menu item opens is under this sheet, so the sheet closes as the page opens.
     val trackActions = rememberTrackActions(session, afterOpening = onDismiss)
     // Pad past the navigation bar so the last queue row clears it.

@@ -45,6 +45,7 @@ import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgeWebLink
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 /**
  * A person's page: an artist's, a composer's or any credited person's. The bar shows the person's small picture and
@@ -284,7 +285,9 @@ private fun rememberSectionShown(
     DisposableEffect(store, personId, section.kind) {
         store.screenRows = maxOf(section.shown.toInt(), 1)
         store.activate(PersonSectionRequest(personId, section.kind))
-        store.reportVisibleRange(0, maxOf(section.shown.toInt(), 1) - 1)
+        store.reportRowsOnScreen(
+            BridgeRowsOnScreen(0uL, maxOf(section.shown.toULong(), 1uL) - 1uL, keepsTopRow = false),
+        )
         onDispose { store.deactivate() }
     }
     // Derived, so that the page runs again only for a failure: the store's count and rows answer into the list's items.

@@ -86,6 +86,12 @@ enum class Interaction(
     /** The Releases row on the Storage screen opens the list of releases. */
     OPEN_RELEASES,
 
+    /** A sync adds tracks above the upcoming tracks on screen, and the queue keeps its top track where it is. */
+    SYNC_ROWS_ABOVE_THE_QUEUE,
+
+    /** A sync adds a release above the releases on screen, and the list keeps its top release where it is. */
+    SYNC_ROW_ABOVE_THE_RELEASES,
+
     /** A filter on the releases list changes which releases it lists. */
     FILTER_RELEASES,
 
@@ -295,6 +301,9 @@ enum class Interaction(
 
     /** The heading's menu shows the composers. */
     SHOW_COMPOSERS,
+
+    /** A sync adds rows above the artists on screen, and the list keeps its top row where it is. */
+    SYNC_ROWS_ABOVE_THE_ARTISTS,
 
     /** The heading's menu shows the albums again. */
     SHOW_ALBUMS,

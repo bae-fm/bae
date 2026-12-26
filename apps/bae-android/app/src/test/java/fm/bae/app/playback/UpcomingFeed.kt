@@ -12,6 +12,7 @@ import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 
@@ -25,7 +26,7 @@ internal class UpcomingFeed {
     val opened = mutableListOf<Boolean>()
 
     /** The rows on screen each view was told of after it opened, in the order it was told. */
-    val told = mutableListOf<IntRange>()
+    val told = mutableListOf<BridgeRowsOnScreen>()
 
     /** Whether a list opened from now on answers nothing until [answerHeld]. */
     var holdNewReads = false
@@ -117,12 +118,9 @@ internal class UpcomingFeed {
             deliver()
         }
 
-        override fun setVisible(
-            first: Int,
-            last: Int,
-        ) {
-            shown = first..last
-            told.add(shown)
+        override fun setVisible(rows: BridgeRowsOnScreen) {
+            shown = rows.first.toInt()..rows.last.toInt()
+            told.add(rows)
             deliver()
         }
 

@@ -12,13 +12,21 @@ import uniffi.bae_bridge_albums.BridgeAlbumsListCount
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 
-/** One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start]. */
+/**
+ * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
+ * [topRowMovedTo] is where the row the screen keeps on top is now, when core moved it since the delivery before.
+ */
 data class ListViewDelivery<Row>(
     val start: Int,
     val rows: List<Row>,
+    val topRowMovedTo: Int? = null,
 ) {
+    /** The position after the window's last row. */
+    val end: Int get() = start + rows.size
+
     /** The row at [position], or null when the window doesn't hold it. */
     fun rowAt(position: Int): Row? = rows.getOrNull(position - start)
 }
@@ -28,10 +36,7 @@ data class ListViewDelivery<Row>(
  * reports.
  */
 interface ListViewRead<Row> : PulledSubscription<ListViewDelivery<Row>> {
-    fun setVisible(
-        first: Int,
-        last: Int,
-    )
+    fun setVisible(rows: BridgeRowsOnScreen)
 }
 
 /** The count a list delivers, with the fields its component reads beside the number of rows. */
@@ -100,6 +105,13 @@ class OpenList<Row>(
     var view by mutableStateOf<LiveQueryState<ListViewDelivery<Row>>>(LiveQueryState.Waiting)
         private set
 
+    /**
+     * The latest delivery that moved the row the screen keeps on top; null until one does. A value of its own, so that
+     * a screen that follows the row runs only when there is a row to follow.
+     */
+    var topRowMove by mutableStateOf<ListViewDelivery<Row>?>(null)
+        private set
+
     /** Whether the count and the view have both answered with a value. */
     val answered: Boolean get() = count is LiveQueryState.Answered && view is LiveQueryState.Answered
 
@@ -108,7 +120,7 @@ class OpenList<Row>(
         get() = (count as? LiveQueryState.Failed)?.error ?: (view as? LiveQueryState.Failed)?.error
 
     private var viewRead: ListViewRead<Row>? = null
-    private var shown: IntRange? = null
+    private var shown: BridgeRowsOnScreen? = null
     private var countDeliveries: ScreenSubscription<LibraryListCount>? = null
     private var viewDeliveries: ScreenSubscription<ListViewDelivery<Row>>? = null
     private var stopped = false
@@ -133,13 +145,14 @@ class OpenList<Row>(
             )
         val opened = reads.view(first, last)
         viewRead = opened
-        shown = first..last
+        shown = BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false)
         viewDeliveries =
             ScreenSubscription(
                 opened,
                 scope,
                 onValue = {
                     view = LiveQueryState.Answered(it)
+                    if (it.topRowMovedTo != null) topRowMove = it
                     onChange()
                 },
                 onError = {
@@ -149,14 +162,11 @@ class OpenList<Row>(
             )
     }
 
-    /** The rows from [first] to [last] are on screen now; the list tells core when they changed. */
-    fun show(
-        first: Int,
-        last: Int,
-    ) {
-        if (stopped || first > last || shown == first..last) return
-        shown = first..last
-        viewRead?.setVisible(first, last)
+    /** The rows [rows] are on screen now; the list tells core when they changed. */
+    fun show(rows: BridgeRowsOnScreen) {
+        if (stopped || shown == rows) return
+        shown = rows
+        viewRead?.setVisible(rows)
     }
 
     /** The row at [position], or null when the view's latest answer holds no row there. */

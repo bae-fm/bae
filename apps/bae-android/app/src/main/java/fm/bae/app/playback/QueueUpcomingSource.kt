@@ -5,17 +5,16 @@ import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.data.Library
 import fm.bae.app.data.ListReadSwitch
 import fm.bae.app.data.ListReads
+import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.OpenList
 import fm.bae.app.data.answer
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 private val logger = BaeLogger("bae.QueueUpcoming")
 
@@ -29,8 +28,7 @@ class QueueUpcomingSource(
 
 /**
  * The context's tracks after the playing one, read as an [OpenList] in the order the lane reads in: one view whose
- * window core keeps around the rows on screen, and a count. The rows on screen are the places held with [hold], and
- * the tail reports them to the view, once for the holds and releases made together. The tail calls
+ * window core keeps around the rows on screen, which the screen reports with [show], and a count. The tail calls
  * [onChange] after each delivery. When the order changes, the list keeps showing the rows of the old order until
  * the new order's count and first rows arrive. A failed read ends the list, and the tail keeps its error in [failure]
  * until [retry] opens the list again.
@@ -48,31 +46,27 @@ class UpcomingTail(
     private val reads = ListReadSwitch<OrderReads> { it.stop() }
     private val shown: OrderReads? get() = reads.shown
 
-    /** The tail's length as the shown count last said it; 0 until the count delivers and after it fails. */
+    /**
+     * The tail's length: as the shown count last said it, and no less than reaches the last row the view delivered,
+     * since the two answer apart; 0 until they deliver and after they fail.
+     */
     val total: Int
         get() =
-            shown
-                ?.list
-                ?.count
-                ?.answer
-                ?.rows
-                ?.toInt() ?: 0
+            maxOf(
+                shown
+                    ?.list
+                    ?.count
+                    ?.answer
+                    ?.rows
+                    ?.toInt() ?: 0,
+                delivery?.end ?: 0,
+            )
 
-    /** How many holds each place has: the rows on screen. */
-    private val holds = mutableMapOf<Int, Int>()
+    /** The shown view's latest delivery, at indexes in the tail; null until it delivers and after it fails. */
+    val delivery: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.view?.answer
 
-    /** The report of the rows on screen to the view, while one waits to run. */
-    private var report: Job? = null
-
-    /** The rows the shown view's window holds, by index in the tail; none after the view's read failed. */
-    fun entries(): Map<Int, BridgeQueueEntry> =
-        shown
-            ?.list
-            ?.view
-            ?.answer
-            ?.let { window -> window.rows.mapIndexed { i, entry -> window.start + i to entry } }
-            .orEmpty()
-            .toMap()
+    /** The rows the screen last reported, which each view opened for the tail is told of. */
+    private var onScreen: BridgeRowsOnScreen? = null
 
     /**
      * Read the tail in `shuffled`'s order. A list open in the other order shows its rows until the new order
@@ -84,7 +78,7 @@ class UpcomingTail(
             if (shown?.shuffled == shuffled) {
                 if (reads.pending != null) {
                     reads.dropPending()
-                    follow()
+                    tellRowsOnScreen()
                 }
                 return
             }
@@ -92,19 +86,10 @@ class UpcomingTail(
         start(shuffled)
     }
 
-    /** Keep the row at [index] read until the returned release runs. */
-    fun hold(index: Int): () -> Unit {
-        holds[index] = (holds[index] ?: 0) + 1
-        follow()
-        var released = false
-        return {
-            if (!released) {
-                released = true
-                val left = checkNotNull(holds[index]) { "released a hold never taken" } - 1
-                if (left > 0) holds[index] = left else holds.remove(index)
-                follow()
-            }
-        }
+    /** The screen shows the tail's rows [rows] now. */
+    fun show(rows: BridgeRowsOnScreen) {
+        onScreen = rows
+        tellRowsOnScreen()
     }
 
     /** Open the list again after a failure stopped it. */
@@ -116,6 +101,7 @@ class UpcomingTail(
     /** Stop reading and forget the rows. */
     fun close() {
         reads.close()
+        onScreen = null
         mutableFailure.value = null
     }
 
@@ -124,23 +110,12 @@ class UpcomingTail(
         mutableFailure.value = null
         val fresh = OrderReads(shuffled)
         reads.open(fresh)
-        val first = holds.keys.minOrNull() ?: 0
-        fresh.list.start(first, holds.keys.maxOrNull() ?: first)
+        fresh.list.start(onScreen?.first?.toInt() ?: 0, onScreen?.last?.toInt() ?: 0)
+        tellRowsOnScreen()
     }
 
-    /**
-     * The rows on screen changed: tell the view, which core keeps its window around, after the holds and releases
-     * made with this one. The rows of a frame take theirs one at a time, and told of each, core could place a window
-     * for a part of the screen, and the screen would draw that window first only when core was fast enough.
-     */
-    private fun follow() {
-        if (report?.isActive == true) return
-        report =
-            scope.launch(Dispatchers.Main) {
-                val following = reads.current ?: return@launch
-                val first = holds.keys.minOrNull() ?: return@launch
-                following.list.show(first, holds.keys.max())
-            }
+    private fun tellRowsOnScreen() {
+        onScreen?.let { reads.current?.list?.show(it) }
     }
 
     private fun changed(answer: OrderReads) {

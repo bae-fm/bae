@@ -28,6 +28,7 @@ import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeSortDirection
 import uniffi.bae_bridge_shared.BridgeSortField
@@ -69,6 +70,11 @@ class ListBrowserPageStoreTest {
         store.activate(sort)
         return Fixture(list, store).also { it.idle() }
     }
+
+    private fun rows(
+        first: Int,
+        last: Int,
+    ) = BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false)
 
     private val readFailed = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
 
@@ -117,8 +123,8 @@ class ListBrowserPageStoreTest {
     fun theStoreReportsEachChangeOfTheRowsOnScreenOnce() {
         val fixture = open(albums(ids(0..999)))
 
-        fixture.store.reportVisibleRange(900, 909)
-        fixture.store.reportVisibleRange(900, 909)
+        fixture.store.reportRowsOnScreen(rows(900, 909))
+        fixture.store.reportRowsOnScreen(rows(900, 909))
         fixture.idle()
 
         assertEquals(
@@ -131,11 +137,26 @@ class ListBrowserPageStoreTest {
         assertNull(fixture.store.rowAt(0))
     }
 
+    /** A view that answers before the count lays out rows through the last one it delivered. */
+    @Test
+    fun theScreenLaysOutRowsThroughTheLastDeliveredWhileTheCountIsBehind() {
+        val fixture = open(albums(ids(0..9)))
+
+        fixture.list.albums = albums(ids(0..19))
+        fixture.list.views
+            .single()
+            .deliver()
+        fixture.idle()
+
+        assertEquals(10, fixture.store.totalCount)
+        assertEquals(20, fixture.store.positionCount)
+    }
+
     /** Rows inserted above the rows on screen move the window's start: each row the screen shows sits one place lower. */
     @Test
     fun anInsertAboveTheRowsOnScreenKeepsTheirRowsOnePlaceLower() {
         val fixture = open(albums(ids(0..199)))
-        fixture.store.reportVisibleRange(100, 109)
+        fixture.store.reportRowsOnScreen(rows(100, 109))
         fixture.idle()
         assertEquals(ids(100..109), fixture.ids(100..109))
 

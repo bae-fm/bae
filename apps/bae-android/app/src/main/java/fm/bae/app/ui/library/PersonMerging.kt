@@ -19,7 +19,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +31,7 @@ import fm.bae.app.data.PersonMergePageStore
 import fm.bae.app.data.PersonMergeSearch
 import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
@@ -46,7 +46,6 @@ import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -127,18 +126,13 @@ private fun ColumnScope.MergeCandidates(
 ) {
     // Derived, so that the candidates run again only for a failure or a new count: the rows answer into the list.
     val failure by remember(found) { derivedStateOf { (found.state as? ListPageState.Failed)?.error } }
-    val count by remember(found) { derivedStateOf { found.totalCount } }
+    val count by remember(found) { derivedStateOf { found.positionCount } }
     failure?.let { shown ->
         PageErrorNotice(shown, modifier = Modifier.countsLayout("MergeCandidates"))
         return
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(found, listState) {
-        snapshotFlow {
-            val visible = listState.layoutInfo.visibleItemsInfo
-            (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
-        }.distinctUntilChanged().collect { (first, last) -> found.reportVisibleRange(first, last) }
-    }
+    FollowPageRows(found, listState)
     MergeCandidateRows(
         count,
         found::rowAt,

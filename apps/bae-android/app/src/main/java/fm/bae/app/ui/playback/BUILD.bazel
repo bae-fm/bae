@@ -17,6 +17,7 @@ kt_jvm_library(
         "AndroidVolumeSlider.kt",
         "CastButton.kt",
         "ClockLabel.kt",
+        "FollowUpcomingRows.kt",
         "HeldStretch.kt",
         "QueueFailures.kt",
         "QueueOrder.kt",

@@ -9,6 +9,7 @@ import uniffi.bae_bridge.BridgeHistoryMember
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeMembersView
 import uniffi.bae_bridge_settings.BridgeMembership
@@ -69,6 +70,7 @@ internal class FakeCoreState(
             tracks: List<BridgeListedTrack> = emptyList(),
             playlists: List<PlaylistFixture> = emptyList(),
             plays: List<BridgeHistoryPlay> = emptyList(),
+            albumLists: (BridgeAlbumsList) -> FakeList<*>? = { null },
         ): FakeAppHandle {
             val tracksById = tracks.associateBy(BridgeListedTrack::trackId)
             val player = FakePlayer(line, tracksById, BaeLogger("bae.FakePlayer")::warning)
@@ -76,6 +78,7 @@ internal class FakeCoreState(
                 FakeAppHandle(
                     line,
                     albumList = FakeAlbumList(albums, line = line),
+                    albumLists = albumLists,
                     albumModels = models,
                     playback = player,
                     playlists = FakePlaylistLibrary(line, playlists, tracksById, player),

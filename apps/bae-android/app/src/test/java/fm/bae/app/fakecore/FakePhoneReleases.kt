@@ -15,10 +15,15 @@ import uniffi.bae_bridge_transfers.TransfersListViewSubscription
 /** The phone's storage list over the releases the test supplies. */
 internal class FakePhoneReleases(
     private val line: AnswerLine,
-    private val releases: List<BridgePhoneReleaseRow>,
+    var releases: List<BridgePhoneReleaseRow>,
 ) {
     val views = mutableListOf<BridgePhoneReleaseFilter>()
     val counts = mutableListOf<BridgePhoneReleaseFilter>()
+
+    /** Deliver each open read's value as [releases] stands. */
+    private val deliveries = mutableListOf<() -> Unit>()
+
+    fun changed() = deliveries.forEach { it() }
 
     private fun rows(filter: BridgePhoneReleaseFilter) =
         when (filter) {
@@ -30,7 +35,9 @@ internal class FakePhoneReleases(
     fun openView(filter: BridgePhoneReleaseFilter): TransfersListViewSubscription {
         views += filter
         val pulls = PullChannel<BridgeTransfersListView>(line)
-        pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter)), null))
+        val deliver = { pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter)), null)) }
+        deliveries += deliver
+        deliver()
         return object : TransfersListViewSubscription(NoHandle) {
             override fun setVisible(rows: BridgeRowsOnScreen) {}
 
@@ -45,10 +52,14 @@ internal class FakePhoneReleases(
     fun openCount(filter: BridgePhoneReleaseFilter): TransfersListCountSubscription {
         counts += filter
         val pulls = PullChannel<BridgeTransfersListCount>(line)
-        val rows = rows(filter)
-        val count = rows.size.toULong()
-        val size = rows.fold(0uL) { total, row -> total + row.totalSize }
-        pulls.deliver(BridgeTransfersListCount(count, count, BridgeTransfersListCountExtra.Storage(size, searching = false)))
+        val deliver = {
+            val rows = rows(filter)
+            val count = rows.size.toULong()
+            val size = rows.fold(0uL) { total, row -> total + row.totalSize }
+            pulls.deliver(BridgeTransfersListCount(count, count, BridgeTransfersListCountExtra.Storage(size, searching = false)))
+        }
+        deliveries += deliver
+        deliver()
         return object : TransfersListCountSubscription(NoHandle) {
             override suspend fun next() = pulls.next()
 

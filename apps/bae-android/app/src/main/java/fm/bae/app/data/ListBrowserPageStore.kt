@@ -16,6 +16,7 @@ import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgeTransfersListCountExtra
 
 private val logger = BaeLogger("bae.ListBrowserPageStore")
@@ -52,6 +53,27 @@ abstract class ListBrowserPageStore<Parameter, Row>(
                 ?.answer
                 ?.rows
                 ?.toInt() ?: 0
+
+    /** The latest delivery of the list on screen that moved its top row. */
+    val topRowMove: ListViewDelivery<Row>? get() = shown?.list?.topRowMove
+
+    /**
+     * How many positions a screen lays out: the count's rows, and no fewer than reach the last row the view delivered,
+     * since the two answer apart.
+     */
+    val positionCount: Int by derivedStateOf {
+        maxOf(
+            totalCount,
+            shown
+                ?.list
+                ?.view
+                ?.answer
+                ?.end ?: 0,
+        )
+    }
+
+    /** The rows the screen last reported, which each view opened for the list is told of. */
+    private var onScreen: BridgeRowsOnScreen? = null
 
     /**
      * A failed read, else the list's count once it answers, else waiting for it. It changes only when what it says
@@ -115,19 +137,25 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         val reads = PageReads(parameter, open(parameter))
         pages.open(reads)
         reads.start(0, maxOf(screenRows, 1) - 1)
+        onScreen?.let(reads.list::show)
     }
 
     /** Stops the list's reads and keeps its rows, which it shows when it reads the same parameters again. */
-    fun deactivate() = pages.stopReading()
+    fun deactivate() {
+        onScreen = null
+        pages.stopReading()
+    }
 
     /** Stops the list's reads and forgets its rows. */
-    fun end() = pages.close()
+    fun end() {
+        onScreen = null
+        pages.close()
+    }
 
-    fun reportVisibleRange(
-        first: Int,
-        last: Int,
-    ) {
-        pages.current?.list?.show(first, last)
+    /** The screen shows the rows [rows] now. */
+    fun reportRowsOnScreen(rows: BridgeRowsOnScreen) {
+        onScreen = rows
+        pages.current?.list?.show(rows)
     }
 
     fun retry() {

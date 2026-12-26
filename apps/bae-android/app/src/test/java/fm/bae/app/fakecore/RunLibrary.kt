@@ -11,6 +11,7 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.PreviewData
 import uniffi.bae_bridge.BridgeHistoryPlay
+import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeReleaseName
@@ -125,9 +126,10 @@ internal object RunLibrary {
         line: AnswerLine,
         plays: List<BridgeHistoryPlay> = emptyList(),
         withSecondRelease: Boolean = false,
+        albumLists: (BridgeAlbumsList) -> FakeList<*>? = { null },
     ): FakeAppHandle {
         val releases = if (withSecondRelease) listOf(first, second) else listOf(first)
-        return opened(line, releases, listOf(longPlaylist(), shortPlaylist()), plays)
+        return opened(line, releases, listOf(longPlaylist(), shortPlaylist()), plays, albumLists)
     }
 
     /** The run library with one track from each release and one playlist. */
@@ -139,6 +141,7 @@ internal object RunLibrary {
         releases: List<ReleaseFixture>,
         playlists: List<PlaylistFixture>,
         plays: List<BridgeHistoryPlay> = emptyList(),
+        albumLists: (BridgeAlbumsList) -> FakeList<*>? = { null },
     ): FakeAppHandle {
         val album = album()
         return FakeCoreState.openedHandle(
@@ -148,6 +151,7 @@ internal object RunLibrary {
             tracks = releases.flatMap(ReleaseFixture::tracks),
             playlists = playlists,
             plays = plays,
+            albumLists = albumLists,
         )
     }
 }

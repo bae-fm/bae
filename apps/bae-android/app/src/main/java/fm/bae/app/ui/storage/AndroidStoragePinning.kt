@@ -32,7 +32,7 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.factSeparator
 import fm.bae.app.queueWaitText
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.ReportVisibleRows
+import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -175,10 +175,11 @@ private fun BoxScope.DownloadsBody(
 
         else -> {
             val listState = rememberLazyListState()
-            ReportVisibleRows(page, listState)
+            // The queue's summary line is above its releases.
+            FollowPageRows(page, listState, itemsAbove = 1)
             DownloadsList(
                 summary = summary,
-                count = page.totalCount,
+                count = page.positionCount,
                 row = { index -> page.rowAt(index) },
                 downloads = session.downloadStore,
                 listState = listState,
@@ -259,8 +260,8 @@ fun DownloadsList(
 ) {
     LazyColumn(state = listState, modifier = modifier.fillMaxSize().countsLayout("DownloadsList")) {
         item(key = "summary") { QueueSummary(summary) }
-        // Keyed by place in the queue, which is what the windows read by.
-        items(count, key = { index -> index }) { index ->
+        // Keyed by release, so that a release stays on screen as others come and go above it.
+        items(count, key = { index -> row(index)?.releaseId ?: "download-slot-$index" }) { index ->
             val op = row(index) ?: return@items
             // The stream hands the row's progress View the release's bytes; nothing recomposes for them.
             AndroidPinningRow(
