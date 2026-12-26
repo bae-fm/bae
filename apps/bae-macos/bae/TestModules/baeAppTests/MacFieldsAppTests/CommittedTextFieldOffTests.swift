@@ -145,6 +145,36 @@ struct CommittedTextFieldOffTests {
         }
     }
 
+    /// A command that asks again in the turn that hears its request's answer,
+    /// as Import does, finds no write to wait for.
+    @Test
+    func aRequestMadeAsTheOneBeforeIsAnsweredWaitsForNothing() async throws {
+        let commands = EditingCommitCommands()
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "",
+                editingCommands: commands,
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            _ = try await type("typed", into: window, host)
+            let first = try #require(commands.sendActiveTexts())
+            let answer = await EditingCommitCommands.answer(of: first)
+            let next = commands.sendActiveTexts()
+
+            #expect(answer == .stored)
+            #expect(next == nil)
+            #expect(sent == ["typed"])
+        }
+    }
+
     /// A command that is cancelled while it waits for the field, such as one
     /// whose view goes away, leaves the field's write running.
     @Test

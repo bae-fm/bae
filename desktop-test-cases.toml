@@ -4927,7 +4927,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
-    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_request_made_as_the_one_before_is_answered_waits_for_nothing",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_text_that_another_write_replaced_shows_the_stored_value",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_once_the_sent_text_is_answered",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
