@@ -11717,8 +11717,9 @@ tests of an album's detail and card menu. Of the album page's tests,
 `ImportPaneSourceAppTests` contains those of its metadata sources and failures,
 `ImportPaneSearchAppTests` those of its identifier band and search form,
 `ImportPaneFilesAppTests` those of its track table and of a skipped folder's
-pane, and `ImportPaneAppTests` those of lookups, *Find online* and a Found
-folder's pane. `MacMenuAppTests` contains the tests of BaeKit's Mac menu.
+pane, `ImportPaneFindOnlineAppTests` those of *Find online*'s commands, and
+`ImportPaneAppTests` those of lookups and a Found folder's pane.
+`MacMenuAppTests` contains the tests of BaeKit's Mac menu.
 A test of the library window opens the window with the fewest parts that show
 what the test checks. A test that reads only the Library opens the Library
 alone over the fake core, in a window that shows the Library's heading, the
