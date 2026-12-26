@@ -20,6 +20,8 @@ struct PersonMergeSheet: View {
 
     @Environment(PersonEditorReads.self)
     private var reads
+    @Environment(SessionMessages.self)
+    private var messages
 
     /// Where the person has got to: finding the other person, or confirming
     /// the merge with the person picked.
@@ -44,7 +46,12 @@ struct PersonMergeSheet: View {
             else {
                 PersonMergeFinder(
                     name: name,
-                    search: MergeSearch(text: initialText, personId: personId, reads: reads)
+                    search: MergeSearch(
+                        text: initialText,
+                        personId: personId,
+                        reads: reads,
+                        onError: { [messages] in messages.show($0) }
+                    )
                 ) { picked = $0 }
             }
         }
@@ -116,24 +123,28 @@ final class MergeSearch {
     /// names.
     let results: LiveSearchResults<BridgeMergeCandidate>
 
-    init(text: String, personId: String, reads: PersonEditorReads) {
+    /// `onError` hears of each search that fails.
+    init(
+        text: String,
+        personId: String,
+        reads: PersonEditorReads,
+        onError: @escaping @MainActor (DisplayError) -> Void
+    ) {
         self.text = text
-        results = LiveSearchResults(open: { [reads] text in
-            reads.mergeFinder(personId, text)
-        })
+        results = LiveSearchResults(
+            open: { [reads] text in reads.mergeFinder(personId, text) },
+            onError: onError
+        )
     }
 }
 
-/// The people the finder's search finds, or a message that says why it failed.
+/// The people the finder's search finds.
 struct MergeSearchResults: View {
     @CountsBody(MergeSearchResults.self)
     private var countsBody
 
     let search: MergeSearch
     let onPick: (String) -> Void
-
-    @Environment(SessionMessages.self)
-    private var messages
 
     var body: some View {
         // A view that is always there carries the task: SwiftUI runs no task
@@ -150,9 +161,6 @@ struct MergeSearchResults: View {
             search.results.show(search.text)
             await Task.untilCancelled()
             search.results.close()
-        }
-        .onChange(of: search.results.error?.line) {
-            if let error = search.results.error { messages.show(error) }
         }
         .countsLayout(countsBody)
     }

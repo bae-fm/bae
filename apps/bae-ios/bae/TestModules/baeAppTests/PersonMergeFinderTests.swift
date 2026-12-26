@@ -71,7 +71,8 @@ final class PersonMergeFinderTests: HostedTestCase {
         let search = MergeSearch(
             text: "",
             personId: "kept",
-            reads: library.service.personEditorReads
+            reads: library.service.personEditorReads,
+            onError: { _ in }
         )
         let screen = try await HostedScreen.fakeSheet(
             MergeSearchResults(search: search) { _ in },
@@ -95,6 +96,31 @@ final class PersonMergeFinderTests: HostedTestCase {
                 "\(BridgePeopleList.personMerge(personId: "kept", text: text))"
             )
         )
+    }
+
+    /// A search that fails as the one before it did says why too.
+    @MainActor
+    func testEachFailedMergeSearchSaysWhy() async throws {
+        let library = FakeLibrary(
+            handle: FakeAppHandle(
+                albumRows: [],
+                people: FakePeopleState(persons: [], mergeCandidates: Self.candidates(2))
+            )
+        )
+        let failure = BridgeError.Diagnostic(category: .databaseBusy, detail: "locked")
+        library.handle.fakePeople.mergeFind.error.change { $0 = failure }
+        let messages = library.service.messages
+        let screen = try await HostedScreen.fakeSheet(
+            PersonMergeSheet(personId: "kept", name: "Kept"),
+            in: library,
+            for: self
+        )
+        try await screen.untilSettled("the first search to say why") { messages.shown != nil }
+        messages.dismiss()
+
+        try await screen.type("a")
+
+        try await screen.untilSettled("the next search to say why") { messages.shown != nil }
     }
 
     /// The scroll view of the sheet on screen.

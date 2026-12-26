@@ -31,8 +31,8 @@ public typealias ArtistSearchResults = LiveSearchResults<
 /// The search opens the new text's list, once typing pauses (`search`) or at
 /// once (`show`), and keeps showing the previous text's list until the new
 /// list's rows and count answer, so the results never blank between
-/// keystrokes. When the new text's first read fails, the picker shows that
-/// failure in place of the list.
+/// keystrokes. When the new text's first read fails, no list shows and
+/// `error` says why.
 @MainActor
 @Observable
 public final class LiveSearchResults<Row: Identifiable & Sendable & Equatable>
@@ -48,6 +48,8 @@ where Row.ID: Sendable {
 
     @ObservationIgnored
     private let opener: @Sendable (_ text: String) -> BridgeListQueries<Row>
+    @ObservationIgnored
+    private let onError: @MainActor (DisplayError) -> Void
     private let pending = CancellableTaskSlot()
     @ObservationIgnored
     private var generation = 0
@@ -56,12 +58,16 @@ where Row.ID: Sendable {
     private let clock: any Clock<Duration>
 
     /// Open the picker's search through `open`, which opens the list of the
-    /// rows a text finds.
+    /// rows a text finds. `onError` hears of each read that fails, also one
+    /// that fails as the read before it did, for a picker that says a failure
+    /// as it happens. A picker that shows `error` passes none.
     public init(
         open: @escaping @Sendable (_ text: String) -> BridgeListQueries<Row>,
+        onError: @escaping @MainActor (DisplayError) -> Void = { _ in },
         clock: any Clock<Duration> = ContinuousClock()
     ) {
         self.opener = open
+        self.onError = onError
         self.clock = clock
     }
 
@@ -97,8 +103,10 @@ where Row.ID: Sendable {
     private func read(_ text: String, generation current: Int) async {
         let next = PaginatedList<Row>(
             queries: opener(text),
-            // `error` reads the failure the list keeps.
-            onError: { _ in }
+            // A read that fails after the list's first read answered.
+            onError: { [onError] error in
+                if let failure = DisplayError(error) { onError(failure) }
+            }
         )
         next.replace(list)
         await next.loadInitial()
@@ -114,6 +122,7 @@ where Row.ID: Sendable {
             next.cancel()
             list = nil
             firstReadError = failure
+            onError(failure)
             return
         }
         list = next
