@@ -84,26 +84,40 @@ final class ListTopRowTests: HostedTestCase {
     @MainActor
     func testAnAlbumThatArrivesAboveOnAPersonsPageLeavesTheTopRowInPlace() async throws {
         let albums = Self.numbered("Album", 60).map(Self.appearance)
-        let person = FakePerson(
-            head: BridgePersonHead(
-                personId: "kept",
-                name: "Kept",
-                picture: nil,
-                alsoKnownAs: [],
-                linked: [],
-                unlinked: []
-            ),
-            sections: [
-                BridgePersonSection(kind: .albums, count: 60, shown: 60, showsSeeAll: false)
-            ],
-            albums: [.albums: albums]
-        )
-        let library = FakeLibrary(
-            handle: FakeAppHandle(albumRows: [], people: FakePeopleState(persons: [person]))
-        )
+        let library = Self.libraryWithPerson(albums: albums)
         let screen = try await HostedScreen.fakeLibrary(
             library,
             opening: .artist(id: "kept"),
+            showing: .button(containing: "Album 000"),
+            for: self
+        )
+
+        try await assertStays("Album 000", on: screen) {
+            library.handle.fakePeople.publishPersonSection(
+                [Self.appearance("Added")] + albums,
+                of: .albums,
+                personId: "kept"
+            )
+        }
+
+        // The section draws its first rows alone, so it asks core to follow
+        // none of them, and draws the one that arrived.
+        XCTAssertNotNil(screen.find(.any(containing: "Added")))
+        XCTAssertEqual(
+            library.line.calls.all.filter {
+                $0.name == "peopleList.setVisible" && $0.arguments.hasSuffix("keeps")
+            },
+            []
+        )
+    }
+
+    @MainActor
+    func testAnAlbumThatArrivesAboveInAWholeSectionLeavesTheTopRowInPlace() async throws {
+        let albums = Self.numbered("Album", 60).map(Self.appearance)
+        let library = Self.libraryWithPerson(albums: albums)
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .personSection(personId: "kept", kind: .albums),
             showing: .button(containing: "Album 000"),
             for: self
         )
@@ -265,6 +279,41 @@ extension ListTopRowTests {
             name: name,
             countLine: BridgeCountLabel(key: "core.library.work_count", count: 2),
             image: nil
+        )
+    }
+
+    /// A library with one person, whose page a phone cuts to two of `albums`
+    /// over five of its members, so the page is taller than the screen.
+    @MainActor
+    private static func libraryWithPerson(albums: [BridgeAlbumAppearance]) -> FakeLibrary {
+        let members = numbered("Member", 5)
+            .map {
+                BridgePersonMember(personId: $0, name: $0, picture: nil, instruments: [])
+            }
+        let person = FakePerson(
+            head: BridgePersonHead(
+                personId: "kept",
+                name: "Kept",
+                picture: nil,
+                alsoKnownAs: [],
+                linked: [],
+                unlinked: []
+            ),
+            sections: [
+                BridgePersonSection(
+                    kind: .albums,
+                    count: UInt64(albums.count),
+                    shown: 2,
+                    showsSeeAll: true
+                ),
+                BridgePersonSection(kind: .members, count: 5, shown: 5, showsSeeAll: false),
+                BridgePersonSection(kind: .memberOf, count: 5, shown: 5, showsSeeAll: false),
+            ],
+            albums: [.albums: albums],
+            members: [.members: members, .memberOf: members]
+        )
+        return FakeLibrary(
+            handle: FakeAppHandle(albumRows: [], people: FakePeopleState(persons: [person]))
         )
     }
 

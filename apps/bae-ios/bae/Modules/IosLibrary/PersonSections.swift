@@ -182,7 +182,7 @@ where Row.ID: Sendable {
                 row(list.row(at: position))
             }
         }
-        .keptList(list)
+        .keptList(list, limit: limit)
         .countsLayout(countsBody)
     }
 }

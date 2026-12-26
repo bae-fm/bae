@@ -19,6 +19,8 @@ final class KeptRows {
 
     private struct ShownList {
         weak var list: (any TopRowKeeping)?
+        /// Whether the stack of its rows ends at a limit.
+        let cut: Bool
         /// The revision of the list's rows; nil until it has delivered some.
         let revision: @MainActor () -> UInt64?
     }
@@ -35,19 +37,23 @@ final class KeptRows {
     var atTop = true
     private var shownLists: [ObjectIdentifier: ShownList] = [:]
 
-    /// The lists marked `keptList` in the scroll view.
-    var lists: [any TopRowKeeping] {
-        shownLists.values.compactMap(\.list)
+    /// The lists marked `keptList` in the scroll view that can follow its top
+    /// row: those whose stack no limit cuts.
+    var followingLists: [any TopRowKeeping] {
+        shownLists.values.filter { !$0.cut }.compactMap(\.list)
     }
 
-    /// The revision of the rows of each of `lists` that has delivered rows.
+    /// The revision of the rows of each list marked `keptList` that has
+    /// delivered rows.
     var listRevisions: [ObjectIdentifier: UInt64] {
         shownLists.compactMapValues { $0.revision() }
     }
 
-    func shows<Item>(_ list: PaginatedList<Item>) where Item.ID: Sendable {
+    func shows<Item>(_ list: PaginatedList<Item>, cut: Bool)
+    where Item.ID: Sendable {
         var shown = shownLists.filter { $0.value.list != nil }
-        shown[ObjectIdentifier(list)] = ShownList(list: list) { [weak list] in
+        shown[ObjectIdentifier(list)] = ShownList(list: list, cut: cut) {
+            [weak list] in
             guard let list, list.delivered != nil else { return nil }
             return list.contentRevision
         }
@@ -126,10 +132,13 @@ extension View {
     }
 
     /// Mark the stack of `list`'s rows (`KeptListRows`) in a scroll view that
-    /// `keepsTopRowOfLists`.
-    public func keptList<Item>(_ list: PaginatedList<Item>) -> some View
+    /// `keepsTopRowOfLists`, with the `limit` of those rows. A stack cut at a
+    /// limit shows the list's first rows, so its list is not told to follow
+    /// the top row, which would read rows past the limit and none it shows.
+    public func keptList<Item>(_ list: PaginatedList<Item>, limit: Int? = nil)
+        -> some View
     where Item.ID: Sendable {
-        modifier(KeptList(list: list))
+        modifier(KeptList(list: list, cut: limit != nil))
     }
 
     /// Mark a row that a scroll view can keep in place. `id` is the identity
@@ -142,14 +151,17 @@ extension View {
 private struct KeptList<Item: Identifiable & Sendable & Equatable>: ViewModifier
 where Item.ID: Sendable {
     let list: PaginatedList<Item>
+    let cut: Bool
 
     @Environment(\.keptRows)
     private var rows
 
     func body(content: Content) -> some View {
         content
-            .onAppear { rows?.shows(list) }
-            .onChange(of: ObjectIdentifier(list)) { rows?.shows(list) }
+            .onAppear { rows?.shows(list, cut: cut) }
+            .onChange(of: ObjectIdentifier(list)) {
+                rows?.shows(list, cut: cut)
+            }
     }
 }
 
@@ -296,14 +308,13 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
             }
     }
 
-    /// The lists that read the rows: the one `reading` gives and the scroll
-    /// view's `keptList`s.
+    /// The lists to tell about the top row: the one `reading` gives and the
+    /// scroll view's `followingLists`.
     private var readLists: [any TopRowKeeping] {
-        [reading()].compactMap(\.self) + rows.lists
+        [reading()].compactMap(\.self) + rows.followingLists
     }
 
-    /// Tell each list that reads the rows whether the scroll view keeps its
-    /// top row.
+    /// Tell each of `readLists` whether the scroll view keeps its top row.
     private func tellLists() {
         for list in readLists {
             list.keepsTopRow = !(staysAtTop && rows.atTop)
