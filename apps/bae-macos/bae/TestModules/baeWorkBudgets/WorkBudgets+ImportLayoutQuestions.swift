@@ -200,6 +200,7 @@ extension WorkBudgets {
         .importPane(.separateAfterPendingUnlink): 0,
         .importPane(.separateAfterFolderLeft): 0,
         .importPane(.skipOverOtherFoldersWrite): 0,
+        .importPane(.skipAfterLaterRefusedTitle): 0,
         .importPane(.retryCatalogSearch): 0,
         // The row gains the step's line, and the rows below it move.
         .importPane(.showPickStep): 105,

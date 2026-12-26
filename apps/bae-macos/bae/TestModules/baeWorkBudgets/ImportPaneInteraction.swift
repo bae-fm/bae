@@ -176,6 +176,9 @@ enum ImportPaneInteraction: Hashable {
     /// Core's answer to *Skip* on another folder's row, while core holds a
     /// write of this one.
     case skipOverOtherFoldersWrite
+    /// Core's answer to a *Clear metadata*, after which the *Skip* pressed
+    /// before core refused a title is sent.
+    case skipAfterLaterRefusedTitle
     /// *Retry* on a catalog a typed search failed on asks it again.
     case retryCatalogSearch
     /// A step of a pick's read, shown under its row.

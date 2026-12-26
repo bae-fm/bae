@@ -9,10 +9,71 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeImportTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// A Found list of the fixture's folder and a second one, and what the person
 /// does with its two rows.
 extension ImportPaneLookupTests {
+    @Test("A change refused after a Skip does not stop it")
+    func aChangeRefusedAfterASkipDoesNotStopIt() async throws {
+        let clear = PendingWrite.clearMetadata
+        let skip = "importList.runSelectionAction"
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: .typedTitle
+            )
+            ImportPaneFixture.addSecondFolder(to: fake, offeringBoth: .skip)
+            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: clear.call)
+                try await Self.showSecondFolder(in: run)
+                try await clear.press(in: run)
+                try await run.settled("the clear to be sent") {
+                    run.calls(clear.call).count == 1
+                }
+                let table = try await Self.selectBothRows(in: run)
+                try HostedInput.click(
+                    try run.control("Skip selected 2"),
+                    in: run.window
+                )
+                try await run.settled()
+                // The first folder, whose writes had ended when Skip was pressed.
+                try await Self.showFirstFolderAlone(of: table, in: run)
+                try await ImportPaneFixture.typeAlbumTitle(
+                    LaterChange.title,
+                    in: run
+                )
+                try HostedInput.keyDown(.return, in: run.window)
+                try await run.settled("the refusal to show") {
+                    run.window.attachedSheet != nil
+                }
+                try await run.closeAlert(saying: refusal.line)
+                #expect(run.calls(skip).isEmpty)
+                let over = try await run.overBudget(
+                    .importPane(.skipAfterLaterRefusedTitle),
+                    settling: "Skip to be sent",
+                    until: { run.calls(skip).count == 1 }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: clear.call))
+                }
+                try await run.settled()
+                #expect(run.calls(skip).count == 1, "\(run.calls(skip))")
+                #expect(run.window.attachedSheet == nil)
+                #expect(table.selectedRowIndexes == [0])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     nonisolated static let bothKeys = [
         ImportPaneFixture.key, ImportPaneFixture.secondKey,
     ]

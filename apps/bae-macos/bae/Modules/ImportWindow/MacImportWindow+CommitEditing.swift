@@ -20,23 +20,18 @@ extension MacImportWindow {
     func commitAndEndEditing(
         over candidateKeys: Set<Data>
     ) async -> CommitAnswer {
-        let writes = importer.draftWrites
-        let unanswered = importer.unanswered
-        let refused = { writes.failures(of: [$0]) }
-        let before = refusals(of: candidateKeys, by: refused)
         let field = editingCommands.sendActiveEdits()
         endEditing()
-        // In a task of its own, which runs after those of the fields' writes,
-        // made above, so that their turns are taken. Its closure names the
-        // main actor: otherwise Swift promises no order for the starts of two
-        // tasks.
-        await Task { @MainActor in
-            await writes.ended(of: candidateKeys, counting: unanswered)
-        }
-        .value
+        // The folders core refuses one of the writes asked for so far of,
+        // those of the fields, made above, included. A change the person
+        // makes while the command waits is not among them.
+        let refused = importer.draftWrites.newFailures(
+            of: candidateKeys,
+            counting: importer.unanswered
+        )
+        let folders = await refused.value
         let text = await EditingCommitCommands.answer(of: field)
         guard !Task.isCancelled else { return .notStored }
-        let folders = refusedFolders(since: before, by: refused)
         showRefusedFolders(folders)
         return text == .stored && folders.isEmpty ? .stored : .notStored
     }

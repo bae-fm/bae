@@ -4719,7 +4719,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::people_picker_rows_ahead_of_their_count_move_no_row_at_the_end",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_change_refused_after_a_skip_does_not_stop_it",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_list_row",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_pane",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::keep_as_separate_releases",
