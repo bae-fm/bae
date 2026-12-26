@@ -94,16 +94,6 @@ struct LibrarySidePaneTests {
             let queue = try run.control("Queue")
             run.window.layoutIfNeeded()
             var mark = 0
-            @MainActor
-            func askedRows() throws -> [ClosedRange<Int>] {
-                try run.calls("listView.setVisible").dropFirst(mark)
-                    .map { arguments in
-                        let ends = arguments.split(separator: ", ")
-                            .compactMap { Int($0) }
-                        try #require(ends.count == 2, "\(arguments)")
-                        return ends[0]...ends[1]
-                    }
-            }
             try await run.holdingMotion { clock in
                 try run.click(centerOf: queue)
                 try await clock.startMotions()
@@ -124,7 +114,8 @@ struct LibrarySidePaneTests {
                 )
                 #expect(run.recording.passes().last?.motion == true)
                 try await Wait.until("core to hear of rows far down") {
-                    try askedRows().contains { $0.upperBound >= 200 }
+                    try Self.askedRows(run, after: mark)
+                        .contains { $0.upperBound >= 200 }
                 }
             }
             // A placeholder is no card, so the rows far down have arrived.
@@ -137,9 +128,24 @@ struct LibrarySidePaneTests {
                 .scrollAlbumGridFarAsSidePaneOpens,
                 counter: run.viewWork
             )
-            let wide = try askedRows().filter { $0.count > 100 }
+            let wide = try Self.askedRows(run, after: mark)
+                .filter { $0.count > 100 }
             #expect(wide.isEmpty, "the grid asked for rows \(wide)")
         }
+    }
+
+    /// The rows the grid asked core for after its first `mark` requests.
+    private static func askedRows(_ run: GridWindow, after mark: Int) throws
+        -> [ClosedRange<Int>]
+    {
+        try run.calls("listView.setVisible").dropFirst(mark)
+            .map { arguments in
+                let rows = try #require(
+                    BridgeRowsOnScreen(recorded: arguments),
+                    "\(arguments)"
+                )
+                return Int(rows.first)...Int(rows.last)
+            }
     }
 
     /// Cards built after the detail, which the document first stacks over

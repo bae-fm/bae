@@ -7,6 +7,17 @@
         var recorded: String {
             "\(first), \(last)" + (keepsTopRow ? ", keeps" : "")
         }
+
+        /// The rows that end a call's record, after what else the call names,
+        /// such as its list. Nil when the record ends with no rows.
+        public init?(recorded call: String) {
+            var parts = call.components(separatedBy: ", ")[...]
+            let keeps = parts.last == "keeps"
+            if keeps { parts = parts.dropLast() }
+            let ends = parts.suffix(2).compactMap { UInt64($0) }
+            guard ends.count == 2 else { return nil }
+            self.init(first: ends[0], last: ends[1], keepsTopRow: keeps)
+        }
     }
 
     /// The window a fake list view delivers around the rows on screen, by

@@ -128,11 +128,6 @@ extension FakeLibrary {
     @MainActor
     func lastRowsOnScreen(_ call: String) throws -> BridgeRowsOnScreen {
         let reported = try XCTUnwrap(line.calls.all.last { $0.name == call })
-        let parts = reported.arguments.components(separatedBy: ", ")
-        return BridgeRowsOnScreen(
-            first: try XCTUnwrap(UInt64(parts[0])),
-            last: try XCTUnwrap(UInt64(parts[1])),
-            keepsTopRow: parts.last == "keeps"
-        )
+        return try XCTUnwrap(BridgeRowsOnScreen(recorded: reported.arguments))
     }
 }

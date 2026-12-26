@@ -635,11 +635,11 @@ extension HarnessWindow {
             app.line.calls.all.last { $0.name == "history.setVisible" },
             "History told core no rows"
         )
-        let ends = report.arguments.split(separator: ", ")
-            .compactMap {
-                Int($0)
-            }
-        try #require(ends.count == 2, "\(report.arguments)")
+        let rows = try #require(
+            BridgeRowsOnScreen(recorded: report.arguments),
+            "\(report.arguments)"
+        )
+        let ends = Int(rows.first)...Int(rows.last)
         let shown = try placedPlays()
             .map { placed in
                 try #require(
@@ -648,10 +648,13 @@ extension HarnessWindow {
             }
         let first = try #require(shown.first)
         let last = try #require(shown.last)
-        #expect(ends[0] <= first && last <= ends[1], "\(ends), \(shown)")
         #expect(
-            first - 2 * shown.count <= ends[0]
-                && ends[1] <= last + 2 * shown.count,
+            ends.lowerBound <= first && last <= ends.upperBound,
+            "\(ends), \(shown)"
+        )
+        #expect(
+            first - 2 * shown.count <= ends.lowerBound
+                && ends.upperBound <= last + 2 * shown.count,
             "\(ends), \(shown)"
         )
     }

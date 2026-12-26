@@ -411,9 +411,7 @@ extension PersonMergeInteractionTests {
                     containing: "Composer 13",
                     "the listed Composer 13"
                 )
-                let first = try #require(
-                    run.calls("peopleList.setVisible").last
-                )
+                let first = try Self.rowsAsked(run)
                 try await run.type("x", intoFieldOf: sheet, named: "Name")
                 try await clock.untilSleeps(begun: 1)
                 clock.advance(by: .milliseconds(200))
@@ -431,9 +429,17 @@ extension PersonMergeInteractionTests {
                     containing: "Composer 13",
                     "the found Composer 13"
                 )
-                #expect(run.calls("peopleList.setVisible").last == first)
+                #expect(try Self.rowsAsked(run) == first)
             }
         }
+    }
+
+    /// The rows a list of people last asked core for.
+    private static func rowsAsked(_ run: HarnessWindow) throws
+        -> BridgeRowsOnScreen
+    {
+        let call = try #require(run.calls("peopleList.setVisible").last)
+        return try #require(BridgeRowsOnScreen(recorded: call), "\(call)")
     }
 
     private static func candidate(_ number: Int) -> BridgeMergeCandidate {

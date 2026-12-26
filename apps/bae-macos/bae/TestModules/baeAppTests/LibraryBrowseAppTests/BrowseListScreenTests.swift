@@ -191,10 +191,12 @@ struct BrowseListScreenTests {
                 - run.middle(of: "Artist 000").y
 
             let report = try #require(run.calls("listView.setVisible").last)
-            let ends = report.split(separator: ", ").compactMap { Int($0) }
-            try #require(ends.count == 2)
-            #expect(ends[0] == 0)
-            let covered = CGFloat(ends[1] + 1) * row
+            let rows = try #require(
+                BridgeRowsOnScreen(recorded: report),
+                "\(report)"
+            )
+            #expect(rows.first == 0)
+            let covered = CGFloat(rows.last + 1) * row
             #expect(covered >= height, "\(report) rows of \(row) in \(height)")
             #expect(covered - 2 * row < height, "\(report) rows of \(row)")
         }
