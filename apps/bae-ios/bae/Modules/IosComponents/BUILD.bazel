@@ -114,6 +114,7 @@ bae_ios_swift_library(
         "SiteMark.swift",
         "UIApplication+KeyWindow.swift",
         "UIPanGestureRecognizer+Throw.swift",
+        "UIView+ScrollViewAncestor.swift",
     ],
     module_name = "IosComponents",
     visibility = ["//visibility:public"],

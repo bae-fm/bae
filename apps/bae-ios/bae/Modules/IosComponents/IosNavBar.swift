@@ -450,11 +450,7 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
         public override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil else { return }
-            var ancestor = superview
-            while let view = ancestor, !(view is UIScrollView) {
-                ancestor = view.superview
-            }
-            guard let scrollView = ancestor as? UIScrollView else {
+            guard let scrollView = scrollViewAncestor else {
                 attachment.scroll.scrollView = nil
                 attachment.reportMissingScrollView()
                 return

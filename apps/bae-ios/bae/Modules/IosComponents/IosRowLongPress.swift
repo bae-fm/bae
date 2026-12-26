@@ -86,11 +86,7 @@ struct IosRowLongPress: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             press.view?.removeGestureRecognizer(press)
-            var host: UIView? = superview
-            while let candidate = host, !(candidate is UIScrollView) {
-                host = candidate.superview
-            }
-            (host ?? window)?.addGestureRecognizer(press)
+            (scrollViewAncestor ?? window)?.addGestureRecognizer(press)
         }
     }
 
