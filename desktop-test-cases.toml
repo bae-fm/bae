@@ -4900,6 +4900,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_text_that_another_write_replaced_shows_the_stored_value",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_once_the_sent_text_is_answered",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
+    "apps/bae-gpui/components/src/committed_text_tests.rs::a_refused_text_typed_back_over_a_replaced_write_is_sent_again",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",

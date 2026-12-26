@@ -14,8 +14,9 @@ pub(crate) struct CommittedText {
 }
 
 struct Draft {
-    /// The last text that the field and the store both had.
-    agreed: String,
+    /// The last text that the field and the store both had. `None` once a write replaces one that
+    /// waits: core may store the replaced write's text, and the field hears no answer to it.
+    agreed: Option<String>,
     stage: Stage,
 }
 
@@ -84,7 +85,7 @@ impl CommittedText {
     /// Sets the open edit's text: `typed` is drawn, and a write sends `writing`.
     pub(crate) fn r#type(&mut self, typed: String, writing: String) {
         let (agreed, write) = match self.draft.take() {
-            None => (self.stored.clone(), None),
+            None => (Some(self.stored.clone()), None),
             Some(Draft { agreed, stage: Stage::Editing { write, .. } }) => (agreed, write),
             Some(Draft { agreed, stage: Stage::Left(write) }) => (agreed, Some(write)),
         };
@@ -101,10 +102,11 @@ impl CommittedText {
                 if last.text == *text {
                     return None;
                 }
+                draft.agreed = None;
             }
             // There is nothing to write. A refused text goes on to a new write.
-            _ if *text == self.stored || *text == draft.agreed => {
-                draft.agreed.clone_from(text);
+            _ if *text == self.stored || draft.agreed.as_ref() == Some(text) => {
+                draft.agreed = Some(text.clone());
                 *write = None;
                 return None;
             }
@@ -169,7 +171,7 @@ impl CommittedText {
         match stored {
             Err(FieldNotStored) => write.answer = Answer::Refused,
             Ok(()) => {
-                draft.agreed.clone_from(&write.text);
+                draft.agreed = Some(write.text.clone());
                 match &mut draft.stage {
                     Stage::Editing { write, .. } => *write = None,
                     Stage::Left(_) => self.draft = None,

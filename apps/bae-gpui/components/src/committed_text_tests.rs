@@ -188,6 +188,21 @@ fn an_answer_to_a_replaced_write_changes_no_text() {
     assert_eq!(text.shown(), "typed again");
 }
 
+/// Core stores the replaced write's text and refuses the text that the edit began with, typed
+/// back over it, so the store no longer has that text.
+#[test]
+fn a_refused_text_typed_back_over_a_replaced_write_is_sent_again() {
+    let mut text = text_over("old");
+    type_as_is(&mut text, "typed");
+    let first = text.send().expect("the typed text is sent");
+    type_as_is(&mut text, "old");
+    let second = text.send().expect("the earlier text is sent");
+    text.take("typed".to_owned());
+    text.answered(first.id, Ok(()));
+    text.answered(second.id, Err(FieldNotStored));
+    assert_eq!(sent(text.finish()).as_deref(), Some("old"));
+}
+
 #[test]
 fn a_request_and_the_blur_after_it_give_one_write() {
     let mut text = text_over("old");
