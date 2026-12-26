@@ -17,8 +17,6 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     /// Holds an open by id until the test signals it, so the test can act
     /// while the library opens.
     let openGate = Recorded<DispatchSemaphore?>(nil)
-    /// How listing the libraries fails, when a test says it does.
-    let listError = Recorded<BridgeError?>(nil)
     /// How creating a library fails, when a test says it does.
     let createError = Recorded<BridgeError?>(nil)
     /// How each removal of a library that opens fails, while a test says
@@ -102,12 +100,6 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 )
             )
         ])
-    }
-
-    override func listLibraries() async throws -> BridgeLibraryListing {
-        let listing = try await super.listLibraries()
-        if let error = listError.value { throw error }
-        return listing
     }
 
     override func createLibrary(

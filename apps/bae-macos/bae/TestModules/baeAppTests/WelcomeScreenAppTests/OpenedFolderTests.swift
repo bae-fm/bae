@@ -80,7 +80,7 @@ struct OpenedFolderTests {
         try await Self.withFolder { folder in
             try await Welcome.with { welcome in
                 let delegate = welcome.app.delegate
-                welcome.host.listError.change { $0 = .Cancelled }
+                welcome.host.listLibrariesFailure.change { $0 = .Cancelled }
                 // As the app is at launch, while it lists the libraries.
                 delegate.screen = .loading(.findingLibraries)
                 try await Self.expectNoLibraryReported(by: welcome) {

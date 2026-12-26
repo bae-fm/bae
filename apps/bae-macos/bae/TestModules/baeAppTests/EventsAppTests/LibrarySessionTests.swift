@@ -110,7 +110,7 @@ struct LibrarySessionTests {
             #expect(welcome.calls("listLibraries").count == 2)
             try Self.expectOneFailedReadNotice(welcome)
 
-            welcome.host.listError.change { $0 = nil }
+            welcome.host.listLibrariesFailure.change { $0 = nil }
             welcome.host.line.hold(call: "listLibraries")
             try welcome.press("Retry")
             try await welcome.settleLoading {
@@ -449,7 +449,7 @@ extension LibrarySessionTests {
     }
 
     private static func refuseListing(_ host: WelcomeHost) {
-        host.listError.change { $0 = refused }
+        host.listLibrariesFailure.change { $0 = refused }
     }
 
     private static func openDiscoveryDetails(_ welcome: Welcome) async throws {
