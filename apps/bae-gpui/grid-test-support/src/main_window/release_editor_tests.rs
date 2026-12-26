@@ -81,8 +81,11 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     press(&mut app, "pick-list-add", settle);
 
-    let budget = WorkBudget::discrete("Save")
-        .allow_draws(4, "GPUI draws the press, the release and each answer");
+    let budget = WorkBudget::discrete("Save").allow_draws(
+        5,
+        "GPUI draws the press, the release, the save's answer, the saved form's parts as the \
+         editor closes and the album card that the editor leaves under the pointer",
+    );
     app.interaction(budget, |window| window.click("release-editor-identify-save"));
     let changes = app.host.line.arguments("release_edit.change");
     assert!(changes.len() == 1 && changes[0].contains(added), "{changes:?}");
