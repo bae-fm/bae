@@ -42,30 +42,31 @@ struct MacSettingsAbout: View {
     }
 
     private var content: some View {
-        VStack(spacing: ThemeSpace.page) {
-            VStack(spacing: ThemeSpace.related) {
-                Logo(size: 96, bob: true, glow: false)
-                if let version = build.version {
-                    Text("Version \(version)")
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                if let commit = build.commit {
-                    Text(commit)
-                        .themeText(.mono)
-                        .foregroundStyle(Theme.textTertiary)
-                }
-                MacButton("Check for updates…") {
-                    onCheckForUpdates()
-                }
-                .disabled(!canCheckForUpdates)
+        VStack(spacing: ThemeSpace.related) {
+            Logo(size: 96, bob: true, glow: false)
+            if let version = build.version {
+                Text("Version \(version)")
+                    .foregroundStyle(Theme.textSecondary)
             }
+            if let commit = build.commit {
+                Text(commit)
+                    .themeText(.mono)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            MacButton("Check for updates…") {
+                onCheckForUpdates()
+            }
+            .disabled(!canCheckForUpdates)
             Text(verbatim: bridgeDiscogsApiNotice())
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: Self.noticeWidth)
+                // With the stack's spacing, a page's space above the notice.
+                // A stack of its own for the views above would ask the logo
+                // and the button more layout questions.
+                .padding(.top, ThemeSpace.page - ThemeSpace.related)
         }
         .padding(.top, ThemeSpace.page + ThemeSpace.related)
-        .frame(maxWidth: .infinity, alignment: .top)
     }
 }

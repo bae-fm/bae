@@ -79,7 +79,9 @@ extension WorkBudgets {
         // own.
         .disconnectSettingsReceiver: 86,
         .enableSettingsCast: 38,
-        .openAboutSettings: 44,
+        // The count includes what the Discogs notice adds: as one more view of
+        // the pane's stack, it has the stack ask the logo and the button more.
+        .openAboutSettings: 42,
         .openAppearanceSettings: 208,
         // The port field is a counted MacPortField, which SwiftUI asks 32
         // questions as it lays out the pane.
