@@ -10,8 +10,6 @@ import Testing
 @MainActor
 struct HostedScroll {
     enum Kind: CaseIterable {
-        /// A wheel, whose scroll AppKit ends some time after its last step.
-        case wheel
         /// Fingers on a trackpad.
         case gesture
         /// The momentum after the fingers left the trackpad, which AppKit
@@ -19,8 +17,8 @@ struct HostedScroll {
         case momentum
     }
 
-    /// How far each step of a wheel or a gesture scrolls. No multiple of a
-    /// row's height, so that no step hides a row's.
+    /// How far each step of a gesture scrolls. No multiple of a row's height,
+    /// so that no step hides a row's.
     static let step: CGFloat = 7
 
     private let kind: Kind
@@ -39,7 +37,6 @@ struct HostedScroll {
         window = try #require(scroll.window)
         distances = try DistancesToEnd(of: scroll)
         switch kind {
-        case .wheel: break
         case .gesture: try send(0, phase: .began)
         case .momentum:
             let now = ProcessInfo.processInfo.systemUptime
@@ -60,7 +57,6 @@ struct HostedScroll {
     func goOn() async throws {
         let before = frames.count
         switch kind {
-        case .wheel: try send(Self.step)
         case .gesture: try send(Self.step, phase: .changed)
         case .momentum: break
         }
@@ -82,7 +78,7 @@ struct HostedScroll {
 
     private func send(
         _ distance: CGFloat,
-        phase: CGScrollPhase? = nil,
+        phase: CGScrollPhase,
         time: TimeInterval = ProcessInfo.processInfo.systemUptime
     ) throws {
         let box = scroll.convert(scroll.bounds, to: nil)

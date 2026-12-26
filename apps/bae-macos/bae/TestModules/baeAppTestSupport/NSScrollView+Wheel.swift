@@ -1,24 +1,79 @@
 import AppKit
+import BaeKitStore
+import BaeKitViews
 import Testing
 
 @testable import ShotsHarness
 @testable import baeTestSupport
 
 extension NSScrollView {
-    /// The wheel turns this scroll view until it stands at `offset`. SwiftUI
-    /// takes a wheel's scroll as the person's own, and after a scroll by the
-    /// clip view alone it may go back to where the view was declared as the
-    /// content changes.
+    /// Two fingers on a trackpad scroll this view until it stands at `offset`,
+    /// rest, and lift. SwiftUI takes the scroll as the person's own, and after
+    /// a scroll by the clip view alone it may go back to where the view was
+    /// declared as the content changes.
+    ///
+    /// The view moves in a frame that comes while the scroll goes on. AppKit
+    /// ends a gesture's scroll as the fingers lift, which here is once the view
+    /// has moved, and a wheel's by a timer, which a late frame can miss.
+    ///
+    /// AppKit takes a gesture's steps over a table from the window server
+    /// alone. There the view moves by itself and posts what AppKit posts of a
+    /// person's scroll.
     @MainActor
     func wheel(to offset: CGFloat) async throws {
+        guard contentView.bounds.origin.y != offset else { return }
+        if documentView is NSTableView {
+            scrollTable(to: offset)
+        }
+        else {
+            try await gesture(to: offset)
+        }
+        try #require(contentView.bounds.origin.y == offset)
+    }
+
+    @MainActor
+    private func scrollTable(to offset: CGFloat) {
+        let center = NotificationCenter.default
+        center.post(name: Self.willStartLiveScrollNotification, object: self)
+        scrollVertically(to: offset)
+        center.post(name: Self.didLiveScrollNotification, object: self)
+        center.post(name: Self.didEndLiveScrollNotification, object: self)
+    }
+
+    @MainActor
+    private func gesture(to offset: CGFloat) async throws {
+        let window = try #require(window)
         let box = convert(bounds, to: nil)
-        try HostedInput.sendScroll(
-            CGSize(width: 0, height: offset - contentView.bounds.origin.y),
-            at: CGPoint(x: box.midX, y: box.midY),
-            in: try #require(window)
-        )
+        let ended = Recorded(false)
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSScrollView.didEndLiveScrollNotification,
+            object: self,
+            queue: nil
+        ) { _ in
+            ended.change { $0 = true }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        func send(
+            _ distance: CGFloat,
+            _ phase: CGScrollPhase,
+            at time: TimeInterval
+        ) throws {
+            try HostedInput.sendScroll(
+                CGSize(width: 0, height: distance),
+                at: CGPoint(x: box.midX, y: box.midY),
+                in: window,
+                phase: phase,
+                time: time
+            )
+        }
+        // The fingers rest for a second and then send a step of no distance, so
+        // nothing coasts. Without that step AppKit sometimes doesn't end the
+        // scroll.
+        let moved = ProcessInfo.processInfo.systemUptime - 1
+        try send(0, .began, at: moved)
+        try send(offset - contentView.bounds.origin.y, .changed, at: moved)
         try await Wait.until(
-            "the view to stand at \(offset), now at \(contentView.bounds.origin.y)",
+            "the view to stand at \(offset)",
             notices: [
                 Wait.Notice(
                     NSView.boundsDidChangeNotification,
@@ -27,6 +82,19 @@ extension NSScrollView {
             ]
         ) {
             contentView.bounds.origin.y == offset
+        }
+        try send(0, .changed, at: moved + 1)
+        try send(0, .ended, at: moved + 1)
+        try await Wait.until(
+            "the scroll to end",
+            notices: [
+                Wait.Notice(
+                    NSScrollView.didEndLiveScrollNotification,
+                    of: self
+                )
+            ]
+        ) {
+            ended.value
         }
     }
 }
