@@ -2333,6 +2333,14 @@ reason = "These check the fake core written in Swift that the Mac and iPhone tes
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::aFailedMoveKeepsTheOneFirstAnswer",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::aMoveBackAfterAFailedMoveWaitsForNothing",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::theOldItemsValueEndsTheWaitAfterAFailedMove",
+]
+reason = "The Mac app's detail read stays open after a move that fails, and the GPUI app's ends it, so the next move opens a fresh read."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PaginatedListTests.swift::initialLoadAfterAReplacementFailsTheList",
 ]
 reason = "The GPUI app keeps one list and replaces its reads, so no list passes from one kind of load to another."

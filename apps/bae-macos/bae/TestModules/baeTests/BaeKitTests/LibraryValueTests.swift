@@ -188,6 +188,7 @@ final class KeyedDetailFeed<Value: Sendable, Id: Hashable & Sendable>:
     private struct State {
         var reads: [Read] = []
         var ids: [Id] = []
+        var refused: Set<Id> = []
     }
 
     private let state = Recorded(State())
@@ -207,13 +208,26 @@ final class KeyedDetailFeed<Value: Sendable, Id: Hashable & Sendable>:
         state.value.reads[index].asks
     }
 
+    /// Has each read throw when it is moved to `id`.
+    func refuse(_ id: Id) {
+        state.change { _ = $0.refused.insert(id) }
+    }
+
     func query() -> KeyedDetailQuery<Value, Id> {
         let index = state.change {
             $0.reads.append(Read())
             return $0.reads.count - 1
         }
         return KeyedDetailQuery(
-            setId: { [self] id in state.change { $0.ids.append(id) } },
+            setId: { [self] id in
+                if state.value.refused.contains(id) {
+                    throw BridgeError.Diagnostic(
+                        category: .internal,
+                        detail: "detail move failed"
+                    )
+                }
+                state.change { $0.ids.append(id) }
+            },
             values: PulledValues(
                 read: { [self] in
                     try await withCheckedThrowingContinuation { continuation in
@@ -455,6 +469,64 @@ extension DetailReaderTests {
 
         feed.emit(id: "release-2", value: nil)
         try await Wait.until { !sink.values.isEmpty }
+        #expect(unanswered.value == 0)
+    }
+
+    @MainActor
+    @Test("a failed move before the first answer leaves one answer to wait for")
+    func aFailedMoveKeepsTheOneFirstAnswer() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader { feed.query(counting: unanswered) }
+        feed.refuse("release-2")
+
+        reader.show("release-1")
+        reader.show("release-2")
+        reader.show("release-3")
+        #expect(sink.errors == ["release-2"])
+        #expect(unanswered.value == 1)
+
+        feed.emit(id: "release-3", value: nil)
+        try await Wait.until { !sink.values.isEmpty }
+        #expect(unanswered.value == 0)
+    }
+
+    @MainActor
+    @Test("after a failed move, the old item's value ends the wait")
+    func theOldItemsValueEndsTheWaitAfterAFailedMove() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader { feed.query(counting: unanswered) }
+        feed.refuse("release-2")
+
+        reader.show("release-1")
+        reader.show("release-2")
+        feed.emit(id: "release-1", value: makeBridgeRelease())
+        // One ask on opening, one past the value.
+        try await Wait.until { feed.asks() >= 2 }
+
+        #expect(unanswered.value == 0)
+    }
+
+    @MainActor
+    @Test("a move to the item the read is on waits for nothing")
+    func aMoveBackAfterAFailedMoveWaitsForNothing() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader { feed.query(counting: unanswered) }
+        feed.refuse("release-2")
+        reader.show("release-1")
+        feed.emit(id: "release-1", value: makeBridgeRelease())
+        try await Wait.until {
+            !sink.values.isEmpty && unanswered.value == 0
+        }
+
+        reader.show("release-2")
+        reader.show("release-1")
+
         #expect(unanswered.value == 0)
     }
 

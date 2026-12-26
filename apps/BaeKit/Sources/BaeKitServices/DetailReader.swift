@@ -112,23 +112,25 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     private func request(_ id: Id) {
         do {
             if let opened {
-                #if DEBUG
-                    self.opened?.willMove()
-                #endif
                 try opened.query.setId(id)
+                #if DEBUG
+                    self.opened?.moved(to: id)
+                #endif
             }
             else {
                 try openRead(id)
             }
         }
         catch {
-            readFailed(error)
+            // A move that fails leaves the read, and what it owes, as it was.
+            report(error)
         }
     }
 
     private func openRead(_ id: Id) throws {
         let query = try open(id)
         opened = OpenRead(
+            on: id,
             query: query,
             deliveries: ScreenSubscription(
                 query.values,
@@ -139,8 +141,7 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
                         // and calls this in one run of the main actor, so a
                         // test's settle wait, which runs there, does not see
                         // zero before a moved item's wait starts.
-                        self.opened?
-                            .delivered(shownItem: delivery.id == self.id)
+                        self.opened?.delivered(delivery.id)
                     #endif
                     guard let id = delivery.id, id == self.id else { return }
                     self.onValue(id, delivery.value)
@@ -150,10 +151,16 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         )
     }
 
+    /// Take a failure that the read's subscription delivers, which answers
+    /// what the read owes.
     private func readFailed(_ error: any Error) {
         #if DEBUG
             opened?.owedAnswer = .nothing
         #endif
+        report(error)
+    }
+
+    private func report(_ error: any Error) {
         if let id {
             onError(id, error)
         }
@@ -177,22 +184,44 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         let deliveries:
             ScreenSubscription<PulledValues<KeyedDetailDelivery<Value, Id>>>
         #if DEBUG
+            /// The item the read is on: the one it opened with, then each one
+            /// that `setId` took.
+            private var item: Id
             /// What a hosted test still waits for from this read.
             var owedAnswer = OwedAnswer.firstAnswer
+        #endif
 
-            /// Count the wait for the item the read is about to move to. A
-            /// read that owes its first answer starts no wait, because
-            /// `deliveries` counts that answer.
-            mutating func willMove() {
+        init(
+            on item: Id,
+            query: KeyedDetailQuery<Value, Id>,
+            deliveries: ScreenSubscription<
+                PulledValues<KeyedDetailDelivery<Value, Id>>
+            >
+        ) {
+            self.query = query
+            self.deliveries = deliveries
+            #if DEBUG
+                self.item = item
+            #endif
+        }
+
+        #if DEBUG
+            /// Record that the read moved to `id`, and count the wait for its
+            /// value. A move to the item the read is on keeps its request, so
+            /// no new value comes. A read that owes its first answer starts no
+            /// wait, because `deliveries` counts that answer.
+            mutating func moved(to id: Id) {
+                guard id != item else { return }
+                item = id
                 if case .firstAnswer = owedAnswer { return }
                 owedAnswer = movedItemAnswer()
             }
 
-            /// Take a value, of the shown item or of an item the reader left.
-            /// A first value of an item the reader left starts the wait for
-            /// the shown item.
-            mutating func delivered(shownItem: Bool) {
-                if shownItem {
+            /// Take a value of `id`. A value of the item the read is on ends
+            /// the wait. A first answer for an item the read left starts the
+            /// wait for the one it is on.
+            mutating func delivered(_ id: Id?) {
+                if id == item {
                     owedAnswer = .nothing
                 }
                 else if case .firstAnswer = owedAnswer {

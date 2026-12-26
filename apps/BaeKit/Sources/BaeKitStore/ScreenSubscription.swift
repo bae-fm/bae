@@ -172,7 +172,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// in `UnansweredCount.unanswered`. A detail read that moves before its
     /// first answer counts once: through its subscription until that answer,
     /// and then, if that answer is a value for an item it left, until the
-    /// shown item's value arrives.
+    /// value of the item it is on arrives.
     public enum ScreenReads {
         /// One read's wait for its first answer, counted from its making
         /// until `answered`, which counts once, or until it goes.
