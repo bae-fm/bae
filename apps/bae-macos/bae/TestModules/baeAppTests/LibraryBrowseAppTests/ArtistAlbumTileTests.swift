@@ -108,12 +108,20 @@ struct ArtistAlbumTileTests {
             )
             let uiStore = run.target.uiStore
 
-            try run.pressElement { $0 == name }
-            try await run.settled("the album to open") {
-                uiStore.selectedAlbumId != nil
+            let over = try await run.overBudget(
+                .openAlbumFromPersonPage,
+                settling: "the album to open",
+                until: { uiStore.selectedAlbumId != nil }
+            ) {
+                try run.pressElement { $0 == name }
             }
 
-            #expect(uiStore.libraryBrowserMode == .albums)
+            #expect(
+                try run.lists("Album 01 Track 1"),
+                "the window shows \(run.shownWords())"
+            )
+            #expect(run.calls("albumHead.setId") == ["album-1"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
