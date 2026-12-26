@@ -70,7 +70,9 @@ impl Visible {
         self.last - self.first + 1
     }
 
-    /// The first and last position.
+    /// The first and last position, which the fake core of a development build
+    /// keeps.
+    #[cfg(debug_assertions)]
     pub fn ends(self) -> (u64, u64) {
         (self.first, self.last)
     }
