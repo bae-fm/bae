@@ -192,6 +192,7 @@ mod playback_settings_interaction_tests;
 mod redundant_icons_hidden_tests;
 
 mod save_as_settings_interaction_tests;
+mod save_as_settings_interaction_tests_held_writes;
 
 mod save_as_settings_interaction_tests_patterns;
 
