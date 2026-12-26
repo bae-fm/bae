@@ -184,7 +184,7 @@
         public init() {}
 
         /// Every subscription open now, in the order the app first made each.
-        /// A wait that reads this rechecks as a read ends.
+        /// A wait that reads this rechecks as a read opens or ends.
         public var openReads: [OpenFakeRead] {
             _ = counts.value
             return lock.withLock { reads.compactMap(\.openRead) }

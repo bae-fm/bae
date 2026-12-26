@@ -511,13 +511,11 @@ extension InvitesSubscriptionTests {
         #expect(syncEnds == 2)
     }
 
-    /// Whether the fake's read `read` is open. Reading the line's counts has
-    /// a wait check again as a read opens or ends.
+    /// Whether the fake's read `read` is open.
     private func reads(_ read: RecordedCall, of handle: FakeAppHandle)
         -> Bool
     {
-        _ = handle.line.isSettled
-        return handle.line.openReads.contains { $0.subscription == read }
+        handle.line.openReads.contains { $0.subscription == read }
     }
 
     private func invite(id: String) -> BridgeInvite {
