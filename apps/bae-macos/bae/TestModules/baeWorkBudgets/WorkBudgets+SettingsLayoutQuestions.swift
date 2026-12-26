@@ -101,6 +101,7 @@ extension WorkBudgets {
         .renameSettingsSaveFormat: 953,
         .keepSettingsSaveFormat: 39,
         .keepSettingsSaveBitrate: 29,
+        .leaveSettingsSaveFormatName: 0,
         .failSettingsSaveFormatRename: 0,
         .refuseSettingsSaveFormatName: 1277,
         // The form lays out again as the save returns, after the saved

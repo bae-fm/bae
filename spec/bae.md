@@ -5745,10 +5745,11 @@ Two ways put a release back on disk, from desktop:
   another has. A click on a format's row, or *Edit…* in its menu, opens its edit
   sheet, which closes when the format no longer exists, and *Delete…* asks
   first. While bae writes a format chosen there, the sheet's bit depth or
-  bitrate row takes no choice. A format's name is written on Return and when its
-  field loses the focus. A name whose write fails stays in its field, and the
-  next Return or loss of focus sends it again; the alert that reports the
-  failure takes the focus without sending it. The edit sheet associates a refused name with the
+  bitrate row takes no choice. A format's name is written on Return, when its
+  field loses the focus and when its sheet closes. A name whose write fails
+  stays in its field, and the next Return or loss of focus sends it again; the
+  alert that reports the failure takes the focus without sending it. The edit
+  sheet associates a refused name with the
   name field. On the desktops, closing the sheet ends no write of a name, and a
   refusal that arrives once the sheet has started to close, whether the person
   closed it or another window changed the Settings page, shows in an alert.

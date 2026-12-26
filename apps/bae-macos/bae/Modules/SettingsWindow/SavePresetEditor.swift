@@ -10,7 +10,7 @@ import SwiftUI
 
 /// The edit sheet for one export preset; every control writes the whole
 /// preset through `update`, and the name through `rename`, so Done only
-/// closes it.
+/// closes it, and closing it writes a name still to be written.
 struct SavePresetEditor: View {
     @CountsBody(SavePresetEditor.self)
     private var countsBody
@@ -32,8 +32,8 @@ struct SavePresetEditor: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// The name field, committed on submit or focus loss; an empty draft
-    /// disables Done instead.
+    /// The name field, committed on submit, on focus loss and as the sheet
+    /// closes; an empty draft disables Done instead.
     @State
     private var nameDraft: String
     @FocusState
@@ -42,6 +42,10 @@ struct SavePresetEditor: View {
     /// field still holds it.
     @State
     private var refusedName: String?
+    /// The name last sent to core, which isn't sent again unless its write
+    /// failed or the stored name has changed since.
+    @State
+    private var sentName: String?
     /// The write of the last name the person committed, which a newer name
     /// replaces, so a reply to an older name never marks the name the field
     /// holds now. Closing the sheet leaves it running.
@@ -83,7 +87,10 @@ struct SavePresetEditor: View {
         }
         .onChange(of: preset.name) { _, name in
             nameDraft = name
+            sentName = nil
         }
+        // No way of closing the sheet takes the focus from the field.
+        .onSheetEnd(perform: commitName)
         .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }
@@ -183,9 +190,11 @@ struct SavePresetEditor: View {
     }
 
     private func commitName() {
-        guard nameValid, nameDraft != preset.name else { return }
+        guard nameValid, nameDraft != preset.name, nameDraft != sentName
+        else { return }
         var changed = preset
         changed.name = nameDraft
+        sentName = changed.name
         let (presence, uiStore) = (presence, uiStore)
         renaming.replace(counting: commandCount) {
             do {
@@ -204,6 +213,7 @@ struct SavePresetEditor: View {
                 return
             }
             catch {
+                if sentName == changed.name { sentName = nil }
                 uiStore.showError(error)
             }
         }

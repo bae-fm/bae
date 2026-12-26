@@ -296,6 +296,41 @@ extension SaveAsSettingsInteractionTests {
 
 /// The format editor's name field and its Done button.
 extension SaveAsSettingsInteractionTests {
+    @Test("Leaving a format's name field with Done writes the name")
+    func leavingTheNameFieldWritesTheName() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                try settings.type("Car FLAC", into: field, in: sheet)
+                try await settings.settled()
+                let done = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                try await settings.interact(
+                    .leaveSettingsSaveFormatName,
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, Car FLAC, \(codec)"
+                        )
+                    ]
+                ) {
+                    try settings.click(done, in: sheet)
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                    try settings.expectText("Car FLAC")
+                }
+            }
+        }
+    }
+
     @Test("A failed rename keeps the typed name, and Return sends it again")
     func aFailedRenameKeepsTheTypedNameAndCanBeSentAgain() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in
