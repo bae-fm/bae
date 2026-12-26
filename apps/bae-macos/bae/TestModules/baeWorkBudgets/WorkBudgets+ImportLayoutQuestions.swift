@@ -12,54 +12,45 @@ extension WorkBudgets {
         .importList(.goToIdentifying): 677,
         .importList(.cancelIdentification): 0,
         .importList(.openScansPopover): 27,
-        .importList(.openMenu): 88,
+        .importList(.openMenu): 59,
         .importList(.openRowMenuFromItsCell): 0,
-        .importList(.chooseFoundFilter): 191,
-        // CI's runs of the whole class count up to 7 more than named runs.
-        .importList(.open): 426,
-        .importList(.showImported): 397,
-        .importList(.showSkipped): 397,
-        // The case counts in the inactive app, whose window can lay out once
-        // more. Repeats count 369 or 389.
-        .importList(.showFound): 389,
-        .importList(.changeOrder): 217,
-        // Repeats count 308 or 316.
-        .importList(.search): 316,
+        .importList(.chooseFoundFilter): 51,
+        .importList(.open): 209,
+        .importList(.showImported): 121,
+        .importList(.showSkipped): 121,
+        .importList(.showFound): 117,
+        .importList(.changeOrder): 115,
+        .importList(.search): 132,
         // A header click lays out the pressed button and the rows returned by the fold.
-        .importList(.fold(.collapseGroup)): 176,
-        .importList(.fold(.expandGroup)): 248,
-        .importList(.fold(.collapseAllGroups)): 152,
-        .importList(.fold(.expandAllGroups)): 214,
-        .importList(.refreshFolder): 24,
-        .importList(.removeFolder): 8,
+        .importList(.fold(.collapseGroup)): 41,
+        .importList(.fold(.expandGroup)): 113,
+        .importList(.fold(.collapseAllGroups)): 41,
+        .importList(.fold(.expandAllGroups)): 113,
+        .importList(.refreshFolder): 0,
+        .importList(.removeFolder): 0,
         .importList(.revealWatchedFolder): 0,
         .importList(.showListFailureDetails): 8,
         // The sidebar takes the failure's place and lays out from nothing. The
         // three views of its menu button (CandidateListMenuButton, MacButton
         // and MacMenuOpener) ask 18 of these questions.
         .importList(.retryFailedList): 126,
-        .importList(.selectAll): 116,
-        // Repeats count 172 or 180.
-        .importList(.selectRow): 180,
-        .importList(.selectNextRow): 69,
+        .importList(.selectAll): 16,
+        .importList(.selectRow): 62,
+        .importList(.selectNextRow): 34,
         // Up from the bulk pane lays out the pane for nothing selected, which
         // asks 4.
         .importList(.selectPreviousRow): 4,
-        .importList(.commandClickRow): 80,
-        // Extending a range lays out the table's keyboard selection and the bulk pane.
-        .importList(.shiftClickRow): 80,
-        .importList(.shiftArrowRow): 80,
-        // Repeats count 1332 or 1340: in some runs the window lays out its
-        // root once more in the same turns (MacImportWindow and
-        // MainWindowChrome asked 14 times instead of 13, 4 questions each).
-        .importList(.skipSelection): 1340,
-        // Runs of each gave 1312 or 1320.
-        .importList(.identifySelection): 1320,
+        .importList(.commandClickRow): 16,
+        // Extending a range lays out the bulk pane.
+        .importList(.shiftClickRow): 16,
+        .importList(.shiftArrowRow): 16,
+        .importList(.skipSelection): 194,
+        .importList(.identifySelection): 190,
         // The bulk pane lays out the new rows' actions, which arrive before
         // the action returns, and again as the progress line goes when it
         // does.
         .importList(.importSelection): 190,
-        .importList(.separateRow): 207,
+        .importList(.separateRow): 45,
         .importList(.revealBrokenRow): 0,
         // The list scrolls to the folder among the Skipped rows.
         .importList(.followSkippedLink): 35,
@@ -79,6 +70,7 @@ extension WorkBudgets {
         .importList(.openImportedAlbum): 0,
         .importList(.typeUnmatchedLetters): 0,
         // The list scrolls to the release named, far below the rows in view.
+        // Repeats count 54 or 60.
         .importList(.typeReleaseName): 60,
         .importList(.clickMovedRow): 0,
         .importList(.shiftClickFromRowScrolledAway): 16,
@@ -147,25 +139,21 @@ extension WorkBudgets {
         .searchForm(.returnWithNothing): 0,
         .searchForm(.searchManually): 231,
         .searchForm(.tabToAlbum): 0,
-        .importPane(.identifyAutomatically): 300,
-        .importPane(.searchCatalog): 1288,
-        // In two of three runs SwiftUI lays out the window's root once more, 8
-        // questions.
-        .importPane(.pickPressing): 1241,
+        .importPane(.identifyAutomatically): 176,
+        .importPane(.searchCatalog): 830,
+        .importPane(.pickPressing): 547,
         // The row takes the refusal's line and its Retry.
         .importPane(.refusePickPressing): 111,
-        .importPane(.editAlbumTitle): 25,
+        .importPane(.editAlbumTitle): 0,
         .importPane(.removeTwoAlbumArtists): 300,
         .importPane(.pickTrackArtistWhileTitleStored): 241,
         .importPane(.importDuringRefusedCreditRemoval): 0,
-        // As the picker closes, the window becomes key again and the sheet
-        // ends, and SwiftUI updates the window for the two.
-        .importPane(.changeCover): 608,
+        .importPane(.changeCover): 42,
         // The sheet opens and lays out its gallery from nothing, then again
         // as the pictures and the lookup answer.
         .importPane(.openCoverPicker): 429,
         .importPane(.arrowsDuringCoverSave): 0,
-        .importPane(.startImport): 100,
+        .importPane(.startImport): 34,
         // The Library replaces Import. Its heading counts its controls as a
         // view of their own (MacLibraryHeadingControls), which asks 15 of
         // these questions.
@@ -191,11 +179,11 @@ extension WorkBudgets {
         .importPane(.refuseImportOverLaterSheet): 0,
         // Each of the two rows gains its import's line.
         .importPane(.importSelectionAfterLaterChange): 66,
-        .importPane(.writeTitleAfterClearMetadata): 34,
-        .importPane(.writeUnlinkAfterTitle): 34,
+        .importPane(.writeTitleAfterClearMetadata): 0,
+        .importPane(.writeUnlinkAfterTitle): 0,
         .importPane(.importOverPendingListAction): 34,
         .importPane(.refuseImportOverPendingListAction): 0,
-        .importPane(.writeTitleAfterListAction): 34,
+        .importPane(.writeTitleAfterListAction): 0,
         // The selection's pane becomes the folder's pane, all of it new.
         .importPane(.refuseSelectionImportOverPendingUnlink): 914,
         .importPane(.refuseListCommandOverTypedTitle): 0,
@@ -274,11 +262,11 @@ extension WorkBudgets {
         .importPane(.removeRunAboveATypedTitle): 18,
         .importPane(.removeLabelAboveATypedOne): 44,
         .importPane(.importAfterRemovingATypedLabel): 44,
-        .importList(.showAllFound): 457,
-        .importList(.showNeedsYouFound): 332,
-        .importList(.showIdentifiedFound): 178,
-        .importList(.showUnmatchedFound): 178,
-        .importList(.showNotLookedUpFound): 178,
+        .importList(.showAllFound): 290,
+        .importList(.showNeedsYouFound): 192,
+        .importList(.showIdentifiedFound): 38,
+        .importList(.showUnmatchedFound): 38,
+        .importList(.showNotLookedUpFound): 38,
         .importBulk(.pressRow): 0,
         .importBulk(.pressRowThatIsOff): 0,
         // The menu's panel answers as it opens: its face, content and shadow.
