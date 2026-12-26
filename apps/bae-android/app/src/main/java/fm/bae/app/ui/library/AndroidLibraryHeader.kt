@@ -35,9 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +53,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuItem
+import fm.bae.app.ui.drawnText
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -214,16 +212,11 @@ private fun CollapsingTitle(
     Spacer(
         modifier =
             modifier
-                .semantics { this.text = AnnotatedString(text) }
-                .layout { measurable, constraints ->
-                    val result = measured(collapse(), constraints.maxWidth)
-                    val width = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
-                    val height = result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
-                    // The drawing below belongs to what this modifier measures, so it is measured and placed.
-                    val placeable = measurable.measure(Constraints.fixed(width, height))
-                    layout(width, height) { placeable.place(0, 0) }
-                }.drawBehind { drawText(measured(collapse(), size.width.roundToInt())) }
-                .countsLayout("CollapsingTitle"),
+                .drawnText(
+                    words = { text },
+                    boxSize = { measured(collapse(), it.maxWidth).size },
+                    layoutAt = { measured(collapse(), it) },
+                ).countsLayout("CollapsingTitle"),
     )
 }
 

@@ -7,30 +7,21 @@ import androidx.compose.runtime.LongState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.IntSize
 import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.withTabularDigits
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.delay
 import uniffi.bae_bridge_shared.BridgeCountdown
-import kotlin.math.roundToInt
 
 private const val MILLIS_PER_SECOND = 1_000L
 private const val MEASURED_PER_DIGIT_COUNT = 100
@@ -109,31 +100,23 @@ fun CountdownLine(
         remember(countdown, context, locale) {
             countdownSecondsToMeasure(countdownSecondsLeft(deadlineMs, nowMs())).map(::line)
         }
-    val boxWidth = remember { Ref<Int>() }
 
     fun presentLine() = line(countdownSecondsLeft(deadlineMs, now.longValue))
-
-    // As wide as the box, so that the line starts at the box's start edge in either direction.
-    fun presentLayout(width: Int) =
-        measurer.measure(presentLine(), drawnStyle, constraints = Constraints.fixedWidth(width))
     Spacer(
         modifier =
             Modifier
-                .semantics {
-                    text = AnnotatedString(presentLine())
-                    liveRegion = LiveRegionMode.Polite
-                    // As a Text does, the line gives the layout that it is drawn with.
-                    getTextLayoutResult { results -> boxWidth.value?.let { results.add(presentLayout(it)) } ?: false }
-                }.layout { measurable, constraints ->
-                    val offered = Constraints(maxWidth = constraints.maxWidth)
-                    val sizes = measuredLines.map { measurer.measure(it, drawnStyle, constraints = offered).size }
-                    val width = constraints.constrainWidth(sizes.maxOf { it.width })
-                    val height = constraints.constrainHeight(sizes.maxOf { it.height })
-                    boxWidth.value = width
-                    // The drawing below belongs to what this modifier measures, so it is measured and placed.
-                    val placeable = measurable.measure(Constraints.fixed(width, height))
-                    layout(width, height) { placeable.place(0, 0) }
-                }.drawBehind { drawText(presentLayout(size.width.roundToInt())) }
-                .countsLayout("CountdownLine"),
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .drawnText(
+                    words = { presentLine() },
+                    boxSize = { constraints ->
+                        val offered = Constraints(maxWidth = constraints.maxWidth)
+                        val sizes = measuredLines.map { measurer.measure(it, drawnStyle, constraints = offered).size }
+                        IntSize(sizes.maxOf { it.width }, sizes.maxOf { it.height })
+                    },
+                    // As wide as the box, so that the line starts at the box's start edge in either direction.
+                    layoutAt = { width ->
+                        measurer.measure(presentLine(), drawnStyle, constraints = Constraints.fixedWidth(width))
+                    },
+                ).countsLayout("CountdownLine"),
     )
 }

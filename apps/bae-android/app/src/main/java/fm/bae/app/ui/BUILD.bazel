@@ -7,6 +7,7 @@ kt_jvm_library(
         "BaeTheme.kt",
         "CalendarDay.kt",
         "Countdown.kt",
+        "DrawnText.kt",
         "LocalNowMs.kt",
         "PreviewData.kt",
         "ReportVisibleRows.kt",
