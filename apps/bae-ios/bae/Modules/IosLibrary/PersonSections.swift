@@ -82,6 +82,7 @@ public struct PersonSectionScreen: View {
                             PersonSectionRows(personId: personId, kind: kind, shown: nil)
                         }
                     }
+                    .keepsTopRowOfLists()
                 }
             }
         }
@@ -177,13 +178,11 @@ where Row.ID: Sendable {
         // The list's container lays its content over one another; a stack
         // sets the rows one under another.
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<min(list.positionCount, limit ?? .max), id: \.self) { position in
+            KeptListRows(list: list, limit: limit) { position in
                 row(list.row(at: position))
-                    .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                        await list.holdPage(containing: position)
-                    }
             }
         }
+        .keptList(list)
         .countsLayout(countsBody)
     }
 }

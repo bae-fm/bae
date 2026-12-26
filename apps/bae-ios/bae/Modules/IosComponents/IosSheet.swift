@@ -161,13 +161,14 @@ public struct IosSheet<Content: View>: View {
     }
 
     /// The content, in the sheet's own scroll view when the sheet is as tall
-    /// as it.
+    /// as it. That scroll view keeps the top row of the lists in it.
     @ViewBuilder
     private var shown: some View {
         if case .ofContent = height?.size {
             iosSectionScroll(onContentHeight: { [measures] in measures.contentHeight = $0 }) {
                 content
             }
+            .keepsTopRowOfLists()
         }
         else {
             content

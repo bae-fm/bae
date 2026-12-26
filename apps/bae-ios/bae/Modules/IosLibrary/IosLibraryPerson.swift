@@ -77,7 +77,8 @@ private struct PersonPage: View {
     var body: some View {
         IosDetailScreen(
             back: back,
-            subject: barSubject
+            subject: barSubject,
+            keepsTopRowOfLists: true
         ) {
             if case .read = state {
                 IosMoreMenu {

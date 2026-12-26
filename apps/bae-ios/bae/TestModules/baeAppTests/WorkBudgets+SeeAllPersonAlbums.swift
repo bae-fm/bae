@@ -15,8 +15,8 @@ extension WorkBudgets {
                 ["PaginatedListContainer": [.body: 2]]
             ),
             (
-                "The section’s list draws placeholders as its count answers and then replaces them with the arriving rows.",
-                ["PersonRowList": [.body: 2]]
+                "The section’s list draws no rows before its count answers, then placeholders, then the arriving rows.",
+                ["KeptListRows": [.body: 3]]
             ),
         ]
     )

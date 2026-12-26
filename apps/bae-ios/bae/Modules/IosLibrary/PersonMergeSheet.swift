@@ -119,13 +119,11 @@ private struct MergeCandidateRows: View {
             if let count = list.count, count.rows > 0 {
                 IosSection {
                     IosList {
-                        ForEach(0..<list.positionCount, id: \.self) { position in
+                        KeptListRows(list: list) { position in
                             row(list.row(at: position))
-                                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                                    await list.holdPage(containing: position)
-                                }
                         }
                     }
+                    .keptList(list)
                 }
             }
         }

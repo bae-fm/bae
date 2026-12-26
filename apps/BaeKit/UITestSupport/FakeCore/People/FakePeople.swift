@@ -696,6 +696,20 @@
             )
         }
 
+        /// Makes the albums of `section` on the page of `personId` read as
+        /// `albums`, which the section's open reads then owe.
+        public func publishPersonSection(
+            _ albums: [BridgeAlbumAppearance],
+            of section: BridgePersonSectionKind,
+            personId: String
+        ) {
+            lists.publish(
+                .albums(rows: albums),
+                count: albums.count,
+                of: .personSection(personId: personId, section: section)
+            )
+        }
+
         /// Makes the merge sheet's search for `text` on the page of
         /// `personId` find `candidates`, which its open reads then owe.
         public func publishMergeCandidates(

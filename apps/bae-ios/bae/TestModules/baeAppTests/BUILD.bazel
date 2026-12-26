@@ -32,6 +32,7 @@ bae_ios_swift_test_library(
         "LabelTextSizeTests.swift",
         "LibrariesScreenTests.swift",
         "LibraryScreenTests.swift",
+        "ListTopRowTests.swift",
         "LiveReadContainerTests.swift",
         "MemoryReleaseTests.swift",
         "NewPlaylistCancelClosesItsSheetTests.swift",

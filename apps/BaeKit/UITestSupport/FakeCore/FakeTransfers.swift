@@ -54,6 +54,25 @@
             var windowReaders: [FakeTransfersListView] = []
         }
 
+        private struct ReleaseReads {
+            var rows: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
+            var listCountReaders:
+                [(BridgePhoneReleaseFilter, FakeTransfersListCount)] = []
+            var windowReaders:
+                [(BridgePhoneReleaseFilter, FakeTransfersListView)] = []
+
+            func list(_ filter: BridgePhoneReleaseFilter)
+                -> BridgeTransfersListRows
+            {
+                guard let rows = rows[filter] else {
+                    preconditionFailure(
+                        "the fake core has no phone release rows for \(filter)"
+                    )
+                }
+                return .phoneReleases(rows: rows)
+            }
+        }
+
         /// What queueing a pin fails with, when a test sets it.
         public let pinError = Recorded<BridgeError?>(nil)
         /// The releases core refuses to move to the cloud, and why, when a
@@ -82,8 +101,7 @@
         #endif
         private let storageChanged: @Sendable (String) -> Void
         private let line: OwedAnswers
-        private let releases:
-            [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
+        private let releases: Recorded<ReleaseReads>
         private let downloads: Recorded<DownloadReads>
         /// The file name core suggests for each track, by id.
         public let suggestedNames: Recorded<[String: String]>
@@ -97,7 +115,7 @@
         ) {
             self.storageChanged = storageChanged
             self.line = line
-            releases = fixture.releases
+            releases = Recorded(ReleaseReads(rows: fixture.releases))
             suggestedNames = Recorded(fixture.suggestedNames)
             storage = FakeStorageManager(line: line, fixture: fixture.storage)
             downloads = Recorded(
@@ -160,6 +178,28 @@
             }
         }
 
+        /// The new rows of the releases under `filter`, from the test, and the
+        /// new list count if their size changed.
+        public func owePhoneReleaseRows(
+            _ rows: [BridgePhoneReleaseRow],
+            filter: BridgePhoneReleaseFilter
+        ) {
+            releases.change { state in
+                let sizeChanged = rows.count != state.rows[filter]?.count
+                state.rows[filter] = rows
+                let list = state.list(filter)
+                if sizeChanged {
+                    for (read, reader) in state.listCountReaders
+                    where read == filter {
+                        reader.owe(list.countValue)
+                    }
+                }
+                for (read, reader) in state.windowReaders where read == filter {
+                    reader.oweRows(list)
+                }
+            }
+        }
+
         public override func subscribeListView(
             list: BridgeTransfersList,
             rows: BridgeRowsOnScreen
@@ -183,13 +223,17 @@
                     return read
                 }
             case .phoneReleases(let filter):
-                return FakeTransfersListView(
-                    line: line,
-                    arguments: .of("\(list)"),
-                    rows: releaseRows(filter),
-                    first: first,
-                    last: last
-                )
+                return releases.change { state in
+                    let read = FakeTransfersListView(
+                        line: line,
+                        arguments: .of("\(list)"),
+                        rows: state.list(filter),
+                        first: first,
+                        last: last
+                    )
+                    state.windowReaders.append((filter, read))
+                    return read
+                }
             case .storage(let sort, let filter, let search):
                 return storage.list.listView(
                     sort: sort,
@@ -220,11 +264,15 @@
                     return read
                 }
             case .phoneReleases(let filter):
-                return FakeTransfersListCount(
-                    line: line,
-                    arguments: .of("\(list)"),
-                    answer: .success(releaseRows(filter).countValue)
-                )
+                return releases.change { state in
+                    let read = FakeTransfersListCount(
+                        line: line,
+                        arguments: .of("\(list)"),
+                        answer: .success(state.list(filter).countValue)
+                    )
+                    state.listCountReaders.append((filter, read))
+                    return read
+                }
             case .storage(_, let filter, let search):
                 return storage.list.listCount(filter: filter, search: search)
             }
@@ -348,17 +396,6 @@
                 }
             }
         #endif
-
-        private func releaseRows(_ filter: BridgePhoneReleaseFilter)
-            -> BridgeTransfersListRows
-        {
-            guard let rows = releases[filter] else {
-                preconditionFailure(
-                    "the fake core has no phone release rows for \(filter)"
-                )
-            }
-            return .phoneReleases(rows: rows)
-        }
 
         public override func setDownloadsPaused(paused: Bool) async throws {
             try await line.cancellableWrite(

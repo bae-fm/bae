@@ -29,6 +29,7 @@ baekit_swift_library(
         "GuidelessLayout.swift",
         "Heart.swift",
         "HostedWork.swift",
+        "KeptListRows.swift",
         "KeptRows.swift",
         "LaunchProblemNotices.swift",
         "LayerAnimations.swift",

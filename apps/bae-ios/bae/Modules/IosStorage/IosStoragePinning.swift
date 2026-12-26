@@ -72,6 +72,7 @@ public struct IosStoragePinning: View {
                         IosStoragePinningList(summary: Self.summary(counts))
                     }
                 }
+                .keepsTopRowOfLists()
                 .iosFillsScrollView()
             }
         }
@@ -157,14 +158,12 @@ private struct IosStoragePinningRows: View {
 
     var body: some View {
         LazyVStack(spacing: 0) {
-            ForEach(0..<list.positionCount, id: \.self) { position in
+            KeptListRows(list: list) { position in
                 row(list.row(at: position))
                     .measuresRow(into: rows)
-                    .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                        await list.holdPage(containing: position)
-                    }
             }
         }
+        .keptList(list)
         .fitsWindow(of: list, rows: rows)
         .countsLayout(countsBody)
     }

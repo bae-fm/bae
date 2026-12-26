@@ -96,6 +96,7 @@ public struct IosLibraryScreen<
                 } action: { _, collapsed in
                     isCollapsed = collapsed
                 }
+                .keepsTopRowOfLists()
             }
         }
         .iosMiniPlayerInset {

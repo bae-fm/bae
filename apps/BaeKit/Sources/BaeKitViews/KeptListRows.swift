@@ -1,10 +1,9 @@
 import BaeKitServices
-import BaeKitViews
 import SwiftUI
 
 /// The rows of a `PaginatedList` in a stack that keeps its top row
-/// (`keepsTopRow`): a row for each position the stack lays out, identified by
-/// the item there, so that the scroll view can keep that item in place as
+/// (`keepsTopRow`, `keepsTopRowOfLists`): a row for each position the stack
+/// lays out, or for the first `limit` of them, identified by the item there, so that the scroll view can keep that item in place as
 /// others come and go above it. Only this view reads the list's delivery for
 /// those ids.
 public struct KeptListRows<
@@ -16,13 +15,16 @@ where Row.ID: Sendable {
     private var countsBody
 
     private let list: PaginatedList<Row>
+    private let limit: Int?
     private let row: (Int) -> RowContent
 
     public init(
         list: PaginatedList<Row>,
+        limit: Int? = nil,
         @ViewBuilder row: @escaping (Int) -> RowContent
     ) {
         self.list = list
+        self.limit = limit
         self.row = row
     }
 
@@ -33,7 +35,7 @@ where Row.ID: Sendable {
         let delivered = list.delivered
         let places = ListPlace.places(
             in: list.loadEpoch,
-            count: list.stackPositionCount
+            count: min(list.stackPositionCount, limit ?? .max)
         ) {
             delivered?.row(at: $0)?.id
         }

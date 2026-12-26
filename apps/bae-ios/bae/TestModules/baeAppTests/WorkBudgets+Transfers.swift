@@ -79,6 +79,10 @@ extension WorkBudgets {
                         "PaginatedListContainer": [.body: 2],
                     ]
                 ),
+                (
+                    "the queue draws placeholders as its count answers and then the arriving rows",
+                    ["KeptListRows": [.body: 2]]
+                ),
             ]
         )
         + exceptions(
@@ -103,6 +107,10 @@ extension WorkBudgets {
                         "LibraryListState": [.body: 2],
                         "PaginatedListContainer": [.body: 3],
                     ]
+                ),
+                (
+                    "the releases draw placeholders as their count answers and then the arriving rows",
+                    ["KeptListRows": [.body: 2]]
                 ),
             ]
         )

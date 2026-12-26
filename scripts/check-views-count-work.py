@@ -77,6 +77,7 @@ BODY_ONLY = {
     "CloudProviderConnectedSection": OWN_ROW,
     f"{BAEKIT}BaeKitViews/CloudProviderConnectedSection.swift:"
     "OpenFolderInBrowserRow": OWN_ROW,
+    f"{BAEKIT}BaeKitViews/KeptListRows.swift:KeptListRows": MOVING_ROWS,
     f"{BAEKIT}BaeKitViews/MacRestoreCode.swift:MacRestoreCode": SECTION,
     f"{BAEKIT}BaeKitViews/MacLayer.swift:ModalHosted": (
         "its body is the root of a hosting view, and the counting layout there "
@@ -127,7 +128,6 @@ BODY_ONLY = {
     f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumField": ONE_COUNTED_VIEW,
     f"{APP}LibraryKit/PictureGallery/MacPictureViewer.swift:"
     "MacKeepSourcePictureButton": ONE_COUNTED_VIEW,
-    f"{APP}MacComponents/KeptListRows.swift:KeptListRows": MOVING_ROWS,
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
         "its badge pops in and out with an animation of its own"
