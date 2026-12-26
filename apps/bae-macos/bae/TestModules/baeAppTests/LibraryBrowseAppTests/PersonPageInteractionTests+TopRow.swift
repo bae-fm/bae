@@ -32,7 +32,7 @@ extension PersonPageInteractionTests {
             let scroll = try Self.pageScroll(in: run)
             try await scroll.wheel(to: 430)
             try await run.settled()
-            let top = try Self.frame(of: "Work 04", in: run)
+            let top = try run.window.elementFrame("Work 04")
             let person = FakePeopleState.personId("Artist")
 
             run.handle.fakePeople.publishSections(
@@ -48,7 +48,7 @@ extension PersonPageInteractionTests {
                 scroll.contentView.bounds.minY > 430
             }
 
-            #expect(try Self.frame(of: "Work 04", in: run) == top)
+            #expect(try run.window.elementFrame("Work 04") == top)
         }
     }
 
@@ -73,7 +73,7 @@ extension PersonPageInteractionTests {
             let scroll = try Self.pageScroll(in: run)
             try await scroll.wheel(to: 430)
             try await run.settled()
-            let top = try Self.frame(of: "Work 04", in: run)
+            let top = try run.window.elementFrame("Work 04")
 
             run.handle.fakePeople.publishPersonWorks(
                 [Self.work(31, title: "Added Work")] + Self.works(30),
@@ -83,7 +83,7 @@ extension PersonPageInteractionTests {
                 scroll.contentView.bounds.minY > 430
             }
 
-            #expect(try Self.frame(of: "Work 04", in: run) == top)
+            #expect(try run.window.elementFrame("Work 04") == top)
         }
     }
 
@@ -130,7 +130,7 @@ extension PersonPageInteractionTests {
             try await run.settled()
             let scroll = try Self.pageScroll(in: run)
             let top = scroll.contentView.bounds.minY
-            let first = try Self.frame(of: "Group 01", in: run)
+            let first = try run.window.elementFrame("Group 01")
 
             let person = FakePeopleState.personId("Artist")
             run.handle.fakePeople.publishSections(
@@ -144,22 +144,11 @@ extension PersonPageInteractionTests {
                 personId: person
             )
             try await run.settled("the group to arrive") {
-                try Self.frame(of: "Added 01", in: run) == first
+                try run.window.elementFrame("Added 01") == first
             }
 
             #expect(scroll.contentView.bounds.minY == top)
         }
-    }
-
-    /// The frame of the element that names or reads `words` first.
-    private static func frame(of words: String, in run: HarnessWindow) throws
-        -> CGRect
-    {
-        let node = try run.nodes()
-            .first { node in
-                node.namesAndValueWords.contains { $0.hasPrefix(words) }
-            }
-        return try #require(node, "the page shows no \(words)").frame
     }
 
     /// Member of with `memberOf` rows, over eight works, over thirty members.

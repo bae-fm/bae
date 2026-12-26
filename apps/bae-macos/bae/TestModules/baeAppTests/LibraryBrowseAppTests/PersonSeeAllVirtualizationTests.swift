@@ -192,27 +192,14 @@ struct PersonSeeAllVirtualizationTests {
             )
             try await scroll.wheel(to: scrolled)
             try await SnapshotTestSupport.settle(host)
-            let top = try frame(of: words, in: window)
+            let top = try window.elementFrame(words)
 
             try await arrive()
             try await SnapshotTestSupport.settle(host)
 
             #expect(scroll.contentView.bounds.minY > scrolled)
-            #expect(try frame(of: words, in: window) == top)
+            #expect(try window.elementFrame(words) == top)
         }
-    }
-
-    /// The frame of the element that names or reads `words` first.
-    @MainActor
-    private static func frame(of words: String, in window: NSWindow) throws
-        -> CGRect
-    {
-        let node = try AccessibilityTree.read(of: window, subject: "the list")
-            .nodes
-            .first { node in
-                node.namesAndValueWords.contains { $0.hasPrefix(words) }
-            }
-        return try #require(node, "the list shows no \(words)").frame
     }
 
     /// `count` work rows, each with a cover of its own, so a mounted row shows
