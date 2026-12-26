@@ -113,6 +113,9 @@ final class InviteFlowTests: PeopleScreenTestCase {
             try await screen.wait(for: "the invite to be read") {
                 !people.settings.inviteReads.isEmpty
             }
+            // The answer comes once the empty sheet has settled, so each run
+            // lays the sheet out empty and then with the invite.
+            try await screen.untilSettled()
             people.settings.inviteReads.last?.read.values.deliver(Fixture.invite())
         }
         _ = try await screen.element(.button("Cancel invite"))

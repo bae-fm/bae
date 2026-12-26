@@ -338,9 +338,7 @@ extension WorkBudgets {
         .people(.useOwnInviteKey): 19,
         .people(.useTheirInviteKey): 24,
         .people(.createInvite): 81,
-        // The window lays the invite's sheet out in 3 run-loop turns or in 4;
-        // the fourth asks the sheet's views their questions again.
-        .people(.openInvite): 156,
+        .people(.openInvite): 81,
         .people(.openUnreadableInvite): 111,
         .people(.readInviteAfterFailure): 50,
         .people(.showUnreadInviteDetails): 12,
