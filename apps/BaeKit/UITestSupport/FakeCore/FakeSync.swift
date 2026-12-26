@@ -136,7 +136,7 @@
         public override func dismissUndoneStorageSetup(operation: Int64)
             async throws
         {
-            try await line.write(
+            try await line.cancellableWrite(
                 "dismissUndoneStorageSetup",
                 "\(operation)"
             ) {
