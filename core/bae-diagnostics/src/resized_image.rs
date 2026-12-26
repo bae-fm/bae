@@ -1,4 +1,4 @@
-use crate::{Diagnostics, UiErrorCategory};
+use crate::{error_kind, Diagnostics, ErrorFields, TypedError, UiErrorCategory};
 
 /// Resizing a picked image to the JPEG bae stores failed.
 #[derive(Debug, thiserror::Error)]
@@ -17,6 +17,16 @@ impl ResizeError {
         match self {
             Self::Image { .. } => UiErrorCategory::Config,
             Self::Unfinished(_) => UiErrorCategory::Internal,
+        }
+    }
+}
+
+impl TypedError for ResizeError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, ResizeError { Image, Unfinished }));
+        match self {
+            Self::Image { .. } => {}
+            Self::Unfinished(failed) => failed.record(fields),
         }
     }
 }

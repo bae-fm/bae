@@ -3,7 +3,7 @@
 //! language and the person's band memberships, taken from what the person's
 //! linked sources say (`person_sources`).
 
-use bae_diagnostics::kind_only_error;
+use bae_diagnostics::{error_kind, kind_only_error, ErrorFields, TypedError};
 use bae_types::person_link::PersonLink;
 use tracing::{debug, warn};
 
@@ -74,6 +74,8 @@ pub struct FilledMemberships {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("{0} could not be asked")]
 pub struct SourceUnreachable(pub FetchedSource);
+
+kind_only_error!(name SourceUnreachable);
 
 /// The sources a fill reads: Wikimedia Commons gives pictures only, which a
 /// fill takes from Discogs.
@@ -254,7 +256,22 @@ pub struct PersonLookupFailed {
     pub failure: PersonFetchError,
 }
 
-kind_only_error!(name PersonLookupFailed);
+impl TypedError for PersonLookupFailed {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(name PersonLookupFailed));
+        self.failure.record(fields);
+    }
+}
+
+impl TypedError for PersonFetchError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, PersonFetchError { Unreachable, Picture }));
+        match self {
+            Self::Unreachable(error) => error.record(fields),
+            Self::Picture(error) => error.record(fields),
+        }
+    }
+}
 
 impl PersonLookupFailed {
     /// The class a surface words this failure in. A source that could not be
@@ -294,6 +311,17 @@ pub enum PictureFetchError {
     Image(#[from] bae_diagnostics::CategorizedError),
     #[error("a person's picture could not be read: {0}")]
     Resize(#[from] bae_diagnostics::ResizeError),
+}
+
+impl TypedError for PictureFetchError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, PictureFetchError { Catalog, Image, Resize }));
+        match self {
+            Self::Catalog(error) => error.record(fields),
+            Self::Image(error) => fields.cause(error),
+            Self::Resize(error) => error.record(fields),
+        }
+    }
 }
 
 /// Where a person's picture comes from: the images of an address, kept by

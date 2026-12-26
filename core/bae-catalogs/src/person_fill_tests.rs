@@ -302,6 +302,28 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
     );
 }
 
+/// A report of a failed lookup names why the fetch failed, down to the
+/// catalog's error.
+#[test]
+fn a_failed_lookups_report_names_its_causes() {
+    let failed = PersonLookupFailed {
+        name: "Test Person".to_string(),
+        failure: PersonFetchError::Picture(PictureFetchError::Catalog(
+            crate::CatalogError::DiscogsNotConfigured,
+        )),
+    };
+
+    assert_eq!(
+        bae_diagnostics::ErrorFields::of(&failed).iter().collect::<Vec<_>>(),
+        [(
+            "kind",
+            "PersonLookupFailed > PersonFetchError::Picture > PictureFetchError::Catalog \
+             > CatalogError::DiscogsNotConfigured"
+                .to_string()
+        )]
+    );
+}
+
 /// A person's other names are MusicBrainz' aliases, then Discogs' name
 /// variations, each with its spaces trimmed and no blank one.
 #[test]
