@@ -28,6 +28,9 @@ public final class HistoryStore: TopRowKeeping {
     /// (`PaginatedList.stackPositionCount`).
     public var stackPositionCount: Int? { active?.list.stackPositionCount }
 
+    /// The list on screen's `topRowMovedBy`, 0 while none is.
+    public var topRowMovedBy: Int { active?.list.topRowMovedBy ?? 0 }
+
     public var count: LibraryListCount? { active?.list.count }
     public var initialLoadError: DisplayError? { active?.list.initialLoadError }
 

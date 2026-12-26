@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Observation
 import SwiftUI
 import Testing
@@ -115,10 +116,14 @@ struct PersonSeeAllVirtualizationTests {
         #expect(works.reports.value.last?.keepsTopRow == true)
     }
 
-    /// A whole row of tiles arrives.
+    /// One tile moves the top one along its line, and a whole line of them
+    /// moves it a line down.
     @MainActor
-    @Test("Tiles that arrive above leave the top row in place")
-    func tilesThatArriveAboveLeaveTheTopRowInPlace() async throws {
+    @Test(
+        "Tiles that arrive above leave the top row in place",
+        arguments: [1, columns]
+    )
+    func tilesThatArriveAboveLeaveTheTopRowInPlace(count: Int) async throws {
         let ids = (1...100).map { String(format: "Album %03d", $0) }
         let albums = ChangingList(ids) { id in
             BridgeAlbumAppearance(
@@ -133,14 +138,14 @@ struct PersonSeeAllVirtualizationTests {
             )
         }
         await albums.load()
-        let columns = MacArtistAlbumGrid.columns(in: Self.size.width)
 
         try await Self.expectTopKept(
             of: .albums(albums.list),
             section: .albums,
-            naming: "Album \(String(format: "%03d", 4 * columns + 1))"
+            naming: "Album \(String(format: "%03d", 4 * Self.columns + 1))",
+            scrolling: count == Self.columns
         ) {
-            let added = (1...columns).map { "Added \($0)" }
+            let added = (1...count).map { "Added \($0)" }
             albums.deliver(added + ids)
             albums.count(added.count + ids.count)
             try await albums.taken()
@@ -149,25 +154,28 @@ struct PersonSeeAllVirtualizationTests {
     }
 
     private static let size = NSSize(width: 620, height: 720)
+    private static let columns = MacArtistAlbumGrid.columns(in: size.width)
 
     /// Shows `list` as the whole list of `section`, scrolls it, and expects
-    /// the element named `words` to stay where it is as `arrive` changes the
-    /// list.
+    /// the element named `words` to stay as far down as it is as `arrive`
+    /// changes the list, which takes `scrolling` the list or not.
     @MainActor
     private static func expectTopKept(
         of list: PersonSectionList,
         section: BridgePersonSectionKind,
         naming words: String,
+        scrolling: Bool = true,
         arrive: @MainActor () async throws -> Void
     ) async throws {
+        let bugs = RecordingBugReporter()
         try await SnapshotTestSupport.withHostedWindow(
             MacPersonSeeAll(
                 seeAll: PersonSeeAll(personId: "person-0", section: section),
                 headReader: PersonHeadReader(),
                 list: list,
-                columns: MacArtistAlbumGrid.columns(in: size.width)
+                columns: columns
             )
-            .environment(BugReports.recording())
+            .environment(BugReports(bugs))
             .environment(
                 Library(
                     personReads: PersonReads.fixed(
@@ -198,9 +206,10 @@ struct PersonSeeAllVirtualizationTests {
             try await arrive()
             try await SnapshotTestSupport.settle(host)
 
-            #expect(scroll.contentView.bounds.minY > scrolled)
-            #expect(try window.elementFrame(words) == top)
+            #expect((scroll.contentView.bounds.minY > scrolled) == scrolling)
+            #expect(try window.elementFrame(words).minY == top.minY)
         }
+        #expect(bugs.operations.isEmpty)
     }
 
     /// `count` work rows, each with a cover of its own, so a mounted row shows

@@ -20,6 +20,8 @@ where Row.ID: Sendable {
 
     private let list: PaginatedList<Row>
     private let positions: @MainActor () -> Range<Int>
+    /// How many places of the list the scroll view lays out, from its first.
+    private let laidOut: @MainActor () -> Int
     private let items: @MainActor () -> (Int) -> Item?
     private let row: (Int) -> RowContent
 
@@ -33,6 +35,7 @@ where Row.ID: Sendable {
     ) {
         self.list = list
         self.positions = positions
+        laidOut = { list.stackPositionCount }
         self.items = items
         self.row = row
     }
@@ -43,30 +46,30 @@ where Row.ID: Sendable {
         limit: (@MainActor () -> Int)? = nil,
         @ViewBuilder row: @escaping (Int) -> RowContent
     ) where Item == Row.ID {
-        self.init(
-            list: list,
-            positions: 0..<(limit?() ?? list.stackPositionCount),
-            items: {
-                let delivered = list.delivered
-                return { delivered?.row(at: $0)?.id }
-            },
-            row: row
-        )
+        let laidOut = { @MainActor in limit?() ?? list.stackPositionCount }
+        self.list = list
+        self.laidOut = laidOut
+        positions = { 0..<laidOut() }
+        items = {
+            let delivered = list.delivered
+            return { delivered?.row(at: $0)?.id }
+        }
+        self.row = row
     }
 
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         // Read here, so that each delivery gives the rows their ids again.
-        let places = ListPlaces(
+        let moved = list.topRowMovedBy
+        let places = ListPlace.places(
             in: list.loadEpoch,
             positions: positions(),
-            read: list.delivered?.positions,
             item: items()
         )
         ForEach(places) { place in
             row(place.load.index)
-                .keptRow(place, in: places)
+                .keptRow(place, movedSince: moved, of: list, laidOut: laidOut)
                 .readTaskOnAppearance(id: place.load) {
                     await list.holdPage(containing: place.load.index)
                 }

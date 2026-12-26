@@ -209,8 +209,8 @@ public final class IosKeptListRows<ID: Hashable> {
             }
         }
         switch outcome {
-        case .inPlace: break
-        case .unknown, .notReached:
+        case .inPlace, .gone: break
+        case .notReached:
             logger.reportBug(
                 operation: "keep a list's top row in place",
                 detail: AppBug(

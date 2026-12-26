@@ -73,9 +73,10 @@ public final class BuiltRows<Mark> {
     /// How `putBack` left a row.
     public enum Outcome {
         case inPlace
-        /// The row is gone, or no built row says how far down it is.
-        case unknown
-        /// Scrolling towards the row built none nearer to it.
+        /// The row is gone, and the scroll view keeps its offset.
+        case gone
+        /// No built row says how far down the row is, or scrolling towards it
+        /// built none nearer to it.
         case notReached
     }
 
@@ -131,7 +132,9 @@ public final class BuiltRows<Mark> {
 
     /// The rows the scroll view has built, on screen or not.
     public var rows: [Row] {
-        guard let scrollView else { return [] }
+        guard let scrollView, let end = scrollView.endAsScrolled else {
+            return []
+        }
         return views.allObjects
             .filter { $0.isShown(in: scrollView) }
             .map {
@@ -140,7 +143,7 @@ public final class BuiltRows<Mark> {
                     mark: $0.mark,
                     frame: frame,
                     fromStart: frame.minY - scrollView.startAsScrolled,
-                    toEnd: scrollView.endAsScrolled - frame.minY
+                    toEnd: end - frame.minY
                 )
             }
     }
@@ -148,19 +151,18 @@ public final class BuiltRows<Mark> {
     /// Lay out the rows as they are now, and scroll until `kept` is as far
     /// below the top as it was. `placing` gives the built rows that say how
     /// far down `kept` now is, with 0 for `kept` itself, and leaves out the
-    /// others, or nil when they say that `kept` is gone.
+    /// others, or nil when `kept` is gone. The scroll view keeps its offset
+    /// when no built row says where `kept` is.
     public func putBack(_ kept: Row, placing: ([Row]) -> [Placed]?) -> Outcome {
-        guard let scrollView else { return .unknown }
+        guard let scrollView else { return .gone }
         layOut(in: scrollView)
-        guard var placed = placing(rows) else { return .unknown }
+        let start = scrollView.startAsScrolled
+        guard var placed = placing(rows) else { return .gone }
         // More arrived above the row than the scroll view builds at once, and
         // none of it says where the row is, so look as far from the end as
         // the row was.
-        var searched: CGFloat = 0
-        if placed.isEmpty {
-            searched =
-                scrollView.endAsScrolled - kept.toEnd - kept.frame.minY
-            scroll(by: searched, in: scrollView)
+        if placed.isEmpty, let end = scrollView.endAsScrolled {
+            scroll(by: end - kept.toEnd - kept.frame.minY, in: scrollView)
             placed = placing(rows) ?? []
         }
         // The scroll view builds the rows near the screen alone and estimates
@@ -179,8 +181,8 @@ public final class BuiltRows<Mark> {
             if nearest.down == 0 { return .inPlace }
             placed = placing(rows) ?? []
         }
-        scroll(by: -searched, in: scrollView)
-        return .unknown
+        scroll(by: scrollView.startAsScrolled - start, in: scrollView)
+        return .notReached
     }
 
     private func scroll(by distance: CGFloat, in scrollView: PlatformScrollView)
@@ -259,10 +261,10 @@ extension PlatformScrollView {
     }
 
     /// How far the end of the content is below this view's top, as it is
-    /// scrolled.
-    fileprivate var endAsScrolled: CGFloat {
+    /// scrolled; nil in a view without content, which has no rows.
+    fileprivate var endAsScrolled: CGFloat? {
         #if canImport(AppKit)
-            (documentView?.frame.height ?? 0) + startAsScrolled
+            documentView.map { $0.frame.height + startAsScrolled }
         #else
             contentSize.height + startAsScrolled
         #endif

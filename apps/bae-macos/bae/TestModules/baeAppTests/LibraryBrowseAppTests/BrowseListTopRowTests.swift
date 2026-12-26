@@ -127,8 +127,13 @@ struct BrowseListTopRowTests {
             let scroll = try HostedScroll(kind, in: screen.scroll)
             for _ in 0..<3 { try await scroll.goOn() }
 
-            screen.rows.deliver((0..<added).map { "added-\($0)" } + Self.ids)
-            screen.rows.count(added + Self.ids.count)
+            let ids = (0..<added).map { "added-\($0)" } + Self.ids
+            screen.rows.deliver(
+                ids,
+                window: ids.indices,
+                topRowMovedBy: added
+            )
+            screen.rows.count(ids.count)
             try await screen.rows.taken()
             for _ in 0..<9 { try await scroll.goOn() }
             try scroll.end()

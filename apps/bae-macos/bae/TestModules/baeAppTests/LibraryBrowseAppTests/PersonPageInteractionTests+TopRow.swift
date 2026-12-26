@@ -468,6 +468,77 @@ extension PersonPageInteractionTests {
         }
     }
 
+    @Test("A section that leaves with its heading on top leaves the page there")
+    func aSectionThatLeavesWithItsHeadingOnTopLeavesThePageThere() async throws
+    {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = Self.sections(memberOf: 2)
+            people.persons[0].members = [
+                .memberOf: Self.members(2, named: "Group"),
+                .members: Self.members(30, named: "Member"),
+            ]
+            people.persons[0].works = Self.works(8)
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Member of")
+            let scroll = try Self.pageScroll(in: run)
+            // The Works heading is at the top of the page, less far down than
+            // the section is tall.
+            try await scroll.wheel(to: 300)
+            try await run.settled()
+            let page = try #require(scroll.documentView)
+            let height = page.frame.height
+
+            run.handle.fakePeople.publishSections(
+                [
+                    Self.section(.memberOf, rows: 2),
+                    Self.section(.members, rows: 30),
+                ],
+                for: FakePeopleState.personId("Artist")
+            )
+            try await run.settled("the works to leave") {
+                page.frame.height < height - 300
+            }
+
+            #expect(scroll.contentView.bounds.minY == 300)
+            #expect(run.app.reportedBugs.operations.isEmpty)
+        }
+    }
+
+    @Test("A row pushed past the ones its section shows leaves the page there")
+    func aRowPushedPastItsSectionsEndLeavesThePageThere() async throws {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                Self.section(.works, rows: 30, shown: 8),
+                Self.section(.members, rows: 30),
+            ]
+            people.persons[0].members = [
+                .members: Self.members(30, named: "Member")
+            ]
+            people.persons[0].works = Self.works(30)
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Works")
+            let scroll = try Self.pageScroll(in: run)
+            try await Self.scrollToTop("Work 08", of: scroll, in: run)
+            try await run.settled()
+            let last = try run.window.elementFrame("Work 08")
+            let offset = scroll.contentView.bounds.minY
+
+            run.handle.fakePeople.publishPersonWorks(
+                [Self.work(31, title: "Added Work")] + Self.works(30),
+                shown: 8,
+                personId: FakePeopleState.personId("Artist")
+            )
+            try await run.settled("the row before it to take its place") {
+                try run.window.elementFrame("Work 07") == last
+            }
+
+            #expect(scroll.contentView.bounds.minY == offset)
+            #expect(run.app.reportedBugs.operations.isEmpty)
+        }
+    }
+
     /// Member of with `memberOf` rows, over eight works, over thirty members.
     private static func sections(memberOf: UInt32) -> [BridgePersonSection] {
         [

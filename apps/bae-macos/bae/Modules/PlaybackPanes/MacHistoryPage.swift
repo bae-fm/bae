@@ -167,19 +167,21 @@ private struct HistoryPlays: View {
         }
         // Read here, so that each delivery gives the rows their ids again.
         let delivered = store.delivered
+        let moved = store.topRowMovedBy
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 if let stackPositionCount = store.stackPositionCount {
-                    let places = ListPlaces(
+                    let places = ListPlace.places(
                         in: epoch,
-                        positions: 0..<stackPositionCount,
-                        read: delivered?.positions
+                        positions: 0..<stackPositionCount
                     ) {
                         delivered?.row(at: $0)?.id
                     }
                     ForEach(places) { place in
                         row(at: place.load.index)
-                            .keptRow(place, in: places)
+                            .keptRow(place, movedSince: moved, of: store) {
+                                store.stackPositionCount ?? 0
+                            }
                             .readTaskOnAppearance(id: place.load) {
                                 await store.hold(place.load)
                             }

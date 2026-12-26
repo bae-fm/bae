@@ -17,6 +17,10 @@
         private struct WindowState {
             var rows: BridgeAlbumsListRows?
             var window: FakeListWindow
+            /// Whether the screen keeps its top row, as it last reported.
+            var keepsTopRow = false
+            /// How far the next window says core moved that row.
+            var topRowMovedBy = 0
             var detailCards: [BridgeAlbumCard] = []
         }
 
@@ -61,6 +65,14 @@
             switch rows {
             case .success(let rows):
                 state.change {
+                    if $0.keepsTopRow, let before = $0.rows {
+                        let movedBy = rows.movedRow(
+                            at: $0.window.shown.lowerBound,
+                            from: before
+                        )
+                        $0.window.follow(movedBy)
+                        $0.topRowMovedBy = movedBy
+                    }
                     $0.rows = rows
                     oweWindow(of: rows, in: &$0)
                 }
@@ -72,6 +84,8 @@
             of rows: BridgeAlbumsListRows,
             in state: inout WindowState
         ) {
+            let movedBy = Int64(state.topRowMovedBy)
+            state.topRowMovedBy = 0
             guard case .albums(let albums) = rows else {
                 deliveries.owe(
                     .success(
@@ -80,7 +94,7 @@
                             rows: rows,
                             markedRows: [],
                             groups: [],
-                            topRowMovedBy: 0
+                            topRowMovedBy: movedBy
                         )
                     )
                 )
@@ -102,7 +116,7 @@
                                 sections: sections
                             ),
                         groups: delivery.groups(among: sections),
-                        topRowMovedBy: 0
+                        topRowMovedBy: movedBy
                     )
                 }
             )
@@ -128,6 +142,7 @@
         override func setVisible(rows shown: BridgeRowsOnScreen) {
             line.record("listView.setVisible", shown.recorded)
             state.change {
+                $0.keepsTopRow = shown.keepsTopRow
                 guard $0.window.show(first: shown.first, last: shown.last),
                     let rows = $0.rows
                 else { return }
@@ -136,5 +151,24 @@
         }
 
         override func cancel() async throws { deliveries.cancel() }
+    }
+
+    extension BridgeAlbumsListRows {
+        /// How many places further down these rows the row at `first` of
+        /// `before` is.
+        fileprivate func movedRow(at first: Int, from before: Self) -> Int {
+            switch (before, self) {
+            case (.albums(let before), .albums(let rows)):
+                ListViewDelivery.movedTopRow(at: first, from: before, to: rows)
+            case (.artists(let before), .artists(let rows)):
+                ListViewDelivery.movedTopRow(at: first, from: before, to: rows)
+            case (.composers(let before), .composers(let rows)):
+                ListViewDelivery.movedTopRow(at: first, from: before, to: rows)
+            case (.albumTracks(let before), .albumTracks(let rows)):
+                ListViewDelivery.movedTopRow(at: first, from: before, to: rows)
+            default:
+                preconditionFailure("a list's rows stay of one kind")
+            }
+        }
     }
 #endif
