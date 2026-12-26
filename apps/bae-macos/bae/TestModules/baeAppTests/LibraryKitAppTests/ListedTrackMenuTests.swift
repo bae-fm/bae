@@ -235,6 +235,62 @@ struct ListedTrackMenuTests {
 extension ListedTrackMenuTests {
     @Test("A list clears the picks when it appears and when it goes")
     func aListClearsThePicksAsItAppearsAndAsItGoes() async throws {
+        try await Self.searchingWithPick(of: Self.harbor) {
+            run,
+            typeSearch in
+            let overAppear = try await run.overBudget(
+                .typeSearchOverPickedTrack,
+                performing: typeSearch
+            )
+            #expect(try Self.selected(in: run) == [])
+
+            let card = try #require(
+                try Self.result(Self.harbor, in: run)
+            )
+            try run.queuedClick(
+                at: run.frame(of: card).center,
+                modifiers: .command
+            )
+            try await run.settled("the found track to be picked")
+            #expect(try Self.selected(in: run) == [Self.harbor])
+
+            // The search card's list goes.
+            try await run.focusSearchField()
+            let overGo = try await run.overBudget(.hideSearchByEscape) {
+                try run.key(.escape)
+                try await run.settled("the search card to close") {
+                    !run.target.uiStore.showSearchPopover
+                }
+            }
+            #expect(try Self.selected(in: run) == [])
+            let over = overAppear + overGo
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A list that appears draws its rows once over another track's pick")
+    func aListThatAppearsDrawsItsRowsOnceOverAnotherTracksPick() async throws {
+        try await Self.searchingWithPick(of: Self.last) { run, typeSearch in
+            let over = try await run.overBudget(
+                .typeSearch,
+                performing: typeSearch
+            )
+            #expect(try Self.selected(in: run) == [])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Opens the playlist's page with `track` picked and the search field
+    /// focused. `typeSearch` types the search that finds `harbor`, whose card
+    /// lists it.
+    private static func searchingWithPick(
+        of track: BridgeListedTrack,
+        _ body:
+            @MainActor (
+                _ run: GridWindow,
+                _ typeSearch: @MainActor () async throws -> Void
+            ) async throws -> Void
+    ) async throws {
         let query = "harbor"
         let clock = ManualClock()
         try await FakeApp.with(
@@ -244,7 +300,7 @@ extension ListedTrackMenuTests {
                 },
             // The search finds a track that the playlist lists too, whose row
             // shows the picks of the card's list.
-            searchResults: [query: .fake(tracks: [Self.harbor])],
+            searchResults: [query: .fake(tracks: [harbor])],
             searchClock: clock,
             playlists: .household()
         ) { app in
@@ -252,14 +308,12 @@ extension ListedTrackMenuTests {
             try await GridWindow.open(.landscape, on: app) { run in
                 try await run.openPlaylistPage("Night Drive")
                 try await run.withKeyFocus {
-                    try await Self.pick(Self.harbor, in: run)
-                    #expect(try Self.selected(in: run) == [Self.harbor])
+                    try await pick(track, in: run)
+                    #expect(try selected(in: run) == [track])
 
                     // The search card's list appears.
                     try await run.focusSearchField()
-                    let overAppear = try await run.overBudget(
-                        .typeSearchOverPickedTrack
-                    ) {
+                    try await body(run) {
                         try run.type(query)
                         await clock.untilSleeps(begun: 1)
                         try await run.settled(
@@ -267,32 +321,9 @@ extension ListedTrackMenuTests {
                         )
                         clock.advance(by: .milliseconds(300))
                         try await run.settled("the found track to show") {
-                            try Self.result(Self.harbor, in: run) != nil
+                            try result(harbor, in: run) != nil
                         }
                     }
-                    #expect(try Self.selected(in: run) == [])
-
-                    let card = try #require(
-                        try Self.result(Self.harbor, in: run)
-                    )
-                    try run.queuedClick(
-                        at: run.frame(of: card).center,
-                        modifiers: .command
-                    )
-                    try await run.settled("the found track to be picked")
-                    #expect(try Self.selected(in: run) == [Self.harbor])
-
-                    // The search card's list goes.
-                    try await run.focusSearchField()
-                    let overGo = try await run.overBudget(.hideSearchByEscape) {
-                        try run.key(.escape)
-                        try await run.settled("the search card to close") {
-                            !run.target.uiStore.showSearchPopover
-                        }
-                    }
-                    #expect(try Self.selected(in: run) == [])
-                    let over = overAppear + overGo
-                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 }
             }
         }

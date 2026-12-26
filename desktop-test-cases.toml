@@ -823,12 +823,6 @@ reason = "While a move waits for core, the Mac's queue keeps the rows it holds a
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_pick_renders_only_the_picked_row",
-]
-reason = "The Mac keeps the picks in one set that each row on screen reads, and the GPUI app tells a row of its own pick."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::a_heart_on_a_queued_track_renders_only_its_row",
 ]
 reason = "A GPUI view that keeps what it drew must be told to draw again when one of its rows changes, and SwiftUI finds the changed row itself."
@@ -2030,6 +2024,12 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::aWriteTheSheetStartedGoesOnAfterDone",
 ]
 reason = "Closing a screen on a Mac does not stop a write the person started there, and on Windows and Linux closing the pictures stops their writes."
+
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aListThatAppearsDrawsItsRowsOnceOverAnotherTracksPick",
+]
+reason = "The Mac's search card clears the picks as its list appears, after the card's rows ran, and the Windows and Linux card clears them as it makes the list, before it draws a row."
 
 [[one_app]]
 tests = [
@@ -4589,6 +4589,15 @@ gpui = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/invalid_candidate_selection_tests.rs::a_new_folder_shows_once_all_reads_returned",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/PickedTracksTests.swift::aRowObservesItsOwnPick",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_pick_renders_only_the_picked_row",
+]
+reason = "The Mac's test asks what its picks tell a row that reads one track, and the Windows and Linux test counts the renders of the queue's rows."
 
 [[pair]]
 mac = [

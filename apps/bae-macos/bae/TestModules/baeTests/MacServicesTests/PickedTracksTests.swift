@@ -1,3 +1,5 @@
+import BaeKitStore
+import Observation
 import Testing
 
 @testable import MacServices
@@ -13,6 +15,22 @@ struct PickedTracksTests {
         #expect(picked.ids == ["b", "d"])
         picked.set("b", picked: false)
         #expect(picked.ids == ["d"])
+    }
+
+    @Test("a row observes its own pick")
+    func aRowObservesItsOwnPick() {
+        let picked = PickedTracks()
+        let told = Recorded(false)
+        withObservationTracking {
+            _ = picked.contains("b")
+        } onChange: {
+            told.change { $0 = true }
+        }
+        picked.set("d", picked: true)
+        picked.clear()
+        #expect(!told.value)
+        picked.set("b", picked: true)
+        #expect(told.value)
     }
 
     @Test("shift-click picks the range that core read and keeps the anchor")

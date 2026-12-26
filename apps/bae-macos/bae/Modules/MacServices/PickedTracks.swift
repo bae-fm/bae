@@ -8,12 +8,14 @@ import Observation
 /// SwiftUI nor the bridge. Cmd-click picks or unpicks a row, shift-click
 /// picks the range from the anchor, and a plain click clears the picks. Core
 /// decides what the picked set plays, queues or adds, and in what order: the
-/// ids go to core in no order.
+/// ids go to core in no order. A view observes the pick of the track it asks
+/// for and of no other, and a view's body reads the picks through `contains`.
 @MainActor
 @Observable
 public final class PickedTracks {
     public nonisolated init() {}
 
+    @ObservationIgnored
     private(set) var ids: Set<String> = []
     private(set) var anchorId: String?
     /// The read of the range a shift-click picks, while core reads it. Any
@@ -22,7 +24,14 @@ public final class PickedTracks {
     let rangeRead = CancellableTaskSlot()
 
     public func contains(_ id: String) -> Bool {
-        ids.contains(id)
+        self[picked: id]
+    }
+
+    /// Whether the track `id` is picked. Observation tracks each id's key
+    /// path apart, so `replace` tells a view of its own track's pick alone.
+    private subscript(picked id: String) -> Bool {
+        access(keyPath: \.[picked: id])
+        return ids.contains(id)
     }
 
     /// Pick the row if it is not picked and unpick it if it is, and make it
@@ -34,12 +43,7 @@ public final class PickedTracks {
     /// Set the row's membership and make it the anchor.
     public func set(_ id: String, picked: Bool) {
         rangeRead.cancel()
-        if picked {
-            ids.insert(id)
-        }
-        else {
-            ids.remove(id)
-        }
+        replace(with: picked ? ids.union([id]) : ids.subtracting([id]))
         anchorId = id
     }
 
@@ -63,7 +67,7 @@ public final class PickedTracks {
             do {
                 let range = try await readRange(anchorId, targetId)
                 guard !Task.isCancelled else { return }
-                ids.formUnion(range)
+                replace(with: ids.union(range))
             }
             catch {
                 guard !Task.isCancelled else { return }
@@ -74,18 +78,29 @@ public final class PickedTracks {
 
     public func clear() {
         rangeRead.cancel()
-        ids = []
+        replace(with: [])
         anchorId = nil
     }
 
     /// What a row's menu acts on: the whole set when the row is among
     /// several picked, otherwise the row alone. Opening a menu leaves the
-    /// picks as they are.
+    /// picks as they are. Menus and drags call this as they start, and it is
+    /// not observed.
     public func targets(for clickedId: String) -> [String] {
         guard ids.contains(clickedId), ids.count > 1 else {
             return [clickedId]
         }
         return Array(ids)
+    }
+
+    /// Set the picks to `next`, and say that each track whose pick differs
+    /// changed.
+    private func replace(with next: Set<String>) {
+        let changed = ids.symmetricDifference(next)
+        ids = next
+        for id in changed {
+            withMutation(keyPath: \.[picked: id]) {}
+        }
     }
 }
 
