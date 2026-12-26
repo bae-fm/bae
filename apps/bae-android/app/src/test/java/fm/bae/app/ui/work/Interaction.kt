@@ -302,6 +302,9 @@ enum class Interaction(
     /** The heading's menu shows the composers. */
     SHOW_COMPOSERS,
 
+    /** A scroll of the artists list past the rows it has read shows the artists there. */
+    SCROLL_ARTISTS,
+
     /** A sync adds rows above the artists on screen, and the list keeps its top row where it is. */
     SYNC_ROWS_ABOVE_THE_ARTISTS,
 

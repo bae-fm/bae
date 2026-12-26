@@ -47,12 +47,14 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.Exception("AndroidMenu", Interaction.REVERSE_ALBUM_SORT, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("AndroidMenu", Interaction.REVERSE_ARTIST_SORT, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("AndroidMenu", Interaction.REVERSE_COMPOSER_SORT, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
+            WorkBudgets.Exception("CollapsingTitle", Interaction.SCROLL_ARTISTS, Work.MEASURES, 14, TITLE_WIDENS_AS_HEADING_SHRINKS),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.SCROLL_ALBUMS, 18, HEADING_SHRINKS),
             WorkBudgets.FrameException(Interaction.SHOW_ARTISTS, 7, MEASURED),
+            WorkBudgets.FrameException(Interaction.SCROLL_ARTISTS, 12, HEADING_SHRINKS),
             WorkBudgets.FrameException(Interaction.SHOW_COMPOSERS, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.SORT_ALBUMS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.SORT_ARTISTS, 5, MEASURED),

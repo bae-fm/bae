@@ -64,6 +64,12 @@ private fun numberedTrack(number: Int): BridgeListedTrack {
 /** More rows than fit on the screen. */
 private const val ROWS_PAST_A_SCREEN = 40
 
+/** No range the list reported holds more rows than fit on the screen. */
+internal fun assertReportsOneScreen(artists: FakeArtistList) {
+    val reported = artists.views.single().reported
+    assertTrue("reported $reported", reported.all { it.count() < ROWS_PAST_A_SCREEN })
+}
+
 /** The release [number] of a numbered list of releases, whose titles sort by their numbers. */
 private fun numberedRelease(number: Int): BridgePhoneReleaseRow =
     BridgePhoneReleaseRow(
@@ -101,24 +107,18 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         return checkNotNull((compose.activity.application as ManyArtistsApp).artists)
     }
 
-    /** No range the list reported holds more rows than fit on the screen. */
-    private fun assertReportsOneScreen(artists: FakeArtistList) {
-        val reported = artists.views.single().reported
-        assertTrue("reported $reported", reported.all { it.count() < ROWS_PAST_A_SCREEN })
-    }
-
     @Test
-    fun anOpeningListReportsTheRowsThatFitTheScreen() {
-        assertReportsOneScreen(openArtists())
-    }
-
-    @Test
-    fun aScrollPastTheReadRowsReachesItsRow() {
+    fun aScrollPastTheReadArtistsReachesItsArtist() {
         val artists = openArtists()
-        compose.list().performScrollToIndex(250)
-        compose.waitForIdle()
-        compose.onNodeWithText("Artist 0450").assertIsDisplayed()
-        assertReportsOneScreen(artists)
+
+        perform(
+            Interaction.SCROLL_ARTISTS,
+            action = { compose.list().performScrollToIndex(250) },
+            shows = {
+                compose.onNodeWithText("Artist 0450").assertIsDisplayed()
+                assertReportsOneScreen(artists)
+            },
+        )
     }
 
     @Test

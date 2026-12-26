@@ -48,7 +48,11 @@ internal const val TAKES_SHORTCUT_THEN_RETURNS =
 internal const val RUNS_AS_DETAILS_ANSWER = "shows what the release's details read answers, which arrives after the page"
 
 /** Why the window may lay out in more frames as the heading shrinks. */
-internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over 150 ms as the grid scrolls"
+internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over 150 ms as the library scrolls"
+
+/** Why the heading's title may measure twice in a frame as the heading shrinks. */
+internal const val TITLE_WIDENS_AS_HEADING_SHRINKS =
+    "the heading's buttons shrink with it, so the title measures again in a frame that leaves it another width"
 
 /** Why menus may run twice as History opens. */
 internal const val PERSON_MENU_AND_WHOSE_MENU =

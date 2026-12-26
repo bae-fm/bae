@@ -3,6 +3,7 @@ package fm.bae.app.core
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -10,7 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BrowseFakeApp
-import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.HARBOR_COMPOSER
 import fm.bae.app.NEWEST_ALBUM
 import fm.bae.app.activity.EXTRA_SHORTCUT_ACTION
@@ -29,8 +29,9 @@ class LibraryHeaderInteractionTest : InteractionOnFake() {
     private fun listsOpened() = handle.albums().listsOpened
 
     @Test
+    @Config(application = ManyArtistsApp::class)
     fun theHeadingsMenuShowsTheArtists() {
-        openLibrary(NEWEST_ALBUM)
+        openLibrary()
 
         perform(
             Interaction.SHOW_ARTISTS,
@@ -41,10 +42,10 @@ class LibraryHeaderInteractionTest : InteractionOnFake() {
                 compose.clickText("Artists")
             },
             shows = {
-                compose.onNodeWithText(HARBOR_ARTIST).assertIsDisplayed()
-                compose.onNodeWithText("3 albums").assertIsDisplayed()
+                compose.onNodeWithText("Artist 0200").assertIsDisplayed().assertTextContains("1 album")
                 compose.onNodeWithText("Albums").assertDoesNotExist()
                 assertTrue(listsOpened().last() is BridgeAlbumsList.Artists)
+                assertReportsOneScreen(checkNotNull((compose.activity.application as ManyArtistsApp).artists))
             },
         )
     }
