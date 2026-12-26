@@ -376,22 +376,30 @@ fn a_change_of_quality_keeps_the_name_and_format() {
     assert_eq!(saving.last_save_preset, saving.presets[0]);
 }
 
-#[test]
-fn a_quality_the_codec_lacks_is_refused() {
+/// Checks that core refuses `quality` for the format `id`, and changes no format.
+fn refuses_quality(id: &str, quality: SaveQuality) {
     let mut saving = default_settings();
     let before = saving.presets.clone();
 
-    let refused = [
-        ("mp3", SaveQuality::BitDepth(SaveBitDepth::Bits16)),
-        ("flac", SaveQuality::BitrateKbps(192)),
-        ("mp3", SaveQuality::BitrateKbps(100)),
-    ]
-    .map(|(id, quality)| saving.change_save_preset_quality(id, quality));
+    let written = saving.change_save_preset_quality(id, quality);
 
-    for written in refused {
-        assert!(matches!(written, Err(PreferencesError::Invalid(_))), "{written:?}");
-    }
+    assert!(matches!(written, Err(PreferencesError::Invalid(_))), "{written:?}");
     assert_eq!(saving.presets, before);
+}
+
+#[test]
+fn a_bit_depth_for_a_lossy_codec_is_refused() {
+    refuses_quality("mp3", SaveQuality::BitDepth(SaveBitDepth::Bits16));
+}
+
+#[test]
+fn a_bitrate_for_a_lossless_codec_is_refused() {
+    refuses_quality("flac", SaveQuality::BitrateKbps(192));
+}
+
+#[test]
+fn a_bitrate_the_codec_does_not_list_is_refused() {
+    refuses_quality("mp3", SaveQuality::BitrateKbps(100));
 }
 
 /// A new format takes its name from the formats stored before it, so two adds in a row never ask
