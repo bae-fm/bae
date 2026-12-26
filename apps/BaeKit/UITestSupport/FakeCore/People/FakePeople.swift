@@ -705,7 +705,6 @@
         ) {
             lists.publish(
                 .albums(rows: albums),
-                count: albums.count,
                 of: .personSection(personId: personId, section: section)
             )
         }
