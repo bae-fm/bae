@@ -4,6 +4,8 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
+@testable import MacServices
 @testable import ShotsHarness
 @testable import StorageCells
 @testable import StorageManager
@@ -176,6 +178,43 @@ extension StorageManagerListTests {
                 )
                 #expect(table.numberOfRows == 4)
             }
+        }
+    }
+
+    @Test("Releases that arrive above leave the top row in place")
+    func releasesThatArriveAboveLeaveTheTopRowInPlace() async throws {
+        let rows = StorageManagerSelectionTests.longList
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            let scroll = try #require(table.enclosingScrollView)
+            // Halfway down the release at position 40, under the header.
+            try await scroll.wheel(
+                to: table.rect(ofRow: 40).midY
+                    - scroll.contentView.contentInsets.top
+            )
+            try await run.settled()
+            let top = try run.textFrame("Album 041")
+            // Titles that sort above the first release.
+            let added = (1...5)
+                .map { index in
+                    PreviewData.storageRow(
+                        index: 200 + index,
+                        title: "Album 000 \(index)",
+                        artist: "Artist",
+                        status: .onOneDevice,
+                        actions: [.upload]
+                    )
+                }
+
+            run.app.handle.fakeTransfers.storage.list.deliverRows(added + rows)
+            try await run.settled("the releases to arrive") {
+                table.numberOfRows == 205
+            }
+
+            #expect(try run.textFrame("Album 041") == top)
+            // The list follows the release on top, which its report starts at.
+            let report = try #require(run.calls("transfers.setVisible").last)
+            #expect(report.hasPrefix("45, "), "\(report)")
+            #expect(report.hasSuffix(", keeps"), "\(report)")
         }
     }
 

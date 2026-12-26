@@ -21,7 +21,8 @@ private let logger = Logger.bae("StorageTable")
 /// `layout`, which the table applies and writes back.
 ///
 /// Releases load a page at a time, each page held while a row of it is in
-/// view. Their files belong to the selected-release inspector, not to child
+/// view. When releases come or go above the rows in view, the release on top
+/// stays where it is. Their files belong to the selected-release inspector, not to child
 /// rows in this table. The selection is the release ids the view keeps, which
 /// each row in view draws its highlight from; column sorting maps to
 /// `BridgeStorageSort`.
@@ -157,7 +158,12 @@ struct MacTable: NSViewRepresentable {
         // Reading these `@Observable` fields here is what makes SwiftUI
         // re-invoke `updateNSView` when the list grows, changes, or is swapped
         // for a fresh instance on a sort/filter change.
-        let totalCount = list.positionCount
+        // No rows before the count answers. After that, the count's rows, and
+        // through the last row delivered while that is past them, so that the
+        // table is long enough for the release it keeps when the rows answer
+        // before their count.
+        let rowCount = list.count == nil ? 0 : list.stackPositionCount
+        let delivered = list.delivered
         let epoch = list.loadEpoch
         // The rows held the swapped-out list's pages.
         if coordinator.list !== list {
@@ -173,17 +179,19 @@ struct MacTable: NSViewRepresentable {
         let appearanceChanged = coordinator.updateAppearance(appearance)
         coordinator.layoutDirection = layoutDirection
 
-        // A new generation or changed count means the rows changed identity or
+        // A new generation or changed length means the rows changed identity or
         // length, so the table must reload from the list; each cell follows
         // the row at its position on its own. A changed tone or accent redraws
         // the cells, which host their content apart from the window and so
         // don't follow it on their own.
         let rowsChanged = coordinator.syncRows(
-            totalCount: totalCount,
+            totalCount: rowCount,
             epoch: epoch
         )
-        if rowsChanged || appearanceChanged {
-            tableView.reloadData()
+        coordinator.keepingTopRow(showing: delivered) {
+            if rowsChanged || appearanceChanged {
+                tableView.reloadData()
+            }
         }
         coordinator.holdRowsInView()
 
@@ -252,8 +260,11 @@ extension MacTable {
 
         private var rootEpoch: LoadEpoch?
         private(set) var rootCount = 0
-        /// Each row in view's hold on its page, by row.
-        private let rowHolds = TaskHolds<Int>()
+        /// The rows in view, which the list holds the pages of.
+        private var heldRows: Set<Int> = []
+        /// The releases at the positions the table last drew, which name the
+        /// release on top before the rows change.
+        private var drawn: ListViewDelivery<BridgeStorageRow>?
 
         /// True while the coordinator sets the table's highlight, which is
         /// no person's change to the selection.
@@ -309,8 +320,13 @@ extension MacTable {
             // stale.
             if list !== self.list {
                 keyStep.drop()
+                // Another order or filter keeps no row of the last one.
+                drawn = nil
             }
             self.list = list
+            // At its top too: a release that arrives above the first one
+            // stays out of view.
+            list.keepsTopRow = true
             self.imageStore = imageStore
             self.downloadStore = downloadStore
             self.outboxStore = outboxStore
@@ -322,6 +338,35 @@ extension MacTable {
             let changed = appearance != self.appearance
             self.appearance = appearance
             return changed
+        }
+
+        /// Makes `change` to the table's rows, which now show `delivered`,
+        /// and keeps the release on top where it was, as releases come or go
+        /// above it. The table keeps its scroll when that release is gone.
+        func keepingTopRow(
+            showing delivered: ListViewDelivery<BridgeStorageRow>?,
+            _ change: () -> Void
+        ) {
+            let top = table.uncoveredRect.minY
+            let row = table.row(at: NSPoint(x: 0, y: top))
+            // No row is on top of an empty table.
+            let release = row < 0 ? nil : drawn?.row(at: row)?.id
+            let offset = row < 0 ? 0 : table.rect(ofRow: row).minY - top
+            change()
+            drawn = delivered
+            guard let release,
+                let moved = list.loadedEntries.first(where: {
+                    $0.id == release
+                })?
+                .position,
+                moved != row,
+                let clipView = table.enclosingScrollView?.contentView
+            else { return }
+            table.enclosingScrollView?
+                .scrollVertically(
+                    to: clipView.bounds.minY + table.rect(ofRow: moved).minY
+                        - offset - table.uncoveredRect.minY
+                )
         }
 
         /// Detect a changed list generation or row count. Returns whether the
@@ -370,40 +415,27 @@ extension MacTable {
             applySelection(selection.wrappedValue.ids)
         }
 
-        /// Each row in view holds its page; a row leaving the view lets its
-        /// hold go.
+        /// The list holds the page of each row in view; a row leaving the
+        /// view lets its hold go. The rows change hands at once, so that each
+        /// report of the rows on screen starts at the row on top.
         func holdRowsInView() {
+            let inViewRect = table.uncoveredRect
             // The list sizes its window from the rows the table fits.
-            list.fit(
-                height: table.visibleRect.height,
-                rowHeight: table.rowHeight
-            )
-            let range = table.rows(in: table.visibleRect)
+            list.fit(height: inViewRect.height, rowHeight: table.rowHeight)
+            let range = table.rows(in: inViewRect)
             let inView = Set(range.location..<(range.location + range.length))
-            rowHolds.hold(inView) { holdPage(of: $0) }
-        }
-
-        /// Hold `row`'s page until the task is cancelled. A row whose page had
-        /// not landed draws its placeholder until the page answers, when its
-        /// cells draw the row and, if it is selected, the table highlights it.
-        private func holdPage(of row: Int) -> Task<Void, Never> {
-            let list = list
-            let landed = list.idAt(row) != nil
-            return Task { @MainActor [weak self] in
-                await list.holdPage(containing: row) {
-                    // Only the still-mounted list's selection applies; a tab
-                    // switch swaps the list before this resolves.
-                    if !landed, let self, list === self.list {
-                        self.applySelection(self.selection.wrappedValue.ids)
-                    }
-                }
-            }
+            list.changeHolds(
+                taking: inView.subtracting(heldRows),
+                releasing: heldRows.subtracting(inView)
+            )
+            heldRows = inView
         }
 
         /// Let go of every page the table holds: its list was swapped, or it
         /// is going away.
         func releasePages() {
-            rowHolds.releaseAll()
+            list.changeHolds(taking: [], releasing: heldRows)
+            heldRows = []
         }
     }
 }
@@ -749,6 +781,20 @@ extension MacTable.Coordinator {
 /// AppKit's.
 final class StorageTable: RowPickingTableView {
     weak var menus: MacTable.Coordinator?
+
+    /// The part of the table in view that its header leaves uncovered.
+    var uncoveredRect: NSRect {
+        var rect = visibleRect
+        if let clipView = enclosingScrollView?.contentView {
+            let top = max(
+                rect.minY,
+                clipView.bounds.minY + clipView.contentInsets.top
+            )
+            rect.size.height = max(0, rect.maxY - top)
+            rect.origin.y = top
+        }
+        return rect
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))
