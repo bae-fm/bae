@@ -66,8 +66,8 @@ extension SnapshotTestSupport {
     /// not need a key window.
     ///
     /// Tab stops at its buttons, checkboxes and switches only in
-    /// `withKeyboardNavigation`, whatever the Mac's Keyboard navigation
-    /// setting.
+    /// `withKeyboardNavigation`, and `view` hears that Keyboard navigation is
+    /// on only there, whatever the Mac's setting.
     @MainActor
     public static func withHostedWindow<V: View, Value>(
         _ view: V,
@@ -156,17 +156,17 @@ extension SnapshotTestSupport {
     }
 
     /// Runs `body` with Tab stopping at the buttons, checkboxes and switches
-    /// of `window`, a hosted window, as it does while the Mac's Keyboard
-    /// navigation is on.
+    /// of `window`, a hosted window, and with its views told that the Mac's
+    /// Keyboard navigation is on, as both go while that setting is on.
     @MainActor
     public static func withKeyboardNavigation<Value>(
         in window: NSWindow,
         _ body: () async throws -> Value
     ) async throws -> Value {
         let hosted = try snapshotWindow(window)
-        let before = hosted.keyboardNavigation
-        hosted.keyboardNavigation = true
-        defer { hosted.keyboardNavigation = before }
+        let before = hosted.keyboardNavigation.isOn
+        hosted.keyboardNavigation.isOn = true
+        defer { hosted.keyboardNavigation.isOn = before }
         return try await body()
     }
 
@@ -281,15 +281,20 @@ extension SnapshotTestSupport {
         sizing: NSHostingSizingOptions?,
         styleMask: NSWindow.StyleMask
     ) throws -> (window: NSWindow, host: HostedView<V>) {
-        let host = HostedView(rootView: HostedRoot(content: view))
-        if let sizing { host.sizingOptions = sizing }
-        host.frame = NSRect(origin: .zero, size: size)
         let window = SnapshotTestWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: styleMask,
             backing: .buffered,
             defer: false
         )
+        let host = HostedView(
+            rootView: HostedRoot(
+                content: view,
+                keyboardNavigation: window.keyboardNavigation
+            )
+        )
+        if let sizing { host.sizingOptions = sizing }
+        host.frame = NSRect(origin: .zero, size: size)
         // The window is closed and then let go by `withHostedWindow`; one
         // that released itself on close would be released a second time.
         window.isReleasedWhenClosed = false
@@ -403,11 +408,35 @@ public typealias HostedView<Content: View> = NSHostingView<HostedRoot<Content>>
 public struct HostedRoot<Content: View>: View {
     /// The view the test shows.
     public var content: Content
+    /// The window's Keyboard navigation, which the view hears.
+    let keyboardNavigation: HostedKeyboardNavigation
     /// Whether the test has ended, and the host shows nothing.
     var ended = false
 
     public var body: some View {
-        if !ended { content }
+        if !ended {
+            content.modifier(
+                HearsKeyboardNavigation(navigation: keyboardNavigation)
+            )
+        }
+    }
+}
+
+/// Whether a hosted window behaves as one does while the Mac's Keyboard
+/// navigation is on (`SnapshotTestSupport.withKeyboardNavigation`).
+@MainActor
+@Observable
+final class HostedKeyboardNavigation {
+    var isOn = false
+}
+
+/// Tells the hosted view the window's answer. The answer is read here, so that
+/// a change to it runs this body and not the hosted view's.
+private struct HearsKeyboardNavigation: ViewModifier {
+    let navigation: HostedKeyboardNavigation
+
+    func body(content: Content) -> some View {
+        content.environment(\.keyboardNavigation, .fixed(navigation.isOn))
     }
 }
 
@@ -431,7 +460,7 @@ final class SnapshotTestWindow: PointerOutsideWindow {
 
     /// Whether Tab stops at buttons, checkboxes and switches
     /// (`SnapshotTestSupport.withKeyboardNavigation`).
-    var keyboardNavigation = false
+    let keyboardNavigation = HostedKeyboardNavigation()
 
     /// Answers AppKit's private `-[NSWindow _allowsAnyValidResponder]`, by
     /// which a window decides whether Tab stops at those controls, so that a
@@ -440,7 +469,7 @@ final class SnapshotTestWindow: PointerOutsideWindow {
     /// global preferences, past a process's own defaults, and never reads an
     /// override of `NSApplication.isFullKeyboardAccessEnabled`.
     @objc(_allowsAnyValidResponder)
-    func allowsAnyValidResponder() -> Bool { keyboardNavigation }
+    func allowsAnyValidResponder() -> Bool { keyboardNavigation.isOn }
 
     /// Whether the window can become key
     /// (`SnapshotTestSupport.withKeyWindow`).

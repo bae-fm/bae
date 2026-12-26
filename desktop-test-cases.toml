@@ -1922,6 +1922,12 @@ reason = "AppKit fills and validates the Mac's Edit menu as focus moves, and the
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/CoverAppTests/CoverLightboxTests+Keyboard.swift::previewPictureWearsTheRing",
+]
+reason = "The Mac's preview wears its ring only while macOS's Keyboard navigation setting is on, and Windows and Linux have no such setting."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ForcedAppearanceTests.swift::spinnerInACellTakesTheChosenMode",
     "apps/bae-macos/bae/TestModules/baeAppTests/ForcedAppearanceTests.swift::spinnerTakesTheChosenMode",
 ]

@@ -51,6 +51,7 @@ private final class BaeShotDressing: ShotDressing {
         )
         let timed = view.layerEnvironment {
             $0.environment(\.clockNow, ShotClock.now)
+                .environment(\.keyboardNavigation, .fixed(false))
                 .environment(bugReports)
         }
         let titled =

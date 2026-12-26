@@ -145,6 +145,36 @@ extension CoverLightboxTests {
     }
 
     @Test(
+        "The preview's picture wears the ring only with Keyboard navigation on",
+        AppHost.foreground
+    )
+    func previewPictureWearsTheRing() async throws {
+        try await withGallery(CoverGalleryFixture()) { window, host in
+            let picture = try #require(
+                AccessibilityTree.read(of: window, subject: "the preview")
+                    .nodes.first { $0.controlName == "View in lightbox" }
+            )
+            .frame
+            // The colour just outside the picture, where its ring draws.
+            @MainActor
+            func beside() throws -> NSColor {
+                try SnapshotTestSupport.colour(
+                    in: SnapshotTestSupport.bitmap(of: host),
+                    at: NSPoint(x: picture.minX - 1.5, y: picture.midY),
+                    of: host
+                )
+            }
+            // The gallery gave the preview the keyboard as it opened.
+            let opened = try beside()
+
+            try await SnapshotTestSupport.withKeyboardNavigation(in: window) {
+                try await SnapshotTestSupport.settle(host)
+                #expect(try beside() != opened)
+            }
+        }
+    }
+
+    @Test(
         "With the lightbox open, the keyboard and VoiceOver reach only the lightbox",
         AppHost.foreground
     )

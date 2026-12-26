@@ -61,14 +61,7 @@ struct MacCoverPreview: View {
                     .focusable()
                     .focusEffectDisabled()
                     .focused(previewFocused)
-                    // The gallery gives the preview the keyboard as it opens,
-                    // which the board draws with no ring, so the ring shows
-                    // only while Keyboard navigation is on.
-                    .accentFocusRing(
-                        NSApp.isFullKeyboardAccessEnabled
-                            && previewFocused.wrappedValue,
-                        cornerRadius: ThemeRadius.artwork
-                    )
+                    .modifier(PreviewFocusRing())
                     .disabled(isSaving)
                     // The button is as large as its picture, in the middle
                     // of the stage.
@@ -133,5 +126,27 @@ struct MacCoverPreview: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// The preview's ring. The focus is read here, through a state of the ring's
+/// own, so that a move of the focus runs this body and neither the preview's
+/// nor the gallery's. The gallery gives the preview the keyboard as it opens,
+/// which the board draws with no ring, so the ring shows only while Keyboard
+/// navigation is on.
+private struct PreviewFocusRing: ViewModifier {
+    @FocusState
+    private var focused: Bool
+
+    @Environment(\.keyboardNavigation)
+    private var keyboardNavigation
+
+    func body(content: Content) -> some View {
+        content
+            .focused($focused)
+            .accentFocusRing(
+                focused && keyboardNavigation.isOn,
+                cornerRadius: ThemeRadius.artwork
+            )
     }
 }

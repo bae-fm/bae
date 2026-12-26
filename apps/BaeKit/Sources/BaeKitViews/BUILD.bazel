@@ -21,6 +21,7 @@ baekit_swift_library(
         "CurrentMoment.swift",
         "Departure.swift",
         "EnvironmentValues+DebounceClock.swift",
+        "EnvironmentValues+KeyboardNavigation.swift",
         "ErrorDetails.swift",
         "ErrorDetailsAlert.swift",
         "FieldNote.swift",
