@@ -3,15 +3,11 @@ import BaeKitServices
 import BaeKitStore
 import Testing
 
-@testable import AlbumGrid
-@testable import ShotsHarness
-@testable import baeTestSupport
-
-/// The rows on screen that the album grid's list reports to its view as the
-/// grid's page holds change. Core reads a window around each report.
+/// The rows on screen that a list reports to its view as a screen's page holds
+/// change. Core reads a window around each report.
 @MainActor
-@Suite("The album grid's page holds")
-struct AlbumGridPageHoldsTests {
+@Suite("A screen's page holds")
+struct PageHoldsTests {
     @Test("each change of the built positions is one report of all of them")
     func eachChangeIsOneReport() async throws {
         let reports = Recorded([ClosedRange<UInt64>]())
@@ -38,7 +34,7 @@ struct AlbumGridPageHoldsTests {
             onError: { Issue.record("List failed: \($0)") }
         )
         await list.loadInitial()
-        let holds = AlbumGridPageHolds()
+        let holds = PageHolds<BridgeAlbumAppearance>()
 
         holds.hold(Set(100..<140), of: list)
         #expect(reports.value == [100...139])

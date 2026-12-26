@@ -80,6 +80,7 @@ baekit_swift_library(
         "MembershipStore.swift",
         "OpenFolderPage.swift",
         "PageDeletes.swift",
+        "PageHolds.swift",
         "PaginatedList.swift",
         "PaginatedList+Rows.swift",
         "PendingHeart.swift",

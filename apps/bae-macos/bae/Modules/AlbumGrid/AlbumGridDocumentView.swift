@@ -202,7 +202,7 @@ final class AlbumGridDocumentView: NSView {
             }
         }
     }
-    let pageHolds = AlbumGridPageHolds()
+    let pageHolds = PageHolds<BridgeAlbumAppearance>()
     /// The ⋯ button of the card under the pointer.
     let moreMenu = AlbumGridMoreMenu()
     /// Whether the cards' tints follow the selection's next change.

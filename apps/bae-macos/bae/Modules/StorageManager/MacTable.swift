@@ -167,11 +167,6 @@ struct MacTable: NSViewRepresentable {
         // which `applySelection` below then highlights.
         _ = list.delivered
         let epoch = list.loadEpoch
-        // The rows held the swapped-out list's pages.
-        if coordinator.list !== list {
-            coordinator.releasePages()
-        }
-
         coordinator.update(
             list: list,
             imageStore: imageStore,
@@ -206,7 +201,7 @@ struct MacTable: NSViewRepresentable {
         _ scrollView: NSScrollView,
         coordinator: Coordinator
     ) {
-        coordinator.releasePages()
+        coordinator.pageHolds.releaseAll()
         coordinator.cancelSelectionRead()
         coordinator.keyStep.drop()
     }
@@ -262,8 +257,8 @@ extension MacTable {
 
         private var rootEpoch: LoadEpoch?
         private(set) var rootCount = 0
-        /// The rows in view, which the list holds the pages of.
-        private var heldRows: Set<Int> = []
+        /// The holds on the pages of the rows in view.
+        let pageHolds = PageHolds<BridgeStorageRow>()
         /// How far core had moved the release on top when the table last
         /// scrolled for it.
         private var followedMoves: Int
@@ -420,19 +415,10 @@ extension MacTable {
             // The list sizes its window from the rows the table fits.
             list.fit(height: inViewRect.height, rowHeight: table.rowHeight)
             let range = table.rows(in: inViewRect)
-            let inView = Set(range.location..<(range.location + range.length))
-            list.changeHolds(
-                taking: inView.subtracting(heldRows),
-                releasing: heldRows.subtracting(inView)
+            pageHolds.hold(
+                Set(range.location..<(range.location + range.length)),
+                of: list
             )
-            heldRows = inView
-        }
-
-        /// Let go of every page the table holds: its list was swapped, or it
-        /// is going away.
-        func releasePages() {
-            list.changeHolds(taking: [], releasing: heldRows)
-            heldRows = []
         }
     }
 }

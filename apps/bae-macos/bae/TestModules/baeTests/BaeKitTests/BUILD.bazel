@@ -52,6 +52,7 @@ bae_swift_test_library(
         "NoticeSecondaryTextTests.swift",
         "OutboxStoreTests.swift",
         "OwedAnswersTests.swift",
+        "PageHoldsTests.swift",
         "PaginatedListTests.swift",
         "PaneFailureTests.swift",
         "PasteboardTests.swift",
