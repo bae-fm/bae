@@ -91,6 +91,16 @@ fn a_change_to_a_gone_track_row_is_not_shown_as_an_import() {
     assert_eq!(error.category(), C::ChangedMeanwhile, "{error}");
 }
 
+/// A cover pick refused because another cover or draft source took its place
+/// says that the folder changed meanwhile: it is not an import.
+#[test]
+fn a_refused_cover_pick_is_not_shown_as_an_import() {
+    use bae_diagnostics::UiErrorCategory as C;
+    let refusal = crate::candidate_standing::CandidateStateRefusal::CoverChanged("hash".into());
+    let error = ImportError::from(refusal);
+    assert_eq!(error.category(), C::ChangedMeanwhile, "{error}");
+}
+
 /// A request whose candidate or watched folders changed under it says so,
 /// a folder that overlaps a watched one says that, and a fill that names no
 /// track is bae's own fault: none of them is an import.
@@ -100,8 +110,7 @@ fn a_refused_request_is_not_shown_as_an_import() {
     use crate::watched_folder::WatchedFolderRefusal;
     use bae_diagnostics::UiErrorCategory as C;
     use std::path::PathBuf;
-    let cases: [(ImportError, C); 7] = [
-        (CandidateStateRefusal::CoverChanged("hash".into()).into(), C::ChangedMeanwhile),
+    let cases: [(ImportError, C); 6] = [
         (CandidateStateRefusal::Superseded("hash".into()).into(), C::ChangedMeanwhile),
         (
             CandidateStateRefusal::MetadataChanged { content_hash: "hash".into(), revision: 3 }

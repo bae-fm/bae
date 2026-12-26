@@ -818,17 +818,6 @@ async fn pick_while(
     picked
 }
 
-async fn stored_metadata(
-    handle: &ImportServiceHandle,
-    hash: &str,
-) -> crate::CandidateMetadataDraft {
-    crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
-        .await
-        .unwrap()
-        .expect("the candidate is prepared")
-        .metadata
-}
-
 #[tokio::test(flavor = "multi_thread")]
 async fn a_field_typed_while_a_cover_downloads_keeps_both() {
     let (handle, _tmp, key, hash, images, cover) = pane_with_catalog_cover().await;

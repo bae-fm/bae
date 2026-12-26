@@ -187,16 +187,22 @@ pub(super) async fn pick_mb(
         .unwrap();
 }
 
-pub(super) async fn stored_draft(
+pub(super) async fn stored_metadata(
     handle: &ImportServiceHandle,
     hash: &str,
-) -> crate::CandidateDraft {
+) -> crate::CandidateMetadataDraft {
     crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
         .await
         .unwrap()
         .expect("the candidate is prepared")
         .metadata
-        .draft
+}
+
+pub(super) async fn stored_draft(
+    handle: &ImportServiceHandle,
+    hash: &str,
+) -> crate::CandidateDraft {
+    stored_metadata(handle, hash).await.draft
 }
 
 /// A draft read from a release whose second file a sheet carves into two
