@@ -15,6 +15,7 @@ use super::inspector_window::{
     details, export, file, inspector, move_failed, pin, push_share, select_file, sending, upload,
     InspectorTest, RELEASE,
 };
+use super::window_stage::hand_on;
 
 /// A waiting file's help tag says why it waits, which its row's name leaves out. A stopped
 /// file's name already says what its help tag does.
@@ -64,16 +65,10 @@ async fn a_late_file_answer_shows_nothing(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("Select a second file before the first one answers")
         .allow_draws(6, "GPUI draws each press and release and the second file's details");
     test.view.counted(budget, |input| {
-        let hand_on = |input: &mut HarnessWindow| {
-            input.visual.run_until_parked();
-            while line.hand_on_next() {
-                input.visual.run_until_parked();
-            }
-        };
         input.click("file:one");
         input.click("file:two");
         storage.file_read().owe(answer("one"));
-        hand_on(input);
+        hand_on(input, &line);
         assert!(input.visual.debug_bounds("storage-file-close").is_none());
         assert!(selected.read_with(&input.visual, |inspector, _| inspector.file().is_none()));
         storage.file_read().owe(answer("two"));

@@ -33,6 +33,7 @@ use gpui::{
     Window,
 };
 
+use super::window_stage::hand_on;
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     storage_fixtures::{request, selection, storage_row},
@@ -327,10 +328,7 @@ pub(super) fn select_file<View: Render>(
     view.counted(budget, |input| {
         act(input);
         storage.file_read().owe(answer);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 }
 

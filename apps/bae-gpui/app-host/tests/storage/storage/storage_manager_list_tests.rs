@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
 use gpui::TestAppContext;
 
-use super::window_stage::{answered, id, rows, WindowStage};
+use super::window_stage::{answered, hand_on, id, rows, WindowStage};
 
 /// The fixture's releases numbered `indexes`, in that order.
 fn releases(indexes: &[usize]) -> Vec<BridgeStorageRow> {
@@ -143,9 +143,7 @@ async fn footer_queue_row_reads_no_list(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("A download starts");
     stage.window.counted(budget, |input| {
         downloads.owe(Ok(Some(BridgeReleaseQueueRun { wait: None, paused: false, active: None })));
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 
     assert!(stage.window.shows("pause-downloads"));
@@ -276,10 +274,7 @@ async fn an_arrow_steps_from_where_a_sort_put_the_picked_row(_cx: &mut TestAppCo
     let budget = storage_manager_arrow("Select with the keyboard");
     stage.window.counted(budget, |input| {
         input.shortcut("down");
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(&[4])));
     });
 

@@ -15,7 +15,7 @@ use gpui::{
 
 use super::{
     inspector_window::select_file,
-    window_stage::{answered, id, rows, ListedRows, WindowStage},
+    window_stage::{answered, hand_on, id, rows, ListedRows, WindowStage},
 };
 
 /// Click the row of `album` with `modifiers`, handing on the selection's answer of
@@ -75,9 +75,7 @@ async fn another_click_takes_the_inspector_to_the_next_release(_cx: &mut TestApp
         assert!(!painted.iter().any(|words| words == "Select a release"), "{painted:?}");
         assert!(painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
         storage.selection_read().owe(Ok(answered(&[2])));
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         WindowStage::owe_inspector(&storage, id(2));
     });
 
@@ -117,16 +115,12 @@ async fn selection_answer_for_rows_no_longer_selected_offers_no_action(_cx: &mut
         input.visual.run_until_parked();
         // An answer about another selection.
         storage.selection_read().owe(Ok(answered(&[2])));
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         let painted = input.painted_words();
         assert!(!painted.iter().any(|words| words == "Move to cloud"), "{painted:?}");
         storage.selection_read().owe(Ok(answered(&[1])));
         // The fake waits for no first answer after the stale one, so the test hands this on.
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
     stage.point_of("Move to cloud");
     stage.finish();
@@ -141,10 +135,7 @@ fn keys(stage: &mut WindowStage, keys: &str, selected: &[usize], answers: usize)
         .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
     stage.window.counted(budget, |input| {
         input.shortcut(keys);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(selected)));
     });
 }
@@ -158,15 +149,10 @@ fn arrow(stage: &mut WindowStage, key: &str, selected: &[usize]) {
     let budget = storage_manager_arrow("Move the selection with an arrow key");
     stage.window.counted(budget, |input| {
         input.shortcut(key);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(selected)));
         // The inspector asks about a sole release once the selection's answer names it.
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         if let (true, [release]) = (inspecting, selected) {
             WindowStage::owe_inspector(&storage, id(*release));
         }
@@ -188,10 +174,7 @@ fn press_while_held(stage: &mut WindowStage, keys: &str) {
     let budget = storage_manager_arrow("Press an arrow key while core reads");
     stage.window.counted(budget, |input| {
         input.shortcut(keys);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 }
 
@@ -204,10 +187,7 @@ fn click_while_held(stage: &mut WindowStage, album: &str, modifiers: Modifiers) 
         .allow_draws(2, "GPUI draws the press and the release");
     stage.window.counted(budget, |input| {
         WindowStage::press(input, at, modifiers, 1);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 }
 
@@ -221,10 +201,7 @@ fn answer_one(stage: &mut WindowStage, command: &str, selected: &[usize]) {
         line.release(command);
         assert!(line.hand_on(command), "no read of {command} owes an answer");
         line.hold(command);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(selected)));
     });
 }
@@ -235,9 +212,7 @@ fn answer_late(stage: &mut WindowStage, command: &str) {
     let budget = WorkBudget::discrete("Core answers a read the table dropped");
     stage.window.counted(budget, |input| {
         line.release(command);
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 }
 
@@ -253,10 +228,7 @@ fn scroll_five_rows(stage: &mut WindowStage) {
             delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-140.))),
             ..Default::default()
         });
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 }
 
@@ -404,10 +376,7 @@ fn leaves_the_list(stage: &mut WindowStage, listed: &ListedRows, position: usize
         .allow_draws(3, "The new rows, their count and the top row kept in place");
     stage.window.counted(budget, |input| {
         storage.list_changed();
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
     });
 }
 
@@ -584,10 +553,7 @@ async fn a_row_kept_by_a_failed_switch_still_opens_its_release(_cx: &mut TestApp
         .allow_draws(3, "The list's rows, its count and the selection's answer");
     stage.window.counted(budget, |input| {
         storage.list_changed();
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         // The Cloud list has two of the four selected releases.
         let asked = answered(&[1, 2, 3, 4]).asked;
         let held = answered(&[2, 3]).held;
@@ -617,10 +583,7 @@ fn ask_keeping_the_inspector(
     let opened = stage.calls("subscribe_storage_inspector.set_request");
     stage.ask_answering(label, &[2], |window| {
         input(window);
-        window.visual.run_until_parked();
-        while line.hand_on_next() {
-            window.visual.run_until_parked();
-        }
+        hand_on(window, &line);
         assert_shows_the_picked_file(window);
     });
     assert_shows_the_picked_file(&mut stage.window.input);
@@ -719,10 +682,7 @@ async fn an_arrow_answered_after_another_filter_selects_nothing(_cx: &mut TestAp
         input.visual.run_until_parked();
         line.release(BESIDE);
         assert!(line.hand_on(BESIDE), "no read of {BESIDE} owes an answer");
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(&[])));
     });
 
@@ -911,9 +871,7 @@ async fn the_menu_key_waits_for_the_arrow_before_it(_cx: &mut TestAppContext) {
     let budget = storage_manager_menu_key("Open the menu after the arrow's answer");
     stage.window.counted(budget, |input| {
         line.release(BESIDE);
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(&[3])));
     });
 
@@ -956,10 +914,7 @@ async fn the_menu_key_selects_a_release_that_a_control_click_took_out(_cx: &mut 
     let budget = storage_manager_menu_key("Open the menu of a release outside the selection");
     stage.window.counted(budget, |input| {
         input.shortcut("menu");
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
+        hand_on(input, &line);
         let painted = input.painted_words();
         assert!(painted.iter().any(|words| words == "Inspect"), "{painted:?}");
         assert!(!painted.iter().any(|words| words == "Move to cloud"), "{painted:?}");

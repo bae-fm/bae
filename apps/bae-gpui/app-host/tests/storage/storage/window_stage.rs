@@ -25,7 +25,7 @@ use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::focus;
 use bae_gpui_fake_core::{
     fake_config, fake_storage_row, Answers, FakeLibrary, FakeOutbox, FakeReleaseEditor,
-    FakeStorage, FakeStream,
+    FakeStorage, FakeStream, OwedAnswers,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
@@ -96,6 +96,14 @@ pub(super) fn answered(releases: &[usize]) -> BridgeStorageSelection {
         cancel_only: false,
     });
     BridgeStorageSelection { asked: ids, held }
+}
+
+/// Run `window` until it parks, handing on each answer core owes until none is left.
+pub(super) fn hand_on(window: &mut bae_gpui_app_test_support::HarnessWindow, line: &OwedAnswers) {
+    window.visual.run_until_parked();
+    while line.hand_on_next() {
+        window.visual.run_until_parked();
+    }
 }
 
 pub(super) struct WindowStage {
@@ -175,10 +183,7 @@ impl WindowStage {
         );
         self.window.counted(budget, |input| {
             storage.list_changed();
-            input.visual.run_until_parked();
-            while line.hand_on_next() {
-                input.visual.run_until_parked();
-            }
+            hand_on(input, &line);
             storage.selection_read().owe(Ok(answered(selected)));
         });
         assert!(sent.get(), "the rows never had the new release on top");
@@ -431,16 +436,11 @@ impl WindowStage {
             .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
         self.window.counted(budget, |input| {
             Self::press(input, at, modifiers, 1);
-            input.visual.run_until_parked();
             // A click with Shift asks core for the range before it selects.
-            while line.hand_on_next() {
-                input.visual.run_until_parked();
-            }
+            hand_on(input, &line);
             storage.selection_read().owe(Ok(selection));
             // The inspector asks about a sole release once the selection's answer names it.
-            while line.hand_on_next() {
-                input.visual.run_until_parked();
-            }
+            hand_on(input, &line);
             if let (true, Some(sole)) = (inspecting, sole) {
                 Self::owe_inspector(&storage, sole.release_id);
             }
@@ -528,11 +528,8 @@ impl WindowStage {
         );
         self.window.counted(budget, |window| {
             input(window);
-            window.visual.run_until_parked();
             // Core is asked about the new list's selection once the list has its rows.
-            while line.hand_on_next() {
-                window.visual.run_until_parked();
-            }
+            hand_on(window, &line);
             storage.selection_read().owe(Ok(answered(selected)));
         });
     }
