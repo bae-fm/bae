@@ -9,8 +9,9 @@ import MacServices
 import SwiftUI
 
 /// The sheet **Merge…** opens: a field that finds the other person among
-/// everyone bae knows, then, once one is picked, both people and the page
-/// they become, and which of the two names the page keeps.
+/// everyone bae knows, then, once the preview of the merge with the one picked
+/// answers, both people and the page they become, and which of the two names
+/// the page keeps.
 struct MacLibraryPersonMerge: View {
     @CountsBody(MacLibraryPersonMerge.self)
     private var countsBody
@@ -30,9 +31,6 @@ struct MacLibraryPersonMerge: View {
     // `$text`, which periphery does not count as a read.
     @State
     private var text: String
-    /// The id of the person picked to merge with, once the person goes on.
-    @State
-    private var pickedId: String?
     /// Whether the page keeps the other person's name.
     @State
     private var keepsOtherName = false
@@ -60,19 +58,36 @@ struct MacLibraryPersonMerge: View {
         self.reads = reads
         self.onClose = onClose
         _text = State(initialValue: text)
-        _pickedId = State(initialValue: pickedId)
-        _pick = State(initialValue: MergePick(id: pickedId ?? selectedId))
+        _pick = State(
+            initialValue: MergePick(
+                id: pickedId ?? selectedId,
+                previewed: pickedId
+            )
+        )
     }
 
+    /// The finder until the preview of the merge with the person it went on
+    /// with answers, then the question over that live preview. A read that
+    /// fails before its answer leaves the finder, whose **Merge…** reads
+    /// again.
     var body: some View {
-        Group {
-            if let pickedId {
-                confirm(pickedId)
+        let previewed = pick.previewed
+        SubscriptionReader(
+            id: previewed,
+            subscribe: {
+                previewed.map { reads.mergePreview(personId, $0) }
+            },
+            keepsLast: false,
+            onFirstReadFailure: { pick.stopPreview() },
+            content: { answer in
+                if let answer, let otherId = answer.id {
+                    question(answer.value, otherId: otherId)
+                }
+                else {
+                    finder
+                }
             }
-            else {
-                finder
-            }
-        }
+        )
         .onDisappear { merging?.cancel() }
         .countsLayout(countsBody)
     }
@@ -115,7 +130,7 @@ struct MacLibraryPersonMerge: View {
             MacSheetFooter {
                 MacButton("Cancel", action: onClose)
                     .keyboardShortcut(.cancelAction)
-                MacButton("Merge…", kind: .primary) { pickedId = pick.id }
+                MacButton("Merge…", kind: .primary) { pick.preview() }
                     .keyboardShortcut(.defaultAction)
                     .enabled(while: .live { pick.id != nil })
             }
@@ -124,25 +139,20 @@ struct MacLibraryPersonMerge: View {
 
     // MARK: - Confirming
 
-    /// The confirm step over the live preview of both people, which gives
-    /// their names; it draws once the preview has answered.
-    private func confirm(_ otherId: String) -> some View {
-        SubscriptionReader(
-            id: [personId, otherId],
-            subscribe: { reads.mergePreview(personId, otherId) },
-            content: { preview in
-                if let preview {
-                    if let shown = preview {
-                        confirmSheet(shown, otherId: otherId)
-                    }
-                    else {
-                        // The library no longer holds one of the two people,
-                        // so there is nothing to merge: the sheet closes.
-                        Color.clear.onAppear { onClose() }
-                    }
-                }
-            }
-        )
+    /// The question about merging with the person `otherId` names, over the
+    /// preview of both people, which gives their names.
+    @ViewBuilder
+    private func question(_ preview: BridgeMergePreview?, otherId: String)
+        -> some View
+    {
+        if let preview {
+            confirmSheet(preview, otherId: otherId)
+        }
+        else {
+            // The library no longer holds one of the two people, so there is
+            // nothing to merge: the sheet closes.
+            Color.clear.onAppear { onClose() }
+        }
     }
 
     private func confirmSheet(
@@ -221,14 +231,36 @@ struct MacLibraryPersonMerge: View {
     }
 }
 
-/// The id of the person picked in the finder.
+/// The person picked in the finder, and the one whose merge preview the sheet
+/// reads.
 @MainActor
 @Observable
 private final class MergePick {
-    var id: String?
+    /// The id of the person picked in the finder.
+    private(set) var id: String?
+    /// The id of the person the finder went on with: **Merge…** sets it, and
+    /// another pick or a failed read clears it.
+    private(set) var previewed: String?
 
-    init(id: String?) {
+    init(id: String?, previewed: String?) {
         self.id = id
+        self.previewed = previewed
+    }
+
+    /// Picks the person `id` names, or nobody.
+    func choose(_ id: String?) {
+        guard id != self.id else { return }
+        self.id = id
+        previewed = nil
+    }
+
+    /// Goes on with the person picked.
+    func preview() {
+        previewed = id
+    }
+
+    func stopPreview() {
+        previewed = nil
     }
 }
 
@@ -248,7 +280,7 @@ private struct MacMergeResultRow: View {
             subtitle: candidate?.sections.map(\.title).commaLine,
             selected: candidate != nil && pick.id == candidate?.id,
             loading: candidate == nil,
-            action: { pick.id = candidate?.id }
+            action: { pick.choose(candidate?.id) }
         )
         .countsLayout(countsBody)
     }
@@ -300,7 +332,7 @@ private struct MacMergeResults: ViewModifier {
             }
         }
         .readOnChange(of: text) {
-            pick.id = nil
+            pick.choose(nil)
             search?.search(text)
         }
         .readTask {

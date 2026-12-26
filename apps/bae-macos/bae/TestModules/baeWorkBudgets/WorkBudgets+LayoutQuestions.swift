@@ -955,12 +955,15 @@ extension WorkBudgets {
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.
         .openLinkCatalogSheet: 857,
-        .openMergeSheet: 279,
+        // 8 of the questions are the preview reader's stack around the
+        // finder.
+        .openMergeSheet: 287,
         // The found list shrinks to the one person the text finds, so the
-        // sheet lays out again.
-        .findMergePerson: 101,
-        // The found people's list takes the failure's place and lays out.
-        .retryMergeFind: 92,
+        // sheet lays out again, inside the preview reader's stack.
+        .findMergePerson: 111,
+        // The found people's list takes the failure's place and lays out,
+        // inside the preview reader's stack.
+        .retryMergeFind: 95,
         // The pick changes no view's size or place.
         .pickMergePerson: 0,
         // MacRadioRows counts each of the two names' rows beside the row's

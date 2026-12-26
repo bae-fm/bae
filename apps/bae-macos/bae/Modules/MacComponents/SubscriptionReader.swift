@@ -9,7 +9,8 @@ import SwiftUI
 /// reader ends the subscription it holds and makes a new one, and draws `nil`
 /// until the new one delivers, or the last value while it waits when
 /// `keepsLast` is set; when `subscribe` makes none, the reader draws `nil`.
-/// A failed pull shows on the window's error line.
+/// A failed pull shows on the window's error line, and one that fails before
+/// the first value of the `id` asked for also runs `onFirstReadFailure`.
 ///
 /// `content` also gets the `id` the value answers, which is the last `id`
 /// the reader asked for only once the new read has delivered: a caller that
@@ -30,6 +31,7 @@ public struct SubscriptionReader<
     let subscribe: () -> PulledValues<Value>?
     /// Whether the last value stays until the new subscription delivers.
     let keepsLast: Bool
+    let onFirstReadFailure: () -> Void
     @ViewBuilder
     let content: ((id: ID, value: Value)?) -> Content
 
@@ -45,12 +47,14 @@ public struct SubscriptionReader<
         id: ID,
         subscribe: @escaping () -> PulledValues<Value>?,
         keepsLast: Bool,
+        onFirstReadFailure: @escaping () -> Void = {},
         @ViewBuilder content:
             @escaping ((id: ID, value: Value)?) -> Content
     ) {
         self.id = id
         self.subscribe = subscribe
         self.keepsLast = keepsLast
+        self.onFirstReadFailure = onFirstReadFailure
         self.content = content
     }
 
@@ -77,7 +81,10 @@ public struct SubscriptionReader<
             subscription = ScreenSubscription(
                 source,
                 onValue: { latest = (asked, $0) },
-                onError: { error in uiStore?.showError(error) }
+                onError: { error in
+                    if latest?.id != asked { onFirstReadFailure() }
+                    uiStore?.showError(error)
+                }
             )
         }
         .countsLayout(countsBody)

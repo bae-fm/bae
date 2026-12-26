@@ -1932,8 +1932,8 @@ Windows and Linux a sheet, on iOS a sheet (not an alert) and on Android a dialog
 each with the page's own name chosen first and **Merge**. On a Mac, Windows and
 Linux, a screen reader reads the two names as radio buttons and reads the chosen
 one as selected, and the sheet closes when one of the two people leaves the
-library. On Windows and Linux a failed read of what the merge gives shows why and
-keeps the field and its list, whose **Merge…** reads again. On Android the merge
+library. On a Mac, Windows and Linux a failed read of what the merge gives shows
+why and keeps the field and its list, whose **Merge…** reads again. On Android the merge
 dialog offers **Retry** when reading the preview fails and another read can help.
 A merge that fails on a Mac, Windows or Linux keeps the sheet and the chosen name
 and shows why. After the merge, the page shows the merged person and lists every
