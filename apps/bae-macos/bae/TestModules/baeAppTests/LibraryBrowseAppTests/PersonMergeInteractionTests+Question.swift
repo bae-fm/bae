@@ -41,7 +41,7 @@ extension PersonMergeInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let sheet = try await run.openMergeQuestion()
-                try run.press(try run.nameChoice("Composer 01", in: sheet))
+                try run.press(try run.radio("Composer 01", in: sheet))
                 try await run.settled("Composer 01 to be chosen") {
                     try run.chosenNames(in: sheet) == ["Composer 01"]
                 }
@@ -206,7 +206,7 @@ extension PersonMergeInteractionTests {
             try await run.withKeyFocus {
                 let sheet = try await run.openMergeQuestion()
                 #expect(try run.mergedName(in: sheet) == "Artist")
-                let choice = try run.nameChoice("Composer 01", in: sheet)
+                let choice = try run.radio("Composer 01", in: sheet)
 
                 let over = try await run.overBudget(
                     .pickKeptName,
@@ -348,21 +348,6 @@ extension HarnessWindow {
                 .contains("Merge Artist and Composer 01?")
         }
         return sheet
-    }
-
-    /// The radio row of `sheet` that chooses the name `name`.
-    fileprivate func nameChoice(_ name: String, in sheet: NSWindow) throws
-        -> LayerControl
-    {
-        let node = try #require(
-            try AccessibilityTree.layerNodes(in: sheet)
-                .first {
-                    $0.role == NSAccessibility.Role.radioButton.rawValue
-                        && $0.names.contains(name)
-                },
-            "the sheet lists no choice \(name)"
-        )
-        return LayerControl(window: sheet, node: node)
     }
 
     /// The names the question's radio buttons read as selected.

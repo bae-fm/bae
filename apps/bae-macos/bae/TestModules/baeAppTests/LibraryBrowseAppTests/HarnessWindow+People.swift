@@ -133,16 +133,17 @@ extension HarnessWindow {
         return LayerControl(window: editor, node: node)
     }
 
-    /// The choice of `editor` named `name`, such as a language.
-    func radio(_ name: String, in editor: NSWindow) throws -> LayerControl {
+    /// The radio button of `sheet` named `name`, such as a language of the
+    /// editor or a name of the merge's question.
+    func radio(_ name: String, in sheet: NSWindow) throws -> LayerControl {
         let node = try #require(
-            try AccessibilityTree.layerNodes(in: editor)
+            try AccessibilityTree.layerNodes(in: sheet)
                 .first {
                     $0.role == NSAccessibility.Role.radioButton.rawValue
                         && names($0).contains(name)
                 },
             "no choice is named \(name)"
         )
-        return LayerControl(window: editor, node: node)
+        return LayerControl(window: sheet, node: node)
     }
 }
