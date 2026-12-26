@@ -1,18 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let closeEditorDocumentExceptions = exceptions(
-        of: .releaseEditor(.closeEditorDocument),
-        [
-            (
-                "The document panel closes and the editor's controls update as focus returns.",
-                [
-                    "ModalHosted": [.body: 6]
-                ]
-            )
-        ]
-    )
-
     static let closeCoverPickerWhileSavingTurns = TurnException(
         interaction: .releaseEditor(.closeCoverPickerWhileSaving),
         turns: 3,

@@ -211,7 +211,6 @@ extension WorkBudgets {
         resetReleaseToFileMetadataExceptions,
         clearReleaseMetadataExceptions,
         changeCoverInEditorExceptions,
-        closeEditorDocumentExceptions,
         setReleaseCountryExceptions,
         setReleasePackagingExceptions,
         addReleaseDiscogsDetailExceptions,
