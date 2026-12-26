@@ -353,8 +353,8 @@ fn didl_escapes_special_characters_and_keeps_unicode() {
         "http://host/s",
         &DidlMetadata {
             title: "Rock & <Roll>",
-            artist: Some("Sigur Rós"),
-            album: "( )",
+            artist: Some("Artist Náme"),
+            album: "Album Title",
             cover_url: None,
             content_type: "audio/mpeg",
         },
@@ -367,7 +367,7 @@ fn didl_escapes_special_characters_and_keeps_unicode() {
         request.body
     );
     // Unicode passes through untouched.
-    assert!(request.body.contains("Sigur Rós"), "unicode text is preserved: {}", request.body);
+    assert!(request.body.contains("Artist Náme"), "unicode text is preserved: {}", request.body);
     // No cover art: no albumArtURI element in the DIDL.
     assert!(
         !request.body.contains("albumArtURI"),
