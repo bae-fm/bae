@@ -1083,6 +1083,12 @@ reason = "On Windows and Linux, a page's heading returns the keyboard to the row
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth",
+]
+reason = "The Mac's bit depth row and bitrate row each keep their own chosen value, and the GPUI editor keeps one value for both."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_first_half_of_the_first_chips_name_goes_before_it",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_first_half_of_the_last_chips_name_goes_before_it",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_second_half_of_the_first_chips_name_goes_after_it",

@@ -336,6 +336,55 @@ async fn a_format_picked_back_while_it_waits_holds_the_quality(_cx: &mut TestApp
 }
 
 #[gpui::test]
+async fn a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth(
+    _cx: &mut TestAppContext,
+) {
+    let mut library = two_formats();
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource };
+        let wav = BridgeSavePreset { codec, ..mp3() };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("mp3".into(), BridgeSaveFormat::Wav), vec![Ok(wav)]);
+    });
+    let mut settings = open_format(library, "save-format-mp3").await;
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_quality");
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("up");
+    settings.app.settle().expect("the menu marks the line");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    let elsewhere = settings.app.host.opened_settings();
+    let executor = settings.app.cx.foreground_executor().clone();
+
+    let budget =
+        WorkBudget::discrete("a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth")
+            .allow_draws(2, "the list's row and the sheet's rows of the new codec");
+    settings.interaction(budget, |window| {
+        executor
+            .spawn(async move {
+                let format = BridgeSaveFormat::Wav;
+                let changed =
+                    elsewhere.stored.change_save_preset_format("mp3".into(), format, "0".into());
+                changed.await.expect("the other change is stored");
+            })
+            .detach();
+        window.visual.run_until_parked();
+        line.hand_on("change_save_preset_format");
+        window.visual.run_until_parked();
+        while line.hand_on("subscribe_save_preset") {
+            window.visual.run_until_parked();
+        }
+    });
+
+    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "Same as source");
+    line.release("change_save_preset_quality");
+    settings.app.settle().expect("core refuses the bitrate");
+    settings.finish();
+}
+
+#[gpui::test]
 async fn a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns(
     _cx: &mut TestAppContext,
 ) {

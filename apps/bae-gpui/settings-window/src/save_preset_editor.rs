@@ -1,7 +1,7 @@
 //! The sheet that edits one save format, drawn from the format's own live read. Each control
 //! writes as the person changes it, and the sheet closes when the format no longer exists.
 
-use std::{future::Future, rc::Rc};
+use std::{future::Future, mem, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
@@ -46,28 +46,15 @@ use crate::{
 /// The width of the name row's label column.
 const LABEL_WIDTH: f32 = 90.;
 
-/// The one setting of a format's quality, with the codec that each value writes.
-enum Quality {
-    BitDepth(BridgeSaveBitDepth, fn(BridgeSaveBitDepth) -> BridgeSaveCodec),
-    Bitrate(u32, fn(u32) -> BridgeSaveCodec),
-}
-
-impl Quality {
-    fn of(codec: &BridgeSaveCodec) -> Self {
-        use BridgeSaveCodec::{Aac, Aiff, Flac, Mp3, OpusOgg, Wav};
-        match *codec {
-            Flac { bit_depth } => Self::BitDepth(bit_depth, |bit_depth| Flac { bit_depth }),
-            Wav { bit_depth } => Self::BitDepth(bit_depth, |bit_depth| Wav { bit_depth }),
-            Aiff { bit_depth } => Self::BitDepth(bit_depth, |bit_depth| Aiff { bit_depth }),
-            Mp3 { bitrate_kbps } => {
-                Self::Bitrate(bitrate_kbps, |bitrate_kbps| Mp3 { bitrate_kbps })
-            }
-            Aac { bitrate_kbps } => {
-                Self::Bitrate(bitrate_kbps, |bitrate_kbps| Aac { bitrate_kbps })
-            }
-            OpusOgg { bitrate_kbps } => {
-                Self::Bitrate(bitrate_kbps, |bitrate_kbps| OpusOgg { bitrate_kbps })
-            }
+/// A codec's one quality setting, as a change of quality takes it.
+fn quality_of(codec: &BridgeSaveCodec) -> BridgeSaveQuality {
+    use BridgeSaveCodec::{Aac, Aiff, Flac, Mp3, OpusOgg, Wav};
+    match *codec {
+        Flac { bit_depth } | Wav { bit_depth } | Aiff { bit_depth } => {
+            BridgeSaveQuality::BitDepth { bit_depth }
+        }
+        Mp3 { bitrate_kbps } | Aac { bitrate_kbps } | OpusOgg { bitrate_kbps } => {
+            BridgeSaveQuality::BitrateKbps { bitrate_kbps }
         }
     }
 }
@@ -129,7 +116,7 @@ pub(crate) struct SavePresetEditor<C: OutputCalls> {
     /// has the format.
     chosen_format: Option<HeldWhileWriting<PresentedFormat>>,
     /// The quality chosen here, while its write has not returned.
-    chosen_quality: Option<HeldWhileWriting<BridgeSaveCodec>>,
+    chosen_quality: Option<HeldWhileWriting<BridgeSaveQuality>>,
     sheet: Option<EntitySheet>,
     done: FocusHandle,
     format_focus: FocusHandle,
@@ -422,21 +409,27 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         setting.save(self, chosen, "Change a save format", write, &parts, cx);
     }
 
-    /// Writes `quality`, and shows `codec`, the format's codec at that quality, while the write
-    /// runs.
-    fn choose_quality(
-        &mut self,
-        codec: BridgeSaveCodec,
-        quality: BridgeSaveQuality,
-        cx: &mut Context<Self>,
-    ) {
+    /// The quality that the row of `codec` shows: the one chosen here while its write runs, else
+    /// the codec's own. Another device can change the codec while the write waits, and a bit
+    /// depth is no quality of a lossy codec, nor a bitrate of a lossless one.
+    fn presented_quality(&self, codec: &BridgeSaveCodec) -> BridgeSaveQuality {
+        let stored = quality_of(codec);
+        let shown = held_or(&self.chosen_quality, stored);
+        if mem::discriminant(&shown) == mem::discriminant(&stored) {
+            shown
+        } else {
+            stored
+        }
+    }
+
+    fn choose_quality(&mut self, quality: BridgeSaveQuality, cx: &mut Context<Self>) {
         let Some(preset) = &self.preset else { return };
-        if codec == *self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value) {
+        if quality == self.presented_quality(&preset.codec) {
             return;
         }
         let setting = SettingWrite {
             held: |editor: &mut Self| &mut editor.chosen_quality,
-            stored: |editor: &Self, _| editor.read_preset().codec.clone(),
+            stored: |editor: &Self, _| quality_of(&editor.read_preset().codec),
         };
         let write = self.in_turn(
             move |editor, cx| {
@@ -445,7 +438,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             cx,
         );
         let parts = self.parts.clone();
-        setting.save(self, codec, "Change a save format", write, &parts, cx);
+        setting.save(self, quality, "Change a save format", write, &parts, cx);
     }
 
     /// Writes a typed name and closes the sheet, as *Done* and Escape do and as leaving the pane
@@ -505,23 +498,20 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     fn quality_row(&self, preset: &BridgeSavePreset, editor: &Entity<Self>, cx: &App) -> BoxRow {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
-        let codec = self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value);
         let waits = self.presented_format(preset).holds_quality;
         let target = editor.downgrade();
-        let choose = move |codec: BridgeSaveCodec, quality: BridgeSaveQuality, cx: &mut App| {
+        let choose = move |quality: BridgeSaveQuality, cx: &mut App| {
             // A closed sheet has no format to change.
-            target
-                .update_unless_released(cx, |editor, cx| editor.choose_quality(codec, quality, cx));
+            target.update_unless_released(cx, |editor, cx| editor.choose_quality(quality, cx));
         };
-        let (label, control): (SharedString, _) = match Quality::of(codec) {
-            Quality::BitDepth(depth, codec_at) => {
+        let (label, control): (SharedString, _) = match self.presented_quality(&preset.codec) {
+            BridgeSaveQuality::BitDepth { bit_depth: depth } => {
                 let label: SharedString =
                     text!(strings, Localizable, "Bit depth").into_owned().into();
                 let titles = [BridgeSaveBitDepth::SameAsSource, BridgeSaveBitDepth::Bits16]
                     .map(|depth| (depth, bit_depth_title(depth, strings)));
                 let choose: PopUpChoose<BridgeSaveBitDepth> = Rc::new(move |&bit_depth, _, cx| {
-                    let quality = BridgeSaveQuality::BitDepth { bit_depth };
-                    choose(codec_at(bit_depth), quality, cx)
+                    choose(BridgeSaveQuality::BitDepth { bit_depth }, cx)
                 });
                 let control = row_pop_up(
                     Control::new("save-format-bit-depth", label.clone(), &self.quality_focus)
@@ -534,18 +524,18 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                 );
                 (label, control)
             }
-            Quality::Bitrate(kbps, codec_at) => {
+            BridgeSaveQuality::BitrateKbps { bitrate_kbps: kbps } => {
                 let label: SharedString =
                     text!(strings, Localizable, "Bitrate").into_owned().into();
-                let accepted = bridge_save_format_bitrates_kbps(bridge_save_codec_format(codec))
-                    .expect("a lossy format lists its bitrates");
+                let accepted =
+                    bridge_save_format_bitrates_kbps(bridge_save_codec_format(&preset.codec))
+                        .expect("a lossy format lists its bitrates");
                 let titles = accepted
                     .into_iter()
                     .map(|kbps| (kbps, bitrate_title(kbps, strings)))
                     .collect::<Vec<_>>();
                 let choose: PopUpChoose<u32> = Rc::new(move |&bitrate_kbps, _, cx| {
-                    let quality = BridgeSaveQuality::BitrateKbps { bitrate_kbps };
-                    choose(codec_at(bitrate_kbps), quality, cx)
+                    choose(BridgeSaveQuality::BitrateKbps { bitrate_kbps }, cx)
                 });
                 let control = row_pop_up(
                     Control::new("save-format-bitrate", label.clone(), &self.quality_focus)
