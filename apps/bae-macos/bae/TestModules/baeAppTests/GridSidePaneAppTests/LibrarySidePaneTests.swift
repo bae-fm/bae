@@ -110,6 +110,12 @@ struct LibrarySidePaneTests {
                 try await Wait.until("the pane's slide to begin") {
                     run.recording.passes().last?.motion == true
                 }
+                // The pane mounts its content a frame after its slide
+                // starts, which the grid's pass does not wait for. That
+                // mount is the opening's work, so the count starts after it.
+                try await Wait.until("the pane's content to mount") {
+                    run.recorder.paneSteps.last == .contentMounted
+                }
                 let pass = try #require(run.recording.passes().last)
                 mark = run.calls("listView.setVisible").count
                 run.viewWork.startInteraction()
