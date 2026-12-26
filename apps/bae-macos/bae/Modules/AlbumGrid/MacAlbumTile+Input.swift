@@ -1,8 +1,12 @@
 import AppKit
+import BaeKit
+import OSLog
 
 /// How far the pointer moves with the button down before a press of a card
 /// becomes a drag of it.
 private let dragThreshold: CGFloat = 3
+
+private let logger = Logger.bae("MacAlbumTile")
 
 extension MacAlbumTile: NSDraggingSource {
     /// A click on a card in a window in the background acts on the card, as
@@ -10,15 +14,19 @@ extension MacAlbumTile: NSDraggingSource {
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        pressedAt = event.locationInWindow
+        press = Press(
+            at: event.locationInWindow,
+            onRetryFace: face == .failed
+                && drawsCover(at: event.locationInWindow)
+        )
         dragging = false
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let pressedAt, !dragging else { return }
+        guard let press, !dragging else { return }
         let moved = hypot(
-            event.locationInWindow.x - pressedAt.x,
-            event.locationInWindow.y - pressedAt.y
+            event.locationInWindow.x - press.at.x,
+            event.locationInWindow.y - press.at.y
         )
         guard moved > dragThreshold else { return }
         dragging = true
@@ -31,20 +39,34 @@ extension MacAlbumTile: NSDraggingSource {
 
     /// A press that ends with no drag is a click: on the retry face of a
     /// cover that failed to load, it loads the cover again, and anywhere
-    /// else on the card it goes to the grid with its modifier keys.
+    /// else on the card it goes to the grid with its modifier keys. The
+    /// card can be on its way somewhere else, so the release is not held to
+    /// the tile's frame: a pointer that left the press drags.
     override func mouseUp(with event: NSEvent) {
         defer {
-            pressedAt = nil
+            press = nil
             dragging = false
         }
-        guard pressedAt != nil, !dragging else { return }
-        let point = convert(event.locationInWindow, from: nil)
-        guard bounds.contains(point) else { return }
-        if face == .failed, cardLayout.cover.contains(point) {
+        guard let press, !dragging else { return }
+        if press.onRetryFace {
             retryCover()
             return
         }
         actions.tap(event.modifierFlags)
+    }
+
+    /// Whether the screen draws the tile's cover at `point`, in the window's
+    /// coordinates.
+    private func drawsCover(at point: NSPoint) -> Bool {
+        guard let grid = superview as? AlbumGridDocumentView else {
+            logger.reportBug(
+                operation: "press an album's card",
+                detail: "the card is in no album grid",
+                to: nil
+            )
+            return false
+        }
+        return grid.draws(cover, at: point)
     }
 
     override func menu(for _: NSEvent) -> NSMenu? {

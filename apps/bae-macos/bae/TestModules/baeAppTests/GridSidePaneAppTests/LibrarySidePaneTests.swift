@@ -5,6 +5,7 @@ import Testing
 
 @testable import BaeKitViews
 @testable import MacComponents
+@testable import PlaybackPanes
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport

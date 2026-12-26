@@ -67,9 +67,6 @@ final class AlbumGridNSView: NSView {
     let document: AlbumGridDocumentView
     /// The window's side pane motion, nil outside the main window.
     private let sidePane: SidePaneMotion?
-    /// Whether the grid has told the side pane motion that it moves with the
-    /// pane on the compositor.
-    private var registered = false
     /// The heading, which the pass places by its frame and lays out at the
     /// collapse it places it at.
     let heading = MacLibraryHeading()
@@ -142,14 +139,12 @@ final class AlbumGridNSView: NSView {
     /// the window sets the content's width once, for where the pane ends.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        let inWindow = window != nil
-        guard let sidePane, inWindow != registered else { return }
-        registered = inWindow
-        if inWindow {
-            sidePane.registerCompositorView()
+        guard let sidePane else { return }
+        if window != nil {
+            sidePane.registerCompositorView(self)
         }
         else {
-            sidePane.unregisterCompositorView()
+            sidePane.unregisterCompositorView(self)
         }
     }
 

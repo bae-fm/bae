@@ -8,11 +8,12 @@
 use std::cmp::Ordering;
 
 use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
-use gpui::TestAppContext;
+use bae_gpui_components::SIDE_PANE_WIDTH;
+use gpui::{px, TestAppContext};
 
 use super::{assert_came_back, bounds, first_column, main_window, still_main_window, toggle};
 use crate::{
-    grid_fixture::{Albums, GridFixture},
+    grid_fixture::{spring_opening_budget, Albums, GridFixture},
     grid_motion_frame::{
         covers_keep_their_size_and_picture, holds, in_both_windows, shares, FAR, WIDE,
     },
@@ -186,5 +187,36 @@ async fn a_far_scroll_during_the_motion_asks_for_rows_near_the_view(_cx: &mut Te
     fixture.scroll_before_answers(FAR);
     fixture.frame();
     fixture.assert_asked_for_at_most(before, 100);
+    fixture.finish();
+}
+
+/// The pane takes the right of the window, where the row's last card is.
+#[gpui::test]
+async fn a_card_the_pane_has_yet_to_cover_takes_a_click(_cx: &mut TestAppContext) {
+    let mut fixture = main_window(WIDE, 60).await;
+    let card = *fixture.rows()[0].last().expect("the first row has a card");
+    toggle(&mut fixture, true);
+    assert!(bounds(&mut fixture, card).center().x > px(WIDE.0) - SIDE_PANE_WIDTH);
+    fixture.within(spring_opening_budget("Press a card the pane has yet to cover"), |fixture| {
+        fixture.click_to_first_draw(card);
+        fixture.motion();
+    });
+    assert!(fixture.bounds(GridFixture::detail_of(card)).is_some());
+    fixture.finish();
+}
+
+/// The card's final place is under the pane as the pane starts to close.
+#[gpui::test]
+async fn a_press_on_the_closing_pane_opens_no_card(_cx: &mut TestAppContext) {
+    let mut fixture = main_window(WIDE, 60).await;
+    let card = *fixture.rows()[0].last().expect("the first row has a card");
+    let place = bounds(&mut fixture, card).center();
+    assert!(place.x > px(WIDE.0) - SIDE_PANE_WIDTH);
+    toggle(&mut fixture, true);
+    fixture.motion();
+    toggle(&mut fixture, false);
+    fixture.click_at_to_first_draw(place);
+    fixture.motion();
+    assert_eq!(fixture.open_album(), None);
     fixture.finish();
 }

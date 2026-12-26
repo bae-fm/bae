@@ -4774,7 +4774,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::the_page_follows_a_running_setup_to_its_storage",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
-    "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+DroppedCovers.swift::aClearBehindARefusedCoverSendsNothing",

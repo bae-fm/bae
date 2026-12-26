@@ -38,14 +38,19 @@ public final class SidePaneMotion {
     /// How many of the window's springs of the pane have not ended: a toggle
     /// while the pane moves adds one that runs beside the one before.
     private var runningSprings = 0
-    /// How many views in the content area move on the compositor with the
+    /// The views in the content area that move on the compositor with the
     /// pane.
-    private var compositorViews = 0
+    private let registeredViews = NSHashTable<NSView>.weakObjects()
+
+    /// The views in the content area that move on the compositor with the
+    /// pane, which answer for the presses on what they draw while the pane
+    /// moves.
+    public var compositorViews: [NSView] { registeredViews.allObjects }
 
     /// Whether the content area has a view that moves with the pane on the
     /// compositor, so that the window sets the content's final width at
     /// once.
-    public var contentMovesOnCompositor: Bool { compositorViews > 0 }
+    public var contentMovesOnCompositor: Bool { !compositorViews.isEmpty }
 
     /// The window toggled the pane: its springs begin when Core Animation
     /// commits the layout of the toggle.
@@ -66,12 +71,12 @@ public final class SidePaneMotion {
 
     /// A view that moves with the pane on the compositor is in the window,
     /// or leaves it.
-    public func registerCompositorView() {
-        compositorViews += 1
+    public func registerCompositorView(_ view: NSView) {
+        registeredViews.add(view)
     }
 
-    public func unregisterCompositorView() {
-        compositorViews -= 1
+    public func unregisterCompositorView(_ view: NSView) {
+        registeredViews.remove(view)
     }
 }
 

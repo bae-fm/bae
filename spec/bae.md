@@ -1392,7 +1392,10 @@ heading over it is expanded.
 
 A click during a motion starts the next change from where every card and detail
 stands, at the speed the motion gives them, and the clicked card stays where it
-stands on screen. Clicks on one card that come faster than the spring leave the
+stands on screen. During a motion, a click goes to what the screen draws under
+the pointer: a card takes it where the card is drawn, one the side pane has yet
+to cover included, and a closing side pane takes the clicks on the part of it
+still on screen. Clicks on one card that come faster than the spring leave the
 grid as the same clicks a second apart leave it: the same scroll offset, the
 same detail and every card in the same place. A toggle of the side pane while
 the pane moves turns the pane from where it stands, at the speed it has.

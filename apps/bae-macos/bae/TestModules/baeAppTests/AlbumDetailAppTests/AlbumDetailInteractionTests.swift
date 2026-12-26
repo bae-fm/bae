@@ -1,5 +1,6 @@
 import AppKit
 import FakeCore
+import QuartzCore
 import Testing
 
 @testable import ShotsHarness
@@ -157,6 +158,58 @@ struct AlbumDetailInteractionTests {
                 try place(of: next),
             ]
             #expect(read == read.sorted(), "\(read)")
+        }
+    }
+
+    @Test("A moving card takes a click where it is drawn")
+    func aMovingCardTakesAClickWhereItIsDrawn() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            let rows = run.recording.cardRows()
+            try #require(rows.count >= 2, "\(rows.count) rows of cards")
+            let above = rows[0][0].title
+            let below = rows[1][0]
+            let id = try run.albumId(of: below.title)
+
+            try await run.holdingMotion { clock in
+                try await run.click(card: above)
+                try await run.handingOnAnswers {
+                    run.recording.passes().last?.motion == true
+                }
+                try await clock.startMotions()
+                clock.advance(by: 0.1)
+                let advanced = CACurrentMediaTime()
+                let pass = try #require(run.recording.passes().last)
+                try await run.sampleOfMotion(
+                    "a sample of the detail opening",
+                    on: try #require(pass.spring),
+                    after: advanced
+                )
+                let key = try #require(
+                    run.recording.key(of: below.title, in: pass)
+                )
+                let drawn = try #require(
+                    run.recording.samples().last?.slots[key]
+                )
+                // The window's bottom cuts the card off.
+                let shown = drawn.intersection(pass.visible)
+                try #require(!shown.isEmpty, "\(drawn) is out of view")
+                let place = CGPoint(x: shown.midX, y: shown.midY)
+                #expect(
+                    try !run.slot(of: below.title, in: pass).contains(place),
+                    "the card is at its final place already"
+                )
+                run.viewWork.startInteraction()
+                try run.click(at: place)
+            }
+
+            try await run.settled("the card's detail to open") {
+                run.showsDetail(of: id)
+            }
+            WorkBudgets.expectWithin(
+                .switchAlbumDetailToAnotherRow,
+                counter: run.viewWork
+            )
+            #expect(run.calls("albumHead.setId").last == id)
         }
     }
 

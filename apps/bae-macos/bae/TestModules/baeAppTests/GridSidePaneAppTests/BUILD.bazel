@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "GridSidePaneAppTests",
     srcs = [
+        "LibrarySidePaneClickTests.swift",
         "LibrarySidePaneDirectionTests.swift",
         "LibrarySidePaneSpringTests.swift",
         "LibrarySidePaneTests.swift",

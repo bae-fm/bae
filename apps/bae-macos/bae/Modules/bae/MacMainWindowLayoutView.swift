@@ -17,15 +17,16 @@ private let layoutLogger = Logger.bae("MacMainWindowLayout")
 ///
 /// A toggle of the side pane lays the window out once, for where the pane
 /// ends, and plays the pane's motion as a Core Animation spring of the pane's
-/// layer. The window tells the section's views about the toggle through its
-/// `SidePaneMotion`, and a view that moves with the pane on the compositor,
-/// such as the album grid, adds its own springs on the same spring and begin
-/// time. A section that SwiftUI draws cannot do that, so the window sets its
-/// width on each frame of the slide, from where the pane's layer stands. The
-/// window measures the title bar and the now playing bar only when a bar
-/// reports that its content's size changed, so no frame of a motion lays them
-/// out to measure them. While the system reduces motion, a toggle starts no
-/// motion: its one layout puts every part at its place.
+/// layer. While it runs, a press goes to what is drawn under the pointer
+/// (`hitTest`). The window tells the section's views about the toggle through
+/// its `SidePaneMotion`, and a view that moves with the pane on the
+/// compositor, such as the album grid, adds its own springs on the same spring
+/// and begin time. A section that SwiftUI draws cannot do that, so the window
+/// sets its width on each frame of the slide, from where the pane's layer
+/// stands. The window measures the title bar and the now playing bar only when
+/// a bar reports that its content's size changed, so no frame of a motion lays
+/// them out to measure them. While the system reduces motion, a toggle starts
+/// no motion: its one layout puts every part at its place.
 final class MacMainWindowLayoutView: NSView {
     override var isFlipped: Bool { true }
 
@@ -345,6 +346,45 @@ final class MacMainWindowLayoutView: NSView {
         func tick(_ link: CADisplayLink) {
             action(link)
         }
+    }
+}
+
+// MARK: Presses during a slide
+
+extension MacMainWindowLayoutView {
+    /// While the pane slides, the pane and the section have the frames the
+    /// slide ends at, and the screen draws them on the way there, so a press
+    /// between the bars goes to what is drawn under the pointer. Where the
+    /// pane is drawn, an opening pane takes it, and a closing one takes it and
+    /// does nothing. Elsewhere the section takes it: a view that moves on the
+    /// compositor answers for itself, because it can draw outside the
+    /// section's frame.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard motion.isMoving else { return super.hitTest(point) }
+        let here = convert(point, from: superview)
+        guard bounds.contains(here), here.y >= titleBar.frame.maxY,
+            here.y < nowPlayingBar.frame.minY
+        else { return super.hitTest(point) }
+        let pane = shownPaneFrame
+        if (pane.minX..<pane.maxX).contains(here.x) {
+            return sidePaneShown ? super.hitTest(point) : self
+        }
+        if !slideFollows {
+            for view in motion.compositorViews {
+                if let hit = view.hitTest(convert(here, to: view.superview)) {
+                    return hit
+                }
+            }
+        }
+        return content.hitTest(here) ?? self
+    }
+
+    /// The window's own view takes a press while the pane slides, on a
+    /// closing pane or where the section draws nothing, and does nothing with
+    /// it.
+    override func mouseDown(with event: NSEvent) {
+        guard !motion.isMoving else { return }
+        super.mouseDown(with: event)
     }
 }
 

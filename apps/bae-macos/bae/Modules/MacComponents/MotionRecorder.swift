@@ -253,36 +253,18 @@ import BaeKitViews
             public var description: String { what }
         }
 
-        /// Where the screen draws `view` now, in points from the window's top
-        /// left: its layer's presentation bounds, converted through each
-        /// presentation above it up to the window's content layer. Nil for
-        /// no view, a view in no window, and a view that the window has not
-        /// displayed yet, which has no layer or no presentation and is not
-        /// on screen.
+        /// Where the screen draws `view` now (`NSWindow.drawnFrame`), in
+        /// points from the window's top left. Nil for no view, a view in no
+        /// window, and a view that the window has not displayed yet, which
+        /// has no layer or no presentation and is not on screen.
         public static func shown(_ view: NSView?) throws -> CGRect? {
-            guard let view, let window = view.window else { return nil }
-            guard let content = window.contentView else {
-                throw Unplaced(what: "the window has no content view")
-            }
             // AppKit gives a view of a layer-backed window its layer when it
             // first displays the view, so a view with no layer yet, as a
             // grid just put in the window has, is not on screen.
-            guard let contentLayer = content.layer,
-                let layer = view.layer,
-                var at = layer.presentation()
+            guard let view, let window = view.window, let layer = view.layer
             else { return nil }
-            var rect = at.bounds
-            while at.model() !== contentLayer {
-                guard let above = at.superlayer else {
-                    throw Unplaced(
-                        what:
-                            "the presentation of \(view)'s layer lies under no window content layer"
-                    )
-                }
-                rect = at.convert(rect, to: above)
-                at = above
-            }
-            return fromTop(content.convert(rect, to: nil), in: window)
+            return try window.drawnFrame(of: layer)
+                .map { fromTop($0, in: window) }
         }
 
         /// Records that a tick of the window's clock ran its followers from

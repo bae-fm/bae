@@ -14,6 +14,15 @@ import SwiftUI
 /// narrows shows its final words from the start. The tile's layer clips
 /// nothing: the shadow and the ring draw outside its frame.
 final class MacAlbumTile: NSView {
+    /// A mouse-down on the tile.
+    struct Press {
+        /// Where the mouse went down, in the window.
+        let at: NSPoint
+        /// Whether it went down on the retry face of a cover that failed to
+        /// load.
+        let onRetryFace: Bool
+    }
+
     /// What the tile shows: the component's props.
     struct Props: Equatable {
         var title: String
@@ -125,8 +134,8 @@ final class MacAlbumTile: NSView {
     /// load.
     var attempt = 0
 
-    /// The point of the mouse-down of a click or drag, until its mouse-up.
-    var pressedAt: NSPoint?
+    /// The mouse-down of a click or drag, until its mouse-up.
+    var press: Press?
     var dragging = false
     /// The tile's children for VoiceOver, made again when its words
     /// change.

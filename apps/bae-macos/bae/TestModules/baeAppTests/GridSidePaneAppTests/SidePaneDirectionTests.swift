@@ -8,6 +8,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person toggles the side pane in a window that reads from right to
 /// left: the pane is at the window's left and slides in from there, and the
@@ -99,6 +100,39 @@ struct SidePaneDirectionTests {
                 )
                 try await run.settled("the side pane to come to rest")
             }
+        }
+    }
+
+    /// The pane takes the left of the window, where the row's last card is.
+    @Test("A card the pane has yet to cover takes a click in Hebrew")
+    func aCardThePaneHasYetToCoverTakesAClickInHebrew() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            layoutDirection: .rightToLeft
+        ) { run in
+            let card = try #require(
+                run.recording.cardRows().first?
+                    .min { $0.frame.minX < $1.frame.minX }
+            )
+            let place = CGPoint(x: card.frame.midX, y: card.frame.midY)
+            #expect(place.x < MacSidePaneLayout.width)
+            let id = try run.albumId(of: card.title)
+            let queue = try run.control("Queue")
+            run.window.layoutIfNeeded()
+            try await run.holdingMotion { clock in
+                try run.click(centerOf: queue)
+                try await clock.startMotions()
+                try await Wait.until("the pane's slide to begin") {
+                    run.recording.passes().last?.motion == true
+                }
+                run.viewWork.startInteraction()
+                try run.click(at: place)
+            }
+            try await run.settled("the card's detail to open") {
+                run.showsDetail(of: id)
+            }
+            WorkBudgets.expectWithin(.openAlbumDetail, counter: run.viewWork)
+            #expect(run.calls("albumHead.setId").last == id)
         }
     }
 
