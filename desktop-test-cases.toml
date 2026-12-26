@@ -262,9 +262,10 @@ reason = "The arrow keys move between the tabs on Windows and Linux, and the Mac
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_reveal_that_finds_nothing_after_rows_were_replaced_keeps_the_row_on_top",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_scroll_that_cancels_a_reveal_of_replaced_rows_keeps_the_row_on_top",
 ]
-reason = "The Mac reads a reveal's list beside the list on screen and drops it when a scroll cancels the reveal, so it never leaves the rows on screen replaced."
+reason = "The Mac reads a reveal's list beside the list on screen, so a reveal that ends with no list to show never leaves the rows on screen replaced."
 
 [[one_app]]
 tests = [

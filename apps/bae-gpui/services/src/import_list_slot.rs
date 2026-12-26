@@ -595,7 +595,12 @@ impl ImportListSlot {
                 Ok(Some(opening)) => opening,
                 Ok(None) => {
                     slot.update_unless_released(cx, |slot, cx| {
-                        slot.transition_ended(revealing, None, cx)
+                        slot.transition_ended(revealing, None, cx);
+                        // The reveal may have ended another read before its list opened. A
+                        // failure shows in place of the list, and Retry reads the list again.
+                        if slot.failure.is_none() {
+                            slot.show_asked(cx);
+                        }
                     });
                     return;
                 }

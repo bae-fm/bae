@@ -548,6 +548,32 @@ async fn a_scroll_that_cancels_a_reveal_of_replaced_rows_keeps_the_row_on_top(
     table.finish();
 }
 
+/// A second reveal finds nothing while the first one's rows wait, and the list is still read and
+/// opened, so core follows the row the person puts on top.
+#[gpui::test]
+async fn a_reveal_that_finds_nothing_after_rows_were_replaced_keeps_the_row_on_top(
+    _cx: &mut TestAppContext,
+) {
+    let mut fixtures = revealable(8);
+    let gone = release_row(9).candidate_key;
+    fixtures.reveal.set((request(), gone.clone()), vec![Ok(None)]);
+    let mut table = TableStage::open(fixtures).await;
+    let on_top = table.top_of("Release 0");
+    let key = release_row(8).candidate_key;
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.reveal_candidate(key, cx)).unwrap();
+    answer(&mut table, "reveal_candidate");
+
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.reveal_candidate(gone, cx)).unwrap();
+    table.app.settle().unwrap();
+    table.wheel(row_height());
+    table.app.settle().unwrap();
+    table.deliver(three_arrived());
+
+    assert_eq!(table.place().position, 4);
+    assert_eq!(table.top_of("Release 1"), on_top);
+    table.finish();
+}
+
 /// The list of 80 releases, which the oldest first order shows the other way round.
 fn reorderable() -> FakeImportListFixtures {
     let mut reordered = request();
