@@ -77,9 +77,12 @@ class QueueOrderTest {
     }
 
     /** A step of the drag onto the row [onto], with the rows placed where the sheet draws them now. */
-    private fun QueueOrder.stepOnto(onto: String): DraggedRow? {
+    private fun QueueOrder.stepOnto(
+        onto: String,
+        topRow: Int = 0,
+    ): DraggedRow? {
         placeRows()
-        return step(onto)
+        return step(onto) { topRow }
     }
 
     private fun dragged(
@@ -105,29 +108,29 @@ class QueueOrderTest {
         order.placeRows()
 
         assertEquals(RowPlace(BridgeQueueLane.CONTEXT, 0), order.placeOf("b"))
-        assertEquals(CoreRow(1, movedByDrag = false), order.coreRowOf("b"))
+        assertEquals(1, order.coreIndexOf("b"))
         assertEquals(RowPlace(BridgeQueueLane.CONTEXT, 2), order.placeOf("a"))
-        assertEquals(CoreRow(0, movedByDrag = true), order.coreRowOf("a"))
-        assertEquals(CoreRow(3, movedByDrag = false), order.coreRowOf("d"))
+        assertEquals(0, order.coreIndexOf("a"))
+        assertEquals(3, order.coreIndexOf("d"))
     }
 
     @Test
-    fun aSecondDropBeforeTheFirstReturnsKeepsTheFirstDropsRow() {
+    fun aSecondDragBeforeTheFirstReturnsKeepsTheFirstDragsRow() {
         val order = QueueOrder()
         val value = context(total = 4, read = rows("a", "b", "c", "d"))
         order.apply(emptyList(), value)
         order.dragging()
         order.start(BridgeQueueLane.CONTEXT, "a", 0)
         order.stepOnto("c")
-        order.released(topContext = 0)
-        // The row b, the first one from the top that the drag did not move.
+        // The drag takes the top row, a, so the lane keeps the row b.
         assertEquals(KeptLaneRow(index = 1, position = 0), order.context.keptRow)
+        order.released()
 
         order.dragging()
         order.start(BridgeQueueLane.CONTEXT, "b", 0)
-        order.stepOnto("d")
-        order.released(topContext = 0)
+        order.stepOnto("d", topRow = 1)
         assertEquals(KeptLaneRow(index = 1, position = 3), order.context.keptRow)
+        order.released()
 
         order.apply(emptyList(), value)
         order.reorderReturned(BridgeQueueLane.CONTEXT)
@@ -148,7 +151,7 @@ class QueueOrderTest {
         // The drag ends before the reorder returns: the moves stay on screen, whatever core reads.
         order.apply(emptyList(), context(total = 6, read = rows("a", "b", "c", "d")))
         assertEquals(listOf("b", "c", "a", "d", null, null), order.context.shown())
-        order.released(topContext = 0)
+        order.released()
         order.apply(emptyList(), context(total = 6, read = rows("a", "c", "b", "d")))
         assertEquals(listOf("b", "c", "a", "d", null, null), order.context.shown())
 
@@ -169,7 +172,7 @@ class QueueOrderTest {
         order.dragging()
         order.start(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("c")
-        order.released(topContext = 0)
+        order.released()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
         assertEquals("the hold waits for the reorder", listOf("b", "c", "a"), order.manual.map { it.entryId })
 
@@ -184,11 +187,11 @@ class QueueOrderTest {
         order.dragging()
         order.start(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("b")
-        order.released(topContext = 0)
+        order.released()
         order.dragging()
         order.start(BridgeQueueLane.MANUAL, "c", 2)
         order.stepOnto("a")
-        order.released(topContext = 0)
+        order.released()
         order.apply(listOf(entry("a"), entry("b"), entry("c")), null)
 
         order.reorderReturned(BridgeQueueLane.MANUAL)
@@ -204,7 +207,7 @@ class QueueOrderTest {
         order.dragging()
         order.start(BridgeQueueLane.MANUAL, "a", 0)
         order.stepOnto("b")
-        order.released(topContext = 0)
+        order.released()
         order.dragging()
         order.start(BridgeQueueLane.CONTEXT, "x", 0)
         order.stepOnto("y")
@@ -251,7 +254,7 @@ class QueueOrderTest {
         assertEquals(dragged(BridgeQueueLane.MANUAL, "m", 1), order.stepOnto("n"))
         assertEquals(listOf("n", "m"), order.manual.map { it.entryId })
         assertNull("a step onto a row of the other lane moves nothing", order.stepOnto("a"))
-        order.released(topContext = 0)
+        order.released()
 
         order.start(BridgeQueueLane.CONTEXT, "a", 0)
         assertEquals(dragged(BridgeQueueLane.CONTEXT, "a", 1), order.stepOnto("b"))
@@ -267,7 +270,7 @@ class QueueOrderTest {
         order.start(BridgeQueueLane.MANUAL, "d", 3)
         order.stepOnto("b")
 
-        assertEquals(LaneDrop("d", BridgeQueueLane.MANUAL, above = "a", below = "b"), order.released(topContext = 0))
+        assertEquals(LaneDrop("d", BridgeQueueLane.MANUAL, above = "a", below = "b"), order.released())
     }
 
     @Test
@@ -278,7 +281,7 @@ class QueueOrderTest {
         order.stepOnto("c")
         assertEquals(listOf("b", "c", "a", null), order.context.shown())
 
-        assertEquals(LaneDrop("a", BridgeQueueLane.CONTEXT, above = "c", below = null), order.released(topContext = 0))
+        assertEquals(LaneDrop("a", BridgeQueueLane.CONTEXT, above = "c", below = null), order.released())
     }
 
     @Test
@@ -298,9 +301,9 @@ class QueueOrderTest {
         assertEquals(
             "one reorder, for where the row now sits",
             LaneDrop("m", BridgeQueueLane.MANUAL, above = "o", below = "p"),
-            order.released(topContext = 0),
+            order.released(),
         )
-        assertNull("a release sends once", order.released(topContext = 0))
+        assertNull("a release sends once", order.released())
         order.apply(listOf(entry("n"), entry("o"), entry("m"), entry("p")), context(total = 0))
         order.reorderReturned(BridgeQueueLane.MANUAL)
         assertEquals(listOf("n", "o", "m", "p"), order.manual.map { it.entryId })
@@ -313,6 +316,6 @@ class QueueOrderTest {
         order.dragging()
         order.start(BridgeQueueLane.MANUAL, "m", 0)
         assertNull("a step onto a section header moves nothing", order.stepOnto("uphdr"))
-        assertNull(order.released(topContext = 0))
+        assertNull(order.released())
     }
 }

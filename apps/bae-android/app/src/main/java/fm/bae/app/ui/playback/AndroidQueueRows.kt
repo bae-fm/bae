@@ -36,7 +36,7 @@ internal fun LazyListScope.queueRows(
     val queue = sheet.queue
     val laneKind = lane.lane
     // Up Next is read whole, so each row with no entry is one of what's playing from.
-    val key = { index: Int -> lane.itemAt(index)?.entryId ?: placeholderKey(queue.order.context.coreRowAt(index)) }
+    val key = { index: Int -> lane.itemAt(index)?.entryId ?: placeholderKey(queue.order.context.coreIndexAt(index)) }
     items(count = lane.size, key = key) { index ->
         val item = lane.itemAt(index)
         if (item == null) {

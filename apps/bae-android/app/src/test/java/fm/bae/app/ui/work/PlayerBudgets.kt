@@ -139,7 +139,7 @@ internal object PlayerBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.COLLAPSE_FULL_PLAYER, 16, MEASURED),
             WorkBudgets.FrameException(QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE, 36, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
-            WorkBudgets.FrameException(QueueInteraction.DRAG_QUEUE_ENTRY, 32, DRAG_REPORTS_THE_UNMOVED_ROWS),
+            WorkBudgets.FrameException(QueueInteraction.DRAG_QUEUE_ENTRY, 32, DRAG_REPORTS_THE_KEPT_ROW),
             WorkBudgets.FrameException(QueueInteraction.DRAG_THE_TOP_QUEUE_TRACK_DOWN, 83, CORE_MOVES_THE_KEPT_ROW),
             WorkBudgets.FrameException(QueueInteraction.DROP_A_QUEUE_TRACK_AT_THE_TOP, 27, CORE_MOVES_THE_KEPT_ROW),
             WorkBudgets.FrameException(QueueInteraction.DROP_A_QUEUE_TRACK_THAT_FAILS_TO_MOVE, 26, DRAG_AND_SCROLL_STEP_BY_FRAME),

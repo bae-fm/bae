@@ -279,9 +279,9 @@ internal const val ROWS_FADE_IN_AFTER_THE_MOVE =
     "core reads the rows on screen once the move returns, and each fades in over its placeholder a frame at a time"
 
 /** Why the reports of the rows on screen cost a drag of the queue's top upcoming row frames. */
-internal const val DRAG_REPORTS_THE_UNMOVED_ROWS =
-    "the report of the rows on screen leaves out the row the drag moved, so the queue answers one report while the " +
-        "drag's moves show and another once the row is back in the report"
+internal const val DRAG_REPORTS_THE_KEPT_ROW =
+    "while a drag's moves show, the report of the rows on screen names the row below the dragged one, which the " +
+        "queue keeps, so the queue answers one report then and another once the move returns"
 
 /** Why tracks that arrive far above a queue drag run each row on screen again. */
 internal const val ROWS_MOVE_PAST_THE_KEY_LOOKUP =

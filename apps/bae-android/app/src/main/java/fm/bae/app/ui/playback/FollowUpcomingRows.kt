@@ -10,11 +10,11 @@ import fm.bae.app.ui.HeldRow
 import fm.bae.app.ui.RowsFollowed
 
 /**
- * Tells the tail which of its rows show in [listState], at their places in core's read, and keeps the first one that no
- * drag moved where it is while an upcoming track is the first item on screen. From a drop until the lane shows core's
- * read again, the row it tells the tail to keep is the lane's kept one ([ContextLaneOrder.keptRow]), wherever the
- * person scrolls. [aboveUpcoming] adds the list's items above the upcoming tracks. The list takes the
- * modifier of [followed].
+ * Tells the tail which of its rows show in [listState], at their places in core's read, and keeps the top one where it
+ * is while an upcoming track is the first item on screen. From a drag's first step until the lane shows core's read
+ * again, the row it tells the tail to keep is the lane's kept one ([ContextLaneOrder.keptRow]), wherever the person
+ * scrolls. [aboveUpcoming] adds the list's items above the upcoming tracks. The list takes the modifier of
+ * [followed].
  */
 @Composable
 internal fun FollowUpcomingRows(
@@ -29,9 +29,8 @@ internal fun FollowUpcomingRows(
         listState = listState,
         followed = followed,
         topRowMovedBy = { queue.order.context.topRowMovedBy },
-        position = { drawn -> queue.order.upcomingRow(drawn.key)?.index },
+        position = { drawn -> queue.order.upcomingRow(drawn.key) },
         item = item,
-        moved = { drawn -> queue.order.upcomingRow(drawn.key)?.movedByDrag == true },
         held = {
             queue.order.context.keptRow
                 ?.let { kept -> HeldRow(position = kept.index, item = item(kept.position)) }
@@ -42,13 +41,11 @@ internal fun FollowUpcomingRows(
 }
 
 /**
- * The position in what's playing from of the first of its rows on screen in [listState]; null while the screen shows
- * none.
+ * Where core's read has the first upcoming track on screen in [listState]. Asked at a step of a drag onto such a
+ * track, so the screen shows one.
  */
-internal fun QueueOrder.topUpcomingPosition(listState: LazyListState): Int? =
-    listState.layoutInfo.visibleItemsInfo
-        .firstNotNullOfOrNull { upcomingRow(it.key) }
-        ?.let { context.positionOf(it.index) }
+internal fun QueueOrder.topUpcomingRow(listState: LazyListState): Int =
+    listState.layoutInfo.visibleItemsInfo.firstNotNullOf { upcomingRow(it.key) }
 
 /** A list's scope that counts the items it is given and composes none. */
 private class ItemCount : LazyListScope {
@@ -74,7 +71,7 @@ private class ItemCount : LazyListScope {
 }
 
 /** Where core's read has the upcoming track of the item keyed [key]; null for any other item. */
-private fun QueueOrder.upcomingRow(key: Any): CoreRow? =
+private fun QueueOrder.upcomingRow(key: Any): Int? =
     when {
         key !is String -> {
             null
@@ -82,21 +79,16 @@ private fun QueueOrder.upcomingRow(key: Any): CoreRow? =
 
         // Only the tail has rows that are not read, so only its items have these keys.
         key.startsWith(PLACEHOLDER_KEY) -> {
-            val row = key.removePrefix(PLACEHOLDER_KEY)
-            CoreRow(row.removePrefix(MOVED_KEY).toInt(), movedByDrag = row.startsWith(MOVED_KEY))
+            key.removePrefix(PLACEHOLDER_KEY).toInt()
         }
 
         else -> {
-            coreRowOf(key)
+            coreIndexOf(key)
         }
     }
 
 /** The key of an upcoming track's item while its row is not read, which says where core's read has it. */
-internal fun placeholderKey(row: CoreRow): String =
-    PLACEHOLDER_KEY + (if (row.movedByDrag) MOVED_KEY else "") + row.index
+internal fun placeholderKey(coreIndex: Int): String = PLACEHOLDER_KEY + coreIndex
 
 /** The start of the key of an upcoming track's item while its row is not read. */
 private const val PLACEHOLDER_KEY = "placeholder-"
-
-/** What follows [PLACEHOLDER_KEY] in the key of a row that a drag moved. */
-private const val MOVED_KEY = "moved-"

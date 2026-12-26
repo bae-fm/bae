@@ -155,7 +155,7 @@ internal fun rememberReorderableQueue(
         rememberReorderableLazyListState(listState) { from, to ->
             // A step of the drag moves the rows on screen only; its release sends the one reorder.
             val onto = to.key as? String
-            if (onto == null || order.step(onto) == null) {
+            if (onto == null || order.step(onto) { order.topUpcomingRow(listState) } == null) {
                 logger.debug("reorder: nothing moved (from=${from.key}, to=${to.key})")
             }
         }
@@ -163,7 +163,7 @@ internal fun rememberReorderableQueue(
     // read of the order the queue's tables hold, whether the reorder moved the row, moved nothing or failed
     // (and the sheet shows its error).
     val onDropped: () -> Unit = {
-        order.released(order.topUpcomingPosition(listState))?.let { drop ->
+        order.released()?.let { drop ->
             scope.launch {
                 failures.answer(
                     "reorderEntry",

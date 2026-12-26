@@ -51,13 +51,13 @@ fun FollowPageRows(
  * The list takes the modifier of [followed].
  *
  * [position] gives the place in core's order of the row an item draws, or null for an item that draws none, and [item]
- * gives the item that draws the row at a place. A list can draw some rows in an order core does not have: [moved] says
- * which items draw them, and the list reports and keeps the other rows. While [held] names a row, the list reports
- * that row as the one it keeps, on screen or not, and keeps it in place of its top row. The list keeps its top row
- * while the first item on screen draws a row, except that a list that [staysAtTop] keeps none while it is at its top,
- * so a row that arrives above the first one shows. [topRowMovedBy] is that of the value the list draws. When the next
- * value says the kept row moved, or [movesTakenOff] counts that the list took those rows back to core's order over the
- * same list, the list scrolls to keep the row it has on top, at the offset it has, in the frame that first draws it.
+ * gives the item that draws the row at a place. A list can draw rows in an order core does not have. While it does,
+ * [held] names a row that the list reports as the one it keeps, on screen or not, and keeps in place of its top row.
+ * Else the list keeps its top row while the first item on screen draws a row, except that a list that [staysAtTop]
+ * keeps none while it is at its top, so a row that arrives above the first one shows. [topRowMovedBy] is that of the
+ * value the list draws. When the next value says the kept row moved, or [movesTakenOff] counts that the list took those
+ * rows back to core's order over the same list, the list scrolls to keep the row it keeps, at the offset it has, in the
+ * frame that first draws it.
  */
 @Composable
 fun FollowRowsOnScreen(
@@ -67,7 +67,6 @@ fun FollowRowsOnScreen(
     position: (LazyListItemInfo) -> Int?,
     item: (Int) -> Int,
     staysAtTop: Boolean = false,
-    moved: (LazyListItemInfo) -> Boolean = { false },
     movesTakenOff: () -> Int = { 0 },
     held: () -> HeldRow? = { null },
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
@@ -89,7 +88,7 @@ fun FollowRowsOnScreen(
 
     fun rowsOnScreen(): BridgeRowsOnScreen? {
         val items = listState.layoutInfo.visibleItemsInfo
-        val rows = items.filterNot(moved).mapNotNull(position)
+        val rows = items.mapNotNull(position)
         if (rows.isEmpty()) return null
         return BridgeRowsOnScreen(
             first = rows.first().toULong(),
@@ -119,13 +118,11 @@ fun FollowRowsOnScreen(
                 }
             } else {
                 rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
-                    val item = listState.layoutInfo.visibleItemsInfo.first { !moved(it) && position(it) != null }
-                    KeptRow(position = rows.first.toInt(), offset = item.offset)
+                    KeptRow(position = rows.first.toInt(), offset = items.first().offset)
                 }
             }
         },
-        // Rows that a drag moved and core did not can take the kept row's item with them. Another list's rows are at
-        // its own places.
+        // Another list's rows are at its own places.
         itemOf = { row, sameList -> if (sameList) item(row) else null },
         request = listState::requestScrollToItem,
         inside = { scroll -> LazyLayoutScrollScope(listState, scroll) },

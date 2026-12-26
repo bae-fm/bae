@@ -466,17 +466,25 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         // The playing track and the context's label are the items above the upcoming tracks.
         queueList().performScrollToIndex(41)
         compose.waitForIdle()
+        dropWithTheReturnHeld("Queue track 043", onto = "Queue track 040")
+        assertEquals(listOf("reorderEntry entry-44"), player.transportCalls)
+        return player
+    }
+
+    /** Drags the track [dragged] up onto the place of the track [onto] and drops it, with the move's return held. */
+    private fun dropWithTheReturnHeld(
+        dragged: String,
+        onto: String,
+    ) {
         answers.hold("reorderEntry")
-        val above = pixelsFromTop("Queue track 040") - pixelsFromTop("Queue track 043")
-        compose.lift(compose.onNodeWithText("Queue track 043"))
+        val up = pixelsFromTop(onto) - pixelsFromTop(dragged)
+        compose.lift(compose.onNodeWithText(dragged))
         compose.mainClock.autoAdvance = false
-        queueList().performTouchInput { moveBy(Offset(0f, above)) }
+        queueList().performTouchInput { moveBy(Offset(0f, up)) }
         compose.mainClock.advanceTimeBy(TWO_FRAMES_MS)
         queueList().performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertEquals(listOf("reorderEntry entry-44"), player.transportCalls)
-        return player
     }
 
     private fun returnTheMove() {
@@ -545,6 +553,30 @@ class ListTopRowInteractionTest : InteractionOnFake() {
                 returnTheMove()
             },
             shows = { assertEquals(slot, topOf(top)) },
+        )
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aScrollAfterADropUnderThePlayingTrackKeepsTheRowsInPlaceAtItsReturn() {
+        val player = openQueue()
+        // The playing track is the first item on screen, so the screen keeps no top row as the drag starts.
+        dropWithTheReturnHeld("Queue track 003", onto = "Queue track 001")
+        assertEquals(listOf("reorderEntry entry-4"), player.transportCalls)
+        val shown = listOf("Queue track 010", "Queue track 011", "Queue track 012")
+        var tops = emptyList<Pair<String, Dp>>()
+
+        perform(
+            QueueInteraction.SCROLL_DOWN_DURING_A_QUEUE_MOVE,
+            action = {
+                queueList().performScrollToIndex(11)
+                compose.waitForIdle()
+                // The track 001, which the drop did not move.
+                assertEquals("entry-2", player.followedUpcoming)
+                tops = shown.map { it to topOf(it) }
+                returnTheMove()
+            },
+            shows = { assertEquals(tops, shown.map { it to topOf(it) }) },
         )
     }
 }
