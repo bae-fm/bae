@@ -17,7 +17,8 @@ extension WorkBudgets {
                     "Artwork": [.body: 17],
                     "MacPersonPage": [.body: 5],
                 ]
-            )
+            ),
+            rowsTakeTheirIds,
         ]
     )
 }

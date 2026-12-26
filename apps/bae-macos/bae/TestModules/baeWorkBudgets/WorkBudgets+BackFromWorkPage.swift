@@ -24,6 +24,7 @@ extension WorkBudgets {
                     "BoxedIconFace": [.body: 2]
                 ]
             ),
+            rowsTakeTheirIds,
         ]
     )
 }

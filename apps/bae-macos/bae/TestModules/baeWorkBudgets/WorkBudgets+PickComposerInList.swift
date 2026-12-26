@@ -23,6 +23,7 @@ extension WorkBudgets {
                     "Artwork": [.body: 6]
                 ]
             ),
+            rowsTakeTheirIds,
         ]
     )
 }

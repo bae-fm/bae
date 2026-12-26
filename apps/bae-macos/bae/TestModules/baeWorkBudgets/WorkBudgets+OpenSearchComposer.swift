@@ -24,6 +24,7 @@ extension WorkBudgets {
                     "MacTitleBar": [.body: 3],
                 ]
             ),
+            rowsTakeTheirIds,
         ]
     )
 }

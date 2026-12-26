@@ -24,14 +24,17 @@ extension WorkBudgets {
                     "MacPersonPage": [.body: 5]
                 ]
             ),
-            (
-                "the section's rows show their places, then take their ids as the list's rows arrive",
-                [
-                    "KeptListRows": [.body: 2]
-                ]
-            ),
+            rowsTakeTheirIds,
         ]
     )
+
+    /// A section of a person's page lays out its preview's places before the
+    /// list has delivered, so that the sections under it stand where they are.
+    static let rowsTakeTheirIds:
+        (reason: String, views: [String: [ViewWork: Int]]) = (
+            "the section's rows show their places, then take their ids as the list's rows arrive",
+            ["KeptListRows": [.body: 2]]
+        )
 
     static let showSeeAllFailureDetailsExceptions = exceptions(
         of: .personPage(.showSeeAllFailureDetails),

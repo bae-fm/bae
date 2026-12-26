@@ -13,11 +13,20 @@ extension WorkBudgets {
         // over more turns.
         .details(.openArtist): 2228,
         // 4 of the questions place the strip that covers the gap above a
-        // person page's section headings.
-        .pickArtistInList: 480,
-        // The window lays out again as each read of the page answers. 4 of the questions place the strip that covers the
-        // gap above the page's section headings.
-        .pickComposerInList: 184,
+        // person page's section headings. Each of the 12 tiles' places is a
+        // view of its own (MacArtistAlbumSlot), which takes 11 questions.
+        // A place takes its album's id as the albums arrive, so that the page
+        // can keep it on top, and SwiftUI asks each counted view of the new
+        // tile (MacArtistAlbumTile, Artwork, ArtworkPicture and
+        // StableOptionalText) one question more.
+        .pickArtistInList: 660,
+        // The window lays out again as each read of the page answers. 4 of the
+        // questions place the strip that covers the gap above the page's
+        // section headings. The work's preview is in a stack that lays out
+        // each of its rows, so that the sections under it stay where they
+        // are, and SwiftUI asks each counted view of the row one question
+        // more than in a lazy stack.
+        .pickComposerInList: 187,
         // Back adds a fresh MacContentUnavailable for the Artists title
         // inside MacLibraryArtistsDetail's full-size frame. SwiftUI asks the title
         // 7 questions, one more than the pane's 6. With 4 each for the page
@@ -50,10 +59,12 @@ extension WorkBudgets {
         .scrollPeopleList: 124,
         // The list's rows lay out as they take the failure's place.
         .retryFailedArtists: 93,
-        // The page's twelve tiles lay out at their new width.
-        .resizePersonPage: 400,
-        // The twelve tiles lay out in one column fewer and read their covers.
-        .resizePersonPageAcrossColumns: 761,
+        // The page's twelve tiles lay out at their new width, and each tile's
+        // place (MacArtistAlbumSlot) takes 5 questions.
+        .resizePersonPage: 460,
+        // The twelve tiles lay out in one column fewer and read their covers,
+        // and each tile's place takes 10 questions.
+        .resizePersonPageAcrossColumns: 881,
         .openWorkFromComposerPage: 641,
         .openPartFromComposerPage: 641,
         .openPartFromWorkPage: 194,
@@ -82,8 +93,12 @@ extension WorkBudgets {
         // its reads answer, and 3 of the questions place the marks of no
         // height that keep a place on the page. Repeats give the same count.
         .personPage(.openMember): 161,
-        // The paragraph lays out at its whole height.
-        .personPage(.showWholeBio): 44,
+        // The paragraph lays out at its whole height, and asks one question
+        // more for the page to keep its place. The tiles under it move down:
+        // SwiftUI places again the 8 places (MacArtistAlbumSlot) of the tiles
+        // on screen, and the 8 empty places those replaced as the albums
+        // arrived, which its lazy grid keeps.
+        .personPage(.showWholeBio): 61,
         // Details lays out as its alert opens.
         .personPage(.showSeeAllFailureDetails): 8,
     ]
