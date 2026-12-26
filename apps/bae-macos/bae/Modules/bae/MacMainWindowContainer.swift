@@ -139,7 +139,7 @@ struct MacMainWindowContainer: View {
                 LibraryView(showsUnplayableHelp: showsUnplayableHelp)
             }
             else {
-                MacImportWindow(endEditing: endEditing)
+                MacImportWindow()
             }
         } sidePane: {
             MacSidePaneContainer(
@@ -210,10 +210,6 @@ struct MacMainWindowContainer: View {
         // An import-audio shot ends with the library session, not a tab.
         .onDisappear { previewAudio.previewStop() }
         .countsLayout(countsBody)
-    }
-
-    private func endEditing() {
-        NSApp.keyWindow?.makeFirstResponder(nil)
     }
 
     // MARK: - Import entry

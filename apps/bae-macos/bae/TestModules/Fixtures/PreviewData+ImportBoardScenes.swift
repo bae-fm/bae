@@ -342,7 +342,7 @@ extension PreviewData {
         in store: ImportStore
     ) -> ImportSelection {
         let candidate = fixture.candidate
-        store.selectedCandidates[candidate.key] = candidate
+        store.show(candidate)
         return boardSelection(
             .candidate(key: candidate.key),
             key: candidate.key,
@@ -456,9 +456,8 @@ extension PreviewData {
     ) -> ([BridgeImportListItem], ImportSelection) {
         let candidate = boardHarborWaltz(cover: artwork.file)
         let key = candidate.candidateKey
-        store.selectedInvalidCandidates[key] = boardHarborWaltzDetail(
-            candidate: candidate,
-            image: artwork
+        store.showInvalidCandidate(
+            boardHarborWaltzDetail(candidate: candidate, image: artwork)
         )
         return (
             [boardEmptyFolder, candidate].map(invalidItem),

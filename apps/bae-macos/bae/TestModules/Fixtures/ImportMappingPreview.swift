@@ -65,7 +65,7 @@ enum ImportMappingPreview {
         read: CandidateIdentifyRead? = nil
     ) -> some View {
         let store = ImportStore()
-        store.selectedCandidates[candidate.key] = candidate
+        store.show(candidate)
         return MacImportFolder(
             candidate: candidate,
             isSelected: .value(true),

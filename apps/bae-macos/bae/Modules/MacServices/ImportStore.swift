@@ -11,10 +11,10 @@ import SwiftUI
 /// not per store.
 ///
 /// `ImportListSlot` holds the list's rows and their order:
-/// `selectedCandidates` holds the whole folder for each row the user
-/// selected. Keys are unique across the selected folders and the re-identify
-/// sessions (a folder path or `reidentify:{releaseId}`), so the cross-type
-/// helpers below look a candidate up by key without knowing its source.
+/// `shownCandidate` holds the whole folder the pane draws. Keys are unique
+/// across the scanned folders and the re-identify sessions (a folder path or
+/// `reidentify:{releaseId}`), so the cross-type helpers below look a candidate
+/// up by key without knowing its source.
 @Observable
 public class ImportStore {
     /// An empty store, made on the main actor, where the streams it holds
@@ -77,23 +77,35 @@ public class ImportStore {
         pendingFilterEntries = next
     }
 
-    /// The selected rows' folders, read by key. A selection opens one
-    /// subscription per key; the key leaves when its read says the folder is
-    /// gone.
-    var selectedCandidates: OrderedDictionary<Data, Candidate> = [:]
-    /// The candidate the pane drew before the selection moved, which the pane
-    /// keeps drawing until both reads of the newly selected candidate have
-    /// returned.
-    private var setAsideCandidates = SetAsideValue<Candidate>()
-    var previousCandidate: Candidate? { setAsideCandidates.value }
-    /// The selected folder that failed validation, as the pane looking into
-    /// it reads it, by key; the key leaves when the selection moves off it or
-    /// its head read says the folder no longer fails.
-    var selectedInvalidCandidates: [Data: InvalidFolder] = [:]
-    /// The folder the pane drew before the selection moved, which the pane
-    /// keeps drawing until the three reads of the newly selected folder have
-    /// returned.
-    private var setAsideFolders = SetAsideValue<InvalidFolder>()
+    /// The folder candidate the pane draws: the selected folder's, or, until
+    /// every read of a newly selected folder has returned, the one drawn
+    /// before it. A move of the selection leaves this value as it is, so no
+    /// view that reads it runs for the move.
+    public private(set) var shownCandidate: Candidate?
+    /// Whether the selection is on `shownCandidate`.
+    private var isShownCandidateSelected = false
+    /// The folder that failed validation the pane draws, as `shownCandidate`
+    /// is for a folder that passed; it leaves once its head read says the
+    /// folder no longer fails.
+    public private(set) var shownInvalidCandidate: InvalidFolder?
+    /// Whether the selection is on `shownInvalidCandidate`.
+    private var isShownInvalidCandidateSelected = false
+
+    /// The shown candidate, while the selection is on it.
+    var selectedCandidate: Candidate? {
+        isShownCandidateSelected ? shownCandidate : nil
+    }
+
+    /// The shown candidate, once the selection has moved off it.
+    var previousCandidate: Candidate? {
+        isShownCandidateSelected ? nil : shownCandidate
+    }
+
+    /// The shown folder that failed validation, while the selection is on it.
+    var selectedInvalidCandidate: InvalidFolder? {
+        isShownInvalidCandidateSelected ? shownInvalidCandidate : nil
+    }
+
     /// Where a failure no pane states goes: a pane command whose failure
     /// core could not store, or a read the pane depends on. Tells no one
     /// until the app wires in its error surface.
@@ -136,7 +148,10 @@ public class ImportStore {
     /// caller doesn't know (or doesn't care about) the candidate's source —
     /// the shared search/confirmation flow.
     public func candidate(forKey key: Data) -> Candidate? {
-        selectedCandidates[key] ?? reIdentifyCandidates[key]
+        if let selected = selectedCandidate, selected.key == key {
+            return selected
+        }
+        return reIdentifyCandidates[key]
     }
 
     /// The effective cover resolved by core for this row.
@@ -190,21 +205,26 @@ public class ImportStore {
         // The pane's own state stays for a candidate the selection left and
         // came back to before another returned.
         let returning = previousCandidate.flatMap { $0.key == key ? $0 : nil }
-        setAsideCandidates.release()
         var incoming = Candidate(head: head, draft: draft)
         incoming.pane = returning?.pane ?? CandidatePaneState()
         cancelPickOnChangedAudio(
             forKey: key,
             fileMetadataIdentity: incoming.fileMetadataIdentity
         )
-        selectedCandidates[key] = incoming
+        show(incoming)
+    }
+
+    /// Show `candidate` as the selected folder's.
+    func show(_ candidate: Candidate) {
+        shownCandidate = candidate
+        isShownCandidateSelected = true
     }
 
     /// The next head of the candidate shown for `key`, which leaves its draft
     /// and the pane's own state as they were.
     @MainActor
     func applyCandidateHead(key: Data, head: BridgeImportCandidateHead) {
-        guard var candidate = selectedCandidates[key] else {
+        guard var candidate = selectedCandidate, candidate.key == key else {
             preconditionFailure("a head arrived for a candidate not shown")
         }
         candidate.apply(head: head)
@@ -212,7 +232,7 @@ public class ImportStore {
             forKey: key,
             fileMetadataIdentity: candidate.fileMetadataIdentity
         )
-        selectedCandidates[key] = candidate
+        shownCandidate = candidate
     }
 
     /// The next value of one part of the draft of the candidate shown for
@@ -222,13 +242,13 @@ public class ImportStore {
         part: WritableKeyPath<CandidateDraft, Part?>,
         value: Part?
     ) {
-        guard var candidate = selectedCandidates[key] else {
+        guard var candidate = selectedCandidate, candidate.key == key else {
             preconditionFailure(
                 "a draft part arrived for a candidate not shown"
             )
         }
         candidate.draft[keyPath: part] = value
-        selectedCandidates[key] = candidate
+        shownCandidate = candidate
     }
 
     /// A pick is a claim about the audio the folder held when it was made;
@@ -246,56 +266,40 @@ public class ImportStore {
         }
     }
 
-    /// The candidate the pane draws for the selected `key`: its own, or, until
-    /// both reads of `key` have returned, the one drawn before it.
-    public func candidateShown(whileSelecting key: Data) -> Candidate? {
-        setAsideCandidates.shown(own: selectedCandidates[key])
-    }
-
-    /// Show the folder that failed validation at `key`, with its head, images
-    /// and files as their reads last returned them for `key`. The folder the
-    /// pane drew until now leaves with this call, so no frame draws the parts
-    /// of two folders.
-    func showInvalidCandidate(key: Data, folder: InvalidFolder) {
-        setAsideFolders.release()
-        selectedInvalidCandidates[key] = folder
-    }
-
-    /// The folder that failed validation the pane draws for the selected
-    /// `key`: its own, or, until its three reads have returned, the one drawn
-    /// before it.
-    public func invalidCandidateShown(whileSelecting key: Data)
-        -> InvalidFolder?
-    {
-        setAsideFolders.shown(own: selectedInvalidCandidates[key])
+    /// Show `folder`, which failed validation, as the selected one, with its
+    /// head, images and files as their reads last returned them.
+    func showInvalidCandidate(_ folder: InvalidFolder) {
+        shownInvalidCandidate = folder
+        isShownInvalidCandidateSelected = true
     }
 
     /// Keep drawing the folder shown for `key` while the selection moves to
     /// another, which the pane replaces once the other has returned whole.
     func setAsideInvalidCandidate(forKey key: Data) {
-        guard
-            let folder = selectedInvalidCandidates.removeValue(forKey: key)
-        else { return }
-        setAsideFolders.keep(folder)
+        guard selectedInvalidCandidate?.head.candidateKey == key else {
+            return
+        }
+        isShownInvalidCandidateSelected = false
     }
 
     /// Show no folder that failed validation: the selection moved off every
     /// one.
     func clearShownInvalidCandidate() {
-        selectedInvalidCandidates.removeAll()
-        setAsideFolders.release()
+        shownInvalidCandidate = nil
+        isShownInvalidCandidateSelected = false
     }
 
     /// Keep drawing the candidate shown for `key` while the selection moves
     /// to another, which the pane replaces once the other has returned whole.
     func setAsideCandidate(forKey key: Data) {
-        setAsideCandidates.keep(selectedCandidates.removeValue(forKey: key))
+        guard selectedCandidate?.key == key else { return }
+        isShownCandidateSelected = false
     }
 
     /// Show no folder candidate: the selection moved off every one.
     func clearShownCandidate() {
-        selectedCandidates.removeAll()
-        setAsideCandidates.release()
+        shownCandidate = nil
+        isShownCandidateSelected = false
     }
 
     /// The read one candidate's pick has in flight.
@@ -409,19 +413,17 @@ public class ImportStore {
 }
 
 extension ImportStore {
-    private func mutateSelectedCandidate(
+    /// Change the shown candidate at `key`, which the pane also draws after
+    /// the selection moved off it, until the selected one returns.
+    private func mutateShownCandidate(
         key: Data,
         _ mutate: (inout Candidate) -> Void
     ) {
-        if var candidate = selectedCandidates[key] {
-            mutate(&candidate)
-            selectedCandidates[key] = candidate
+        guard var candidate = shownCandidate, candidate.key == key else {
+            return
         }
-        else if var candidate = previousCandidate, candidate.key == key {
-            // The pane still draws it until the selected candidate returns.
-            mutate(&candidate)
-            setAsideCandidates.keep(candidate)
-        }
+        mutate(&candidate)
+        shownCandidate = candidate
     }
 
     private func mutateReIdentifyCandidate(
@@ -442,7 +444,7 @@ extension ImportStore {
             mutateReIdentifyCandidate(key: key, mutate)
         }
         else {
-            mutateSelectedCandidate(key: key, mutate)
+            mutateShownCandidate(key: key, mutate)
         }
     }
 

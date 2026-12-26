@@ -474,7 +474,7 @@ extension MappingFixtures {
     /// read its draft.
     @MainActor
     static func mapping(of store: ImportStore) -> PreviewMappingTable? {
-        store.selectedCandidates[candidateKey]?.draft.mapping
+        store.candidate(forKey: candidateKey)?.draft.mapping
     }
 }
 

@@ -21,6 +21,31 @@ public enum RunningSelectionAction {
     case combination
 }
 
+/// Which pane the import window shows beside its list.
+public enum ImportSelectionPane: Equatable, Sendable {
+    /// No folder is selected.
+    case nothing
+    /// One folder is selected.
+    case folder
+    /// One folder that failed validation is selected.
+    case failedFolder
+    /// Several rows are selected.
+    case several
+
+    init(_ summary: BridgeSelectionSummary) {
+        if summary.count > 1 {
+            self = .several
+            return
+        }
+        self =
+            switch summary.single {
+            case .candidate: .folder
+            case .invalidCandidate: .failedFolder
+            case nil: .nothing
+            }
+    }
+}
+
 /// The calls the selection makes, as values a test can replace. Each goes to
 /// the import list with the request the sidebar shows and the keys the screen
 /// keeps selected.
@@ -178,6 +203,9 @@ public final class ImportSelection {
         single: nil,
         offers: []
     )
+    /// The pane `summary` calls for. A move from one folder to another
+    /// leaves it, so no view that reads it runs for the move.
+    public private(set) var pane = ImportSelectionPane.nothing
     /// What runs over the selection, nil while nothing does.
     public private(set) var running: RunningSelectionAction?
     /// The last run's task, which `cancel` cancels.
@@ -246,6 +274,10 @@ public final class ImportSelection {
     func apply(_ summary: BridgeSelectionSummary) {
         guard summary != self.summary else { return }
         self.summary = summary
+        let next = ImportSelectionPane(summary)
+        if next != pane {
+            pane = next
+        }
     }
 
     /// Make `keys` the selection, picked alone when they are one release.

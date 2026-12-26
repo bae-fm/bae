@@ -19,7 +19,8 @@ extension MacImportWindow {
         ImportListSplit(paneFloor: Self.paneFloor) {
             candidateList
         } pane: {
-            if importSelection.summary.count > 1 {
+            switch importSelection.pane {
+            case .several:
                 MacImportBulk(
                     onSelectDestination: setImportDestination,
                     onPerform: requestCandidateAction
@@ -29,52 +30,47 @@ extension MacImportWindow {
                     maxWidth: .infinity,
                     maxHeight: .infinity
                 )
-            }
-            else if let candidate = selectedCandidate {
-                mainPane(for: candidate)
-                    // The identify bar wraps its destination and Import onto a
-                    // second line when the pane is narrow. The mapping table
-                    // keeps its columns' floors and scrolls sideways inside the
-                    // pane when the pane has less than that.
-                    .frame(
-                        minWidth: Self.paneFloor,
-                        maxWidth: .infinity,
-                        maxHeight: .infinity
-                    )
-            }
-            else if let invalid = selectedInvalidCandidate {
-                MacImportFolderSkipped(
-                    detail: invalid,
-                    mappingActions: ImportMappingFlow.actions(
-                        key: invalid.head.candidateKey,
-                        services: mappingServices
-                    ),
-                    onNavigateToPlacement: {
-                        uiStore.navigateToImportCandidate(
-                            invalid.head.candidateKey
+            case .folder:
+                if let candidate = importStore.shownCandidate {
+                    mainPane(for: candidate)
+                        // The identify bar wraps its destination and Import
+                        // onto a second line when the pane is narrow. The
+                        // mapping table keeps its columns' floors and scrolls
+                        // sideways inside the pane when the pane has less than
+                        // that.
+                        .frame(
+                            minWidth: Self.paneFloor,
+                            maxWidth: .infinity,
+                            maxHeight: .infinity
                         )
-                    }
-                )
-                .frame(
-                    minWidth: Self.paneFloor,
-                    maxWidth: .infinity,
-                    maxHeight: .infinity
-                )
-            }
-            else if importSelection.summary.single != nil {
-                // A folder is chosen and its read has not landed yet. Blank,
-                // not the placeholder: "select a folder" would be false about
-                // a folder that is selected, and it was flashing on every
-                // click. Never the previous candidate either — the pane reads
-                // the selected key, which holds nothing until this one lands.
-                Color.clear
+                }
+                else {
+                    unreadFolderPane
+                }
+            case .failedFolder:
+                if let invalid = importStore.shownInvalidCandidate {
+                    MacImportFolderSkipped(
+                        detail: invalid,
+                        mappingActions: ImportMappingFlow.actions(
+                            key: invalid.head.candidateKey,
+                            services: mappingServices
+                        ),
+                        onNavigateToPlacement: {
+                            uiStore.navigateToImportCandidate(
+                                invalid.head.candidateKey
+                            )
+                        }
+                    )
                     .frame(
                         minWidth: Self.paneFloor,
                         maxWidth: .infinity,
                         maxHeight: .infinity
                     )
-            }
-            else {
+                }
+                else {
+                    unreadFolderPane
+                }
+            case .nothing:
                 MacContentUnavailable(
                     title: "Select a folder",
                     description:
@@ -84,5 +80,18 @@ extension MacImportWindow {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The pane of a selected folder that no folder was drawn before, until
+    /// its reads have answered. Blank, not the placeholder: "select a folder"
+    /// would be false about a folder that is selected, and it was flashing on
+    /// every click.
+    private var unreadFolderPane: some View {
+        Color.clear
+            .frame(
+                minWidth: Self.paneFloor,
+                maxWidth: .infinity,
+                maxHeight: .infinity
+            )
     }
 }

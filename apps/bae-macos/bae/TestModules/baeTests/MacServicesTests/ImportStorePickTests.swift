@@ -18,7 +18,7 @@ struct ImportStorePickTests {
         let store = pickingStore()
         let session = try #require(beginPick(on: store))
 
-        store.selectedCandidates.removeValue(forKey: Self.key)
+        store.clearShownCandidate()
 
         #expect(store.metadataApplicationSession(forKey: Self.key) === session)
         #expect(
@@ -31,7 +31,7 @@ struct ImportStorePickTests {
     func reReadingFindsThePickInFlight() throws {
         let store = pickingStore()
         let session = try #require(beginPick(on: store))
-        store.selectedCandidates.removeValue(forKey: Self.key)
+        store.clearShownCandidate()
 
         store.showCandidate(key: Self.key, reads: read())
 
@@ -42,7 +42,7 @@ struct ImportStorePickTests {
     func landingWithNothingSelectedEnds() async throws {
         let store = pickingStore()
         let session = try #require(beginPick(on: store))
-        store.selectedCandidates.removeValue(forKey: Self.key)
+        store.clearShownCandidate()
 
         store.metadataApplicationSucceeded(key: Self.key, session: session)
 
@@ -55,7 +55,7 @@ struct ImportStorePickTests {
     func failingWithNothingSelectedKeepsItsLine() throws {
         let store = pickingStore()
         let session = try #require(beginPick(on: store))
-        store.selectedCandidates.removeValue(forKey: Self.key)
+        store.clearShownCandidate()
 
         store.metadataApplicationFailed(
             key: Self.key,

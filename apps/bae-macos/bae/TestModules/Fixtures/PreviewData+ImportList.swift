@@ -8,6 +8,8 @@ import Foundation
 /// tab names, which is what a live list would have delivered.
 public struct ImportPreviewFixture {
     public let store: ImportStore
+    /// The folders the rows name, as their reads answer them.
+    var candidates: [Candidate] = []
     let itemsByTab: [BridgeTriageTab: [BridgeImportListItem]]
     /// How many rows each tab holds, as core sends them with the import
     /// list's count.

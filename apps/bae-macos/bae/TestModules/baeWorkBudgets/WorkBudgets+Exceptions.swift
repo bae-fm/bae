@@ -112,7 +112,6 @@ extension WorkBudgets {
         expandImportGroupsExceptions,
         refreshImportFolderExceptions,
         selectImportRowExceptions,
-        selectNextImportRowExceptions,
         shiftClickFromRowScrolledAwayExceptions,
         separateImportRowExceptions,
         showImportListFailureDetailsExceptions,

@@ -55,7 +55,7 @@ struct InvalidCandidateSelectionTests {
             reads.head.isCancelled(read: 0) && reads.images.isCancelled(read: 0)
                 && reads.files.isCancelled(read: 0)
         }
-        #expect(reads.store.selectedInvalidCandidates.isEmpty)
+        #expect(reads.store.shownInvalidCandidate == nil)
     }
 
     /// The pane shows a newly selected folder whole: it draws no part of it
@@ -72,18 +72,16 @@ struct InvalidCandidateSelectionTests {
         reads.images.emit(id: firstKey, value: nil)
         reads.files.emit(id: firstKey, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates[firstKey] != nil
+            reads.store.selectedInvalidCandidate?.head == Self.first
         }
 
         observation.selectionChanged(key: secondKey)
         reads.head.emit(id: secondKey, value: Self.second)
         // The reader asks for its next value once it has handled this one.
         try await Wait.until { reads.head.asks() >= 3 }
-        #expect(reads.store.selectedInvalidCandidates[secondKey] == nil)
+        #expect(reads.store.selectedInvalidCandidate == nil)
         #expect(
-            reads.store.invalidCandidateShown(whileSelecting: secondKey)?
-                .head
-                == Self.first,
+            reads.store.shownInvalidCandidate?.head == Self.first,
             "the pane keeps drawing the folder it showed"
         )
 
@@ -92,16 +90,13 @@ struct InvalidCandidateSelectionTests {
             value: BridgeCandidateImages(images: [])
         )
         try await Wait.until { reads.images.asks() >= 3 }
-        #expect(reads.store.selectedInvalidCandidates[secondKey] == nil)
+        #expect(reads.store.selectedInvalidCandidate == nil)
 
         reads.files.emit(id: secondKey, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates[secondKey] != nil
+            reads.store.selectedInvalidCandidate?.head == Self.second
         }
-        #expect(reads.store.selectedInvalidCandidates[firstKey] == nil)
-        #expect(
-            reads.store.invalidCandidateShown(whileSelecting: firstKey) == nil
-        )
+        #expect(reads.store.shownInvalidCandidate?.head == Self.second)
     }
 
     @Test("a later value of one read changes only its part")
@@ -114,16 +109,16 @@ struct InvalidCandidateSelectionTests {
         reads.images.emit(id: key, value: nil)
         reads.files.emit(id: key, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates[key] != nil
+            reads.store.selectedInvalidCandidate != nil
         }
 
         let files = BridgeInvalidCandidateFiles(files: [])
         reads.files.emit(id: key, value: files)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates[key]?.fileRead == files
+            reads.store.selectedInvalidCandidate?.fileRead == files
         }
-        #expect(reads.store.selectedInvalidCandidates[key]?.head == Self.first)
-        #expect(reads.store.selectedInvalidCandidates[key]?.imageRead == nil)
+        #expect(reads.store.selectedInvalidCandidate?.head == Self.first)
+        #expect(reads.store.selectedInvalidCandidate?.imageRead == nil)
     }
 
     /// A folder that stops failing validation has no head, and the pane draws
@@ -138,18 +133,17 @@ struct InvalidCandidateSelectionTests {
         reads.images.emit(id: key, value: nil)
         reads.files.emit(id: key, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates[key] != nil
+            reads.store.selectedInvalidCandidate != nil
         }
 
         reads.head.emit(id: key, value: nil)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates.isEmpty
+            reads.store.shownInvalidCandidate == nil
         }
-        #expect(reads.store.invalidCandidateShown(whileSelecting: key) == nil)
         reads.head.emit(id: key, value: Self.second)
         try await Wait.until {
-            reads.store.selectedInvalidCandidates[key]?.head == Self.second
+            reads.store.selectedInvalidCandidate?.head == Self.second
         }
-        #expect(reads.store.selectedInvalidCandidates[key]?.head == Self.second)
+        #expect(reads.store.selectedInvalidCandidate?.head == Self.second)
     }
 }

@@ -308,18 +308,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let selectNextImportRowExceptions = exceptions(
-        of: .importList(.selectNextRow),
-        [
-            (
-                "The folder pane refreshes its folder line and card when the next folder's detail arrives.",
-                [
-                    "SplitPart": [.body: 2]
-                ]
-            )
-        ]
-    )
-
     static let shiftClickFromRowScrolledAwayExceptions = exceptions(
         of: .importList(.shiftClickFromRowScrolledAway),
         [
@@ -328,8 +316,6 @@ extension WorkBudgets {
                 [
                     "MacImportBulk": [.body: 2],
                     "MacImportSeveral": [.body: 2],
-                    "MacImportWindow": [.body: 2],
-                    "SplitPart": [.body: 2],
                 ]
             )
         ]

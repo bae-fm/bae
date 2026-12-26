@@ -146,7 +146,7 @@ struct ImportStoreCandidateDetailTests {
             )
         )
 
-        let read = try #require(store.selectedCandidates[Data("/w1/a".utf8)])
+        let read = try #require(store.candidate(forKey: Data("/w1/a".utf8)))
         #expect(read.displayName == "A")
         #expect(read.placement == .pending(folderCheck: nil))
         #expect(read.importStatus == nil)
@@ -162,7 +162,7 @@ struct ImportStoreCandidateDetailTests {
             name: "A"
         )
         let existing = Candidate(head: first.head, draft: first.draft)
-        store.selectedCandidates[Data("/w1/a".utf8)] = existing
+        store.show(existing)
 
         // Same key, renamed and skipped, and where the pane opens moved on.
         store.showCandidate(
@@ -176,7 +176,7 @@ struct ImportStoreCandidateDetailTests {
             )
         )
 
-        let merged = try #require(store.selectedCandidates[Data("/w1/a".utf8)])
+        let merged = try #require(store.candidate(forKey: Data("/w1/a".utf8)))
         // A pane nobody moved stands where the read says it opens.
         #expect(merged.metadataPresentation == .findOnline)
         // Scan fields come from the incoming read.
@@ -200,7 +200,7 @@ struct ImportStoreCandidateDetailTests {
             )
         )
         #expect(
-            try #require(store.selectedCandidates[Data("/w1/a".utf8)])
+            try #require(store.candidate(forKey: Data("/w1/a".utf8)))
                 .metadataPresentation == .findOnline
         )
 
@@ -215,7 +215,7 @@ struct ImportStoreCandidateDetailTests {
         )
 
         #expect(
-            try #require(store.selectedCandidates[Data("/w1/a".utf8)])
+            try #require(store.candidate(forKey: Data("/w1/a".utf8)))
                 .metadataPresentation == .draft
         )
     }
@@ -245,7 +245,7 @@ struct ImportStoreCandidateDetailTests {
         store.setAsideCandidate(forKey: key)
         store.showCandidate(key: key, reads: read())
 
-        let shown = try #require(store.selectedCandidates[key])
+        let shown = try #require(store.candidate(forKey: key))
         #expect(
             shown.panePosition
                 == CandidatePanePosition(
@@ -255,9 +255,9 @@ struct ImportStoreCandidateDetailTests {
         )
         #expect(shown.search == typed)
 
-        store.selectedCandidates.removeValue(forKey: key)
+        store.clearShownCandidate()
         store.showCandidate(key: key, reads: read())
-        let reopened = try #require(store.selectedCandidates[key])
+        let reopened = try #require(store.candidate(forKey: key))
         #expect(reopened.metadataPresentation == .draft)
         #expect(reopened.search == CandidateSearchState())
     }
@@ -282,7 +282,7 @@ struct ImportStoreCandidateDetailTests {
 
             store.movePane(.openSection(.search), forKey: key)
             store.movePane(.back, forKey: key)
-            let back = try #require(store.selectedCandidates[key])
+            let back = try #require(store.candidate(forKey: key))
             #expect(
                 back.panePosition
                     == CandidatePanePosition(
@@ -292,7 +292,7 @@ struct ImportStoreCandidateDetailTests {
             )
 
             store.movePane(.findOnline, forKey: key)
-            let reopened = try #require(store.selectedCandidates[key])
+            let reopened = try #require(store.candidate(forKey: key))
             #expect(
                 reopened.panePosition
                     == CandidatePanePosition(
@@ -337,7 +337,7 @@ struct ImportStoreSidebarCoverTests {
                 cover: cover
             )
         )
-        store.selectedCandidates.removeValue(forKey: key)
+        store.clearShownCandidate()
 
         #expect(
             store.sidebarCover(for: row)

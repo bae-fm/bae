@@ -58,7 +58,7 @@ private struct StoredCandidateBrowser: View {
     private var identifyFollower = CandidateIdentifyFollower()
 
     var body: some View {
-        if let candidate = importStore.candidateShown(whileSelecting: key) {
+        if let candidate = importStore.candidate(forKey: key) {
             ImportOnlineMetadataBrowser(
                 candidate: candidate,
                 importStore: importStore,

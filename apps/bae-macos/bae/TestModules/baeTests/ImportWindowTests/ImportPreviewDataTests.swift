@@ -141,9 +141,8 @@ struct ImportPreviewDataTests {
                 }
 
             #expect(!keys.isEmpty)
-            #expect(
-                keys.allSatisfy { scene.store.selectedCandidates[$0] != nil }
-            )
+            let read = Set(scene.candidates.map(\.key))
+            #expect(keys.allSatisfy { read.contains($0) })
         }
     }
 
@@ -156,14 +155,14 @@ struct ImportPreviewDataTests {
             guard case .candidate(_, let row, _) = item else { return nil }
             return row
         }
-        let live = scene.store.selectedCandidates.values.compactMap(\.live)
+        let live = scene.candidates.compactMap(\.live)
         #expect(rows.contains { $0.placement == .pending })
         #expect(live.contains { $0.import != nil })
         #expect(rows.contains { $0.placement == .failed })
         #expect(rows.contains { $0.importedRelease != nil })
         #expect(rows.contains { $0.placement == .skipped })
         #expect(
-            scene.store.selectedCandidates.values.contains { candidate in
+            scene.candidates.contains { candidate in
                 if case .pending(.sourceTracksUnknown) = candidate.placement {
                     return true
                 }

@@ -543,13 +543,14 @@ extension PreviewData {
         let store = ImportStore()
         store.applySummary(importTabSummary)
         let rows = importTabRowsByKey()
-        for var candidate in importTabCandidates {
+        let candidates = importTabCandidates.map { read in
+            var candidate = read
             candidate.placement = rows[candidate.key]
                 .map(panePlacement(of:))
             candidate.draft.summary?.records = rows[candidate.key]
                 .flatMap(paneRecords(of:))
             candidate.live = rows[candidate.key]?.live.paneFixtureState
-            store.selectedCandidates[candidate.key] = candidate
+            return candidate
         }
         store.identificationProgress = IdentificationProgress(
             identified: 112,
@@ -558,6 +559,7 @@ extension PreviewData {
         )
         return ImportPreviewFixture(
             store: store,
+            candidates: candidates,
             itemsByTab: [
                 .pending: importTabItems(.pending),
                 .done: importTabItems(.done),

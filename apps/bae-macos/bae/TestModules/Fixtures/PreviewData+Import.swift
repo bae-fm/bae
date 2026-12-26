@@ -214,11 +214,9 @@ extension PreviewData {
     ) -> ImportPreviewFixture {
         let store = ImportStore()
         store.applySummary(summary)
-        for candidate in releaseQueueCandidates {
-            store.selectedCandidates[candidate.key] = candidate
-        }
         return ImportPreviewFixture(
             store: store,
+            candidates: releaseQueueCandidates,
             itemsByTab: [.pending: items, .done: [], .skipped: []],
             tabCounts: BridgeTriageTabCounts(
                 pending: pending,
@@ -254,6 +252,7 @@ extension PreviewData {
         )
         return ImportPreviewFixture(
             store: scene.store,
+            candidates: scene.candidates,
             itemsByTab: scene.itemsByTab,
             tabCounts: scene.tabCounts
         )

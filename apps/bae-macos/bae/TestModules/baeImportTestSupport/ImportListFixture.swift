@@ -49,10 +49,8 @@ enum ImportListFixture {
     /// The Import screen as the main window hosts it, which presents the
     /// app's sheets, such as the pane's cover picker.
     static var window: some View {
-        MacImportWindow(endEditing: {
-            NSApp.keyWindow?.makeFirstResponder(nil)
-        })
-        .sheetStack()
+        MacImportWindow()
+            .sheetStack()
     }
 
     /// A fake core whose import list answers `answers`, over one watched

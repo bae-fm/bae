@@ -70,11 +70,7 @@ extension WorkBudgets {
             (
                 "The alert shows the field's refusal, then says that the selection's command changed nothing.",
                 ["ErrorAlert": [.body: 2]]
-            ),
-            (
-                "The list's split gives its pane the selection's pane, then the refused folder's.",
-                ["SplitPart": [.body: 2]]
-            ),
+            )
         ]
     )
 

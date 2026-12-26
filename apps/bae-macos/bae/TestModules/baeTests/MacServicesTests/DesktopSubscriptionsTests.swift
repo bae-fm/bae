@@ -134,11 +134,11 @@ struct DesktopSubscriptionsTests {
         let observation = reads.observation()
         observation.selectionChanged(single: key)
         reads.emit(key: key)
-        try await Wait.until { reads.store.selectedCandidates[key] != nil }
+        try await Wait.until { reads.store.candidate(forKey: key) != nil }
 
         observation.selectionChanged(single: key)
 
-        #expect(reads.store.selectedCandidates[key] != nil)
+        #expect(reads.store.candidate(forKey: key) != nil)
         #expect(reads.opened == Array(repeating: 1, count: 8))
         #expect(reads.requested == Array(repeating: [key], count: 8))
         #expect(!reads.anyCancelled)
@@ -154,7 +154,7 @@ struct DesktopSubscriptionsTests {
 
         observation.selectionChanged(single: key)
         reads.emit(key: key)
-        try await Wait.until { !reads.store.selectedCandidates.isEmpty }
+        try await Wait.until { reads.store.selectedCandidate != nil }
         _ = try #require(
             reads.store.beginMetadataApplication(
                 key: key,
@@ -184,7 +184,7 @@ struct DesktopSubscriptionsTests {
             key: first,
             MappingFixtures.reads(mapping: nil, candidateKey: first)
         )
-        try await Wait.until { reads.store.selectedCandidates[first] != nil }
+        try await Wait.until { reads.store.candidate(forKey: first) != nil }
 
         observation.selectionChanged(single: second)
         let arriving = MappingFixtures.reads(mapping: nil, candidateKey: second)
@@ -192,11 +192,11 @@ struct DesktopSubscriptionsTests {
         // The reader asks for its next value once it has handled this one.
         try await Wait.until { reads.head.asks() >= 3 }
         #expect(
-            reads.store.selectedCandidates[second] == nil,
+            reads.store.candidate(forKey: second) == nil,
             "the head alone shows nothing of the new candidate"
         )
         #expect(
-            reads.store.candidateShown(whileSelecting: second)?.key == first,
+            reads.store.shownCandidate?.key == first,
             "the pane keeps drawing the candidate it showed"
         )
 
@@ -209,22 +209,22 @@ struct DesktopSubscriptionsTests {
         reads.filedAlbum.emit(id: second, value: arriving.draft.filedAlbum)
         try await Wait.until { reads.filedAlbum.asks() >= 3 }
         #expect(
-            reads.store.selectedCandidates[second] == nil,
+            reads.store.candidate(forKey: second) == nil,
             "a read still to return keeps the new candidate from showing"
         )
         #expect(
-            reads.store.candidateShown(whileSelecting: second)?.key == first,
+            reads.store.shownCandidate?.key == first,
             "the pane still draws the candidate it showed"
         )
 
         reads.leftOut.emit(id: second, value: arriving.draft.leftOut)
-        try await Wait.until { reads.store.selectedCandidates[second] != nil }
+        try await Wait.until { reads.store.candidate(forKey: second) != nil }
 
-        let shown = try #require(reads.store.selectedCandidates[second])
+        let shown = try #require(reads.store.candidate(forKey: second))
         #expect(shown.head != nil)
         #expect(shown.draft == arriving.draft)
         #expect(
-            reads.store.selectedCandidates[first] == nil,
+            reads.store.candidate(forKey: first) == nil,
             "the new candidate replaces the old one whole"
         )
         #expect(reads.store.previousCandidate == nil)
@@ -240,17 +240,17 @@ struct DesktopSubscriptionsTests {
         observation.selectionChanged(single: key)
         let before = MappingFixtures.reads(mapping: nil)
         reads.emit(key: key, before)
-        try await Wait.until { reads.store.selectedCandidates[key] != nil }
+        try await Wait.until { reads.store.candidate(forKey: key) != nil }
 
         var retitled = before.draft.summary
         retitled?.metadataDraft.albumTitle = "Retitled"
         reads.summary.emit(id: key, value: retitled)
         try await Wait.until {
-            reads.store.selectedCandidates[key]?.draft.summary == retitled
+            reads.store.candidate(forKey: key)?.draft.summary == retitled
         }
-        #expect(reads.store.selectedCandidates[key]?.head == before.head)
+        #expect(reads.store.candidate(forKey: key)?.head == before.head)
         #expect(
-            reads.store.selectedCandidates[key]?.draft.filedAlbum
+            reads.store.candidate(forKey: key)?.draft.filedAlbum
                 == before.draft.filedAlbum
         )
 
@@ -258,10 +258,10 @@ struct DesktopSubscriptionsTests {
         skipped.head.candidate.skipped = true
         reads.head.emit(id: key, value: skipped.head)
         try await Wait.until {
-            reads.store.selectedCandidates[key]?.head == skipped.head
+            reads.store.candidate(forKey: key)?.head == skipped.head
         }
         #expect(
-            reads.store.selectedCandidates[key]?.draft.summary == retitled,
+            reads.store.candidate(forKey: key)?.draft.summary == retitled,
             "a head leaves the draft's parts as they were"
         )
     }

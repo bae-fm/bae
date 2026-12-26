@@ -506,8 +506,7 @@ final class InvalidCandidateSelectionObservation {
             case .returned(let files) = reading.files
         else { return }
         importStore.showInvalidCandidate(
-            key: reading.key,
-            folder: InvalidFolder(
+            InvalidFolder(
                 head: head,
                 imageRead: images,
                 fileRead: files

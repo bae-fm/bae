@@ -75,7 +75,6 @@ bae_swift_library(
         "RatingSystemsStore.swift",
         "ReleaseGroup.swift",
         "ReleaseSelectionFailure.swift",
-        "SetAsideValue.swift",
         "SettingsNavigation.swift",
         "Signals.swift",
         "SortCriterionChoices.swift",

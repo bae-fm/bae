@@ -46,40 +46,7 @@ extension WorkBudgets {
         ]
     )
 
-    static let returnToAFolderExceptions = exceptions(
-        of: .importPane(.returnToAFolder),
-        [
-            (
-                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
-    static let leaveFindOnlineForAFolderBeingReadExceptions = exceptions(
-        of: .importPane(.leaveFindOnlineForAFolderBeingRead),
-        [
-            (
-                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
-    static let returnToFindOnlineFromADraftExceptions = exceptions(
-        of: .importPane(.returnToFindOnlineFromADraft),
-        [
-            (
-                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
     static let importPaneExceptions: [[Exception]] = [
-        leaveFindOnlineForAFolderBeingReadExceptions,
-        returnToFindOnlineFromADraftExceptions,
-        returnToAFolderExceptions,
         dropCoverExceptions,
         openFolderPictureExceptions,
         identifyImportFolderExceptions,
@@ -115,7 +82,6 @@ extension WorkBudgets {
         pickOverPendingRetryExceptions,
         openFindOnlineSearchExceptions,
         openFolderExceptions,
-        openFolderUnderLightboxExceptions,
         openImportedFolderExceptions,
         openImportingFolderExceptions,
         retryImportedReleaseExceptions,
@@ -147,19 +113,6 @@ extension WorkBudgets {
             (
                 "The list's split gives its pane the blank pane of a folder that core has yet to read, then the folder's pane.",
                 ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
-    static let openFolderUnderLightboxExceptions = exceptions(
-        of: .importPane(.openFolderUnderLightbox),
-        [
-            (
-                "The lightbox closes as the selection moves to the other folder, and the window and its pane run again as core's read of that folder answers.",
-                [
-                    "MacImportWindow": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
             )
         ]
     )
@@ -777,10 +730,6 @@ extension WorkBudgets {
         of: .importPane(.refuseImportOverStoppedSelectionCommand),
         [
             (
-                "The stopped command selects the refused folder, then the Import selects its own folder again: the window and the list's split take each.",
-                ["MacImportWindow": [.body: 2], "SplitPart": [.body: 3]]
-            ),
-            (
                 "The folder's pane turns its controls off while the refused folder is the selected one, and on again.",
                 [
                     "CardHeader": [.body: 2],
@@ -796,7 +745,7 @@ extension WorkBudgets {
                     "ReleaseEditorCardView": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                 ]
-            ),
+            )
         ]
     )
 }

@@ -94,7 +94,7 @@ extension ShotScene {
                     .mainWindowPreviewEnvironment()
             )
         }
-        return installed(AnyView(MacImportWindow(endEditing: {})))
+        return installed(AnyView(MacImportWindow()))
             .layerEnvironment(installed)
             .frame(width: 1_000, height: 420)
     }

@@ -211,7 +211,7 @@ extension ImportCandidateTablePlaceTests {
     func aPageReadThatFailsIsReported() async throws {
         try await ImportListHosting.withApp(releases: 200) { list in
             try await list.hosting(
-                MacImportWindow(endEditing: {}),
+                MacImportWindow(),
                 size: CGSize(width: 900, height: 600)
             ) { window, _ in
                 try await list.settled(in: window)

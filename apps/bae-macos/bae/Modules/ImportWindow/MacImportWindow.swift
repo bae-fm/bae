@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
@@ -11,13 +12,7 @@ public struct MacImportWindow: View {
     @CountsBody(MacImportWindow.self)
     private var countsBody
 
-    /// End the window's active field edit before a metadata source replaces
-    /// the candidate draft.
-    let endEditing: () -> Void
-
-    public init(endEditing: @escaping () -> Void) {
-        self.endEditing = endEditing
-    }
+    public init() {}
 
     @Environment(Importer.self)
     var importer
@@ -72,21 +67,6 @@ public struct MacImportWindow: View {
     @Environment(ImportSelection.self)
     var importSelection
 
-    var selectedCandidate: Candidate? {
-        importSelection.summary.single?.candidateKey
-            .flatMap {
-                importStore.candidateShown(whileSelecting: $0)
-            }
-    }
-
-    /// The selected folder that failed validation, once its read lands.
-    var selectedInvalidCandidate: InvalidFolder? {
-        importSelection.summary.single?.invalidCandidateKey
-            .flatMap {
-                importStore.invalidCandidateShown(whileSelecting: $0)
-            }
-    }
-
     public var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -108,12 +88,13 @@ public struct MacImportWindow: View {
                     Rectangle().fill(Theme.surface)
                 }
             }
-            .onChange(of: importSelection.summary.single) { _, _ in
-                uiStore.closeLightbox()
-            }
-            .onChange(of: importSelection.summary.single?.candidateKey) {
-                cancelImportWaitingForWrites()
-            }
+            .modifier(
+                SelectionMoves(
+                    selection: importSelection,
+                    onMove: { uiStore.closeLightbox() },
+                    onFolderMove: { cancelImportWaitingForWrites() }
+                )
+            )
             .onDisappear {
                 cancelImportWaitingForWrites()
                 // The reads that reveal folders end with the view, and the
@@ -140,6 +121,12 @@ public struct MacImportWindow: View {
             )
         }
         .countsLayout(countsBody)
+    }
+
+    /// End the window's active field edit before a metadata source replaces
+    /// the candidate draft.
+    func endEditing() {
+        NSApp.keyWindow?.makeFirstResponder(nil)
     }
 
     /// Stop watching `path`. Its candidates leave the selection in the same
@@ -186,5 +173,23 @@ public struct MacImportWindow: View {
                 )
             }
         }
+    }
+}
+
+/// Runs what a move of the selection ends. The modifier reads the selection in
+/// its own body, so a move runs that body and not the window's.
+private struct SelectionMoves: ViewModifier {
+    let selection: ImportSelection
+    /// The selected row changed.
+    let onMove: () -> Void
+    /// The selected folder changed.
+    let onFolderMove: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: selection.summary.single) { _, _ in onMove() }
+            .onChange(of: selection.summary.single?.candidateKey) {
+                onFolderMove()
+            }
     }
 }

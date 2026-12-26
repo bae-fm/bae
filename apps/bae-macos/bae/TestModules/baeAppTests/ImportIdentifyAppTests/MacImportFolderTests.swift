@@ -143,7 +143,7 @@ struct MacImportFolderTests {
             edit: MappingFixtures.blankEdit
         )
         let candidate = try #require(
-            store.selectedCandidates[MappingFixtures.candidateKey]
+            store.candidate(forKey: MappingFixtures.candidateKey)
         )
         let size = NSSize(width: 1_000, height: 760)
         try await AppHostedWindow.with(
@@ -353,7 +353,7 @@ extension MacImportFolderTests {
             mapping: MappingFixtures.thirteenFileTable
         )
         let before = try #require(
-            store.selectedCandidates[MappingFixtures.candidateKey]?.head
+            store.candidate(forKey: MappingFixtures.candidateKey)?.head
         )
         let failures = FailureRecorder()
         store.onFailure = { failures.record($0) }
@@ -381,7 +381,7 @@ extension MacImportFolderTests {
         }
 
         let candidate = try #require(
-            store.selectedCandidates[MappingFixtures.candidateKey]
+            store.candidate(forKey: MappingFixtures.candidateKey)
         )
         #expect(failures.reportedFailures().isEmpty)
         #expect(candidate.error == nil)
@@ -440,7 +440,7 @@ extension MacImportFolderTests {
         // The store holds no copy of the form: it still reads what core last
         // answered with.
         #expect(
-            store.selectedCandidates[MappingFixtures.candidateKey]?
+            store.candidate(forKey: MappingFixtures.candidateKey)?
                 .draft
                 .summary?
                 .metadataDraft
@@ -576,7 +576,7 @@ extension MacImportFolderTests {
             )
         )
         var candidate = try #require(
-            store.selectedCandidates[MappingFixtures.candidateKey]
+            store.candidate(forKey: MappingFixtures.candidateKey)
         )
         #expect(candidate.draft.summary?.metadataProvenance == .fileMetadata)
         #expect(candidate.draft.mapping.trackRows.count == 2)
@@ -603,7 +603,7 @@ extension MacImportFolderTests {
             )
         )
         candidate = try #require(
-            store.selectedCandidates[MappingFixtures.candidateKey]
+            store.candidate(forKey: MappingFixtures.candidateKey)
         )
         #expect(
             candidate.draft.summary?.metadataProvenance
