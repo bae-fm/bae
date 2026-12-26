@@ -23,15 +23,16 @@ struct MacPersonSectionRows: View {
             switch list {
             case .albums(let albums):
                 if let columns {
-                    MacArtistAlbumGrid(
-                        positions: {
-                            previewPositions ?? albums.positionCount
-                        },
-                        columns: columns,
-                        epoch: albums.loadEpoch,
-                        entry: { albums.row(at: $0) },
-                        hold: { await albums.holdPage(containing: $0) }
-                    )
+                    MacArtistAlbumGrid(columns: columns) {
+                        KeptListRows(list: albums, limit: previewPositions) {
+                            index in
+                            MacArtistAlbumSlot(
+                                entry: albums.row(at: index),
+                                columns: columns
+                            )
+                        }
+                    }
+                    .keptList(albums, limit: previewPositions)
                 }
             case .members(let members):
                 PositionRows(list: members, previewPositions: previewPositions)
@@ -63,25 +64,36 @@ private struct PositionRows<
     let row: (Row) -> RowView
 
     var body: some View {
-        let shown = previewPositions ?? list.positionCount
-        LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-            ForEach(0..<shown, id: \.self) { index in
-                ZStack {
-                    if let entry = list.row(at: index) {
-                        row(entry)
-                    }
-                    else {
-                        Color.clear.frame(height: ThemeSize.rowArtwork)
-                    }
+        Group {
+            // A preview is a few rows, which a stack that lays them all out
+            // gives their heights, so the sections under it stand where they
+            // are. A whole list is lazy.
+            if previewPositions == nil {
+                LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
+                    rows
                 }
-                .readTaskOnAppearance(
-                    id: RowLoadID(epoch: list.loadEpoch, index: index)
-                ) {
-                    await list.holdPage(containing: index)
+            }
+            else {
+                VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
+                    rows
                 }
             }
         }
+        .keptList(list, limit: previewPositions)
         .countsLayout(countsBody)
+    }
+
+    private var rows: some View {
+        KeptListRows(list: list, limit: previewPositions) { index in
+            ZStack {
+                if let entry = list.row(at: index) {
+                    row(entry)
+                }
+                else {
+                    Color.clear.frame(height: ThemeSize.rowArtwork)
+                }
+            }
+        }
     }
 }
 

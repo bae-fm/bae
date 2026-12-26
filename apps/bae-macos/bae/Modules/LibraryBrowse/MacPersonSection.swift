@@ -57,6 +57,10 @@ struct MacPersonSection: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
+            // Where the rows start, under the heading. While the heading is
+            // at the top of the screen, the page keeps this place, so that a
+            // row that arrives first in the section shows under the heading.
+            PersonPagePlace.sectionStart(section.kind).mark
             PersonSectionReadNotice(list: list, look: .filled)
             MacPersonSectionRows(
                 list: list,

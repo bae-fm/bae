@@ -24,6 +24,12 @@ extension WorkBudgets {
                     "MacPersonPage": [.body: 5]
                 ]
             ),
+            (
+                "the section's rows show their places, then take their ids as the list's rows arrive",
+                [
+                    "KeptListRows": [.body: 2]
+                ]
+            ),
         ]
     )
 
@@ -34,6 +40,18 @@ extension WorkBudgets {
                 "the Details button redraws for its pressed state and release",
                 [
                     "MacBorderlessButtonStyle.Face": [.body: 2]
+                ]
+            )
+        ]
+    )
+
+    static let goBackFromSeeAllExceptions = exceptions(
+        of: .goBackFromSeeAll,
+        [
+            (
+                "the section reads its list again, whose rows show their places, then take their ids",
+                [
+                    "KeptListRows": [.body: 2]
                 ]
             )
         ]

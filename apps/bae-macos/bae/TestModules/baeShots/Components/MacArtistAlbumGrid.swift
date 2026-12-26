@@ -1,5 +1,4 @@
 import BaeKit
-import BaeKitServices
 import SwiftUI
 
 @testable import LibraryBrowse
@@ -22,13 +21,12 @@ extension ShotScene {
                     artistAlbum("Field Recordings", 1979),
                     artistAlbum("Northbound", 1974),
                 ]
-                MacArtistAlbumGrid(
-                    positions: { albums.count },
-                    columns: MacArtistAlbumGrid.columns(in: wideColumn),
-                    epoch: LoadEpoch(instance: ObjectIdentifier(UiStore.self)),
-                    entry: { albums[$0] },
-                    hold: { _ in }
-                )
+                let columns = MacArtistAlbumGrid.columns(in: wideColumn)
+                MacArtistAlbumGrid(columns: columns) {
+                    ForEach(albums, id: \.album.id) {
+                        MacArtistAlbumSlot(entry: $0, columns: columns)
+                    }
+                }
                 .frame(width: wideColumn, alignment: .leading)
                 .environment(UiStore())
             }

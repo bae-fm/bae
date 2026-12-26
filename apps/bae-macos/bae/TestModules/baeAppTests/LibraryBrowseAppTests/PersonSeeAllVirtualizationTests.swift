@@ -10,6 +10,7 @@ import Testing
 @testable import LibraryKit
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @Suite("Person page See all virtualization")
@@ -76,6 +77,142 @@ struct PersonSeeAllVirtualizationTests {
             #expect(!recorder.requested.isEmpty)
             #expect(recorder.requested.count < 100)
         }
+    }
+
+    /// The offset at which the see-all list stands scrolled.
+    private static let scrolled: CGFloat = 700
+
+    @MainActor
+    @Test("Rows that arrive above leave the top row in place")
+    func rowsThatArriveAboveLeaveTheTopRowInPlace() async throws {
+        let ids = (1...100).map { String(format: "Work %03d", $0) }
+        let works = ChangingList(ids) { id in
+            BridgePersonWork(
+                id: Int64(id.hashValue),
+                work: BridgeWorkSummary(
+                    workId: id,
+                    title: id,
+                    composerNames: "Composer Name",
+                    representativeCover: nil
+                ),
+                part: false,
+                pageWorkId: id
+            )
+        }
+        await works.load()
+
+        try await Self.expectTopKept(
+            of: .works(works.list),
+            section: .works,
+            naming: "Work 016"
+        ) {
+            let added = (1...3).map { "Added \($0)" }
+            works.deliver(added + ids)
+            works.count(added.count + ids.count)
+            try await works.taken()
+        }
+        #expect(works.reports.value.last?.keepsTopRow == true)
+    }
+
+    /// A whole row of tiles arrives.
+    @MainActor
+    @Test("Tiles that arrive above leave the top row in place")
+    func tilesThatArriveAboveLeaveTheTopRowInPlace() async throws {
+        let ids = (1...100).map { String(format: "Album %03d", $0) }
+        let albums = ChangingList(ids) { id in
+            BridgeAlbumAppearance(
+                album: makeBridgeAlbum(
+                    id: id,
+                    title: id,
+                    artistNames: "Artist",
+                    primaryReleaseId: "release-\(id)"
+                ),
+                primaryReleaseUnplayable: false,
+                displayArtistLine: nil
+            )
+        }
+        await albums.load()
+        let columns = MacArtistAlbumGrid.columns(in: Self.size.width)
+
+        try await Self.expectTopKept(
+            of: .albums(albums.list),
+            section: .albums,
+            naming: "Album \(String(format: "%03d", 4 * columns + 1))"
+        ) {
+            let added = (1...columns).map { "Added \($0)" }
+            albums.deliver(added + ids)
+            albums.count(added.count + ids.count)
+            try await albums.taken()
+        }
+        #expect(albums.reports.value.last?.keepsTopRow == true)
+    }
+
+    private static let size = NSSize(width: 620, height: 720)
+
+    /// Shows `list` as the whole list of `section`, scrolls it, and expects
+    /// the element named `words` to stay where it is as `arrive` changes the
+    /// list.
+    @MainActor
+    private static func expectTopKept(
+        of list: PersonSectionList,
+        section: BridgePersonSectionKind,
+        naming words: String,
+        arrive: @MainActor () async throws -> Void
+    ) async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            MacPersonSeeAll(
+                seeAll: PersonSeeAll(personId: "person-0", section: section),
+                headReader: PersonHeadReader(),
+                list: list,
+                columns: MacArtistAlbumGrid.columns(in: size.width)
+            )
+            .environment(BugReports.recording())
+            .environment(
+                Library(
+                    personReads: PersonReads.fixed(
+                        head: BridgePersonHead(
+                            personId: "person-0",
+                            name: "Person Name",
+                            picture: nil,
+                            alsoKnownAs: nil,
+                            linked: [],
+                            unlinked: []
+                        ),
+                        sections: []
+                    )
+                )
+            )
+            .environment(UiStore())
+            .environment(ImageStore(fetchLibraryImageBytes: { _, _ in nil })),
+            size: size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let scroll = try #require(
+                host.firstDescendant(ofType: NSScrollView.self)
+            )
+            try await scroll.wheel(to: scrolled)
+            try await SnapshotTestSupport.settle(host)
+            let top = try frame(of: words, in: window)
+
+            try await arrive()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(scroll.contentView.bounds.minY > scrolled)
+            #expect(try frame(of: words, in: window) == top)
+        }
+    }
+
+    /// The frame of the element that names or reads `words` first.
+    @MainActor
+    private static func frame(of words: String, in window: NSWindow) throws
+        -> CGRect
+    {
+        let node = try AccessibilityTree.read(of: window, subject: "the list")
+            .nodes
+            .first { node in
+                node.namesAndValueWords.contains { $0.hasPrefix(words) }
+            }
+        return try #require(node, "the list shows no \(words)").frame
     }
 
     /// `count` work rows, each with a cover of its own, so a mounted row shows

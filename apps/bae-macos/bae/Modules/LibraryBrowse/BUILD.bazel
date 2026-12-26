@@ -37,6 +37,7 @@ bae_swift_library(
         "OpenLinkConfirmation.swift",
         "PersonEditReader.swift",
         "PersonField+Label.swift",
+        "PersonPagePlace.swift",
         "PersonPageReader.swift",
         "PersonSectionList.swift",
         "PersonSectionRead.swift",

@@ -164,7 +164,7 @@ struct BrowseListScreenTests {
             let ran = [
                 "MacLibraryArtistsDetail", "MacPersonPage",
                 "MacPersonSection", "MacArtistAlbumGrid",
-                "MacArtistAlbumTile",
+                "MacArtistAlbumSlot", "MacArtistAlbumTile",
             ]
             .filter { (run.viewWork.work(of: $0)?.instances ?? 0) > 0 }
 

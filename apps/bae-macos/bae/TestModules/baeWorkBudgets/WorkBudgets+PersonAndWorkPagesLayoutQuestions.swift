@@ -24,10 +24,13 @@ extension WorkBudgets {
         // and its background that makes 21 in one turn. CI counted 20–21
         // in one turn, and three repeats counted 21 with no work on the rows.
         .goBackToArtistList: 21,
-        .openSeeAll: 999,
+        // Each tile's place is a view of its own (MacArtistAlbumSlot), whose
+        // questions count.
+        .openSeeAll: 1174,
         // 4 of the questions place the strip that covers the gap above a
-        // person page's section headings.
-        .goBackFromSeeAll: 437,
+        // person page's section headings. Each tile's place is a view of its
+        // own (MacArtistAlbumSlot), whose questions count.
+        .goBackFromSeeAll: 615,
         // The grid shows again. Its heading counts its controls as a view of
         // their own (MacLibraryHeadingControls), which asks 15 of these
         // questions.
@@ -76,8 +79,9 @@ extension WorkBudgets {
         .personPage(.cancelLink): 0,
         .personPage(.openLink): 0,
         // The member's page lays out as it takes the person's place and as
-        // its reads answer. Repeats give the same count.
-        .personPage(.openMember): 158,
+        // its reads answer, and 3 of the questions place the marks of no
+        // height that keep a place on the page. Repeats give the same count.
+        .personPage(.openMember): 161,
         // The paragraph lays out at its whole height.
         .personPage(.showWholeBio): 44,
         // Details lays out as its alert opens.

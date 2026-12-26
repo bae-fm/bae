@@ -53,6 +53,8 @@ struct MacPersonSeeAll: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
+                .id(PersonPagePlace.header)
+                .keptRow(id: PersonPagePlace.header)
                 if let list {
                     PersonSectionReadNotice(list: list, look: .centered)
                     MacPersonSectionRows(
@@ -70,6 +72,7 @@ struct MacPersonSeeAll: View {
                 columns = $0
             }
         }
+        .keepsTopRowOfLists()
         .readsPersonSection(
             $list,
             personId: seeAll.personId,

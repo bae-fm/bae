@@ -3,9 +3,10 @@ import SwiftUI
 
 /// The rows of a `PaginatedList` in a stack that keeps its top row
 /// (`keepsTopRow`, `keepsTopRowOfLists`): a row for each position the stack
-/// lays out, or for the first `limit` of them, identified by the item there, so that the scroll view can keep that item in place as
-/// others come and go above it. Only this view reads the list's delivery for
-/// those ids.
+/// lays out, identified by the item there, so that the scroll view can keep
+/// that item in place as others come and go above it. A stack cut at `limit`
+/// rows lays out that many from the start, before the list has counted its
+/// rows. Only this view reads the list's delivery for those ids.
 public struct KeptListRows<
     Row: Identifiable & Sendable & Equatable,
     RowContent: View
@@ -35,7 +36,7 @@ where Row.ID: Sendable {
         let delivered = list.delivered
         let places = ListPlace.places(
             in: list.loadEpoch,
-            count: min(list.stackPositionCount, limit ?? .max)
+            count: limit ?? list.stackPositionCount
         ) {
             delivered?.row(at: $0)?.id
         }

@@ -114,7 +114,7 @@ struct BrowseListTopRowTests {
 
     @Test("a second sync before the stack settles leaves the top row in place")
     func aSecondSyncBeforeTheStackSettlesKeepsTheTopRow() async throws {
-        let rows = ChangingList(Self.ids)
+        let rows = ChangingList.albums(Self.ids)
         await rows.load()
         rows.list.fit(height: Self.size.height, rowHeight: Self.rowHeight)
         rows.list.keepsTopRow = true
@@ -142,8 +142,8 @@ struct BrowseListTopRowTests {
 
     @Test("another order's list keeps the scroll offset and follows no row")
     func aReversedSortDoesNotFollowTheTopRow() async throws {
-        let first = ChangingList(Self.ids)
-        let reversed = ChangingList(Self.ids.reversed())
+        let first = ChangingList.albums(Self.ids)
+        let reversed = ChangingList.albums(Self.ids.reversed())
         await first.load()
         await reversed.load()
         try await SnapshotTestSupport.withHostedWindow(
@@ -186,7 +186,7 @@ struct BrowseListTopRowTests {
         to offset: CGFloat,
         _ body: @MainActor (ScrolledList) async throws -> Void
     ) async throws {
-        let rows = ChangingList(Self.ids)
+        let rows = ChangingList.albums(Self.ids)
         await rows.load()
         try await SnapshotTestSupport.withHostedWindow(
             browse(rows.list),
@@ -205,7 +205,7 @@ struct BrowseListTopRowTests {
 /// A list on screen that a test scrolled.
 @MainActor
 private struct ScrolledList {
-    let rows: ChangingList
+    let rows: ChangingList<BridgeAlbum>
     let host: NSView
     let scroll: NSScrollView
 
@@ -220,112 +220,6 @@ private struct ScrolledList {
         #expect(
             scroll.contentView.bounds.origin.y == offset,
             sourceLocation: sourceLocation
-        )
-    }
-}
-
-/// A list whose rows and count a test changes, each on its own, as core's two
-/// reads of a list answer in either order.
-@MainActor
-private final class ChangingList {
-    let list: PaginatedList<BridgeAlbum>
-    /// Each report of the rows on screen, in order.
-    let reports: Recorded<[BridgeRowsOnScreen]>
-    private let rowAnswers: Feed<ListViewDelivery<BridgeAlbum>>
-    private let countAnswers: Feed<LibraryListCount>
-    private var delivered: ListViewDelivery<BridgeAlbum>
-    private var counted: Int
-
-    init(_ ids: [String]) {
-        let rowAnswers = Feed<ListViewDelivery<BridgeAlbum>>()
-        let countAnswers = Feed<LibraryListCount>()
-        let reports = Recorded<[BridgeRowsOnScreen]>([])
-        self.reports = reports
-        self.rowAnswers = rowAnswers
-        self.countAnswers = countAnswers
-        delivered = Self.delivery(ids, window: ids.indices)
-        counted = ids.count
-        list = PaginatedList(
-            queries: BridgeListQueries(
-                view: { _ in
-                    ListViewQuery(
-                        setVisible: { rows in
-                            reports.change { $0.append(rows) }
-                        },
-                        values: PulledValues(read: {
-                            ListViewAnswer(window: try await rowAnswers.next())
-                        })
-                    )
-                },
-                count: { PulledValues(read: { try await countAnswers.next() }) }
-            ),
-            onError: { Issue.record("List failed: \($0)") }
-        )
-        rowAnswers.emit(delivered)
-        countAnswers.emit(Self.count(counted))
-    }
-
-    func load() async {
-        await list.loadInitial()
-        await list.waitForCount()
-    }
-
-    func deliver(_ ids: [String]) {
-        deliver(ids, window: ids.indices)
-    }
-
-    /// Deliver the rows of `ids` at the positions `window`, as core's window
-    /// of the list has them, and how far core moved the kept row.
-    func deliver(
-        _ ids: [String],
-        window: Range<Int>,
-        topRowMovedBy: Int = 0
-    ) {
-        delivered = Self.delivery(
-            ids,
-            window: window,
-            topRowMovedBy: topRowMovedBy
-        )
-        rowAnswers.emit(delivered)
-    }
-
-    func count(_ rows: Int) {
-        counted = rows
-        countAnswers.emit(Self.count(rows))
-    }
-
-    /// Returns once the list has taken the rows and the count answered last.
-    func taken() async throws {
-        try await Wait.until {
-            list.delivered == delivered && list.positionCount == counted
-        }
-    }
-
-    private static func delivery(
-        _ ids: [String],
-        window: Range<Int>,
-        topRowMovedBy: Int = 0
-    ) -> ListViewDelivery<BridgeAlbum> {
-        ListViewDelivery(
-            start: window.lowerBound,
-            rows: ids[window]
-                .map {
-                    makeBridgeAlbum(
-                        id: $0,
-                        title: $0,
-                        artistNames: "Artist",
-                        primaryReleaseId: "release-\($0)"
-                    )
-                },
-            topRowMovedBy: topRowMovedBy
-        )
-    }
-
-    private static func count(_ rows: Int) -> LibraryListCount {
-        LibraryListCount(
-            rows: UInt64(rows),
-            items: UInt64(rows),
-            extra: .library(.none)
         )
     }
 }

@@ -652,6 +652,19 @@
             )
         }
 
+        /// Makes the section `section` of the page of `personId`, Members or
+        /// Member of, list `members`, which its open reads then owe.
+        public func publishPersonMembers(
+            _ members: [BridgePersonMember],
+            of section: BridgePersonSectionKind,
+            personId: String
+        ) {
+            lists.publish(
+                .personMembers(rows: members),
+                of: .personSection(personId: personId, section: section)
+            )
+        }
+
         /// Makes the open reads of the rows of the section `section` of the
         /// page of `personId` owe the failure `error`.
         public func failPersonSection(

@@ -1,29 +1,48 @@
 import BaeKit
-import BaeKitServices
 import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// A grid of album tiles on a person's page, each a `MacArtistAlbumTile`
-/// that opens the album.
-struct MacArtistAlbumGrid: View {
+/// A grid of album tiles on a person's page, `columns` to a row, each tile
+/// a `MacArtistAlbumSlot`.
+struct MacArtistAlbumGrid<Slots: View>: View {
     @CountsBody(MacArtistAlbumGrid.self)
     private var countsBody
 
-    let positions: () -> Int
-    /// The tile at a position, or `nil` while core's window lacks it.
-    let entry: (Int) -> BridgeAlbumAppearance?
     /// How many tiles a row holds.
     let columns: Int
-    /// Which list the tiles read, so a swapped list restarts each tile's
-    /// load.
-    let epoch: LoadEpoch
-    /// Runs while the tile at a position is on screen, which keeps the list
-    /// loading it.
-    let hold: (Int) async -> Void
-    @Environment(UiStore.self)
-    private var uiStore
+    private let slots: Slots
 
+    init(columns: Int, @ViewBuilder slots: () -> Slots) {
+        self.columns = columns
+        self.slots = slots()
+    }
+
+    var body: some View {
+        LazyVGrid(
+            columns: gridColumns,
+            alignment: .leading,
+            spacing: ThemeSpace.group
+        ) {
+            slots
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var gridColumns: [GridItem] {
+        Array(
+            repeating: GridItem(
+                .flexible(),
+                spacing: ThemeSpace.group,
+                alignment: .top
+            ),
+            count: columns
+        )
+    }
+}
+
+/// The sizes of the grid's tiles, which its callers ask before they make one.
+extension MacArtistAlbumGrid where Slots == EmptyView {
     private nonisolated static var minimumTile: CGFloat { 140 }
 
     /// The widest a tile grows while a row holds `columns` tiles: the
@@ -43,63 +62,41 @@ struct MacArtistAlbumGrid: View {
             )
         )
     }
+}
 
-    init(
-        positions: @escaping () -> Int,
-        columns: Int,
-        epoch: LoadEpoch,
-        entry: @escaping (Int) -> BridgeAlbumAppearance?,
-        hold: @escaping (Int) async -> Void
-    ) {
-        self.positions = positions
-        self.columns = columns
-        self.epoch = epoch
-        self.entry = entry
-        self.hold = hold
-    }
+/// One position of a `MacArtistAlbumGrid`: a `MacArtistAlbumTile` that opens
+/// the album, or its place while core's window lacks it.
+struct MacArtistAlbumSlot: View {
+    @CountsBody(MacArtistAlbumSlot.self)
+    private var countsBody
+
+    let entry: BridgeAlbumAppearance?
+    /// How many tiles a row holds.
+    let columns: Int
+    @Environment(UiStore.self)
+    private var uiStore
 
     var body: some View {
-        LazyVGrid(
-            columns: gridColumns,
-            alignment: .leading,
-            spacing: ThemeSpace.group
-        ) {
-            ForEach(0..<positions(), id: \.self) { index in
-                // One view for the position, whichever it shows: a modifier
-                // on a `Group` goes to each branch, and SwiftUI leaves the
-                // read of a branch it never shows unstarted.
-                ZStack {
-                    if let entry = entry(index) {
-                        MacArtistAlbumTile(
-                            entry: entry,
-                            // The side changes only with the column count, so
-                            // a resize within one count decodes nothing anew.
-                            coverDecodeSide: Self.widestTile(columns: columns)
-                        ) {
-                            uiStore.navigateToAlbum(entry.album.id)
-                        }
-                    }
-                    else {
-                        Color.clear.aspectRatio(0.75, contentMode: .fit)
-                    }
+        // One view for the position, whichever it shows: a modifier on a
+        // `Group` goes to each branch, and SwiftUI leaves the read of a
+        // branch it never shows unstarted.
+        ZStack {
+            if let entry {
+                MacArtistAlbumTile(
+                    entry: entry,
+                    // The side changes only with the column count, so a
+                    // resize within one count decodes nothing anew.
+                    coverDecodeSide: MacArtistAlbumGrid.widestTile(
+                        columns: columns
+                    )
+                ) {
+                    uiStore.navigateToAlbum(entry.album.id)
                 }
-                .readTaskOnAppearance(id: RowLoadID(epoch: epoch, index: index))
-                {
-                    await hold(index)
-                }
+            }
+            else {
+                Color.clear.aspectRatio(0.75, contentMode: .fit)
             }
         }
         .countsLayout(countsBody)
-    }
-
-    private var gridColumns: [GridItem] {
-        Array(
-            repeating: GridItem(
-                .flexible(),
-                spacing: ThemeSpace.group,
-                alignment: .top
-            ),
-            count: columns
-        )
     }
 }

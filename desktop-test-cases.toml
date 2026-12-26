@@ -3385,6 +3385,16 @@ reason = "The GPUI app has a test of the press on a tile alone and one of it in 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageTopRowTests.swift::aSectionsPreviewTellsCoreToKeepNoRow",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_section_stops_keeping_a_top_row_that_leaves_it",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::the_section_with_the_top_row_alone_reports_that_it_keeps_it",
+]
+reason = "The GPUI app learns from core where the top row moved, so a section's preview asks core to keep that row while the preview shows it. The Mac finds the row by its id, so its preview asks core to keep none."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::aWriteTheSheetStartedGoesOnAfterDone",
 ]
 gpui = [
@@ -4852,10 +4862,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::an_open_menu_asks_the_sources_of_the_language_that_arrives",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_row_in_a_section_above_leaves_the_top_row_in_place",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_row_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_section_stops_keeping_a_top_row_that_leaves_it",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::the_section_with_the_top_row_alone_reports_that_it_keeps_it",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_see_all_virtualization_tests.rs::rows_that_arrive_above_leave_the_top_row_in_place",
@@ -4879,6 +4886,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheEndACountBeforeItsRowsKeepsTheTopRow",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageTopRowTests.swift::theHeaderAtTheTopStaysAsARowArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theFocusedSwatchsRingIsACircle",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::anUnfocusedFieldShowsEachNewValue",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::laterValuesShowAfterTheReadOfTypedText",

@@ -112,12 +112,16 @@ public struct MacPersonPage: View {
                         // The bio follows the header closer than a section
                         // does.
                         header(head)
+                            .id(PersonPagePlace.header)
+                            .keptRow(id: PersonPagePlace.header)
                             .padding(
                                 .bottom,
                                 reader.shownText?.bio == nil
                                     ? ThemeSpace.section : ThemeSpace.edge
                             )
                         bio
+                            .id(PersonPagePlace.bio)
+                            .keptRow(id: PersonPagePlace.bio)
                         ForEach(reader.sections ?? [], id: \.kind) { section in
                             MacPersonSection(
                                 personId: personId,
@@ -180,6 +184,13 @@ public struct MacPersonPage: View {
                 .accessibilityElement(children: .contain)
                 .collapsesLibraryHeading()
             }
+            // The row on top stays where it is as rows and sections above it
+            // come and go.
+            .keepsTopRow(
+                staysAtTop: false,
+                reading: { nil },
+                revision: { reader.sections }
+            )
         }
     }
 

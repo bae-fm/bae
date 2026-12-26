@@ -152,7 +152,7 @@
         /// The window follows the rows on screen; the fake owes the whole list
         /// in its first value, so a move owes nothing.
         override func setVisible(rows: BridgeRowsOnScreen) {
-            line.record("peopleList.setVisible", rows.recorded)
+            line.record("peopleList.setVisible", "\(list), \(rows.recorded)")
         }
 
         override func cancel() async throws { values.cancel() }
