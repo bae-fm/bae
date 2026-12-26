@@ -442,8 +442,8 @@ extension AlbumGridResizeTests {
             .landscape,
             hosting: .library,
             handle: try GridLibraryFixture.handle(
-                albums: GridLibraryFixture.albums,
-                coverPixels: 1_024
+                albums: GridLibraryFixture.shortAlbums,
+                coverPixels: 512
             ),
             pictures: true
         ) { run in

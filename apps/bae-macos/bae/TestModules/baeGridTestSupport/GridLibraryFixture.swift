@@ -50,10 +50,15 @@ enum GridLibraryFixture {
         return artists.contains(artist)
     }
 
-    private static let covers = Result { try covers(pixels: 64) }
+    private static let covers = Result {
+        try covers(of: albums, pixels: 64)
+    }
 
     /// Each album's cover, a square of `pixels` a side in the album's colour.
-    private static func covers(pixels: Int) throws -> [String: Data] {
+    private static func covers(
+        of albums: [FakeAlbumPage],
+        pixels: Int
+    ) throws -> [String: Data] {
         try Dictionary(
             uniqueKeysWithValues: albums.map { page in
                 guard let cover = page.album.cover,
@@ -132,7 +137,9 @@ enum GridLibraryFixture {
             browseFailure: browseFailure,
             people: people,
             playAnswer: playAnswer,
-            coversById: try coverPixels.map(covers(pixels:)) ?? covers.get(),
+            coversById: try coverPixels.map {
+                try covers(of: albums, pixels: $0)
+            } ?? covers.get(),
             albumTrackIds: albumTrackIds,
             albumRange: albumRange,
             orderedReleaseIds: orderedReleaseIds,
