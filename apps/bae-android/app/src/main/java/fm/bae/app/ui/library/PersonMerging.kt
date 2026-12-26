@@ -35,6 +35,7 @@ import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidTextField
@@ -154,7 +155,10 @@ fun ColumnScope.MergeCandidateRows(
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = modifier.weight(1f).fillMaxWidth().countsLayout("MergeCandidateRows")) {
         items(count, key = { index -> rowAt(index)?.found?.artist?.personId ?: "merge-slot-$index" }) { index ->
-            rowAt(index)?.let { other ->
+            val other = rowAt(index)
+            if (other == null) {
+                AndroidLibraryRowPlaceholder()
+            } else {
                 AndroidLibraryRow(
                     title = other.found.artist.name,
                     subtitle = context.namesLine(other.sections.map { context.sectionTitle(it) }),

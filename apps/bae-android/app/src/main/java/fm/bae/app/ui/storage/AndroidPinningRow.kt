@@ -3,8 +3,10 @@ package fm.bae.app.ui.storage
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,12 +23,15 @@ import fm.bae.app.factSeparator
 import fm.bae.app.formatFileSize
 import fm.bae.app.requireDisplayableByteCount
 import fm.bae.app.ui.appearance.SymbolIcons
+import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidInlineIconButton
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.AndroidPlaceholderRow
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.components.PlaceholderLine
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
@@ -46,10 +51,8 @@ fun AndroidPinningRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = ThemeSpace.edge,
-                    vertical = ThemeSpace.group,
-                ).countsLayout("AndroidPinningRow"),
+                .padding(ROW_PADDING)
+                .countsLayout("AndroidPinningRow"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
         Row(
@@ -84,6 +87,28 @@ fun AndroidPinningRow(
         DownloadRowState(op.state, progress, onRetry)
     }
 }
+
+/**
+ * The space of a pinning row that the list has not read yet: its title beside the cancel button, its detail and the
+ * line of a queued pin's state.
+ */
+@Composable
+fun AndroidPinningRowPlaceholder() {
+    AndroidPlaceholderRow(
+        padding = ROW_PADDING,
+        picture = null,
+        modifier = Modifier.countsLayout("AndroidPinningRowPlaceholder"),
+        lineGap = ThemeSpace.inline,
+    ) {
+        // The cancel button beside the title is as tall as its icon.
+        PlaceholderLine(ThemeText.rowTitle.style, modifier = Modifier.heightIn(min = ThemeIcon.medium))
+        PlaceholderLine(ThemeText.detail.style)
+        PlaceholderLine(ThemeText.detail.style)
+    }
+}
+
+/** The padding around a pinning row. */
+private val ROW_PADDING = PaddingValues(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group)
 
 @Composable
 private fun DownloadRowState(

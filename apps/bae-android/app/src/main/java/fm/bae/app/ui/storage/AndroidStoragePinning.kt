@@ -262,14 +262,18 @@ fun DownloadsList(
         item(key = "summary") { QueueSummary(summary) }
         // Keyed by release, so that a release stays on screen as others come and go above it.
         items(count, key = { index -> row(index)?.releaseId ?: "download-slot-$index" }) { index ->
-            val op = row(index) ?: return@items
-            // The stream hands the row's progress View the release's bytes; nothing recomposes for them.
-            AndroidPinningRow(
-                op = op,
-                progress = downloads.latestProgress(op.releaseId),
-                onCancel = { onCancel(op.releaseId) },
-                onRetry = { onRetry(op.releaseId) },
-            )
+            val op = row(index)
+            if (op == null) {
+                AndroidPinningRowPlaceholder()
+            } else {
+                // The stream hands the row's progress View the release's bytes; nothing recomposes for them.
+                AndroidPinningRow(
+                    op = op,
+                    progress = downloads.latestProgress(op.releaseId),
+                    onCancel = { onCancel(op.releaseId) },
+                    onRetry = { onRetry(op.releaseId) },
+                )
+            }
             AndroidDivider()
         }
     }

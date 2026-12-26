@@ -12,6 +12,7 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
+import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.navigation.PersonSeeAll
@@ -68,7 +69,8 @@ fun PersonSeeAllScreen(
                         count = rows.positionCount,
                         key = { index -> rows.rowAt(index)?.key ?: "see-all-slot-$index" },
                     ) { index ->
-                        rows.rowAt(index)?.let { PersonRowContent(it, opens) }
+                        val row = rows.rowAt(index)
+                        if (row == null) AndroidLibraryRowPlaceholder(inset = true) else PersonRowContent(row, opens)
                     }
                 }
             }

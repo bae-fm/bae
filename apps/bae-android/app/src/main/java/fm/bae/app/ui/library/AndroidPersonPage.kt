@@ -42,6 +42,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidSearchSection
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.PersonPicture
@@ -136,7 +137,8 @@ fun AndroidPersonPage(
                 count = section.section.shown.toInt(),
                 key = { index -> "${section.title}-${section.rowAt(index)?.key ?: "slot-$index"}" },
             ) { index ->
-                section.rowAt(index)?.let { PersonRowContent(it, opens) }
+                val row = section.rowAt(index)
+                if (row == null) AndroidLibraryRowPlaceholder(inset = true) else PersonRowContent(row, opens)
             }
         }
         shownLinks?.let { links ->

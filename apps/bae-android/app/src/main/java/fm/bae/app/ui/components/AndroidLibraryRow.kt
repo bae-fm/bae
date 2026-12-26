@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,7 +102,7 @@ fun AndroidLibraryRow(
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(start = if (part) ThemeSpace.edge else 0.dp)
-                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                .padding(ROW_PADDING)
                 .countsLayout("AndroidLibraryRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -115,13 +116,7 @@ fun AndroidLibraryRow(
                 Modifier
                     .weight(1f)
                     .semantics { isTraversalGroup = true }
-                    .then(
-                        if (inset) {
-                            Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .then(textsInset(inset)),
         ) {
             Text(
                 text = title,
@@ -154,6 +149,27 @@ fun AndroidLibraryRow(
         }
     }
 }
+
+/** The space of a library row not read yet, with a picture, a title and a second line; [inset] as the row's. */
+@Composable
+fun AndroidLibraryRowPlaceholder(inset: Boolean = false) {
+    AndroidPlaceholderRow(
+        padding = ROW_PADDING,
+        picture = ThemeSize.rowArtwork,
+        modifier = Modifier.countsLayout("AndroidLibraryRowPlaceholder"),
+        linesModifier = textsInset(inset),
+    ) {
+        PlaceholderLine(ThemeText.rowTitle.style)
+        PlaceholderLine(ThemeText.detail.style)
+    }
+}
+
+/** The padding around a library row. */
+private val ROW_PADDING = PaddingValues(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+
+/** The padding that sets an [inset] row's text further in, in a taller row. */
+private fun textsInset(inset: Boolean): Modifier =
+    if (inset) Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related) else Modifier
 
 /** The side of the picture of whose a row is. */
 private val WHO_PICTURE = 24.dp

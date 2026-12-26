@@ -16,6 +16,7 @@ import fm.bae.app.data.ComposerPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
@@ -57,7 +58,10 @@ internal fun ComposerListContent(
                 count = page.positionCount,
                 key = { index -> page.rowAt(index)?.personId ?: "composer-slot-$index" },
             ) { index ->
-                page.rowAt(index)?.let { composer ->
+                val composer = page.rowAt(index)
+                if (composer == null) {
+                    AndroidLibraryRowPlaceholder()
+                } else {
                     AndroidLibraryRow(
                         title = composer.name,
                         subtitle = context.coreString(composer.countLine),

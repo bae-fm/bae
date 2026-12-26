@@ -23,6 +23,7 @@ import fm.bae.app.fakecore.FakePlayer
 import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -60,8 +61,8 @@ private fun numberedTrack(number: Int): BridgeListedTrack {
     )
 }
 
-/** How many rows a scroll passes at once: fewer than a screen of them. */
-private const val SCROLL_STEP = 8
+/** More rows than fit on the screen. */
+private const val ROWS_PAST_A_SCREEN = 40
 
 /** The release [number] of a numbered list of releases, whose titles sort by their numbers. */
 private fun numberedRelease(number: Int): BridgePhoneReleaseRow =
@@ -80,23 +81,45 @@ private fun numberedRelease(number: Int): BridgePhoneReleaseRow =
 class ListTopRowInteractionTest : InteractionOnFake() {
     private val topOfRow = 20f
 
-    /**
-     * Scrolls [list] to the middle of the row at item [item], a few rows at a time: a row the list has not read yet has
-     * no height, so a list scrolls no further than the rows it has read.
-     */
+    /** Scrolls [list] to the middle of the row at item [item]. */
     private fun scrollIntoTheRow(
         item: Int,
         list: SemanticsNodeInteraction = compose.list(),
     ) {
-        for (step in (item downTo 1 step SCROLL_STEP).reversed()) {
-            list.performScrollToIndex(step)
-            compose.waitForIdle()
-        }
+        list.performScrollToIndex(item)
+        compose.waitForIdle()
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, topOfRow) }
         compose.waitForIdle()
     }
 
     private fun topOf(row: String) = compose.onNodeWithText(row).getUnclippedBoundsInRoot().top
+
+    /** The list of [ManyArtistsApp]'s artists, once the library shows it. */
+    private fun openArtists(): FakeArtistList {
+        openLibrary()
+        compose.chooseView("Albums", "Artists")
+        return checkNotNull((compose.activity.application as ManyArtistsApp).artists)
+    }
+
+    /** No range the list reported holds more rows than fit on the screen. */
+    private fun assertReportsOneScreen(artists: FakeArtistList) {
+        val reported = artists.views.single().reported
+        assertTrue("reported $reported", reported.all { it.count() < ROWS_PAST_A_SCREEN })
+    }
+
+    @Test
+    fun anOpeningListReportsTheRowsThatFitTheScreen() {
+        assertReportsOneScreen(openArtists())
+    }
+
+    @Test
+    fun aScrollPastTheReadRowsReachesItsRow() {
+        val artists = openArtists()
+        compose.list().performScrollToIndex(250)
+        compose.waitForIdle()
+        compose.onNodeWithText("Artist 0450").assertIsDisplayed()
+        assertReportsOneScreen(artists)
+    }
 
     @Test
     fun aSyncThatAddsTwoHundredRowsAboveLeavesTheTopRowInPlace() {

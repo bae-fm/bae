@@ -150,6 +150,19 @@ fun AndroidTrackRow(
     }
 }
 
+/** The space of a track row with a listing that the list has not read yet: its cover, its title and its line. */
+@Composable
+fun AndroidTrackRowPlaceholder() {
+    AndroidPlaceholderRow(
+        padding = LIST_ROW_PADDING,
+        picture = ThemeSize.rowArtwork,
+        modifier = Modifier.countsLayout("AndroidTrackRowPlaceholder"),
+    ) {
+        PlaceholderLine(ThemeText.rowTitle.style)
+        PlaceholderLine(ThemeText.detail.style)
+    }
+}
+
 /** The raised look of the row under the finger. */
 @Composable
 private fun Modifier.lifted(): Modifier =

@@ -26,6 +26,7 @@ kt_jvm_library(
         "AndroidNotice.kt",
         "AndroidPageHead.kt",
         "AndroidPinField.kt",
+        "AndroidPlaceholderRow.kt",
         "AndroidProgress.kt",
         "AndroidProgressBarView.kt",
         "AndroidQRScanner.kt",

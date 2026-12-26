@@ -49,6 +49,7 @@ import fm.bae.app.ui.components.AndroidMenuItem
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidTrackRow
+import fm.bae.app.ui.components.AndroidTrackRowPlaceholder
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.rememberCalendarDay
@@ -221,7 +222,9 @@ fun HistoryPlays(
     StayAtTop(listState) { rowAt(0)?.id }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("HistoryPlays")) {
         items(count, key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
-            rowAt(index)?.let { play -> PlayRow(context, play, track, day) }
+            val play = rowAt(index)
+            // A play's day heading is known once the play is read, so the placeholder has none.
+            if (play == null) AndroidTrackRowPlaceholder() else PlayRow(context, play, track, day)
         }
     }
 }

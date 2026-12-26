@@ -16,6 +16,7 @@ import fm.bae.app.data.ArtistPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
@@ -54,7 +55,10 @@ internal fun ArtistListContent(
         val context = LocalContext.current
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             items(page.positionCount, key = { index -> page.rowAt(index)?.personId ?: "artist-slot-$index" }) { index ->
-                page.rowAt(index)?.let { artist ->
+                val artist = page.rowAt(index)
+                if (artist == null) {
+                    AndroidLibraryRowPlaceholder()
+                } else {
                     AndroidLibraryRow(
                         title = artist.name,
                         subtitle = context.coreString(artist.countLine),

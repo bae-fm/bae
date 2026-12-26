@@ -34,6 +34,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSegmentedControl
@@ -172,13 +173,17 @@ fun AndroidReleaseList(
         }
         // Keyed by release, so that a release stays on screen as others come and go above it.
         items(positions, key = { index -> row(index)?.releaseId ?: "release-slot-$index" }) { index ->
-            val release = row(index) ?: return@items
-            AndroidLibraryRow(
-                title = release.title,
-                subtitle = releaseFacts(context, release, format),
-                trailing = release.place.words(),
-                art = release.cover,
-            )
+            val release = row(index)
+            if (release == null) {
+                AndroidLibraryRowPlaceholder()
+            } else {
+                AndroidLibraryRow(
+                    title = release.title,
+                    subtitle = releaseFacts(context, release, format),
+                    trailing = release.place.words(),
+                    art = release.cover,
+                )
+            }
         }
     }
 }
