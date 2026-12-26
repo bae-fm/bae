@@ -186,6 +186,31 @@ async fn a_kept_row_at_the_screens_end_reports_a_screen_of_rows(_cx: &mut TestAp
     queue.finish();
 }
 
+#[gpui::test]
+async fn a_removed_kept_row_reports_its_place_with_the_tracks_added_above(
+    _cx: &mut TestAppContext,
+) {
+    let mut queue = QueueWindow::open_with(Vec::new(), Some(entries(&["0", "1"])), |fake| {
+        fake.queue_move = Some(Ok(None));
+    })
+    .await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // The entry 1, to the gap above the entry 0, which the drop keeps.
+    let end = queue.drag(2, 1);
+    queue.drop_counted("move_the_second_of_two_rows_up", 0, end);
+    let new = (0..200).map(|number| format!("new {number}"));
+    let order = ["0", "1"].into_iter().map(String::from);
+    queue.upcoming.give(new.chain(order).map(|id| entry(&id)).collect());
+    queue.settle();
+    queue.remove_from_menu(2);
+    // The dragged row is left, and core has 200 new tracks above its place.
+    assert_eq!(queue.titles(), ["Track 1"]);
+    assert_eq!(queue.asked("upcoming.set_visible").0, 200);
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
 /// Scroll `by`, `times` over, once core's read has the move and before the write
 /// returns. The rows on screen then start with `titles`, core is told where it
 /// has Track 40, which the drop kept, and the return leaves the rows where they

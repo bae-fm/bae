@@ -95,6 +95,23 @@ impl HeldRows {
     }
 }
 
+/// The track at `source` as a place in the list `list`, whose sum of core's
+/// moves is now `moved`. While `held`'s move is out, `source` is a place from the
+/// drop, which goes with the list's sum then. A list that replaced the drop's one
+/// has none of those moves, so there the source is the place.
+fn drawn_place(
+    held: Option<&HeldRows>,
+    source: usize,
+    list: EntityId,
+    moved: i64,
+) -> DrawnListPlace {
+    let moved_since = match held.map(|held| held.lane) {
+        Some(HeldLane::Context { drawn, .. }) if drawn.list == list => drawn.moved_since,
+        _ => moved,
+    };
+    DrawnListPlace { row: source, moved_since }
+}
+
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore>
     GpuiQueueTable<H, C, E, I>
 {
@@ -148,10 +165,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             // The rows of a list replaced since the drop say nothing of the new
             // one.
             let source = kept.filter(|_| drawn.list == list)?;
-            let place = DrawnListPlace { row: source, moved_since: drawn.moved_since };
-            Some((place, self.index_kept_at(held, source, cx)?))
+            Some((source, self.index_kept_at(held, source, cx)?))
         });
-        if let Some((place, row)) = kept {
+        if let Some((source, row)) = kept {
+            let place = drawn_place(held, source, list, moved);
             return Some(if visible.contains(&(start + row)) {
                 let offset = Some(self.under_top(start + row, cx));
                 QueueTopTrack::OnScreen { place, rows: visible.len(), offset }
@@ -166,7 +183,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let unmoved = self.first_unmoved_row(BridgeQueueLane::Context, cx);
         let row = unmoved.unwrap_or(first);
         Some(QueueTopTrack::OnScreen {
-            place: DrawnListPlace { row: at_drop(row), moved_since: moved },
+            place: drawn_place(held, at_drop(row), list, moved),
             rows: at_drop(end).saturating_sub(at_drop(row)),
             offset: unmoved.map(|row| self.under_top(start + row, cx)),
         })
@@ -380,7 +397,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 let (now, source) = kept
                     .and_then(|source| Some((self.index_kept_at(held, source, cx)?, source)))
                     .unwrap_or_else(|| (first, held.place_at_drop(first)));
-                let place = DrawnListPlace { row: source, moved_since: drawn.moved_since };
+                let place = drawn_place(Some(held), source, list, moved);
                 Some((now, place.row_moved_by(moved)))
             }
         }

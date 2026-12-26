@@ -4944,6 +4944,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_above_the_first_upcoming_track_leaves_it_in_place",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_under_a_placeholder_leaves_the_rows_in_place",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_removed_kept_row_reports_its_place_with_the_tracks_added_above",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::the_list_sums_how_far_core_moved_its_top_row",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_name_sent_while_a_rename_runs_is_written_after_the_window_closes",
