@@ -269,9 +269,7 @@ struct HistoryPaneInteractionTests {
                 try await run.settled("History to take the new rows")
             }
             // The page draws nothing of the rows, so they run no body of it.
-            #expect(
-                (run.viewWork.allWork["MacHistoryPage"]?.bodies ?? 0) == 0
-            )
+            #expect(run.viewWork.bodyRuns["MacHistoryPage"] == nil)
             #expect(app.line.handOn(read: Self.countRead))
             try await run.settled("History to take their count")
 
