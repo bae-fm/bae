@@ -419,6 +419,107 @@ extension ImportCandidateTablePlaceTests {
         }
     }
 
+    /// The person goes back to the order on screen before the other order's
+    /// list is shown, and a release arrives as the list in the order they
+    /// went back to opens.
+    @MainActor
+    @Test(
+        "a release that arrives as the order on screen is read again keeps the row on top"
+    )
+    func aReleaseThatArrivesAsTheOrderOnScreenIsReadAgainKeepsTheRowOnTop()
+        async throws
+    {
+        try await Self.withPlacedList { list, table, window in
+            Self.answerOrders(list)
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+            let first = try #require(list.slot.current?.request)
+            list.app.line.hold(read: Self.countRead)
+
+            list.slot.setSortOrder(.oldestFirst)
+            try await Self.handOnUnheld(list, window)
+            list.slot.setSortOrder(first.view.order)
+            // The other order's count: its list is shown, and then the order
+            // the person went back to is read.
+            #expect(list.app.line.handOn(read: Self.countRead))
+            try await Self.handOnUnheld(list, window)
+            #expect(list.slot.current?.request.view.order == .oldestFirst)
+            list.rows.change {
+                $0 = ImportListHosting.releases("New", 3) + $0
+            }
+            list.app.handle.fakeImport.list.publish(
+                ImportListHosting.answer(list.rows.value, for: first),
+                for: first
+            )
+            try await Self.handOnHeld(list, window, read: Self.countRead)
+
+            #expect(Self.topRow(of: table) == 33)
+            #expect(list.slot.list?.idAt(33) == "Release 030")
+            #expect(Self.offset(of: 33, in: table) == offset)
+        }
+    }
+
+    // MARK: A list read again after a failure
+
+    /// The failed screen takes the import tab's place, and its Retry reads the
+    /// list again. The first Retry fails too. A release arrives above while
+    /// the second one's list opens.
+    @MainActor
+    @Test("a release that arrives during a retry keeps the row on top")
+    func aReleaseThatArrivesDuringARetryKeepsTheRowOnTop() async throws {
+        try await ImportListHosting.withApp(releases: 80) { list in
+            Self.answerOrders(list)
+            try await list.hosting(
+                MacImportWindow(),
+                size: CGSize(width: 900, height: 600)
+            ) { window, host in
+                try await list.settled(in: window)
+                let first = try ImportListHosting.table(in: host)
+                Self.scroll(first, toRow: 30)
+                try await list.settled(in: window)
+                let offset = Self.offset(of: 30, in: first)
+                let request = try #require(list.slot.current?.request)
+                let failure = BridgeError.Diagnostic(
+                    category: .databaseBusy,
+                    detail: "locked"
+                )
+                list.app.handle.fakeImport.list.publish(
+                    failure: failure,
+                    for: request
+                )
+                try await list.settled(in: window)
+
+                list.app.line.hold(read: Self.countRead)
+                try Self.pressRetry(in: window)
+                try await Self.handOnUnheld(list, window)
+                list.app.handle.fakeImport.list.publish(
+                    failure: failure,
+                    for: request
+                )
+                try await Self.handOnHeld(list, window, read: Self.countRead)
+                #expect(list.slot.loadFailure != nil)
+
+                try Self.pressRetry(in: window)
+                try await Self.handOnUnheld(list, window)
+                list.rows.change {
+                    $0 = ImportListHosting.releases("New", 3) + $0
+                }
+                list.app.handle.fakeImport.list.publish(
+                    ImportListHosting.answer(list.rows.value, for: request),
+                    for: request
+                )
+                try await Self.handOnHeld(list, window, read: Self.countRead)
+
+                let table = try ImportListHosting.table(in: host)
+                #expect(list.slot.loadFailure == nil)
+                #expect(Self.topRow(of: table) == 33)
+                #expect(list.slot.list?.idAt(33) == "Release 030")
+                #expect(Self.offset(of: 33, in: table) == offset)
+            }
+        }
+    }
+
     // MARK: Reveals
 
     @MainActor
@@ -515,6 +616,22 @@ extension ImportCandidateTablePlaceTests {
             try await handOnUnheld(list, window)
         } while list.app.line.handOn(read: read)
         try await list.settled(in: window)
+    }
+
+    /// Press the failed screen's Retry.
+    @MainActor
+    private static func pressRetry(in window: NSWindow) throws {
+        let retry = try #require(
+            try AccessibilityTree.read(
+                of: window,
+                subject: "the import screen"
+            )
+            .nodes
+            .first {
+                $0.role == "AXButton" && $0.names.contains("Retry")
+            }
+        )
+        try HostedInput.press(retry, in: window)
     }
 
     /// Have the list show its releases the other way round under the oldest

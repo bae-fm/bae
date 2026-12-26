@@ -158,7 +158,8 @@ public final class ImportListSlot {
     }
 
     /// Build the list and read its first rows. Called once the app's
-    /// subscriptions start, and again when a change follows a failed read.
+    /// subscriptions start, and again on Retry or a change that follows a
+    /// failed read, where a list that was shown keeps the person's place.
     public func startLoad() {
         reloadTask.replace { [weak self] in
             await self?.reload()
@@ -345,20 +346,36 @@ extension ImportListSlot {
     }
 
     private func enqueueReconcile() {
+        enqueueChange { [self] in await reconcile() }
+    }
+
+    /// Run `change` after the changes asked for before it, counted as pending
+    /// work until it ends.
+    @discardableResult
+    private func enqueueChange(
+        _ change: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never> {
         unanswered.changePendingWork(by: 1)
-        changes.enqueue { [self] in
+        return changes.enqueue { [self] in
             defer { unanswered.changePendingWork(by: -1) }
-            await reconcile()
+            await change()
         }
     }
 
     /// Show the list under the view and folds asked for now, unless it is
-    /// the list on screen. Core decides what the change comes to: where the
-    /// new list opens and which selected rows leave the selection.
+    /// the list on screen.
     private func reconcile() async {
+        guard let current, current.request != asked else { return }
+        await replaceList(through: current.handle)
+    }
+
+    /// Read the view and folds asked for now through `handle`, and show that
+    /// list in place of the one on screen. Core decides what the change comes
+    /// to: where the new list opens and which selected rows leave the
+    /// selection.
+    private func replaceList(through handle: ImportListHandle) async {
+        guard let current else { return }
         let next = asked
-        guard let current, current.request != next else { return }
-        let handle = current.handle
         do {
             // Core answers where the release on top sits in the new list.
             // When the person puts another release on top while that list is
@@ -501,7 +518,6 @@ extension ImportListSlot {
     private func reload() async {
         sourceFailed = false
         loadFailure = nil
-        let requested = asked
         let made: ImportListHandle
         do {
             made = try await makeHandle()
@@ -512,8 +528,29 @@ extension ImportListSlot {
         }
         guard !Task.isCancelled else { return }
         current?.list.cancel()
-        let newList = makeList(requested, through: made)
         openSurroundings(of: made)
+        if let current, current.list.initialLoadError == nil {
+            // The person saw this list, so reading it again changes it as any
+            // change of the view does, and keeps their place.
+            let read = enqueueChange { [self] in
+                await replaceList(through: made)
+            }
+            await withTaskCancellationHandler {
+                await read.value
+            } onCancel: {
+                read.cancel()
+            }
+        }
+        else {
+            await showFirstList(through: made)
+        }
+    }
+
+    /// Show the first list the person sees, at its top, or the failure to
+    /// read it.
+    private func showFirstList(through made: ImportListHandle) async {
+        let requested = asked
+        let newList = makeList(requested, through: made)
         newList.replace(current?.list)
         await newList.loadInitial()
         // The first read's failure never reaches `onError`: `PaginatedList`
@@ -534,7 +571,6 @@ extension ImportListSlot {
             request: requested
         )
         selection.show(requested)
-        // A list built anew opens at its top.
         open(at: 0)
         // Apply changes requested while the list was loading.
         enqueueReconcile()
