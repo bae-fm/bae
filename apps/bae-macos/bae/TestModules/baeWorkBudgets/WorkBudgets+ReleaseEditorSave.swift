@@ -99,13 +99,7 @@ extension WorkBudgets {
                     "SaveRowControls": [.body: 7],
                     "SaveRowNotices": [.body: 3],
                 ]
-            ),
-            (
-                "The file tags give the album title's field a new title. The field runs as the title reaches it, and again as the title becomes its text.",
-                [
-                    "CommittedTextField": [.body: 2]
-                ]
-            ),
+            )
         ]
     )
 
@@ -135,13 +129,7 @@ extension WorkBudgets {
                     "SaveRowControls": [.body: 10],
                     "SaveRowNotices": [.body: 3],
                 ]
-            ),
-            (
-                "The clear empties the album title, both years and both tracks' titles. Each of those fields runs as the empty value reaches it, and again as that value becomes its text.",
-                [
-                    "CommittedTextField": [.body: 10]
-                ]
-            ),
+            )
         ]
     )
 
@@ -162,13 +150,7 @@ extension WorkBudgets {
                     "SaveRowControls": [.body: 8],
                     "SaveRowNotices": [.body: 3],
                 ]
-            ),
-            (
-                "Cancel gives the album title's field the library's title. The field runs as the title reaches it, and again as the title becomes its text.",
-                [
-                    "CommittedTextField": [.body: 2]
-                ]
-            ),
+            )
         ]
     )
 
@@ -176,7 +158,7 @@ extension WorkBudgets {
         of: .releaseEditor(.saveOverAReplacedLabelList),
         [
             (
-                "The label field is drawn as each of the two texts is typed and the stored list redraws the form. The editor turns its controls off as the save starts, and closes once it succeeds. Whether the save ends in the run-loop turn that stores the list or the one after varies from run to run.",
+                "The label field is drawn as each of the two texts is typed and as it loses the focus, and the stored list redraws the form with the fields of the year, the labels, the catalog numbers and the barcode, also those whose text stays. The editor turns its controls off as the save starts, and closes once it succeeds. Whether the save ends in the run-loop turn that stores the list or the one after varies from run to run.",
                 [
                     "CommittedTextField": [.body: 10],
                     "IconHoverButtonStyle.Hovering": [.body: 8],

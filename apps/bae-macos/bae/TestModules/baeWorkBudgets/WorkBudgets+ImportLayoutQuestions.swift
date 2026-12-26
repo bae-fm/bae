@@ -152,7 +152,7 @@ extension WorkBudgets {
         .importPane(.refusePickPressing): 111,
         .importPane(.editAlbumTitle): 25,
         .importPane(.removeTwoAlbumArtists): 300,
-        .importPane(.pickTrackArtistWhileTitleStored): 244,
+        .importPane(.pickTrackArtistWhileTitleStored): 241,
         .importPane(.importDuringRefusedCreditRemoval): 0,
         // As the picker closes, the window becomes key again and the sheet
         // ends, and SwiftUI updates the window for the two.
@@ -261,8 +261,8 @@ extension WorkBudgets {
         .importPane(.importDuringRemovals): 98,
         .importPane(.importDuringRefusedRemoval): 0,
         .importPane(.addLabelTwice): 149,
-        .importPane(.addLabelsOverAnotherRemoval): 367,
-        .importPane(.addLabelOverAnotherWrite): 367,
+        .importPane(.addLabelsOverAnotherRemoval): 172,
+        .importPane(.addLabelOverAnotherWrite): 265,
         .importPane(.importOverTextOfARemovedLabel): 228,
         .importPane(.removeTheTypedLabel): 73,
         .importPane(.removeTheTypedTrack): 6,

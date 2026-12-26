@@ -5,7 +5,7 @@ extension WorkBudgets {
         of: .leaveSettingsSubsonicName,
         [
             (
-                "Tab moves focus from the username to the password, then the stored username redraws the field.",
+                "Tab moves focus from the username to the password, which runs both fields, then the stored username redraws the pane's three fields.",
                 ["CommittedTextField": [.body: 5]]
             )
         ]

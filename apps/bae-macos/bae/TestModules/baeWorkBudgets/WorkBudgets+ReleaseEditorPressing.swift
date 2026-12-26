@@ -229,7 +229,7 @@ extension WorkBudgets {
         of: .releaseEditor(.typeInALabelAfterARefusedRemoval),
         [
             (
-                "Core refuses the first removal, which shows why under the action row. The typed name and the last label's removal then each change the form, which draws its rows and controls again.",
+                "Core refuses the first removal, which shows why under the action row. The typed name and the last label's removal then each change the form, which draws its rows and controls again, the fields of the rows that keep their text included. The typed field also runs as it takes the focus and shows the name.",
                 [
                     "CardHeader": [.body: 2],
                     "CommittedTextField": [.body: 13],

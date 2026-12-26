@@ -85,7 +85,7 @@ extension WorkBudgets {
         .releaseEditor(.refuseToResetReleaseFileTags): 263,
         // The cleared values and the facts they change reach the form in one
         // update; eight runs count 636.
-        .releaseEditor(.clearReleaseMetadata): 636,
+        .releaseEditor(.clearReleaseMetadata): 630,
         .releaseEditor(.editReleaseTrackTitle): 0,
         // The count includes an alignment question that the length column of
         // each of the three track rows answers.

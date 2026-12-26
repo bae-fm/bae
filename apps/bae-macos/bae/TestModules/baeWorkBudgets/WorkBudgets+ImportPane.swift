@@ -481,7 +481,6 @@ extension WorkBudgets {
                 [
                     "BoxedField": [.body: 2],
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 3],
                     "ContentSizedScrollView": [.body: 4],
                     "MacAlbumArtistField": [.body: 4],
                     "MacImportFolder": [.body: 2],
@@ -498,7 +497,11 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                     "TrackTableSection": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "The track title's field runs as it loses the focus, as the stored title arrives and as the pane draws the stored artist.",
+                ["CommittedTextField": [.body: 3]]
+            ),
         ]
     )
 
@@ -509,7 +512,6 @@ extension WorkBudgets {
                 "The pane is drawn once as the typed number is stored and once as the refused name, which Import sends again, is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 7],
                     "MacIconButton": [.body: 2],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 6],
@@ -520,7 +522,8 @@ extension WorkBudgets {
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 2],
                 ]
-            )
+            ),
+            releaseFieldRuns(7),
         ]
     )
 
@@ -537,7 +540,6 @@ extension WorkBudgets {
                 "The pane is drawn once as the removal is stored and once as the name typed before the click is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 6],
                     "MacIconButton": [.body: 2],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 6],
@@ -549,6 +551,7 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
+            releaseFieldRuns(6),
         ]
     )
 
@@ -568,6 +571,16 @@ extension WorkBudgets {
         ]
     )
 
+    /// The work of the release form's fields in a pane that draws twice.
+    private static func releaseFieldRuns(_ runs: Int)
+        -> (reason: String, views: [String: [ViewWork: Int]])
+    {
+        (
+            "Each draw of the pane runs the fields of the year, the labels and the catalog numbers, also a field whose text stays, and the field with the typed text also runs as it loses the focus.",
+            ["CommittedTextField": [.body: runs]]
+        )
+    }
+
     static let typeDuringRefusedRemovalExceptions = exceptions(
         of: .importPane(.typeDuringRefusedRemoval),
         [
@@ -576,7 +589,7 @@ extension WorkBudgets {
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
             ),
             (
-                "The next row's field runs as it takes and leaves the focus and the album title's field takes it, and the alert shows and goes.",
+                "The album title's field runs as it loses and takes the focus, the next row's field as it takes the focus, shows the typed name and loses the focus, and the alert shows and goes.",
                 ["CommittedTextField": [.body: 5], "ErrorAlert": [.body: 2]]
             ),
         ]
@@ -607,7 +620,6 @@ extension WorkBudgets {
                 "The pane is drawn once as each of the two removals is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 4],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 4],
                     "MacReleaseEditor": [.body: 2],
@@ -618,6 +630,7 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
+            releaseFieldRuns(4),
         ]
     )
 
@@ -645,73 +658,6 @@ extension WorkBudgets {
                 "The pane is drawn once as the other write's removal arrives and once as the added row is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 11],
-                    "MacIconButton": [.body: 3],
-                    "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let addLabelOverAnotherWriteExceptions = exceptions(
-        of: .importPane(.addLabelOverAnotherWrite),
-        [
-            (
-                "The pane is drawn once as the other write's label arrives and once as the added row is stored.",
-                [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 8],
-                    "MacIconButton": [.body: 3],
-                    "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let removeLabelAboveATypedOneExceptions = exceptions(
-        of: .importPane(.removeLabelAboveATypedOne),
-        [
-            (
-                "The pane is drawn once as the other write's removal arrives and once as the typed name is stored.",
-                [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 12],
-                    "MacIconButton": [.body: 4],
-                    "MacImportFolder": [.body: 2],
-                    "MacInlineField": [.body: 10],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let importAfterRemovingATypedLabelExceptions = exceptions(
-        of: .importPane(.importAfterRemovingATypedLabel),
-        [
-            (
-                "The pane is drawn once as the typed name is stored and once as the removal is stored.",
-                [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 9],
                     "MacIconButton": [.body: 3],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 8],
@@ -723,6 +669,73 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
+            releaseFieldRuns(11),
+        ]
+    )
+
+    static let addLabelOverAnotherWriteExceptions = exceptions(
+        of: .importPane(.addLabelOverAnotherWrite),
+        [
+            (
+                "The pane is drawn once as the other write's label arrives and once as the added row is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "MacIconButton": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            ),
+            releaseFieldRuns(8),
+        ]
+    )
+
+    static let removeLabelAboveATypedOneExceptions = exceptions(
+        of: .importPane(.removeLabelAboveATypedOne),
+        [
+            (
+                "The pane is drawn once as the other write's removal arrives and once as the typed name is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "MacIconButton": [.body: 4],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 10],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            ),
+            releaseFieldRuns(12),
+        ]
+    )
+
+    static let importAfterRemovingATypedLabelExceptions = exceptions(
+        of: .importPane(.importAfterRemovingATypedLabel),
+        [
+            (
+                "The pane is drawn once as the typed name is stored and once as the removal is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "MacIconButton": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            ),
+            releaseFieldRuns(9),
             (
                 "The pointer moves from the Remove button to Import.",
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
@@ -737,7 +750,6 @@ extension WorkBudgets {
                 "The pane is drawn once as the other write's removal arrives and once as the first added row is stored.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 12],
                     "MacIconButton": [.body: 6],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 14],
@@ -748,7 +760,8 @@ extension WorkBudgets {
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 2],
                 ]
-            )
+            ),
+            releaseFieldRuns(12),
         ]
     )
 }

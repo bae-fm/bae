@@ -5,7 +5,7 @@ extension WorkBudgets {
         of: .toggleSettingsSubsonic,
         [
             (
-                "The pane redraws from separate preferences and server reads as the switch changes and the required-field notices appear.",
+                "The pane redraws from separate preferences and server reads as the switch changes and the required-field notices appear. Each redraw runs the port, username and password fields, and the second gives the username's and the password's their red edges.",
                 [
                     "CommittedTextField": [.body: 6],
                     "MacBoxRows": [.body: 4],

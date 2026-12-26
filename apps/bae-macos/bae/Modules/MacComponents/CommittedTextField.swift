@@ -258,24 +258,29 @@ private struct FieldWrites {
 
     /// The write in flight, or else the answered one.
     var latest: Write?
+    /// The value that last reached the field. A write's task reads this one,
+    /// since the `value` it captured is the one of its own time.
+    var reached: String
     /// The newest stored value the field knows of: the value that last reached
     /// it, or the text core stored since. The read that hands a stored text
     /// back can arrive after core's answer.
     var stored: String
     /// The last text the field and the store both had: the stored value the
-    /// field showed, or the text core last stored. A draft equal to it has
+    /// field showed, or the text core last stored. A text equal to it has
     /// nothing to send, also when the stored value has changed since.
     var agreed: String
 
-    /// The writes of a field made over `stored`, which its draft shows.
+    /// The writes of a field made over `stored`, which it shows.
     init(stored: String) {
+        reached = stored
         self.stored = stored
         agreed = stored
     }
 
     /// Records core's answer to the write of `text`, which no later write
-    /// replaced, and returns a stored value that arrived while the field
-    /// waited for the answer.
+    /// replaced. Once core has stored the text, returns the stored value for
+    /// the field to take: one that arrived while it waited for the answer, or
+    /// else the text.
     mutating func answered(
         _ answer: CommitAnswer,
         to text: String,
@@ -285,11 +290,42 @@ private struct FieldWrites {
         guard answer == .stored else { return nil }
         agreed = text
         stored = text
-        return state.heldBack
+        return state.heldBack ?? text
     }
 }
 
-/// A text field for a value stored elsewhere, whose draft commits on blur,
+/// A text that a field draws in place of its stored value. An object, so that a
+/// change of its standing, which alone changes nothing the field draws, runs no
+/// body.
+@MainActor
+private final class KeptText {
+    enum Standing {
+        /// Over each stored value: the person edits the text, or core has not
+        /// stored it.
+        case overAny
+        /// While the stored value is this one.
+        case over(String)
+        /// A stored value has replaced the text, for good.
+        case replaced
+    }
+
+    let text: String
+    var standing = Standing.overAny
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    func stands(over value: String) -> Bool {
+        switch standing {
+        case .overAny: true
+        case .over(let stored): value == stored
+        case .replaced: false
+        }
+    }
+}
+
+/// A text field for a value stored elsewhere, whose typed text commits on blur,
 /// Return, or, unless it saves only when finished, a pause in typing. The field
 /// shows the stored value once it is left and core has stored its text, and
 /// keeps text that core refused. Turning the field off blurs it.
@@ -386,9 +422,6 @@ public struct CommittedTextField: View {
         self.removal = removal
         self.changeTasks = changeTasks
         self.onCommit = onCommit
-        // The field shows the stored value from its first body run, so
-        // that it does not run again to replace an empty draft as it appears.
-        _draft = State(initialValue: value)
         _writes = State(initialValue: FieldWrites(stored: value))
     }
 
@@ -405,8 +438,9 @@ public struct CommittedTextField: View {
     @Environment(UiStore.self)
     private var uiStore: UiStore?
 
+    /// The text the field draws in place of `value`, if it keeps one.
     @State
-    private var draft: String
+    private var kept: KeptText?
     /// The wait for the person to stop typing, which each keystroke replaces.
     @State
     private var pause = CancellableTaskSlot()
@@ -436,7 +470,9 @@ public struct CommittedTextField: View {
                         }) ?? true {
                             return
                         }
-                        if let write = commit(draft) { request.append(write) }
+                        if let write = commit(shownText) {
+                            request.append(write)
+                        }
                     }
             }
             else {
@@ -455,24 +491,34 @@ public struct CommittedTextField: View {
             // person sees and its text sits inside the chrome's padding.
             .overlay {
                 BoxedTextEditor(
-                    text: $draft,
+                    text: Binding(get: { shownText }, set: { keep($0) }),
                     kind: editorKind,
-                    focused: $focused,
+                    focused: Binding(
+                        get: { focused },
+                        set: { editing in
+                            // A value that arrives during the editing does
+                            // not replace the text.
+                            if editing { keep(shownText) }
+                            focused = editing
+                        }
+                    ),
                     placeholder: shownPlaceholder,
                     name: name,
                     role: role,
                     textColor: textColor,
                     insets: FieldChrome.padding(of: chrome)
                 )
-                .onFieldSubmit { commit(draft) }
+                .onFieldSubmit { commit(shownText) }
             }
             .onTurnedOff { focused = false }
             .onReceive(removal ?? Empty().eraseToAnyPublisher()) {
-                if focused, writes.latest?.text != draft { commit(draft) }
+                if focused, writes.latest?.text != shownText {
+                    commit(shownText)
+                }
             }
-            .onAppear { show(value) }
-            .onChange(of: value) { _, next in show(next) }
-            .onChange(of: draft) { _, next in
+            .onAppear { take(value) }
+            .onChange(of: value) { _, next in take(next) }
+            .onChange(of: shownText) { _, next in
                 guard focused, !savesOnlyWhenFinished else { return }
                 let clock = clock
                 pause.replace {
@@ -487,7 +533,7 @@ public struct CommittedTextField: View {
                     suppressNextBlurCommit = false
                     return
                 }
-                commit(draft)
+                commit(shownText)
             }
     }
 
@@ -524,14 +570,14 @@ public struct CommittedTextField: View {
     /// width is the Text's full width, up to the width proposed.
     private var field: some View {
         WidthUpToProposal {
-            Text(verbatim: draft.isEmpty ? placeholder : draft)
+            Text(verbatim: shownText.isEmpty ? placeholder : shownText)
                 .font(Font(role.nsFont))
                 .tracking(role.macOSTracking)
                 .lineLimit(1)
                 .hidden()
         }
         .frame(
-            minWidth: draft.isEmpty
+            minWidth: shownText.isEmpty
                 ? emptyMinWidth.map {
                     $0 - 2 * FieldChrome.padding(of: chrome).width
                 } : nil,
@@ -571,8 +617,8 @@ public struct CommittedTextField: View {
             }
             else {
                 latestWaits.end()
-                if let held = writes.answered(answer, to: text, state) {
-                    show(held)
+                if let stored = writes.answered(answer, to: text, state) {
+                    show(stored)
                 }
             }
             return answer
@@ -601,6 +647,31 @@ public struct CommittedTextField: View {
         )
         return sent
     }
+}
+
+/// The text the field draws: its stored value, or a text it keeps over it.
+extension CommittedTextField {
+    /// The text the field draws.
+    private var shownText: String {
+        guard let kept, kept.stands(over: value) else { return value }
+        return kept.text
+    }
+
+    /// Draws `text` until a stored value replaces it.
+    private func keep(_ text: String) {
+        if let kept, kept.text == text, kept.stands(over: writes.reached) {
+            kept.standing = .overAny
+        }
+        else {
+            kept = KeptText(text)
+        }
+    }
+
+    /// Takes a value that reaches the field.
+    private func take(_ value: String) {
+        writes.reached = value
+        show(value)
+    }
 
     /// Takes the stored value, and shows it unless the field has the focus or
     /// keeps text that core has not stored.
@@ -611,8 +682,24 @@ public struct CommittedTextField: View {
             write.state.heldBack = stored
         }
         else {
-            draft = stored
+            giveWay(to: stored)
             writes.agreed = stored
+        }
+    }
+
+    /// Has the kept text give way to `stored`, unless it is that text.
+    private func giveWay(to stored: String) {
+        guard let kept else { return }
+        if !kept.stands(over: writes.reached) {
+            // The field draws the value, and draws it still if the value
+            // returns to the one before.
+            kept.standing = .replaced
+        }
+        else if kept.text == stored {
+            kept.standing = .over(writes.reached)
+        }
+        else {
+            self.kept = nil
         }
     }
 }
@@ -631,7 +718,7 @@ extension CommittedTextField {
     private func sentText(for typed: String) -> String {
         guard case .digits = kind else { return typed }
         let number = Self.number(writtenBy: typed)
-        if !focused { draft = number }
+        if !focused, number != shownText { keep(number) }
         return number
     }
 }

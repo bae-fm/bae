@@ -5,7 +5,7 @@ extension WorkBudgets {
         of: .changeSettingsSubsonicPassword,
         [
             (
-                "The form redraws while saving, and again when the status arrives with the password saved.",
+                "The form redraws while saving, and again when the status arrives with the password saved. Each redraw runs the port, username and password fields.",
                 [
                     "CommittedTextField": [.body: 6],
                     "MacBoxRows": [.body: 4],

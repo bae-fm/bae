@@ -21,21 +21,12 @@ extension WorkBudgets {
         )
     }
 
-    static let importAfterLaterTitleExceptions =
+    static let importAfterLaterTitleExceptions = [
+        ImportPaneInteraction.importAfterLaterTitle, .importAfterUnsentTitle,
+    ]
+    .flatMap {
         exceptions(
-            of: .importPane(.importAfterLaterTitle),
-            [
-                (
-                    "The title's field runs as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                    [
-                        "CommittedTextField": [.body: 2],
-                        "SplitPart": [.body: 2],
-                    ]
-                )
-            ]
-        )
-        + exceptions(
-            of: .importPane(.importAfterUnsentTitle),
+            of: .importPane($0),
             [
                 (
                     "The pane's part runs as the title is stored and as the import starts.",
@@ -43,6 +34,7 @@ extension WorkBudgets {
                 )
             ]
         )
+    }
 
     static let importOverTitleOfReturnedFolderTurns = TurnException(
         interaction: .importPane(.importOverTitleOfReturnedFolder),
@@ -55,11 +47,8 @@ extension WorkBudgets {
         of: .importPane(.importOverTitleOfReturnedFolder),
         [
             (
-                "The returned folder's field runs as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                [
-                    "CommittedTextField": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
+                "The pane's part runs as the title is stored and as the import starts.",
+                ["SplitPart": [.body: 2]]
             )
         ]
     )

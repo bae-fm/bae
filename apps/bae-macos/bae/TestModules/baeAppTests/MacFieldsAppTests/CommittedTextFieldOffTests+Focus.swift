@@ -157,4 +157,64 @@ extension CommittedTextFieldOffTests {
             #expect(sent == [typed, "old"])
         }
     }
+
+    @Test
+    func laterValuesShowAfterTheReadOfTypedText() async throws {
+        var sent: [String] = []
+        func field(value: String) -> some View {
+            CommittedTextField(
+                placeholder: "Username",
+                value: value,
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "old"),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            for value in [typed, "old", "later"] {
+                host.rootView.content = field(value: value)
+                try await SnapshotTestSupport.settle(host)
+                #expect(editor.stringValue == value)
+            }
+        }
+    }
+
+    @Test
+    func anUnfocusedFieldShowsEachNewValue() async throws {
+        func field(value: String) -> some View {
+            CommittedTextField(
+                placeholder: "Username",
+                value: value,
+                onCommit: { _ in .stored }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "first"),
+            size: NSSize(width: 280, height: 32)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let editor = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            for value in ["second", "third"] {
+                host.rootView.content = field(value: value)
+                try await SnapshotTestSupport.settle(host)
+                #expect(editor.stringValue == value)
+            }
+        }
+    }
 }
