@@ -173,7 +173,9 @@ struct ImportListEntryCellTests {
                 onShowInLibrary: { _ in },
                 onPerform: { _ in },
                 onShowError: { _ in },
-                menuOffers: { _ in .empty }
+                menuOffers: { _ in
+                    CandidateActionMenu(offers: [], isSelection: false)
+                }
             ),
             environment: ImportListRowEnvironment(
                 imageStore: images,

@@ -8,8 +8,6 @@ struct CandidateActionMenu {
     let offers: [ImportCandidateActionOffer]
     /// Whether the menu is a selection's rather than one row's.
     let isSelection: Bool
-
-    static let empty = CandidateActionMenu(offers: [], isSelection: false)
 }
 
 /// What a row's menu offers, in core's order, with a divider between groups, as
