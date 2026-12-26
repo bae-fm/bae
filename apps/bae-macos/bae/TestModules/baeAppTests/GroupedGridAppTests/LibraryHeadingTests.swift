@@ -62,7 +62,7 @@ struct LibraryHeadingTests {
                 - bodies
             #expect(
                 ran == 0,
-                "the heading's view name ran its body \(ran) times while the grid scrolled, and the grid's SwiftUI view gave new input \(recorder.count(of: .gridInput) - inputs) times"
+                "the heading's view name ran its body \(ran) times while the grid scrolled, and the grid took new input \(recorder.count(of: .gridInput) - inputs) times"
             )
         }
     }

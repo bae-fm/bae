@@ -81,8 +81,8 @@ import BaeKitViews
         public enum Work: Hashable {
             /// The main window gave its hosting views new roots.
             case windowRoots
-            /// The album grid's SwiftUI view gave its AppKit view new input,
-            /// as it does each time the grid's body runs.
+            /// The album grid's layout pass took new input, read again once
+            /// something it was read from had changed.
             case gridInput
             /// An album tile of the grid took new content: a tile the grid
             /// built, or one whose album's row or open state changed.

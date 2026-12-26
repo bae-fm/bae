@@ -7,10 +7,9 @@ import MacServices
 import SwiftUI
 import os.log
 
-/// What the grid's SwiftUI side gives its document: the slots at any column
-/// count, what each card shows and the views that draw the other slots, and
-/// the heading above them. The grid's AppKit view works out the columns from
-/// its own width.
+/// What the grid draws, which its layout pass reads: the slots at any column
+/// count, what each card shows and the views that draw the other slots. The
+/// grid's AppKit view works out the columns from its own width.
 struct AlbumGridInput {
     /// The list at the columns of `metrics`, as the grid's view read it.
     let model: (_ metrics: BridgeAlbumGridMetrics) -> AlbumGridModel
@@ -43,15 +42,15 @@ struct AlbumGridInput {
     }
     /// Whether the columns span the grid's whole width, not the capped column.
     let fullWidth: Bool
-    /// What the library's heading above the grid shows, nil for a grid with
-    /// no heading.
-    let heading: MacLibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
     let albumPlace: () -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)?
     /// Core's answer for the card whose place a change of the columns' width
     /// stopped short of: nil before core answers, and an answer of nil when
     /// core places no such card.
     let stoppedPlace: () -> BridgeAlbumPlace??
+    /// Has the drawn list keep loaded the row that the rows of this input
+    /// need.
+    let keepRow: () -> Void
     /// What the tile of an album's `cell` shows, but for `hover`, which the
     /// grid sets for the tile under the pointer, and what it does with its
     /// input; nil for any other cell, or a position whose row the list does
@@ -74,8 +73,6 @@ struct AlbumGridInput {
     let images: ImageStore
     /// A click on the space around the cards.
     let onBackgroundClick: () -> Void
-    /// The Esc key, which returns whether it did anything.
-    let onEscape: () -> Bool
     /// Shows a layout failure in the window.
     let showError: (any Error) -> Void
 }
@@ -130,6 +127,15 @@ final class AlbumGridDocumentView: NSView {
     let sidePane: SidePaneMotion?
     private let probes = AlbumGridRowProbes()
     var input: AlbumGridInput?
+    /// Reads what the grid draws, which a pass does again once something it
+    /// read has changed; nil before the grid's SwiftUI view gives it, and
+    /// once the grid is dismantled.
+    private var read: (() -> AlbumGridInput)?
+    /// Whether something that the input was read from has changed since.
+    private var inputIsStale = false
+    /// Whether `input` has the rows of a list that the grid no longer draws,
+    /// while the read of the drawn list's rows waits.
+    private(set) var lacksDrawnRows = false
     /// Whether the grid keeps `input` because a later one waits. An anchor
     /// then takes no place from it: the place `input` reads of the kept card
     /// is already the later one's, among rows the grid doesn't draw yet.
@@ -237,20 +243,49 @@ final class AlbumGridDocumentView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Takes what the grid draws next; the next layout pass draws it.
-    func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
-        switch input.opening {
-        case .waits: keepsDrawnInput = self.input != nil
-        case .draws: keepsDrawnInput = false
-        }
-        guard !keepsDrawnInput else { return }
-        self.input = input
+    /// Takes how to read what the grid draws, and the environment it draws
+    /// that in; the next layout pass reads it and draws it.
+    func follow(
+        _ read: @escaping () -> AlbumGridInput,
+        hosted: HostedEnvironment
+    ) {
+        self.read = read
         self.hosted = hosted
         countX(from: direction)
-        viewport?.inputArrived()
+        inputChanged()
+    }
+
+    private func inputChanged() {
+        inputIsStale = true
+        gridView?.requestPass()
+    }
+
+    /// Reads the input again once something it was read from has changed. The
+    /// grid keeps the input it drew while the new one waits.
+    func readInput() {
+        guard inputIsStale, let read else { return }
+        inputIsStale = false
+        let next = withObservationTracking {
+            read()
+        } onChange: { [weak self] in
+            // The grid's state changes on the main thread, and this runs
+            // before it does: the pass it asks for reads the new state.
+            MainActor.assumeIsolated { self?.inputChanged() }
+        }
+        next.keepRow()
+        if case .waits = next.opening, let input {
+            keepsDrawnInput = true
+            lacksDrawnRows = input.list !== next.list
+            return
+        }
+        keepsDrawnInput = false
+        lacksDrawnRows = false
+        input = next
         inputCount += 1
         pending?.armed = true
-        gridView?.requestPass()
+        #if DEBUG
+            recorder?.did(.gridInput)
+        #endif
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -325,12 +360,12 @@ extension AlbumGridDocumentView {
         placeHeading: (_ place: AlbumGridHeadingPlace, _ height: CGFloat?) ->
             Void
     ) {
-        guard let viewport, let scrollView = enclosingScrollView,
-            !viewport.awaitsInput
-        else { return }
-        // A pass that waits for its input lays nothing out, so the pane's
-        // toggle in that time starts its motion in the first pass that does,
-        // if the pane still moves.
+        guard let viewport, let scrollView = enclosingScrollView else {
+            return
+        }
+        // The grid runs no pass while it lacks the drawn list's rows, so the
+        // pane's toggle in that time starts its motion in the first pass that
+        // it does run, if the pane still moves.
         let movingPane = paneStartsMoving()
         viewport.area = area
         probes.measure(
@@ -577,6 +612,8 @@ extension AlbumGridDocumentView {
     /// album's page for a grid that is going. A hosted slot gives up its
     /// content as it goes (`AlbumGridBuiltSlot.remove()`).
     func dismantle() {
+        read = nil
+        input = nil
         for slot in slots.values { slot.remove() }
         slots = [:]
         pinned.view?.setRoot(AnyView(EmptyView()))

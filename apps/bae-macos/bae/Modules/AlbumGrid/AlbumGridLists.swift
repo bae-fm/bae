@@ -134,6 +134,15 @@ enum AlbumGridRowsAnswer: Equatable {
     case waits(loading: Int?)
 }
 
+/// What the grid's last read of the drawn list's rows said of the rows it
+/// keeps loaded.
+private struct AlbumGridRowsRead {
+    let answer: AlbumGridRowsAnswer
+    /// Where the details that the grid shows are.
+    let details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
+    let epoch: LoadEpoch
+}
+
 /// A row of a list that the grid keeps loaded: that of a card it keeps on
 /// top, or of the card under a detail it keeps there.
 struct AlbumGridKeptRow: Equatable {
@@ -211,9 +220,22 @@ final class AlbumGridLists {
     @ObservationIgnored
     private var drawnSource: AlbumGridSource?
     /// The card the grid keeps on top, while it keeps one.
-    private(set) var kept: BridgeAlbumCard?
+    var kept: BridgeAlbumCard? {
+        access(keyPath: \.kept)
+        return keptCard
+    }
+    /// `kept`, read with no observation by the layout pass, which sets it.
+    @ObservationIgnored
+    private var keptCard: BridgeAlbumCard?
     /// The album whose detail the grid keeps on top, while it keeps one.
-    private(set) var keptDetail: String?
+    @ObservationIgnored
+    private var keptDetail: String?
+    /// The row the drawn list keeps loaded for the grid: the one the grid's
+    /// last read of its rows waits for, or that of the card of the detail on
+    /// top.
+    private(set) var keptRow: AlbumGridKeptRow?
+    @ObservationIgnored
+    private var rowsRead: AlbumGridRowsRead?
     /// The card whose place a change of the columns' width stopped short of,
     /// while the next change of the width would go back to it.
     private(set) var stopped: BridgeAlbumCard?
@@ -261,17 +283,15 @@ final class AlbumGridLists {
     /// its columns stopped short of, or none.
     func keep(_ scroll: AlbumGridScrollState) {
         let card = scroll.anchor?.shows.card
-        if card != kept {
-            kept = card
+        if card != keptCard {
+            withMutation(keyPath: \.kept) { keptCard = card }
         }
-        let detail = scroll.anchor?.shows.detailAlbumId
-        if detail != keptDetail {
-            keptDetail = detail
-        }
+        keptDetail = scroll.anchor?.shows.detailAlbumId
         let short = scroll.stoppedShortOf?.shows.card
         if short != stopped {
             stopped = short
         }
+        updateKeptRow()
     }
 
     /// Where `change`'s next list opens, once a layout pass has measured the
@@ -444,6 +464,8 @@ final class AlbumGridLists {
         if carry == .waits { return }
         let viewport = held.viewport
         viewport.leavesList()
+        // The rows read were those of the list the grid leaves.
+        rowsRead = nil
         withMutation(keyPath: \.drawn) { drawnSource = change.next }
         switch carry {
         case .moves(let anchor):
@@ -581,25 +603,39 @@ extension AlbumGridLists {
         details.first { $0.card.albumId == albumId }?.place
     }
 
-    /// The row that the drawn list keeps loaded for the grid: the one `answer`
-    /// waits for, or that of the card of the detail on top, which the grid
-    /// follows though the card is above the view. That row stays loaded as the
-    /// grid draws the detail at a new place, before the cards there have
-    /// loaded their own rows.
-    func keptRow(
+    /// Keeps loaded the row that `answer` waits for, or that of the card of
+    /// the detail on top where `details` place it, which the grid follows
+    /// though the card is above the view. That row stays loaded as the grid
+    /// draws the detail at a new place, before the cards there have loaded
+    /// their own rows.
+    func keepRow(
         for answer: AlbumGridRowsAnswer,
         details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)],
         of list: AlbumList
-    ) -> AlbumGridKeptRow? {
-        let awaited: Int? =
-            if case .waits(loading: let loading) = answer { loading }
-            else { nil }
-        let position =
-            awaited
-            ?? detailOnTop(keptDetail, among: details)
-            .map { Int($0.position) }
-        return position.map {
-            AlbumGridKeptRow(epoch: list.loadEpoch, position: $0)
+    ) {
+        rowsRead = AlbumGridRowsRead(
+            answer: answer,
+            details: details,
+            epoch: list.loadEpoch
+        )
+        updateKeptRow()
+    }
+
+    private func updateKeptRow() {
+        let row = rowsRead.flatMap { read -> AlbumGridKeptRow? in
+            let awaited: Int? =
+                if case .waits(loading: let loading) = read.answer { loading }
+                else { nil }
+            let position =
+                awaited
+                ?? detailOnTop(keptDetail, among: read.details)
+                .map { Int($0.position) }
+            return position.map {
+                AlbumGridKeptRow(epoch: read.epoch, position: $0)
+            }
+        }
+        if row != keptRow {
+            keptRow = row
         }
     }
 
@@ -649,7 +685,7 @@ extension AlbumGridLists {
         else { return .draws }
         let card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
         guard let mark = source.windowMark(of: card, keptAt: position),
-            mark.row == nil, card == kept,
+            mark.row == nil, card == keptCard,
             !details.contains(where: { $0.card == card }),
             !source.list.readFailed
         else { return .draws }

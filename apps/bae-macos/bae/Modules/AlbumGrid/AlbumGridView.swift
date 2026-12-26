@@ -16,7 +16,13 @@ struct AlbumGridView: NSViewRepresentable {
     let viewport: AlbumGridViewport
     /// The window's side pane motion, nil outside the main window.
     let sidePane: SidePaneMotion?
-    let input: AlbumGridInput
+    /// What the library's heading above the grid shows, nil for a grid with
+    /// no heading.
+    let heading: MacLibraryHeadingContent?
+    /// The Esc key, which returns whether it did anything.
+    let onEscape: () -> Bool
+    /// Reads what the grid draws, which the grid's layout pass does.
+    let input: () -> AlbumGridInput
     @Environment(BugReports.self)
     private var bugReports
 
@@ -25,17 +31,18 @@ struct AlbumGridView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: AlbumGridNSView, context: Context) {
-        #if DEBUG
-            context.environment.motionRecorder?.did(.gridInput)
-        #endif
-        view.scrollView.onEscape = input.onEscape
+        view.scrollView.onEscape = onEscape
         view.document.recorder = context.environment.motionRecorder
         view.document.bugReporter = bugReports
         view.document.cardColors = AlbumCardColors(in: context.environment)
         #if DEBUG
             view.heading.recorder = context.environment.motionRecorder
         #endif
-        view.take(input, hosted: context.environment.hostedEnvironment)
+        view.follow(
+            heading: heading,
+            input: input,
+            hosted: context.environment.hostedEnvironment
+        )
     }
 
     static func dismantleNSView(_ view: AlbumGridNSView, coordinator: ()) {
@@ -162,11 +169,15 @@ final class AlbumGridNSView: NSView {
         requestPass()
     }
 
-    /// Takes what the grid draws next, with the heading it gives; the next
-    /// layout pass draws them.
-    func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
-        heading.show(input.heading, hosted: hosted)
-        document.take(input, hosted: hosted)
+    /// Takes the heading, how to read what the grid draws, and the
+    /// environment both are drawn in; the next layout pass draws them.
+    func follow(
+        heading content: MacLibraryHeadingContent?,
+        input: @escaping () -> AlbumGridInput,
+        hosted: HostedEnvironment
+    ) {
+        heading.show(content, hosted: hosted)
+        document.follow(input, hosted: hosted)
         countX(from: document.direction)
         // A scroller that takes space stands at the side where a row ends.
         let direction: NSUserInterfaceLayoutDirection =
@@ -203,9 +214,13 @@ final class AlbumGridNSView: NSView {
     }
 
     /// Lays the heading, the scroll view and the slots out for the input the
-    /// grid took last.
+    /// grid took last, once it has read it again where it has changed. A grid
+    /// whose rows are of a list it no longer draws lays nothing out.
     private func pass() {
-        guard let input = document.input else { return }
+        document.readInput()
+        guard let input = document.input, !document.lacksDrawnRows else {
+            return
+        }
         let area = BridgeAlbumGridArea(
             height: bounds.height,
             openHeading: heading.height(collapse: 0),

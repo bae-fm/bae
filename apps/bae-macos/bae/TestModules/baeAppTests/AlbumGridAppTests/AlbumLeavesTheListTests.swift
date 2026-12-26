@@ -432,19 +432,15 @@ extension AlbumLeavesTheListTests {
         ) { run in
             try await run.groupByArtist()
             let line = try #require(run.fake).line
-            /// The frame of the card of `row(number)` under `artist`.
             let card = { (number: Int, artist: String) in
-                run.recording.passes().last?
-                    .slots[
-                        "album(\"leaving-\(number)\", "
-                            + "sectionId: Optional(\"artist-\(artist)\"))"
-                    ]
+                Self.card(of: number, under: artist, in: run)
             }
             let stays = try #require(card(1, "a"))
 
             // The first artist's first album leaves, and the artists' groups
             // answer before the list's rows.
             line.hold(read: "AlbumsListViewSubscription")
+            let drawnCards = run.recorder.count(of: .cardContent)
             let over = try await run.overBudget(
                 .groupedAlbumLeaves,
                 performing: {
@@ -470,6 +466,9 @@ extension AlbumLeavesTheListTests {
                     // album under the second artist.
                     #expect(card(1, "b") == nil)
                     #expect(card(1, "a") == stays)
+                    #expect(
+                        run.recorder.count(of: .cardContent) == drawnCards
+                    )
 
                     while line.handOn(read: "AlbumsListViewSubscription") {
                         try await run.settled("the grid to take the rows")
@@ -599,6 +598,20 @@ extension AlbumLeavesTheListTests {
             pass.albums[$0.key] == shared.album.id
                 && pass.visible.contains($0.value)
         }
+    }
+
+    /// The frame of the card of `row(number)` under `artist` in the grid's
+    /// last pass.
+    private static func card(
+        of number: Int,
+        under artist: String,
+        in run: GridWindow
+    ) -> CGRect? {
+        run.recording.passes().last?
+            .slots[
+                "album(\"leaving-\(number)\", "
+                    + "sectionId: Optional(\"artist-\(artist)\"))"
+            ]
     }
 
     /// Where the card of `row(number)` stands on screen in `pass`.

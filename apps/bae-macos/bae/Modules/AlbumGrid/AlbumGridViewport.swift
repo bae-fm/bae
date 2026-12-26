@@ -410,7 +410,6 @@ final class AlbumGridViewport {
 
     /// Ends the anchor: a new list holds no slot the anchor names.
     func release() {
-        awaitsInput = true
         state.keep(nil)
         applyAndRequestLayout()
     }
@@ -430,20 +429,8 @@ final class AlbumGridViewport {
     /// The grid draws another list: the anchor is on what `shows` names,
     /// `delta` points past the view's top.
     func carryAnchor(to shows: AlbumGridAnchorSlot, delta: CGFloat) {
-        awaitsInput = true
         state.keep(AlbumGridAnchor(shows: shows, delta: delta))
         applyAndRequestLayout()
-    }
-
-    /// Whether the anchor stands in the next list while the grid's input still
-    /// holds the rows of the list it drew: the layout pass waits for the input
-    /// of the next list, so that no frame draws the old rows at the next
-    /// list's scroll.
-    private(set) var awaitsInput = false
-
-    /// The grid's input has come: it holds the rows the anchor stands in.
-    func inputArrived() {
-        awaitsInput = false
     }
 
     /// Sets the scroll from the anchor in the next layout pass, and draws the

@@ -360,7 +360,6 @@ private struct PassedGrid {
             ),
             delta: held.delta
         )
-        viewport.inputArrived()
     }
 
     /// Runs a layout pass at `metrics`, with the card `loadedCard` at each

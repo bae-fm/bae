@@ -70,9 +70,9 @@ struct AlbumGridDetails {
     }
 
     var shown: Shown {
-        // The first input after the selection clears already draws no detail.
-        // A layout pass can run before the grid's next input, and the close's
-        // spring starts from that pass's rows.
+        // The first input after the selection clears already draws no detail:
+        // the close's spring starts from the pass that reads it, which can run
+        // before the grid closes the detail it keeps.
         guard let openCard else {
             return .draws(open: nil, closing: nil, places: [])
         }

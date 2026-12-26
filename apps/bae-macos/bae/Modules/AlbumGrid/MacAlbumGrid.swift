@@ -117,65 +117,22 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
-        let shown = details.shown
-        let delivered = list.delivered
-        let rows = lists.rows(
-            of: drawn,
-            open: openAlbumCard,
-            details: shown.places,
-            in: viewport,
-            models: held.models
-        )
-        let anchorMark = lists.anchorMark(of: drawn, in: viewport)
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
-            input: AlbumGridInput(
-                model: models(),
-                // The grid reads the list here, as it draws, so it draws its
-                // slots again when the next delivery arrives.
-                loadedCard: list.loadedCards(),
-                anchorMark: anchorMark,
-                drawnCard: shown.drawn?.card,
-                opening: rows == .draws ? opening(of: shown) : .waits,
-                fullWidth: fullWidth,
-                heading: heading,
-                albumPlace: {
-                    lists.keptPlace(among: shown.places, of: drawn)
-                },
-                stoppedPlace: { lists.stoppedPlace(of: drawn, in: viewport) },
-                card: { cell in card(cell, in: delivered) },
-                slot: { cell in
-                    slotContent(
-                        cell,
-                        opening: shown.open?.page,
-                        closing: shown.drawn?.page
-                    )
-                },
-                strip: { section in
-                    .pinnedStrip(section) { uiStore.openPerson(section.id) }
-                },
-                list: list,
-                selection: selection,
-                images: images,
-                onBackgroundClick: {
-                    if !selection.isEmpty {
-                        selection.clear()
-                    }
-                },
-                onEscape: {
-                    guard !selection.isEmpty else { return false }
-                    selection.clear()
-                    return true
-                },
-                showError: { uiStore.showError($0) }
-            )
+            heading: heading,
+            onEscape: {
+                guard !selection.isEmpty else { return false }
+                selection.clear()
+                return true
+            },
+            input: { input() }
         )
         .accessibilityIdentifier("album-grid")
         // A view above that turns animations off, such as a shot's, makes
         // the grid's changes land at once.
         .transaction { viewport.animatesChanges = !$0.disablesAnimations }
-        .modifier(Reads(grid: self, rows: rows, details: shown.places))
+        .modifier(Reads(grid: self))
         .onDisappear {
             endReveal()
             if state == nil {
@@ -193,6 +150,59 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             updateRevealPlace()
         }
         .countsLayout(countsBody)
+    }
+}
+
+extension MacAlbumGrid {
+    /// What the grid draws. The grid's layout pass calls this and follows
+    /// what it reads, so that a change of that runs no body of the grid.
+    private func input() -> AlbumGridInput {
+        let source = drawn
+        let list = source.list
+        let shown = details.shown
+        let delivered = list.delivered
+        let rows = lists.rows(
+            of: source,
+            open: openAlbumCard,
+            details: shown.places,
+            in: viewport,
+            models: held.models
+        )
+        return AlbumGridInput(
+            model: models(),
+            loadedCard: list.loadedCards(),
+            anchorMark: lists.anchorMark(of: source, in: viewport),
+            drawnCard: shown.drawn?.card,
+            opening: rows == .draws ? opening(of: shown) : .waits,
+            fullWidth: fullWidth,
+            albumPlace: {
+                lists.keptPlace(among: shown.places, of: source)
+            },
+            stoppedPlace: { lists.stoppedPlace(of: source, in: viewport) },
+            keepRow: {
+                lists.keepRow(for: rows, details: shown.places, of: list)
+            },
+            card: { cell in card(cell, in: delivered) },
+            slot: { cell in
+                slotContent(
+                    cell,
+                    opening: shown.open?.page,
+                    closing: shown.drawn?.page
+                )
+            },
+            strip: { section in
+                .pinnedStrip(section) { uiStore.openPerson(section.id) }
+            },
+            list: list,
+            selection: selection,
+            images: images,
+            onBackgroundClick: {
+                if !selection.isEmpty {
+                    selection.clear()
+                }
+            },
+            showError: { uiStore.showError($0) }
+        )
     }
 }
 
@@ -300,19 +310,11 @@ extension MacAlbumGrid {
     /// the grid. Opening a read leaves the current rows where they are.
     private struct Reads: ViewModifier {
         let grid: MacAlbumGrid
-        /// What the grid does with the rows its drawn list has now.
-        let rows: AlbumGridRowsAnswer
-        /// Where the details that the grid shows are.
-        let details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
 
         func body(content: Content) -> some View {
             // Read here, so that a scroll that leaves the detail on top lets
             // its row go without drawing the grid again.
-            let keptRow = grid.lists.keptRow(
-                for: rows,
-                details: details,
-                of: grid.list
-            )
+            let keptRow = grid.lists.keptRow
             content
                 .modifier(
                     AlbumGridListSwitch(
