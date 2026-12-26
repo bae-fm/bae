@@ -7,8 +7,8 @@ use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 pub struct ListViewDelivery<Row, Mark = ()> {
     pub start: usize,
     pub rows: Vec<Row>,
-    /// Where the row the screen keeps on top is now, when core moved it since
-    /// the value the screen has.
+    /// How many rows further down the list the row the screen keeps on top is
+    /// than in the value the screen has; 0 when core has not moved it since.
     pub top_row_moved_by: i64,
     /// Each mark the read of these rows answers for, with the index in `rows`
     /// of the marked row, none when the rows don't contain it.

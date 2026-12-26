@@ -19,8 +19,8 @@ import uniffi.bae_bridge_shared.BridgeRowsOnScreen
  * A list as the bridge lists it, over [rows] in the order of their ids. Its view answers the way core's does: it
  * places its window around the rows on screen with [fakeWindow] and holds the window at its first row's id, so rows
  * inserted above it move the window's start and not its rows. While the screen keeps its top row, the view moves the
- * rows on screen with that row, places its window where they now are, and says where the row is. Its pages answer the way core's do: the rows at the
- * page's places, none past the list's end. The fake keeps every view, page and count the handle opened so a test can
+ * rows on screen with that row, places its window where they now are, and says how far the row moved. Its pages answer the way core's do:
+ * the rows at the page's places, none past the list's end. The fake keeps every view, page and count the handle opened so a test can
  * change the list and deliver the change.
  */
 internal open class FakeList<Row>(

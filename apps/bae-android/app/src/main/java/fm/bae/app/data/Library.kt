@@ -243,7 +243,7 @@ class Library(
             }
         }
 
-    /** A view's value as a delivery: the window's [rows] from [start], and where core moved the kept row. */
+    /** A view's value as a delivery: the window's [rows] from [start], and how far core moved the kept row. */
     private fun <Row> viewDelivery(
         start: ULong,
         rows: List<Row>,
