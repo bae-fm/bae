@@ -135,7 +135,7 @@
         }
 
         public override func removeMember(member: String) async throws {
-            try await line.write("removeMember", member) {
+            try await line.cancellableWrite("removeMember", member) {
                 dropMember(member)
             }
         }
@@ -143,7 +143,7 @@
         public override func removeDevice(device: UInt64) async throws
             -> BridgeDeviceRemoval
         {
-            try await line.write("removeDevice", "\(device)") {
+            try await line.cancellableWrite("removeDevice", "\(device)") {
                 if let error = removeDeviceError.value { throw error }
                 dropDevice(device)
                 return removalState.value
@@ -153,7 +153,8 @@
         public override func confirmDeviceCutOff(device: UInt64) async throws
             -> BridgeDeviceCutOff
         {
-            try await line.write("confirmDeviceCutOff", "\(device)") {
+            try await line.cancellableWrite("confirmDeviceCutOff", "\(device)")
+            {
                 cutOffState.value
             }
         }
@@ -161,7 +162,7 @@
         /// The fake's people have no picture bytes, so a person with a picture
         /// shows their initials.
         public override func avatar(member: String) async throws -> Data? {
-            try await line.read(
+            try await line.cancellableRead(
                 OwedAnswers.ImageFetch.avatar.rawValue,
                 member
             ) { nil }
@@ -188,7 +189,7 @@
         public override func setHistorySharing(sharing: BridgeHistorySharing)
             async throws
         {
-            try await line.write("setHistorySharing", "\(sharing)") {
+            try await line.cancellableWrite("setHistorySharing", "\(sharing)") {
                 changePeople { view in
                     view.own?.profile?.historySharing = sharing
                 }
@@ -215,7 +216,7 @@
         public override func dismissRefusedInvite(operation: Int64)
             async throws
         {
-            try await line.write("dismissRefusedInvite", "\(operation)") {
+            try await write("dismissRefusedInvite", "\(operation)") {
                 invites.removeRefused(operation)
             }
         }
@@ -223,19 +224,13 @@
         public override func approveJoinRequest(request: BridgeJoinRequest)
             async throws
         {
-            let invite = request.info().invite
-            try await line.write("approveJoinRequest", invite) {
-                for (_, read) in waitingReads.all { read.values.owe(nil) }
-            }
+            try await answerJoinRequest("approveJoinRequest", request)
         }
 
         public override func declineJoinRequest(request: BridgeJoinRequest)
             async throws
         {
-            let invite = request.info().invite
-            try await line.write("declineJoinRequest", invite) {
-                for (_, read) in waitingReads.all { read.values.owe(nil) }
-            }
+            try await answerJoinRequest("declineJoinRequest", request)
         }
 
         public override func acknowledgeAdminChange(operation: Int64)
@@ -256,7 +251,7 @@
         }
 
         public override func addDevice() async throws -> BridgeAddDevice {
-            try await line.write("addDevice") { [pairings] in
+            try await line.cancellableWrite("addDevice") { [pairings] in
                 pairings.start()
             }
         }
@@ -288,7 +283,7 @@
         }
 
         public override func endAddDevice(pairing: String) async throws {
-            try await line.write("endAddDevice", pairing) {}
+            try await line.cancellableWrite("endAddDevice", pairing) {}
         }
 
         public init(
@@ -497,16 +492,26 @@
 
         /// A write a test can hold, which a cancel of its caller ends and
         /// which fails with `error` when a test sets one.
-        /// A write that `error` refuses when a test sets it.
         func write(
             _ name: String,
             _ argument: String,
-            failing error: Recorded<BridgeError?>,
+            failing error: Recorded<BridgeError?>? = nil,
             change: @Sendable () -> Void
         ) async throws {
             try await line.cancellableWrite(name, argument) {
-                if let error = error.value { throw error }
+                if let error = error?.value { throw error }
                 change()
+            }
+        }
+
+        /// The approval or refusal of a join request, after which no request
+        /// waits.
+        private func answerJoinRequest(
+            _ name: String,
+            _ request: BridgeJoinRequest
+        ) async throws {
+            try await line.cancellableWrite(name, request.info().invite) {
+                for (_, read) in waitingReads.all { read.values.owe(nil) }
             }
         }
 

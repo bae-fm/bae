@@ -112,7 +112,7 @@
             trackIds: [String]
         ) async throws {
             let state = held("appendTracksToPlaylist")
-            try await line.write(
+            try await line.cancellableWrite(
                 "appendTracksToPlaylist",
                 "\(playlist), \(trackIds)"
             ) {
@@ -126,7 +126,7 @@
             place: BridgeInsertPlace
         ) async throws {
             let state = held("insertTracksIntoPlaylist")
-            try await line.write(
+            try await line.cancellableWrite(
                 "insertTracksIntoPlaylist",
                 "\(playlist), \(trackIds), \(place)"
             ) {
@@ -140,7 +140,7 @@
             trackIds: [String]
         ) async throws {
             let state = held("appendPickedToPlaylist")
-            try await line.write(
+            try await line.cancellableWrite(
                 "appendPickedToPlaylist",
                 "\(playlist), \(list), \(trackIds.sorted())"
             ) {
@@ -172,7 +172,7 @@
             startPositionId: String?,
             shuffle: Bool
         ) async throws -> BridgePlayOutcome {
-            try await line.write(
+            try await line.cancellableWrite(
                 "playPlaylist",
                 "\(playlistId), \(startPositionId ?? "none"), \(shuffle)"
             ) { .playing }
@@ -180,7 +180,7 @@
 
         public override func deletePlaylist(id: String) async throws {
             let state = held("deletePlaylist")
-            try await line.write("deletePlaylist", id) {
+            try await line.cancellableWrite("deletePlaylist", id) {
                 if let error = state.refusal(of: .delete) { throw error }
                 state.remove(id)
             }
@@ -191,7 +191,7 @@
             position: String
         ) async throws {
             let state = held("removePlaylistEntry")
-            try await line.write(
+            try await line.cancellableWrite(
                 "removePlaylistEntry",
                 "\(playlist), \(position)"
             ) {
@@ -205,7 +205,7 @@
             place: BridgeEntryPlace
         ) async throws {
             let state = held("movePlaylistEntry")
-            try await line.write(
+            try await line.cancellableWrite(
                 "movePlaylistEntry",
                 "\(playlist), \(position), \(place)"
             ) {

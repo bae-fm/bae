@@ -29,7 +29,7 @@
             secretAccessKey: String,
             cancellation: BridgeCancellation
         ) async throws -> BridgeAccessKeyOutcome {
-            try await line.write(
+            try await line.cancellableWrite(
                 "useAccessKey",
                 "\(accessKeyId), \(secretAccessKey)"
             ) {

@@ -513,7 +513,7 @@ extension OwedAnswersTests {
     @Test("the app's cancel ends a read, which is no command")
     func aCancelEndsACancellableRead() async throws {
         let task = Task { [line] in
-            try await line.cancellableCall("listing", isCommand: false) {
+            try await line.cancellableRead("listing") {
                 "listed"
             }
         }
@@ -850,6 +850,35 @@ extension OwedAnswersTests {
         #expect(received.all == ["cancelled"])
         #expect(line.owed == 1)
         read.cancel()
+    }
+
+    @Test("the app's cancel ends a write made on the main actor, unmade")
+    func aCancelEndsAWaitingMainActorWrite() async throws {
+        let task = Task { [line, received] in
+            try await line.cancellableWriteOnMainActor("delete", "one") {
+                received.record("made")
+            }
+        }
+        try await Wait.until { line.owed == 1 }
+
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(received.all.isEmpty)
+        #expect(line.isSettled)
+    }
+
+    @Test("the app's cancel ends a call's wait to send")
+    func aCancelEndsAWaitingSend() async throws {
+        let task = Task { [line] in
+            try await line.waitToSend("cast", "kitchen")
+        }
+        try await Wait.until { line.owed == 1 }
+
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(line.isSettled)
     }
 
     @Test("closing the fake cancels waiting and later calls")

@@ -66,7 +66,7 @@
                     "\(name) got a request that no pairing was given"
                 )
             }
-            try await line.write(name, pairing) { [self] in
+            try await line.cancellableWrite(name, pairing) { [self] in
                 read(of: pairing).values.owe(status)
             }
         }

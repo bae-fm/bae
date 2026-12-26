@@ -299,7 +299,7 @@ extension LibraryViewInteractionTests {
     }
 
     /// Play reads the releases of the album's card from core, so a second
-    /// Play before the answer leaves the first with nothing to play.
+    /// Play before the answer cancels the first's read.
     @Test("A second Play replaces one still waiting for its releases")
     func aSecondPlayReplacesOneStillWaitingForItsReleases() async throws {
         let first = GridLibraryFixture.albums[2]
@@ -341,12 +341,13 @@ extension LibraryViewInteractionTests {
                 try await run.settled("core to receive the second's read") {
                     run.calls("releaseIdsInBrowseOrder").count == 2
                 }
-                // The first Play's answer, which plays nothing.
-                try #require(
-                    line.handOnHeld(call: "releaseIdsInBrowseOrder")
+                // The second Play cancelled the first's read, which left
+                // the line.
+                #expect(
+                    line.waitingCalls.count {
+                        $0.name == "releaseIdsInBrowseOrder"
+                    } == 1
                 )
-                try await run.settled("the app to take the first answer")
-                #expect(run.calls("playReleases").isEmpty)
                 try #require(
                     line.handOnHeld(call: "releaseIdsInBrowseOrder")
                 )

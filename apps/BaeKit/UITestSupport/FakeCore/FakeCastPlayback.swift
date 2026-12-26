@@ -88,7 +88,7 @@
         }
 
         func setCastEnabled(enabled: Bool) async throws {
-            try await line.write(.setCastEnabled, "\(enabled)") {
+            try await line.cancellableWrite(.setCastEnabled, "\(enabled)") {
                 onCastEnabled(enabled)
                 if !enabled { stopCurrentCast() }
             }
@@ -99,7 +99,10 @@
         )
             async throws
         {
-            try await line.write(.setCastTranscodeFormat, "\(format)") {
+            try await line.cancellableWrite(
+                .setCastTranscodeFormat,
+                "\(format)"
+            ) {
                 onCastTranscodeFormat(format)
             }
         }
@@ -149,12 +152,14 @@
                     PlaybackCommand.castTo.rawValue,
                     deviceId
                 )
-                switch await prompt.code(request: request) {
+                let answer = await prompt.code(request: request)
+                try Task.checkCancellation()
+                switch answer {
                 case .entered(let code): codesEntered.record(code)
                 case .cancelled: throw BridgeError.Cancelled
                 }
             }
-            try await line.write(.castTo, deviceId) {
+            try await line.cancellableWrite(.castTo, deviceId) {
                 guard stops.value == stopsAtStart else {
                     throw BridgeError.Cancelled
                 }

@@ -73,7 +73,7 @@
             target: BridgeRatingTarget,
             stars: BridgeStars?
         ) async throws {
-            try await line.write(
+            try await line.cancellableWrite(
                 "setRating",
                 "\(target), \(String(describing: stars))"
             ) {
@@ -95,7 +95,10 @@
             public override func setSubsonicEnabled(enabled: Bool)
                 async throws
             {
-                try await line.write("setSubsonicEnabled", "\(enabled)") {
+                try await line.cancellableWrite(
+                    "setSubsonicEnabled",
+                    "\(enabled)"
+                ) {
                     updateConfig { $0.subsonic.enabled = enabled }
                 }
             }
@@ -103,7 +106,7 @@
             public override func setSubsonicPort(port: UInt32)
                 async throws
             {
-                try await line.write("setSubsonicPort", "\(port)") {
+                try await line.cancellableWrite("setSubsonicPort", "\(port)") {
                     updateConfig { $0.subsonic.port = port }
                 }
             }
@@ -111,7 +114,10 @@
             public override func setSubsonicUsername(username: String)
                 async throws
             {
-                try await line.write("setSubsonicUsername", "\(username)") {
+                try await line.cancellableWrite(
+                    "setSubsonicUsername",
+                    "\(username)"
+                ) {
                     updateConfig { $0.subsonic.username = username }
                 }
             }
@@ -121,7 +127,10 @@
             )
                 async throws
             {
-                try await line.write("setSubsonicNetwork", "\(network)") {
+                try await line.cancellableWrite(
+                    "setSubsonicNetwork",
+                    "\(network)"
+                ) {
                     updateConfig { $0.subsonic.network = network }
                 }
             }
@@ -129,7 +138,7 @@
             public override func setSubsonicPassword(password: String)
                 async throws
             {
-                try await line.call("setSubsonicPassword", password) {
+                try await line.cancellableCall("setSubsonicPassword", password) {
                     if let error = passwordWriteError.value { throw error }
                     guard let answer = passwordAnswer.value else {
                         throw line.fail(
@@ -200,7 +209,7 @@
         }
 
         public override func libraryName() async throws -> String {
-            try await line.call("libraryName") { libraryName }
+            try await line.cancellableCall("libraryName") { libraryName }
         }
 
         /// The library takes `name`, as a rename or a sync gives it one, and
@@ -233,11 +242,13 @@
                     "the fake core has no restore code for this library"
                 )
             }
-            return try await line.call("generateRestoreCode") { restoreCode }
+            return try await line.cancellableCall("generateRestoreCode") {
+                restoreCode
+            }
         }
 
         public override func clearCache() async throws {
-            try await line.write("clearCache") { [clearCacheError] in
+            try await line.cancellableWrite("clearCache") { [clearCacheError] in
                 if let error = clearCacheError.value { throw error }
             }
         }
@@ -253,7 +264,7 @@
         }
 
         public override func deleteDataFromBeforeReset() async throws {
-            try await line.write("deleteDataFromBeforeReset") {}
+            try await line.cancellableWrite("deleteDataFromBeforeReset") {}
         }
     }
 

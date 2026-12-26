@@ -208,9 +208,13 @@ struct AlbumPageReadingTests {
             run.app.line.hold(call: "openReleaseEdit")
             try await run.chooseEdit(times: 1)
             try await run.chooseEdit(times: 2)
-            #expect(run.app.line.handOnHeld(call: "openReleaseEdit"))
-            try await run.settled()
-            #expect(run.window.attachedSheet == nil)
+            // The second choice cancelled the first's call, which left the
+            // line.
+            #expect(
+                run.app.line.waitingCalls.count {
+                    $0.name == "openReleaseEdit"
+                } == 1
+            )
 
             let over = try await run.overBudget(
                 .releaseEditor(.openLibraryReleaseEditor)
@@ -234,7 +238,11 @@ struct AlbumPageReadingTests {
             ) {
                 shown.isShown = false
                 try await run.settled("the page to close") { shown.hasClosed }
-                #expect(run.app.line.handOnHeld(call: "openReleaseEdit"))
+                #expect(
+                    !run.app.line.waitingCalls.contains {
+                        $0.name == "openReleaseEdit"
+                    }
+                )
             }
             #expect(run.window.attachedSheet == nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

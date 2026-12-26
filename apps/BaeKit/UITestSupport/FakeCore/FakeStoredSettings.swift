@@ -85,7 +85,8 @@
         public override func addNewSavePreset(zeroDigit: String)
             async throws -> String
         {
-            try await line.write("addNewSavePreset", "\(zeroDigit)") {
+            try await line.cancellableWrite("addNewSavePreset", "\(zeroDigit)")
+            {
                 guard let preset = newFormat.value else {
                     preconditionFailure("the test gave no new save preset")
                 }
@@ -99,7 +100,10 @@
         public override func replaceSavePreset(preset: BridgeSavePreset)
             async throws -> BridgeSavePresetWrite
         {
-            try await line.write("replaceSavePreset", presetArguments(preset)) {
+            try await line.cancellableWrite(
+                "replaceSavePreset",
+                presetArguments(preset)
+            ) {
                 try updateSaving { value in
                     guard
                         !value.savePresets.contains(where: {
@@ -164,7 +168,7 @@
         public override func setFilenamePieces(
             pieces: [BridgeSaveFilenamePiece]
         ) async throws {
-            try await line.write("setFilenamePieces", "\(pieces)") {
+            try await line.cancellableWrite("setFilenamePieces", "\(pieces)") {
                 guard let answer = saving.value.filenameWrites[pieces] else {
                     throw line.fail(
                         "The test gave no answer for setFilenamePieces: \(pieces)"
@@ -177,7 +181,7 @@
         public override func setFolderPieces(pieces: [BridgeSaveFolderPiece])
             async throws
         {
-            try await line.write("setFolderPieces", "\(pieces)") {
+            try await line.cancellableWrite("setFolderPieces", "\(pieces)") {
                 guard let answer = saving.value.folderWrites[pieces] else {
                     throw line.fail(
                         "The test gave no answer for setFolderPieces: \(pieces)"
@@ -188,7 +192,7 @@
         }
 
         public override func deleteSavePreset(id: String) async throws {
-            try await line.write("deleteSavePreset", id) {
+            try await line.cancellableWrite("deleteSavePreset", id) {
                 try updateSaving { value in
                     let index = try presetIndex(id, in: value)
                     guard value.canDeleteSavePreset else {

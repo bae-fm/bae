@@ -253,7 +253,7 @@
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
             removalClosing.change { $0 = closing }
-            return try await line.call("removeLibrary", libraryId) {
+            return try await line.cancellableCall("removeLibrary", libraryId) {
                 if let error = removalError.value { throw error }
                 removed()
                 return .removed
@@ -367,7 +367,7 @@
             _ sortCriteria: [BridgeSortCriterion],
             _ groupByArtist: Bool
         ) async throws -> [String] {
-            try await line.call(
+            try await line.cancellableCall(
                 "trackIdsOfChoices",
                 "\(choices), \(sortCriteria), \(groupByArtist)"
             ) { [choiceTracks] in
@@ -387,7 +387,7 @@
             from anchorId: String,
             to targetId: String
         ) async throws -> [String] {
-            try await line.call(
+            try await line.cancellableCall(
                 "trackIdsBetween",
                 "\(list), \(anchorId), \(targetId)"
             ) {
@@ -537,7 +537,7 @@
             image: BridgeImageRef,
             slot: BridgePictureSlot?
         ) async throws -> Data? {
-            try await line.read(
+            try await line.cancellableRead(
                 OwedAnswers.ImageFetch.fetchLibraryImageBytes.rawValue,
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: slot))"
             ) {
@@ -557,7 +557,7 @@
         )
             async throws -> Data
         {
-            try await line.read(
+            try await line.cancellableRead(
                 OwedAnswers.ImageFetch.fetchReleaseImageBytes.rawValue,
                 "\(releaseId), \(source), \(slot)"
             ) {
@@ -574,7 +574,7 @@
         func levels(source: BridgeCoverImageSource)
             async throws -> BridgePictureTiles
         {
-            try await line.read("pictureTiles", "\(source)") {
+            try await line.cancellableRead("pictureTiles", "\(source)") {
                 guard let tiles else {
                     throw line.fail(
                         "The test supplied no tile levels for \(source)."
@@ -592,7 +592,7 @@
         )
             async throws -> Data
         {
-            try await line.read(
+            try await line.cancellableRead(
                 "pictureTile",
                 "\(source), \(level), \(x), \(y)"
             ) {

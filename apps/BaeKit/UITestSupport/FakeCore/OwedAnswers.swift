@@ -461,32 +461,50 @@
             return try answer()
         }
 
-        /// `write` for a change that is made on the main actor.
+        /// `cancellableWrite` for a change that is made on the main actor.
         @MainActor
-        func writeOnMainActor<Value: Sendable>(
+        public func cancellableWriteOnMainActor<Value: Sendable>(
             _ name: String,
             _ arguments: String,
             change: @MainActor () throws -> Value
         ) async throws -> Value {
-            let arrival = try await waitForCall(name, arguments)
-            return try await answerAfterReads(
-                Result { try change() },
-                name,
-                arguments,
-                arrival: arrival
-            )
+            let cancel = CallCancel()
+            return try await withTaskCancellationHandler {
+                let arrival = try await waitForCall(
+                    name,
+                    arguments,
+                    cancel: cancel
+                )
+                return try await answerAfterReads(
+                    Result { try change() },
+                    name,
+                    arguments,
+                    arrival: arrival,
+                    cancel: cancel
+                )
+            } onCancel: {
+                end(cancel)
+            }
         }
 
         /// Waits for a turn to send the app something while the call `name`
         /// runs, such as core's request for a code. The screen made no call
-        /// for it, so no log of calls records it.
-        func waitToSend(_ name: String, _ arguments: String) async throws {
-            try await waitForCall(
-                name,
-                arguments,
-                isCommand: false,
-                isRecorded: false
-            )
+        /// for it, so no log of calls records it. A cancel of the call's task
+        /// ends the wait, as `cancellableCall`'s does.
+        public func waitToSend(_ name: String, _ arguments: String) async throws
+        {
+            let cancel = CallCancel()
+            _ = try await withTaskCancellationHandler {
+                try await waitForCall(
+                    name,
+                    arguments,
+                    isCommand: false,
+                    isRecorded: false,
+                    cancel: cancel
+                )
+            } onCancel: {
+                end(cancel)
+            }
             locking { onTheirWayNow -= 1 }
         }
 
@@ -756,6 +774,21 @@
                 answer: answer
             )
         }
+
+        /// `read` for a read the app may cancel, as `cancellableCall` is for
+        /// `call`.
+        public func cancellableRead<Value: Sendable>(
+            _ name: String,
+            _ arguments: String = "",
+            answer: @Sendable () throws -> Value
+        ) async throws -> Value {
+            try await cancellableCall(
+                name,
+                arguments,
+                isCommand: false,
+                answer: answer
+            )
+        }
     }
 
     extension OwedAnswers {
@@ -763,8 +796,9 @@
         /// restore: once the task that made it is cancelled, the call leaves
         /// the line and throws `CancellationError`, as a cancelled call to
         /// core ends. Until then it waits for its turn as `call` does.
-        /// `isCommand` is false for a wait that the app starts outside any
-        /// command, such as an open library's wait for a copy reset.
+        /// `isCommand` is false for a screen's read (`cancellableRead`), and
+        /// for a wait that the app starts outside any command, such as an
+        /// open library's wait for a copy reset.
         public func cancellableCall<Value: Sendable>(
             _ name: String,
             _ arguments: String = "",

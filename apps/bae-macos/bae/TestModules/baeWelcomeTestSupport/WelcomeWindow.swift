@@ -118,7 +118,7 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     ) async throws -> OpenedLibrary {
         let setupArgument =
             setup === creationSetup.value ? "setup" : "other setup"
-        return try await line.call(
+        return try await line.cancellableCall(
             "createLibrary",
             "\(String(reflecting: name)), \(creatorName), \(deviceName), \(setupArgument)"
         ) {

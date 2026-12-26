@@ -60,7 +60,7 @@
 
         open override func listLibraries() async throws -> BridgeLibraryListing
         {
-            try await line.read("listLibraries") {
+            try await line.cancellableRead("listLibraries") {
                 if let failure = listLibrariesFailure.value { throw failure }
                 return .stub(libraries)
             }
@@ -71,7 +71,7 @@
         open override func libraryStanding(libraryId: String) async throws
             -> BridgeLibraryStanding
         {
-            try await line.read("libraryStanding", libraryId) {
+            try await line.cancellableRead("libraryStanding", libraryId) {
                 BridgeLibraryStanding(state: .unsentChanges, lastSynced: nil)
             }
         }
@@ -106,7 +106,7 @@
         open override func savedRestoreCodes() async throws
             -> BridgeSavedRestoreListing
         {
-            try await line.read("savedRestoreCodes") {
+            try await line.cancellableRead("savedRestoreCodes") {
                 .preview(savedCodes.value)
             }
         }
@@ -115,7 +115,8 @@
         open override func forgetSavedRestoreCode(libraryId: String)
             async throws
         {
-            try await line.call("forgetSavedRestoreCode", libraryId) {
+            try await line.cancellableCall("forgetSavedRestoreCode", libraryId)
+            {
                 savedCodes.change { entries in
                     entries.removeAll { entry in
                         switch entry {
@@ -135,7 +136,10 @@
         open override func unfinishedJoinFor(libraryId: String) async throws
             -> BridgeUnfinishedJoin?
         {
-            try await line.read("unfinishedJoinFor", libraryId) { nil }
+            try await line.cancellableRead(
+                "unfinishedJoinFor",
+                libraryId
+            ) { nil }
         }
 
         open override func restoreFromCode(
@@ -147,8 +151,7 @@
         ) async throws -> BridgeBootstrapResult {
             try await answerBootstrap(
                 "restoreFromCode",
-                "\(code), \(credentials?.accessKeyId ?? "no key")",
-                cancellable: true
+                "\(code), \(credentials?.accessKeyId ?? "no key")"
             )
         }
 
@@ -165,8 +168,7 @@
         ) async throws -> BridgeBootstrapResult {
             try await answerBootstrap(
                 "restoreReplacingDevice",
-                "\(libraryId), \(code), \(credentials?.accessKeyId ?? "no key")",
-                cancellable: true
+                "\(libraryId), \(code), \(credentials?.accessKeyId ?? "no key")"
             )
         }
 
@@ -179,8 +181,7 @@
         ) async throws -> BridgeBootstrapResult {
             try await answerBootstrap(
                 "restoreFromSavedCode",
-                saved.info().libraryId,
-                cancellable: true
+                saved.info().libraryId
             )
         }
 
@@ -234,7 +235,7 @@
         open override func unfinishedJoins() async throws
             -> [BridgeUnfinishedJoin]
         {
-            try await line.read("unfinishedJoins") {
+            try await line.cancellableRead("unfinishedJoins") {
                 try unfinished.listedJoins()
             }
         }
@@ -243,7 +244,7 @@
         open override func unfinishedRestores() async throws
             -> [BridgeUnfinishedRestore]
         {
-            try await line.read("unfinishedRestores") {
+            try await line.cancellableRead("unfinishedRestores") {
                 unfinished.restores.value
             }
         }
@@ -252,7 +253,10 @@
         open override func discardUnfinishedInstallation(libraryId: String)
             async throws
         {
-            try await line.call("discardUnfinishedInstallation", libraryId) {
+            try await line.cancellableCall(
+                "discardUnfinishedInstallation",
+                libraryId
+            ) {
                 unfinished.unreadableInstallation.change { $0 = nil }
             }
         }
@@ -272,8 +276,7 @@
         ) async throws -> BridgeBootstrapResult {
             try await answerBootstrap(
                 "resumeRestore",
-                restore.info().libraryId,
-                cancellable: true
+                restore.info().libraryId
             )
         }
 
@@ -284,7 +287,7 @@
         open override func unfinishedRemoval() async throws
             -> BridgeUnfinishedRemoval?
         {
-            try await line.read("unfinishedRemoval") { nil }
+            try await line.cancellableRead("unfinishedRemoval") { nil }
         }
 
         /// Whether removing the closed library holds unsent changes, which
@@ -310,7 +313,10 @@
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
             unopenableRemovalClosing.change { $0 = closing }
-            return try await line.call("removeUnopenableLibrary", libraryId) {
+            return try await line.cancellableCall(
+                "removeUnopenableLibrary",
+                libraryId
+            ) {
                 leave(libraryId)
                 return .removed
             }
@@ -322,7 +328,7 @@
             libraryId: String,
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
-            try await line.call("finishDeletion", libraryId) {
+            try await line.cancellableCall("finishDeletion", libraryId) {
                 leave(libraryId)
                 return .removed
             }
@@ -333,7 +339,7 @@
         open override func finishRemovals(setup: BridgeLibrarySetup)
             async throws
         {
-            try await line.call("finishRemovals") {}
+            try await line.cancellableCall("finishRemovals") {}
         }
 
     }
@@ -379,8 +385,7 @@
                 group.addTask {
                     try await self.answerBootstrap(
                         name,
-                        libraryId,
-                        cancellable: true
+                        libraryId
                     )
                 }
                 group.addTask {
@@ -396,17 +401,14 @@
         }
 
         /// The error `bootstrapError` holds, thrown, or else the answer
-        /// `bootstrapResult` gives. A restore, which the app
-        /// cancels by cancelling its task, is `cancellable`: it ends as
-        /// cancelled once the app cancels it, as core's restore does. A join
-        /// takes its cancel through its `BridgeJoinControl`, which the fake
-        /// does not read.
+        /// `bootstrapResult` gives. The call ends as cancelled once the app
+        /// cancels its task, as core's call does. A join also takes a cancel
+        /// through its `BridgeJoinControl`, which the fake does not read.
         private func answerBootstrap(
             _ name: String,
-            _ arguments: String,
-            cancellable: Bool = false
+            _ arguments: String
         ) async throws -> BridgeBootstrapResult {
-            let answer: @Sendable () throws -> BridgeBootstrapResult = {
+            try await line.cancellableCall(name, arguments) {
                 [line, bootstrapError, bootstrapResult] in
                 if let error = bootstrapError.value { throw error }
                 guard let result = bootstrapResult.value else {
@@ -414,10 +416,6 @@
                 }
                 return result
             }
-            return
-                try await cancellable
-                ? line.cancellableCall(name, arguments, answer: answer)
-                : line.call(name, arguments, answer: answer)
         }
 
         // MARK: Progress objects

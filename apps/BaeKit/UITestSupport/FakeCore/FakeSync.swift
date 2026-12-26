@@ -59,7 +59,7 @@
 
         /// Whether uploads are paused, which the session's open reads once.
         public override func getUploadsPaused() async throws -> Bool {
-            try await line.read("getUploadsPaused") {
+            try await line.cancellableRead("getUploadsPaused") {
                 if let error = uploadsPausedError.value { throw error }
                 return false
             }
@@ -68,7 +68,7 @@
         /// Core decides a copy is behind at most once: the line holds the call
         /// until a test hands it on as that decision, or the app cancels it.
         public override func copyReset() async throws -> BridgeCopyReset {
-            try await line.cancellableCall("copyReset", isCommand: false) {
+            try await line.cancellableRead("copyReset") {
                 [copyResetNotice, copyResetError] in
                 if let error = copyResetError.value { throw error }
                 return BridgeCopyReset(notice: copyResetNotice.value)
@@ -102,12 +102,18 @@
         public override func cancelReleaseTransition(releaseId: String)
             async throws
         {
-            try await line.write("cancelReleaseTransition", releaseId) {}
+            try await line.cancellableWrite(
+                "cancelReleaseTransition",
+                releaseId
+            ) {}
         }
 
         public override func setUnmeteredOnly(unmeteredOnly: Bool) async throws
         {
-            try await line.write("setUnmeteredOnly", "\(unmeteredOnly)") {
+            try await line.cancellableWrite(
+                "setUnmeteredOnly",
+                "\(unmeteredOnly)"
+            ) {
                 self.unmeteredOnly = unmeteredOnly
                 for read in unmeteredReads.all {
                     read.values.owe(unmeteredOnly)
@@ -144,7 +150,7 @@
         }
 
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
-            try await line.write("retryNow") { .synced }
+            try await line.cancellableWrite("retryNow") { .synced }
         }
 
         public override func retryOutbox() async throws {
@@ -193,7 +199,7 @@
         }
 
         public override func setSyncPaused(paused: Bool) async throws {
-            try await line.write("setSyncPaused", "\(paused)") {
+            try await line.cancellableWrite("setSyncPaused", "\(paused)") {
                 if let error = setSyncPausedError.value { throw error }
                 uploadsPaused.value?.values.owe(paused)
             }

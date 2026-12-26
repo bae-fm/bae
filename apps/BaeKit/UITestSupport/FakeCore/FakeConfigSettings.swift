@@ -49,7 +49,7 @@
         /// A freshly opened library's configuration, which the session's
         /// open reads once.
         public override func getConfig() async throws -> BridgeConfig {
-            try await line.read("getConfig") {
+            try await line.cancellableRead("getConfig") {
                 configState.value ?? .fake(libraryId: libraryId)
             }
         }
@@ -64,7 +64,7 @@
             source: BridgeLookupCatalog,
             enabled: Bool
         ) async throws {
-            try await line.write(
+            try await line.cancellableWrite(
                 "setMetadataSourceEnabled",
                 "\(source), \(enabled)"
             ) {
@@ -76,7 +76,7 @@
 
         /// The app tells core the language it is shown in as it starts.
         public override func setSortLanguage(tag: String) async throws {
-            try await line.write("setSortLanguage", tag) {}
+            try await line.cancellableWrite("setSortLanguage", tag) {}
         }
 
         #if os(macOS)
@@ -122,7 +122,9 @@
             }
 
             public override func getMcpToken() async throws -> String {
-                try await line.call("getMcpToken") { "fixture-token" }
+                try await line.cancellableCall("getMcpToken") {
+                    "fixture-token"
+                }
             }
 
             public override func setMcpToken(token: String) async throws {
@@ -130,7 +132,9 @@
             }
 
             public override func getDiscogsToken() async throws -> String? {
-                try await line.read("getDiscogsToken") { discogsToken.value }
+                try await line.cancellableRead(
+                    "getDiscogsToken"
+                ) { discogsToken.value }
             }
 
             public override func saveDiscogsToken(token: String) async throws
@@ -156,7 +160,7 @@
 
             /// The app rechecks a Discogs key it saved while offline.
             public override func revalidateDiscogsToken() async throws {
-                try await line.write("revalidateDiscogsToken") {
+                try await line.cancellableWrite("revalidateDiscogsToken") {
                     if let error = discogsRecheckError.value { throw error }
                     guard let status = discogsRecheckStatus.value else {
                         return
@@ -167,20 +171,20 @@
         #endif
 
         public override func setShowRemainingTime(enabled: Bool) async throws {
-            try await line.write("setShowRemainingTime", "\(enabled)") {
-                changeConfig { $0.showRemainingTime = enabled }
+            try await writeConfig("setShowRemainingTime", enabled) {
+                $0.showRemainingTime = enabled
             }
         }
 
         public override func setPauseBetweenSides(enabled: Bool) async throws {
-            try await line.write("setPauseBetweenSides", "\(enabled)") {
-                changeConfig { $0.pauseBetweenSides = enabled }
+            try await writeConfig("setPauseBetweenSides", enabled) {
+                $0.pauseBetweenSides = enabled
             }
         }
 
         public override func setLibraryFullWidth(enabled: Bool) async throws {
-            try await line.write("setLibraryFullWidth", "\(enabled)") {
-                changeConfig { $0.libraryFullWidth = enabled }
+            try await writeConfig("setLibraryFullWidth", enabled) {
+                $0.libraryFullWidth = enabled
             }
         }
 
@@ -189,8 +193,8 @@
         )
             async throws
         {
-            try await line.write("setSidePauseCountdown", "\(countdown)") {
-                changeConfig { $0.sidePauseCountdown = countdown }
+            try await writeConfig("setSidePauseCountdown", countdown) {
+                $0.sidePauseCountdown = countdown
             }
         }
 
@@ -205,15 +209,15 @@
         }
 
         public override func setMaxConcurrentDownloads(n: UInt32) async throws {
-            try await line.write("setMaxConcurrentDownloads", "\(n)") {
-                changeConfig { $0.maxConcurrentDownloads = n }
+            try await writeConfig("setMaxConcurrentDownloads", n) {
+                $0.maxConcurrentDownloads = n
             }
         }
 
         public override func setAlbumHeadDetail(detail: BridgeAlbumHeadDetail)
             async throws
         {
-            try await line.write("setAlbumHeadDetail", "\(detail)") {
+            try await line.cancellableWrite("setAlbumHeadDetail", "\(detail)") {
                 if let error = detailWriteError.value { throw error }
                 updateConfig { $0.albumHeadDetail = detail }
             }
@@ -222,24 +226,24 @@
         public override func setMaxConcurrentUploads(n: UInt32)
             async throws
         {
-            try await line.write("setMaxConcurrentUploads", "\(n)") {
-                updateConfig { $0.maxConcurrentUploads = n }
+            try await writeConfig("setMaxConcurrentUploads", n) {
+                $0.maxConcurrentUploads = n
             }
         }
 
         public override func setIdentifyAutomatically(enabled: Bool)
             async throws
         {
-            try await line.write("setIdentifyAutomatically", "\(enabled)") {
-                updateConfig { $0.identifyAutomatically = enabled }
+            try await writeConfig("setIdentifyAutomatically", enabled) {
+                $0.identifyAutomatically = enabled
             }
         }
 
         public override func setImportWhenIdentified(enabled: Bool)
             async throws
         {
-            try await line.write("setImportWhenIdentified", "\(enabled)") {
-                updateConfig { $0.importWhenIdentified = enabled }
+            try await writeConfig("setImportWhenIdentified", enabled) {
+                $0.importWhenIdentified = enabled
             }
         }
 
@@ -248,38 +252,38 @@
         )
             async throws
         {
-            try await line.write("setImportDestination", "\(destination)") {
-                updateConfig { $0.importDestination = destination }
+            try await writeConfig("setImportDestination", destination) {
+                $0.importDestination = destination
             }
         }
 
         public override func setSaveEmbedCover(on: Bool)
             async throws
         {
-            try await line.write("setSaveEmbedCover", "\(on)") {
-                updateConfig { $0.saveExtras.embedCover = on }
+            try await writeConfig("setSaveEmbedCover", on) {
+                $0.saveExtras.embedCover = on
             }
         }
 
         public override func setSaveCoverFile(on: Bool)
             async throws
         {
-            try await line.write("setSaveCoverFile", "\(on)") {
-                updateConfig { $0.saveExtras.coverFile = on }
+            try await writeConfig("setSaveCoverFile", on) {
+                $0.saveExtras.coverFile = on
             }
         }
 
         public override func setSaveLoudnessTags(on: Bool)
             async throws
         {
-            try await line.write("setSaveLoudnessTags", "\(on)") {
-                updateConfig { $0.saveExtras.loudnessTags = on }
+            try await writeConfig("setSaveLoudnessTags", on) {
+                $0.saveExtras.loudnessTags = on
             }
         }
 
         public override func setAskBeforeUnpinning(enabled: Bool) async throws {
-            try await line.write("setAskBeforeUnpinning", "\(enabled)") {
-                changeConfig { $0.askBeforeUnpinning = enabled }
+            try await writeConfig("setAskBeforeUnpinning", enabled) {
+                $0.askBeforeUnpinning = enabled
             }
         }
 
@@ -339,6 +343,18 @@
                 guard value != current else { return }
                 current = value
                 config.values.owe(value)
+            }
+        }
+
+        /// A preference's write, which the app may cancel: `change`, made of
+        /// the preferences. `value` is what the call was given.
+        private func writeConfig(
+            _ name: String,
+            _ value: some Sendable,
+            change: @Sendable (inout BridgeConfig) -> Void
+        ) async throws {
+            try await line.cancellableWrite(name, "\(value)") {
+                updateConfig(change)
             }
         }
 

@@ -260,7 +260,7 @@
                 releaseId: String,
                 fileId: String
             ) async throws -> String {
-                try await line.call(
+                try await line.cancellableCall(
                     "readReleaseDocument",
                     "\(releaseId), \(fileId)"
                 ) {
@@ -656,7 +656,7 @@
             toAlbumId: String,
             toSectionId: String?
         ) async throws -> [String] {
-            try await line.call(
+            try await line.cancellableCall(
                 "albumIdsBetween",
                 "\(sortCriteria), \(groupByArtist), \(fromAlbumId), \(String(describing: fromSectionId)), \(toAlbumId), \(String(describing: toSectionId))"
             ) {
@@ -672,7 +672,7 @@
             albumIds: [String],
             groupByArtist: Bool
         ) async throws -> [String] {
-            try await line.call(
+            try await line.cancellableCall(
                 "releaseIdsInBrowseOrder",
                 "\(sortCriteria), \(albumIds), \(groupByArtist)"
             ) {
@@ -689,7 +689,7 @@
             albumId: String,
             releaseId: String
         ) async throws {
-            try await line.write(
+            try await line.cancellableWrite(
                 "setPrimaryRelease",
                 "\(albumId), \(releaseId)"
             ) {
@@ -706,7 +706,7 @@
             public override func deleteRelease(releaseId: String) async throws
                 -> Bool
             {
-                try await line.write("deleteRelease", releaseId) {
+                try await line.cancellableWrite("deleteRelease", releaseId) {
                     try takeAway(release: releaseId)
                 }
             }
@@ -716,7 +716,7 @@
         @MainActor
 
         public override func deleteAlbum(albumId: String) async throws {
-            try await line.writeOnMainActor("deleteAlbum", albumId) {
+            try await line.cancellableWriteOnMainActor("deleteAlbum", albumId) {
                 if case .refuseDelete(let error) = change { throw error }
                 removeFromLibrary(albumId)
             }

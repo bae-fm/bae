@@ -46,7 +46,7 @@
         public override func openReleaseEdit(releaseId: String) async throws
             -> BridgeReleaseEditForm
         {
-            try await line.call("openReleaseEdit", releaseId) {
+            try await line.cancellableCall("openReleaseEdit", releaseId) {
                 guard releaseId == self.releaseId else {
                     throw line.fail(
                         "The test gave no editor for release \(releaseId)."

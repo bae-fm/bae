@@ -151,10 +151,9 @@
                 image: BridgeRemoteImageSet,
                 slot: BridgePictureSlot
             ) async throws -> Data? {
-                try await line.cancellableCall(
+                try await line.cancellableRead(
                     OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
-                    Self.remoteImageArguments(image: image, slot: slot),
-                    isCommand: false
+                    Self.remoteImageArguments(image: image, slot: slot)
                 ) {
                     try pictureData(for: image.url)
                 }
@@ -165,10 +164,9 @@
                 slot: BridgePictureSlot,
                 turn: BridgePictureTurnSignal
             ) async throws -> Data {
-                try await line.cancellableCall(
+                try await line.cancellableRead(
                     OwedAnswers.ImageFetch.picture.rawValue,
-                    "\(source), \(slot), \(turn.turn())",
-                    isCommand: false
+                    "\(source), \(slot), \(turn.turn())"
                 ) {
                     try pictureData(for: String(describing: source))
                 }
@@ -303,10 +301,9 @@
                 candidateKey: Data,
                 fileId: String
             ) async throws -> String {
-                try await line.cancellableCall(
+                try await line.cancellableRead(
                     "import.readCandidateDocument",
-                    "\(candidateKey.base64EncodedString()), \(fileId)",
-                    isCommand: false
+                    "\(candidateKey.base64EncodedString()), \(fileId)"
                 ) {
                     guard let text = documents.value[fileId] else {
                         throw line.fail("The test gave no text for \(fileId).")

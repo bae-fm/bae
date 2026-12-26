@@ -77,7 +77,7 @@
         public override func playLibraryShuffled() async throws
             -> BridgePlayOutcome
         {
-            try await line.write(.playLibraryShuffled) {
+            try await line.cancellableWrite(.playLibraryShuffled) {
                 try play(call: "playLibraryShuffled")
             }
         }
@@ -89,7 +89,7 @@
         )
             async throws -> BridgePlayOutcome
         {
-            try await line.write(
+            try await line.cancellableWrite(
                 .playRelease,
                 "\(releaseId), \(String(describing: startTrackId)), \(shuffle)"
             ) {
@@ -100,7 +100,7 @@
         public override func playReleases(releaseIds: [String]) async throws
             -> BridgePlayOutcome
         {
-            try await line.write(.playReleases, "\(releaseIds)") {
+            try await line.cancellableWrite(.playReleases, "\(releaseIds)") {
                 try play(call: "playReleases")
             }
         }
@@ -120,14 +120,14 @@
         public override func addToQueue(trackIds: [String]) async throws
             -> UInt32
         {
-            try await line.write(.addToQueue, "\(trackIds)") {
+            try await line.cancellableWrite(.addToQueue, "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
 
         public override func addNext(trackIds: [String]) async throws -> UInt32
         {
-            try await line.write(.addNext, "\(trackIds)") {
+            try await line.cancellableWrite(.addNext, "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
@@ -135,7 +135,10 @@
         public override func insertInQueue(trackIds: [String], index: UInt32)
             async throws -> UInt32
         {
-            try await line.write(.insertInQueue, "\(trackIds), \(index)") {
+            try await line.cancellableWrite(
+                .insertInQueue,
+                "\(trackIds), \(index)"
+            ) {
                 tracksAdded(trackIds)
             }
         }
@@ -207,20 +210,20 @@
         }
 
         public override func setVolume(volume: Float) async throws {
-            try await line.write(.setVolume, "\(volume)") {
+            try await line.cancellableWrite(.setVolume, "\(volume)") {
                 if let failure = volumeWriteFailure.value { throw failure }
             }
         }
 
         public override func setRepeatMode(mode: BridgeRepeatMode) async throws
         {
-            try await line.write(.setRepeatMode, "\(mode)") {
+            try await line.cancellableWrite(.setRepeatMode, "\(mode)") {
                 if let failure = repeatModeWriteFailure.value { throw failure }
             }
         }
 
         public override func setShuffle(on: Bool) async throws {
-            try await line.write(.setShuffle, "\(on)") {}
+            try await line.cancellableWrite(.setShuffle, "\(on)") {}
         }
 
         // MARK: Queue
@@ -240,11 +243,11 @@
         }
 
         public override func skipToEntry(entryId: String) async throws {
-            try await line.write(.skipToEntry, entryId) {}
+            try await line.cancellableWrite(.skipToEntry, entryId) {}
         }
 
         public override func removeEntry(entryId: String) async throws {
-            try await line.write(.removeEntry, entryId) {}
+            try await line.cancellableWrite(.removeEntry, entryId) {}
         }
 
         public override func reorderEntry(
@@ -255,11 +258,11 @@
         }
 
         public override func clearUpNext() async throws {
-            try await line.write(.clearUpNext) {}
+            try await line.cancellableWrite(.clearUpNext) {}
         }
 
         public override func clearPlayingFrom() async throws {
-            try await line.write(.clearPlayingFrom) {}
+            try await line.cancellableWrite(.clearPlayingFrom) {}
         }
 
         public override func startCastDiscovery(asker: BridgeBrowsingFor) {
@@ -301,7 +304,7 @@
         /// Core clears the failure it published; a test gives the values that
         /// follow.
         public override func dismissPlaybackFailure() async throws {
-            try await line.write(.dismissPlaybackFailure) {}
+            try await line.cancellableWrite(.dismissPlaybackFailure) {}
         }
 
         public override func castTo(
@@ -380,12 +383,16 @@
             record(command.rawValue, arguments)
         }
 
-        func write<Value: Sendable>(
+        func cancellableWrite<Value: Sendable>(
             _ command: PlaybackCommand,
             _ arguments: String = "",
             change: @Sendable () throws -> Value
         ) async throws -> Value {
-            try await write(command.rawValue, arguments, change: change)
+            try await cancellableWrite(
+                command.rawValue,
+                arguments,
+                change: change
+            )
         }
     }
 
@@ -461,7 +468,8 @@
         private func reorder(_ entryId: String, _ gap: BridgeQueueGap)
             async throws -> UInt64
         {
-            try await line.write(.reorderEntry, "\(entryId), \(gap)") {
+            try await line.cancellableWrite(.reorderEntry, "\(entryId), \(gap)")
+            {
                 if let reorderRefusal { throw reorderRefusal }
                 return 0
             }
@@ -487,7 +495,10 @@
             _ trackIds: [String],
             returning value: Value
         ) async throws -> Value {
-            try await line.write(command, "\(list), \(trackIds.sorted())") {
+            try await line.cancellableWrite(
+                command,
+                "\(list), \(trackIds.sorted())"
+            ) {
                 [pickedFailure] in
                 if let error = pickedFailure.value { throw error }
                 return value

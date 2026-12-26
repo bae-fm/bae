@@ -266,7 +266,7 @@
             filter: BridgeStorageFilter,
             search: String
         ) async throws -> [String] {
-            try await line.call("storageIds", "\(filter), \(search)") {
+            try await line.cancellableCall("storageIds", "\(filter), \(search)") {
                 storage.list.ids(filter: filter, search: search)
             }
         }
@@ -278,7 +278,7 @@
             from: String,
             to: String
         ) async throws -> [String] {
-            try await line.call(
+            try await line.cancellableCall(
                 "storageIdsBetween",
                 "\(sort), \(filter), \(search), \(from), \(to)"
             ) {
@@ -306,7 +306,7 @@
                     filter: filter,
                     search: search
                 )
-                return try await line.call(
+                return try await line.cancellableCall(
                     "storageReleaseBeside",
                     "\(sort), \(filter), \(search), \(releaseIds), \(top), \(upward)"
                 ) {
@@ -333,7 +333,7 @@
                     filter: filter,
                     search: search
                 )
-                return try await line.call(
+                return try await line.cancellableCall(
                     "storageExtendBeside",
                     "\(sort), \(filter), \(search), \(releaseIds), \(anchor ?? "no anchor"), \(top), \(upward)"
                 ) {
@@ -360,21 +360,24 @@
         }
 
         public override func setDownloadsPaused(paused: Bool) async throws {
-            try await line.write("setDownloadsPaused", String(paused)) {}
+            try await line.cancellableWrite(
+                "setDownloadsPaused",
+                String(paused)
+            ) {}
         }
 
         public override func retryDownloads() async throws {
-            try await line.write("retryDownloads") {}
+            try await line.cancellableWrite("retryDownloads") {}
         }
 
         public override func retryDownload(releaseId: String) async throws {
-            try await line.write("retryDownload", releaseId) {
+            try await line.cancellableWrite("retryDownload", releaseId) {
                 storageChanged(releaseId)
             }
         }
 
         public override func cancelDownload(releaseId: String) async throws {
-            try await line.write("cancelDownload", releaseId) {
+            try await line.cancellableWrite("cancelDownload", releaseId) {
                 storageChanged(releaseId)
             }
         }
@@ -393,7 +396,7 @@
         public override func uploadReleases(releaseIds: [String]) async throws
             -> BridgeUploadReleasesOutcome
         {
-            try await line.write(
+            try await line.cancellableWrite(
                 "uploadReleases",
                 String(reflecting: releaseIds)
             ) {
@@ -412,7 +415,7 @@
         }
 
         public override func unpinReleases(releaseIds: [String]) async throws {
-            try await line.write(
+            try await line.cancellableWrite(
                 "unpinReleases",
                 String(reflecting: releaseIds)
             ) {
@@ -477,7 +480,7 @@
                     filePathBytes: folder,
                     isDirectory: false
                 )
-                try await line.write(
+                try await line.cancellableWrite(
                     "moveReleasesToThisDevice",
                     "\(releaseIds), \(destination.path)"
                 ) {
@@ -490,7 +493,7 @@
                 targetDir: Data
             ) async throws {
                 let folder = URL(filePathBytes: targetDir, isDirectory: false)
-                try await line.write(
+                try await line.cancellableWrite(
                     "enqueueExport",
                     "\(releaseId), \(folder.path)"
                 ) {
@@ -504,7 +507,7 @@
                 presetId: String
             ) async throws {
                 let folder = URL(filePathBytes: targetDir, isDirectory: false)
-                try await line.write(
+                try await line.cancellableWrite(
                     "enqueueReleaseSave",
                     "\(releaseId), \(folder.path), \(presetId)"
                 ) {
@@ -513,11 +516,12 @@
             }
 
             public override func setOutputsPaused(paused: Bool) async throws {
-                try await line.write("setOutputsPaused", "\(paused)") {}
+                try await line.cancellableWrite("setOutputsPaused", "\(paused)")
+                {}
             }
 
             public override func cancelOutput(releaseId: String) async throws {
-                try await line.write("cancelOutput", releaseId) {
+                try await line.cancellableWrite("cancelOutput", releaseId) {
                     storageChanged(releaseId)
                 }
             }
@@ -535,7 +539,10 @@
             public override func saveTrackSuggestedName(trackId: String)
                 async throws -> String
             {
-                try await line.call("saveTrackSuggestedName", trackId) {
+                try await line.cancellableCall(
+                    "saveTrackSuggestedName",
+                    trackId
+                ) {
                     if let error = suggestedNameError.value { throw error }
                     guard let name = suggestedNames.value[trackId] else {
                         throw line.fail(
