@@ -126,7 +126,7 @@ extension PreviewData {
                     ? [us, PressingBoardExclusion.europe.pressing] : [us],
                 narrowedOut: excluded.map(\.pressing)
             ),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
     }
 

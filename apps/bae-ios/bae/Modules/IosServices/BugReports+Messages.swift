@@ -7,8 +7,8 @@ extension BugReports {
     /// to the bug reporter and tell the person something went wrong.
     @MainActor
     public static func reportAndTell(
-        _ operation: String,
-        detail: String,
+        _ operation: StaticString,
+        detail: AppBug,
         reporter: BugReports,
         messages: SessionMessages,
         logger: BaeLogger

@@ -33,7 +33,7 @@ extension BridgeTextStatement {
 
 extension BridgeTermsStatement {
     func stated(
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> StatedValue {
         StatedValue(
             value: PressingText.line(terms, reportingTo: bugReporter),

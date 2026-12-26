@@ -158,7 +158,7 @@ extension PreviewData {
             makeOpenProgress: {
                 LibraryOpenProgress(
                     host: BaeHost.inTemporaryFolder(),
-                    bugReporter: CoreBugReporter()
+                    bugReporter: BugReports(CoreBugReporter())
                 )
             },
             makeRemovalSteps: {
@@ -170,13 +170,13 @@ extension PreviewData {
                 }
                     ?? LibraryClosingSteps(
                         host: BaeHost.inTemporaryFolder(),
-                        bugReporter: CoreBugReporter()
+                        bugReporter: BugReports(CoreBugReporter())
                     )
             },
             makeFinishingSteps: {
                 LibrarySetupSteps(
                     host: BaeHost.inTemporaryFolder(),
-                    bugReporter: CoreBugReporter()
+                    bugReporter: BugReports(CoreBugReporter())
                 )
             },
             unsentOfClosed: { _, _ in throw StubError.notImplemented },

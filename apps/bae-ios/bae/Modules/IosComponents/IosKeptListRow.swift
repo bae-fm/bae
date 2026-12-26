@@ -136,7 +136,10 @@ public final class IosKeptListRows<ID: Hashable> {
                 reportedNoScroll = true
                 logger.reportBug(
                     operation: "find the scroll view of a list's rows",
-                    detail: "the row \(view.id) is in no scroll view",
+                    detail: AppBug(
+                        "a row is in no scroll view",
+                        localDetail: "the row \(view.id)"
+                    ),
                     to: bugReports
                 )
             }
@@ -256,7 +259,10 @@ public final class IosKeptListRows<ID: Hashable> {
             guard let nearest, abs(nearest.off) < distance else {
                 logger.reportBug(
                     operation: "keep a list's top row in place",
-                    detail: "no row on screen is nearer to the one at place \(target)",
+                    detail: AppBug(
+                        "no row on screen is nearer to the kept one's place",
+                        localDetail: "the place \(target)"
+                    ),
                     to: bugReports
                 )
                 return

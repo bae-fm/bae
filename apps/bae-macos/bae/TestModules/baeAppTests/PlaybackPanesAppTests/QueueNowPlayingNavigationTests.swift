@@ -34,7 +34,7 @@ struct QueueNowPlayingNavigationTests {
         NowPlayingNavigationAction(
             playbackStore: store,
             uiStore: ui,
-            bugReporter: reporter
+            bugReporter: BugReports(reporter)
         )
         .perform()
 

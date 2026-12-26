@@ -77,7 +77,7 @@ struct SavedRestoreCodesTests {
             makeSetupSteps: {
                 preconditionFailure("the saved-code list starts no setup call")
             },
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
     }
 

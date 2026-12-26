@@ -16,7 +16,7 @@ struct SettingsReadTests {
         }
         read.stop()
 
-        read.retry(reportingTo: bugs)
+        read.retry(reportingTo: BugReports(bugs))
 
         #expect(bugs.operations == ["SettingsRead.retry"])
         #expect(read.state.failure?.isBug == true)

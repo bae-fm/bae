@@ -53,9 +53,12 @@ struct AppDelegateTests {
 
         let delegate = AppDelegate(
             runtime: runtime,
-            makeApplicationServices: { bugReports in
+            makeApplicationServices: { coreReporter, bugReports in
                 serviceConstructionCount += 1
-                return ApplicationServices(bugReports: bugReports)
+                return ApplicationServices(
+                    coreReporter: coreReporter,
+                    bugReports: bugReports
+                )
             }
         )
         delegate.applicationWillFinishLaunching(

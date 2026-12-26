@@ -223,7 +223,7 @@ extension Library {
     public convenience init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         let lists = LibraryListReads(handle, unanswered, bugReporter)
         self.init(

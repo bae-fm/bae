@@ -40,7 +40,7 @@ public final class StorageActionRunner {
     /// Shows each open panel.
     private let panels: any FilePanelPresenter
     /// Takes a panel's bug.
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     /// Opens Settings at the Save as pane, in front of a save panel.
     private let openSaveAsSettings: @MainActor () -> Void
     /// Where each action's calls count.
@@ -62,7 +62,7 @@ public final class StorageActionRunner {
         configStore: ConfigStore,
         uiStore: UiStore,
         panels: any FilePanelPresenter,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         openSaveAsSettings: @escaping @MainActor () -> Void,
         counting commandCount: UnansweredCount?
     ) {
@@ -248,7 +248,7 @@ public final class StorageActionRunner {
     /// the chosen directory, or nil when the user cancels the panel.
     public static func promptMoveToThisDeviceDestination(
         panels: any FilePanelPresenter,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) throws -> URL? {
         let panel = panels.makeOpenPanel()
         panel.canChooseDirectories = true

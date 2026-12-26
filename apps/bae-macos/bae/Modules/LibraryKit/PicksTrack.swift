@@ -20,8 +20,10 @@ extension UiStore {
             showError(
                 logger.reportBug(
                     operation: "pick a track",
-                    detail:
-                        "a tap on the row of track \(trackId) has no current event",
+                    detail: AppBug(
+                        "a tap on a track's row has no current event",
+                        localDetail: "the track \(trackId)"
+                    ),
                     to: bugReports
                 )
             )

@@ -60,7 +60,10 @@ public struct IosRemotePicture: View {
             guard let decoded = UIImage(data: bytes) else {
                 BugReports.reportAndTell(
                     "show a source's picture",
-                    detail: "core gave bytes for \(address) that are no image",
+                    detail: AppBug(
+                        "core gave bytes that are no image",
+                        localDetail: "the picture at \(address)"
+                    ),
                     reporter: bugReports,
                     messages: messages,
                     logger: logger

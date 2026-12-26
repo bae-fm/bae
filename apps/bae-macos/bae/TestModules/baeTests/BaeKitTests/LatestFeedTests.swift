@@ -169,7 +169,10 @@ struct LatestFeedTests {
         let failed = FailedReads()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
-            .feedTransfers(from: handle, bugReporter: RecordingBugReporter()) {
+            .feedTransfers(
+                from: handle,
+                bugReporter: BugReports(RecordingBugReporter())
+            ) {
                 _ in failed.count += 1
             }
         let shown = Shown()
@@ -201,7 +204,10 @@ struct LatestFeedTests {
         let handle = UploadTotalHandle()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
-            .feedTransfers(from: handle, bugReporter: RecordingBugReporter()) {
+            .feedTransfers(
+                from: handle,
+                bugReporter: BugReports(RecordingBugReporter())
+            ) {
                 _ in
             }
         // A first view tells the test when the stream holds the value.
@@ -238,7 +244,10 @@ struct LatestFeedTests {
         let handle = UploadTotalHandle()
         let bugs = RecordingBugReporter()
         let stream = LatestStream<Double>.fileShares()
-        let feed = stream.feedUploads(from: handle, bugReporter: bugs)
+        let feed = stream.feedUploads(
+            from: handle,
+            bugReporter: BugReports(bugs)
+        )
         let shown = ShownShare()
         let following = ValueFollowing<Double> { value, _ in
             shown.last = value
@@ -254,7 +263,7 @@ struct LatestFeedTests {
         handle.stream.push(key, .exportPercent(percent: 4))
         handle.stream.push(key, .fileShare(fraction: 0.5))
         try await Wait.until { shown.last == 0.5 }
-        #expect(bugs.operations == ["TransfersFastValueStream.next"])
+        #expect(bugs.operations == ["read the upload file shares"])
 
         following.stop()
         feed.cancel()
@@ -269,13 +278,13 @@ struct LatestFeedTests {
         let failed = FailedReads()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
-            .feedTransfers(from: handle, bugReporter: bugs) { _ in
+            .feedTransfers(from: handle, bugReporter: BugReports(bugs)) { _ in
                 failed.count += 1
             }
 
         handle.stream.push(Data(), .exportPercent(percent: 3))
         try await Wait.until { failed.count == 1 }
-        #expect(bugs.operations == ["TransfersFastValueStream.next"])
+        #expect(bugs.operations == ["read the total upload transfer"])
 
         for feed in feeds { feed.cancel() }
     }
@@ -319,7 +328,7 @@ struct LatestFeedTests {
         let store = SyncActivityStore()
         let feed = store.feedBars(
             from: handle,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         defer { feed.cancel() }
         let shown = ShownShare()
@@ -353,7 +362,7 @@ struct LatestFeedTests {
         let store = SyncActivityStore()
         let feed = store.feedBars(
             from: handle,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         defer { feed.cancel() }
         let uploads = BridgeError.Diagnostic(
@@ -381,18 +390,24 @@ struct LatestFeedTests {
         let handle = ActivityBarsHandle()
         let store = SyncActivityStore()
         let bugs = RecordingBugReporter()
-        let feed = store.feedBars(from: handle, bugReporter: bugs)
+        let feed = store.feedBars(from: handle, bugReporter: BugReports(bugs))
         defer { feed.cancel() }
 
         // The feed has pulled once it has taken a bar.
         try await read(.uploads, 0.1, from: handle, into: store)
 
         handle.bars.fail(
-            BridgeError.Diagnostic(category: .database, detail: "read failed")
+            BridgeError.Diagnostic(
+                category: .database,
+                detail: "no file at /fixture/private.flac"
+            )
         )
         // Settled once the feed pulls again, after it took the failure.
         try await Wait.until { handle.line.isSettled }
-        #expect(bugs.operations == ["FastValueStream.next"])
+        #expect(bugs.operations == ["read the Activity transfer bars"])
+        let detail = try #require(bugs.details.first)
+        #expect(!detail.contains("/fixture/private.flac"))
+        #expect(detail.contains("BridgeError"))
         #expect(store.error == nil)
     }
 }

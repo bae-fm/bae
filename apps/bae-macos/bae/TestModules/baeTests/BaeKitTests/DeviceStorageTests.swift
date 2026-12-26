@@ -22,7 +22,7 @@ struct DeviceStorageTests {
         let store = DeviceStorageStore(
             handle: handle,
             unanswered: handle.line.unanswered,
-            bugReporter: RecordingBugReporter(),
+            bugReporter: BugReports(RecordingBugReporter()),
             showError: { error in
                 guard let error = error as? BridgeError else {
                     Issue.record("an unexpected failure: \(error)")

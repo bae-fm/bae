@@ -25,7 +25,10 @@ struct CloudSyncSetupTests {
             )
         )
         handle.fakeSync.sharedFolders = [folder]
-        let sync = Sync(handle: handle, bugReporter: RecordingBugReporter())
+        let sync = Sync(
+            handle: handle,
+            bugReporter: BugReports(RecordingBugReporter())
+        )
         let setup = CloudSyncSetup(handle: handle)
 
         let saveRun = sync.followStorageSetup()

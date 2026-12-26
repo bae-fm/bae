@@ -41,7 +41,7 @@ public struct ReleaseGroup: Equatable, Identifiable, Sendable {
 
     public init(
         bridge: BridgeReleaseGroup,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         id = bridge.id
         titles = bridge.titles
@@ -71,7 +71,7 @@ public struct PressingSection: Equatable, Sendable {
 
     init(
         bridge: BridgePressingSection,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         album = bridge.album
         pressings = bridge.pressings.compactMap {

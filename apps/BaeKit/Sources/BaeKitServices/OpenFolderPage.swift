@@ -19,12 +19,13 @@ public enum OpenFolderPage {
         failed: @escaping (DisplayError) -> Void
     ) {
         guard let url = URL(string: folder.webUrl) else {
-            logger.error(
-                "the folder's web address isn't a URL: \(folder.webUrl)"
-            )
-            bugReports.report(
+            logger.reportBug(
                 operation: "open the folder in the browser",
-                detail: "the folder's web address isn't a URL"
+                detail: AppBug(
+                    "the folder's web address isn't a URL",
+                    localDetail: folder.webUrl
+                ),
+                to: bugReports
             )
             failed(
                 DisplayError(

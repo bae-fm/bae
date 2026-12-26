@@ -143,7 +143,7 @@ extension PreviewData {
 
     public static let searchGroupExact = ReleaseGroup(
         bridge: searchGroupExactBridge,
-        reportingTo: RecordingBugReporter()
+        reportingTo: BugReports(RecordingBugReporter())
     )
 
     /// Two distinct albums — the typed-search results state.
@@ -546,7 +546,10 @@ extension PreviewData {
                 offersRows: true
             )
         ]
-        return ReleaseGroup(bridge: group, reportingTo: RecordingBugReporter())
+        return ReleaseGroup(
+            bridge: group,
+            reportingTo: BugReports(RecordingBugReporter())
+        )
     }()
 
     /// One release agreed on, with other pressings and albums set aside.
@@ -564,7 +567,7 @@ extension PreviewData {
             .map {
                 ReleaseGroup(
                     bridge: $0,
-                    reportingTo: RecordingBugReporter()
+                    reportingTo: BugReports(RecordingBugReporter())
                 )
             },
         signals: settledSignals
@@ -690,7 +693,7 @@ extension PreviewData {
                     ],
                     offersRows: true
                 ),
-                reportingTo: RecordingBugReporter()
+                reportingTo: BugReports(RecordingBugReporter())
             )
         ],
         signals: settledSignals
@@ -733,7 +736,7 @@ extension PreviewData {
                     ],
                     offersRows: true
                 ),
-                reportingTo: RecordingBugReporter()
+                reportingTo: BugReports(RecordingBugReporter())
             )
         ],
         signals: settledSignals

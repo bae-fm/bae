@@ -90,10 +90,14 @@ public struct MacNowPlayingBarContainer: View {
                 }
                 catch {
                     // Every way playback can fail to store a volume is a bug.
-                    let detail = String(reflecting: error)
-                    logger.error("setting the volume failed: \(detail)")
-                    bugReports
-                        .report(operation: "set the volume", detail: detail)
+                    logger.reportBug(
+                        operation: "set the volume",
+                        detail: AppBug(
+                            "playback did not store the volume",
+                            error: error
+                        ),
+                        to: bugReports
+                    )
                     uiStore.showError(error)
                 }
             },

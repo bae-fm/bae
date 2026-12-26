@@ -25,7 +25,7 @@ struct InsetTextFieldCellTests {
         let reporter = RecordingBugReporter()
         let cell = EditedInsetTextFieldCell(
             accent: .mint,
-            bugs: EditBugs(reportingTo: reporter, onBug: { _ in })
+            bugs: EditBugs(reportingTo: BugReports(reporter), onBug: { _ in })
         )
 
         _ = cell.colouringSelection(of: PlainText(frame: .zero))
@@ -44,7 +44,7 @@ struct InsetTextFieldCellTests {
             reporter = made
             cell = EditedTextFieldCell(
                 accent: .mint,
-                bugs: EditBugs(reportingTo: made, onBug: { _ in })
+                bugs: EditBugs(reportingTo: BugReports(made), onBug: { _ in })
             )
         }
 

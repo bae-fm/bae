@@ -108,7 +108,7 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
     /// Vision's models for the app, which can take more than a minute, and it
     /// keeps them for later runs. Blocks until the read ends.
     public func prepareTextReading(
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         guard let picture = Self.madeUpTextPicture() else {
             logger.reportBug(

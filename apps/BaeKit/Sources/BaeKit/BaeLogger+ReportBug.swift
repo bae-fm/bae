@@ -1,24 +1,25 @@
 extension BaeLogger {
-    /// Logs a bug, reports it to `reporter` when there is one, else logs that
-    /// no reporter was told, and gives the caller the diagnostic to present.
+    /// Logs a bug in full, reports its `uploadDescription` to `reporter` when
+    /// there is one, else logs that no reporter was told, and gives the caller
+    /// the diagnostic to present on the device, with the bug's full text.
     @discardableResult
     public func reportBug(
-        operation: String,
-        detail: String,
-        to reporter: (any BridgeBugReporter)?
+        operation: StaticString,
+        detail bug: AppBug,
+        to reporter: BugReports?
     ) -> BridgeError {
         if let reporter {
-            error("\(operation) failed: \(detail)")
-            reporter.report(operation: operation, detail: detail)
+            error("\(operation) failed: \(bug.localText)")
+            reporter.report(operation: operation, bug)
         }
         else {
             error(
-                "\(operation) failed, with no bug reporter to tell: \(detail)"
+                "\(operation) failed, with no bug reporter to tell: \(bug.localText)"
             )
         }
         return .Diagnostic(
             category: .internal,
-            detail: "\(operation): \(detail)"
+            detail: "\(operation): \(bug.localText)"
         )
     }
 }

@@ -14,13 +14,16 @@ public struct LightboxFailure: Equatable, Sendable {
     /// which goes to `bugReporter` and offers no Retry.
     public init(
         of error: any Error,
-        operation: String,
-        bugReporter: any BridgeBugReporter
+        operation: StaticString,
+        bugReporter: BugReports
     ) {
         guard error is BridgeError else {
             logger.reportBug(
                 operation: operation,
-                detail: String(reflecting: error),
+                detail: AppBug(
+                    "the picture failed with an error that core did not give",
+                    error: error
+                ),
                 to: bugReporter
             )
             self = .bug

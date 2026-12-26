@@ -34,7 +34,7 @@ struct ShotWindowPlacementTests {
         let autosave = WindowFrameAutosave(
             name: name,
             defaults: defaults,
-            bugReporter: PlacementBugReporter(),
+            bugReporter: BugReports(PlacementBugReporter()),
             showError: {
                 Issue.record(
                     "Unexpected placement error \(String(reflecting: $0))"
@@ -99,9 +99,11 @@ struct ShotWindowPlacementTests {
         let autosave = WindowFrameAutosave(
             name: name,
             defaults: defaults,
-            bugReporter: PlacementBugReporter { _, _ in
-                reports.withLock { $0 += 1 }
-            },
+            bugReporter: BugReports(
+                PlacementBugReporter { _, _ in
+                    reports.withLock { $0 += 1 }
+                }
+            ),
             showError: { alerts.append($0) },
             identifyDisplay: { _ in identifiesDisplay ? identifier : nil }
         )
@@ -152,7 +154,11 @@ struct ShotWindowPlacementTests {
     ) -> HostingWindowController {
         HostingWindowController(
             content: Color.clear.frame(width: size.width, height: size.height)
-                .modalWindows(ModalWindows(bugReporter: PlacementBugReporter())),
+                .modalWindows(
+                    ModalWindows(
+                        bugReporter: BugReports(PlacementBugReporter())
+                    )
+                ),
             contentSize: nil,
             sizing: [.minSize, .maxSize],
             bridging: [],

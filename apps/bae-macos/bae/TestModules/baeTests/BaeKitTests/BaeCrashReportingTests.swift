@@ -154,7 +154,7 @@ struct BaeCrashReportingTests {
             .reportBug(
                 operation: "Read the index",
                 detail: "The index entry was invalid",
-                to: bugs
+                to: BugReports(bugs)
             )
 
         #expect(shown.isBug)

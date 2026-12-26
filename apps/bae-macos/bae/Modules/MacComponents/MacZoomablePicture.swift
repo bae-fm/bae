@@ -26,7 +26,7 @@ struct MacZoomablePicture: NSViewRepresentable {
     /// Live Text's reading of the fitted copy, once there is one.
     let fitAnalysis: ImageAnalysis?
     let images: ImageStore
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
     let textReader: LiveTextReader
     /// Measures how long the zoom and the pan have rested.
     let clock: DebounceClock
@@ -93,7 +93,7 @@ struct MacZoomablePicture: NSViewRepresentable {
             to view: ZoomScrollView,
             picture: BridgeCoverImageSource?,
             images: ImageStore,
-            bugReporter: any BridgeBugReporter,
+            bugReporter: BugReports,
             onFailure: @escaping (_ failure: LightboxFailure) -> Void
         ) {
             self.view = view

@@ -135,7 +135,7 @@ public struct StorageManagerReads: Sendable {
     public init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             storageList: { sort, filter, search in

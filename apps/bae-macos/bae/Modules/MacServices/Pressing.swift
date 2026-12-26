@@ -49,7 +49,7 @@ public struct Pressing: Equatable, Identifiable, Sendable {
     /// a pressing exists because at least one source listed it.
     init?(
         bridge: BridgePressing,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         guard let lead = bridge.releases.first else { return nil }
         self.lead = lead

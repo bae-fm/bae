@@ -314,7 +314,9 @@ extension ReleaseEditorPressingInteractionTests {
             .area(area: area),
             answering: pressing,
             from: "Country",
-            choosing: area.text(reportingTo: RecordingBugReporter()),
+            choosing: area.text(
+                reportingTo: BugReports(RecordingBugReporter())
+            ),
             as: .releaseEditor(.setReleaseCountry)
         )
     }

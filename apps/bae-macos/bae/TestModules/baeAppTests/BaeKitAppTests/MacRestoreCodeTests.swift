@@ -130,7 +130,10 @@ struct MacRestoreCodeTests {
             restoreCode: PreviewData.restoreCodeShare
         )
         let reveal = RestoreCodeReveal()
-        let sync = Sync(handle: handle, bugReporter: RecordingBugReporter())
+        let sync = Sync(
+            handle: handle,
+            bugReporter: BugReports(RecordingBugReporter())
+        )
         reveal.open(sync: sync, counting: answers.unanswered)
         let printed = Printed()
         try await HostedComponent.hosting(

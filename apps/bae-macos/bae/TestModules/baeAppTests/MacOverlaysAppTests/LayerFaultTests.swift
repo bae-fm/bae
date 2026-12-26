@@ -18,7 +18,7 @@ struct LayerFaultTests {
 
     @Test("a layer over a view that is in no window is reported and not shown")
     func layerOverViewInNoWindow() async throws {
-        let modals = ModalWindows(bugReporter: reporter)
+        let modals = ModalWindows(bugReporter: BugReports(reporter))
         try await SnapshotTestSupport.withHostedWindow(
             Color.clear,
             size: NSSize(width: 600, height: 400)
@@ -50,7 +50,7 @@ struct LayerFaultTests {
 
     @Test("refreshing a layer that is not showing is reported")
     func refreshOfMissingLayer() {
-        let modals = ModalWindows(bugReporter: reporter)
+        let modals = ModalWindows(bugReporter: BugReports(reporter))
         modals.refreshLayer(
             id: UUID(),
             placement: LayerPlacement(view: nil, cover: .window)

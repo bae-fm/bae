@@ -97,7 +97,7 @@ public struct PersonReads: Sendable {
     public init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             head: {
@@ -146,7 +146,7 @@ public struct PersonReads: Sendable {
     private static func albums(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     )
         -> @Sendable (String, BridgePersonSectionKind)
         -> BridgeListQueries<BridgeAlbumAppearance>
@@ -167,7 +167,7 @@ public struct PersonReads: Sendable {
     private static func members(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     )
         -> @Sendable (String, BridgePersonSectionKind)
         -> BridgeListQueries<BridgePersonMember>
@@ -190,7 +190,7 @@ public struct PersonReads: Sendable {
     private static func works(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> @Sendable (String) -> BridgeListQueries<BridgePersonWork> {
         { personId in
             BridgeListQueries(

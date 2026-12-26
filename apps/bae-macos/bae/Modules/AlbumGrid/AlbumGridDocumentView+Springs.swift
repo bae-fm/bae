@@ -302,7 +302,9 @@ extension AlbumGridDocumentView {
 
     /// Logs and reports a bug in the grid's own bookkeeping, and goes on.
     @discardableResult
-    func reportBug(operation: String, detail: String) -> BridgeError {
+    func reportBug(operation: StaticString, detail: AppBug)
+        -> BridgeError
+    {
         albumGridMotionLogger.reportBug(
             operation: operation,
             detail: detail,
@@ -316,7 +318,10 @@ extension AlbumGridDocumentView {
         guard let index = springs.firstIndex(where: { $0.id == id }) else {
             reportBug(
                 operation: "end a motion of the grid",
-                detail: "the grid runs no motion \(id)"
+                detail: AppBug(
+                    "the grid runs no motion of an end it was told of",
+                    localDetail: "motion \(id)"
+                )
             )
             return
         }

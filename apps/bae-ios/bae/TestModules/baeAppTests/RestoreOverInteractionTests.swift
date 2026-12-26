@@ -35,7 +35,7 @@ final class RestoreOverInteractionTests: HostedTestCase {
         let setup = host.librarySetup(
             deviceName: "iPhone",
             wiring: host.wiring(),
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         let screen = try await HostedScreen.viewOnFakeHost(
             RestoreOverScreen(

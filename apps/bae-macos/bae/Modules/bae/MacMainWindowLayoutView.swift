@@ -33,7 +33,7 @@ final class MacMainWindowLayoutView: NSView {
     let motion = SidePaneMotion()
     private let fills = SlideFills()
     /// Where the window's fills report a bug in their own bookkeeping.
-    var bugReporter: (any BridgeBugReporter)? {
+    var bugReporter: BugReports? {
         get { fills.bugReporter }
         set { fills.bugReporter = newValue }
     }
@@ -407,7 +407,7 @@ extension MacMainWindowLayoutView {
 
     /// The pane's backing layer, which the window asks for as it is made. A
     /// pane without one is a bug, which the window reports.
-    private func paneLayer(for operation: String) -> CALayer? {
+    private func paneLayer(for operation: StaticString) -> CALayer? {
         guard let layer = sidePane.layer else {
             layoutLogger.reportBug(
                 operation: operation,

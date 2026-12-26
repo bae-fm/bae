@@ -422,7 +422,7 @@
 
         /// The steps of an open, which no call writes into.
         public func openProgress(
-            bugReporter: any BridgeBugReporter = RecordingBugReporter()
+            bugReporter: BugReports = BugReports(RecordingBugReporter())
         ) -> LibraryOpenProgress {
             LibraryOpenProgress(
                 opening: FakeLibraryOpening(line: line),
@@ -432,7 +432,7 @@
 
         /// The steps of a close, which no call writes into.
         public func closingSteps(
-            bugReporter: any BridgeBugReporter = RecordingBugReporter()
+            bugReporter: BugReports = BugReports(RecordingBugReporter())
         ) -> LibraryClosingSteps {
             LibraryClosingSteps(
                 closing: FakeLibraryClosing(line: line),
@@ -509,7 +509,7 @@
 
         /// The steps of a setup call, which no call writes into.
         public func setupSteps(
-            bugReporter: any BridgeBugReporter = RecordingBugReporter()
+            bugReporter: BugReports = BugReports(RecordingBugReporter())
         ) -> LibrarySetupSteps {
             LibrarySetupSteps(
                 setup: FakeLibrarySetup(line: line),
@@ -522,7 +522,7 @@
         public func resetSteps() -> DeviceResetSteps {
             DeviceResetSteps(
                 setup: FakeLibrarySetup(line: line, followed: followed),
-                bugReporter: RecordingBugReporter(),
+                bugReporter: BugReports(RecordingBugReporter()),
                 cancellation: FakeCancellation()
             )
         }
@@ -532,7 +532,7 @@
         public func librarySetup(
             deviceName: String,
             wiring: HostWiring,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) -> LibrarySetup {
             LibrarySetup.live(
                 host: self,
@@ -556,7 +556,7 @@
         @MainActor
         public func bootstrap(
             deviceName: String,
-            bugReporter: any BridgeBugReporter = RecordingBugReporter()
+            bugReporter: BugReports = BugReports(RecordingBugReporter())
         ) -> LibraryBootstrap {
             let line = line
             return LibraryBootstrap(

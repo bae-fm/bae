@@ -190,7 +190,7 @@ struct BootstrapCodeFormTests {
         entry: BootstrapCodeForm.Entry = .code,
         unfinishedJoins: [BridgeUnfinishedJoin] = [],
         unfinishedRestores: [BridgeUnfinishedRestore] = [],
-        bugReporter: any BridgeBugReporter = RecordingBugReporter()
+        bugReporter: BugReports = BugReports(RecordingBugReporter())
     ) -> BootstrapCodeForm {
         let host = host
         return BootstrapCodeForm(
@@ -350,13 +350,13 @@ struct BootstrapCodeFormTests {
             makeBootstrap: {
                 host.bootstrap(
                     deviceName: "Test Mac",
-                    bugReporter: RecordingBugReporter()
+                    bugReporter: BugReports(RecordingBugReporter())
                 )
             },
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
-            bugReporter: RecordingBugReporter(),
+            bugReporter: BugReports(RecordingBugReporter()),
             onLibraryReady: { _, _ in }
         )
 
@@ -467,7 +467,7 @@ extension BootstrapCodeFormTests {
         let form = form(
             reading: Self.invite,
             unfinishedRestores: [restore],
-            bugReporter: reporter
+            bugReporter: BugReports(reporter)
         )
         form.edit(code: Self.code)
         form.decodeCode()

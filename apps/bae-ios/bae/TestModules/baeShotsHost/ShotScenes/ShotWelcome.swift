@@ -137,7 +137,7 @@ final class ShotWelcome {
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
-            bugReporter: CoreBugReporter(),
+            bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
         )
     }
@@ -183,7 +183,7 @@ final class ShotWelcome {
             discardUnfinishedInstallation: { _ in throw UnservedRead() },
             makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
             makeSetupSteps: { preconditionFailure("a shot runs no library setup") },
-            bugReporter: CoreBugReporter()
+            bugReporter: BugReports(CoreBugReporter())
         )
     }
 
@@ -193,7 +193,10 @@ final class ShotWelcome {
     private func makeRemovals(removingAt step: BridgeClosingProgress?) -> LibraryRemovals {
         LibraryRemovals(
             makeOpenProgress: {
-                LibraryOpenProgress(host: TemporaryHost.shared, bugReporter: CoreBugReporter())
+                LibraryOpenProgress(
+                    host: TemporaryHost.shared,
+                    bugReporter: BugReports(CoreBugReporter())
+                )
             },
             makeRemovalSteps: {
                 guard let step else { preconditionFailure("a shot removes only at a step") }

@@ -618,7 +618,7 @@ extension ShotScene {
                 ],
                 offersRows: !pressings.isEmpty
             ),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
     }
 

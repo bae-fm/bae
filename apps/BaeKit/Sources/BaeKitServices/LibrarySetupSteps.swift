@@ -12,7 +12,7 @@ public final class LibrarySetupSteps: Sendable {
 
     public convenience init(
         host: BridgeHost,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             setup: BridgeLibrarySetup(host: host),
@@ -21,7 +21,7 @@ public final class LibrarySetupSteps: Sendable {
     }
 
     /// The steps of `setup`, which a test that has no host makes itself.
-    public init(setup: BridgeLibrarySetup, bugReporter: any BridgeBugReporter) {
+    public init(setup: BridgeLibrarySetup, bugReporter: BugReports) {
         self.setup = setup
         let stream = LatestStream<SetupLine>.setupLines()
         feed = stream.feed(from: setup, bugReporter: bugReporter)

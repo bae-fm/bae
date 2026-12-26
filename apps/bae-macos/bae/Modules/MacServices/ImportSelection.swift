@@ -98,7 +98,7 @@ struct ImportSelectionOperations: Sendable {
 
     static func live(
         list: any ImportListProtocol,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> ImportSelectionOperations {
         ImportSelectionOperations(
             keysBetween: { request, from, to in

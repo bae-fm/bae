@@ -223,7 +223,7 @@ final class AlbumGridDocumentView: NSView {
     var builtIds: Set<AlbumGridCell.Identity> = []
     /// Where the grid reports a bug in its own bookkeeping, from the
     /// environment the grid is drawn in.
-    var bugReporter: (any BridgeBugReporter)?
+    var bugReporter: BugReports?
     #if DEBUG
         /// The display link that samples the grid for the recorder at each
         /// display frame, while the grid is in a window.
@@ -557,7 +557,10 @@ extension AlbumGridDocumentView {
             input.showError(
                 reportBug(
                     operation: "measure a detail",
-                    detail: "The slot for \(albumId) has no detail host"
+                    detail: AppBug(
+                        "A slot with a detail has no detail host",
+                        localDetail: "the album \(albumId)"
+                    )
                 )
             )
             return false
@@ -761,7 +764,10 @@ extension AlbumGridDocumentView {
                 input.showError(
                     reportBug(
                         operation: "draw a grid slot",
-                        detail: "The grid input gives no view for \(cell)"
+                        detail: AppBug(
+                            "The grid input gives no view for a cell",
+                            localDetail: "\(cell)"
+                        )
                     )
                 )
                 return nil

@@ -91,7 +91,7 @@ final class MemoryRelease: NSObject {
         catch {
             logger.reportBug(
                 operation: "AppHandle.releaseMemory",
-                detail: String(reflecting: error),
+                detail: AppBug("releasing memory failed", error: error),
                 to: bugReports
             )
         }

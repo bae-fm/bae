@@ -12,14 +12,14 @@ private let frameLogger = Logger.bae("WindowFrameAutosave")
 struct WindowFrameAutosave {
     let name: NSWindow.FrameAutosaveName
     let defaults: UserDefaults
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
     let showError: @MainActor (BridgeError) -> Void
     private let identifyDisplay: @MainActor (NSScreen) -> UUID?
 
     init(
         name: NSWindow.FrameAutosaveName,
         defaults: UserDefaults,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         showError: @escaping @MainActor (BridgeError) -> Void,
         identifyDisplay: @escaping @MainActor (NSScreen) -> UUID? =
             WindowFrameAutosave.displayID
@@ -41,7 +41,10 @@ struct WindowFrameAutosave {
         guard let display = identifyDisplay(screen) else {
             reportBug(
                 operation: "Remember a window's display",
-                detail: "AppKit gave no display identifier for \(name)"
+                detail: AppBug(
+                    "AppKit gave no display identifier for a window",
+                    localDetail: "the window \(name)"
+                )
             )
             return
         }
@@ -55,7 +58,7 @@ struct WindowFrameAutosave {
         )
     }
 
-    private func reportBug(operation: String, detail: String) {
+    private func reportBug(operation: StaticString, detail: AppBug) {
         showError(
             frameLogger.reportBug(
                 operation: operation,
@@ -91,7 +94,10 @@ struct WindowFrameAutosave {
         else {
             reportBug(
                 operation: "Read a saved window frame",
-                detail: "The saved placement for \(name) is invalid"
+                detail: AppBug(
+                    "A window's saved placement is invalid",
+                    localDetail: "the window \(name)"
+                )
             )
             return nil
         }
@@ -134,7 +140,10 @@ extension WindowFrameAutosave {
             if !registered {
                 autosave.reportBug(
                     operation: "Register a window frame autosave name",
-                    detail: "AppKit rejected the name \(autosave.name)"
+                    detail: AppBug(
+                        "AppKit rejected a window's autosave name",
+                        localDetail: "the name \(autosave.name)"
+                    )
                 )
             }
             guard let saved = autosave.readPlacement() else {
@@ -198,8 +207,10 @@ extension WindowFrameAutosave {
                 guard let id = autosave.identifyDisplay(screen) else {
                     autosave.reportBug(
                         operation: "Restore a window's display",
-                        detail:
-                            "AppKit gave no display identifier while restoring \(autosave.name)"
+                        detail: AppBug(
+                            "AppKit gave no display identifier while restoring a window",
+                            localDetail: "the window \(autosave.name)"
+                        )
                     )
                     return false
                 }

@@ -69,7 +69,7 @@ public final class LightboxImageLoad {
         from images: ImageStore,
         slot: ImageSlot,
         ask: ImageAsk,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) async {
         let current = restart(showing: image)
         await images.presentImage(
@@ -106,7 +106,7 @@ public final class LightboxImageLoad {
     private static func outcome(
         _ result: Result<DecodedImage?, any Error>,
         of image: ImageContent,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> Phase? {
         switch result {
         case .success(let decoded?):

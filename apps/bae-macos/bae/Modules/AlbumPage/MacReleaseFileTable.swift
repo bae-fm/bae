@@ -160,13 +160,13 @@ struct MacReleaseFileTable: NSViewRepresentable {
         private var presentError: (DisplayError) -> Void
         private var appearance: HostedAppearance
         private var files: [BridgeFile] = []
-        private let bugReporter: any BridgeBugReporter
+        private let bugReporter: BugReports
 
         init(
             order: Binding<BridgeReleaseFileOrder>,
             presentError: @escaping (DisplayError) -> Void,
             appearance: HostedAppearance,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) {
             self.bugReporter = bugReporter
             self.order = order
@@ -220,7 +220,10 @@ struct MacReleaseFileTable: NSViewRepresentable {
                 let key = tableColumn?.identifier.rawValue ?? "none"
                 reportBug(
                     operation: "Draw a release file cell",
-                    detail: "Unknown release file column \(key)"
+                    detail: AppBug(
+                        "Unknown release file column",
+                        localDetail: key
+                    )
                 )
                 return nil
             }
@@ -248,7 +251,10 @@ struct MacReleaseFileTable: NSViewRepresentable {
                 let key = table.sortDescriptors.first?.key ?? "none"
                 reportBug(
                     operation: "Sort release files",
-                    detail: "Unknown release file sort column \(key)"
+                    detail: AppBug(
+                        "Unknown release file sort column",
+                        localDetail: key
+                    )
                 )
                 return
             }
@@ -261,7 +267,7 @@ struct MacReleaseFileTable: NSViewRepresentable {
             }
         }
 
-        private func reportBug(operation: String, detail: String) {
+        private func reportBug(operation: StaticString, detail: AppBug) {
             let error = DisplayError(
                 logger.reportBug(
                     operation: operation,

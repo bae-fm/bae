@@ -47,7 +47,7 @@ struct AlbumSearchBugTests {
         let editor = ReleaseEditor(
             handle: OtherPageHandle(),
             unanswered: nil,
-            bugReporter: bugs
+            bugReporter: BugReports(bugs)
         )
         let search = editor.albumSearch("")
 

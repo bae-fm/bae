@@ -44,7 +44,7 @@ public enum OutputTarget {
     @MainActor
     public static func resolveExportDir(
         panels: any FilePanelPresenter,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) throws -> URL? {
         let panel = makeFolderPanel(panels)
         guard
@@ -69,7 +69,7 @@ public enum OutputTarget {
         configStore: ConfigStore,
         outputs: Outputs,
         openFormats: @escaping @MainActor () -> Void,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) async throws -> ReleaseSaveTarget? {
         let panel = makeFolderPanel(panels)
         let picker = SaveFormatPicker(

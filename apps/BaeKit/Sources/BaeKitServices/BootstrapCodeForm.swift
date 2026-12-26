@@ -159,7 +159,7 @@ public final class BootstrapCodeForm {
     private let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
     /// Where the form reports a setup that left no call to go on with.
     @ObservationIgnored
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
 
     /// `decodeCode` reads what an entered code is. `onLibraryReady` receives
     /// the restored or joined library's open store, with the error a partly
@@ -175,7 +175,7 @@ public final class BootstrapCodeForm {
         unfinishedJoinFor:
             @escaping @Sendable (_ libraryId: String) async throws
             -> BridgeUnfinishedJoin?,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         unanswered: UnansweredCount? = nil,
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void
@@ -615,7 +615,7 @@ extension BootstrapCodeForm {
             )
         }
         else {
-            let detail =
+            let detail: StaticString =
                 switch underWay {
                 case .join: "The sent request left no unfinished join"
                 case .joinOrRestore:
@@ -624,7 +624,7 @@ extension BootstrapCodeForm {
             show(
                 bug: logger.reportBug(
                     operation: "set up a library",
-                    detail: detail,
+                    detail: AppBug(detail),
                     to: bugReporter
                 )
             )

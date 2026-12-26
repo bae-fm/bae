@@ -56,11 +56,12 @@ struct BaeApp: App {
         }
         #endif
         // The host and keychain use this diagnostic sink from startup on.
-        let bugReports = BugReports(CoreBugReporter())
+        let coreReporter = CoreBugReporter()
+        let bugReports = BugReports(coreReporter)
         let diagnostics = BaeDiagnostics.configure(
             source: "ios",
             edition: appEdition,
-            bugReporter: bugReports
+            bugReporter: coreReporter
         )
         return .session(
             AppSessionHolder(

@@ -105,14 +105,16 @@ public final class BrowseListSlot<
     public func replaceSortCriterion(
         _ field: Criterion.Field,
         with replacement: Criterion.Field,
-        reportingTo reporter: any BridgeBugReporter
+        reportingTo reporter: BugReports
     ) throws {
         guard let index = sortCriteria.firstIndex(where: { $0.field == field })
         else {
             throw logger.reportBug(
                 operation: "Replace sort field",
-                detail:
-                    "The current sort has no field \(String(reflecting: field)).",
+                detail: AppBug(
+                    "The current sort has no such field.",
+                    localDetail: String(reflecting: field)
+                ),
                 to: reporter
             )
         }
@@ -133,14 +135,16 @@ public final class BrowseListSlot<
     public func setSortDirection(
         _ direction: BridgeSortDirection,
         for field: Criterion.Field,
-        reportingTo reporter: any BridgeBugReporter
+        reportingTo reporter: BugReports
     ) throws {
         guard let index = sortCriteria.firstIndex(where: { $0.field == field })
         else {
             throw logger.reportBug(
                 operation: "Change sort direction",
-                detail:
-                    "The current sort has no field \(String(reflecting: field)).",
+                detail: AppBug(
+                    "The current sort has no such field.",
+                    localDetail: String(reflecting: field)
+                ),
                 to: reporter
             )
         }

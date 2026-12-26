@@ -191,7 +191,8 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     /// gets a value or a failed read, once the stream holds what it got,
     /// with the failure or none.
     func fed<Stream: FastStream>(
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
+        operation: StaticString,
         onKeyRead:
             @escaping @MainActor @Sendable (Data, (any Error)?) -> Void = {
                 _,
@@ -200,15 +201,19 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         _ open: () -> Stream
     ) -> LatestFeed {
         let streamName = "\(Value.self)"
+        let report = reporting(operation, to: bugReporter)
         return fed(
-            bugReporter: bugReporter,
+            reportBug: report,
             onKeyRead: onKeyRead,
             onFailedRead: { error in
-                reportStreamBug(
-                    error,
-                    stream: streamName,
-                    operation: "\(Stream.self).next",
-                    to: bugReporter
+                // The feed has no failed reads, so a pulled failure is the
+                // bridge breaking its own guarantee. The pulls go on.
+                _ = report(
+                    AppBug(
+                        "a fast value's stream answered an error",
+                        error: error,
+                        localDetail: "the \(streamName) stream"
+                    )
                 )
             },
             onOtherKind: { _ in },
@@ -222,12 +227,13 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     /// pulled value of another kind goes to `bugReporter`, and to
     /// `onFailedRead` as a failed read.
     func fed<Stream: FastStream>(
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
+        operation: StaticString,
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
         _ open: () -> Stream
     ) -> LatestFeed {
         fed(
-            bugReporter: bugReporter,
+            reportBug: reporting(operation, to: bugReporter),
             onKeyRead: { _, _ in },
             onFailedRead: onFailedRead,
             onOtherKind: onFailedRead,
@@ -235,8 +241,23 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         )
     }
 
+    /// Logs a bug of `operation`, reports it to `bugReporter`, and answers the
+    /// diagnostic the device shows.
+    private func reporting(
+        _ operation: StaticString,
+        to bugReporter: BugReports
+    ) -> @Sendable (AppBug) -> BridgeError {
+        { bug in
+            logger.reportBug(
+                operation: operation,
+                detail: bug,
+                to: bugReporter
+            )
+        }
+    }
+
     private func fed<Stream: FastStream>(
-        bugReporter: any BridgeBugReporter,
+        reportBug: @escaping @Sendable (AppBug) -> BridgeError,
         onKeyRead: @escaping @MainActor @Sendable (Data, (any Error)?) -> Void,
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
         onOtherKind: @escaping @MainActor @Sendable (any Error) -> Void,
@@ -265,10 +286,12 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                     for (key, failure) in reads { onKeyRead(key, failure) }
                     guard let other else { return }
                     onOtherKind(
-                        logger.reportBug(
-                            operation: "\(Stream.self).next",
-                            detail: "a \(Value.self) stream was fed \(other)",
-                            to: bugReporter
+                        reportBug(
+                            AppBug(
+                                "a fast value's stream was fed another kind",
+                                localDetail:
+                                    "a \(Value.self) stream was fed \(other)"
+                            )
                         )
                     )
                 },
@@ -366,19 +389,6 @@ public final class LatestFeed: Sendable {
     }
 }
 
-/// A pulled failure of a stream whose feed has no failed reads: the bridge
-/// broke its own guarantee, so it is reported as a bug. The pulls go on.
-private func reportStreamBug(
-    _ error: any Error,
-    stream: String,
-    operation: String,
-    to bugReporter: any BridgeBugReporter
-) {
-    let detail = "the \(stream) stream answered \(String(reflecting: error))"
-    logger.error("\(detail)")
-    bugReporter.report(operation: operation, detail: detail)
-}
-
 /// The key a stream that holds one value holds it under.
 private let onlyKey = Data()
 
@@ -405,7 +415,7 @@ extension OutboxStore {
     /// outbox's transfers, telling `onError` each failed read.
     public nonisolated func feedTransfers(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) -> [LatestFeed] {
         switch appHandle.transfers().feedOutboxTransfers() {
@@ -413,10 +423,12 @@ extension OutboxStore {
             return [
                 releaseProgress.fed(
                     bugReporter: bugReporter,
+                    operation: "read the releases' upload transfers",
                     onFailedRead: onError
                 ) { releases },
                 filesBeingSent.fed(
                     bugReporter: bugReporter,
+                    operation: "read the total upload transfer",
                     onFailedRead: onError
                 ) { total },
             ]
@@ -493,7 +505,7 @@ extension LatestStream where Value == Double {
     /// gets a bar: why the line's latest read failed, or none for a share.
     public func feedBars(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         onBar:
             @escaping @MainActor @Sendable (
                 BridgeActivityLine, (any Error)?
@@ -508,11 +520,15 @@ extension LatestStream where Value == Double {
         )
         return fed(
             bugReporter: bugReporter,
+            operation: "read the Activity transfer bars",
             onKeyRead: { key, failure in
                 guard let line = lines[key] else {
                     logger.reportBug(
-                        operation: "FastValueStream.next",
-                        detail: "no Activity line has the key \(Array(key))",
+                        operation: "read the Activity transfer bars",
+                        detail: AppBug(
+                            "no Activity line has a fast value's key",
+                            localDetail: "the key \(Array(key))"
+                        ),
                         to: bugReporter
                     )
                     return
@@ -526,9 +542,12 @@ extension LatestStream where Value == Double {
     /// Fill with the files being sent.
     public func feedUploads(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) {
+        fed(
+            bugReporter: bugReporter,
+            operation: "read the upload file shares"
+        ) {
             appHandle.transfers().feedUploadFileShares()
         }
     }
@@ -536,9 +555,12 @@ extension LatestStream where Value == Double {
     /// Fill with the files being downloaded to keep whole.
     public func feedPins(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) {
+        fed(
+            bugReporter: bugReporter,
+            operation: "read the pin file shares"
+        ) {
             appHandle.transfers().feedPinFileShares()
         }
     }
@@ -564,9 +586,12 @@ extension LatestStream where Value == BridgeDownloadTransferProgress {
     /// Fill from core.
     public func feed(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) {
+        fed(
+            bugReporter: bugReporter,
+            operation: "read the download transfers"
+        ) {
             appHandle.transfers().feedDownloadTransfers()
         }
     }
@@ -611,9 +636,12 @@ extension LatestStream where Value == UInt8 {
         /// Fill from core.
         public func feed(
             from appHandle: AppHandle,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) -> LatestFeed {
-            fed(bugReporter: bugReporter) {
+            fed(
+                bugReporter: bugReporter,
+                operation: "read the export percents"
+            ) {
                 appHandle.transfers().feedExportPercents()
             }
         }
@@ -641,9 +669,12 @@ extension LatestStream where Value == UInt8 {
         /// Fill from core.
         public func feed(
             from appHandle: AppHandle,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) -> LatestFeed {
-            fed(bugReporter: bugReporter) {
+            fed(
+                bugReporter: bugReporter,
+                operation: "read the import percents"
+            ) {
                 appHandle.import().feedImportPercents()
             }
         }
@@ -671,9 +702,12 @@ extension LatestStream where Value == UInt8 {
         /// Fill with the next bulk action over `list`'s selection.
         public func feed(
             from list: any ImportListProtocol,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) -> LatestFeed {
-            fed(bugReporter: bugReporter) { list.selectionActionProgress() }
+            fed(
+                bugReporter: bugReporter,
+                operation: "read a bulk action's progress"
+            ) { list.selectionActionProgress() }
         }
     }
 #endif
@@ -698,9 +732,12 @@ extension LatestStream where Value == BridgeOpenProgress {
     /// Fill with the steps of the open `opening` is handed to.
     public func feed(
         from opening: BridgeLibraryOpening,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { opening.feedOpenSteps() }
+        fed(
+            bugReporter: bugReporter,
+            operation: "read a library open's steps"
+        ) { opening.feedOpenSteps() }
     }
 }
 
@@ -727,9 +764,12 @@ extension LatestStream where Value == SetupLine {
     /// Fill with the steps of the call `setup` is handed to.
     public func feed(
         from setup: BridgeLibrarySetup,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { setup.feedSetupSteps() }
+        fed(
+            bugReporter: bugReporter,
+            operation: "read a setup call's steps"
+        ) { setup.feedSetupSteps() }
     }
 }
 
@@ -754,9 +794,12 @@ extension LatestStream where Value == BridgeBootstrapStep {
     /// handed to.
     public func feed(
         from setup: BridgeLibrarySetup,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { setup.feedSetupSteps() }
+        fed(
+            bugReporter: bugReporter,
+            operation: "read a setup's counted steps"
+        ) { setup.feedSetupSteps() }
     }
 }
 
@@ -774,9 +817,12 @@ extension LatestStream where Value == BridgeStorageSetupProgress {
     /// Fill with the steps of the storage setup `setup` is handed to.
     public func feed(
         from setup: BridgeStorageSetupRun,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { setup.feedSetupSteps() }
+        fed(
+            bugReporter: bugReporter,
+            operation: "read a storage setup's steps"
+        ) { setup.feedSetupSteps() }
     }
 }
 
@@ -800,9 +846,12 @@ extension LatestStream where Value == BridgeClosingProgress {
     /// Fill with the steps of the close `closing` is handed to.
     public func feed(
         from closing: BridgeLibraryClosing,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { closing.feedClosingSteps() }
+        fed(
+            bugReporter: bugReporter,
+            operation: "read a library close's steps"
+        ) { closing.feedClosingSteps() }
     }
 }
 
@@ -826,9 +875,12 @@ extension LatestStream where Value == BridgeTrackBuffered {
     /// Fill from core.
     public func feed(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) {
+        fed(
+            bugReporter: bugReporter,
+            operation: "read the playing track's held bytes"
+        ) {
             appHandle.playback().feedTrackBuffered()
         }
     }

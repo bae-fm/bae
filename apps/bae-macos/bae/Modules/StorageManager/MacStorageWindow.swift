@@ -101,10 +101,14 @@ public struct MacStorageWindow<Inspector: View>: View {
     /// The filter control chose a segment that names no filter: the filter
     /// stays as it was.
     private func reportUnknownSegment(_ index: Int) {
-        let detail =
-            "the storage filter control chose segment \(index), which names no filter"
-        storageWindowLogger.error("\(detail)")
-        bugReports.report(operation: "choose a storage filter", detail: detail)
+        storageWindowLogger.reportBug(
+            operation: "choose a storage filter",
+            detail: AppBug(
+                "the storage filter control chose a segment that names no filter",
+                localDetail: "segment \(index)"
+            ),
+            to: bugReports
+        )
         uiStore.showError(
             DisplayError(
                 line: localizedCoreString("core.error.category.internal")

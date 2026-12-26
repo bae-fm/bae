@@ -4,6 +4,9 @@ import BaeKitViews
 import IosServices
 import SwiftUI
 import UIKit
+import OSLog
+
+private let logger = Logger.bae("IosFullPlayer")
 
 /// What the full player's volume row shows.
 public enum IosFullPlayerVolume {
@@ -313,9 +316,13 @@ private struct IosVolumeSlider: UIViewRepresentable {
                 receive: { result in
                     finish()
                     if case .failure(let error) = result {
-                        bugReports.report(
+                        logger.reportBug(
                             operation: "set the volume",
-                            detail: String(reflecting: error)
+                            detail: AppBug(
+                                "playback did not store the volume",
+                                error: error
+                            ),
+                            to: bugReports
                         )
                     }
                     return false

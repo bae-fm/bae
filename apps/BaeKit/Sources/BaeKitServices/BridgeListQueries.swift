@@ -5,14 +5,14 @@ import os
 
 private let logger = Logger.bae("ListReads")
 
-extension BridgeBugReporter {
+extension BugReports {
     /// A list read's own rows or count, taken out of the enum its bridge
     /// component answers all of its lists in: nil when the read answered
     /// another list's. That is a bug in the bridge, which goes to this
     /// reporter, and the read fails with it.
     public func ownListAnswer<Answer>(
         _ answer: Answer?,
-        operation: String
+        operation: StaticString
     ) throws -> Answer {
         if let answer { return answer }
         throw logger.reportBug(
@@ -258,7 +258,7 @@ extension BridgeListQueries {
     public init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         list: BridgeList,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -266,7 +266,7 @@ extension BridgeListQueries {
             nil,
         rows: @escaping @Sendable (BridgeListRows) -> [Row]?
     ) {
-        let operation =
+        let operation: StaticString =
             switch list {
             case .history: "Read History"
             }
@@ -387,11 +387,11 @@ extension BridgeListQueries {
     public init(
         people: BridgePeople,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         list: BridgePeopleList,
         rows: @escaping @Sendable (BridgePeopleListRows) -> [Row]?
     ) {
-        let operation =
+        let operation: StaticString =
             switch list {
             case .composerPage: "Read the composer page"
             case .personSection: "Read a person's section"
@@ -435,7 +435,7 @@ extension BridgeListQueries {
     public init(
         albums: BridgeAlbums,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         list: BridgeAlbumsList,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -449,7 +449,7 @@ extension BridgeListQueries {
             },
         rows: @escaping @Sendable (BridgeAlbumsListRows) -> [Row]?
     ) {
-        let operation =
+        let operation: StaticString =
             switch list {
             case .albumGrid: "Read the album grid"
             case .artists: "Read the artist list"
@@ -500,11 +500,11 @@ extension BridgeListQueries {
     public init(
         transfers: BridgeTransfers,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         list: BridgeTransfersList,
         rows: @escaping @Sendable (BridgeTransfersListRows) -> [Row]?
     ) {
-        let operation =
+        let operation: StaticString =
             switch list {
             case .downloads: "Read the download list"
             case .storage: "Read the storage list"

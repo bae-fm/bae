@@ -58,6 +58,6 @@ extension PreviewAlbum {
 
     /// The page as the Mac page draws it.
     var detail: AlbumDetail {
-        AlbumDetail(page: page, reportingTo: RecordingBugReporter())
+        AlbumDetail(page: page, reportingTo: BugReports(RecordingBugReporter()))
     }
 }

@@ -6,7 +6,7 @@ public enum CoreAddress {
     @MainActor
     public static func open(
         _ address: String,
-        operation: String,
+        operation: StaticString,
         reporting: (logger: BaeLogger, reporter: BugReports),
         showFailure: (BridgeError) -> Void,
         using open: (URL) -> Void

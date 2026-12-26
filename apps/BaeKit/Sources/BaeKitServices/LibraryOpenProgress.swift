@@ -12,7 +12,7 @@ public final class LibraryOpenProgress: Sendable {
 
     public convenience init(
         host: BridgeHost,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             opening: BridgeLibraryOpening(host: host),
@@ -23,7 +23,7 @@ public final class LibraryOpenProgress: Sendable {
     /// The progress of `opening`, which a test that has no host makes itself.
     public init(
         opening: BridgeLibraryOpening,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.opening = opening
         let stream = LatestStream<BridgeOpenProgress>.openProgress()

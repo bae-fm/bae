@@ -45,7 +45,7 @@ public final class SlideFills {
     }
 
     /// Where the fills report a bug in their own bookkeeping.
-    public var bugReporter: (any BridgeBugReporter)?
+    public var bugReporter: BugReports?
     private let refusesActions = RefusesActions()
     private var fills: [ObjectIdentifier: Fill] = [:]
     /// Where each anchor stands at the width the section has once the pane
@@ -134,7 +134,7 @@ public final class SlideFills {
     }
 
     /// Logs and reports a bug in the fills' own bookkeeping, and goes on.
-    private func reportBug(operation: String, detail: String) {
+    private func reportBug(operation: StaticString, detail: AppBug) {
         slideFillsLogger.reportBug(
             operation: operation,
             detail: detail,

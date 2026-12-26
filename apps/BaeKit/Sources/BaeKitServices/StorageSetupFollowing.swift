@@ -33,7 +33,7 @@ public final class StorageSetupFollowing {
 
     public convenience init(
         sync: BridgeSync,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             setup: sync.newStorageSetupRun(),
@@ -44,7 +44,7 @@ public final class StorageSetupFollowing {
     /// Follow `setup`, made for this one call.
     public init(
         setup: BridgeStorageSetupRun,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.setup = setup
         let stream = LatestStream<BridgeStorageSetupProgress>
@@ -59,14 +59,14 @@ public final class StorageSetupFollowing {
             onError: { error in
                 // The pulls end only when the setup does; any other failure
                 // is the bridge breaking its own guarantee.
-                let detail =
-                    "a storage setup's finishing answered \(String(reflecting: error))"
-                logger.error("\(detail)")
-                bugReporter
-                    .report(
-                        operation: "StorageSetupFinishingSubscription.next",
-                        detail: detail
-                    )
+                logger.reportBug(
+                    operation: "StorageSetupFinishingSubscription.next",
+                    detail: AppBug(
+                        "a storage setup's finishing answered an error",
+                        error: error
+                    ),
+                    to: bugReporter
+                )
             }
         )
     }

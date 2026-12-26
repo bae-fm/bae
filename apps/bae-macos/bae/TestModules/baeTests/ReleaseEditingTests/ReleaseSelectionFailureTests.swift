@@ -250,7 +250,10 @@ extension ReleaseSelectionFailureTests {
         )
         offered.documentFailure = .timeout
         let pressing = try #require(
-            Pressing(bridge: offered, reportingTo: RecordingBugReporter())
+            Pressing(
+                bridge: offered,
+                reportingTo: BugReports(RecordingBugReporter())
+            )
         )
         let message = BridgeLookupFailure.timeout.unreadDocumentLine
         var retried = false

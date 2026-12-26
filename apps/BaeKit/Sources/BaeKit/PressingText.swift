@@ -11,7 +11,7 @@ public enum PressingText {
     /// The parts, worded and joined with the catalog's list separator.
     public static func line(
         _ terms: [BridgeFactTerm],
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> String {
         FactList.joined(terms.map { $0.text(reportingTo: bugReporter) })
     }
@@ -30,14 +30,17 @@ public enum PressingText {
     /// it goes to `bugReporter` and reads "Something went wrong."
     public static func countryName(
         _ code: String,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> String {
         if let name = Locale.current.localizedString(forRegionCode: code) {
             return name
         }
         logger.reportBug(
             operation: "Name a country",
-            detail: "no name for the country code \(code)",
+            detail: AppBug(
+                "no name for a country code",
+                localDetail: "the code is \(code)"
+            ),
             to: bugReporter
         )
         return BridgeErrorCategory.internal.localizedLine
@@ -50,7 +53,7 @@ public enum PressingText {
         media: [BridgeFactTerm],
         details: [BridgeFactTerm],
         length: BridgeDurationUnits?,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> String {
         FactList.joined([
             line(media, reportingTo: bugReporter),

@@ -15,7 +15,7 @@ public final class LibraryClosingSteps: Sendable {
 
     public convenience init(
         host: BridgeHost,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             closing: BridgeLibraryClosing(host: host),
@@ -26,7 +26,7 @@ public final class LibraryClosingSteps: Sendable {
     /// The steps of `closing`, which a test that has no host makes itself.
     public init(
         closing: BridgeLibraryClosing,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.closing = closing
         let stream = LatestStream<BridgeClosingProgress>.closingSteps()

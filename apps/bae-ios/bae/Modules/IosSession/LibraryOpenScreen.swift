@@ -10,6 +10,9 @@ import IosSettings
 import IosStorage
 import IosSync
 import SwiftUI
+import OSLog
+
+private let logger = Logger.bae("LibraryOpenScreen")
 
 /// An open library: its environment over the library screen and the
 /// screens it pushes, the full player over them while it is open, and the
@@ -124,9 +127,10 @@ public struct LibraryOpenScreen: View {
     /// A route that `pushed` lacks is a bug, which this reports.
     private func backLabel(to route: LibraryRoute, over pushed: [LibraryRoute]) -> Text {
         guard let index = pushed.firstIndex(of: route) else {
-            bugReports.report(
+            logger.reportBug(
                 operation: "name a pushed screen's back button",
-                detail: "the screen's route is not in the path it is drawn over"
+                detail: "the screen's route is not in the path it is drawn over",
+                to: bugReports
             )
             return browse.view.title
         }

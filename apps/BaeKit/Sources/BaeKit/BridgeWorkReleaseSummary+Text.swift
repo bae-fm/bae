@@ -1,7 +1,7 @@
 extension BridgeWorkReleaseSummary {
     /// The release's media before its given name. A described name already
     /// includes the media, and a numbered name has no media.
-    public func metadataText(reportingTo bugReporter: any BridgeBugReporter)
+    public func metadataText(reportingTo bugReporter: BugReports)
         -> String
     {
         switch name {

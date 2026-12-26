@@ -96,10 +96,11 @@ public struct MacSettingsInviteCode: View {
             _,
             missing in
             guard missing else { return }
-            let detail = "a library with an open invite has no storage location"
-            logger.error("\(detail)")
-            bugReports
-                .report(operation: "show an invite", detail: detail)
+            logger.reportBug(
+                operation: "show an invite",
+                detail: "a library with an open invite has no storage location",
+                to: bugReports
+            )
             uiStore.showError(
                 DisplayError(
                     line: localizedCoreString("core.error.category.internal")

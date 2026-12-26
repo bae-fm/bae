@@ -138,7 +138,7 @@ public final class DeviceResetSteps {
 
     public convenience init(
         host: BridgeHost,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             setup: BridgeLibrarySetup(host: host),
@@ -150,7 +150,7 @@ public final class DeviceResetSteps {
     /// The steps of `setup`, which a test that has no host makes itself.
     public init(
         setup: BridgeLibrarySetup,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         cancellation: BridgeCancellation
     ) {
         self.cancellation = cancellation

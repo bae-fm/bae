@@ -44,7 +44,7 @@ public enum PictureWriter {
     /// when they cancel.
     private static func choosePicture(
         _ panels: any FilePanelPresenter,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) throws -> URL? {
         let panel = panels.makeOpenPanel()
         panel.allowedContentTypes = [.image]
@@ -59,7 +59,7 @@ public enum PictureWriter {
         _ uiStore: UiStore,
         counting commandCount: UnansweredCount?,
         choosingIn panels: any FilePanelPresenter,
-        reportingTo bugReporter: any BridgeBugReporter,
+        reportingTo bugReporter: BugReports,
         onAdded: @escaping @MainActor (String) -> Void = { _ in }
     ) {
         guard

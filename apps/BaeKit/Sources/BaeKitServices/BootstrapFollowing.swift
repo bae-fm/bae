@@ -30,7 +30,7 @@ public final class BootstrapFollowing {
     /// Follow `setup`, made for this one call.
     public init(
         setup: BridgeLibrarySetup,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.setup = setup
         let stream = LatestStream<BridgeBootstrapStep>.bootstrapSteps()
@@ -44,14 +44,14 @@ public final class BootstrapFollowing {
             onError: { error in
                 // The states end only when the setup does; any other failure
                 // is the bridge breaking its own guarantee.
-                let detail =
-                    "a setup's states answered \(String(reflecting: error))"
-                logger.error("\(detail)")
-                bugReporter
-                    .report(
-                        operation: "SetupStatesSubscription.next",
-                        detail: detail
-                    )
+                logger.reportBug(
+                    operation: "SetupStatesSubscription.next",
+                    detail: AppBug(
+                        "a setup's states answered an error",
+                        error: error
+                    ),
+                    to: bugReporter
+                )
             }
         )
     }

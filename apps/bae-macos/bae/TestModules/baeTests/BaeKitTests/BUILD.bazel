@@ -10,6 +10,7 @@ bae_swift_test_library(
         "AlbumCardMarksTests.swift",
         "AlbumPageReaderTests.swift",
         "AlbumRatingTextTests.swift",
+        "AppBugTests.swift",
         "ArtistSearchResultsTests.swift",
         "AsyncSubscriptionReaderTests.swift",
         "BaeCrashReportingTests.swift",

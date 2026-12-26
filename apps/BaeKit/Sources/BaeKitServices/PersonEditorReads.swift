@@ -80,7 +80,7 @@ public final class PersonEditorReads: Sendable, Observable {
     public convenience init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             editText: {
@@ -122,7 +122,7 @@ public final class PersonEditorReads: Sendable, Observable {
     private static func mergeFinder(
         _ handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     )
         -> @Sendable (String, String) -> BridgeListQueries<BridgeMergeCandidate>
     {

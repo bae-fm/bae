@@ -524,7 +524,7 @@ public final class DesktopSubscriptions {
     private let downloadStore: DownloadStore
     private let subsonicStore: SubsonicStore
     private let uiStore: UiStore
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     /// The import list's selection, installed in the view environment.
     public let importSelection: ImportSelection
     /// The import counts' pulls, which stop when this is dropped.
@@ -557,7 +557,7 @@ public final class DesktopSubscriptions {
         subsonicStore: SubsonicStore,
         importListDefaults: UserDefaults,
         uiStore: UiStore,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.appHandle = appHandle
         self.unanswered = unanswered

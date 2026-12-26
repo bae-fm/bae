@@ -138,7 +138,7 @@ public final class ReleaseEditor: Observable {
     public convenience init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             changeCover: {
@@ -206,7 +206,7 @@ public final class ReleaseEditor: Observable {
     private static func albumSearch(
         _ handle: any AppHandleProtocol,
         _ unanswered: UnansweredCount?,
-        _ bugReporter: any BridgeBugReporter
+        _ bugReporter: BugReports
     ) -> AlbumSearchOpener {
         { text in
             PulledValues(
@@ -234,7 +234,7 @@ public final class ReleaseEditor: Observable {
         _ handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
         releaseId: String,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) async throws -> OpenedReleaseEdit {
         let editing = handle.editing()
         let opened = try await editing.openReleaseEdit(releaseId: releaseId)
@@ -385,13 +385,13 @@ final class HeldReleaseEditForm {
     private var form: BridgeReleaseEditForm
     let parts: HeldReleaseEditParts
     private let editing: any BridgeEditingProtocol
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
 
     init(
         form: BridgeReleaseEditForm,
         parts: HeldReleaseEditParts,
         editing: any BridgeEditingProtocol,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.form = form
         self.parts = parts
@@ -435,15 +435,15 @@ final class HeldReleaseEditForm {
             }
         }
         catch {
-            if case .Diagnostic(.internal, let detail) = error as? BridgeError {
-                logger.error(
-                    "Picking a CUE sheet's place failed: \(detail)"
+            if case .Diagnostic(.internal, _) = error as? BridgeError {
+                logger.reportBug(
+                    operation: "pick a CUE sheet's place",
+                    detail: AppBug(
+                        "picking a CUE sheet's place failed",
+                        error: error
+                    ),
+                    to: bugReporter
                 )
-                bugReporter
-                    .report(
-                        operation: "pick a CUE sheet's place",
-                        detail: detail
-                    )
             }
             throw error
         }

@@ -8,12 +8,12 @@ import Foundation
 struct LibraryListReads {
     private let handle: any AppHandleProtocol
     private let unanswered: UnansweredCount?
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
 
     init(
         _ handle: any AppHandleProtocol,
         _ unanswered: UnansweredCount?,
-        _ bugReporter: any BridgeBugReporter
+        _ bugReporter: BugReports
     ) {
         self.handle = handle
         self.unanswered = unanswered

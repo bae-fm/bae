@@ -61,6 +61,14 @@ enum QueueTableRow: Hashable {
             return false
         }
     }
+
+    /// Whether the table asks the row's content for its height.
+    var hasMeasuredHeight: Bool {
+        switch self {
+        case .entry: false
+        case .header, .failure: true
+        }
+    }
 }
 
 /// What the person's drag over the queue would do if dropped at a row.

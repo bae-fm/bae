@@ -9,7 +9,7 @@ extension BridgeReleaseDetails {
     /// country), the copy line (the medium and its length) and the audio line,
     /// each left out when the release states none of its values.
     func lines(
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> [String] {
         [
             head.phoneEdition?.text(reportingTo: bugReporter),

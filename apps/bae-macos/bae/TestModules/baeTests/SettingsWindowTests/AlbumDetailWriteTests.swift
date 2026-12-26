@@ -37,7 +37,7 @@ struct AlbumDetailWriteTests {
         write.select(
             .more,
             library: library,
-            bugReporter: reporter,
+            bugReporter: BugReports(reporter),
             report: report
         )
         do {
@@ -50,7 +50,7 @@ struct AlbumDetailWriteTests {
         write.select(
             .less,
             library: library,
-            bugReporter: reporter,
+            bugReporter: BugReports(reporter),
             report: report
         )
         #expect(write.selection == .less)
@@ -69,7 +69,8 @@ struct AlbumDetailWriteTests {
         let library = Library(
             setAlbumHeadDetail: { _ in throw CancellationError() }
         )
-        write.select(.more, library: library, bugReporter: reporter) {
+        write.select(.more, library: library, bugReporter: BugReports(reporter))
+        {
             let line = DisplayError($0)?.line
             lines.change { $0.append(line) }
         }
@@ -95,7 +96,7 @@ struct AlbumDetailWriteTests {
         write.select(
             .more,
             library: library,
-            bugReporter: reporter,
+            bugReporter: BugReports(reporter),
             report: report
         )
         #expect(line.unanswered.commandsRunning == 1)
@@ -105,7 +106,7 @@ struct AlbumDetailWriteTests {
         write.select(
             .less,
             library: library,
-            bugReporter: reporter,
+            bugReporter: BugReports(reporter),
             report: report
         )
         #expect(line.unanswered.commandsRunning == 0)

@@ -4,6 +4,9 @@ import BaeKitViews
 import IosComponents
 import IosServices
 import SwiftUI
+import OSLog
+
+private let logger = Logger.bae("IosSettingsLibrary")
 
 /// The Library page: the library's name, which an admin renames, where its
 /// sync and its people and devices stand, how it rates albums and tracks,
@@ -94,9 +97,10 @@ struct IosSettingsLibrary: View {
         .task { await ratingSystems.follow(calls.ratingSystems) }
         .task(id: hasStorage) {
             if !hasStorage {
-                bugReports.report(
+                logger.reportBug(
                     operation: "show a library's storage",
-                    detail: "the open library has no storage"
+                    detail: "the open library has no storage",
+                    to: bugReports
                 )
             }
         }

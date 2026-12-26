@@ -202,7 +202,7 @@ public final class Sync: Sendable, Observable {
     /// Makes each storage setup the app follows.
     private static func following(
         _ sync: BridgeSync,
-        _ bugReporter: any BridgeBugReporter
+        _ bugReporter: BugReports
     ) -> @MainActor @Sendable () -> StorageSetupFollowing {
         { StorageSetupFollowing(sync: sync, bugReporter: bugReporter) }
     }
@@ -212,7 +212,7 @@ public final class Sync: Sendable, Observable {
     /// handle's calls, so it grows with them.
     public convenience init(
         handle: any AppHandleProtocol,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         let settings = { @Sendable in handle.settings() }
         let sync = handle.sync()

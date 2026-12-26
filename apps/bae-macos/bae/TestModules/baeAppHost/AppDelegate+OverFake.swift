@@ -24,10 +24,10 @@ extension AppDelegate {
         return AppDelegate(
             runtime: .application,
             scannerCamera: scannerCamera,
-            bugReports: .recording(),
+            coreReporter: RecordingBugReporter(),
             restorePreferences: restorePreferences,
             pasteboard: pasteboard,
-            makeApplicationServices: { bugReports in
+            makeApplicationServices: { _, bugReports in
                 ApplicationServices(
                     host: host,
                     wiring: wiring,

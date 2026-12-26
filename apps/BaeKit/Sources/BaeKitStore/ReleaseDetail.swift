@@ -26,7 +26,7 @@ public struct ReleaseDetail: Identifiable, Sendable {
 
     public init(
         bridge: BridgeRelease,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         id = bridge.id
         displayName = bridge.name.text(reportingTo: bugReporter)

@@ -235,13 +235,15 @@ struct IosWelcomeLibraries: View {
             return
         }
         guard let library = libraries.first(where: { $0.id == requested }) else {
-            let detail =
-                "the library \(requested) closed for removal, and the welcome doesn't list it"
-            logger.error("\(detail)")
-            bugReports.report(operation: "IosWelcomeLibraries.askRequested", detail: detail)
             shownError = DisplayError(
-                line: localizedCoreString("core.error.category.internal"),
-                detail: detail
+                logger.reportBug(
+                    operation: "IosWelcomeLibraries.askRequested",
+                    detail: AppBug(
+                        "a library closed for removal, and the welcome doesn't list it",
+                        localDetail: "the library \(requested)"
+                    ),
+                    to: bugReports
+                )
             )
             return
         }

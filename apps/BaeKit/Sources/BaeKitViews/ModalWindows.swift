@@ -197,12 +197,12 @@ import BaeKitServices
         public let animates: Bool
         let keyboardFocus: KeyboardFocus
         /// Where the stack reports a presentation it cannot show.
-        private let bugReporter: any BridgeBugReporter
+        private let bugReporter: BugReports
 
         public init(
             animates: Bool = true,
             keyboardFocus: KeyboardFocus = .interactive,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) {
             self.animates = animates
             self.keyboardFocus = keyboardFocus
@@ -582,7 +582,10 @@ import BaeKitServices
             guard let layer = shown.first(where: { $0.id == id }) else {
                 reportBug(
                     operation: "refresh a layer",
-                    detail: "the layer \(id) is not showing"
+                    detail: AppBug(
+                        "the layer is not showing",
+                        localDetail: "the layer \(id)"
+                    )
                 )
                 return
             }
@@ -595,14 +598,14 @@ import BaeKitServices
             layer.panel.setFrame(frame, display: true)
         }
 
-        private func reportViewInNoWindow(operation: String) {
+        private func reportViewInNoWindow(operation: StaticString) {
             reportBug(
                 operation: operation,
                 detail: "the view it covers is in no window"
             )
         }
 
-        private func reportBug(operation: String, detail: String) {
+        private func reportBug(operation: StaticString, detail: AppBug) {
             logger.reportBug(
                 operation: operation,
                 detail: detail,

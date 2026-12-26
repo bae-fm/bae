@@ -125,7 +125,7 @@ struct IosSettingsInvite: View {
         // sheet instead of showing it empty.
         .onChange(of: configStore.storage == nil, initial: true) { _, missing in
             guard missing else { return }
-            let detail = "the open library has no storage to invite a person to"
+            let detail: AppBug = "the open library has no storage to invite a person to"
             BugReports.reportAndTell(
                 "invite a person",
                 detail: detail,

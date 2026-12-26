@@ -100,7 +100,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -121,7 +121,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -151,7 +151,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
 
         store.start()
@@ -202,7 +202,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -234,7 +234,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -264,7 +264,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -292,7 +292,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -329,7 +329,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -356,7 +356,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         store.show()
@@ -387,7 +387,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         store.start()
         ShownInviteCode().open("11", in: store)
@@ -410,7 +410,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         let (menu, page) = (ShownInviteCode(), ShownInviteCode())
         var syncEnds: Int {
@@ -464,7 +464,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         let adminChanges = RecordedCall("AdminChangesSubscription", "members")
         store.show()
@@ -496,7 +496,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: reporter
+            bugReporter: BugReports(reporter)
         )
         let read = RecordedCall("AddDeviceStatusSubscription", "1")
         let following = Task {
@@ -530,7 +530,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         handle.fakeSettings.owePeople(
             .fakeAlone(

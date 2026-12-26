@@ -281,7 +281,10 @@ final class QueueTableController: NSObject {
         guard let actions else {
             logger.reportBug(
                 operation: "remove a queue entry",
-                detail: "the queue's table has no actions to remove \(id)",
+                detail: AppBug(
+                    "the queue's table has no actions to remove a row",
+                    localDetail: "the row \(id)"
+                ),
                 to: surroundings?.bugReporter
             )
             return
@@ -580,7 +583,10 @@ extension QueueTableController {
     ) -> AnyView {
         logger.reportBug(
             operation: "show the queue",
-            detail: "the row \(row) has no \(id) lane",
+            detail: AppBug(
+                "a row of the queue has no lane",
+                localDetail: "the row \(row) has no \(id) lane"
+            ),
             to: surroundings?.bugReporter
         )
         return AnyView(EmptyView())
@@ -709,7 +715,7 @@ extension QueueTableController {
         return bridgeQueueGap(above: above, below: below)
     }
 
-    private func reportDropBug(_ detail: String) {
+    private func reportDropBug(_ detail: AppBug) {
         logger.reportBug(
             operation: "take a drop",
             detail: detail,
@@ -742,7 +748,12 @@ extension QueueTableController {
     private func commitReorder(_ id: BridgeQueueLane, at place: Int) -> Bool {
         guard let dragged, let actions, let lane = layout.entries(of: id)
         else {
-            reportDropBug("a reorder of the \(id) lane has no drag to move")
+            reportDropBug(
+                AppBug(
+                    "a reorder of a lane has no drag to move",
+                    localDetail: "the \(id) lane"
+                )
+            )
             return false
         }
         guard let gap = gap(for: dragged.item.id, at: place, in: lane) else {
@@ -850,8 +861,7 @@ extension QueueTableController {
         let items = info.draggingPasteboard.pasteboardItems ?? []
         let strings = items.compactMap { $0.string(forType: .string) }
         guard strings.count == items.count else {
-            let detail = "a dropped item did not load as text"
-            reportDropBug(detail)
+            reportDropBug("a dropped item did not load as text")
             actions?
                 .onDropFailed(
                     DisplayError(
@@ -865,16 +875,6 @@ extension QueueTableController {
         // Each dropped string as it came: an album drag's payload, which the
         // receiver has core order, or a track's id.
         if !strings.isEmpty { actions?.onInsertTracks(strings, gap) }
-    }
-}
-
-extension QueueTableRow {
-    /// Whether the table asks the row's content for its height.
-    fileprivate var hasMeasuredHeight: Bool {
-        switch self {
-        case .entry: false
-        case .header, .failure: true
-        }
     }
 }
 

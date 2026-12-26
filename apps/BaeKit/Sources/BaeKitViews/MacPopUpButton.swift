@@ -38,8 +38,8 @@ import BaeKit
     /// alert states.
     @MainActor
     private func menuFailure(
-        operation: String,
-        detail: String,
+        operation: StaticString,
+        detail: AppBug,
         to bugReports: BugReports?
     ) -> ErrorDetails? {
         let error = popUpLog.reportBug(
@@ -390,7 +390,7 @@ import BaeKit
         }
 
         /// Reports a bug that keeps the menu from opening, and shows it.
-        private func failToOpen(_ detail: String) {
+        private func failToOpen(_ detail: AppBug) {
             openFailure = menuFailure(
                 operation: "Open a pop-up's menu",
                 detail: detail,

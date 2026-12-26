@@ -105,10 +105,10 @@ public final class MembershipStore {
     @ObservationIgnored
     private var isShown = false
 
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
 
     private init(
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         subscribeMembers:
             @escaping @MainActor (MembershipStore) -> [AnyObject],
         subscribeShown: @escaping @MainActor (MembershipStore) -> [AnyObject],
@@ -320,7 +320,7 @@ extension MembershipStore {
     public convenience init(
         handle: AppHandle,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             bugReporter: bugReporter,
@@ -497,7 +497,7 @@ extension MembershipStore {
             addDeviceStatus: BridgeAddDeviceStatus? = nil
         ) -> MembershipStore {
             let store = MembershipStore(
-                bugReporter: CoreBugReporter(),
+                bugReporter: BugReports(CoreBugReporter()),
                 subscribeMembers: { _ in [] },
                 subscribeShown: { _ in [] },
                 subscribeMember: { memberId, apply, _ in
@@ -577,15 +577,14 @@ extension BridgeInviteEntry {
 private func endAddDevice(
     _ pairing: String,
     with end: @Sendable (String) async throws -> Void,
-    reportingTo bugReporter: any BridgeBugReporter
+    reportingTo bugReporter: BugReports
 ) async {
     do { try await end(pairing) }
     catch {
-        let detail = "ending the pairing failed: \(String(reflecting: error))"
-        logger.error("\(detail)")
-        bugReporter.report(
+        logger.reportBug(
             operation: "MembershipStore.endAddDevice",
-            detail: detail
+            detail: AppBug("ending the pairing failed", error: error),
+            to: bugReporter
         )
     }
 }

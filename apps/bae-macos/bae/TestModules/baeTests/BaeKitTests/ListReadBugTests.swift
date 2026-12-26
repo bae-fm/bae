@@ -258,7 +258,7 @@ struct ListReadBugTests {
         Library(
             handle: OtherListsHandle(),
             unanswered: nil,
-            bugReporter: bugs
+            bugReporter: BugReports(bugs)
         )
     }
 
@@ -321,7 +321,8 @@ struct ListReadBugTests {
     func aListTakesItsOwnRowsWithoutAReport() throws {
         let rows: [BridgeStorageRow]? = []
 
-        let taken = try bugs.ownListAnswer(rows, operation: "Read a list")
+        let taken = try BugReports(bugs)
+            .ownListAnswer(rows, operation: "Read a list")
 
         #expect(taken.isEmpty)
         #expect(bugs.operations.isEmpty)

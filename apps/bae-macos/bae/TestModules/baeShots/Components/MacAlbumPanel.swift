@@ -164,7 +164,7 @@ extension ShotScene {
                 release: page.release,
                 trackList: page.trackList
             ),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
     }
 

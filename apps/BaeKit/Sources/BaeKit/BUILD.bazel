@@ -30,6 +30,7 @@ baekit_swift_library(
     name = "BaeKit",
     srcs = [
         "AccentChoice+Palette.swift",
+        "AppBug.swift",
         "AppearancePreferences.swift",
         "Array+CommaLine.swift",
         "BaeCrashReporting.swift",

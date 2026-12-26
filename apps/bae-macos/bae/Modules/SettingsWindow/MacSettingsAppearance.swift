@@ -86,7 +86,7 @@ final class AlbumDetailWrite {
     func select(
         _ detail: BridgeAlbumHeadDetail,
         library: Library,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         report: @escaping (any Error) -> Void
     ) {
         write.replace(task: {
@@ -107,8 +107,11 @@ final class AlbumDetailWrite {
                     report(
                         logger.reportBug(
                             operation: "Save the Detail choice",
-                            detail:
-                                "the write of \(String(describing: detail)) ended as cancelled",
+                            detail: AppBug(
+                                "a write of the Detail choice ended as cancelled",
+                                localDetail:
+                                    "the write of \(String(describing: detail))"
+                            ),
                             to: bugReporter
                         )
                     )

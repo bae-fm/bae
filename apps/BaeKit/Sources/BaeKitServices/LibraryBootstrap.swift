@@ -31,7 +31,7 @@ public final class LibraryBootstrap {
     /// The process's host, which runs each attempt and pulls its steps.
     private let host: BridgeHost
     private let deviceName: String
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     /// Makes the setup each attempt is handed and the opening of a restore
     /// over this device's copy.
     private let makeSetup: () -> BridgeLibrarySetup
@@ -46,7 +46,7 @@ public final class LibraryBootstrap {
     public init(
         host: BridgeHost,
         deviceName: String,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         makeSetup: @escaping () -> BridgeLibrarySetup,
         makeOpening: @escaping () -> BridgeLibraryOpening
     ) {
@@ -62,7 +62,7 @@ public final class LibraryBootstrap {
     public convenience init(
         host: BridgeHost,
         deviceName: String,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             host: host,

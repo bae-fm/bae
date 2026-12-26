@@ -207,8 +207,10 @@ public struct RemotePicture: View {
                     uiStore.showError(
                         logger.reportBug(
                             operation: "show a source's picture",
-                            detail:
-                                "core gave bytes for \(address) that are no image",
+                            detail: AppBug(
+                                "core gave bytes that are no image",
+                                localDetail: "the picture at \(address)"
+                            ),
                             to: bugReports
                         )
                     )

@@ -56,14 +56,14 @@ extension FilePanel {
     /// bug, which this reports to `bugReporter` and throws as the error to
     /// show the person.
     public func runModal(
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) throws -> URL? {
         try chosen(answered: runModal(), reportingTo: bugReporter)
     }
 
     /// `runModal(reportingTo:)` without blocking the app.
     public func begin(
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) async throws -> URL? {
         let response = await withCheckedContinuation { continuation in
             begin { continuation.resume(returning: $0) }
@@ -73,7 +73,7 @@ extension FilePanel {
 
     private func chosen(
         answered response: NSApplication.ModalResponse,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) throws -> URL? {
         guard response == .OK else { return nil }
         guard let url else {

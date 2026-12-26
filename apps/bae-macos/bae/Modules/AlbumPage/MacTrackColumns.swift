@@ -140,9 +140,11 @@ struct MacTrackColumns: View {
     private func report(placeOfNoRow place: BridgeRevealedTrackPlace) {
         let error = logger.reportBug(
             operation: "reveal a track",
-            detail: "core places the revealed track at group \(place.group), "
-                + "column \(place.column), row \(place.row), where the list "
-                + "has no row",
+            detail: AppBug(
+                "core places the revealed track where the list has no row",
+                localDetail: "group \(place.group), column \(place.column), "
+                    + "row \(place.row)"
+            ),
             to: bugReports
         )
         uiStore?.showError(error)

@@ -303,7 +303,7 @@ extension LibraryRemovals {
     /// The production wiring over the process's host.
     public static func live(
         host: BridgeHost,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LibraryRemovals {
         live(host: host, wiring: .live(host: host, bugReporter: bugReporter))
     }

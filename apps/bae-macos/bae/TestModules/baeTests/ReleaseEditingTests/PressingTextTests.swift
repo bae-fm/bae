@@ -17,14 +17,14 @@ struct PressingTextTests {
         PressingText.line(
             bridgeEditionTerms(year: nil, labels: [], area: facts.area)
                 + bridgeMediaTerms(media: facts.media),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
     }
 
     private func details(_ facts: BridgePressingFacts) -> String {
         PressingText.line(
             bridgePressingDetails(facts: facts),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
     }
 
@@ -39,7 +39,9 @@ struct PressingTextTests {
             cover: nil
         )
         #expect(
-            release.metadataText(reportingTo: RecordingBugReporter())
+            release.metadataText(
+                reportingTo: BugReports(RecordingBugReporter())
+            )
                 == ["LP", "2014 reissue"].joined(separator: separator)
         )
     }
@@ -67,7 +69,7 @@ struct PressingTextTests {
                 == [
                     PressingText.countryName(
                         "JP",
-                        reportingTo: RecordingBugReporter()
+                        reportingTo: BugReports(RecordingBugReporter())
                     ), "CD",
                 ]
                 .joined(separator: separator)
@@ -115,7 +117,10 @@ struct PressingTextTests {
             area: nil
         )
         #expect(
-            PressingText.line(terms, reportingTo: RecordingBugReporter())
+            PressingText.line(
+                terms,
+                reportingTo: BugReports(RecordingBugReporter())
+            )
                 == ["2001", "Harbor Records HR-1\(within)HR-2\(within)TW-7"]
                 .joined(separator: separator)
         )

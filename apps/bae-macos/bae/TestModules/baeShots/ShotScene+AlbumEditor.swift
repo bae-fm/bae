@@ -452,7 +452,7 @@ extension ShotScene {
             Array(
                 ReleaseAreaPicker.menu(
                     area: .country(code: "US"),
-                    reportingTo: CoreBugReporter()
+                    reportingTo: BugReports(CoreBugReporter())
                 ) { _ in }
                 .prefix(16)
             )

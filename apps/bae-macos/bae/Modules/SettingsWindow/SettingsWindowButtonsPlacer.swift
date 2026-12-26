@@ -37,7 +37,7 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
         view.onFailure = reportFailure
     }
 
-    private func reportFailure(_ detail: String) {
+    private func reportFailure(_ detail: AppBug) {
         let error = logger.reportBug(
             operation: "Place Settings window buttons",
             detail: detail,
@@ -55,9 +55,9 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
 
         private var updates: NSObjectProtocol?
         private var reportedMissing = false
-        var onFailure: @MainActor (String) -> Void
+        var onFailure: @MainActor (AppBug) -> Void
 
-        init(onFailure: @escaping @MainActor (String) -> Void) {
+        init(onFailure: @escaping @MainActor (AppBug) -> Void) {
             self.onFailure = onFailure
             super.init(frame: .zero)
         }
@@ -117,10 +117,14 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
                     reportedMissing = true
                     let missing = found.filter { $0.1 == nil }
                         .map { Self.name(of: $0.0) }
-                    let detail =
+                    let detail: AppBug =
                         missing.isEmpty
                         ? "AppKit provided no shared view for the window buttons."
-                        : "AppKit omitted the Settings window buttons for \(missing.joined(separator: ", "))."
+                        : AppBug(
+                            "AppKit omitted a Settings window button.",
+                            localDetail: "missing "
+                                + missing.joined(separator: ", ")
+                        )
                     onFailure(detail)
                 }
                 return

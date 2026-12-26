@@ -60,7 +60,7 @@ final class MacAlbumTile: NSView {
     override var isFlipped: Bool { true }
 
     let images: ImageStore
-    let bugReporter: (any BridgeBugReporter)?
+    let bugReporter: BugReports?
     var props: Props {
         didSet { propsChanged(from: oldValue) }
     }
@@ -149,7 +149,7 @@ final class MacAlbumTile: NSView {
         actions: Actions,
         decodeSide: CGFloat,
         images: ImageStore,
-        bugReporter: (any BridgeBugReporter)?
+        bugReporter: BugReports?
     ) {
         self.props = props
         self.actions = actions

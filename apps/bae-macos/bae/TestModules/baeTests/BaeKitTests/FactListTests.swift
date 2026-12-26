@@ -44,7 +44,9 @@ struct FactListTests {
     @Test("a release named by year and media reads year first")
     func describedName() {
         let name = BridgeReleaseName.described(year: 1997, media: [])
-        #expect(name.text(reportingTo: RecordingBugReporter()) == "1997")
+        #expect(
+            name.text(reportingTo: BugReports(RecordingBugReporter())) == "1997"
+        )
     }
 
     @Test("a catalog entry with no facts gives no line")
@@ -78,7 +80,9 @@ struct FactListTests {
     func invalidCountryReportsABug() {
         let bugs = RecordingBugReporter()
         let area = BridgeReleaseArea.country(code: "invalid")
-        #expect(area.text(reportingTo: bugs) == "Something went wrong.")
+        #expect(
+            area.text(reportingTo: BugReports(bugs)) == "Something went wrong."
+        )
         #expect(bugs.details == ["no name for the country code invalid"])
     }
 }

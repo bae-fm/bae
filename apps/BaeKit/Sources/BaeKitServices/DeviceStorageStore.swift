@@ -34,7 +34,7 @@ public final class DeviceStorageStore {
     private let showError: @MainActor (any Error) -> Void
     /// Where a bug the store finds is reported.
     @ObservationIgnored
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     /// How many screens follow the storage now.
     @ObservationIgnored
     private var followers = 0
@@ -44,7 +44,7 @@ public final class DeviceStorageStore {
     public convenience init(
         handle: AppHandle,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
@@ -72,7 +72,7 @@ public final class DeviceStorageStore {
         setCacheLimit:
             @escaping @Sendable (BridgeCacheLimitChoice) async throws -> Void,
         deleteDataFromBeforeReset: @escaping @Sendable () async throws -> Void,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.subscribe = subscribe
@@ -146,7 +146,7 @@ public final class DeviceStorageStore {
                 clearCache: {},
                 setCacheLimit: { _ in },
                 deleteDataFromBeforeReset: {},
-                bugReporter: CoreBugReporter(),
+                bugReporter: BugReports(CoreBugReporter()),
                 showError: { _ in }
             )
         }

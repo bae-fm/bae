@@ -91,11 +91,11 @@ struct CrashReportingConfig {
 
 /// The crash reporter bugs are reported to — code that broke its own
 /// guarantee: each one a non-fatal Sentry event carrying the operation and a
-/// detail. Core reports its own, with a detail that may leave the device, and
-/// the app a bridge object that answered what it never answers; whichever
-/// reports it has already logged it. Without Sentry started (the baeium
-/// edition, a shot, a test) the event goes nowhere. It is called from whatever
-/// thread found the bug; Sentry's capture is thread-safe.
+/// description that may leave the device. Core reports its own here, and the
+/// app's code reports through `BugReports`; whichever reports a bug has
+/// already logged it in full. Without Sentry started (the baeium edition, a
+/// shot, a test) the event goes nowhere. It is called from whatever thread
+/// found the bug; Sentry's capture is thread-safe.
 public final class CoreBugReporter: BridgeBugReporter, Sendable {
     public init() {}
 
@@ -164,36 +164,28 @@ public final class CoreBugReporter: BridgeBugReporter, Sendable {
     }
 }
 
-/// The app's one bug reporter, which it makes at its top and hands down:
-/// services take it as they are built, and views read it from the
-/// environment, which holds an object under its type. Each report goes to
+/// What the apps' code reports its bugs to. The app makes one at its top and
+/// hands it down: services take it as they are built, and views read it from
+/// the environment, which holds an object under its type. Each report goes to
 /// `reporter`, the crash reporter in the app and a reporter a test reads in a
-/// test.
-public final class BugReports: BridgeBugReporter, Observable, Sendable {
+/// test, with the description of the `AppBug` that may leave the device.
+public final class BugReports: Observable, Sendable {
     private let reporter: any BridgeBugReporter
 
     public init(_ reporter: any BridgeBugReporter) {
         self.reporter = reporter
     }
 
-    public func report(operation: String, detail: String) {
-        reporter.report(operation: operation, detail: detail)
-    }
-
-    public func reportPanic(
-        operation: String,
-        detail: String,
-        addresses: [UInt64]
-    ) {
-        reporter.reportPanic(
-            operation: operation,
-            detail: detail,
-            addresses: addresses
+    /// `BaeLogger.reportBug` calls this, having logged the bug.
+    func report(operation: StaticString, _ bug: AppBug) {
+        reporter.report(
+            operation: "\(operation)",
+            detail: bug.uploadDescription
         )
     }
 }
 
-/// A bug core reported, as the error Sentry records.
+/// A bug, as the error Sentry records.
 struct CoreBug: LocalizedError {
     let operation: String
     let detail: String

@@ -127,7 +127,7 @@ extension NSTextView {
     /// caller shows the person.
     public func replaceText(
         with text: String,
-        reportingTo bugReporter: (any BridgeBugReporter)?
+        reportingTo bugReporter: BugReports?
     ) throws(BridgeError) {
         breakUndoCoalescing()
         let whole = NSRange(location: 0, length: (string as NSString).length)
@@ -135,7 +135,10 @@ extension NSTextView {
             // The text isn't logged: it can be a password.
             throw logger.reportBug(
                 operation: "replace a field's text",
-                detail: "the text view refused it, editable: \(isEditable)",
+                detail: AppBug(
+                    "the text view refused the new text",
+                    localDetail: "editable: \(isEditable)"
+                ),
                 to: bugReporter
             )
         }

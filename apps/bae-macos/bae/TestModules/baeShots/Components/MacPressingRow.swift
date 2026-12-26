@@ -155,7 +155,7 @@ extension ShotScene {
     ) -> some View {
         if let pressing = Pressing(
             bridge: bridge,
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         ) {
             MacPressingTable(kinds: PressingKind.allCases) {
                 MacPressingRow(

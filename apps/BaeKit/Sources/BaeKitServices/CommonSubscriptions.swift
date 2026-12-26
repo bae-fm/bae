@@ -21,7 +21,7 @@ final class CommonSubscriptions {
     private let downloadStore: DownloadStore
     private let playbackStore: PlaybackStore
     private let castStore: CastStore
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     private let unanswered: UnansweredCount?
     private let sync: SyncSubscriptions
     private var playbackValues: ScreenSubscription<PlaybackValuesSubscription>?
@@ -52,7 +52,7 @@ final class CommonSubscriptions {
         downloadStore: DownloadStore,
         playbackStore: PlaybackStore,
         castStore: CastStore,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         unanswered: UnansweredCount?
     ) {
         self.unanswered = unanswered

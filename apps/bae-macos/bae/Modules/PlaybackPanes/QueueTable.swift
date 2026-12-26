@@ -34,7 +34,7 @@ struct QueueTableActions {
 
 /// The bug reporter and the host environment the table gives its rows.
 struct QueueTableSurroundings {
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
     /// Where the table's removals and reorders count.
     let commandCount: UnansweredCount?
     let hosted: HostedEnvironment

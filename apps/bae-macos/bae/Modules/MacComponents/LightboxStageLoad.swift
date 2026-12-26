@@ -14,7 +14,7 @@ struct LightboxStageLoad: NSViewRepresentable {
     let load: LightboxImageLoad
     let images: ImageStore
     let displayScale: CGFloat
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
 
     func makeNSView(context _: Context) -> LightboxStageLoadNSView {
         LightboxStageLoadNSView()

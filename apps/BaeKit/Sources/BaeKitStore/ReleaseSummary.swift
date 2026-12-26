@@ -25,7 +25,7 @@ public struct ReleaseSummary: Identifiable, Sendable {
     /// The media in the current locale's words: "2×CD", "Vinyl". `nil` when
     /// the release states no media.
     public func mediaText(
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> String? {
         mediaTerms.map { PressingText.line($0, reportingTo: bugReporter) }
     }

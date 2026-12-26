@@ -269,7 +269,7 @@ private struct PlaylistDropDelegate: DropDelegate {
     /// Shows that a drop's items failed to load.
     let failed: @MainActor (DisplayError) -> Void
     /// Where a drop's items that fail to load are reported as a bug.
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
 
     /// Where tracks at `y` would go: nowhere on a list that accepts none.
     private func target(at y: CGFloat) -> PlaylistDropTarget? {

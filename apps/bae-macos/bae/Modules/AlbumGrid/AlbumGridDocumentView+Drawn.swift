@@ -9,7 +9,7 @@ extension NSView {
     func shows(
         _ layer: CALayer?,
         at point: NSPoint,
-        reportingTo bugReporter: (any BridgeBugReporter)?
+        reportingTo bugReporter: BugReports?
     ) -> Bool {
         // A view with no layer yet, a view in no window, a layer not
         // displayed yet and a layer faded out are not on screen.
@@ -22,7 +22,10 @@ extension NSView {
         catch {
             albumGridMotionLogger.reportBug(
                 operation: "find what the album grid draws under a press",
-                detail: "\(error)",
+                detail: AppBug(
+                    "the frame the grid draws a layer in could not be read",
+                    error: error
+                ),
                 to: bugReporter
             )
             return false

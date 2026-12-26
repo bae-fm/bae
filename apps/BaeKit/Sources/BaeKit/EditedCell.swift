@@ -6,12 +6,12 @@
 
     /// Where a field that a person edits sends a bug that loses their edit.
     public final class EditBugs: Sendable {
-        public let reporter: (any BridgeBugReporter)?
+        public let reporter: BugReports?
         /// Shows the person that bug.
         public let show: @MainActor (BridgeError) -> Void
 
         public init(
-            reportingTo reporter: (any BridgeBugReporter)?,
+            reportingTo reporter: BugReports?,
             onBug show: @escaping @MainActor (BridgeError) -> Void
         ) {
             self.reporter = reporter
@@ -42,7 +42,10 @@
             guard let textView = editor as? NSTextView else {
                 editedCellLogger.reportBug(
                     operation: "Colour a field's selection",
-                    detail: "the field editor is a \(Swift.type(of: editor))",
+                    detail: AppBug(
+                        "the field editor is no text view",
+                        localDetail: "it is a \(Swift.type(of: editor))"
+                    ),
                     to: bugs.reporter
                 )
                 return editor
@@ -72,8 +75,11 @@
                 bugs.show(
                     editedCellLogger.reportBug(
                         operation: "Set a field's value for a screen reader",
-                        detail:
-                            "the field takes no editor, or the value is no text: \(Swift.type(of: value))",
+                        detail: AppBug(
+                            "the field takes no editor, or the value is no text",
+                            localDetail:
+                                "the value is a \(Swift.type(of: value))"
+                        ),
                         to: bugs.reporter
                     )
                 )

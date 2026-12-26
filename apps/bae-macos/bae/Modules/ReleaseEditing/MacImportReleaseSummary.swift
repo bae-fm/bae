@@ -20,7 +20,7 @@ public struct ImportReleaseSummary {
 
         init(
             _ summary: BridgeCandidateDraftSummary,
-            reportingTo bugReporter: any BridgeBugReporter
+            reportingTo bugReporter: BugReports
         ) {
             pressing = summary.releaseLines.map {
                 PressingLines($0, reportingTo: bugReporter)
@@ -35,7 +35,7 @@ public struct ImportReleaseSummary {
 
         init(
             _ lines: BridgeDraftReleaseLines,
-            reportingTo bugReporter: any BridgeBugReporter
+            reportingTo bugReporter: BugReports
         ) {
             edition = PressingText.line(
                 lines.editionTerms,
@@ -53,7 +53,7 @@ public struct ImportReleaseSummary {
     /// The candidate's draft, from its `summary`, with the folder's audio.
     public init(
         summary: BridgeCandidateDraftSummary,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         self.init(
             album: summary.albumLine,

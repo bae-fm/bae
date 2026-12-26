@@ -13,7 +13,7 @@ extension DropInfo {
     /// logs it, hands `failed` the line that says something went wrong, and
     /// writes none of what it carried.
     public func loadPlainText(
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         failed: @escaping @MainActor (DisplayError) -> Void,
         then receive: @escaping @MainActor ([String]) -> Void
     ) {
@@ -47,11 +47,14 @@ extension DropInfo {
         group.notify(queue: .main) {
             MainActor.assumeIsolated {
                 guard failures.isEmpty else {
-                    let detail =
-                        "a dropped item did not load as text: \(failures.joined(separator: "; "))"
-                    logger.error("\(detail)")
-                    bugReporter
-                        .report(operation: "load a drop's text", detail: detail)
+                    logger.reportBug(
+                        operation: "load a drop's text",
+                        detail: AppBug(
+                            "a dropped item did not load as text",
+                            localDetail: failures.joined(separator: "; ")
+                        ),
+                        to: bugReporter
+                    )
                     failed(
                         DisplayError(
                             line: localizedCoreString(

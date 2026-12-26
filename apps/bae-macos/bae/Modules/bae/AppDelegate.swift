@@ -167,24 +167,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     init(
         runtime: AppRuntime,
         scannerCamera: @escaping ScannerCamera = MacQRScanner.openCamera,
-        bugReports: BugReports = BugReports(CoreBugReporter()),
+        coreReporter: any BridgeBugReporter = CoreBugReporter(),
         restorePreferences: UserDefaults = .standard,
         pasteboard: NSPasteboard = .general,
-        makeApplicationServices: (BugReports) -> ApplicationServices = {
-            ApplicationServices(bugReports: $0)
-        },
+        makeApplicationServices: (any BridgeBugReporter, BugReports)
+            -> ApplicationServices = {
+                ApplicationServices(coreReporter: $0, bugReports: $1)
+            },
         makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow
     ) {
         self.runtime = runtime
         self.scannerCamera = scannerCamera
         self.restorePreferences = restorePreferences
         self.pasteboard = pasteboard
+        let bugReports = BugReports(coreReporter)
         self.bugReports = bugReports
         self.makeMainWindow = makeMainWindow
         modalWindows = ModalWindows(bugReporter: bugReports)
         applicationServices =
             runtime.startsApplicationServices
-            ? makeApplicationServices(bugReports)
+            ? makeApplicationServices(coreReporter, bugReports)
             : nil
         super.init()
     }
@@ -755,15 +757,15 @@ extension AppDelegate {
                         "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
                     )
                 default:
-                    let detail = String(reflecting: error)
-                    baeAppLogger.error(
-                        "The wait for a copy reset of \(libraryId) failed: \(detail)"
+                    baeAppLogger.reportBug(
+                        operation: "BridgeSync.copyReset",
+                        detail: AppBug(
+                            "the wait for a copy reset failed",
+                            error: error,
+                            localDetail: "the library \(libraryId)"
+                        ),
+                        to: self.bugReports
                     )
-                    self.bugReports
-                        .report(
-                            operation: "BridgeSync.copyReset",
-                            detail: detail
-                        )
                 }
             }
         )

@@ -53,7 +53,7 @@ struct BrowseListSlotSortTests {
         try slot.replaceSortCriterion(
             .dateAdded,
             with: .artist,
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
         slot.addSortCriterion(.year)
 
@@ -131,25 +131,25 @@ struct BrowseListSlotSortTests {
         try slot.replaceSortCriterion(
             .dateAdded,
             with: .artist,
-            reportingTo: reporter
+            reportingTo: BugReports(reporter)
         )
         try slot.replaceSortCriterion(
             .dateAdded,
             with: .dateAdded,
-            reportingTo: reporter
+            reportingTo: BugReports(reporter)
         )
         #expect(slot.sortCriteria.map(\.field) == [.dateAdded, .artist])
         #expect(throws: BridgeError.self) {
             try slot.replaceSortCriterion(
                 .title,
                 with: .year,
-                reportingTo: reporter
+                reportingTo: BugReports(reporter)
             )
         }
         try slot.replaceSortCriterion(
             .artist,
             with: .year,
-            reportingTo: reporter
+            reportingTo: BugReports(reporter)
         )
         #expect(slot.sortCriteria.map(\.field) == [.dateAdded, .year])
         #expect(slot.sortCriteria.last?.direction == .ascending)

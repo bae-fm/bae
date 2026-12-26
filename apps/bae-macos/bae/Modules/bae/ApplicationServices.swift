@@ -78,11 +78,14 @@ final class ApplicationServices {
     let updaterController: SPUStandardUpdaterController
     let checkForUpdatesViewModel: CheckForUpdatesViewModel
 
-    convenience init(bugReports: BugReports) {
+    convenience init(
+        coreReporter: any BridgeBugReporter,
+        bugReports: BugReports
+    ) {
         let diagnostics = BaeDiagnostics.configure(
             source: "macos",
             edition: baeAppEdition,
-            bugReporter: bugReports
+            bugReporter: coreReporter
         )
         let host = makeHost(
             diagnostics: diagnostics,

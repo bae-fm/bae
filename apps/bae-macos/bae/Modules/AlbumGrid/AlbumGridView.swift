@@ -218,8 +218,10 @@ final class AlbumGridNSView: NSView {
         }
         albumGridViewLogger.reportBug(
             operation: "lay the album grid out",
-            detail:
-                "each of \(Self.passesPerLayout) layout passes in a row asked for another, and the grid stopped at the last",
+            detail: AppBug(
+                "each layout pass of the limit asked for another, and the grid stopped at the last",
+                localDetail: "\(Self.passesPerLayout) passes in a row"
+            ),
             to: document.bugReporter
         )
     }

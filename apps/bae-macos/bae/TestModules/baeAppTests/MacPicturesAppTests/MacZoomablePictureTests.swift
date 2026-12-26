@@ -230,7 +230,7 @@ extension MacZoomablePictureTests {
                 )
             ),
             images: ImageStore(fetchPictureTile: { _, _, _, _ in red }),
-            bugReporter: RecordingBugReporter(),
+            bugReporter: BugReports(RecordingBugReporter()),
             levelsArrived: { _ in },
             tileArrived: { _ in arrived.yield() },
             failed: { _ in arrived.finish() }

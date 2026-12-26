@@ -48,7 +48,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: PairingHandle(),
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         pairing.open(sync: Self.sync(), store: store, counting: nil)
         #expect(pairing.isStarting)
@@ -65,7 +65,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         pairing.open(sync: Self.sync(), store: store, counting: nil)
 
@@ -93,7 +93,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         // The pairings it ended.
         let ended = CallLog<String>()
@@ -119,7 +119,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: PairingHandle(),
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         let ended = CallLog<String>()
         let adding = Self.adding
@@ -148,7 +148,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: PairingHandle(),
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         let ended = CallLog<String>()
         let adding = Self.adding
@@ -184,7 +184,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: PairingHandle(),
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         let ended = CallLog<String>()
         pairing.open(
@@ -228,7 +228,7 @@ struct AddDevicePairingTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         return try await following(adding, handle: handle, store: store)
     }
@@ -383,7 +383,7 @@ extension AddDevicePairingTests {
         let store = MembershipStore(
             handle: PairingHandle(followFailure: Self.failure),
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         pairing.open(sync: Self.sync(), store: store, counting: nil)
 

@@ -113,7 +113,7 @@ private struct PinEditor: NSViewRepresentable {
     var focused: Bool
     let digits: Int
     let focus: FieldFocus
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
     /// Shows the person the bug of a rewrite that lost their edit.
     @Environment(UiStore.self)
     private var uiStore: UiStore?
@@ -191,11 +191,14 @@ private struct PinEditor: NSViewRepresentable {
             // Only the field this coordinator is the delegate of sends it.
             // Anything else is a bug that leaves the field as it was.
             guard let field = notification.object as? NSTextField else {
-                let detail =
-                    "a PIN edit came from \(String(describing: notification.object))"
-                logger.error("\(detail)")
-                parent.bugReporter
-                    .report(operation: "edit a PIN", detail: detail)
+                logger.reportBug(
+                    operation: "edit a PIN",
+                    detail: AppBug(
+                        "a PIN edit came from another object",
+                        localDetail: String(describing: notification.object)
+                    ),
+                    to: parent.bugReporter
+                )
                 return
             }
             parent.text = field.stringValue

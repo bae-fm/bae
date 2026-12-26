@@ -133,7 +133,10 @@ final class AlbumGridViewport {
     var focus: () -> Void = {}
     /// Reports a bug in the grid's own bookkeeping and shows the person that
     /// something went wrong.
-    var reportBug: (_ operation: String, _ detail: String) -> Void = { _, _ in }
+    var reportBug: (_ operation: StaticString, _ detail: AppBug) -> Void = {
+        _,
+        _ in
+    }
     /// Tells the grid that the change that began an animated change has
     /// reached the grid's rows already.
     var armMotion: () -> Void = {}
@@ -252,7 +255,10 @@ final class AlbumGridViewport {
             if let lost = pass.motion?.lost, !lost.isEmpty {
                 reportBug(
                     "move the grid's cells of an unchanged list",
-                    "the rows of the list have no place for \(lost)"
+                    AppBug(
+                        "the rows of the list have no place for some cells",
+                        localDetail: "\(lost)"
+                    )
                 )
             }
             drawn = AlbumGridDrawn(
@@ -543,7 +549,10 @@ extension AlbumGridViewport {
         else {
             reportBug(
                 "keep the card of a detail that goes",
-                "the drawn rows have no card for the detail of \(albumId)"
+                AppBug(
+                    "the drawn rows have no card for a detail that goes",
+                    localDetail: "the album \(albumId)"
+                )
             )
             return
         }

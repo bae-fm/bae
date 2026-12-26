@@ -106,7 +106,10 @@ struct ReleaseSummaryTests {
             from: makeBridgeReleaseSummary(media: [])
         )
 
-        #expect(summary.mediaText(reportingTo: RecordingBugReporter()) == nil)
+        #expect(
+            summary.mediaText(reportingTo: BugReports(RecordingBugReporter()))
+                == nil
+        )
     }
 }
 
@@ -124,7 +127,7 @@ struct ReleaseDetailTests {
                     imageType: .cover
                 )
             ),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
 
         #expect(detail.displayName == "Deluxe Edition")
@@ -140,7 +143,7 @@ struct ReleaseDetailTests {
         )
         let detail = AlbumDetail(
             page: makeAlbumPage(rating: rating),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
 
         #expect(detail.rating == rating)
@@ -157,7 +160,7 @@ struct ReleaseDetailTests {
                 ],
                 shownReleaseIndex: 1
             ),
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
 
         #expect(detail.album.id == "album-1")

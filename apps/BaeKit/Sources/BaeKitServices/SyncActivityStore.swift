@@ -114,7 +114,7 @@ extension SyncActivityStore {
     /// panel's failure to read sync's state until the line is read again.
     public nonisolated func feedBars(
         from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> LatestFeed {
         bars.feedBars(
             from: appHandle,

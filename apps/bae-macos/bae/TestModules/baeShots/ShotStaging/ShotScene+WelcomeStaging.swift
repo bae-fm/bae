@@ -70,11 +70,11 @@ final class CountedReads {
                 LibraryBootstrap(
                     host: BaeHost.inTemporaryFolder(),
                     deviceName: "Preview Device",
-                    bugReporter: CoreBugReporter()
+                    bugReporter: BugReports(CoreBugReporter())
                 )
             },
             makeSetupSteps: { base.setupSteps() },
-            bugReporter: CoreBugReporter()
+            bugReporter: BugReports(CoreBugReporter())
         )
     }
 
@@ -158,13 +158,13 @@ extension ShotScene {
                 LibraryBootstrap(
                     host: BaeHost.inTemporaryFolder(),
                     deviceName: "Preview Device",
-                    bugReporter: CoreBugReporter()
+                    bugReporter: BugReports(CoreBugReporter())
                 )
             },
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
-            bugReporter: CoreBugReporter(),
+            bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
         )
     }

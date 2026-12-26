@@ -137,7 +137,10 @@ struct FindOnlinePressingPickTests {
     func aRowSendsTheCorePick() throws {
         let bridge = PreviewData.exactPressings[1]
         let pressing = try #require(
-            Pressing(bridge: bridge, reportingTo: RecordingBugReporter())
+            Pressing(
+                bridge: bridge,
+                reportingTo: BugReports(RecordingBugReporter())
+            )
         )
 
         #expect(pressing.link == bridge.pick)
@@ -154,7 +157,10 @@ struct FindOnlinePressingPickTests {
     func anUnpairedRowCarriesNoPartner() throws {
         let bridge = PreviewData.exactPressings[0]
         let pressing = try #require(
-            Pressing(bridge: bridge, reportingTo: RecordingBugReporter())
+            Pressing(
+                bridge: bridge,
+                reportingTo: BugReports(RecordingBugReporter())
+            )
         )
 
         #expect(pressing.link == bridge.pick)
@@ -310,7 +316,10 @@ struct PressingTableWidthTests {
             BridgeYearStatement(year: 1993, catalogs: [.discogs]),
         ]
         let pressing = try #require(
-            Pressing(bridge: bridge, reportingTo: RecordingBugReporter())
+            Pressing(
+                bridge: bridge,
+                reportingTo: BugReports(RecordingBugReporter())
+            )
         )
         let paneWidth: CGFloat = 480
         let laidOut = LaidOutWidth()

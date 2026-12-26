@@ -112,9 +112,12 @@ enum RestoreCodePrinting {
         failed: @escaping (DisplayError) -> Void
     ) {
         guard let pdf = pdf(of: page) else {
-            let detail = "Core Graphics made no PDF context for the restore code's page"
-            logger.error("\(detail)")
-            bugReports.report(operation: "print the restore code", detail: detail)
+            logger.reportBug(
+                operation: "print the restore code",
+                detail:
+                    "Core Graphics made no PDF context for the restore code's page",
+                to: bugReports
+            )
             failed(DisplayError(line: localizedCoreString("core.error.category.internal")))
             return
         }

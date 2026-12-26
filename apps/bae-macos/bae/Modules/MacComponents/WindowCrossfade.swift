@@ -61,7 +61,7 @@ private final class CrossfadeNSView: NSView {
     func listen(
         to changes: AnyPublisher<Void, Never>,
         duration: CFTimeInterval,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         subscription = changes.sink { [weak self] in
             self?.crossfade(duration: duration, bugReporter: bugReporter)
@@ -73,9 +73,9 @@ private final class CrossfadeNSView: NSView {
     /// changes without the fade.
     private func crossfade(
         duration: CFTimeInterval,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
-        let missing: String
+        let missing: StaticString
         if let layer = window?.contentView?.layer {
             layer.addCrossfade(duration: duration)
             return
@@ -91,7 +91,7 @@ private final class CrossfadeNSView: NSView {
         }
         logger.reportBug(
             operation: "crossfade a window",
-            detail: missing,
+            detail: AppBug(missing),
             to: bugReporter
         )
     }

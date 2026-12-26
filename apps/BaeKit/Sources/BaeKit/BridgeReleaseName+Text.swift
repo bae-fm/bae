@@ -3,7 +3,7 @@ import Foundation
 extension BridgeReleaseName {
     /// What a list of an album's releases calls this one, in the current
     /// locale.
-    public func text(reportingTo bugReporter: any BridgeBugReporter) -> String {
+    public func text(reportingTo bugReporter: BugReports) -> String {
         switch self {
         case .named(let name):
             name

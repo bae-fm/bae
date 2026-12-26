@@ -60,11 +60,14 @@ public final class SettingsRead<Value: Equatable & Sendable> {
     /// Read again after a failure, while the read runs. A Retry after the
     /// read stopped is a bug: it goes to `bugReporter`, and the read shows it
     /// as its failure.
-    public func retry(reportingTo bugReporter: any BridgeBugReporter) {
+    public func retry(reportingTo bugReporter: BugReports) {
         guard let current = running else {
             let bug = logger.reportBug(
                 operation: "SettingsRead.retry",
-                detail: "Retry of the \(what) read came after it stopped",
+                detail: AppBug(
+                    "Retry of a settings read came after it stopped",
+                    localDetail: "the \(what) read"
+                ),
                 to: bugReporter
             )
             if let shown = DisplayError(bug) { state = .failed(shown) }

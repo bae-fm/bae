@@ -78,7 +78,7 @@ private struct CodeEditor: NSViewRepresentable {
     @Binding
     var focused: Bool
     let focus: FieldFocus
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -154,11 +154,12 @@ private struct CodeEditor: NSViewRepresentable {
         // A text field's cell always copies to a cell. Anything else is a
         // bug, and SwiftUI then gives the field its own size.
         guard let cell = nsView.cell?.copy() as? NSCell else {
-            let detail =
-                "the code field's cell \(String(describing: nsView.cell)) copied to no cell"
             logger.reportBug(
                 operation: "size the code field",
-                detail: detail,
+                detail: AppBug(
+                    "the code field's cell copied to no cell",
+                    localDetail: String(describing: nsView.cell)
+                ),
                 to: bugReporter
             )
             return nil
@@ -188,8 +189,10 @@ private struct CodeEditor: NSViewRepresentable {
             // Only the field this coordinator is the delegate of sends it.
             // Anything else is a bug that leaves the form as it was.
             guard let field = notification.object as? NSTextField else {
-                let detail =
-                    "a code edit came from \(String(describing: notification.object))"
+                let detail = AppBug(
+                    "a code edit came from another object",
+                    localDetail: String(describing: notification.object)
+                )
                 parent.onBug(
                     logger.reportBug(
                         operation: "edit a code",

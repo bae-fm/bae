@@ -66,7 +66,7 @@ public struct AlbumDetail: Sendable {
 
     public init(
         page: AlbumPageValue,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) {
         album = page.head.album
         rating = page.head.rating

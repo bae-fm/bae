@@ -51,7 +51,7 @@ public final class SettingsCalls: Sendable, Observable {
     convenience init(
         handle: AppHandle,
         unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.init(
             libraryName: {

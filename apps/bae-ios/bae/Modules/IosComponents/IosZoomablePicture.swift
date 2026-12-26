@@ -23,7 +23,7 @@ public struct IosZoomablePicture: UIViewRepresentable {
     /// Whether the picture is the gallery's shown page.
     let shown: Bool
     let images: ImageStore
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
     /// Core could not give the picture's tiles, which the gallery shows.
     let onFailure: (_ failure: LightboxFailure) -> Void
     let onDismiss: () -> Void
@@ -34,7 +34,7 @@ public struct IosZoomablePicture: UIViewRepresentable {
         label: String,
         shown: Bool,
         images: ImageStore,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         onFailure: @escaping (_ failure: LightboxFailure) -> Void,
         onDismiss: @escaping () -> Void
     ) {
@@ -92,7 +92,7 @@ public struct IosZoomablePicture: UIViewRepresentable {
             to view: IosZoomScrollView,
             picture: BridgeCoverImageSource?,
             images: ImageStore,
-            bugReporter: any BridgeBugReporter
+            bugReporter: BugReports
         ) {
             self.view = view
             view.delegate = self

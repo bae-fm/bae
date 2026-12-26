@@ -54,7 +54,7 @@ public final class LibrarySetup: Sendable, Observable {
     /// A new setup call's steps, pulled on the process's host.
     private let makeSetupSteps: @Sendable () -> LibrarySetupSteps
     /// Where a restore or join screen reports a bug it finds itself.
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     /// Where the welcome screen counts each command it sends core.
     public let unanswered: UnansweredCount?
 
@@ -85,7 +85,7 @@ public final class LibrarySetup: Sendable, Observable {
         decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
             try decodeCodeInfo(code: $0)
         },
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         unanswered: UnansweredCount? = nil
     ) {
         self.bugReporter = bugReporter
@@ -111,7 +111,7 @@ public final class LibrarySetup: Sendable, Observable {
     public static func live(
         host: BridgeHost,
         deviceName: String,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         wiring: HostWiring
     ) -> LibrarySetup {
         live(
@@ -135,7 +135,7 @@ public final class LibrarySetup: Sendable, Observable {
     public static func live(
         host: BridgeHost,
         deviceName: String,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         wiring: HostWiring,
         decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
             try decodeCodeInfo(code: $0)
@@ -234,16 +234,16 @@ public final class LibrarySetup: Sendable, Observable {
                     LibraryBootstrap(
                         host: BaeHost.inTemporaryFolder(),
                         deviceName: "Preview Device",
-                        bugReporter: CoreBugReporter()
+                        bugReporter: BugReports(CoreBugReporter())
                     )
                 },
                 makeSetupSteps: {
                     LibrarySetupSteps(
                         host: BaeHost.inTemporaryFolder(),
-                        bugReporter: CoreBugReporter()
+                        bugReporter: BugReports(CoreBugReporter())
                     )
                 },
-                bugReporter: CoreBugReporter()
+                bugReporter: BugReports(CoreBugReporter())
             )
         }
     #endif

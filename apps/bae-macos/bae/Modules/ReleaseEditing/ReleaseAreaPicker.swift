@@ -46,7 +46,7 @@ struct ReleaseAreaPicker: View {
     @MacMenuBuilder
     static func menu(
         area: BridgeReleaseArea?,
-        reportingTo bugReporter: any BridgeBugReporter,
+        reportingTo bugReporter: BugReports,
         choose: @escaping @MainActor (BridgeReleaseArea?) -> Void
     ) -> [MacMenuEntry] {
         MacMenuItem(
@@ -81,7 +81,7 @@ struct ReleaseAreaPicker: View {
     /// the order a person looks one up in.
     private static func byName(
         _ areas: [BridgeReleaseArea],
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> [(area: BridgeReleaseArea, name: String)] {
         areas
             .map { ($0, $0.text(reportingTo: bugReporter)) }

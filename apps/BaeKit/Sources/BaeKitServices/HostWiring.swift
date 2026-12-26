@@ -41,7 +41,7 @@ public struct HostWiring: Sendable {
     /// The production wiring over the process's host.
     public static func live(
         host: BridgeHost,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) -> HostWiring {
         HostWiring(
             openProgress: {

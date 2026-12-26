@@ -243,7 +243,10 @@ struct CloudHomeSetupInteractionTests {
                 onDone: {}
             )
             .environment(
-                Sync(handle: handle, bugReporter: RecordingBugReporter())
+                Sync(
+                    handle: handle,
+                    bugReporter: BugReports(RecordingBugReporter())
+                )
             )
             .environment(CloudSyncSetup()),
             size: NSSize(width: 460, height: 600),

@@ -584,9 +584,15 @@ extension AppSessionHolder {
                 return
             }
             catch {
-                let detail = String(reflecting: error)
-                logger.error("The wait for a copy reset of \(libraryId) failed: \(detail)")
-                self?.bugReports.report(operation: "BridgeSync.copyReset", detail: detail)
+                logger.reportBug(
+                    operation: "BridgeSync.copyReset",
+                    detail: AppBug(
+                        "the wait for a copy reset failed",
+                        error: error,
+                        localDetail: "the library \(libraryId)"
+                    ),
+                    to: self?.bugReports
+                )
                 return
             }
             // The reset runs as a command of its own: closing the library

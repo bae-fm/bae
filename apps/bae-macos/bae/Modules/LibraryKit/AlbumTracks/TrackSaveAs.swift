@@ -12,7 +12,7 @@ import MacServices
 public struct TrackSaveAs {
     let panels: any FilePanelPresenter
     /// Takes a panel's bug.
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
     let export: TrackSave
     let configStore: ConfigStore
     let outputs: Outputs
@@ -21,7 +21,7 @@ public struct TrackSaveAs {
 
     public init(
         panels: any FilePanelPresenter,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         export: TrackSave,
         configStore: ConfigStore,
         outputs: Outputs,

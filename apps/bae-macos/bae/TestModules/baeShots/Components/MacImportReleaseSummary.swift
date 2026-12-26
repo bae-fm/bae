@@ -137,7 +137,7 @@ extension ShotScene {
         }
         return ImportReleaseSummary(
             summary: summary,
-            reportingTo: RecordingBugReporter()
+            reportingTo: BugReports(RecordingBugReporter())
         )
     }
 

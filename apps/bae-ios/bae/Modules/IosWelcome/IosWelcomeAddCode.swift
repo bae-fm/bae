@@ -3,6 +3,9 @@ import BaeKitServices
 import BaeKitViews
 import IosComponents
 import SwiftUI
+import OSLog
+
+private let logger = Logger.bae("IosWelcomeAddCode")
 
 /// The welcome while a code is scanned, entered or resumed, or a saved
 /// restore code restores. Scan code shows the scanner, a screen of its own,
@@ -130,9 +133,10 @@ struct IosWelcomeAddCode<Background: View>: View {
         case .unavailable(let detail):
             cameraFailure = DisplayError(line: line, detail: detail)
         case .refused:
-            bugReports.report(
+            logger.reportBug(
                 operation: "IosQRScanner.start",
-                detail: "the capture session refused the camera or its output"
+                detail: "the capture session refused the camera or its output",
+                to: bugReports
             )
             cameraFailure = DisplayError(line: line)
         }

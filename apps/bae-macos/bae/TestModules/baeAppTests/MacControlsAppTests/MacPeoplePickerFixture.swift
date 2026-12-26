@@ -63,7 +63,7 @@ enum MacPeoplePickerFixture {
         let library = Library(
             handle: handle,
             unanswered: nil,
-            bugReporter: RecordingBugReporter()
+            bugReporter: BugReports(RecordingBugReporter())
         )
         return MacPeoplePicker(
             field: nil,

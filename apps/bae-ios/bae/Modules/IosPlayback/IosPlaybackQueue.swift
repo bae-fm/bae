@@ -393,11 +393,16 @@ private struct QueueLaneRows: View {
         guard let entry = lift.entry else {
             // The list lifts a row through `lifting`, so a drop always
             // follows one.
-            let detail = "a drop in the \(lane) lane to \(destination) followed no lift"
-            logger.error("Reorder sent nothing: \(detail)")
-            bugReports.report(operation: "move a queued track", detail: detail)
             commands.failure = DisplayError(
-                BridgeError.Diagnostic(category: .internal, detail: detail)
+                logger.reportBug(
+                    operation: "move a queued track",
+                    detail: AppBug(
+                        "a drop followed no lift, so the reorder sent nothing",
+                        localDetail:
+                            "a drop in the \(lane) lane to \(destination)"
+                    ),
+                    to: bugReports
+                )
             )
             return
         }

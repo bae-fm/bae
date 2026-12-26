@@ -73,7 +73,7 @@ struct IosSettingsInviteCode: View {
         // bug: report it, and close the sheet instead of showing it empty.
         .onChange(of: invite != nil && configStore.storage == nil) { _, missing in
             guard missing else { return }
-            let detail = "a library with an open invite has no storage location"
+            let detail: AppBug = "a library with an open invite has no storage location"
             BugReports.reportAndTell(
                 "show an invite",
                 detail: detail,

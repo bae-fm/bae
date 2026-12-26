@@ -148,7 +148,7 @@ public final class PictureTileSource: @unchecked Sendable {
 
     private let picture: BridgeCoverImageSource
     private let images: ImageStore
-    private let bugReporter: any BridgeBugReporter
+    private let bugReporter: BugReports
     /// Runs on the main actor when the levels arrive.
     private let levelsArrived: @MainActor @Sendable (BridgePictureTiles) -> Void
     /// Runs on the main actor when a tile arrives.
@@ -171,7 +171,7 @@ public final class PictureTileSource: @unchecked Sendable {
     public init(
         picture: BridgeCoverImageSource,
         images: ImageStore,
-        bugReporter: any BridgeBugReporter,
+        bugReporter: BugReports,
         levelsArrived:
             @escaping @MainActor @Sendable (BridgePictureTiles) ->
             Void,

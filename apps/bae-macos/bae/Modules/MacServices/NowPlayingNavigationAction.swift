@@ -11,12 +11,12 @@ private let logger = Logger.bae("NowPlayingNavigationAction")
 public struct NowPlayingNavigationAction {
     let playbackStore: PlaybackStore
     let uiStore: UiStore
-    let bugReporter: any BridgeBugReporter
+    let bugReporter: BugReports
 
     public init(
         playbackStore: PlaybackStore,
         uiStore: UiStore,
-        bugReporter: any BridgeBugReporter
+        bugReporter: BugReports
     ) {
         self.playbackStore = playbackStore
         self.uiStore = uiStore
@@ -56,14 +56,14 @@ public struct NowPlayingNavigationAction {
     /// it. The action reports the event to the crash reporter as a bug, logs
     /// it, and tells the person something went wrong.
     private func reportNoTarget() {
-        let detail =
-            "Go to Now Playing ran with no library track in \(String(describing: playbackStore.nowPlaying))"
-        logger.error("\(detail)")
-        bugReporter
-            .report(
-                operation: "NowPlayingNavigationAction.perform",
-                detail: detail
-            )
+        logger.reportBug(
+            operation: "NowPlayingNavigationAction.perform",
+            detail: AppBug(
+                "Go to Now Playing ran with no library track",
+                localDetail: String(describing: playbackStore.nowPlaying)
+            ),
+            to: bugReporter
+        )
         uiStore.showError(
             DisplayError(
                 line: localizedCoreString("core.error.category.internal")

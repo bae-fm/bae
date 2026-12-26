@@ -12,7 +12,7 @@ extension MacImportIdentify {
     struct ImportServices {
         let importer: Importer
         let importStore: ImportStore
-        let bugReporter: any BridgeBugReporter
+        let bugReporter: BugReports
     }
 
     /// Which candidate a search pane renders. Core marks the pane's row that
@@ -248,7 +248,7 @@ extension MacImportIdentify {
     private static func searchPaneState(
         input: SearchPaneInput,
         importStore: ImportStore,
-        reportingTo bugReporter: any BridgeBugReporter
+        reportingTo bugReporter: BugReports
     ) -> ImportSearchState {
         let candidate = input.candidate
         let isActionable =
