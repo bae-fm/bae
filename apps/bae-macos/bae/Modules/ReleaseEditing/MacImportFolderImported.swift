@@ -17,7 +17,7 @@ public struct MacImportFolderImported: View {
     let candidate: Candidate
     /// Whether the candidate is the selected folder. The window keeps drawing
     /// the previous folder until the selected one's reads have answered.
-    let isSelected: Bool
+    let isSelected: Reading<Bool>
     let releaseId: String
     let albumId: String
     @Environment(\.commandCount)
@@ -29,7 +29,7 @@ public struct MacImportFolderImported: View {
 
     public init(
         candidate: Candidate,
-        isSelected: Bool,
+        isSelected: Reading<Bool>,
         releaseId: String,
         albumId: String,
         editCommands: ReleaseEditCommands,
@@ -83,7 +83,7 @@ public struct MacImportFolderImported: View {
                     images: .folder(images, open: onOpenImages),
                     onSaved: { _ in }
                 )
-                .disabled(!isSelected)
+                .enabled(while: isSelected)
             }
             else if let loadError {
                 MacNotice(

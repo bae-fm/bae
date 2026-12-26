@@ -50,8 +50,8 @@ extension WorkBudgets {
         of: .importPane(.returnToAFolder),
         [
             (
-                "The pane's part runs as the selection's keys change, which turns off the folder it shows, as core says what the selection is now, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 3]]
+                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
+                ["SplitPart": [.body: 2]]
             )
         ]
     )
@@ -60,8 +60,8 @@ extension WorkBudgets {
         of: .importPane(.leaveFindOnlineForAFolderBeingRead),
         [
             (
-                "The pane's part runs as the selection's keys change, which turns off the folder it shows, as core says what the selection is now, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 3]]
+                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
+                ["SplitPart": [.body: 2]]
             )
         ]
     )
@@ -70,24 +70,13 @@ extension WorkBudgets {
         of: .importPane(.returnToFindOnlineFromADraft),
         [
             (
-                "The pane's part runs as the selection's keys change, which turns off the folder it shows, as core says what the selection is now, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 3]]
-            )
-        ]
-    )
-
-    static let leaveAnImportedFolderForOneBeingReadExceptions = exceptions(
-        of: .importPane(.leaveAnImportedFolderForOneBeingRead),
-        [
-            (
-                "The pane's part runs as the selection's keys change, which turns off the editor it shows, and as core says what the selection is now.",
+                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
                 ["SplitPart": [.body: 2]]
             )
         ]
     )
 
     static let importPaneExceptions: [[Exception]] = [
-        leaveAnImportedFolderForOneBeingReadExceptions,
         leaveFindOnlineForAFolderBeingReadExceptions,
         returnToFindOnlineFromADraftExceptions,
         returnToAFolderExceptions,
@@ -128,8 +117,6 @@ extension WorkBudgets {
         openFindOnlineSearchExceptions,
         openFolderExceptions,
         openFolderUnderLightboxExceptions,
-        deselectFolderExceptions,
-        separateShownReleaseExceptions,
         openImportedFolderExceptions,
         openImportingFolderExceptions,
         retryImportedReleaseExceptions,
@@ -169,31 +156,11 @@ extension WorkBudgets {
         of: .importPane(.openFolderUnderLightbox),
         [
             (
-                "The lightbox closes as the selection moves to the other folder, and the window and its pane run again as core's read of that folder answers, the pane also as the selection's keys change.",
+                "The lightbox closes as the selection moves to the other folder, and the window and its pane run again as core's read of that folder answers.",
                 [
                     "MacImportWindow": [.body: 2],
-                    "SplitPart": [.body: 3],
+                    "SplitPart": [.body: 2],
                 ]
-            )
-        ]
-    )
-
-    static let deselectFolderExceptions = exceptions(
-        of: .importPane(.deselectFolder),
-        [
-            (
-                "The pane's part runs as the selection's keys change, which turns off the folder it shows, and as core says that nothing is selected.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
-    static let separateShownReleaseExceptions = exceptions(
-        of: .importPane(.separateShownRelease),
-        [
-            (
-                "The pane's part runs as the selection's keys change to the releases made, which turns off the folder it shows, and as core says what the selection is now.",
-                ["SplitPart": [.body: 2]]
             )
         ]
     )
@@ -811,8 +778,8 @@ extension WorkBudgets {
         of: .importPane(.refuseImportOverStoppedSelectionCommand),
         [
             (
-                "The stopped command selects the refused folder, then the Import selects its own folder again: the window and the list's split take each, the split also as the selection's keys change.",
-                ["MacImportWindow": [.body: 2], "SplitPart": [.body: 5]]
+                "The stopped command selects the refused folder, then the Import selects its own folder again: the window and the list's split take each.",
+                ["MacImportWindow": [.body: 2], "SplitPart": [.body: 3]]
             ),
             (
                 "The folder's pane turns its controls off while the refused folder is the selected one, and on again.",

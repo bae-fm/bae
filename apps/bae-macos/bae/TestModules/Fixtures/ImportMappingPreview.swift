@@ -68,7 +68,7 @@ enum ImportMappingPreview {
         store.selectedCandidates[candidate.key] = candidate
         return MacImportFolder(
             candidate: candidate,
-            isSelected: true,
+            isSelected: .value(true),
             importStore: store,
             identifyFollower: CandidateIdentifyFollower(),
             isApplyingMetadata: false,

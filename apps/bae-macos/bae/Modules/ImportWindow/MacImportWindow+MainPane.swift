@@ -45,15 +45,19 @@ extension MacImportWindow {
     func mainPane(for candidate: Candidate) -> some View {
         // Until the newly selected folder's reads have answered, the pane
         // draws the previous one, which takes no change. The selection's keys
-        // change before the read of what they hold answers.
-        let isSelected = importSelection.keys.contains(candidate.key)
+        // change before the read of what they hold answers. The views that
+        // turn off read the keys, so a change to them runs no body here.
+        let selection = importSelection
+        let key = candidate.key
+        let isSelected = Reading<Bool>
+            .live { selection.keys.contains(key) }
         return VStack(spacing: 0) {
             if case .folder(_, .several(let parts)) = candidate.source {
                 ImportCombinedSourceView(
                     parts: parts,
-                    canSeparate: isSelected
-                        && candidate.live?.offers
-                            .contains { $0.action == .separate } == true,
+                    canSeparate: candidate.live?.offers
+                        .contains { $0.action == .separate } == true,
+                    isSelected: isSelected,
                     onSeparate: { separateShownCandidate(candidate.key) }
                 )
             }
@@ -82,7 +86,7 @@ extension MacImportWindow {
     @ViewBuilder
     private func mappingPane(
         for candidate: Candidate,
-        isSelected: Bool
+        isSelected: Reading<Bool>
     ) -> some View {
         switch candidate.importStatus {
         case .complete(let release):
@@ -120,7 +124,7 @@ extension MacImportWindow {
 
     private func preparingMappingPane(
         for candidate: Candidate,
-        isSelected: Bool
+        isSelected: Reading<Bool>
     ) -> some View {
         MacImportFolder(
             candidate: candidate,

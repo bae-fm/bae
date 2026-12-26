@@ -21,7 +21,7 @@ public struct MacImportFolder: View {
     let candidate: Candidate
     /// Whether the candidate is the selected folder. The window keeps drawing
     /// the previous folder until the selected one's reads have answered.
-    let isSelected: Bool
+    let isSelected: Reading<Bool>
     /// The store the candidate comes from, for Find online, which reads its
     /// pick there and writes its form and picks to it.
     let importStore: ImportStore
@@ -56,7 +56,7 @@ public struct MacImportFolder: View {
 
     public init(
         candidate: Candidate,
-        isSelected: Bool,
+        isSelected: Reading<Bool>,
         importStore: ImportStore,
         identifyFollower: CandidateIdentifyFollower,
         isApplyingMetadata: Bool,
@@ -131,7 +131,7 @@ public struct MacImportFolder: View {
     /// Whether the folder takes changes: it is the selected one, and core can
     /// act on it.
     private var actionable: Bool {
-        isSelected && candidate.head?.actionable == true
+        isSelected() && candidate.head?.actionable == true
     }
 
     private var searching: Bool {
@@ -217,7 +217,7 @@ public struct MacImportFolder: View {
         )
         .equatable()
         // The editor's `editable` leaves identification's results on.
-        .disabled(!isSelected)
+        .enabled(while: isSelected)
     }
 
     /// The card's commit row over the draft's `summary`, absent while the

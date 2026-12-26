@@ -13,6 +13,8 @@ struct ImportCombinedSourceView: View {
 
     let parts: [BridgeReleasePart]
     let canSeparate: Bool
+    /// Whether the folder shown is the selected one.
+    let isSelected: Reading<Bool>
     let onSeparate: () -> Void
 
     var body: some View {
@@ -35,6 +37,7 @@ struct ImportCombinedSourceView: View {
             .fixedSize()
             MacButton("Keep as separate releases", action: onSeparate)
                 .disabled(!canSeparate)
+                .enabled(while: isSelected)
         }
         .padding(ThemeSpace.edge)
         .background(Theme.surfaceElevated)
