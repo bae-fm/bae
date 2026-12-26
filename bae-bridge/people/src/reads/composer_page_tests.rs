@@ -3,6 +3,7 @@
 //! read the page's index.
 
 use super::*;
+use crate::reads::person_page::tests::{seven_works, FIRST_OF_SEVEN, PERSON};
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::composed_work::*;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -168,6 +169,7 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
                 .expect("the query stays open")
                 .result
                 .unwrap()
+                .read
                 .rows
                 .into_iter()
                 .map(|(row, _key)| (row.work.work_id, row.part, row.page_work_id))
@@ -178,6 +180,8 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
     let rows =
         [under(PARENT, false, PARENT), under(MOVEMENT, true, PARENT), under(SOLO, false, SOLO)];
     assert_eq!(works(top_window()).await, rows);
+    // With fewer than five works, the page shows every row of the section.
+    assert_eq!(works_window(&db, COMPOSER).await.shown, 3);
     let from = composer_page_key_at(&db, COMPOSER, PageParts::WorksOnly, 1)
         .await
         .unwrap()
@@ -186,6 +190,70 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
 
     // The list's items are the works, not the parts beneath them.
     assert_eq!(length(&db, COMPOSER, PageParts::WorksOnly).await, PageLength { rows: 3, works: 2 });
+}
+
+/// The *Works* window of `person_id`'s page from its top, as it reads now.
+async fn works_window(db: &Store, person_id: &str) -> PersonWorksWindow {
+    subscribe_person_works_window(db, person_id, top_window())
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap()
+}
+
+/// Where a *Works* window's value places its first row, how many rows it has,
+/// and how many rows from the list's top the page shows.
+fn extent(window: PersonWorksWindow) -> (u64, usize, u64) {
+    (window.read.before.row, window.read.rows.len(), window.shown)
+}
+
+/// Write a third part under the first of the [`seven_works`], and give back
+/// the extent of `live`'s next value.
+async fn after_a_part_under_the_first_work(
+    db: &Store,
+    live: &mut coven::ReconfigurableLiveQuery<ListWindow, PersonWorksWindow, DbError>,
+) -> (u64, usize, u64) {
+    const THIRD: &str = "0a1b2c3d-0005-4000-8000-000000000103";
+    RecordsFixture::new()
+        .work_of_type(THIRD, "Part A3", "part")
+        .part(FIRST_OF_SEVEN, THIRD)
+        .composer(THIRD, PERSON)
+        .write(&test_records(db))
+        .await;
+    let after = tokio::time::timeout(HANG_GUARD, live.next_inline())
+        .await
+        .expect("a part wakes the window")
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    extent(after)
+}
+
+#[tokio::test]
+async fn a_part_under_one_of_the_first_five_works_moves_the_end_of_the_rows_with_them() {
+    let (db, _tmp) = seven_works().await;
+    let mut live = subscribe_person_works_window(&db, PERSON, top_window());
+    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
+    assert_eq!(extent(first), (0, 21, 15));
+
+    assert_eq!(after_a_part_under_the_first_work(&db, &mut live).await, (0, 22, 16));
+}
+
+#[tokio::test]
+async fn a_works_window_from_a_key_says_the_same_end_of_the_rows() {
+    let (db, _tmp) = seven_works().await;
+    let from = composer_page_key_at(&db, PERSON, PageParts::WorksOnly, 10)
+        .await
+        .unwrap()
+        .expect("a row at 10");
+    let mut live =
+        subscribe_person_works_window(&db, PERSON, ListWindow { from: Some(from), limit: 50 });
+    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
+    assert_eq!(extent(first), (10, 11, 15));
+
+    // The part is above the window's rows, which move down the list.
+    assert_eq!(after_a_part_under_the_first_work(&db, &mut live).await, (11, 11, 16));
 }
 
 #[tokio::test]

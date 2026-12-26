@@ -89,7 +89,7 @@
             case .personMembers(let rows): rowCount = rows.count
             case .personMerge(let rows): rowCount = rows.count
             case .artistSearch(let rows): rowCount = rows.count
-            case .personWorks(let rows):
+            case .personWorks(let rows, _):
                 return BridgePeopleListCount(
                     rows: UInt64(rows.count),
                     items: UInt64(rows.count { !$0.part })

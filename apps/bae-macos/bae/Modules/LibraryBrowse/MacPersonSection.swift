@@ -64,7 +64,7 @@ struct MacPersonSection: View {
             PersonSectionReadNotice(list: list, look: .filled)
             MacPersonSectionRows(
                 list: list,
-                previewPositions: Int(section.shown),
+                preview: section,
                 columns: columns
             )
         }

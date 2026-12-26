@@ -15,7 +15,7 @@ use bae_records::records::browse_fragments::{
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
 use bae_store::{
-    statement_optional, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead,
+    exactly_one, statement_optional, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead,
 };
 
 /// Which rows of a composer's page a read lists: the whole page, or its
@@ -487,20 +487,36 @@ pub fn subscribe_composer_page_window(
         .process(|window, read| WindowRead::of(window, read, Ok)?.try_map_rows(page_row))
 }
 
+/// One window of the *Works* section of a person's page.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct PersonWorksWindow {
+    pub read: WindowRead<BridgePersonWork>,
+    /// How many rows from the list's top the person's page shows.
+    pub shown: u64,
+}
+
 /// Follow one window of the *Works* section of `person_id`'s page: the rows at
-/// or after a key of its order, each a work or a part listed beneath one.
+/// or after a key of its order, each a work or a part listed beneath one, and,
+/// on the same snapshot, how many rows from the list's top the page shows.
 pub(crate) fn subscribe_person_works_window(
     store: &Store,
     person_id: &str,
     initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgePersonWork>, DbError> {
+) -> coven::ReconfigurableLiveQuery<ListWindow, PersonWorksWindow, DbError> {
     let person_id = person_id.to_string();
     store
         .subscribe_reconfigurable(initial, move |window| {
-            window_read(&person_id, PageParts::WorksOnly, window, ComposerWorkEntry::from_page)
+            let entry = ComposerWorkEntry::from_page;
+            let rows = window_read(&person_id, PageParts::WorksOnly, window, entry)?;
+            Ok(coven::Both(rows, crate::reads::person_page::shown_works_rows_read(&person_id)))
         })
-        .process(|window, read| {
-            WindowRead::of(window, read, Ok)?.try_map_rows(ComposerWorkEntry::row)
+        .process(|window, (read, shown)| {
+            let shown =
+                exactly_one::<crate::reads::person_page::ShownWorksRowsOfParams, _>(shown)?.entries;
+            Ok(PersonWorksWindow {
+                read: WindowRead::of(window, read, Ok)?.try_map_rows(ComposerWorkEntry::row)?,
+                shown: to_u64(shown, "a count")?,
+            })
         })
 }
 

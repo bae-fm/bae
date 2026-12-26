@@ -631,6 +631,12 @@ where
         counted.max(delivered)
     }
 
+    /// Where the latest window's answer ends a person's page's preview of the
+    /// list, as [`ListViewDelivery::shown`].
+    pub fn shown(&self) -> Option<usize> {
+        self.window.as_ref()?.shown
+    }
+
     pub fn sections(&self) -> Option<&Sections> {
         self.sections.as_ref()
     }

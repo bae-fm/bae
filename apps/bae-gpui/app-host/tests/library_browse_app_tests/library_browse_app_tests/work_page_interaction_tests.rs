@@ -33,7 +33,9 @@ fn linked_composer_stage(
         page_work_id: "work-0".into(),
     };
     let rows = vec![row(0, "work-0", WORK, false), row(1, "work-part", PART, true)];
-    fixtures.lists.set(list_key(kind), vec![Ok(BridgePeopleListRows::PersonWorks { rows })]);
+    fixtures
+        .lists
+        .set(list_key(kind), vec![Ok(BridgePeopleListRows::PersonWorks { rows, shown: 2 })]);
     fixtures.works = Some(work_pages());
     PersonStage::open_with_works(fixtures, credits, cx)
 }

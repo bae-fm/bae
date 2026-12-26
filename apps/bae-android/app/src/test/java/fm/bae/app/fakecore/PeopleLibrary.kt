@@ -53,7 +53,8 @@ internal object PeopleLibrary {
                 )
             }
         val sections = listOfNotNull(albumSection(albums)).toMutableList()
-        if (works.isNotEmpty()) sections += workSection(works)
+        // No person of the browse library has more than five works, so the page shows each row.
+        if (works.isNotEmpty()) sections += workSection(works, shown = works.size)
         return PersonPageModel(BrowseLibrary.personHead(name), sections)
     }
 
@@ -68,31 +69,30 @@ internal object PeopleLibrary {
     fun albumSection(
         kind: BridgePersonSectionKind,
         albums: List<BridgeAlbumAppearance>,
-    ) = PersonSectionModel(section(kind, albums.size, shown = minOf(2, albums.size)), BridgePeopleListRows.Albums(albums))
+    ) = PersonSectionModel(section(kind, albums.size, shown = minOf(2, albums.size), most = 2), BridgePeopleListRows.Albums(albums))
 
-    fun workSection(works: List<BridgePersonWork>): PersonSectionModel {
-        val roots = works.filterNot { it.part }
-        val shownIds = roots.take(WORKS_SHOWN).map { it.pageWorkId }.toSet()
-        val shown = works.count { it.pageWorkId in shownIds }
-        return PersonSectionModel(
-            BridgePersonSection(BridgePersonSectionKind.Works, roots.size.toULong(), shown.toULong(), roots.size > WORKS_SHOWN),
-            BridgePeopleListRows.PersonWorks(works),
-        )
-    }
-
-    private const val WORKS_SHOWN = 5
+    /** The Works section of [works], of which the page shows the first [shown] rows. */
+    fun workSection(
+        works: List<BridgePersonWork>,
+        shown: Int,
+    ) = PersonSectionModel(
+        section(BridgePersonSectionKind.Works, works.count { !it.part }, shown, most = 5, showsSeeAll = shown < works.size),
+        BridgePeopleListRows.PersonWorks(works, shown.toULong()),
+    )
 
     fun memberSection(
         kind: BridgePersonSectionKind,
         name: String,
     ) = PersonSectionModel(
-        section(kind, 1),
+        section(kind, 1, shown = 1, most = 5),
         BridgePeopleListRows.PersonMembers(listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano")))),
     )
 
     private fun section(
         kind: BridgePersonSectionKind,
         count: Int,
-        shown: Int = count,
-    ) = BridgePersonSection(kind, count.toULong(), shown.toULong(), count > shown)
+        shown: Int,
+        most: Int,
+        showsSeeAll: Boolean = count > shown,
+    ) = BridgePersonSection(kind, count.toULong(), shown.toULong(), most.toULong(), showsSeeAll)
 }

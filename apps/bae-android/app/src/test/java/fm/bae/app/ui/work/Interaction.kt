@@ -427,6 +427,12 @@ enum class Interaction(
     /** A tap on a work on a person's page opens the work. */
     OPEN_WORK_FROM_PERSON,
 
+    /** A sync adds a part under a work above the row on top of a person's page, which keeps that row where it is. */
+    SYNC_PART_ON_A_PERSON_PAGE,
+
+    /** A sync adds a member above the member on top of a person's page, which keeps that row where it is. */
+    SYNC_MEMBER_ON_A_PERSON_PAGE,
+
     /** The ⋮ button of a person's page opens its menu. */
     OPEN_PERSON_OPTIONS,
 

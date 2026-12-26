@@ -12,8 +12,8 @@ struct MacPersonSectionRows: View {
     private var countsBody
 
     let list: PersonSectionList
-    /// The positions core assigns to the preview, or nil for the full section.
-    let previewPositions: Int?
+    /// The section whose preview the rows are, or nil for the full section.
+    let preview: BridgePersonSection?
     /// How many tiles a row of albums holds, or nil until the section has a
     /// width.
     let columns: Int?
@@ -24,23 +24,28 @@ struct MacPersonSectionRows: View {
             case .albums(let albums):
                 if let columns {
                     MacArtistAlbumGrid(columns: columns) {
-                        KeptListRows(list: albums, limit: previewPositions) {
-                            index in
+                        KeptListRows(
+                            list: albums,
+                            limit: preview.map { section in
+                                { @MainActor in
+                                    section.positionsLaidOut(of: albums)
+                                }
+                            }
+                        ) { index in
                             MacArtistAlbumSlot(
                                 entry: albums.row(at: index),
                                 columns: columns
                             )
                         }
                     }
-                    .keptList(albums, limit: previewPositions)
+                    .keptList(albums, cut: preview != nil)
                 }
             case .members(let members):
-                PositionRows(list: members, previewPositions: previewPositions)
-                {
+                PositionRows(list: members, preview: preview) {
                     MacPersonMemberRow(row: $0)
                 }
             case .works(let works):
-                PositionRows(list: works, previewPositions: previewPositions) {
+                PositionRows(list: works, preview: preview) {
                     MacPersonWorkRow(row: $0)
                 }
             }
@@ -59,7 +64,7 @@ private struct PositionRows<
     private var countsBody
 
     let list: PaginatedList<Row>
-    let previewPositions: Int?
+    let preview: BridgePersonSection?
     @ViewBuilder
     let row: (Row) -> RowView
 
@@ -68,7 +73,7 @@ private struct PositionRows<
             // A preview is a few rows, which a stack that lays them all out
             // gives their heights, so the sections under it stand where they
             // are. A whole list is lazy.
-            if previewPositions == nil {
+            if preview == nil {
                 LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                     rows
                 }
@@ -79,12 +84,17 @@ private struct PositionRows<
                 }
             }
         }
-        .keptList(list, limit: previewPositions)
+        .keptList(list, cut: preview != nil)
         .countsLayout(countsBody)
     }
 
     private var rows: some View {
-        KeptListRows(list: list, limit: previewPositions) { index in
+        KeptListRows(
+            list: list,
+            limit: preview.map { section in
+                { @MainActor in section.positionsLaidOut(of: list) }
+            }
+        ) { index in
             ZStack {
                 if let entry = list.row(at: index) {
                     row(entry)

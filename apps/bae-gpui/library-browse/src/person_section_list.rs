@@ -4,8 +4,8 @@
 use std::ops::Range;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeError, BridgePersonMember, BridgePersonSectionKind,
-    BridgePersonWork,
+    BridgeAlbumAppearance, BridgeError, BridgePersonMember, BridgePersonSection,
+    BridgePersonSectionKind, BridgePersonWork,
 };
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads,
@@ -90,10 +90,17 @@ impl PersonSectionList {
         each!(&self.rows, list => list.read(cx).initial_error().cloned())
     }
 
-    /// How many items core counts in the section, which for *Works* is its works without their
-    /// parts. None until the count answers.
-    pub(crate) fn counted_items(&self, cx: &App) -> Option<u64> {
-        each!(&self.rows, list => list.read(cx).count().map(|count| count.items as u64))
+    /// How many positions the page lays out of `section`, whose list this is, from the same
+    /// answer as its rows: the delivery's `shown` for *Works*, and else the list's positions, at
+    /// most `most`. None until the list has answered.
+    pub(crate) fn laid_out(&self, section: &BridgePersonSection, cx: &App) -> Option<usize> {
+        match &self.rows {
+            PersonSectionRows::Works(works) => works.read(cx).shown(),
+            PersonSectionRows::Albums(_) | PersonSectionRows::Members(_) => {
+                let counted = self.stack_position_count(cx);
+                (counted > 0).then(|| counted.min(section.most as usize))
+            }
+        }
     }
 
     /// Whether core counts no rows in the section.

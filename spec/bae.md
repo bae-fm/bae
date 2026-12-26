@@ -1731,8 +1731,9 @@ Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them), and nothing else shows a count but
 the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
-their first five rows. On Windows and Linux, resizing the page changes how
-many tiles fill its two rows. Changing the device language refreshes the bio
+their first five rows. When a row arrives in or leaves a section, the page
+shows the change and the section's new last row in one step. On Windows and
+Linux, resizing the page changes how many tiles fill its two rows. Changing the device language refreshes the bio
 and links independently of the tiles. On a computer, a click on a tile of an *Albums* or role
 section opens that album in the Library's album grid, with its detail open.
 When a section lists more, **See all** in its heading
@@ -9843,8 +9844,9 @@ the phones' Releases page, an artist picker's search, the merge finder, the
 queue's upcoming tracks, History and the import list each sort by terms that
 end with a unique one, so every row has one place. A list reads its rows and
 the place of the first of them from one state of the library, so a change that
-moves rows and adds or removes others shows in one step. A list shows a
-placeholder at each place whose row it hasn't read yet. When rows come or go
+moves rows and adds or removes others shows in one step. The *Works* list of a
+person's page reads from that state where the rows the page shows end, too. A
+list shows a placeholder at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was,
 however many rows come or go at once. History and the queue, on a Mac, on an
 iPhone, on Windows, on Linux and on Android, stay at their top while the person

@@ -82,6 +82,7 @@ impl Probe {
             start: 0,
             rows,
             top_row_moved_by: 0,
+            shown: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -124,6 +125,7 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
         start: 71,
         rows: vec!["target"],
         top_row_moved_by: 0,
+        shown: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -169,6 +171,7 @@ fn a_move_past_the_start_stays_at_the_start(cx: &mut TestAppContext) {
         top_row_moved_by: -5,
         marked: Vec::new(),
         groups: Vec::new(),
+        shown: None,
     }));
     test.settle(cx);
 
@@ -204,6 +207,7 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
             start: 0,
             rows: vec!["new-1", "new-2", "new-3"],
             top_row_moved_by,
+            shown: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }))
@@ -256,6 +260,7 @@ fn a_second_sync_before_the_stack_settles_keeps_the_top_row(cx: &mut TestAppCont
             start: 91,
             rows,
             top_row_moved_by,
+            shown: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -321,6 +326,7 @@ impl TestList {
             start,
             rows,
             top_row_moved_by: 0,
+            shown: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -498,6 +504,7 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         top_row_moved_by: 0,
+        shown: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -538,6 +545,7 @@ fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         top_row_moved_by: 0,
+        shown: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -562,6 +570,7 @@ fn replacement_outlasts_a_count_failure(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         top_row_moved_by: 0,
+        shown: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));

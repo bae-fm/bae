@@ -6,7 +6,9 @@ import SwiftUI
 /// lays out, identified by the item there, so that the scroll view can keep
 /// that item in place as others come and go above it. A stack cut at `limit`
 /// rows lays out that many from the start, before the list has counted its
-/// rows. Only this view reads the list's delivery for those ids.
+/// rows. Only this view reads the list's delivery for those ids, and calls
+/// `limit`, so that a limit that changes with a delivery draws these rows
+/// alone again.
 public struct KeptListRows<
     Row: Identifiable & Sendable & Equatable,
     RowContent: View
@@ -16,12 +18,12 @@ where Row.ID: Sendable {
     private var countsBody
 
     private let list: PaginatedList<Row>
-    private let limit: Int?
+    private let limit: (@MainActor () -> Int)?
     private let row: (Int) -> RowContent
 
     public init(
         list: PaginatedList<Row>,
-        limit: Int? = nil,
+        limit: (@MainActor () -> Int)? = nil,
         @ViewBuilder row: @escaping (Int) -> RowContent
     ) {
         self.list = list
@@ -36,7 +38,7 @@ where Row.ID: Sendable {
         let delivered = list.delivered
         let places = ListPlace.places(
             in: list.loadEpoch,
-            count: limit ?? list.stackPositionCount
+            count: limit?() ?? list.stackPositionCount
         ) {
             delivered?.row(at: $0)?.id
         }

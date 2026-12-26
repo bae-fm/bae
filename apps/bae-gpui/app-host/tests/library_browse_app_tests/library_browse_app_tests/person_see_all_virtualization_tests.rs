@@ -21,7 +21,7 @@ fn loads_only_near_the_viewport(cx: &mut TestAppContext) {
     let count = 5_000;
     let kind = BridgePersonSectionKind::Works;
     let mut fixtures = fixtures(vec![section(kind.clone(), count as u64, 5)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(count, true))]);
+    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(count, 5, true))]);
     let pixels = ImageStore::<FakeImages>::pixel_width(ThemeSize::ROW_ARTWORK.into(), 1.);
     let covers = |images: &FakeImages| {
         for number in 0..count {
@@ -90,8 +90,8 @@ fn arrive_above(
 #[gpui::test]
 fn rows_that_arrive_above_leave_the_top_row_in_place(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
-    let mut stage = see_all_in_the_middle(kind.clone(), works(60, false), "Work Title ", cx);
-    let rows = below(works_from(100, 3), works(60, false));
+    let mut stage = see_all_in_the_middle(kind.clone(), works(60, 4, false), "Work Title ", cx);
+    let rows = below(works_from(100, 3), works(60, 4, false));
     arrive_above(&mut stage, kind, 3, rows, "Work Title ", cx);
     stage.close();
 }

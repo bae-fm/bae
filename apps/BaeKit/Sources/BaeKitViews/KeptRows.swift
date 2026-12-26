@@ -137,13 +137,13 @@ extension View {
     }
 
     /// Mark the stack of `list`'s rows (`KeptListRows`) in a scroll view that
-    /// `keepsTopRowOfLists`, with the `limit` of those rows. A stack cut at a
-    /// limit shows the list's first rows, so its list is not told to follow
-    /// the top row, which would read rows past the limit and none it shows.
-    public func keptList<Item>(_ list: PaginatedList<Item>, limit: Int? = nil)
+    /// `keepsTopRowOfLists`, `cut` when those rows have a limit. A cut stack
+    /// shows the list's first rows, so its list is not told to follow the top
+    /// row, which would read rows past the limit and none it shows.
+    public func keptList<Item>(_ list: PaginatedList<Item>, cut: Bool = false)
         -> some View
     where Item.ID: Sendable {
-        modifier(KeptList(list: list, cut: limit != nil))
+        modifier(KeptList(list: list, cut: cut))
     }
 
     /// Mark a row that a scroll view can keep in place. `id` is the identity

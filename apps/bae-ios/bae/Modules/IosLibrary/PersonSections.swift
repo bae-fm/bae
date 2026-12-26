@@ -21,7 +21,7 @@ struct PersonSections: View {
     var body: some View {
         ForEach(sections, id: \.kind) { section in
             Section {
-                PersonSectionRows(personId: personId, kind: section.kind, shown: Int(section.shown))
+                PersonSectionRows(personId: personId, kind: section.kind, preview: section)
             } header: {
                 IosListHeading(
                     Text(verbatim: section.kind.title),
@@ -79,7 +79,7 @@ public struct PersonSectionScreen: View {
                                 retry: retry
                             )
                         case .read:
-                            PersonSectionRows(personId: personId, kind: kind, shown: nil)
+                            PersonSectionRows(personId: personId, kind: kind, preview: nil)
                         }
                     }
                     .keepsTopRowOfLists()
@@ -100,16 +100,17 @@ public struct PersonSectionScreen: View {
     }
 }
 
-/// The rows of one section of a person's page: the first `shown` of them, or
-/// every row when `shown` is nil. A role's or the albums' rows are albums; the
-/// works' rows are works with their parts beneath.
+/// The rows of one section of a person's page: the first ones, as far as the
+/// page shows the section `preview`, or every row when `preview` is nil. A
+/// role's or the albums' rows are albums; the works' rows are works with their
+/// parts beneath.
 struct PersonSectionRows: View {
     @CountsBody(PersonSectionRows.self)
     private var countsBody
 
     let personId: String
     let kind: BridgePersonSectionKind
-    let shown: Int?
+    let preview: BridgePersonSection?
 
     @Environment(Library.self)
     private var library
@@ -126,7 +127,7 @@ struct PersonSectionRows: View {
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in
-                    PersonWorkRows(list: list, limit: shown)
+                    PersonWorkRows(list: list, preview: preview)
                 }
             case .members, .memberOf:
                 PaginatedListContainer(key: kind) {
@@ -135,7 +136,7 @@ struct PersonSectionRows: View {
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in
-                    PersonMemberRows(list: list, limit: shown)
+                    PersonMemberRows(list: list, preview: preview)
                 }
             case .albums, .role:
                 PaginatedListContainer(key: kind) {
@@ -144,7 +145,7 @@ struct PersonSectionRows: View {
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in
-                    PersonAlbumRows(list: list, showsArtists: kind != .albums, limit: shown)
+                    PersonAlbumRows(list: list, showsArtists: kind != .albums, preview: preview)
                 }
             }
         }
@@ -152,25 +153,26 @@ struct PersonSectionRows: View {
     }
 }
 
-/// The first `limit` rows of a section's list, or every row when `limit` is
-/// nil, one under another, each drawn by `row` from the row read at its
-/// position, which is nil while the list has not read it yet.
+/// The rows of a section's list that the page shows of the section `preview`,
+/// or every row when `preview` is nil, one under another, each drawn by `row`
+/// from the row read at its position, which is nil while the list has not read
+/// it yet.
 private struct PersonRowList<Row: Identifiable & Sendable & Equatable, RowView: View>: View
 where Row.ID: Sendable {
     @CountsBody(PersonRowList.self)
     private var countsBody
 
     let list: PaginatedList<Row>
-    let limit: Int?
+    let preview: BridgePersonSection?
     let row: (Row?) -> RowView
 
     init(
         list: PaginatedList<Row>,
-        limit: Int?,
+        preview: BridgePersonSection?,
         @ViewBuilder row: @escaping (Row?) -> RowView
     ) {
         self.list = list
-        self.limit = limit
+        self.preview = preview
         self.row = row
     }
 
@@ -178,11 +180,16 @@ where Row.ID: Sendable {
         // The list's container lays its content over one another; a stack
         // sets the rows one under another.
         LazyVStack(alignment: .leading, spacing: 0) {
-            KeptListRows(list: list, limit: limit) { position in
+            KeptListRows(
+                list: list,
+                limit: preview.map { section in
+                    { @MainActor in section.positionsLaidOut(of: list) }
+                }
+            ) { position in
                 row(list.row(at: position))
             }
         }
-        .keptList(list, limit: limit)
+        .keptList(list, cut: preview != nil)
         .countsLayout(countsBody)
     }
 }
@@ -195,13 +202,13 @@ private struct PersonMemberRows: View {
     private var countsBody
 
     let list: PaginatedList<BridgePersonMember>
-    let limit: Int?
+    let preview: BridgePersonSection?
 
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
-        PersonRowList(list: list, limit: limit) { member in
+        PersonRowList(list: list, preview: preview) { member in
             if let member {
                 IosLibraryRow(
                     title: member.name,
@@ -228,13 +235,13 @@ private struct PersonAlbumRows: View {
 
     let list: PaginatedList<BridgeAlbumAppearance>
     let showsArtists: Bool
-    let limit: Int?
+    let preview: BridgePersonSection?
 
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
-        PersonRowList(list: list, limit: limit) { row in
+        PersonRowList(list: list, preview: preview) { row in
             if let row {
                 IosLibraryRow(
                     title: row.album.title,
@@ -259,19 +266,19 @@ private struct PersonAlbumRows: View {
 }
 
 /// The works section's rows, each work with its parts beneath it, as core
-/// hands them: the first `limit` rows, or every row when `limit` is nil.
+/// hands them.
 private struct PersonWorkRows: View {
     @CountsBody(PersonWorkRows.self)
     private var countsBody
 
     let list: PaginatedList<BridgePersonWork>
-    let limit: Int?
+    let preview: BridgePersonSection?
 
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
-        PersonRowList(list: list, limit: limit) { row in
+        PersonRowList(list: list, preview: preview) { row in
             if let row {
                 IosLibraryRow(
                     title: row.work.title,

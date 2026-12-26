@@ -36,13 +36,31 @@ pub enum BridgePeoplePagedList {
 /// The rows of a people list's window or page.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePeopleListRows {
-    Albums { rows: Vec<crate::types::BridgeAlbumAppearance> },
-    ComposerPage { rows: Vec<crate::types::BridgeComposerDetailRow> },
-    PersonWorks { rows: Vec<crate::types::BridgePersonWork> },
-    PersonMembers { rows: Vec<crate::types::BridgePersonMember> },
-    ArtistSearch { rows: Vec<crate::types::BridgeArtistSearchResult> },
-    PersonMerge { rows: Vec<crate::types::BridgeMergeCandidate> },
-    WorkChildren { rows: Vec<crate::types::BridgeWorkChild> },
+    Albums {
+        rows: Vec<crate::types::BridgeAlbumAppearance>,
+    },
+    ComposerPage {
+        rows: Vec<crate::types::BridgeComposerDetailRow>,
+    },
+    /// The rows of a person's *Works* section.
+    PersonWorks {
+        rows: Vec<crate::types::BridgePersonWork>,
+        /// How many rows from the list's top the person's page shows: its
+        /// first five works with the parts beneath them.
+        shown: u64,
+    },
+    PersonMembers {
+        rows: Vec<crate::types::BridgePersonMember>,
+    },
+    ArtistSearch {
+        rows: Vec<crate::types::BridgeArtistSearchResult>,
+    },
+    PersonMerge {
+        rows: Vec<crate::types::BridgeMergeCandidate>,
+    },
+    WorkChildren {
+        rows: Vec<crate::types::BridgeWorkChild>,
+    },
 }
 
 /// The number of rows and the number of items they show.

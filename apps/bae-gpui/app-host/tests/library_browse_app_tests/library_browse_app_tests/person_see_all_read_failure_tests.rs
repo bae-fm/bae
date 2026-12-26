@@ -26,7 +26,7 @@ fn failed_see_all(cx: &mut TestAppContext) -> (PersonStage, String) {
 fn reports_a_failed_read(cx: &mut TestAppContext) {
     let (mut stage, key) = failed_see_all(cx);
     stage.window.accessible_node("Button", "Retry");
-    stage.people.set_list(key, vec![Ok(works(8, false))]);
+    stage.people.set_list(key, vec![Ok(works(8, 5, false))]);
     stage.click_within(Role::Button, "Retry", person_retry(), cx);
     assert!(stage.words().iter().any(|word| word == "Work Title 7"), "{:?}", stage.words());
     stage.close();

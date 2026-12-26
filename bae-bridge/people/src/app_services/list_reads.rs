@@ -354,9 +354,9 @@ impl PeopleServices {
                 person_id,
                 window,
             ),
-            |read| {
+            |crate::reads::composer_page::PersonWorksWindow { read, shown }| {
                 crate::lists::ListWindowValue::of(read, |rows| {
-                    crate::lists::ListRows::PersonWorks { rows }
+                    crate::lists::ListRows::PersonWorks { rows, shown }
                 })
             },
         )

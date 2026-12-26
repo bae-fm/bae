@@ -365,11 +365,13 @@ private fun section(
             kind = kind,
             count = count.toULong(),
             shown = rows.size.toULong(),
+            most = rows.size.toULong(),
             showsSeeAll = count > rows.size,
         ),
     title = title,
     failure = null,
     rowAt = { rows.getOrNull(it) },
+    positions = { rows.size },
 )
 
 private val roleAlbums = BridgePersonSectionKind.Albums

@@ -19,6 +19,7 @@ extension FakePeopleState {
                             kind: .works,
                             count: 1,
                             shown: 1,
+                            most: 5,
                             showsSeeAll: false
                         )
                     ],
@@ -78,6 +79,7 @@ extension FakePeopleState {
                     kind: .albums,
                     count: count,
                     shown: min(count, 12),
+                    most: 12,
                     showsSeeAll: count > 12
                 )
             ],

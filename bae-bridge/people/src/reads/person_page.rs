@@ -76,11 +76,27 @@ coven::fragment!(
 "#
 );
 
+// [`ShownWorksRows`] as a statement of its own, which a window of a *Works*
+// list reads beside its rows.
+coven::read!(
+    ShownWorksRowsOf(artist: String, works: i64) { entries: i64 },
+    r#"
+    SELECT shown.entries
+    FROM @crate::reads::person_page::ShownWorksRows(artist: :artist, works: :works) AS shown
+"#
+);
+
+/// The read of how many rows from the top of the *Works* list of the page of
+/// `artist` the page shows: the ones that cover its first five works.
+pub(crate) fn shown_works_rows_read(artist: &str) -> ShownWorksRowsOfParams {
+    ShownWorksRowsOfParams { artist: artist.to_string(), works: ROWS_SHOWN }
+}
+
 // The sections of the page of the artist `artist` shows as, in the page's
 // order: how many albums, works or people each lists, how many of its tiles or
-// rows the page shows for a row of `tiles` tiles, and whether it lists more. A
-// *Works* section shows the rows that cover its first `rows` works, parts
-// among them.
+// rows the page shows for a row of `tiles` tiles, how many albums, works or
+// people the page shows of it at most, and whether it lists more. A *Works*
+// section shows the rows that cover its first `rows` works, parts among them.
 coven::read!(
     PersonSectionsOf(artist: String, tiles: i64, tile_rows: i64, rows: i64) {
         section_kind: String,
@@ -88,6 +104,7 @@ coven::read!(
         section_role_words: Option<String>,
         section_entries: i64,
         shown: i64,
+        most: i64,
         shows_see_all: bool,
     }
     record Vec<BridgePersonSection> {
@@ -97,6 +114,7 @@ coven::read!(
             )?,
         count: u64 = checked section_entries,
         shown: u64 = checked shown,
+        most: u64 = checked most,
         shows_see_all,
     },
     r#"
@@ -104,6 +122,7 @@ coven::read!(
            listed.section_entries,
            CASE WHEN listed.section_kind = 'works' THEN works.entries
                 ELSE MIN(listed.section_entries, listed.most) END AS shown,
+           listed.most,
            listed.section_entries > listed.most AS shows_see_all
     FROM (SELECT section.*,
                  CASE WHEN section.section_kind IN ('works', 'members', 'member_of') THEN :rows

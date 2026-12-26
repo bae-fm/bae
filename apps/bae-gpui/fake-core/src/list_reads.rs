@@ -180,6 +180,7 @@ where
                     start: range.start,
                     rows: rows[range].to_vec(),
                     top_row_moved_by,
+                    shown: None,
                     marked,
                     groups,
                 }));

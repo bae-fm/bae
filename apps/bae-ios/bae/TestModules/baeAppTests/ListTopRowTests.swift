@@ -208,6 +208,87 @@ final class ListTopRowTests: HostedTestCase {
     }
 }
 
+/// A row that arrives above the top row of a section of a person's page moves
+/// where the page ends that section.
+extension ListTopRowTests {
+    /// The list's answer says where the page ends a Works section, and a part
+    /// under one of the first five works moves that end.
+    @MainActor
+    func testAPartAboveTheLastShownRowLeavesTheTopRowInPlace() async throws {
+        var works = Self.worksWithParts(Self.numbered("Work", 7))
+        // The last row that the page shows of the section.
+        let row = works[14].work.title
+        let library = Self.libraryWithPerson(
+            sections: [
+                Self.section(.works, rows: 7, shown: 15),
+                Self.section(.members, rows: 20),
+            ],
+            members: [.members: Self.members(Self.numbered("Member", 20))],
+            works: works
+        )
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .artist(id: "kept"),
+            showing: .button(containing: "Work 000"),
+            for: self
+        )
+        try await screen.scroll(untilAtTop: .button(containing: row))
+
+        works.insert(Self.part(3, of: works[0]), at: 3)
+        try await assertStays(row, on: screen) {
+            library.handle.fakePeople.publishPersonWorks(works, shown: 16, personId: "kept")
+        }
+        try await assertStays(row, on: screen) {
+            library.handle.fakePeople.publishSections(
+                [
+                    Self.section(.works, rows: 7, shown: 16),
+                    Self.section(.members, rows: 20),
+                ],
+                for: "kept"
+            )
+        }
+    }
+
+    /// The sections answer apart from a section's list, which can hear of a
+    /// new row first.
+    @MainActor
+    func testAMemberThatArrivesBeforeItsSectionCountsItLeavesTheTopRowInPlace() async throws {
+        let members = Self.numbered("Member", 3)
+        let groups = Self.numbered("Group", 20)
+        let library = Self.libraryWithPerson(
+            sections: [
+                Self.section(.members, rows: 3),
+                Self.section(.memberOf, rows: 20),
+            ],
+            members: [.members: Self.members(members), .memberOf: Self.members(groups)]
+        )
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .artist(id: "kept"),
+            showing: .button(containing: "Member 000"),
+            for: self
+        )
+        try await screen.scroll(untilAtTop: .button(containing: "Member 002"))
+
+        try await assertStays("Member 002", on: screen) {
+            library.handle.fakePeople.publishPersonMembers(
+                Self.members(["Added"] + members),
+                of: .members,
+                personId: "kept"
+            )
+        }
+        try await assertStays("Member 002", on: screen) {
+            library.handle.fakePeople.publishSections(
+                [
+                    Self.section(.members, rows: 4),
+                    Self.section(.memberOf, rows: 20),
+                ],
+                for: "kept"
+            )
+        }
+    }
+}
+
 /// The rows the tests give their lists.
 extension ListTopRowTests {
     static func numbered(_ name: String, _ count: Int) -> [String] {
@@ -236,10 +317,32 @@ extension ListTopRowTests {
     /// over five of its members, so the page is taller than the screen.
     @MainActor
     private static func libraryWithPerson(albums: [BridgeAlbumAppearance]) -> FakeLibrary {
-        let members = numbered("Member", 5)
-            .map {
-                BridgePersonMember(personId: $0, name: $0, picture: nil, instruments: [])
-            }
+        let members = members(numbered("Member", 5))
+        return libraryWithPerson(
+            sections: [
+                BridgePersonSection(
+                    kind: .albums,
+                    count: UInt64(albums.count),
+                    shown: 2,
+                    most: 2,
+                    showsSeeAll: true
+                ),
+                section(.members, rows: 5),
+                section(.memberOf, rows: 5),
+            ],
+            albums: [.albums: albums],
+            members: [.members: members, .memberOf: members]
+        )
+    }
+
+    /// A library with one person, whose page has `sections` of those rows.
+    @MainActor
+    private static func libraryWithPerson(
+        sections: [BridgePersonSection],
+        albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:],
+        members: [BridgePersonSectionKind: [BridgePersonMember]] = [:],
+        works: [BridgePersonWork] = []
+    ) -> FakeLibrary {
         let person = FakePerson(
             head: BridgePersonHead(
                 personId: "kept",
@@ -249,21 +352,67 @@ extension ListTopRowTests {
                 linked: [],
                 unlinked: []
             ),
-            sections: [
-                BridgePersonSection(
-                    kind: .albums,
-                    count: UInt64(albums.count),
-                    shown: 2,
-                    showsSeeAll: true
-                ),
-                BridgePersonSection(kind: .members, count: 5, shown: 5, showsSeeAll: false),
-                BridgePersonSection(kind: .memberOf, count: 5, shown: 5, showsSeeAll: false),
-            ],
-            albums: [.albums: albums],
-            members: [.members: members, .memberOf: members]
+            sections: sections,
+            albums: albums,
+            members: members,
+            works: works
         )
         return FakeLibrary(
             handle: FakeAppHandle(albumRows: [], people: FakePeopleState(persons: [person]))
+        )
+    }
+
+    /// A section of `rows`, all of which the page shows, or the first `shown`.
+    private static func section(
+        _ kind: BridgePersonSectionKind,
+        rows: Int,
+        shown: Int? = nil
+    ) -> BridgePersonSection {
+        BridgePersonSection(
+            kind: kind,
+            count: UInt64(rows),
+            shown: UInt64(shown ?? rows),
+            most: UInt64(max(shown ?? rows, 5)),
+            showsSeeAll: shown != nil
+        )
+    }
+
+    private static func members(_ names: [String]) -> [BridgePersonMember] {
+        names.map {
+            BridgePersonMember(personId: $0, name: $0, picture: nil, instruments: [])
+        }
+    }
+
+    /// The rows of the works `names` with two parts each, as core lists them:
+    /// each work, then its parts.
+    private static func worksWithParts(_ names: [String]) -> [BridgePersonWork] {
+        names.enumerated()
+            .flatMap { index, name in
+                let work = BridgePersonWork(
+                    id: Int64(index),
+                    work: workSummary(name),
+                    part: false,
+                    pageWorkId: name
+                )
+                return [work, part(1, of: work), part(2, of: work)]
+            }
+    }
+
+    private static func part(_ number: Int, of work: BridgePersonWork) -> BridgePersonWork {
+        BridgePersonWork(
+            id: 1000 + work.id * 10 + Int64(number),
+            work: workSummary("\(work.work.title) Part \(number)"),
+            part: true,
+            pageWorkId: work.pageWorkId
+        )
+    }
+
+    private static func workSummary(_ name: String) -> BridgeWorkSummary {
+        BridgeWorkSummary(
+            workId: name,
+            title: name,
+            composerNames: "Kept",
+            representativeCover: nil
         )
     }
 

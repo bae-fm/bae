@@ -1,12 +1,14 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -15,10 +17,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.HARBOR_ALBUM
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.HARBOR_COMPOSER
@@ -27,6 +32,8 @@ import fm.bae.app.HARBOR_WORK
 import fm.bae.app.MARA_ARTIST
 import fm.bae.app.PeopleFakeApp
 import fm.bae.app.fakecore.BrowseLibrary
+import fm.bae.app.fakecore.PeopleLibrary
+import fm.bae.app.fakecore.PersonSectionModel
 import fm.bae.app.ui.components.BAR_SUBJECT_TAG
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -36,7 +43,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_people.BridgePeopleList
+import uniffi.bae_bridge_people.BridgePeopleListRows
+import uniffi.bae_bridge_people.BridgePersonMember
+import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgePersonWork
 
 /**
  * The person's interactions with an artist's or a composer's page and its See all screens over the fake core.
@@ -315,6 +326,106 @@ class PersonPageInteractionTest : PersonInteraction() {
             Interaction.OPEN_ALBUM_FROM_PERSON,
             action = { compose.onNodeWithText(HARBOR_ALBUM).performClick() },
             shows = { compose.onNodeWithText(HARBOR_TRACK).assertIsDisplayed() },
+        )
+    }
+
+    /** The work [number] of a numbered list of works, or with [part] its part of that number. */
+    private fun workRow(
+        number: Int,
+        part: Int = 0,
+    ): BridgePersonWork {
+        val pageWorkId = "numbered-work-$number"
+        val title = if (part == 0) "Work $number" else "Work $number.$part"
+        val summary = BridgeFixtures.workSummary("$pageWorkId-$part", title)
+        return BridgePersonWork((number * 10 + part).toLong(), summary, part > 0, pageWorkId)
+    }
+
+    private fun member(number: Int) = BridgePersonMember("member-$number", "Member $number", null, emptyList())
+
+    private fun membersSection(
+        kind: BridgePersonSectionKind,
+        members: List<BridgePersonMember>,
+        most: Int,
+    ) = PersonSectionModel(
+        BridgePersonSection(kind, members.size.toULong(), members.size.toULong(), most.toULong(), false),
+        BridgePeopleListRows.PersonMembers(members),
+    )
+
+    /** The section under the one a test scrolls into, with rows enough to put that one's last row on top. */
+    private val below = membersSection(BridgePersonSectionKind.MemberOf, (0 until 20).map(::member), most = 20)
+
+    /** Opens [HARBOR_COMPOSER]'s page with [section], scrolled to the middle of the row at its item [item]. */
+    private fun openIntoTheRow(
+        section: PersonSectionModel,
+        item: Int,
+    ) {
+        peoplePages.setSections(personId(HARBOR_COMPOSER), listOf(section, below))
+        compose.openComposer(HARBOR_COMPOSER)
+        compose.list().performScrollToIndex(item)
+        compose.waitForIdle()
+        compose.list().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 20f) }
+        compose.waitForIdle()
+    }
+
+    private fun topOf(row: String) = compose.onNodeWithText(row).getUnclippedBoundsInRoot().top
+
+    /**
+     * [section]'s rows arrive with one more above the row [row], then the sections, then the count of [items] items:
+     * the row keeps its place after each.
+     */
+    private fun arriveAbove(
+        interaction: Interaction,
+        section: PersonSectionModel,
+        row: String,
+        items: Int,
+        size: Int,
+    ) {
+        val composer = personId(HARBOR_COMPOSER)
+        val kind = section.section.kind
+        val top = topOf(row)
+        perform(
+            interaction,
+            action = {
+                peoplePages.answerSectionRows(composer, kind, section.rows, movedBy = 1)
+                compose.waitForIdle()
+                assertEquals(top, topOf(row))
+                peoplePages.answerSections(composer, listOf(section.section, below.section))
+                compose.waitForIdle()
+                assertEquals(top, topOf(row))
+                peoplePages.answerSectionCount(composer, kind, rows = size, items = items)
+            },
+            shows = { assertEquals(top, topOf(row)) },
+        )
+    }
+
+    @Test
+    fun aPartAboveTheLastShownRowLeavesTheTopRowInPlace() {
+        // Seven works with two parts each, so the page shows the first five's fifteen rows.
+        val works = (0..6).flatMap { number -> (0..2).map { workRow(number, it) } }
+        // The head and the heading are the items above the rows.
+        openIntoTheRow(PeopleLibrary.workSection(works, shown = 15), item = 16)
+        val more = works.toMutableList().apply { add(3, workRow(0, part = 3)) }
+
+        arriveAbove(
+            Interaction.SYNC_PART_ON_A_PERSON_PAGE,
+            PeopleLibrary.workSection(more, shown = 16),
+            row = "Work 4.2",
+            items = 7,
+            size = 22,
+        )
+    }
+
+    @Test
+    fun aMemberThatArrivesBeforeItsSectionCountsItLeavesTheTopRowInPlace() {
+        val three = (100 until 103).map(::member)
+        openIntoTheRow(membersSection(BridgePersonSectionKind.Members, three, most = 5), item = 4)
+
+        arriveAbove(
+            Interaction.SYNC_MEMBER_ON_A_PERSON_PAGE,
+            membersSection(BridgePersonSectionKind.Members, listOf(member(200)) + three, most = 5),
+            row = "Member 102",
+            items = 4,
+            size = 4,
         )
     }
 

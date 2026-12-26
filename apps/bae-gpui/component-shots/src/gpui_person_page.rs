@@ -291,7 +291,7 @@ fn key(section: &BridgePersonSectionKind) -> String {
 }
 
 fn section(kind: BridgePersonSectionKind, count: u64) -> BridgePersonSection {
-    BridgePersonSection { kind, count, shown: count, shows_see_all: false }
+    BridgePersonSection { kind, count, shown: count, most: count, shows_see_all: false }
 }
 
 fn sections(
@@ -383,7 +383,7 @@ fn sections(
                     }
                 })
                 .collect();
-            let rows = BridgePeopleListRows::PersonWorks { rows };
+            let rows = BridgePeopleListRows::PersonWorks { rows, shown: 8 };
             fixtures.lists.set(key(&kind), vec![Ok(rows)]);
             vec![section(kind, 8)]
         }

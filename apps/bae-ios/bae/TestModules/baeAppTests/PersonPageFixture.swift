@@ -120,8 +120,8 @@ enum PersonPageFixture {
     static let artistPage = FakePerson(
         head: artistHead,
         sections: [
-            BridgePersonSection(kind: .albums, count: 3, shown: 2, showsSeeAll: true),
-            BridgePersonSection(kind: .members, count: 1, shown: 1, showsSeeAll: false),
+            BridgePersonSection(kind: .albums, count: 3, shown: 2, most: 2, showsSeeAll: true),
+            BridgePersonSection(kind: .members, count: 1, shown: 1, most: 5, showsSeeAll: false),
         ],
         shownText: BridgePersonShownText(bio: bio, links: [website, catalogLink]),
         albums: [.albums: listedAlbums],
@@ -130,7 +130,7 @@ enum PersonPageFixture {
     static let artistWithAlbums = FakePerson(
         head: artistHead,
         sections: [
-            BridgePersonSection(kind: .albums, count: 3, shown: 2, showsSeeAll: true)
+            BridgePersonSection(kind: .albums, count: 3, shown: 2, most: 2, showsSeeAll: true)
         ],
         shownText: emptyText,
         albums: [.albums: listedAlbums]
@@ -138,7 +138,7 @@ enum PersonPageFixture {
     static let composerPage = FakePerson(
         head: composerHead,
         sections: [
-            BridgePersonSection(kind: .works, count: 1, shown: 2, showsSeeAll: false)
+            BridgePersonSection(kind: .works, count: 1, shown: 2, most: 5, showsSeeAll: false)
         ],
         shownText: emptyText,
         works: [

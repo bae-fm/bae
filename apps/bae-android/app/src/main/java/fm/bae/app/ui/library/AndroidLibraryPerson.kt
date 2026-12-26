@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +22,7 @@ import fm.bae.app.creditRoleText
 import fm.bae.app.data.Library
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
+import fm.bae.app.data.PersonSectionPageStore
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.Shown
 import fm.bae.app.data.answer
@@ -292,9 +294,27 @@ private fun rememberSectionShown(
     }
     // Derived, so that the page runs again only for a failure: the store's count and rows answer into the list's items.
     val failure by remember(store) { derivedStateOf { (store.state as? ListPageState.Failed)?.error } }
+    // Derived, so that the list's items run again only when the number of places changes, not at each answer. The
+    // policy is what keeps an equal number from counting as a change to the list, whose content is derived from it.
+    val positions =
+        remember(store, section) { derivedStateOf(structuralEqualityPolicy()) { store.positionsLaidOut(section) } }
     // Kept while the section is the same, so that its heading does not run again as the page's other reads answer.
-    return remember(store, section, title, failure) { PersonSectionShown(section, title, failure, store::rowAt) }
+    return remember(store, section, title, failure) {
+        PersonSectionShown(section, title, failure, store::rowAt, positions::value)
+    }
 }
+
+/**
+ * How many positions the page lays out of [section], whose rows this store reads, from the same answer as those rows:
+ * the delivery's `shown` for Works, and else the list's positions, at most `most`. Until the list has answered, it is
+ * the section's `shown`.
+ */
+private fun PersonSectionPageStore.positionsLaidOut(section: BridgePersonSection): Int =
+    when {
+        section.kind == BridgePersonSectionKind.Works -> viewShown ?: section.shown.toInt()
+        positionCount > 0 -> minOf(positionCount, section.most.toInt())
+        else -> section.shown.toInt()
+    }
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */
 @Composable

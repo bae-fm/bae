@@ -252,6 +252,7 @@ enum BoardPerson {
             kind: kind,
             count: UInt64(count),
             shown: UInt64(shown ?? min(count, 5)),
+            most: 5,
             showsSeeAll: count > 5
         )
     }

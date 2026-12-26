@@ -15,8 +15,10 @@ use bae_gpui_fake_core::FakePeopleFixtures;
 /// The person whose page [`fixtures`] gives.
 pub const PERSON: &str = "person-1";
 
+/// A section of `count`, of which the page shows the first `shown`, `shown` its most too: a test
+/// whose section can show more gives `most` itself.
 pub fn section(kind: BridgePersonSectionKind, count: u64, shown: u64) -> BridgePersonSection {
-    BridgePersonSection { kind, count, shown, shows_see_all: count > shown }
+    BridgePersonSection { kind, count, shown, most: shown, shows_see_all: count > shown }
 }
 
 pub fn head(person_id: &str, name: &str) -> BridgePersonHead {
@@ -79,18 +81,27 @@ pub fn work_summary(id: &str, title: &str) -> BridgeWorkSummary {
     }
 }
 
-/// `count` works, each with a cover of its own when `covered`.
-pub fn works(count: usize, covered: bool) -> BridgePeopleListRows {
-    numbered_works(0..count, covered)
+/// `count` works, each with a cover of its own when `covered`, of which a person's page shows the
+/// first `shown`.
+pub fn works(count: usize, shown: u64, covered: bool) -> BridgePeopleListRows {
+    showing(numbered_works(0..count, covered), shown)
 }
 
-/// `count` works with no covers, numbered from `first` on.
+/// `count` works with no covers, numbered from `first` on, all of which a person's page shows.
 pub fn works_from(first: usize, count: usize) -> BridgePeopleListRows {
     numbered_works(first..first + count, false)
 }
 
+/// The works of `list`, of which a person's page shows the first `shown`.
+pub fn showing(list: BridgePeopleListRows, shown: u64) -> BridgePeopleListRows {
+    let BridgePeopleListRows::PersonWorks { rows, .. } = list else {
+        panic!("only a person's works say where their page ends them: {list:?}");
+    };
+    BridgePeopleListRows::PersonWorks { rows, shown }
+}
+
 fn numbered_works(numbers: std::ops::Range<usize>, covered: bool) -> BridgePeopleListRows {
-    let rows = numbers
+    let rows: Vec<_> = numbers
         .map(|number| BridgePersonWork {
             id: number as i64,
             work: BridgeWorkSummary {
@@ -101,7 +112,8 @@ fn numbered_works(numbers: std::ops::Range<usize>, covered: bool) -> BridgePeopl
             page_work_id: format!("work-{number}"),
         })
         .collect();
-    BridgePeopleListRows::PersonWorks { rows }
+    let shown = rows.len() as u64;
+    BridgePeopleListRows::PersonWorks { rows, shown }
 }
 
 /// The cover of the work `number`.

@@ -430,7 +430,15 @@
                 let person = try person(personId, read: "personSection")
                 switch section {
                 case .works:
-                    return .personWorks(rows: person.works)
+                    guard
+                        let works = person.sections
+                            .first(where: { $0.kind == .works })
+                    else {
+                        throw line.fail(
+                            "The test gave \(personId) no Works section"
+                        )
+                    }
+                    return .personWorks(rows: person.works, shown: works.shown)
                 case .members, .memberOf:
                     return .personMembers(rows: person.members[section] ?? [])
                 case .albums, .role:
@@ -640,14 +648,16 @@
             }
         }
 
-        /// Makes the Works section of the page of `personId` list `works`,
-        /// which its open reads then owe.
+        /// Makes the Works section of the page of `personId` list `works`, of
+        /// which the page shows the first `shown`, which its open reads then
+        /// owe.
         public func publishPersonWorks(
             _ works: [BridgePersonWork],
+            shown: Int,
             personId: String
         ) {
             lists.publish(
-                .personWorks(rows: works),
+                .personWorks(rows: works, shown: UInt64(shown)),
                 of: .personSection(personId: personId, section: .works)
             )
         }

@@ -124,12 +124,13 @@ pub fn person_rows_arrive() -> WorkBudget {
     WorkBudget::discrete("person-rows-arrive").allow_draws(2, "GPUI draws the count and the rows")
 }
 
-/// A person's sections answering with rows that a section's list heard of first, where the row
-/// the page keeps on top is past the rows it had laid out.
-pub fn person_sections_reach_kept_row() -> WorkBudget {
-    WorkBudget::discrete("person-sections-reach-kept-row").allow_draws(
-        3,
-        "GPUI draws the new sections, then each of two lists' answers for the positions then on screen",
+/// Rows arrive above the top row of a section of a person's page, which moves that row past the
+/// rows the page had laid out of the section: the list's answer lays it out and keeps it.
+pub fn person_rows_reach_kept_row() -> WorkBudget {
+    WorkBudget::discrete("person-rows-reach-kept-row").allow_draws(
+        4,
+        "GPUI draws the count and the rows, then each of two lists' answers for the positions then \
+         on screen",
     )
 }
 

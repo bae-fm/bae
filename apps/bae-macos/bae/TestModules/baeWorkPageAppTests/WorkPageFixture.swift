@@ -44,6 +44,7 @@ enum WorkPageFixture {
                     kind: .works,
                     count: 2,
                     shown: 2,
+                    most: 5,
                     showsSeeAll: false
                 )
             ],

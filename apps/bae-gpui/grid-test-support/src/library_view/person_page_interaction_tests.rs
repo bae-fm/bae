@@ -83,7 +83,7 @@ async fn picked_artist_in_the_library_shows_their_page(cx: &mut TestAppContext) 
 #[gpui::test]
 async fn picked_composer_in_the_library_shows_their_page(cx: &mut TestAppContext) {
     let section = section(BridgePersonSectionKind::Works, 3, 3);
-    let people = people_with("composer-1", "Composer 001", section, works(3, false));
+    let people = people_with("composer-1", "Composer 001", section, works(3, 3, false));
 
     let mut stage = picked(people, LibraryBrowserMode::Composers, "Composer 001", cx).await;
 

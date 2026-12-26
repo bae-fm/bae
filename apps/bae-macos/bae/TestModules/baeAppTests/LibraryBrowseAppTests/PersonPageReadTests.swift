@@ -50,7 +50,11 @@ struct PersonPageReadTests {
             run in
             try await run.pickPerson("Artist", showing: "Works")
 
-            run.handle.fakePeople.publishPersonWorks([], personId: Self.artist)
+            run.handle.fakePeople.publishPersonWorks(
+                [],
+                shown: 0,
+                personId: Self.artist
+            )
             try await run.settled("the rows to go") {
                 try !run.listsHeading("Work Title 0")
             }
@@ -129,6 +133,7 @@ struct PersonPageReadTests {
                     kind: .works,
                     count: 8,
                     shown: 5,
+                    most: 5,
                     showsSeeAll: true
                 )
             ]

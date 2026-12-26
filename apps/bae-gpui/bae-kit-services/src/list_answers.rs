@@ -127,7 +127,7 @@ pub(crate) fn person_members(rows: BridgePeopleListRows) -> Option<Vec<BridgePer
 
 pub(crate) fn person_works(rows: BridgePeopleListRows) -> Option<Vec<BridgePersonWork>> {
     match rows {
-        BridgePeopleListRows::PersonWorks { rows } => Some(rows),
+        BridgePeopleListRows::PersonWorks { rows, .. } => Some(rows),
         _ => None,
     }
 }

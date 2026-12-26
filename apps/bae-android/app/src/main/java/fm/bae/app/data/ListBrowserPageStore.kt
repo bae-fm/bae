@@ -60,6 +60,15 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     /** How many positions a screen lays out, as [OpenList.positionCount] says. */
     val positionCount: Int by derivedStateOf { shown?.list?.positionCount ?: 0 }
 
+    /** Where the view's latest answer ends a person's page's preview of the list, as [ListViewDelivery.shown] says. */
+    val viewShown: Int? by derivedStateOf {
+        shown
+            ?.list
+            ?.view
+            ?.answer
+            ?.shown
+    }
+
     private val onScreen = ReportedRows { pages.current?.list }
 
     /**

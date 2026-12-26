@@ -243,6 +243,7 @@ fn queries(shuffled: bool, line: OwedAnswers, counts: Counts, windows: Windows) 
                 start: 0,
                 rows: vec![fake_queue_entry(first)],
                 top_row_moved_by: 0,
+                shown: None,
                 marked: Vec::new(),
                 groups: Vec::new(),
             }));

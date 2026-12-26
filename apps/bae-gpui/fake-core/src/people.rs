@@ -302,7 +302,7 @@ impl FakePeople {
     pub fn count_of(rows: &BridgePeopleListRows) -> BridgePeopleListCount {
         let (rows, items) = match rows {
             BridgePeopleListRows::Albums { rows } => (rows.len(), rows.len()),
-            BridgePeopleListRows::PersonWorks { rows } => {
+            BridgePeopleListRows::PersonWorks { rows, .. } => {
                 (rows.len(), rows.iter().filter(|row| !row.part).count())
             }
             BridgePeopleListRows::PersonMembers { rows } => (rows.len(), rows.len()),
@@ -405,16 +405,17 @@ fn report(list: &str, shown: BridgeRowsOnScreen) -> RecordedCall {
 /// The positions `first` through `last` of a section's rows.
 fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleListView {
     macro_rules! part {
-        ($rows:ident, $variant:ident) => {{
+        ($rows:ident, $variant:ident $(, $field:ident)*) => {{
             let start = usize::try_from(first).map_or($rows.len(), |first| first.min($rows.len()));
             let end = usize::try_from(last)
                 .map_or($rows.len(), |last| last.saturating_add(1).min($rows.len()));
-            (start, BridgePeopleListRows::$variant { rows: $rows[start..end].to_vec() })
+            let rows = $rows[start..end].to_vec();
+            (start, BridgePeopleListRows::$variant { rows $(, $field: *$field)* })
         }};
     }
     let (start, rows) = match rows {
         BridgePeopleListRows::Albums { rows } => part!(rows, Albums),
-        BridgePeopleListRows::PersonWorks { rows } => part!(rows, PersonWorks),
+        BridgePeopleListRows::PersonWorks { rows, shown } => part!(rows, PersonWorks, shown),
         BridgePeopleListRows::PersonMembers { rows } => part!(rows, PersonMembers),
         BridgePeopleListRows::PersonMerge { rows } => part!(rows, PersonMerge),
         BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),

@@ -40,6 +40,7 @@ struct PersonPageResizeTests {
                     kind: .works,
                     count: 5,
                     shown: 5,
+                    most: 5,
                     showsSeeAll: true
                 )
             ],

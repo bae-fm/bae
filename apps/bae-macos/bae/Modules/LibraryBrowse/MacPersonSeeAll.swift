@@ -59,7 +59,7 @@ struct MacPersonSeeAll: View {
                     PersonSectionReadNotice(list: list, look: .centered)
                     MacPersonSectionRows(
                         list: list,
-                        previewPositions: nil,
+                        preview: nil,
                         columns: columns
                     )
                 }

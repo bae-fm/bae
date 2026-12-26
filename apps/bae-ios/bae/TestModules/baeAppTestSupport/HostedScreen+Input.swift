@@ -219,6 +219,23 @@ extension HostedScreen {
         }
     }
 
+    /// Scrolls the scroll view under the middle of the screen down until what
+    /// `query` matches starts at the top of the view, or less than a step
+    /// below it.
+    func scroll(untilAtTop query: HostedQuery) async throws {
+        let scroll = try scrollViewUnderMiddle()
+        let top = scroll.convert(scroll.bounds, to: nil).minY + scroll.adjustedContentInset.top
+        var below = CGFloat.infinity
+        while below >= 8 {
+            let end = scroll.contentSize.height - scroll.bounds.height
+            guard scroll.contentOffset.y < end else {
+                throw NothingToDrive(description: "\(query) does not scroll to the top")
+            }
+            try await self.scroll(8)
+            below = find(query).map { $0.frame.minY - top } ?? .infinity
+        }
+    }
+
     /// Scrolls the scroll view under the middle of the screen down to the end
     /// of its content, one step of 8 points at each idle of the main run
     /// loop. It reads the content's height before each step, because a lazy

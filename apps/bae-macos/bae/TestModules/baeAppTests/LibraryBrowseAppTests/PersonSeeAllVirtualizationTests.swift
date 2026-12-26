@@ -45,6 +45,7 @@ struct PersonSeeAllVirtualizationTests {
                     kind: .works,
                     count: 5_000,
                     shown: 5,
+                    most: 5,
                     showsSeeAll: true
                 )
             ],

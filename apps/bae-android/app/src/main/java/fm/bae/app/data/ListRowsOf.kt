@@ -29,6 +29,9 @@ internal fun personMergeRows(rows: BridgePeopleListRows): List<BridgeMergeCandid
 internal fun personMemberRows(rows: BridgePeopleListRows): List<BridgePersonMember> =
     (rows as? BridgePeopleListRows.PersonMembers)?.rows ?: error("a person's members delivered rows of another list")
 
+/** How many rows from the list's top a person's page shows, which only the rows of a person's works say. */
+internal fun pageShown(rows: BridgePeopleListRows): Int? = (rows as? BridgePeopleListRows.PersonWorks)?.shown?.toInt()
+
 /** The rows of a person's Works section. */
 internal fun personWorkRows(rows: BridgePeopleListRows): List<BridgePersonWork> =
     (rows as? BridgePeopleListRows.PersonWorks)?.rows ?: error("a person's works delivered rows of another list")

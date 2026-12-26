@@ -18,12 +18,14 @@ import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
  * [topRowMovedBy] is how many rows further down the list core has moved the row the screen keeps on top since the
- * delivery before.
+ * delivery before. [shown] is how many rows from the list's top a person's page shows, which only the delivery of a
+ * person's works says.
  */
 data class ListViewDelivery<Row>(
     val start: Int,
     val rows: List<Row>,
     val topRowMovedBy: Int = 0,
+    val shown: Int? = null,
 ) {
     /** The position after the window's last row. */
     val end: Int get() = start + rows.size

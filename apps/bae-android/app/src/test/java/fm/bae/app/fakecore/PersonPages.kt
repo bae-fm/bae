@@ -106,7 +106,7 @@ internal class PersonSectionReads {
         val rows =
             model?.rows ?: when (kind) {
                 BridgePersonSectionKind.Albums, is BridgePersonSectionKind.Role -> BridgePeopleListRows.Albums(emptyList())
-                BridgePersonSectionKind.Works -> BridgePeopleListRows.PersonWorks(emptyList())
+                BridgePersonSectionKind.Works -> BridgePeopleListRows.PersonWorks(emptyList(), 0uL)
                 BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> BridgePeopleListRows.PersonMembers(emptyList())
             }
         val size =
@@ -226,6 +226,51 @@ internal class PersonPages(
     var offersSwedish = false
     private var nextPicture = 0
     private val sourceKeptReads = mutableMapOf<Pair<String, String>, Delivery<Boolean>>()
+
+    /** Gives [id]'s page the sections [sections], before the app opens it. */
+    fun setSections(
+        id: String,
+        sections: List<PersonSectionModel>,
+    ) = synchronized(this) {
+        person(id).sections.clear()
+        person(id).sections += sections
+    }
+
+    /** The open window of the section [kind] of [id]'s page answers [rows], the kept row [movedBy] rows further down. */
+    fun answerSectionRows(
+        id: String,
+        kind: BridgePersonSectionKind,
+        rows: BridgePeopleListRows,
+        movedBy: Long,
+    ) = synchronized(this) {
+        person(id)
+            .sectionLists
+            .getValue(kind)
+            .views
+            .publish(BridgePeopleListView(0uL, rows, movedBy))
+    }
+
+    /** The open read of [id]'s sections answers [sections]. */
+    fun answerSections(
+        id: String,
+        sections: List<BridgePersonSection>,
+    ) = synchronized(this) {
+        person(id).sectionReads.publish(BridgePersonSections(sections))
+    }
+
+    /** The open count of the section [kind] of [id]'s page answers [rows] rows of [items] items. */
+    fun answerSectionCount(
+        id: String,
+        kind: BridgePersonSectionKind,
+        rows: Int,
+        items: Int,
+    ) = synchronized(this) {
+        person(id)
+            .sectionLists
+            .getValue(kind)
+            .counts
+            .publish(BridgePeopleListCount(rows.toULong(), items.toULong()))
+    }
 
     fun openHead() =
         synchronized(this) {
@@ -832,7 +877,8 @@ internal class PersonPages(
                                         (it.rows as? BridgePeopleListRows.PersonWorks)?.rows ?: unfaked("$method for $kind")
                                     }.distinctBy { it.work.workId to it.pageWorkId }
                                     .mapIndexed { index, work -> work.copy(id = index.toLong()) }
-                            PeopleLibrary.workSection(works)
+                            // The people a test merges have at most five works, so the page shows each row.
+                            PeopleLibrary.workSection(works, shown = works.size)
                         }
 
                         BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
@@ -850,7 +896,7 @@ internal class PersonPages(
                                 null
                             } else {
                                 PersonSectionModel(
-                                    BridgePersonSection(kind, count, count, false),
+                                    BridgePersonSection(kind, count, count, 5uL, false),
                                     BridgePeopleListRows.PersonMembers(members),
                                 )
                             }

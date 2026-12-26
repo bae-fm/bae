@@ -42,7 +42,7 @@ use gpui::{
 };
 
 pub(super) use bae_gpui_app_host::people_fixtures::{
-    add_person, cover, fixtures, head, list_key, section, works, works_from, PERSON,
+    add_person, cover, fixtures, head, list_key, section, showing, works, works_from, PERSON,
 };
 
 use crate::{
@@ -511,7 +511,8 @@ pub(super) fn box_of(window: &mut HarnessWindow, role: Role, name: &str) -> Boun
     *bounds
 }
 
-/// `rows` with the rows of `arrived` above them.
+/// `rows` with the rows of `arrived` above them. A works list shows as many rows from its top as
+/// `rows` did.
 pub(super) fn below(
     arrived: BridgePeopleListRows,
     rows: BridgePeopleListRows,
@@ -522,9 +523,9 @@ pub(super) fn below(
             above.extend(rows);
             Albums { rows: above }
         }
-        (PersonWorks { rows: mut above }, PersonWorks { rows }) => {
+        (PersonWorks { rows: mut above, .. }, PersonWorks { rows, shown }) => {
             above.extend(rows);
-            PersonWorks { rows: above }
+            PersonWorks { rows: above, shown }
         }
         (arrived, rows) => panic!("rows of two sections: {arrived:?} {rows:?}"),
     }

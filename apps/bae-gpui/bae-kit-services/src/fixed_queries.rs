@@ -126,6 +126,7 @@ where
                         start: window.start,
                         rows: rows[window].to_vec(),
                         top_row_moved_by: 0,
+                        shown: None,
                         marked: Vec::new(),
                         groups: Vec::new(),
                     }

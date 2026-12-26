@@ -75,6 +75,8 @@ class PersonSectionShown(
     val failure: PageError?,
     /** The row at a place, or null while the section's read has not delivered it. */
     val rowAt: (Int) -> PersonRow?,
+    /** How many places the page lays out of the section. */
+    val positions: () -> Int,
 ) {
     val kind: BridgePersonSectionKind get() = section.kind
 }
@@ -134,7 +136,7 @@ fun AndroidPersonPage(
                 item(key = "failure-${section.title}") { PageErrorNotice(failure) }
             }
             items(
-                count = section.section.shown.toInt(),
+                count = section.positions(),
                 key = { index -> "${section.title}-${section.rowAt(index)?.key ?: "slot-$index"}" },
             ) { index ->
                 val row = section.rowAt(index)

@@ -32,11 +32,20 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// How many rows further down the list the row the screen keeps on top is
     /// than in the delivery before.
     public let topRowMovedBy: Int
+    /// How many rows from the list's top a person's page shows, which only
+    /// the delivery of a person's works says.
+    public let shown: Int?
 
-    public init(start: Int, rows: [Row], topRowMovedBy: Int = 0) {
+    public init(
+        start: Int,
+        rows: [Row],
+        topRowMovedBy: Int = 0,
+        shown: Int? = nil
+    ) {
         self.start = start
         self.rows = rows
         self.topRowMovedBy = topRowMovedBy
+        self.shown = shown
     }
 
     /// The position after the last row.
@@ -289,6 +298,7 @@ extension BridgeListQueries {
         subscribeView: @escaping @Sendable (BridgeRowsOnScreen) throws -> View,
         setVisible: @escaping @Sendable (View, BridgeRowsOnScreen) -> Void,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
+        pageShown: @escaping @Sendable (View.Value) -> Int? = { _ in nil },
         opened:
             @escaping @MainActor @Sendable (View) ->
             @MainActor @Sendable () ->
@@ -312,7 +322,8 @@ extension BridgeListQueries {
                             window: ListViewDelivery(
                                 start: Int(value.start),
                                 rows: try rows(value),
-                                topRowMovedBy: Int(value.topRowMovedBy)
+                                topRowMovedBy: Int(value.topRowMovedBy),
+                                shown: pageShown(value)
                             ),
                             taken: { taken(value) }
                         )
@@ -387,6 +398,12 @@ extension BridgeListQueries {
                     rows($0.rows),
                     operation: operation
                 )
+            },
+            pageShown: {
+                guard case .personWorks(_, let shown) = $0.rows else {
+                    return nil
+                }
+                return Int(shown)
             },
             count: {
                 PulledValues(

@@ -291,28 +291,18 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     ) {
         let index = self.list_index(kind).expect("a section whose rows show has its list");
         let list = &self.shown.lists[index].1;
-        // Set when core moved the top row past the first rows that the preview lays out of the
-        // section.
-        let past = self.preview_section(kind, cx).filter(|section| {
-            list.anchor_position(cx).is_some_and(|(position, _)| position >= section.shown as usize)
+        // Set when core moved the top row past the rows that the preview lays out of the section.
+        // The row has then left the page, and core moves the list's window with a row that it
+        // keeps.
+        let left = self.preview_section(kind, cx).is_some_and(|section| {
+            let end = self.positions_laid_out(section, cx);
+            list.anchor_position(cx).is_some_and(|(position, _)| position >= end)
         });
-        let anchor = match past {
-            // The list keeps its top row where that row may still be on the page: a section
-            // that shows all its rows has none that can leave it, and one that lists more has
-            // yet to answer for a change while it counts another number of items than its
-            // list.
-            Some(section)
-                if !section.shows_see_all || list.counted_items(cx) != Some(section.count) =>
-            {
-                return
-            }
-            // The row left the page. Core moves the list's window with a row that it keeps.
-            Some(_) => None,
-            None => self.top_section().filter(|(top, _)| top == kind).and_then(|(_, first)| {
-                let row = top_anchor(self.shown.shown_list(), first)?;
-                Some(ListAnchor { position: row.position * self.positions_per_row(kind), ..row })
-            }),
-        };
+        let top = self.top_section().filter(|(top, _)| !left && top == kind);
+        let anchor = top.and_then(|(_, first)| {
+            let row = top_anchor(self.shown.shown_list(), first)?;
+            Some(ListAnchor { position: row.position * self.positions_per_row(kind), ..row })
+        });
         list.set_visible(positions, anchor, cx);
     }
 
@@ -326,6 +316,13 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             return None;
         }
         self.shown.reader.read(cx).sections()?.iter().find(|section| section.kind == *kind)
+    }
+
+    /// How many positions the preview lays out of `section`: where its list's answer ends it,
+    /// and, before the list has answered, where the sections do.
+    pub(crate) fn positions_laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
+        let list = self.list_index(&section.kind).map(|index| &self.shown.lists[index].1);
+        list.and_then(|list| list.laid_out(section, cx)).unwrap_or(section.shown as usize)
     }
 
     /// The section whose row is on top of the list that shows, and the item of its first row.
@@ -485,7 +482,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             let page = cx.weak_entity();
             let kind = section.kind.clone();
             let reported = kind.clone();
-            let positions = VisiblePositions::new(section.shown as usize, move |data, cx| {
+            let laid_out = self.positions_laid_out(section, cx);
+            let positions = VisiblePositions::new(laid_out, move |data, cx| {
                 let (kind, positions) = (reported.clone(), data.positions);
                 // A released page has no list to read.
                 page.update_unless_released(cx, |page, cx| {

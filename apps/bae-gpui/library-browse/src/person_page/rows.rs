@@ -94,7 +94,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 rows.push(Row::Failure(kind.clone()));
             } else if !self.section_counts_nothing(kind, cx) {
                 // A section with no rows left keeps its heading until the sections answer.
-                let shown = section.shown as usize;
+                let shown = self.positions_laid_out(section, cx);
                 let count = if lists_tiles(kind) { grid.rows(shown) } else { shown };
                 rows.extend((0..count).map(|index| Row::Item { kind: kind.clone(), index }));
             }
@@ -471,7 +471,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let per_row = self.positions_per_row(kind);
         let shown = (!whole).then(|| {
             let section = self.preview_section(kind, cx);
-            section.expect("a row is built from the sections").shown as usize
+            self.positions_laid_out(section.expect("a row is built from the sections"), cx)
         });
         let grid = GpuiArtistAlbumGrid::with_columns(per_row);
         let list = self.list_index(kind).map(|index| &self.shown.lists[index].1);

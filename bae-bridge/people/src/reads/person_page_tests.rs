@@ -118,17 +118,28 @@ async fn sections(db: &Store, artist: &str, tiles_per_row: u64) -> Vec<BridgePer
 #[tokio::test]
 async fn a_page_lists_its_sections_with_their_counts_in_order() {
     let (db, _tmp) = seeded().await;
-    let whole =
-        |kind, count| BridgePersonSection { kind, count, shown: count, shows_see_all: false };
+    let whole = |kind, count, most| BridgePersonSection {
+        kind,
+        count,
+        shown: count,
+        most,
+        shows_see_all: false,
+    };
     // The Works section counts the work, not the part beneath it, and shows
     // the rows of both.
     assert_eq!(
         sections(&db, PERSON, 3).await,
         [
-            whole(albums(), 2),
-            BridgePersonSection { kind: works(), count: 1, shown: 2, shows_see_all: false },
-            whole(piano(), 2),
-            whole(producer(), 1),
+            whole(albums(), 2, 6),
+            BridgePersonSection {
+                kind: works(),
+                count: 1,
+                shown: 2,
+                most: 5,
+                shows_see_all: false
+            },
+            whole(piano(), 2, 6),
+            whole(producer(), 1, 6),
         ]
     );
 }
@@ -264,13 +275,14 @@ async fn a_section_shows_two_rows_of_tiles_and_offers_see_all_past_them() {
     assert_eq!((zero.shown, zero.shows_see_all), (0, true));
 }
 
-/// The Works section shows the rows that cover its first five works with the
-/// parts beneath them, and offers See all past five works.
-#[tokio::test]
-async fn the_works_section_shows_the_rows_of_its_first_five_works_and_their_parts() {
-    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+/// The first of the works of [`seven_works`] in its title's order.
+pub(crate) const FIRST_OF_SEVEN: &str = "0a1b2c3d-0005-4000-8000-000000000100";
+
+/// A person who composed the parts of seven works, each with two parts, the
+/// works' titles in order.
+pub(crate) async fn seven_works() -> (Store, bae_util::test_files::TestFolder) {
+    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
     let mut fixture = RecordsFixture::new().artist(PERSON, "Person Name");
-    // Seven works, each with two parts; titles in order.
     for (at, title) in ["A", "B", "C", "D", "E", "F", "G"].into_iter().enumerate() {
         let work = format!("0a1b2c3d-0005-4000-8000-0000000001{at}0");
         let first = format!("0a1b2c3d-0005-4000-8000-0000000001{at}1");
@@ -285,6 +297,14 @@ async fn the_works_section_shows_the_rows_of_its_first_five_works_and_their_part
             .composer(&second, PERSON);
     }
     fixture.write(&test_records(&db)).await;
+    (db, tmp)
+}
+
+/// The Works section shows the rows that cover its first five works with the
+/// parts beneath them, and offers See all past five works.
+#[tokio::test]
+async fn the_works_section_shows_the_rows_of_its_first_five_works_and_their_parts() {
+    let (db, _tmp) = seven_works().await;
 
     let found = sections(&db, PERSON, 3).await.remove(0);
 
@@ -454,9 +474,38 @@ async fn a_band_lists_its_members_and_a_member_lists_its_bands() {
             kind: BridgePersonSectionKind::MemberOf,
             count: 1,
             shown: 1,
+            most: 5,
             shows_see_all: false
         }]
     );
+}
+
+/// A section says how many the page shows of it at most, also when it lists
+/// fewer: two rows of tiles for albums and a role, else five rows.
+#[tokio::test]
+async fn a_section_says_how_many_the_page_shows_of_it_at_most() {
+    let (db, _tmp) = seeded().await;
+    store_members(&db, vec![member("1", "Zed Member")]).await;
+
+    let most: Vec<_> = sections(&db, PERSON, 4)
+        .await
+        .into_iter()
+        .map(|section| (section.kind, section.most))
+        .collect();
+    let amy = first_member(&db).await;
+
+    assert_eq!(
+        most,
+        [
+            (albums(), 8),
+            (works(), 5),
+            (BridgePersonSectionKind::Members, 5),
+            (piano(), 8),
+            (producer(), 8),
+        ]
+    );
+    let member_of = sections(&db, &amy, 4).await.remove(0);
+    assert_eq!((member_of.kind, member_of.most), (BridgePersonSectionKind::MemberOf, 5));
 }
 
 #[tokio::test]

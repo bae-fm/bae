@@ -481,6 +481,7 @@ extension ShotScene {
             kind: section.kind,
             count: section.count,
             shown: shown,
+            most: shown,
             showsSeeAll: section.count > shown
         )
     }

@@ -132,11 +132,11 @@ fn works_section(composer: &str, count: u64, works: &[(&str, &str, bool)]) -> Se
             part,
             page_work_id: format!("work-{id}"),
         })
-        .collect();
+        .collect::<Vec<_>>();
     Section {
         kind: BridgePersonSectionKind::Works,
         count,
-        rows: BridgePeopleListRows::PersonWorks { rows },
+        rows: BridgePeopleListRows::PersonWorks { shown: works.len() as u64, rows },
     }
 }
 
@@ -369,6 +369,7 @@ fn page(person: &Person) -> FakePeopleFixtures {
                 kind: section.kind.clone(),
                 count: section.count,
                 shown,
+                most: shown,
                 shows_see_all: section.count > shown,
             }
         })
@@ -390,7 +391,7 @@ fn page(person: &Person) -> FakePeopleFixtures {
 fn shown_rows(rows: &BridgePeopleListRows) -> u64 {
     let count = match rows {
         BridgePeopleListRows::Albums { rows } => rows.len(),
-        BridgePeopleListRows::PersonWorks { rows } => rows.len(),
+        BridgePeopleListRows::PersonWorks { rows, .. } => rows.len(),
         BridgePeopleListRows::PersonMembers { rows } => rows.len(),
         other => unreachable!("a person's page has no section of {other:?}"),
     };

@@ -75,7 +75,8 @@ internal object WorksLibrary {
                 BridgePersonWork(index.toLong(), summary, part, if (part) SUITE_ID else summary.workId)
             }
         val composer = BrowseLibrary.personHead(PARTS_COMPOSER)
-        val section = PeopleLibrary.workSection(workRows)
+        // The suite with its two parts, then four of the five other works.
+        val section = PeopleLibrary.workSection(workRows, shown = 7)
         val composerPage = PersonPageModel(composer, mutableListOf(section))
         val otherComposers = (1..19).map { "Composer %02d".format(it) } + LAST_COMPOSER
         val composerRows = (listOf(PARTS_COMPOSER) + otherComposers).map { BridgeFixtures.composerSummary(BrowseLibrary.personId(it), it) }

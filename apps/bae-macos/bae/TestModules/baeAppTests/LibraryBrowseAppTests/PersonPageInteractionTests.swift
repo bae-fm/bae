@@ -155,6 +155,7 @@ struct PersonPageInteractionTests {
                     kind: .memberOf,
                     count: 1,
                     shown: 1,
+                    most: 5,
                     showsSeeAll: false
                 )
             ]
