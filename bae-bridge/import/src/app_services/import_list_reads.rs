@@ -172,7 +172,7 @@ impl ImportServices {
 
     /// The key of the item at `position` in the list `request` shows, or of
     /// its last item when it ends before it; `None` for a list with no items.
-    pub async fn import_list_key_at(
+    pub(crate) async fn import_list_key_at(
         &self,
         request: ImportListRequest,
         position: u64,

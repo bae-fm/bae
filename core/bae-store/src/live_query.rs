@@ -83,10 +83,6 @@ pub struct CancellableLiveQuery<Request, Projection, E = crate::DbError> {
     delivery: ReadDelivery,
     /// Where a bug a run of the query carries goes as it arrives.
     bugs: coven::task::BugSinkRef,
-    /// How often the query had run when it last returned an event, kept
-    /// here because a waiting read holds the query itself.
-    #[cfg(any(test, feature = "test-utils"))]
-    runs: std::sync::Mutex<coven::LiveQueryRuns>,
 }
 
 impl<Request, Projection, E> CancellableLiveQuery<Request, Projection, E>
@@ -106,13 +102,9 @@ where
         undelivered: UndeliveredChanges,
     ) -> Self {
         let requests = query.requests();
-        #[cfg(any(test, feature = "test-utils"))]
-        let runs = query.runs();
         let results = LiveResults::new(query, bugs.clone(), undelivered);
         Self {
             requests: std::sync::Mutex::new(Some(requests)),
-            #[cfg(any(test, feature = "test-utils"))]
-            runs: std::sync::Mutex::new(runs),
             delivery: results.delivery().clone(),
             query: tokio::sync::Mutex::new(Some(results)),
             cancellation,
@@ -124,14 +116,6 @@ where
     /// The query's share of its store's count.
     pub fn delivery(&self) -> &ReadDelivery {
         &self.delivery
-    }
-
-    /// How often the query had run when it last returned an event, for a
-    /// test that asks how often a write reran it: a run whose result was
-    /// unchanged counts once a later event returns.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn runs(&self) -> coven::LiveQueryRuns {
-        *self.runs.lock().expect("live query run count mutex poisoned")
     }
 
     /// Evaluate a new absolute request and return the revision that will
@@ -221,11 +205,6 @@ where
                     if let Err(error) = &counted.value.result {
                         coven::task::report_carried(self.bugs.as_ref(), error);
                     }
-                }
-                #[cfg(any(test, feature = "test-utils"))]
-                {
-                    *self.runs.lock().expect("live query run count mutex poisoned") =
-                        query.with(|query| query.runs());
                 }
                 event
             } => event,

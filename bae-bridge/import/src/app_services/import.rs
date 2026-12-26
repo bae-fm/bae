@@ -15,14 +15,6 @@ impl ImportServices {
         )
     }
 
-    /// The query of [`Self::subscribe_scanning_folders`], for a test that
-    /// counts its runs.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn subscribe_scanning_folders_query_for_test(
-        &self,
-    ) -> coven::LiveQuery<Vec<crate::types::BridgeScanningFolder>, bae_store::DbError> {
-        crate::reads::folder_scans::subscribe_scanning_folders(self.library.store())
-    }
     /// How far the identifications and imports in flight have got, until the
     /// library closes.
     pub(crate) fn subscribe_import_counts(
