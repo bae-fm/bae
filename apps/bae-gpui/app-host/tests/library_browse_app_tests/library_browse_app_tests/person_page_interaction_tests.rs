@@ -516,6 +516,52 @@ fn a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place(cx: &mut 
     stage.close();
 }
 
+/// The sections answer apart from a section's list, which can hear of a new row first.
+#[gpui::test]
+fn a_row_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
+    cx: &mut TestAppContext,
+) {
+    let (works_kind, bands) = (BridgePersonSectionKind::Works, BridgePersonSectionKind::MemberOf);
+    let bands_section = section(bands.clone(), 20, 20);
+    let sections = vec![section(works_kind.clone(), 3, 3), bands_section.clone()];
+    let mut fixtures = fixtures(sections, Vec::new());
+    fixtures.lists.set(list_key(works_kind.clone()), vec![Ok(works(3, false))]);
+    fixtures.lists.set(list_key(bands), vec![Ok(members(0, 20))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    scroll_into_works(&mut stage, 2, cx);
+    // Past the row above the last work, which is then the only work on screen.
+    stage.scroll_down(px(45.), cx);
+    assert_eq!(stage.reported(works_kind.clone()), (2, true));
+    let before = stage.tops("Work Title ");
+    let rows = below(works_from(100, 1), works(3, false));
+    stage.list_changed(list_key(works_kind.clone()), rows, Some(3), cx);
+    let sections = vec![section(works_kind, 4, 4), bands_section];
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.settle(cx);
+    assert_eq!(stage.tops("Work Title "), before);
+    stage.close();
+}
+
+/// Core moves a list's window with the row that the screen keeps, so a section that shows its
+/// first rows alone stops keeping a row that left it.
+#[gpui::test]
+fn a_section_stops_keeping_a_top_row_that_leaves_it(cx: &mut TestAppContext) {
+    let mut stage = works_below_bands(cx);
+    let kind = BridgePersonSectionKind::Works;
+    scroll_into_works(&mut stage, 8, cx);
+    let (top, _) = stage.reported(kind.clone());
+    let report = format!("({:?}, ", list_key(kind.clone()));
+    let reported = stage.calls("people_list_view.set_visible").len();
+    let rows = below(works_from(100, 40), works(30, false));
+    stage.list_changed(list_key(kind), rows, Some(top + 40), cx);
+    let reports = stage.calls("people_list_view.set_visible").split_off(reported);
+    assert!(
+        reports.iter().any(|call| call.starts_with(&report) && !call.ends_with(", keeps")),
+        "{reports:?}"
+    );
+    stage.close();
+}
+
 #[gpui::test]
 fn the_section_with_the_top_row_alone_reports_that_it_keeps_it(cx: &mut TestAppContext) {
     let (works_kind, albums_kind) =

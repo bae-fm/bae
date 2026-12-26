@@ -476,14 +476,10 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     ) -> AnyElement {
         let whole = self.shown.see_all.is_some();
         let per_row = self.positions_per_row(kind);
-        let shown = if whole {
-            None
-        } else {
-            let sections = self.shown.reader.read(cx).sections();
-            let sections = sections.expect("a row is built from the sections");
-            let section = sections.iter().find(|section| section.kind == *kind);
-            Some(section.expect("a row is built from the sections").shown as usize)
-        };
+        let shown = (!whole).then(|| {
+            let section = self.preview_section(kind, cx);
+            section.expect("a row is built from the sections").shown as usize
+        });
         let grid = GpuiArtistAlbumGrid::with_columns(per_row);
         let list = self.list_index(kind).map(|index| &self.shown.lists[index].1);
         let shown = shown.unwrap_or_else(|| {

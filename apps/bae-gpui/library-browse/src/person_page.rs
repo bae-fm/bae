@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
-    BridgeError, BridgePersonSectionKind,
+    BridgeError, BridgePersonSection, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor};
 use bae_gpui_bae_kit_views::{
@@ -290,11 +290,37 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         cx: &mut App,
     ) {
         let index = self.list_index(kind).expect("a section whose rows show has its list");
-        let anchor = self.top_section().filter(|(top, _)| top == kind).and_then(|(_, first)| {
-            let row = top_anchor(self.shown.shown_list(), first)?;
-            Some(ListAnchor { position: row.position * self.positions_per_row(kind), ..row })
+        let list = &self.shown.lists[index].1;
+        // Set when core moved the top row past the first rows that the preview lays out of the
+        // section, to whether the section lists more than it shows.
+        let past = self.preview_section(kind, cx).and_then(|section| {
+            let (position, _) = list.anchor_position(cx)?;
+            (position >= section.shown as usize).then_some(section.shows_see_all)
         });
-        self.shown.lists[index].1.set_visible(positions, anchor, cx);
+        let anchor = match past {
+            // The section shows all its rows, so the sections have yet to count the one that
+            // came: the list keeps its top row until they do.
+            Some(false) => return,
+            // The row left the page. Core moves the list's window with a row that it keeps.
+            Some(true) => None,
+            None => self.top_section().filter(|(top, _)| top == kind).and_then(|(_, first)| {
+                let row = top_anchor(self.shown.shown_list(), first)?;
+                Some(ListAnchor { position: row.position * self.positions_per_row(kind), ..row })
+            }),
+        };
+        list.set_visible(positions, anchor, cx);
+    }
+
+    /// The section `kind` as the preview shows it, none while *See all* shows a whole list.
+    fn preview_section<'a>(
+        &self,
+        kind: &BridgePersonSectionKind,
+        cx: &'a App,
+    ) -> Option<&'a BridgePersonSection> {
+        if self.shown.see_all.is_some() {
+            return None;
+        }
+        self.shown.reader.read(cx).sections()?.iter().find(|section| section.kind == *kind)
     }
 
     /// The section whose row is on top of the list that shows, and the item of its first row.
