@@ -188,8 +188,17 @@ private enum TabbedControl: CaseIterable {
 @MainActor
 @Observable
 private final class Presses {
-    var count = 0
-    var isOn = false
+    private(set) var count = 0
+    private(set) var isOn = false
+
+    /// A press of the button.
+    func press() { count += 1 }
+
+    /// A press of the checkbox, which checks or clears it.
+    func press(checking on: Bool) {
+        isOn = on
+        press()
+    }
 }
 
 private struct TabbedControlFixture: View {
@@ -200,16 +209,13 @@ private struct TabbedControlFixture: View {
         Group {
             switch control {
             case .button:
-                MacButton("Press") { presses.count += 1 }
+                MacButton("Press") { presses.press() }
             case .checkbox:
                 MacCheckbox(
                     "Check",
                     isOn: Binding(
                         get: { presses.isOn },
-                        set: {
-                            presses.isOn = $0
-                            presses.count += 1
-                        }
+                        set: { presses.press(checking: $0) }
                     )
                 )
             }
