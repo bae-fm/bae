@@ -69,15 +69,8 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         shown?.list?.let { list -> list.positionCount.takeIf { list.count.answer != null } }
     }
 
-    /**
-     * Where the view's latest answer ends a person's page's preview of the person's works, as [ListViewDelivery.shown]
-     * says; null until the view answers. Only the store of a person's works reads it.
-     */
-    val worksShown: Int? by derivedStateOf {
-        shown?.list?.view?.answer?.let {
-            checkNotNull(it.shown) { "a delivery of a person's works says how many rows the page shows" }
-        }
-    }
+    /** The view's latest answer; null until the view answers and after it fails. */
+    protected val viewDelivery: ListViewDelivery<Row>? get() = shown?.list?.view?.answer
 
     private val onScreen = ReportedRows { pages.current?.list }
 

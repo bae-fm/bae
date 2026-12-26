@@ -1,6 +1,8 @@
 package fm.bae.app.data
 
 import android.content.Context
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
@@ -205,6 +207,16 @@ class PersonSectionPageStore(
         scope,
         loadFailed = R.string.person_load_failed,
     ) {
+    /**
+     * Where the view's latest answer ends a person's page's preview of the person's works, as [ListViewDelivery.shown]
+     * says; null until the view answers. Only the store of a person's works reads it.
+     */
+    val worksShown: Int? by derivedStateOf {
+        viewDelivery?.let {
+            checkNotNull(it.shown) { "a delivery of a person's works says how many rows the page shows" }
+        }
+    }
+
     override fun open(parameter: PersonSectionRequest): ListReads<PersonRow> =
         library.personSectionList(parameter.personId, parameter.section)
 }
