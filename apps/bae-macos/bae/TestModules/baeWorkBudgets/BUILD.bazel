@@ -225,6 +225,7 @@ bae_swift_test_library(
         "WorkBudgets+SwitchAlbumDetailToAnotherRow.swift",
         "WorkBudgets+SwitchToListedLibrary.swift",
         "WorkBudgets+SyncAndPeople.swift",
+        "WorkBudgets+SyncAndPeopleLayoutQuestions.swift",
         "WorkBudgets+ToggleQueueFromViewMenu.swift",
         "WorkBudgets+ToggleSettingsMcp.swift",
         "WorkBudgets+ToggleSettingsSubsonic.swift",
