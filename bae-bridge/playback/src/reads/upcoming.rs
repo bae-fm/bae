@@ -60,17 +60,17 @@ coven::read!(
 
 // The places available to count or jump to in each order.
 coven::fragment!(
-    OrderedPlaces { place: sql },
+    OrderedPlaces { entry: sql, place: sql },
     r#"
-    SELECT lane.place
+    SELECT lane.entry, lane.place
     FROM @bae_playback::tables::queue_upcoming::UpcomingOrdered AS lane
 "#
 );
 
 coven::fragment!(
-    ShuffledPlaces { place: sql },
+    ShuffledPlaces { entry: sql, place: sql },
     r#"
-    SELECT lane.place
+    SELECT lane.entry, lane.place
     FROM @bae_playback::tables::queue_upcoming::UpcomingShuffled AS lane
 "#
 );
@@ -92,13 +92,14 @@ coven::read!(
 "#
 );
 
-// The place of the last of the first `:count` upcoming rows, NULL when there
-// are none.
+// The entry and place of the last of the first `:count` upcoming rows, both
+// NULL when there are none. `MAX` is the one aggregate, so SQLite reads `entry`
+// from the row with the greatest place.
 coven::read!(
-    LastPlaceOfFirstOrdered(count: i64) { place: Option<i64> },
+    LastOfFirstOrdered(count: i64) { entry: Option<i64>, place: Option<i64> },
     r#"
-    SELECT MAX(first.place) AS place
-    FROM (SELECT upcoming.place
+    SELECT first.entry AS entry, MAX(first.place) AS place
+    FROM (SELECT upcoming.entry, upcoming.place
           FROM @crate::reads::upcoming::OrderedPlaces AS upcoming
           ORDER BY upcoming.place
           LIMIT :count) AS first
@@ -122,28 +123,31 @@ coven::read!(
 "#
 );
 
-// The place of the last of the first `:count` upcoming rows, NULL when there
-// are none.
+// The entry and place of the last of the first `:count` upcoming rows, both
+// NULL when there are none. `MAX` is the one aggregate, so SQLite reads `entry`
+// from the row with the greatest place.
 coven::read!(
-    LastPlaceOfFirstShuffled(count: i64) { place: Option<i64> },
+    LastOfFirstShuffled(count: i64) { entry: Option<i64>, place: Option<i64> },
     r#"
-    SELECT MAX(first.place) AS place
-    FROM (SELECT upcoming.place
+    SELECT first.entry AS entry, MAX(first.place) AS place
+    FROM (SELECT upcoming.entry, upcoming.place
           FROM @crate::reads::upcoming::ShuffledPlaces AS upcoming
           ORDER BY upcoming.place
           LIMIT :count) AS first
 "#
 );
 
-/// The key of the upcoming row at `place`: the place is the whole of it.
-fn key_of(place: i64) -> OrderKey {
-    OrderKey::new(vec![SortValue::Integer(place)])
+/// The key of the upcoming row of `entry` at `place`. The list sorts by the
+/// place, and the entry names the row: a play numbers its places from 1 again,
+/// so another entry can take a place.
+fn key_of(entry: i64, place: i64) -> OrderKey {
+    OrderKey::new(vec![SortValue::Integer(place), SortValue::Integer(entry)])
 }
 
 /// The place that `key` of the upcoming list names.
 fn place_of(key: &OrderKey) -> Result<i64, DbError> {
     match key.values() {
-        [SortValue::Integer(place)] => Ok(*place),
+        [SortValue::Integer(place), SortValue::Integer(_)] => Ok(*place),
         other => Err(DbError::unreadable("a key of the upcoming list", format!("{other:?}"))),
     }
 }
@@ -196,7 +200,10 @@ pub(crate) fn subscribe_upcoming_window(
     store
         .subscribe_reconfigurable(initial, move |window| upcoming_window_read(shuffled, window))
         .process(|window, read| {
-            WindowRead::of(window, read, |(place, item)| Ok((item.record()?, key_of(place))))
+            WindowRead::of(window, read, |(place, item)| {
+                let key = key_of(item.entry, place);
+                Ok((item.record()?, key))
+            })
         })
 }
 
@@ -220,12 +227,14 @@ fn upcoming_key_at_on(
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
     let count = sql_bound(position.saturating_add(1));
-    let place = if shuffled {
-        statement_row(sql, &LastPlaceOfFirstShuffledParams { count })?.place
+    let (entry, place) = if shuffled {
+        let row = statement_row(sql, &LastOfFirstShuffledParams { count })?;
+        (row.entry, row.place)
     } else {
-        statement_row(sql, &LastPlaceOfFirstOrderedParams { count })?.place
+        let row = statement_row(sql, &LastOfFirstOrderedParams { count })?;
+        (row.entry, row.place)
     };
-    Ok(place.map(key_of))
+    Ok(entry.zip(place).map(|(entry, place)| key_of(entry, place)))
 }
 
 /// The key of the upcoming track at `position`, or of the last one when the

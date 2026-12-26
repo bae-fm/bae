@@ -253,14 +253,14 @@ async fn the_upcoming_reads_seek_into_each_lane_order() {
         WindowFromOrdered::SQL,
         CountOrdered::SQL,
         CountBeforeOrdered::SQL,
-        LastPlaceOfFirstOrdered::SQL,
+        LastOfFirstOrdered::SQL,
     ];
     let shuffled: [PlanOf; 5] = [
         WindowTopShuffled::SQL,
         WindowFromShuffled::SQL,
         CountShuffled::SQL,
         CountBeforeShuffled::SQL,
-        LastPlaceOfFirstShuffled::SQL,
+        LastOfFirstShuffled::SQL,
     ];
     for (column, index, reads) in [("ordered", 1, ordered), ("shuffled", 2, shuffled)] {
         for (at, read) in reads.into_iter().enumerate() {

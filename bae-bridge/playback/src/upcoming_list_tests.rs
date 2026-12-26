@@ -1,5 +1,7 @@
 use super::*;
 use crate::test_support::{seeded_library, SeededLibrary};
+use bae_app_base::CancellationToken;
+use bae_bridge_shared::lists::view::{BridgeRowsOnScreen, ListView};
 use bae_util::test_channels::HANG_GUARD;
 
 /// A seeded library playing its release from the first track, so the queue's
@@ -8,14 +10,19 @@ use bae_util::test_channels::HANG_GUARD;
 /// the queue the play set.
 async fn playing_library(track_count: usize) -> SeededLibrary {
     let seeded = seeded_library(track_count).await;
+    play_from(&seeded, 0).await;
+    seeded
+}
+
+/// Play the seeded release from the track at `first`.
+async fn play_from(seeded: &SeededLibrary, first: usize) {
     let played = seeded
         .library
         .playback()
-        .play_release(seeded.release_id.clone(), Some(seeded.track_ids[0].clone()), false)
+        .play_release(seeded.release_id.clone(), Some(seeded.track_ids[first].clone()), false)
         .await
         .expect("the play is answered");
     assert_eq!(played, bae_playback::PlayOutcome::Playing);
-    seeded
 }
 
 async fn wait_for_queue_context(library: &OpenLibrary) {
@@ -82,4 +89,32 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
             break;
         }
     }
+}
+
+/// A play numbers the lane's places from 1 again, so another track takes the
+/// place of the one a screen keeps on top. The new lane lacks that row, and the
+/// window stays at the screen's positions.
+#[tokio::test]
+async fn a_new_play_leaves_a_kept_window_at_its_position() {
+    let seeded = seeded_library(40).await;
+    let (library, track_ids) = (&seeded.library, &seeded.track_ids);
+    play_from(&seeded, 20).await;
+    wait_for_queue_context(library).await;
+    let (view, task) = ListView::open(
+        upcoming_list(library, false),
+        BridgeRowsOnScreen { first: 0, last: 4, keeps_top_row: true },
+        CancellationToken::new(),
+        library.store().undelivered_changes(),
+    );
+    #[expect(clippy::disallowed_methods, reason = "test code: it runs the view's task")]
+    let task = tokio::spawn(task);
+    let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    assert_eq!(first.rows[0].track.track_id, track_ids[21]);
+
+    play_from(&seeded, 0).await;
+    let next = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    assert_eq!((next.before.row, &next.rows[0].track.track_id), (0, &track_ids[1]));
+    view.cancel();
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, task).await.unwrap().unwrap();
 }
