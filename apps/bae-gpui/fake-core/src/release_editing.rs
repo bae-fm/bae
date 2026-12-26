@@ -284,8 +284,7 @@ impl FakeReleaseEditing {
         let form_delivered = Box::new(move || {
             let shown = shown.clone();
             Box::pin(async move {
-                shown.caught_up().await;
-                Ok(())
+                shown.call_once_caught_up(&format!("release_edit.{part:?}.form_delivered")).await
             }) as ImportAnswer<()>
         });
         let values = PulledValues::map(source.clone(), std::convert::identity);

@@ -94,6 +94,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     /// Save pressed before a changed track title reaches its row goes to core
     /// once the row shows the title.
     case saveBeforeTrackTitleRow
+    /// Save pressed while the wait for the track rows has not answered goes
+    /// to core once the wait fails, and the editor shows the failure.
+    case saveAfterFailedTrackTitleWait
     /// Add credits a person on a track that used the album's artists.
     case addReleaseTrackArtist
     /// The track row's Play button plays the release from that track.
@@ -192,6 +195,7 @@ extension WorkBudgets {
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
         saveBeforeTrackTitleRowExceptions,
+        saveAfterFailedTrackTitleWaitExceptions,
         closeReleaseEditorWhileSavingExceptions,
         saveOverAReplacedLabelListExceptions,
         saveAfterARefusedLabelListExceptions,

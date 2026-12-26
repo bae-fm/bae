@@ -69,9 +69,9 @@
         /// Takes the owed answer and returns what hands it to the reader. Called
         /// under the line's lock.
         func takeOwed() -> (() -> Void)?
-        /// Takes the reader that waits and what waits for it to catch up, and
-        /// returns what ends them, the reader answered that the read was
-        /// cancelled; nil when neither waits. Called under the line's lock.
+        /// Takes the reader that waits and returns what answers it that the
+        /// read was cancelled; nil when no reader waits. Called under the
+        /// line's lock.
         func takeWaiting() -> (() -> Void)?
         /// What tells whether the app has taken the values the read has for
         /// its reader now, the one on its way included, or has ended the
@@ -328,12 +328,13 @@
             handOnParked { $0.name == name && $0.untaken != nil }
         }
 
-        /// Hands on the answer of the first held call named `name` that arrived,
-        /// and returns whether there was one.
+        /// Hands on the answer of the first held call named `name` that arrived
+        /// and is ready, and returns whether there was one.
         @discardableResult
         public func handOnHeld(call name: String) -> Bool {
             handOnParked {
                 $0.name == name && $0.untaken == nil && held.contains(name)
+                    && $0.isReady()
             }
         }
 
@@ -384,6 +385,9 @@
             /// The command whose task made the call, which counts as waiting
             /// in the fake until the call's answer is handed on.
             let command: UnansweredCommand?
+            /// Whether what the call waits for before its first turn has
+            /// happened. Called under the line's lock.
+            let isReady: @Sendable () -> Bool
             /// For a write that made its change, what tells whether the app
             /// has taken each value it waits for (`OwingRead.untaken`). Nil
             /// while the call waits for its first turn.
@@ -406,11 +410,13 @@
         }
 
         /// Queues the call and changes the read it acts on under the same lock.
-        /// `isCommand` is false for a screen's read (`read`).
+        /// `isCommand` is false for a screen's read (`read`). The line owes
+        /// the answer once `isReady`, which it calls under its lock, is true.
         func call<Value: Sendable>(
             _ name: String,
             _ arguments: String,
             isCommand: Bool = true,
+            isReady: @escaping @Sendable () -> Bool = { true },
             whenParked: @Sendable () -> Void,
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
@@ -418,6 +424,7 @@
                 name,
                 arguments,
                 isCommand: isCommand,
+                isReady: isReady,
                 whenParked: whenParked
             )
             defer { locking { onTheirWayNow -= 1 } }
@@ -526,6 +533,7 @@
             _ arguments: String,
             isCommand: Bool = true,
             isRecorded: Bool = true,
+            isReady: @escaping @Sendable () -> Bool = { true },
             whenParked: () -> Void = {},
             cancel: CallCancel? = nil
         ) async throws -> Int {
@@ -556,6 +564,7 @@
                             arrival: arrivals,
                             resume: continuation,
                             command: command,
+                            isReady: isReady,
                             untaken: nil
                         )
                     )
@@ -606,6 +615,7 @@
                             arrival: arrival,
                             resume: continuation,
                             command: command,
+                            isReady: { true },
                             untaken: untaken
                         )
                     )
@@ -679,14 +689,14 @@
         }
 
         /// Whether the line owes `call` its answer now: a call that waits for
-        /// its first turn unless the test holds its name, and a write that
-        /// made its change once the app has taken what it waits for. Call
-        /// under the lock.
+        /// its first turn once it is ready, unless the test holds its name,
+        /// and a write that made its change once the app has taken what it
+        /// waits for. Call under the lock.
         private func isOwed(_ call: ParkedCall) -> Bool {
             if let untaken = call.untaken {
                 return untaken.allSatisfy { $0() }
             }
-            return !held.contains(call.name)
+            return !held.contains(call.name) && call.isReady()
         }
 
         /// Counts again what the line owes. Call under the lock after a change

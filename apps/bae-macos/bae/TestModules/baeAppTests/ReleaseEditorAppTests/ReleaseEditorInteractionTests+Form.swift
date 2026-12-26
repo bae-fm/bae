@@ -578,6 +578,34 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
+    /// Types a new title into `first`'s field and takes the focus to
+    /// `second`'s, which sends the title. Returns the editor's Save button
+    /// once `sent` is true.
+    @MainActor
+    private static func sendTrackTitle(
+        over first: BridgeRawTrackEdit,
+        leavingFor second: BridgeRawTrackEdit,
+        in run: HarnessWindow,
+        until what: String,
+        _ sent: @MainActor () -> Bool
+    ) async throws -> LayerControl {
+        let sheet = try #require(run.window.attachedSheet)
+        try EditorFixture.type(
+            EditorFixture.editedTrack,
+            into: try run.textField(showing: first.title, in: sheet),
+            in: run
+        )
+        // A field's focus follows the responder a turn later, and one that
+        // has not taken it sends nothing as it loses it.
+        try await run.settled()
+        try run.press(try run.textField(showing: second.title, in: sheet))
+        try await run.settled(what, sent)
+        return try await run.layerControl(
+            named: "Save",
+            "the editor's Save button"
+        )
+    }
+
     @Test("Save waits until a changed track title's row shows it")
     func savesTrackTitleOnceItsRowShowsIt() async throws {
         let (first, second) = (
@@ -591,21 +619,14 @@ extension ReleaseEditorInteractionTests {
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
             handle.line.hold(read: "releaseEdit.tracks")
-            try EditorFixture.type(
-                EditorFixture.editedTrack,
-                into: try run.textField(showing: first.title, in: sheet),
-                in: run
-            )
-            try await run.settled()
-            // The second title takes the focus, which sends the first.
-            try run.press(try run.textField(showing: second.title, in: sheet))
-            try await run.settled("core to take the title") {
+            let save = try await Self.sendTrackTitle(
+                over: first,
+                leavingFor: second,
+                in: run,
+                until: "core to take the title"
+            ) {
                 run.calls("releaseEdit.withTrackChange").count == 1
             }
-            let save = try await run.layerControl(
-                named: "Save",
-                "the editor's Save button"
-            )
             let over = try await run.overBudget(
                 .releaseEditor(.saveBeforeTrackTitleRow)
             ) {
@@ -636,6 +657,83 @@ extension ReleaseEditorInteractionTests {
                 }
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The fixture's changes, where the wait for the track rows to show a
+    /// changed track fails with `failure`.
+    private static func failingTracksWait(
+        _ failure: BridgeError
+    ) -> FakeReleaseEditForm.Change {
+        { before, edit in
+            var after = try EditorFixture.change(before, edit)
+            if case .track = edit { after.deliveryFailures[.tracks] = failure }
+            return after
+        }
+    }
+
+    @Test("Save goes on after the wait for a changed track title fails")
+    func savesAfterTheWaitForATrackTitleFails() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "The wait for the tracks failed."
+        )
+        let (first, second) = (
+            EditorFixture.tracks[0], EditorFixture.tracks[1]
+        )
+        let handle = EditorFixture.handle(
+            change: Self.failingTracksWait(failure),
+            save: EditorFixture.savedCredits
+        )
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            let wait = "releaseEdit.tracks.formDelivered"
+            handle.line.hold(call: wait)
+            let save = try await Self.sendTrackTitle(
+                over: first,
+                leavingFor: second,
+                in: run,
+                until: "the editor to wait for the track rows"
+            ) {
+                run.calls(wait).count == 1
+            }
+            let line = try #require(DisplayError(failure)).line
+            let over = try await run.overBudget(
+                .releaseEditor(.saveAfterFailedTrackTitleWait)
+            ) {
+                try run.press(save)
+                try await run.settled()
+                _ = try run.textField(
+                    showing: EditorFixture.editedTrack,
+                    in: sheet
+                )
+                #expect(run.calls("saveReleaseEdit").isEmpty)
+
+                // The held save keeps the editor open over the failure.
+                handle.line.hold(call: "saveReleaseEdit")
+                #expect(handle.line.handOnHeld(call: wait))
+                try await run.settled("Save to reach core") {
+                    !run.calls("saveReleaseEdit").isEmpty
+                }
+                #expect(
+                    try run.layerWords(in: sheet)
+                        .contains {
+                            $0.contains(line)
+                        }
+                )
+
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            handle.line.release(call: wait)
+            handle.line.release(call: "saveReleaseEdit")
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
         }
     }
 

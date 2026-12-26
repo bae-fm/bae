@@ -50,10 +50,12 @@ impl<T> PullQueue<T> {
         self.buffer.lock().unwrap().clear();
     }
 
-    /// Answers once the reader has taken each answer owed and pulled again, or the read has
-    /// ended.
-    pub(super) async fn caught_up(&self) {
-        self.line.caught_up(self.id).await;
+    /// The call `name`, which returns once the reader has taken each answer owed and pulled
+    /// again, or the read has ended, as core's wait for a screen to take a read's answers does.
+    /// It fails with what [`OwedAnswers::refuse_next`] set for it.
+    pub(super) async fn call_once_caught_up(&self, name: &str) -> Result<(), BridgeError> {
+        let answer = || self.line.take_refusal(name).map_or(Ok(()), Err);
+        self.line.call_once_caught_up(self.id, name, answer).await
     }
 
     pub(super) fn expect_answer(&self) {

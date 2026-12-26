@@ -11734,12 +11734,14 @@ made them, and calls by name and arguments, then by arrival. An answer counts
 as on its way from its hand-on until the app has taken it. A save, a call that
 writes the library's rows, makes its change on its turn. When the change gives
 a read a new value, the save answers on a later turn, after the app took that
-value. A release editor part's wait for its form (§11.1) answers once the app
-has taken the values its read owes and has asked for the next, or the read has
-ended, and at once when the read owes none. The wait takes no turn in the line,
-and the fake records no call for it. A test of what the app does over a host, such as opening, creating,
-restoring or removing a library, uses the fake host, which hands out its own
-progress objects, since the bridge makes the real ones from a real host.
+value. A release editor part's wait for its form (§11.1) is a call that the fake
+records and that takes its turn in the line. The line owes its answer once the
+app has taken the values the part's read owes and has asked for the next, or the
+read has ended. The line owes the answer of a wait on a read that owes no value
+as the call arrives. A test can hold the wait or have it fail. A test of what the
+app does over a host, such as opening, creating, restoring or removing a library,
+uses the fake host, which hands out its own progress objects, since the bridge
+makes the real ones from a real host.
 
 The tests and the shots are split the same way, into the folders in
 `apps/bae-macos/bae/TestModules`, all of which are test-only code. A folder of
@@ -11966,10 +11968,11 @@ fixture answers it. When a reader then waits with an answer, the save waits for
 another turn, so it returns after the app took that answer, as a save of the
 bridge does. A save whose change fails returns its error at the same point.
 
-A release editor part's wait for its form (§11.1) answers once the app has
-taken the values its read owes and has asked for the next, or the read has
-ended, and at once when the read owes none. The wait takes no turn in the
-queue, and the fake records no call for it.
+A release editor part's wait for its form (§11.1) is an asynchronous call that
+the fixture records and answers in its turn. The fixture owes that answer once
+the app has taken the values the part's read owes and has asked for the next, or
+the read has ended. The fixture owes the answer of a wait on a read that owes no
+value as the call arrives. A test can hold the wait or have it fail.
 
 The test can check which reads remain open, which calls wait, how many
 readers await a first answer, how many images the fake owes and whether

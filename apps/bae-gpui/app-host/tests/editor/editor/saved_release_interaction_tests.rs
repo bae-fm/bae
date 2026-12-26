@@ -320,11 +320,10 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
     editor.finish();
 }
 
-/// A person changes a track's title and presses Save before the tracks read has delivered the
-/// change: the field keeps the new title, and Save reaches core once the row shows it.
-#[gpui::test]
-async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open_in(
+/// The pane of a release with one track, where a change of the track's title owes the tracks read
+/// a value, and a save stores the form it gets.
+async fn open_over_tracks_that_show_title_changes() -> SavedEditor {
+    SavedEditor::open_in(
         Shown::Pane,
         saved(one_side(vec![track_row(1)])),
         |before, edit| match edit {
@@ -338,7 +337,14 @@ async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
         },
         |editing| editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone()))),
     )
-    .await;
+    .await
+}
+
+/// A person changes a track's title and presses Save before the tracks read has delivered the
+/// change: the field keeps the new title, and Save reaches core once the row shows it.
+#[gpui::test]
+async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
+    let mut editor = open_over_tracks_that_show_title_changes().await;
     editor.press("Focus the title", "track-title-track-1");
     editor.window.input.shortcut("cmd-a");
     editor.window.input.shortcut("ctrl-a");
@@ -367,6 +373,47 @@ async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
             assert_eq!(editor.calls("save_release_edit").len(), 1);
         },
     );
+    editor.finish();
+}
+
+/// A person changes a track's title and presses Save while the wait for the tracks to show it has
+/// not answered: Save doesn't reach core. When the wait fails, the change still stands, so the
+/// editor shows the error and saves.
+#[gpui::test]
+async fn saves_after_the_wait_for_a_track_title_fails(_cx: &mut TestAppContext) {
+    const WAIT: &str = "release_edit.Tracks.form_delivered";
+    let failed = BridgeError::internal("The wait for the tracks failed.");
+    let line = error_line(&failed);
+    let mut editor = open_over_tracks_that_show_title_changes().await;
+    editor.press("Focus the title", "track-title-track-1");
+    editor.window.input.shortcut("cmd-a");
+    editor.window.input.shortcut("ctrl-a");
+    editor.window.input.type_text("Changed Track");
+
+    editor.window.app.host.line.hold(WAIT);
+    editor.window.app.host.line.refuse_next(WAIT, failed);
+    editor.window.app.host.line.hold("save_release_edit");
+    let budget = WorkBudget::discrete("Save over a track title whose wait fails")
+        .allow_draws(11, "GPUI draws each press, each release, each answer and the failure");
+    counted(
+        &mut editor,
+        |editor| &mut editor.window.app,
+        budget,
+        |editor| {
+            editor.window.input.click("album-year");
+            editor.window.input.click(SAVE);
+            assert!(editor.field_reads("Changed Track"));
+            assert_eq!(editor.calls(WAIT).len(), 1);
+            assert!(editor.calls("save_release_edit").is_empty());
+
+            editor.window.app.host.line.release(WAIT);
+            editor.window.app.settle().unwrap();
+            assert_eq!(editor.calls("save_release_edit").len(), 1);
+            assert!(editor.paints(&line) && editor.field_reads("Changed Track"));
+        },
+    );
+    editor.window.app.host.line.release("save_release_edit");
+    editor.window.app.settle().unwrap();
     editor.finish();
 }
 

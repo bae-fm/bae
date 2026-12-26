@@ -64,8 +64,6 @@ pub(super) struct Read {
     pub pull: Pull,
     pub ready: bool,
     session: Option<usize>,
-    /// What waits until the reader has caught up with the read.
-    followers: Vec<Waker>,
 }
 
 impl Read {
@@ -88,6 +86,9 @@ enum CallKind {
     /// A suspending call that opens a read, which the app counts as an unanswered first read
     /// until the call answers.
     OpenRead,
+    /// A suspending call that the line owes once the reader of the read with this id has
+    /// taken each answer the read owes and pulled again, or the read has ended.
+    OnceCaughtUp(usize),
     Picture,
     /// A picture that never arrives, which the app settles around.
     UnansweredPicture,
@@ -145,9 +146,12 @@ impl State {
     }
 
     fn owes_call(&self, call: &Call) -> bool {
-        call.waiting.is_some()
-            && call.kind != CallKind::UnansweredPicture
-            && !self.holds(&call.request)
+        let ready = match call.kind {
+            CallKind::OnceCaughtUp(id) => self.reads.get(&id).is_none_or(Read::caught_up),
+            CallKind::UnansweredPicture => false,
+            CallKind::Command | CallKind::OpenRead | CallKind::Picture => true,
+        };
+        call.waiting.is_some() && ready && !self.holds(&call.request)
     }
 
     fn snapshot(&self) -> FakeSettling {
@@ -267,12 +271,14 @@ impl OwedAnswers {
         }
     }
 
-    /// Has the next write or refusable read named `name` fail with `error` and change nothing.
+    /// Has the next write, refusable read or wait for a read to catch up named `name` fail
+    /// with `error` and change nothing.
     pub fn refuse_next(&self, name: &str, error: BridgeError) {
         self.state.lock().unwrap().refused.insert(name.into(), error);
     }
 
-    /// The failure that a read named `name` answers at once, for one that cannot start.
+    /// The failure that [`Self::refuse_next`] set for `name`, which the read or call of that
+    /// name takes as it answers.
     pub(super) fn take_refusal(&self, name: &str) -> Option<BridgeError> {
         self.state.lock().unwrap().refused.remove(name)
     }
@@ -489,6 +495,19 @@ impl OwedAnswers {
         result
     }
 
+    /// [`Self::call`] for a suspending call that core answers once the app has taken what the
+    /// read `id` shows: the line owes its answer once the reader has caught up with the read.
+    pub(super) async fn call_once_caught_up<T>(
+        &self,
+        id: usize,
+        name: &str,
+        answer: impl FnOnce() -> Result<T, BridgeError>,
+    ) -> Result<T, BridgeError> {
+        let request = RecordedCall::new(name, "");
+        let _ticket = self.wait_for_answer(request, CallKind::OnceCaughtUp(id)).await?;
+        answer()
+    }
+
     pub async fn image<T>(
         &self,
         name: &str,
@@ -570,7 +589,6 @@ impl OwedAnswers {
                 first,
                 ready: false,
                 pull: Pull::Idle,
-                followers: Vec::new(),
             },
         );
         id
@@ -585,29 +603,7 @@ impl OwedAnswers {
     }
 
     pub(super) fn read<T>(&self, id: usize, change: impl FnOnce(&mut Read) -> T) -> Option<T> {
-        let (answer, followers) = {
-            let mut state = self.state.lock().unwrap();
-            let read = state.reads.get_mut(&id)?;
-            let answer = change(read);
-            let followers =
-                if read.caught_up() { std::mem::take(&mut read.followers) } else { Vec::new() };
-            (answer, followers)
-        };
-        followers.into_iter().for_each(Waker::wake);
-        Some(answer)
-    }
-
-    /// Answers once the reader of the read `id` has taken each answer the read owes and pulled
-    /// again, or the read has ended. The wait takes no turn in the line and no place in its log.
-    pub(super) async fn caught_up(&self, id: usize) {
-        await_answer(poll_fn(|cx| match self.state.lock().unwrap().reads.get_mut(&id) {
-            Some(read) if !read.caught_up() => {
-                read.followers.push(cx.waker().clone());
-                Poll::Pending
-            }
-            _ => Poll::Ready(()),
-        }))
-        .await
+        self.state.lock().unwrap().reads.get_mut(&id).map(change)
     }
 
     pub(super) fn end(&self, id: usize) -> Option<RecordedCall> {
@@ -615,7 +611,6 @@ impl OwedAnswers {
         if let Pull::Waiting(waker) = read.pull {
             waker.wake();
         }
-        read.followers.into_iter().for_each(Waker::wake);
         Some(read.subscription)
     }
 
@@ -637,7 +632,6 @@ impl OwedAnswers {
                 if let Pull::Waiting(waker) = read.pull {
                     wake.push(waker);
                 }
-                wake.extend(read.followers);
             }
             let State { calls, past_close, .. } = &mut *state;
             for (_, call) in calls.extract_if(.., |_, c| {

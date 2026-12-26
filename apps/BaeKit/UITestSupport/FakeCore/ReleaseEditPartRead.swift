@@ -8,6 +8,9 @@
         private let answer: KeyPath<FakeReleaseEditSnapshot, Value> & Sendable
         private let values: PullQueue<Value>
         private let changedSinceOpening = Recorded<Bool?>(nil)
+        /// What the wait for the screen to take the part of the form set last
+        /// fails with.
+        private let deliveryFailure = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -33,6 +36,7 @@
             }
             line.record("releaseEdit.\(part).setForm", form.releaseId())
             if let failure = form.snapshot.readFailure { throw failure }
+            deliveryFailure.change { $0 = form.snapshot.deliveryFailures[part] }
             changedSinceOpening.change { changed in
                 let partChanged = form.snapshot.changedParts.contains(part)
                 if changed == nil || partChanged
@@ -45,7 +49,13 @@
         }
 
         func next() async throws -> Value { try await values.next() }
-        func formDelivered() async { await values.caughtUp() }
+        func formDelivered() async throws {
+            try await values.callOnceCaughtUp(
+                "releaseEdit.\(part).formDelivered"
+            ) {
+                if let failure = deliveryFailure.value { throw failure }
+            }
+        }
         func cancel() async throws { try await values.cancelWhenHandedOn() }
         func publish(_ answer: Value) { values.owe(answer) }
     }
@@ -72,7 +82,7 @@
         }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
         func publish(_ head: BridgeReleaseEditHead) { read.publish(head) }
     }
@@ -103,7 +113,7 @@
         }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
     }
 
@@ -133,7 +143,7 @@
         }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
         func publish(_ tracks: [BridgeTrackTableSide]?) { read.publish(tracks) }
     }
@@ -164,7 +174,7 @@
         }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
     }
 
@@ -194,7 +204,7 @@
         }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
     }
 
@@ -224,7 +234,7 @@
         }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
     }
 
@@ -252,7 +262,7 @@
         override func next() async throws -> [String]? { try await read.next() }
         override func cancel() async throws { try await read.cancel() }
         override func formDelivered() async throws {
-            await read.formDelivered()
+            try await read.formDelivered()
         }
     }
 

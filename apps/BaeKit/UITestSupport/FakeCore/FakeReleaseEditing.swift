@@ -243,6 +243,9 @@
         /// What a read throws when the editor points it at this form, as core
         /// does when it cannot move the read.
         public var readFailure: BridgeError?
+        /// What the wait for the screen to take a part of this form fails
+        /// with.
+        public var deliveryFailures: [Part: BridgeError] = [:]
 
         public init(
             values: BridgeRawReleaseEdit,

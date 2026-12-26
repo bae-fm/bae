@@ -264,6 +264,18 @@ extension WorkBudgets {
         ]
     )
 
+    static let saveAfterFailedTrackTitleWaitExceptions = exceptions(
+        of: .releaseEditor(.saveAfterFailedTrackTitleWait),
+        [
+            (
+                "Save clears the notices as it disables the form, and the failed wait then shows its error there.",
+                [
+                    "SaveRowNotices": [.body: 2]
+                ]
+            )
+        ]
+    )
+
     static let askToDropReleaseTrackDataExceptions = exceptions(
         of: .releaseEditor(.askToDropReleaseTrackData),
         [
