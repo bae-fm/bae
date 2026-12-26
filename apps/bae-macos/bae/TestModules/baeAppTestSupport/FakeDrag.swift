@@ -69,7 +69,16 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
     func hold(in window: NSWindow) throws -> NSDragOperation {
         let destination = try destination(in: window)
         _ = destination.draggingEntered(self)
-        held = destination.draggingUpdated(self)
+        return try update(in: window)
+    }
+
+    /// Sends the view under the drag that `hold` holds the drag's next update,
+    /// as AppKit does while the pointer stays over it, and returns what that
+    /// view would now do with it.
+    @MainActor
+    @discardableResult
+    func update(in window: NSWindow) throws -> NSDragOperation {
+        held = try destination(in: window).draggingUpdated(self)
         return held
     }
 

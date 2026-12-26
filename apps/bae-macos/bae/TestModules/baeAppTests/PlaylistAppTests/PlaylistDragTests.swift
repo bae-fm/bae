@@ -111,6 +111,34 @@ struct PlaylistDragTests {
         }
     }
 
+    @Test("A playlist that stops being yours during a drag takes no tracks")
+    func aPlaylistThatStopsBeingYoursMidDragTakesNoTracks() async throws {
+        let playlists = FakePlaylistState.household()
+        try await Fixture.openPlaylistPage(
+            of: playlists,
+            albumTrackIds: [Self.dragged.trackId]
+        ) { run, _ in
+            let first = try run.textFrame(Self.entries[0])
+            let second = try run.textFrame(Self.entries[1])
+            let third = try run.textFrame(Self.entries[2])
+            let listed = Self.linePlaces(from: first, to: third)
+            let drag = Self.drag(at: first.union(second).center, in: run)
+            try drag.hold(in: run.window)
+            try await run.settled()
+            #expect(try Self.accentLines(downThe: listed, in: run).count == 1)
+            try playlists.disown(Self.id)
+            try await run.settled()
+            #expect(try Self.accentLines(downThe: listed, in: run) == [])
+            #expect(try drag.update(in: run.window) == [])
+            try await run.settled()
+            #expect(try Self.accentLines(downThe: listed, in: run) == [])
+            #expect(try !drag.letGo(in: run.window))
+            try await run.settled()
+            #expect(run.calls("insertTracksIntoPlaylist") == [])
+            #expect(try Self.order(in: run) == Self.entries)
+        }
+    }
+
     @Test("An entry dropped off the list stays where it was")
     func anEntryDroppedOutsideThePageStays() async throws {
         try await Fixture.openPlaylistPage { run, line in

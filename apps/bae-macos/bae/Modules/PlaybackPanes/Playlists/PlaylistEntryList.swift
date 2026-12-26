@@ -112,8 +112,12 @@ struct PlaylistEntryList: View {
         }
         // SwiftUI takes the gesture off the rows of a playlist that stops
         // being the person's own and calls no `onEnded`, so the drag ends here.
+        // The line for tracks dragged in goes too: no pointer move may follow.
         .onChange(of: yours) {
-            if !yours { reorder.cancel() }
+            if !yours {
+                reorder.cancel()
+                dropping = nil
+            }
         }
         .onDrop(
             of: [UTType.plainText],
@@ -267,8 +271,10 @@ private struct PlaylistDropDelegate: DropDelegate {
     /// Where a drop's items that fail to load are reported as a bug.
     let bugReporter: any BridgeBugReporter
 
-    /// Where tracks at `y` would go.
+    /// Where tracks at `y` would go: nowhere on a list that accepts none.
     private func target(at y: CGFloat) -> PlaylistDropTarget? {
+        // The playlist can change owners after `validateDrop` answered.
+        guard accepts else { return nil }
         if empty {
             return .start
         }
