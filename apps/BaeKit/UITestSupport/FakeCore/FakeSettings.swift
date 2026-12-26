@@ -95,30 +95,24 @@
             public override func setSubsonicEnabled(enabled: Bool)
                 async throws
             {
-                try await line.cancellableWrite(
-                    "setSubsonicEnabled",
-                    "\(enabled)"
-                ) {
-                    updateConfig { $0.subsonic.enabled = enabled }
+                try await writeConfig("setSubsonicEnabled", enabled) {
+                    $0.subsonic.enabled = enabled
                 }
             }
 
             public override func setSubsonicPort(port: UInt32)
                 async throws
             {
-                try await line.cancellableWrite("setSubsonicPort", "\(port)") {
-                    updateConfig { $0.subsonic.port = port }
+                try await writeConfig("setSubsonicPort", port) {
+                    $0.subsonic.port = port
                 }
             }
 
             public override func setSubsonicUsername(username: String)
                 async throws
             {
-                try await line.cancellableWrite(
-                    "setSubsonicUsername",
-                    "\(username)"
-                ) {
-                    updateConfig { $0.subsonic.username = username }
+                try await writeConfig("setSubsonicUsername", username) {
+                    $0.subsonic.username = username
                 }
             }
 
@@ -127,18 +121,16 @@
             )
                 async throws
             {
-                try await line.cancellableWrite(
-                    "setSubsonicNetwork",
-                    "\(network)"
-                ) {
-                    updateConfig { $0.subsonic.network = network }
+                try await writeConfig("setSubsonicNetwork", network) {
+                    $0.subsonic.network = network
                 }
             }
 
             public override func setSubsonicPassword(password: String)
                 async throws
             {
-                try await line.cancellableCall("setSubsonicPassword", password) {
+                try await line.cancellableCall("setSubsonicPassword", password)
+                {
                     if let error = passwordWriteError.value { throw error }
                     guard let answer = passwordAnswer.value else {
                         throw line.fail(

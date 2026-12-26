@@ -348,7 +348,7 @@
 
         /// A preference's write, which the app may cancel: `change`, made of
         /// the preferences. `value` is what the call was given.
-        private func writeConfig(
+        func writeConfig(
             _ name: String,
             _ value: some Sendable,
             change: @Sendable (inout BridgeConfig) -> Void

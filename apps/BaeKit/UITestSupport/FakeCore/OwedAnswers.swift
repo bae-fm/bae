@@ -493,18 +493,12 @@
         /// ends the wait, as `cancellableCall`'s does.
         public func waitToSend(_ name: String, _ arguments: String) async throws
         {
-            let cancel = CallCancel()
-            _ = try await withTaskCancellationHandler {
-                try await waitForCall(
-                    name,
-                    arguments,
-                    isCommand: false,
-                    isRecorded: false,
-                    cancel: cancel
-                )
-            } onCancel: {
-                end(cancel)
-            }
+            try await waitForCancellableCall(
+                name,
+                arguments,
+                isCommand: false,
+                isRecorded: false
+            )
             locking { onTheirWayNow -= 1 }
         }
 
@@ -805,17 +799,11 @@
             isCommand: Bool = true,
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
-            let cancel = CallCancel()
-            _ = try await withTaskCancellationHandler {
-                try await waitForCall(
-                    name,
-                    arguments,
-                    isCommand: isCommand,
-                    cancel: cancel
-                )
-            } onCancel: {
-                end(cancel)
-            }
+            try await waitForCancellableCall(
+                name,
+                arguments,
+                isCommand: isCommand
+            )
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
         }
@@ -835,6 +823,28 @@
                     arguments,
                     cancel: cancel,
                     change: change
+                )
+            } onCancel: {
+                end(cancel)
+            }
+        }
+
+        /// `waitForCall` for a wait that a cancel of the call's task ends
+        /// with `CancellationError`.
+        private func waitForCancellableCall(
+            _ name: String,
+            _ arguments: String,
+            isCommand: Bool,
+            isRecorded: Bool = true
+        ) async throws {
+            let cancel = CallCancel()
+            _ = try await withTaskCancellationHandler {
+                try await waitForCall(
+                    name,
+                    arguments,
+                    isCommand: isCommand,
+                    isRecorded: isRecorded,
+                    cancel: cancel
                 )
             } onCancel: {
                 end(cancel)
