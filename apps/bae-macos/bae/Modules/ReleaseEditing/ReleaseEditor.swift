@@ -93,7 +93,7 @@ public final class ReleaseEditor: Observable {
                 _ in
             },
         deleteRelease: @escaping @Sendable (String) async throws -> Bool = {
-            _ in false
+            _ in throw StubError.notImplemented
         },
         openReleaseEdit:
             @escaping @Sendable (String) async throws -> OpenedReleaseEdit =
