@@ -276,8 +276,17 @@ extension HarnessWindow {
             NSPoint(x: bounds.midX, y: bounds.midY),
             to: nil
         )
+        try rightClick(at: fromTopLeft(point))
+    }
+
+    /// A right click at the middle of the heading of the column of `table`
+    /// at `column`.
+    func rightClick(headingOf column: Int, in table: NSTableView) throws {
+        let header = try #require(table.headerView)
         try rightClick(
-            at: CGPoint(x: point.x, y: window.frame.height - point.y)
+            at: fromTopLeft(
+                HostedInput.middle(ofHeading: column, in: header)
+            )
         )
     }
 
@@ -289,6 +298,11 @@ extension HarnessWindow {
     {
         try take(.leftMouseDown, at: point, modifiers: modifiers)
         try take(.leftMouseUp, at: point, modifiers: modifiers)
+    }
+
+    /// `point` of the window's coordinates, in points from its top left.
+    func fromTopLeft(_ point: NSPoint) -> CGPoint {
+        CGPoint(x: point.x, y: window.frame.height - point.y)
     }
 
     func inWindow(_ point: CGPoint) -> NSPoint {

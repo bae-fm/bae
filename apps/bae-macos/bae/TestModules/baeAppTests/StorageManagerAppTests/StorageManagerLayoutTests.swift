@@ -258,21 +258,11 @@ extension StorageManagerLayoutTests {
                 let column = try #require(
                     table.tableColumns.first { $0.title == "Media" }
                 )
-                let header = try #require(table.headerView)
-                let rect = header.headerRect(
-                    ofColumn: table.column(
-                        withIdentifier: column.identifier
-                    )
-                )
-                let point = header.convert(
-                    NSPoint(x: rect.midX, y: rect.midY),
-                    to: nil
-                )
                 try run.rightClick(
-                    at: CGPoint(
-                        x: point.x,
-                        y: run.window.frame.height - point.y
-                    )
+                    headingOf: table.column(
+                        withIdentifier: column.identifier
+                    ),
+                    in: table
                 )
                 let over = try await run.overBudget(
                     .storageManager(.hideColumn),

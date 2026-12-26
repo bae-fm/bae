@@ -387,14 +387,23 @@ extension HostedInput {
     ) throws {
         let window = try #require(table.window)
         let header = try #require(table.headerView)
-        let rect = header.headerRect(ofColumn: column)
         try track(
-            at: header.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
+            at: middle(ofHeading: column, in: header),
             in: window,
             reaching: views(from: header)
         ) {
             header.mouseDown(with: $0)
         }
+    }
+
+    /// The middle of the heading of the column at `column`, in the
+    /// coordinates of the header's window.
+    static func middle(
+        ofHeading column: Int,
+        in header: NSTableHeaderView
+    ) -> NSPoint {
+        let rect = header.headerRect(ofColumn: column)
+        return header.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
     }
 
     /// Queue each release before sending its press. NSTableView can wait
