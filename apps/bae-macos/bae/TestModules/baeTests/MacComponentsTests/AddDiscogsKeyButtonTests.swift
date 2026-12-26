@@ -9,9 +9,8 @@ import Testing
 /// while core says Discogs can't be used, and landing on the Import pane of
 /// Settings, where the key is entered.
 ///
-/// Whether it is offered is the `library-empty-no-key` and
-/// `import-empty-no-key` shots': a SwiftUI button leaves no AppKit view a
-/// test could count but a private SwiftUI key-view stand-in.
+/// `LibraryEmptyStateTests` and `MacImportEmptyStateTests` check whether each
+/// state offers it.
 @MainActor
 @Suite("Add Discogs Key on the empty states")
 struct AddDiscogsKeyButtonTests {
