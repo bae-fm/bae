@@ -22,11 +22,12 @@ public struct IosAlbumGrid<Content: View>: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         LazyVGrid(columns: Self.columns, spacing: ThemeSpace.section) {
             content
         }
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.vertical, ThemeSpace.related)
-        .countsLayout(countsBody)
     }
 }

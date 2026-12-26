@@ -111,6 +111,10 @@ BODY_ONLY = {
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueuedTrack": MOVING_ROW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:UpNextHeading": ONE_COUNTED_VIEW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:PlayingFromHeading": ONE_COUNTED_VIEW,
+    f"{IOS}IosComponents/IosAlbumGrid.swift:IosAlbumGrid": (
+        "its lazy grid is nested in the grouped grid's lazy stack, where the "
+        "counting layout around it makes it build no tiles past the first artist's"
+    ),
     f"{IOS}IosLibrary/IosLibraryAlbums.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),
