@@ -76,7 +76,6 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
     /// as AppKit does while the pointer stays over it, and returns what that
     /// view would now do with it.
     @MainActor
-    @discardableResult
     func update(in window: NSWindow) throws -> NSDragOperation {
         held = try destination(in: window).draggingUpdated(self)
         return held
