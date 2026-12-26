@@ -59,6 +59,8 @@ private struct IosQueueSheet: View {
     @State
     private var commands = QueueCommands()
     @State
+    private var rows = IosKeptListRows<QueueRowID>()
+    @State
     private var upNextDrop = LaneDrop()
     @State
     private var playingFromDrop = LaneDrop()
@@ -96,17 +98,20 @@ private struct IosQueueSheet: View {
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 0)
             .keepsTopListRow(
-                list: { playbackStore.upcomingEpoch },
-                reading: { playbackStore.upcomingList },
-                // Core has yet to store the order a pending drop shows.
-                follows: { playingFromDrop.move == nil },
-                revision: {
-                    QueueRevision(
-                        upNext: playbackStore.manualQueue.map(\.entryId),
-                        upNextCount: playbackStore.upNextCount,
-                        upcoming: playbackStore.upcomingRevision
+                rows,
+                shown: {
+                    IosShownListRows(
+                        list: playbackStore.upcomingEpoch,
+                        revision: QueueRevision(
+                            upNext: playbackStore.manualQueue.map(\.entryId),
+                            upNextCount: playbackStore.upNextCount,
+                            upcoming: playbackStore.upcomingRevision
+                        )
                     )
                 },
+                // Core has yet to store the order a pending drop shows.
+                follows: { playingFromDrop.move == nil },
+                keep: { playbackStore.keepUpcomingTopRow($0) },
                 place: place(of:)
             )
             .onGeometryChange(for: CGFloat.self) {
@@ -155,14 +160,15 @@ private struct IosQueueSheet: View {
         switch row {
         case .nowPlaying:
             return 0
-        case .unread(let place):
+        case .unread(.manual, let place):
+            return 1 + place
+        case .unread(.context, let place):
             return playingFrom + place
         case .left:
             return nil
-        case .entry(let id):
-            if let index = upNext.firstIndex(where: { $0.entryId == id }) {
-                return 1 + index
-            }
+        case .entry(.manual, let id):
+            return upNext.firstIndex { $0.entryId == id }.map { 1 + $0 }
+        case .entry(.context, let id):
             guard let window = playbackStore.upcomingWindow else { return nil }
             return window.rows.firstIndex { $0.entryId == id }
                 .map { playingFrom + window.start + $0 }
@@ -175,7 +181,7 @@ private struct IosQueueSheet: View {
             IosListHeading(Text("Now playing"))
                 .queueListRow()
             NowPlayingQueueRow(track: track, opener: opener)
-                .keptListRow(id: QueueRowID.nowPlaying, .aboveList)
+                .keptListRow(id: .nowPlaying, .aboveList, in: rows)
                 .queueListRow()
         }
     }
@@ -188,7 +194,8 @@ private struct IosQueueSheet: View {
                     lane: .manual,
                     opener: opener,
                     commands: commands,
-                    drop: upNextDrop
+                    drop: upNextDrop,
+                    rows: rows
                 )
             } header: {
                 UpNextHeading(commands: commands)
@@ -205,7 +212,8 @@ private struct IosQueueSheet: View {
                     lane: .context,
                     opener: opener,
                     commands: commands,
-                    drop: playingFromDrop
+                    drop: playingFromDrop,
+                    rows: rows
                 )
                 if let readFailure = playbackStore.upcomingFailure {
                     UpcomingFailureNotice(error: readFailure) {
@@ -240,6 +248,7 @@ private struct QueueLaneRows: View {
     let opener: TrackMenuOpener
     let commands: QueueCommands
     let drop: LaneDrop
+    let rows: IosKeptListRows<QueueRowID>
 
     @Environment(PlaybackStore.self)
     private var playbackStore
@@ -258,7 +267,7 @@ private struct QueueLaneRows: View {
         let _ = countsBody
         ForEach(slots) { slot in
             Group {
-                switch slot {
+                switch slot.content {
                 case .gap(let entry), .entry(let entry, _):
                     QueuedTrack(
                         entry: entry,
@@ -272,7 +281,7 @@ private struct QueueLaneRows: View {
                     EmptyView()
                 }
             }
-            .keptListRow(id: slot.id, kind(of: slot))
+            .keptListRow(id: slot.id, kind(of: slot), in: rows)
             .queueListRow()
             .moveDisabled(slot.entry == nil)
             .itemProvider(drop.move == nil ? slot.entry.map(lifting) : nil)
@@ -317,13 +326,14 @@ private struct QueueLaneRows: View {
         let drop = drop.move
         let gap = drop.map { min($0.gap, entries.count) }
         return (0..<entries.count + (drop == nil ? 0 : 1)).lazy
-            .map { slot -> LaneSlot in
+            .map { slot -> LaneSlot.Content in
                 if let drop, slot == gap { return .gap(drop.entry) }
                 let place = slot > (gap ?? entries.count) ? slot - 1 : slot
                 guard let entry = entries.at(place) else { return .unread(place: place) }
                 return entry.entryId == drop?.entry.entryId
                     ? .left : .entry(entry, place: place)
             }
+            .map { LaneSlot(lane: lane, content: $0) }
     }
 
     private func kind(of slot: LaneSlot) -> IosKeptListRow {
@@ -369,13 +379,11 @@ private struct QueueLaneRows: View {
             let gap = bridgeQueueGap(above: above, below: below)
         else { return }
         let move = LaneMove(entry: entry, gap: destination)
-        drop.move = move
+        drop.start(move)
         commands.send(
             messages,
             "Reorder \(entryId)",
-            finished: {
-                if drop.move?.id == move.id { drop.move = nil }
-            }
+            finished: { drop.end(move) }
         ) {
             if try await queue.reorderEntry(entryId, gap) == nil {
                 logger.debug("Reorder of \(entryId) moved nothing: the queue changed first")
@@ -588,27 +596,32 @@ private struct LaneEntries {
 }
 
 /// One slot of a lane's list.
-private enum LaneSlot: Identifiable {
-    /// The gap of a pending drop, which shows the lifted entry.
-    case gap(BridgeQueueEntry)
-    /// The entry at `place` in the lane.
-    case entry(BridgeQueueEntry, place: Int)
-    /// A place in the lane whose entry bae has not read.
-    case unread(place: Int)
-    /// The row the lifted entry left, which draws nothing while its drop is
-    /// pending.
-    case left
+private struct LaneSlot: Identifiable {
+    enum Content {
+        /// The gap of a pending drop, which shows the lifted entry.
+        case gap(BridgeQueueEntry)
+        /// The entry at `place` in the lane.
+        case entry(BridgeQueueEntry, place: Int)
+        /// A place in the lane whose entry bae has not read.
+        case unread(place: Int)
+        /// The row the lifted entry left, which draws nothing while its drop
+        /// is pending.
+        case left
+    }
+
+    let lane: BridgeQueueLane
+    let content: Content
 
     var id: QueueRowID {
-        switch self {
-        case .gap(let entry), .entry(let entry, _): .entry(entry.entryId)
-        case .unread(let place): .unread(place: place)
+        switch content {
+        case .gap(let entry), .entry(let entry, _): .entry(lane, entry.entryId)
+        case .unread(let place): .unread(lane, place: place)
         case .left: .left
         }
     }
 
     var isGap: Bool {
-        if case .gap = self {
+        if case .gap = content {
             true
         }
         else {
@@ -618,7 +631,7 @@ private enum LaneSlot: Identifiable {
 
     /// The entry the slot shows, if it shows one.
     var entry: BridgeQueueEntry? {
-        switch self {
+        switch content {
         case .gap(let entry), .entry(let entry, _): entry
         case .unread, .left: nil
         }
@@ -626,7 +639,7 @@ private enum LaneSlot: Identifiable {
 
     /// The place in the lane whose row the slot reads, if it reads one.
     var place: Int? {
-        switch self {
+        switch content {
         case .entry(_, let place), .unread(let place): place
         case .gap, .left: nil
         }
@@ -637,10 +650,10 @@ private enum LaneSlot: Identifiable {
 private enum QueueRowID: Hashable {
     /// The row of the track playing.
     case nowPlaying
-    /// An entry's row, in the gap too while its drop is pending.
-    case entry(String)
-    /// A place whose entry bae has not read.
-    case unread(place: Int)
+    /// An entry's row in its lane, in the gap too while its drop is pending.
+    case entry(BridgeQueueLane, String)
+    /// A place in a lane whose entry bae has not read.
+    case unread(BridgeQueueLane, place: Int)
     /// The row the lifted entry left.
     case left
 }
@@ -655,7 +668,16 @@ private final class QueueLift {
 @MainActor
 @Observable
 private final class LaneDrop {
-    var move: LaneMove?
+    private(set) var move: LaneMove?
+
+    func start(_ move: LaneMove) {
+        self.move = move
+    }
+
+    /// Stop drawing `ended`, unless a later drop has taken its place.
+    func end(_ ended: LaneMove) {
+        if move?.id == ended.id { move = nil }
+    }
 }
 
 /// The queued entry and its destination while core handles a drop.

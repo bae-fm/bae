@@ -30,6 +30,7 @@ bae_ios_swift_test_library(
         "IosAlertTests.swift",
         "IosPinFieldTests.swift",
         "IosScanCodeTests.swift",
+        "KeptListRowTests.swift",
         "LabelTextSizeTests.swift",
         "LibrariesScreenTests.swift",
         "LibraryScreenTests.swift",

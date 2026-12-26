@@ -242,7 +242,7 @@ extension HostedScreen {
     }
 
     /// The scroll view under the middle of the screen that scrolls down.
-    private func scrollViewUnderMiddle() throws -> UIScrollView {
+    func scrollViewUnderMiddle() throws -> UIScrollView {
         window.layoutIfNeeded()
         let middle = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
         var touched = window.hitTest(middle, with: nil)

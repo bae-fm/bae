@@ -9,6 +9,7 @@ bae_ios_swift_test_library(
         "FakeSession.swift",
         "HostedApp.swift",
         "HostedElement.swift",
+        "HostedFinger.swift",
         "HostedQuery.swift",
         "HostedScreen.swift",
         "HostedScreen+Covered.swift",

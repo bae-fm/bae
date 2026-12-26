@@ -263,11 +263,6 @@ extension PlaybackStore {
         upcoming?.list.contentRevision ?? 0
     }
 
-    /// The open upcoming list, to tell whether the queue keeps its top row; nil
-    /// while none is open.
-    @MainActor
-    public var upcomingList: (any TopRowKeeping)? { upcoming?.list }
-
     /// The upcoming item at `index`, or `nil` when it is not read or past
     /// the end.
     @MainActor

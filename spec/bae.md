@@ -9866,13 +9866,17 @@ a rename does in a list sorted by name, a list on Windows and Linux uses the
 current position, though the album grid and the import list still follow their
 top album or release there (§2.1, §3.2). Elsewhere the list follows the row if
 the rows it reads around the screen still include it, and otherwise uses the
-current position. The import list's headers and broken folders keep their
-positions instead (§3.2). On a person's page on a Mac, on Windows and on
-Linux, while the header, the bio or a section's heading is the first thing on
-screen, the page keeps that where it was. Before the artists or composers list
-has counted its rows, it asks for the rows that cover its view at the scroll
-it keeps, and one more. It builds only the rows in view, and laying a row out
-to measure the rows asks for no picture. On Windows and Linux, an artists or
+current position. When the iPhone's queue loses its top row in one of these
+ways, it keeps in place the next row on screen that it still reads, and uses the
+current position when it reads none of them. When tracks come or go above while
+that queue still scrolls after the finger has lifted, the scroll ends there with
+the rows in place. The import list's headers and broken folders keep their
+positions instead (§3.2). On a person's page on a Mac, on Windows and on Linux,
+while the header, the bio or a section's heading is the first thing on screen,
+the page keeps that where it was. Before the artists or composers list has
+counted its rows, it asks for the rows that cover its view at the scroll it
+keeps, and one more. It builds only the rows in view, and laying a row out to
+measure the rows asks for no picture. On Windows and Linux, an artists or
 composers list that comes back into view opens on the row it left at its top,
 though rows came or went above that row meanwhile. When the person changes the
 list's sort order, the list keeps its scroll offset and follows no row.

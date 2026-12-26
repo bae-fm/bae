@@ -2,6 +2,7 @@ import BaeKit
 import FakeCore
 import XCTest
 
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 
 /// The iPhone's queue keeps the row at its top on screen where it was as
@@ -124,6 +125,114 @@ final class QueueTopRowTests: HostedTestCase {
             XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
         }
         XCTAssertTrue(try rowsOnScreen(player).keepsTopRow)
+    }
+
+    func testATrackThatArrivesDuringADragLeavesTheRowsUnderTheFinger() async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        let finger = try fingerDown(on: player.screen)
+        // The first steps go to the drag's start, before the rows follow.
+        for _ in 0..<4 { try await finger.moveUp(Self.step) }
+        XCTAssertTrue(try player.screen.scrollViewUnderMiddle().isDragging)
+
+        var rows = trackTops(player.screen)
+        try await whileATrackArrivesAbove(player) {
+            try await finger.moveUp(Self.step)
+            rows = try assertMoved(player.screen, from: rows, Self.isOneStep)
+        }
+        for _ in 0..<4 {
+            try await finger.moveUp(Self.step)
+            rows = try assertMoved(player.screen, from: rows, Self.isOneStep)
+        }
+        try finger.lift()
+    }
+
+    func testATrackThatArrivesDuringACoastEndsItWithTheRowsInPlace() async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        let scroll = try player.screen.scrollViewUnderMiddle()
+        let finger = try fingerDown(on: player.screen)
+        for _ in 0..<12 { try await finger.moveUp(3 * Self.step) }
+        try finger.lift()
+        XCTAssertTrue(scroll.isDecelerating)
+
+        // The coast moves the rows up. Rows that lost their place would go down
+        // by the added row's height.
+        var rows = trackTops(player.screen)
+        try await whileATrackArrivesAbove(player) {
+            await DisplayFrames.wait()
+            rows = try assertMoved(player.screen, from: rows) { $0 <= 0 }
+        }
+
+        XCTAssertFalse(scroll.isDecelerating)
+        for _ in 0..<4 {
+            await DisplayFrames.wait()
+            rows = try assertMoved(player.screen, from: rows) { $0 == 0 }
+        }
+    }
+
+    /// How far a finger moves in one frame. As the rows change, UIKit shifts the
+    /// offset by multiples of 4 points, and drops a step that ends at the offset
+    /// from before the change, so a step is no such multiple.
+    private static let step: CGFloat = 7
+
+    /// Whether rows that `moved` followed one step of the finger. UIKit guesses
+    /// that a row it has not laid out is 4 points shorter than it is, and a frame
+    /// that corrects the guess for a row above moves the rows by as much.
+    private static func isOneStep(_ moved: CGFloat) -> Bool {
+        abs(moved + step) <= 4
+    }
+
+    /// Puts a finger down on a row below the middle of the queue.
+    private func fingerDown(on screen: HostedScreen) throws -> HostedFinger {
+        let window = screen.window
+        return try HostedFinger(
+            down: CGPoint(x: window.bounds.midX, y: window.bounds.midY + 150),
+            in: window
+        )
+    }
+
+    /// Adds a track above the rows on screen, and runs `frame` until the queue
+    /// has taken it and drawn a frame with it.
+    private func whileATrackArrivesAbove(
+        _ player: PlayerFixture,
+        _ frame: () async throws -> Void
+    ) async throws {
+        let line = player.library.line
+        let playback = player.library.handle.fakePlayback
+        let more = Self.entries("Added", 1) + Self.tracks
+        playback.oweUpcomingWindow(0..<60, of: more, topRowMovedBy: 1)
+        playback.oweUpcomingCount(more.count)
+        while try FakeSettling.unsettled(line: line, windowWork: nil) != nil {
+            try await frame()
+        }
+        try await frame()
+    }
+
+    /// Where the row of each upcoming track on screen starts.
+    private func trackTops(_ screen: HostedScreen) -> [String: CGFloat] {
+        Dictionary(
+            screen.all(.any(containing: "Track ")).map { ($0.label, $0.frame.minY) },
+            uniquingKeysWith: min
+        )
+    }
+
+    /// Checks that each row still on screen moved from its place in `before` as
+    /// `allowed` says, and gives the rows' places now.
+    private func assertMoved(
+        _ screen: HostedScreen,
+        from before: [String: CGFloat],
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ allowed: (CGFloat) -> Bool
+    ) throws -> [String: CGFloat] {
+        let now = trackTops(screen)
+        let moves = now.compactMap { name, top in
+            before[name].map { (name, top - $0) }
+        }
+        XCTAssertFalse(moves.isEmpty, "no row stayed on screen", file: file, line: line)
+        for (name, moved) in moves where !allowed(moved) {
+            XCTFail("\(name) moved by \(moved)", file: file, line: line)
+        }
+        return now
     }
 
     /// The queue of `upNext` and `tracks`, scrolled `points` down.
