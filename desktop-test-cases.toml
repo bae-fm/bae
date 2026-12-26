@@ -4780,6 +4780,7 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 [[owed]]
 tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::a_change_of_the_audio_cancels_the_pending_answer",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::people_picker_rows_ahead_of_their_count_move_no_row_at_the_end",

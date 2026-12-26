@@ -21,11 +21,11 @@ use gpui::{
 
 use super::{
     browser_stage::{found, BrowserStage},
-    two_pressings, FIRST, FIRST_DETAILS, FIRST_RETRY, SECOND, SECOND_DETAILS, SELECT,
+    two_pressings, FIRST, FIRST_DETAILS, FIRST_RETRY, KEY, SECOND, SECOND_DETAILS, SELECT,
 };
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    import_fixtures::candidate_summary,
+    import_fixtures::{candidate_head, candidate_summary},
     selection_observation::Test,
     test_strings::english,
 };
@@ -35,7 +35,7 @@ use bae_gpui_bae_kit::{
     BridgePaneFailure, BridgeSideHeading,
 };
 use bae_gpui_components::ProgressStep;
-use bae_gpui_work_budgets::{pressing_answer, read_failure};
+use bae_gpui_work_budgets::{cancelled_answer, pressing_answer, read_failure};
 
 struct BarWindow {
     root: FocusHandle,
@@ -362,6 +362,45 @@ async fn a_failed_keep_my_info_is_told_and_keeps_the_pane(_cx: &mut TestAppConte
     assert_eq!(*stage.errors.borrow(), [format!("{error}")]);
     assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
     stage.finish();
+}
+
+#[gpui::test]
+async fn a_change_of_the_audio_cancels_the_pending_answer(_cx: &mut TestAppContext) {
+    for (id, call) in [
+        ("find-online-keep-own-draft", "keep_candidate_draft"),
+        ("find-online-link-shared-album", "link_candidate_shared_album"),
+    ] {
+        for refusing in [false, true] {
+            let mut stage = waiting_browser().await;
+            if refusing {
+                let error = diagnostic(BridgeErrorCategory::Database, "The answer is refused");
+                stage.importer.outcomes.lock().unwrap().push_back(Err(error));
+            }
+            let line = stage.window.app.host.line.clone();
+            line.hold(call);
+            stage.press("Answer", id);
+            assert_eq!(stage.calls(call).len(), 1, "{call}");
+            assert!(stage.applying(), "{call}");
+
+            let mut head =
+                candidate_head(KEY, "other-audio", BridgeMetadataPresentation::FindOnline);
+            head.live.needs_you = Some(BridgeNeedsYouReason::Matches { count: 2 });
+            stage.window.app.counted(pressing_answer("The folder's audio changes"), |_| {
+                stage.candidates.head.answer(KEY.to_vec(), Some(head));
+            });
+            assert!(!stage.applying(), "{call}");
+            stage.window.app.counted(cancelled_answer("Core answers"), |_| line.release(call));
+
+            assert_eq!(
+                stage.presentation(),
+                BridgeMetadataPresentation::FindOnline,
+                "{call}, refusing: {refusing}"
+            );
+            assert!(stage.window.shows(id), "{call}, refusing: {refusing}");
+            assert!(stage.errors.borrow().is_empty(), "{:?}", stage.errors.borrow());
+            stage.finish();
+        }
+    }
 }
 
 #[gpui::test]

@@ -28,6 +28,11 @@ pub fn pressing_answer(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the one answer")
 }
 
+/// Core's answer to a command that the app cancelled, which changes nothing.
+pub fn cancelled_answer(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(0, "the cancelled command's answer shows nothing")
+}
+
 /// A press on a button of an import's banners, or on a line of the menu it opens.
 pub fn import_banner_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
