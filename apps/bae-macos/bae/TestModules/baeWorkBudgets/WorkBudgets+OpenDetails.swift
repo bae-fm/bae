@@ -12,18 +12,12 @@ extension WorkBudgets {
         of: .openDetails,
         [
             (
-                "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
-                [
-                    "MacButton": [.body: 2]
-                ]
-            ),
-            (
                 "these views run their bodies again at each step as the Details sheet opens and reads",
                 [
                     "MacReleaseDetails": [.body: 2],
                     "MacReleaseDetailsContainer": [.body: 2],
                 ]
-            ),
+            )
         ]
     )
 }

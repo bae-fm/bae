@@ -33,7 +33,7 @@ struct MacReleaseDetails: View {
             }
             // The board lists Done after the content, as the last thing
             // VoiceOver reaches.
-            MacButton("Done") { onDone() }
+            MacButton("Done", action: onDone)
                 .keyboardShortcut(.cancelAction)
                 .padding(ThemeSpace.page)
                 .accessibilitySortPriority(-1)
