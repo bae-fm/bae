@@ -210,12 +210,15 @@ coven::fragment!(
     r#"
     SELECT unread.*,
            (SELECT COUNT(*)
-            FROM @bae_import_tables::import_state::row_fragments::LeftOutAudio AS counted
-            WHERE counted.candidate_key = drafting.drafting_key) AS left_out_count
-    FROM @crate::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
-        AS drafting
-    JOIN @bae_import_tables::import_state::row_fragments::LeftOutAudio AS unread
-        ON unread.candidate_key = drafting.drafting_key
+            FROM @bae_import_tables::import_state::row_fragments::LeftOutAudio(
+                keys: (SELECT * FROM keys)) AS counted
+            WHERE counted.candidate_key = keys.candidate_key) AS left_out_count
+    FROM keys
+    JOIN @crate::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
+        AS drafting ON drafting.drafting_key = keys.candidate_key
+    JOIN @bae_import_tables::import_state::row_fragments::LeftOutAudio(
+        keys: (SELECT * FROM keys)) AS unread
+        ON unread.candidate_key = keys.candidate_key
 "#);
 
 #[cfg(any(test, feature = "test-utils"))]

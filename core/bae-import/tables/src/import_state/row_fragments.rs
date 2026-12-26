@@ -106,7 +106,9 @@ coven::fragment!(
             ))) AS record
 "#);
 
-// The tracks of each scanned candidate's draft, under its key.
+// The tracks of each scanned candidate's draft, under its key. The tracks join
+// by a CROSS JOIN, so that SQLite finds the candidate first and reads the
+// tracks of its draft alone, whatever else a read asks of a track.
 coven::fragment!(
     DraftTrackRows {
         candidate_key: sql,
@@ -130,7 +132,7 @@ coven::fragment!(
         track.file_kind, track.file_id, track.sheet_id, track.slice_index,
         @crate::import_state::row_fragments::DraftTrackRecord(parent: track) AS track_json
     FROM @crate::folder_scans::row_fragments::ScanContent AS scan
-    JOIN import_candidate_track AS track ON track.content_hash = scan.content_hash
+    CROSS JOIN import_candidate_track AS track ON track.content_hash = scan.content_hash
 "#
 );
 
@@ -217,44 +219,47 @@ coven::fragment!(
 coven::fragment!(
     DraftUnits { candidate_key: sql, draft_track_id: String, draft_unit_position: sql },
     r#"
-    SELECT t.candidate_key, t.track_id AS draft_track_id, u.position AS draft_unit_position
+    SELECT t.candidate_key, t.track_id AS draft_track_id,
+        (SELECT u.position
+         FROM @crate::folder_scans::row_fragments::CandidateUnits AS u
+         WHERE u.candidate_key = t.candidate_key AND u.file_kind IS t.file_kind
+             AND u.file_id IS t.file_id AND u.sheet_id IS t.sheet_id
+             AND u.slice_index IS t.slice_index) AS draft_unit_position
     FROM @crate::import_state::row_fragments::DraftTrackRows AS t
-    LEFT JOIN @crate::folder_scans::row_fragments::CandidateUnits AS u
-        ON u.candidate_key = t.candidate_key AND u.file_kind IS t.file_kind
-        AND u.file_id IS t.file_id AND u.sheet_id IS t.sheet_id
-        AND u.slice_index IS t.slice_index
 "#
 );
 
-// Each candidate's audio files that no draft track reads, under its key, which
-// an import of the draft leaves out: of the files the folder's units read,
-// those that no unit a draft track plays reads. A unit reads the file it plays
-// from, and a CUE track also the file its pregap is in. The pane names these
-// files and the import writes none of them.
+// The audio files of each candidate of `keys` that no draft track reads, under
+// its key, which an import of the draft leaves out: of the files the folder's
+// units read, those that no unit a draft track plays reads. A unit reads the
+// file it plays from, and a CUE track also the file its pregap is in. The pane
+// names these files and the import writes none of them. Each read is keyed on
+// `keys` itself, not on the file's row, so that coven finds from the key alone
+// that another folder's row is not one of these.
 coven::fragment!(
-    LeftOutAudio { candidate_key: sql, relative_path: String, position: sql },
+    LeftOutAudio with keys(candidate_key BLOB) {
+        candidate_key: sql,
+        relative_path: String,
+        position: sql
+    },
     r#"
-    WITH unit_reads(candidate_key, position, file_id) AS (
-    SELECT whole.candidate_key, whole.position, whole.file_id
-    FROM @crate::folder_scans::row_fragments::CandidateUnits AS whole
-    UNION ALL
-    SELECT gap.candidate_key, gap.position, gap.pregap_file_id
-    FROM @crate::folder_scans::row_fragments::CandidateUnits AS gap
-    WHERE gap.pregap_file_id IS NOT NULL
-    )
-    SELECT file.candidate_key, file.relative_path, file.position
-    FROM @crate::folder_scans::row_fragments::CandidateFiles AS file
-    WHERE file.relative_path IN (
-        SELECT read.file_id
-        FROM unit_reads AS read
-        WHERE read.candidate_key = file.candidate_key
-    ) AND file.relative_path NOT IN (
-        SELECT taken.file_id
-        FROM unit_reads AS taken
+    SELECT keys.candidate_key, file.relative_path, file.position
+    FROM keys
+    JOIN @crate::folder_scans::row_fragments::CandidateFiles AS file
+        ON file.candidate_key = keys.candidate_key
+    WHERE EXISTS (
+        SELECT 1
+        FROM @crate::folder_scans::row_fragments::CandidateUnits AS read
+        WHERE read.candidate_key = keys.candidate_key
+            AND file.relative_path IN (read.file_id, read.pregap_file_id)
+    ) AND NOT EXISTS (
+        SELECT 1
+        FROM @crate::folder_scans::row_fragments::CandidateUnits AS taken
         JOIN @crate::import_state::row_fragments::DraftUnits AS played ON
-            played.candidate_key = taken.candidate_key
+            played.candidate_key = keys.candidate_key
             AND played.draft_unit_position = taken.position
-        WHERE taken.candidate_key = file.candidate_key
+        WHERE taken.candidate_key = keys.candidate_key
+            AND file.relative_path IN (taken.file_id, taken.pregap_file_id)
     )
 "#
 );

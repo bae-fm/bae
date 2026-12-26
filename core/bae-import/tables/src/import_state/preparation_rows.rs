@@ -143,8 +143,8 @@ coven::read!(
     LeftOutAudioOf(key: bae_import_base::CandidateKey),
     r#"
     SELECT unread.*
-    FROM @crate::import_state::row_fragments::LeftOutAudio AS unread
-    WHERE unread.candidate_key = :key
+    FROM @crate::import_state::row_fragments::LeftOutAudio(
+        keys: (SELECT :key AS candidate_key)) AS unread
 "#
 );
 
