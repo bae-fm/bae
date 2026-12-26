@@ -11,6 +11,7 @@
 //! ([`crate::pane::keep_pressing_row_identities`]).
 
 use super::RawLabelEdit;
+use bae_diagnostics::kind_only_error;
 
 /// The id of the row a source states at `position` of the list `list`, reading
 /// `text`: the same source states the same rows under the same ids each time.
@@ -39,6 +40,8 @@ impl RawBarcodeEdit {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("there is no row {0} to take the typed text")]
 pub struct TypedRowGone(pub String);
+
+kind_only_error!(name TypedRowGone);
 
 /// One change to the label rows.
 #[derive(Debug, Clone, PartialEq, Eq)]

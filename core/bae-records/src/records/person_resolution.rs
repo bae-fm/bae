@@ -44,6 +44,7 @@ use super::catalog_match::*;
 use super::credit_candidates::{candidates_on, IdHolders, LookedUpCredit};
 use super::*;
 use bae_catalogs::person_fill::PersonRecords;
+use bae_diagnostics::kind_only_error;
 
 /// Why a write's credits cannot be written as the library stands. Nothing of
 /// the write landed.
@@ -53,6 +54,8 @@ pub enum IdentityRefusal {
     #[error("artist '{0}' no longer exists")]
     PersonGone(String),
 }
+
+kind_only_error!(IdentityRefusal { PersonGone });
 
 /// Why a write that decides which library artist each credit and which
 /// library label each release label names did not commit.

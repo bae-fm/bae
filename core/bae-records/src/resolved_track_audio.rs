@@ -1,5 +1,6 @@
 //! Why a track's audio could not be read.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::DbError;
 
 /// Why a track's audio could not be read.
@@ -20,4 +21,28 @@ pub enum TrackAudioError {
     NoSegments(String),
     #[error(transparent)]
     Database(#[from] DbError),
+}
+
+impl TypedError for TrackAudioError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            TrackAudioError {
+                TrackNotFound,
+                NoAudioFormat,
+                FileNotFound,
+                NotAudio,
+                NoSegments,
+                Database
+            }
+        ));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::TrackNotFound(_)
+            | Self::NoAudioFormat(_)
+            | Self::FileNotFound(_)
+            | Self::NotAudio(_)
+            | Self::NoSegments(_) => {}
+        }
+    }
 }

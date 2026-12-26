@@ -10828,7 +10828,12 @@ the editor shows the read's error.
   credentials, so the event of a bug or a panic that bae's core finds never
   has that text, and neither does the event of a bug that an app's own code
   finds. Such a bug's event has a fixed description, or one that bae wrote for
-  upload, and a panic's event says where the panic began. When an app's own
+  upload, and a panic's event says where the panic began. The event of a bug
+  that bae's core finds also says what kind of failure it was, in fields that
+  can have no text from the error: the error's type and those of its causes,
+  SQLite's result code, the system's error number, and the place in the code
+  that found the bug. The event has the fields that the error gives. When an
+  app's own
   code reports an error, the event also names the error's type. The Windows and
   Linux app's event names no type when the report is of a wrong value, such as
   an address that isn't a web address, when the code has the error only as
@@ -10848,15 +10853,17 @@ the editor shows the read's error.
   event leaves the address out, and the device's log keeps it.
   Identification also reports each input it leaves out (§3.3) this way,
   naming the step, such as reading a rip log's Disc ID. The event gives the
-  reason with no path, file name or tag text, since the names of the person's
-  music stay on the device, while bae's log line there has the path and the
+  reason in the same fields, with the file's format and whether its watched
+  folder is on a network drive, and no path, file name or tag text, since the
+  names of the person's music stay on the device, while bae's log line there
+  has the path and the
   whole error. bae reports a panic while reading an input once, as it does
   every panic.
-- **Windows and Linux crash reports.** The primary process of the full
-  release sends native crash dumps and non-fatal bug reports to the same
-  crash reporter. A bug report includes the operation, its description
-  and the instruction addresses of the original stack, which the crash
-  reporter resolves as it resolves a panic's. bae names operations using
+- **Windows and Linux crash reports.** The primary process of the full release
+  sends native crash dumps and non-fatal bug reports to the same crash
+  reporter. A bug report includes the operation, its description, the fields of
+  its error and the instruction addresses of the original stack, which the
+  crash reporter resolves as it resolves a panic's. bae names operations using
   text from its code.
   Native crash collection omits command-line and environment data.
   Development builds, tests, screenshot builds and baeium keep diagnostics

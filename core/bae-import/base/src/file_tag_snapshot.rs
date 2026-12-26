@@ -7,6 +7,7 @@ use super::track_numbers::TrackNumbers;
 use super::ImportError;
 use bae_catalogs::remote_image::CoverImageType;
 use bae_catalogs::StoreMarker;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type::ContentType;
 use coven::{FileLease, LeasePlace};
 
@@ -315,8 +316,9 @@ pub enum TagFileError {
     Stat(crate::folder_scanner::FolderScanError),
     /// It is not the file the scan read.
     Changed(String),
-    /// Reading it failed, for an I/O error of `kind`. `detail` names the file.
-    Fault { detail: String, kind: std::io::ErrorKind },
+    /// Reading it failed, for an I/O error of `kind` and `system_error`.
+    /// `detail` names the file.
+    Fault { detail: String, kind: std::io::ErrorKind, system_error: Option<i32> },
 }
 
 impl std::fmt::Display for TagFileError {
@@ -334,16 +336,23 @@ impl From<TagFileError> for ImportError {
     }
 }
 
+impl TypedError for TagFileError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, TagFileError { Stat, Changed, Fault }));
+        match self {
+            Self::Stat(error) => error.record(fields),
+            Self::Changed(_) => {}
+            Self::Fault { kind, system_error, .. } => match system_error {
+                Some(number) => std::io::Error::from_raw_os_error(*number).record(fields),
+                None => std::io::Error::from(*kind).record(fields),
+            },
+        }
+    }
+}
+
 impl From<TagFileError> for LeftOut {
     fn from(error: TagFileError) -> Self {
-        let logged = error.to_string();
-        match error {
-            TagFileError::Stat(crate::folder_scanner::FolderScanError::Io { source, .. }) => {
-                Self::of_io(logged, source.kind(), source.raw_os_error())
-            }
-            TagFileError::Stat(_) | TagFileError::Changed(_) => Self::changed(logged),
-            TagFileError::Fault { kind, .. } => Self::of_io(logged, kind, None),
-        }
+        Self::of(error.to_string(), &error)
     }
 }
 
@@ -365,7 +374,9 @@ pub fn read_observed(
     match read {
         Ok(read) => Ok((before, Ok(read))),
         Err(TagReadFailure::Unparseable(reason)) => Ok((before, Err(reason))),
-        Err(TagReadFailure::Fault { detail, kind }) => Err(TagFileError::Fault { detail, kind }),
+        Err(TagReadFailure::Fault { detail, kind, system_error }) => {
+            Err(TagFileError::Fault { detail, kind, system_error })
+        }
     }
 }
 

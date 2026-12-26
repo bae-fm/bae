@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::cue_sheet::{CdRipper, CueIndex, CueTrack, CueTrackMode};
-use crate::left_out::reporting_inputs;
+use crate::left_out::{report_fields, reporting_inputs};
 use crate::tests::fixture;
 use bae_util::test_files::TestFolder;
 
@@ -399,8 +399,14 @@ fn a_rip_log_that_cannot_be_read_is_left_out() {
     let reports = bugs.reports();
     assert_eq!(reports.len(), 1, "{reports:?}");
     assert_eq!(reports[0].0, "identify: rip log");
-    assert!(reports[0].1.starts_with("reading it failed: NotFound"), "{reports:?}");
-    assert!(!reports[0].1.contains("Album"), "{reports:?}");
+    assert_eq!(
+        report_fields(&bugs),
+        [[
+            ("kind", "std::io::ErrorKind::NotFound".to_string()),
+            ("system_error", "2".to_string()),
+            ("file_format", "text".to_string()),
+        ]]
+    );
 
     tmp.write(&missing, "not a rip log at all\n");
     assert_eq!(read_ok(artifacts(&missing)).disc_id, DiscIdReading::Absent);
@@ -440,12 +446,13 @@ fn a_rip_log_whose_table_of_contents_cannot_be_read_gives_no_disc() {
         &inputs,
     );
 
+    assert_eq!(bugs.reports()[0].0, "identify: rip log Disc ID");
     assert_eq!(
-        bugs.reports(),
-        vec![(
-            "identify: rip log Disc ID".to_string(),
-            "a table of contents row does not read".to_string()
-        )],
+        report_fields(&bugs),
+        [[
+            ("kind", "DiscIdError::RowDoesNotRead".to_string()),
+            ("file_format", "text".to_string()),
+        ]],
         "the report quotes no row of the log"
     );
     assert!(inputs.left_out(&path));
@@ -498,12 +505,13 @@ fn a_sheet_that_cannot_be_laid_out_as_a_disc_gives_no_disc() {
         discs.iter().map(|disc| disc.source_file.as_deref()).collect::<Vec<_>>(),
         vec![Some("Disc 2/Album.cue")]
     );
+    assert_eq!(bugs.reports()[0].0, "identify: CUE sheet Disc ID");
     assert_eq!(
-        bugs.reports(),
-        vec![(
-            "identify: CUE sheet Disc ID".to_string(),
-            "a file the sheet names has no measured length".to_string()
-        )]
+        report_fields(&bugs),
+        [[
+            ("kind", "DiscIdError::NoMeasuredLength".to_string()),
+            ("file_format", "text".to_string()),
+        ]]
     );
 }
 

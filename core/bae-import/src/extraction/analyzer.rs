@@ -2,6 +2,7 @@
 //! barcodes and text. A platform without one registers nothing, and artwork is
 //! then no signal source at all rather than an empty read.
 
+use bae_diagnostics::kind_only_error;
 use bae_types::barcode::Barcode;
 
 /// What one pass over an image surfaces, from a single decode.
@@ -33,11 +34,16 @@ impl ArtworkAnalysis {
 /// An image the platform could not read at all, as opposed to one it read and
 /// found nothing printed on. The pass over the candidate's artwork leaves it
 /// out.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{detail}")]
 pub struct ArtworkUnreadable {
     /// Why the image could not be read.
     pub detail: String,
 }
+
+// What the analyzer says of a failure is the platform's text, which stays on
+// the device, so a report has the type alone.
+kind_only_error!(name ArtworkUnreadable);
 
 /// Called on blocking threads, several images at once.
 pub trait ArtworkAnalyzer: Send + Sync {

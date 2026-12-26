@@ -43,13 +43,10 @@ pub enum ReleaseArtworkError {
 impl From<ReleaseArtworkError> for LeftOut {
     fn from(error: ReleaseArtworkError) -> Self {
         let logged = error.to_string();
-        let category = match &error {
-            ReleaseArtworkError::CoverRead(error) => bae_diagnostics::file_read_category(error),
-            ReleaseArtworkError::ImageRead { error, .. } => {
-                bae_diagnostics::database_category(error)
-            }
-        };
-        Self::library(logged, category)
+        match error {
+            ReleaseArtworkError::CoverRead(error) => Self::of(logged, &error),
+            ReleaseArtworkError::ImageRead { error, .. } => Self::of(logged, &error),
+        }
     }
 }
 
@@ -100,7 +97,7 @@ pub async fn resolve_release_identity(
         .iter()
         .filter(|file| crate::rip_reading::opens_library_file(&file.role))
         .collect();
-    let inputs = FolderInputs::new(diagnostics.clone());
+    let inputs = FolderInputs::new(diagnostics.clone(), None);
     let documents = LibraryDocuments::read_to_identify(records, &lease, &read, &inputs).await;
     drop(lease);
     let library_files: Vec<_> = release
@@ -182,8 +179,7 @@ pub(crate) async fn resolve_release_artwork(
         Some(file) => match store.file_ref(file).await {
             Ok(file) => images.push((cover, LibraryImageFile::Cover(file))),
             Err(error) => {
-                let category = bae_diagnostics::database_category(&error);
-                let why = LeftOut::library(error.to_string(), category);
+                let why = LeftOut::of(error.to_string(), &error);
                 inputs.leave_out(InputRead::Cover, &cover, why);
             }
         },

@@ -14,15 +14,17 @@ use bae_gpui_bae_kit::{
     stack_addresses,
     strings::{LocaleReadError, MessageBugs},
     BridgeAppDiagnosticMetadata, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
-    BridgeDiagnosticsConfig, BridgeError, BugReporter, CauseChain, PanicDetails,
+    BridgeDiagnosticsConfig, BridgeError, BugReporter, CauseChain, ErrorFields, PanicDetails,
 };
 
 use crate::{instance::Edition, release_stamps};
 
-/// The fields a GPUI bug report may send off the device.
+/// What a GPUI bug report may send off the device.
 pub struct BugEvent<'a> {
     pub operation: &'a str,
     pub detail: &'a str,
+    /// What kind of failure core found, with no text of its error's.
+    pub fields: &'a ErrorFields,
     /// The instruction addresses of the original stack, innermost first.
     pub addresses: &'a [usize],
 }
@@ -120,13 +122,14 @@ impl Reporter {
 }
 
 impl BugReporter for Reporter {
-    fn report(&self, operation: &str, detail: &str) {
-        self.capture(BugEvent { operation, detail, addresses: &stack_addresses() });
+    fn report(&self, operation: &str, detail: &str, fields: &ErrorFields) {
+        self.capture(BugEvent { operation, detail, fields, addresses: &stack_addresses() });
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
         let detail = panic.upload_description();
-        self.capture(BugEvent { operation, detail: &detail, addresses: panic.addresses });
+        let fields = &ErrorFields::default();
+        self.capture(BugEvent { operation, detail: &detail, fields, addresses: panic.addresses });
     }
 }
 

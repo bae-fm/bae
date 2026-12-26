@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::admin_change::AdminChangeDismissError;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::WriteStatements;
 
 /// What an admin change changes, as its `admin_operations` row holds it.
@@ -112,6 +113,16 @@ pub enum RefusedInviteDismissError {
     NotRefusedInvite(coven::OperationId),
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
+}
+
+impl TypedError for RefusedInviteDismissError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, RefusedInviteDismissError { NotRefusedInvite, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotRefusedInvite(_) => {}
+        }
+    }
 }
 
 /// A bug the store's write carried back, which the store reported as it

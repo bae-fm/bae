@@ -4,6 +4,7 @@
 //! `cached_entry`, with a 512 MiB budget. A picture is cut once, by one job
 //! that every request for it shares, and reopening it reads the kept tiles.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -45,6 +46,23 @@ pub enum TilesError {
     /// row names.
     #[error("the cache keeps the picture but not its tile at level {level}, column {x}, row {y}")]
     Missing { level: u32, x: u32, y: u32 },
+}
+
+impl TypedError for TilesError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            TilesError { Open, Pictures, Store, Task, Shared, Panicked, NoTile, Missing }
+        ));
+        match self {
+            Self::Open(error) => fields.cause(error),
+            Self::Pictures(error) => fields.cause(error),
+            Self::Store(error) => error.record(fields),
+            Self::Task(failed) => failed.record(fields),
+            Self::Shared(error) => error.record(fields),
+            Self::Panicked | Self::NoTile { .. } | Self::Missing { .. } => {}
+        }
+    }
 }
 
 /// The tiles of the pictures viewers zoomed, and the cuts running now.

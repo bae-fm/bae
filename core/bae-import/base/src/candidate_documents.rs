@@ -1,6 +1,8 @@
 //! Why reading a candidate's document was refused: the candidate or its file
 //! left the scan, or the file is no document.
 
+use bae_diagnostics::kind_only_error;
+
 /// Why reading a candidate's document was refused.
 #[derive(Debug, thiserror::Error)]
 pub enum DocumentRefusal {
@@ -15,3 +17,5 @@ pub enum DocumentRefusal {
     #[error("{0} is not a document")]
     NotADocument(String),
 }
+
+kind_only_error!(DocumentRefusal { CandidateGone, FileGone, NotADocument });

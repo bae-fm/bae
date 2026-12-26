@@ -14,6 +14,7 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::discogs::client::{DiscogsClient, DiscogsError, DiscogsKeySignal};
 use bae_catalogs::providers::{CatalogSession, DiscogsCheck, Providers};
 use bae_catalogs::rate_limiter::{CallClass, CallWork};
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_diagnostics::{lock_or_crash, Diagnostics};
 use bae_preferences::DiscogsValidation;
 use bae_store::DbError;
@@ -37,6 +38,16 @@ pub enum CatalogSessionError {
     Keyring(#[from] coven::KeyError),
 }
 
+impl TypedError for CatalogSessionError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, CatalogSessionError { Preferences, Keyring }));
+        match self {
+            Self::Preferences(error) => error.record(fields),
+            Self::Keyring(error) => fields.cause(error),
+        }
+    }
+}
+
 /// Why the Discogs key could not be stored or checked: the keyring or the
 /// preferences row refused the write, the keyring write ran apart and gave no
 /// result, or Discogs gave no verdict on the key.
@@ -56,6 +67,22 @@ pub enum DiscogsKeyError {
     /// it was, and whoever asked is told, so they ask again.
     #[error(transparent)]
     NoVerdict(DiscogsError),
+}
+
+impl TypedError for DiscogsKeyError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            DiscogsKeyError { Keyring, Preferences, Task, Missing, NoVerdict }
+        ));
+        match self {
+            Self::Keyring(error) => fields.cause(error),
+            Self::Preferences(error) => error.record(fields),
+            Self::Task(failed) => failed.record(fields),
+            Self::NoVerdict(error) => fields.cause(error),
+            Self::Missing => {}
+        }
+    }
 }
 
 /// The catalogs as this library may ask them: the providers, and the one

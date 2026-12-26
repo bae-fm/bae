@@ -29,6 +29,8 @@ impl std::fmt::Display for WorkLockPoisoned {
     }
 }
 
+bae_diagnostics::kind_only_error!(name WorkLockPoisoned);
+
 /// Every key's work in flight and the counter that hands out generations,
 /// under one lock so a generation and its entry advance together.
 #[derive(Default)]

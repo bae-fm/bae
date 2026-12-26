@@ -8,6 +8,7 @@
 //! an operation needs. It reads none of the library's views: what a screen
 //! shows of the library is `bae_views`', which reads the same store.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use std::future::Future;
 use std::path::PathBuf;
 #[cfg(test)]
@@ -212,6 +213,94 @@ pub enum LibraryError {
     Validation(String),
     #[error("{operation}; cleanup also failed: {cleanup}")]
     Cleanup { operation: Box<LibraryError>, cleanup: Box<LibraryError> },
+}
+
+impl TypedError for LibraryError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            LibraryError {
+                Database,
+                Io,
+                #[cfg(desktop)]
+                Import,
+                AlbumMissing,
+                FileMissing,
+                EmbeddedPictureMissing,
+                ReleaseMissing,
+                Edit,
+                TrackMapping,
+                Encryption,
+                Storage,
+                Tiles,
+                FileRead,
+                ImageWrite,
+                Identity,
+                Deletion,
+                SetupDismiss,
+                AdminChangeDismiss,
+                RefusedInviteDismiss,
+                PrimaryRelease,
+                PersonEdit,
+                PictureImage,
+                PersonLookup,
+                Playback,
+                Closed,
+                Internal,
+                Keyring,
+                AppDir,
+                RemovedLibraryFiles,
+                Preferences,
+                StorageAccess,
+                StorageSetup,
+                CloudUnlock,
+                Sync,
+                InviteJoining,
+                RetryBlockedOperation,
+                Validation,
+                Cleanup,
+            }
+        ));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::Io(error) => error.record(fields),
+            #[cfg(desktop)]
+            Self::Import(error) => error.record(fields),
+            Self::Edit(error) => error.record(fields),
+            Self::Encryption(error) => fields.cause(error),
+            Self::Tiles(error) => error.record(fields),
+            Self::FileRead { error, .. } => error.record(fields),
+            Self::ImageWrite(error) => error.record(fields),
+            Self::Identity(refusal) => refusal.record(fields),
+            Self::Deletion(error) => error.record(fields),
+            Self::SetupDismiss(error) => error.record(fields),
+            Self::AdminChangeDismiss(error) => error.record(fields),
+            Self::RefusedInviteDismiss(error) => error.record(fields),
+            Self::PrimaryRelease(error) => error.record(fields),
+            Self::PersonEdit(error) => error.record(fields),
+            Self::PersonLookup(error) => error.record(fields),
+            Self::Keyring(error) => fields.cause(error),
+            Self::AppDir(error) | Self::RemovedLibraryFiles(error) => error.record(fields),
+            Self::Preferences(error) => error.record(fields),
+            Self::StorageAccess(error) => error.record(fields),
+            Self::StorageSetup(error) => fields.cause(error),
+            Self::CloudUnlock(error) => fields.cause(error),
+            Self::Sync(error) | Self::InviteJoining(error) => error.record(fields),
+            Self::RetryBlockedOperation(error) => fields.cause(error.as_ref()),
+            Self::Cleanup { operation, .. } => operation.record(fields),
+            Self::AlbumMissing { .. }
+            | Self::FileMissing { .. }
+            | Self::EmbeddedPictureMissing { .. }
+            | Self::ReleaseMissing { .. }
+            | Self::TrackMapping(_)
+            | Self::Storage(_)
+            | Self::PictureImage { .. }
+            | Self::Playback(_)
+            | Self::Closed(_)
+            | Self::Internal(_)
+            | Self::Validation(_) => {}
+        }
+    }
 }
 
 impl LibraryError {

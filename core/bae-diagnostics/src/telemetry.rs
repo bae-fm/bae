@@ -8,14 +8,19 @@
 //! therefore cannot enter the payload by construction: there is no
 //! stringly-typed field to put them in and no free-text path to Datadog. Local
 //! `tracing` logs keep the full detail; only this catalog ships.
+//!
+//! [`TelemetryValue`] also decides what an error's fields in a bug's report may
+//! say (`typed_error.rs`).
 
 use std::time::Duration;
 
 use crate::DiagnosticLevel;
 use bae_types::release_storage::ReleaseStorageAction;
+use bae_util::content_type_hint::ContentTypeHint;
 use coven::CloudProvider;
 
-/// A value allowed to ship in a telemetry event. Deliberately NOT implemented
+/// A value allowed to ship in a telemetry event or in a bug's report.
+/// Deliberately NOT implemented
 /// for `String`/`&str`: free text, names, paths, and externally-resolvable ids
 /// (MusicBrainz, Discogs) must not enter the payload. Closed field-less enums
 /// implement it via `telemetry_value_enum!`; DB-generated random ids ship via
@@ -51,7 +56,7 @@ macro_rules! telemetry_value_primitive {
 }
 
 // Numbers ship as JSON numbers (Datadog measures), booleans as JSON booleans.
-telemetry_value_primitive!(u8, u16, u32, u64, usize, bool);
+telemetry_value_primitive!(u8, u16, u32, u64, usize, i32, bool);
 
 impl TelemetryValue for Duration {
     fn record(&self) -> serde_json::Value {
@@ -65,6 +70,43 @@ impl TelemetryValue for bae_types::track_time::TrackTime {
         // Milliseconds from the track's start, as a JSON number; negative in
         // the pregap.
         serde_json::Value::from(self.as_millis())
+    }
+}
+
+/// Where in the code a bug showed itself, which names bae's or a library's
+/// source file and no file of the person's.
+impl TelemetryValue for coven::task::SourceLocation {
+    fn record(&self) -> serde_json::Value {
+        serde_json::Value::String(self.to_string())
+    }
+}
+
+/// The format a file's extension names, without the extension of one bae
+/// knows nothing of, which is text of the file's name.
+impl TelemetryValue for ContentTypeHint {
+    fn record(&self) -> serde_json::Value {
+        let value = match self {
+            Self::Flac => "flac",
+            Self::Mp3 => "mp3",
+            Self::Ape => "ape",
+            Self::Mp4Container => "mp4",
+            Self::WavContainer => "wav",
+            Self::AiffContainer => "aiff",
+            Self::OggContainer => "ogg",
+            Self::OpusContainer => "opus",
+            Self::WavPack => "wavpack",
+            Self::DsdContainer => "dsd",
+            Self::Jpeg => "jpeg",
+            Self::Png => "png",
+            Self::Gif => "gif",
+            Self::Webp => "webp",
+            Self::Bmp => "bmp",
+            Self::Svg => "svg",
+            Self::PlainText => "text",
+            Self::Pdf => "pdf",
+            Self::Unknown(_) => "unknown",
+        };
+        serde_json::Value::String(value.to_string())
     }
 }
 

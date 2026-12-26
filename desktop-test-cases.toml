@@ -4458,6 +4458,16 @@ reason = "The Mac app checks in one test that a report keeps its operation and i
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/BaeCrashReportingTests.swift::aBugsScopeHasItsErrorsFields",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/BaeCrashReportingTests.swift::aPanicsEventHasItsStack",
+]
+gpui = [
+    "apps/bae-gpui/src/native_crash_tests.rs::a_panics_event_has_its_stack",
+]
+reason = "The GPUI test reads the event that one capture posts, with its stack and its fields. The Mac app checks a panic's stack in one test, and in another the fields of a Sentry scope that the test fills."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/CatalogPluralFormsTests.swift::slavicAndArabicForms",
 ]
 gpui = [

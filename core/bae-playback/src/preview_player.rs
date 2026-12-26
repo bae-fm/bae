@@ -677,7 +677,10 @@ async fn listen_to_preview(
                 // panicked): bae's own failure, reported, and the preview
                 // ends with the reason rather than going quiet.
                 AudioEvent::OutputFailed { detail } => {
-                    diagnostics.report_bug("keep the preview's audio output playing", &detail);
+                    diagnostics.report_bug(
+                        "keep the preview's audio output playing",
+                        &bae_diagnostics::LocalDetail(&detail),
+                    );
                     preview_failed(
                         &progress_tx,
                         &command_tx,

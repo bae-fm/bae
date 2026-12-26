@@ -35,6 +35,9 @@ pub trait LocalZone: Send + Sync + std::fmt::Debug {
 #[error("{0}")]
 pub struct LocalZoneError(pub String);
 
+// Each platform has one cause, told in text, which stays on the device.
+bae_diagnostics::kind_only_error!(name LocalZoneError);
+
 pub type LocalZoneRef = Arc<dyn LocalZone>;
 
 /// UTC as a device's zone, for tests that have no app to tell one.

@@ -7,25 +7,28 @@ use std::{
 
 use bae_gpui_bae_kit::{
     configure_rust_diagnostics, init_app_on_fixture, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup, BugReporter, PanicDetails,
+    BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup, BugReporter, ErrorFields, PanicDetails,
 };
 
 struct LaunchLog(Mutex<File>);
 
 impl BugReporter for LaunchLog {
-    fn report(&self, operation: &str, detail: &str) {
-        if let Err(error) = writeln!(self.0.lock().unwrap(), "{operation}: {detail}") {
+    fn report(&self, operation: &str, detail: &str, fields: &ErrorFields) {
+        let fields: String =
+            fields.iter().map(|(name, value)| format!(" {name}={value}")).collect();
+        if let Err(error) = writeln!(self.0.lock().unwrap(), "{operation}: {detail}{fields}") {
             eprintln!("Could not write the fixture log: {error}");
         }
     }
 
     // The log stays on this machine, so it takes an error's and a panic's own text.
-    fn report_private(&self, operation: &'static str, detail: &str) {
-        self.report(operation, detail);
+    fn report_private(&self, operation: &'static str, detail: &str, fields: &ErrorFields) {
+        self.report(operation, detail, fields);
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &format!("{}\n{}", panic.local_detail, panic.stack));
+        let detail = format!("{}\n{}", panic.local_detail, panic.stack);
+        self.report(operation, &detail, &ErrorFields::default());
     }
 }
 
@@ -141,9 +144,12 @@ mod tests {
 
     #[test]
     fn a_private_reports_error_is_in_the_log() {
-        let log = logged(|log| log.report_private("Read the library", "the error's text"));
+        let mut fields = ErrorFields::default();
+        fields.set("system_error", &28);
 
-        assert_eq!(log, "Read the library: the error's text\n");
+        let log = logged(|log| log.report_private("Read the library", "the error's text", &fields));
+
+        assert_eq!(log, "Read the library: the error's text system_error=28\n");
     }
 
     #[test]

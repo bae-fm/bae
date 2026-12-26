@@ -9,6 +9,7 @@ use crate::search::{
     artwork_failure, discogs_failure, musicbrainz_failure, wikidata_failure, RequestFailure,
 };
 use bae_diagnostics::UiErrorCategory;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum CatalogError {
@@ -47,6 +48,31 @@ pub enum CatalogError {
     /// release's pictures, could not be read.
     #[error(transparent)]
     RemoteImage(#[from] crate::remote_image::RemoteImageError),
+}
+
+impl TypedError for CatalogError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            CatalogError {
+                MusicBrainz,
+                Wikidata,
+                Discogs,
+                DiscogsNotConfigured,
+                SourceData,
+                InvalidKey,
+                RemoteImage
+            }
+        ));
+        match self {
+            Self::MusicBrainz(error) => fields.cause(error),
+            Self::Wikidata(error) => fields.cause(error),
+            Self::Discogs(error) => fields.cause(error),
+            Self::InvalidKey(error) => fields.cause(error),
+            Self::RemoteImage(error) => fields.cause(error),
+            Self::DiscogsNotConfigured | Self::SourceData { .. } => {}
+        }
+    }
 }
 
 impl CatalogError {

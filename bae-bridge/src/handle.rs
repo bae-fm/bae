@@ -5,6 +5,7 @@ use bae_bridge_import::{BridgeImport, ImportServices};
 use bae_bridge_people::{BridgePeople, PeopleServices};
 use bae_bridge_settings::{BridgeSettings, SettingsServices};
 use bae_bridge_transfers::{BridgeTransfers, TransfersServices};
+use bae_diagnostics::ErrorFields;
 use std::sync::PoisonError;
 use tracing::info;
 
@@ -190,19 +191,27 @@ impl Session {
             // a panic outside it unwinds, ending the close the record holds.
             |_| {},
         );
-        let (unstarted, why) = match started {
+        let (unstarted, why, fields) = match started {
             Ok(_) => match work_tx.send(ending) {
                 Ok(()) => return,
-                Err(unsent) => {
-                    (unsent.0, "its thread ended before it was handed the close".to_string())
-                }
+                Err(unsent) => (
+                    unsent.0,
+                    "its thread ended before it was handed the close".to_string(),
+                    ErrorFields::default(),
+                ),
             },
-            Err(error) => (ending, format!("its thread could not start: {error}")),
+            Err(error) => {
+                (ending, format!("its thread could not start: {error}"), ErrorFields::of(&error))
+            }
         };
         // A runtime thread can neither run the close nor drop the runtime, so
         // the library stays open, owned by nothing, until the process exits;
         // opening it again finds its store held and says so.
-        diagnostics.report_bug(CLOSE_RELEASED, &format!("the library was left open: {why}"));
+        diagnostics.report_bug_logged_as(
+            CLOSE_RELEASED,
+            &format_args!("the library was left open: {why}"),
+            &fields,
+        );
         std::mem::forget(unstarted);
     }
 

@@ -2,6 +2,7 @@
 //! write of its own, and out of the pinned cache, a whole selection in one
 //! write.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::DbError;
 use bae_store::Store;
 use bae_store::WriteContext;
@@ -49,6 +50,16 @@ pub enum StorageMoveRefusal {
     /// cancels to move the file again), or this device has no record of it.
     #[error("coven refused to move a file of the release: {0}")]
     Coven(Box<coven::DbError>),
+}
+
+impl TypedError for StorageMoveRefusal {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, StorageMoveRefusal { Missing, NoFiles, Coven }));
+        match self {
+            Self::Coven(error) => error.record(fields),
+            Self::Missing | Self::NoFiles => {}
+        }
+    }
 }
 
 /// Why a write that moves a release's files to the cloud did not commit.

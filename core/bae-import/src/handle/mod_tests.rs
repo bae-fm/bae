@@ -649,6 +649,7 @@ impl CountingFileTagReader {
                 crate::file_tag_reader::TagReadFailure::Fault {
                     detail: format!("fixture tag read {fail_on_read} failed"),
                     kind: std::io::ErrorKind::Other,
+                    system_error: None,
                 },
             )),
             first_read: None,

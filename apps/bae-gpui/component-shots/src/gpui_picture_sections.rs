@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef, BridgeLibraryImageType,
     BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureFit,
-    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter,
+    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter, ErrorFields,
     PanicDetails,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
@@ -68,12 +68,12 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 struct NoBugs;
 
 impl BugReporter for NoBugs {
-    fn report(&self, operation: &str, _: &str) {
+    fn report(&self, operation: &str, _: &str, _: &ErrorFields) {
         unreachable!("a shot reported a bug: {operation}");
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
+        self.report(operation, &panic.upload_description(), &ErrorFields::default());
     }
 }
 

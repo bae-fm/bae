@@ -12,6 +12,7 @@
 //! that count on a query of its own, and when a scan stores a folder, coven
 //! runs only that query again.
 
+use bae_diagnostics::kind_only_error;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -52,12 +53,22 @@ pub enum FolderRereadRefusal {
     EntryOutside { entry: PathBuf, folder: PathBuf },
 }
 
+kind_only_error!(FolderRereadRefusal {
+    NeverRead,
+    RootMoved,
+    NotDirectlyUnder,
+    DecisionOutside,
+    EntryOutside,
+});
+
 /// Why a scan's write stored nothing: the entry stored at this key changed
 /// after the read that found it to be the item written over it, so the item
 /// was not seeded. Seeding it again and storing the write again stores it.
 #[derive(Debug, thiserror::Error)]
 #[error("the entry stored for {0} changed after it was read")]
 pub struct ScanEntryMoved(pub CandidateKey);
+
+kind_only_error!(name ScanEntryMoved);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WatchedFolderScanStatus {

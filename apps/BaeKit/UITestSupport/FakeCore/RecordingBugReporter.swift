@@ -18,8 +18,12 @@
         /// The detail of each bug reported so far.
         public var details: [String] { reported.value.map(\.detail) }
 
-        public func report(operation: String, detail: String) {
-            reported.change { $0.append((operation, detail)) }
+        public func report(
+            operation: String,
+            detail: String,
+            fields _: [BridgeErrorField]
+        ) {
+            record(operation, detail)
         }
 
         public func reportPanic(
@@ -27,7 +31,11 @@
             detail: String,
             addresses _: [UInt64]
         ) {
-            report(operation: operation, detail: detail)
+            record(operation, detail)
+        }
+
+        private func record(_ operation: String, _ detail: String) {
+            reported.change { $0.append((operation, detail)) }
         }
     }
 #endif

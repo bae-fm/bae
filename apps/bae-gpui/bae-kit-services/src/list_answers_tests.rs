@@ -18,7 +18,7 @@ use bae_bridge_transfers::{
 };
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeRowsOnScreen, BugReporter,
-    PanicDetails,
+    ErrorFields, PanicDetails,
 };
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 use gpui::block_on;
@@ -36,12 +36,12 @@ use crate::{BridgeListQueries, HistoryCountExtra};
 struct Reports(Mutex<Vec<String>>);
 
 impl BugReporter for Reports {
-    fn report(&self, operation: &str, _: &str) {
+    fn report(&self, operation: &str, _: &str, _: &ErrorFields) {
         self.0.lock().unwrap().push(operation.to_owned());
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
+        self.report(operation, &panic.upload_description(), &ErrorFields::default());
     }
 }
 

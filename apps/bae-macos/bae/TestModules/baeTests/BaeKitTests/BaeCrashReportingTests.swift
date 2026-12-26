@@ -43,6 +43,39 @@ struct BaeCrashReportingTests {
         #expect(warnings.first?.contains("BaeSentryDsn, BaeGitCommit") == true)
     }
 
+    @Test("a bug's event has its error's fields as the context error")
+    func aBugsScopeHasItsErrorsFields() throws {
+        let scope = Scope()
+
+        CoreBugReporter.fill(
+            scope,
+            operation: "save the fixture",
+            fields: [
+                BridgeErrorField(name: "kind", value: "std::io::Error"),
+                BridgeErrorField(name: "system_error", value: "28"),
+            ]
+        )
+
+        let context = try #require(
+            scope.serialize()["context"] as? [String: [String: Any]]
+        )
+        #expect(
+            context["error"] as? [String: String] == [
+                "kind": "std::io::Error", "system_error": "28",
+            ]
+        )
+    }
+
+    @Test("a bug with no field has no context error")
+    func aBugWithNoFieldHasNoErrorContext() {
+        let scope = Scope()
+
+        CoreBugReporter.fill(scope, operation: "save the fixture", fields: [])
+
+        let context = scope.serialize()["context"] as? [String: Any]
+        #expect(context?["error"] == nil)
+    }
+
     @Test("a panic's event has its stack, outermost frame first")
     func aPanicsEventHasItsStack() throws {
         let ownImage = UInt64(UInt(bitPattern: #dsohandle))

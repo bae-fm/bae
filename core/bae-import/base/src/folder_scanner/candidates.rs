@@ -1,6 +1,7 @@
 use super::*;
 use crate::CandidateKey;
 use crate::RelativeFolder;
+use bae_diagnostics::kind_only_error;
 
 /// Why a folder that looks like a release (it holds audio) can't be imported,
 /// as its skipped files say. The UI localizes the typed variant for the
@@ -31,6 +32,8 @@ pub enum InvalidReason {
     #[error("no valid audio files")]
     NoValidAudio,
 }
+
+kind_only_error!(InvalidReason { SameName, DamagedAudio, DeepAudio, NoValidAudio });
 
 /// The first of `names` that an earlier one already is: what makes a release
 /// holding files by these names unimportable (see [`InvalidReason::SameName`]).

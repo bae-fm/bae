@@ -17,7 +17,9 @@ pub(super) fn start_capture() -> io::Result<Option<Box<dyn CrashCapture>>> {
 
 impl CrashCapture for Session {
     fn capture(&mut self, event: BugEvent<'_>) {
-        if let Err(error) = self.capture(event.operation, event.detail, event.addresses) {
+        let fields: Vec<_> = event.fields.iter().collect();
+        let fields: Vec<_> = fields.iter().map(|(name, value)| (*name, value.as_str())).collect();
+        if let Err(error) = self.capture(event.operation, event.detail, &fields, event.addresses) {
             diagnostics::log_failure("Send a bug report", &error);
         }
     }

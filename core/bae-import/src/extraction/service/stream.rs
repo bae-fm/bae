@@ -47,7 +47,7 @@ impl<'a> ImageRead<'a> {
         let analyze = move |bytes: Vec<u8>| {
             analyzer
                 .analyze(&bytes)
-                .map_err(|unreadable| LeftOut::unreadable_image(unreadable.detail))
+                .map_err(|unreadable| LeftOut::of(unreadable.to_string(), &unreadable))
         };
         let task = match image {
             ArtworkImage::Library { file, .. } => {

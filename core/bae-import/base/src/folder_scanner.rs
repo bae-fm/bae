@@ -8,6 +8,7 @@
 //! latest date each has, each a directory at a time, and reports candidates as
 //! they become available.
 use crate::cue_sheet::{parse_cue_sheet, CueSheet};
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type_hint::ContentTypeHint;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -89,6 +90,20 @@ impl coven::task::CarriesBug for FolderScanError {
         match self {
             Self::Panicked(bug) => Some(bug),
             Self::Io { .. } | Self::NotADirectory { .. } | Self::Cancelled | Self::Other(_) => None,
+        }
+    }
+}
+
+impl TypedError for FolderScanError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            FolderScanError { Io, NotADirectory, Cancelled, Other, Panicked }
+        ));
+        match self {
+            Self::Io { source, .. } => source.record(fields),
+            Self::Panicked(bug) => bug.record(fields),
+            Self::NotADirectory { .. } | Self::Cancelled | Self::Other(_) => {}
         }
     }
 }

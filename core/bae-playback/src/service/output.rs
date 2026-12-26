@@ -150,7 +150,8 @@ impl PlaybackService {
     /// failure: report it, tell the person, and stop rather than play on with
     /// audio missing.
     pub(super) async fn output_stopped_sending(&mut self, detail: String) {
-        self.diagnostics.report_bug("keep the audio output playing", &detail);
+        self.diagnostics
+            .report_bug("keep the audio output playing", &bae_diagnostics::LocalDetail(&detail));
         self.fail_playback(
             PlaybackOperation::OutputStopped,
             crate::PlaybackErrorReason::internal(detail),
@@ -255,7 +256,7 @@ pub(super) fn output_start_failed(
         None => cause.to_string(),
     };
     if error.is_bug() {
-        diagnostics.report_bug(operation, &detail);
+        diagnostics.report_bug(operation, &bae_diagnostics::LocalDetail(&detail));
     } else {
         warn!("{operation}: the audio output didn't start: {detail}");
     }

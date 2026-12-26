@@ -393,6 +393,7 @@ impl crate::file_tag_reader::FileTagReader for FaultingTagReader {
             return Err(crate::file_tag_reader::TagReadFailure::Fault {
                 detail: format!("failed to read tags from {}: the share went away", path.display()),
                 kind: std::io::ErrorKind::Other,
+                system_error: None,
             });
         }
         Ok(read)

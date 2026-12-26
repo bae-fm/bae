@@ -2,6 +2,7 @@
 //! every saved edit holds, and the form a library release's editor holds.
 
 use super::*;
+use bae_diagnostics::kind_only_error;
 
 /// Every field the edit-metadata sheet may change: what it types, and what
 /// the pressing is.
@@ -221,6 +222,8 @@ pub enum FormTrackRefusal {
     #[error("the track a save adds for {0} takes only a title")]
     ArtistsOfAddedRow(String),
 }
+
+kind_only_error!(FormTrackRefusal { NotARow, ArtistsOfAddedRow });
 
 /// The form a library release's editor holds, and every read and save of
 /// the editor takes: what the editor opened on, the form with each change

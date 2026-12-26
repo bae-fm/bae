@@ -282,7 +282,7 @@ fn a_release_names_the_telemetry_stamps_it_lacks() {
 fn bug_reports_preserve_operation_and_privacy() {
     use std::{sync::mpsc, thread};
 
-    use bae_gpui_bae_kit::{diagnostics::AppBug, BugReporter};
+    use bae_gpui_bae_kit::{diagnostics::AppBug, BugReporter, ErrorFields};
 
     use super::{BugEvent, CrashCapture};
 
@@ -291,11 +291,24 @@ fn bug_reports_preserve_operation_and_privacy() {
     const APP: &str = "Resolve a desktop message";
     const DETAIL: &str = "The index entry was invalid";
 
-    struct Recording(mpsc::Sender<(String, String, Vec<usize>)>);
+    #[derive(Debug)]
+    struct Sent {
+        operation: String,
+        detail: String,
+        fields: Vec<(&'static str, String)>,
+        addresses: Vec<usize>,
+    }
+
+    struct Recording(mpsc::Sender<Sent>);
     impl CrashCapture for Recording {
         fn capture(&mut self, event: BugEvent<'_>) {
             self.0
-                .send((event.operation.into(), event.detail.into(), event.addresses.into()))
+                .send(Sent {
+                    operation: event.operation.into(),
+                    detail: event.detail.into(),
+                    fields: event.fields.iter().collect(),
+                    addresses: event.addresses.into(),
+                })
                 .unwrap();
         }
 
@@ -317,9 +330,11 @@ fn bug_reports_preserve_operation_and_privacy() {
     bae_gpui_bae_kit::configure_local_logging();
     let (guard, _, reporter) =
         super::start(Ok(Some(Box::new(Recording(send)))), Ok(BridgeDiagnosticsConfig::Disabled));
+    let mut fields = ErrorFields::default();
+    fields.set("system_error", &28);
     thread::scope(|threads| {
-        threads.spawn(|| reporter.report(BUG, DETAIL));
-        threads.spawn(|| reporter.report_private("Read the library", PRIVATE));
+        threads.spawn(|| reporter.report(BUG, DETAIL, &ErrorFields::default()));
+        threads.spawn(|| reporter.report_private("Read the library", PRIVATE, &fields));
     });
     let error = io::Error::other(PRIVATE);
     let bug = AppBug::of_error("The desktop message could not be resolved", &error);
@@ -329,19 +344,24 @@ fn bug_reports_preserve_operation_and_privacy() {
 
     let mut reports: Vec<_> = receive.try_iter().collect();
     assert_eq!(reports.len(), 4, "{reports:?}");
-    reports.sort_by(|left, right| left.0.cmp(&right.0));
-    assert_eq!(reports[0].0, BUG);
-    assert_eq!(reports[0].1, DETAIL);
-    assert_eq!(reports[1].0, "Read the library");
-    assert_eq!(reports[2].0, APP);
+    reports.sort_by(|left, right| left.operation.cmp(&right.operation));
+    assert_eq!(reports[0].operation, BUG);
+    assert_eq!(reports[0].detail, DETAIL);
+    assert_eq!(reports[1].operation, "Read the library");
+    assert_eq!(reports[1].fields, [("system_error", "28".to_owned())]);
+    assert_eq!(reports[2].operation, APP);
     let type_name = std::any::type_name::<io::Error>();
-    assert_eq!(reports[2].1, format!("The desktop message could not be resolved ({type_name})"));
-    assert_eq!(reports[3].0, "work outside every catch");
-    assert!(reports[3].1.contains("diagnostics_tests.rs:"), "{reports:?}");
-    for (operation, detail, addresses) in reports {
+    assert_eq!(
+        reports[2].detail,
+        format!("The desktop message could not be resolved ({type_name})")
+    );
+    assert_eq!(reports[3].operation, "work outside every catch");
+    assert!(reports[3].detail.contains("diagnostics_tests.rs:"), "{}", reports[3].detail);
+    for Sent { operation, detail, fields, addresses } in reports {
         assert!(!addresses.is_empty(), "{operation}");
         assert!(!operation.contains(PRIVATE));
         assert!(!detail.contains(PRIVATE));
+        assert!(fields.iter().all(|(_, value)| !value.contains(PRIVATE)));
     }
 }
 
@@ -383,7 +403,13 @@ fn crash_close_waits_for_the_active_callback() {
     })))));
     thread::scope(|threads| {
         threads.spawn(|| {
-            reporter.capture(BugEvent { operation: "Read", detail: "Fixture", addresses: &[] })
+            let fields = &Default::default();
+            reporter.capture(BugEvent {
+                operation: "Read",
+                detail: "Fixture",
+                fields,
+                addresses: &[],
+            })
         });
         callback_running.recv().unwrap();
         assert!(reporter.0.try_lock().is_err());
@@ -396,7 +422,13 @@ fn crash_close_waits_for_the_active_callback() {
         close_started.recv().unwrap();
         finish.send(()).unwrap();
     });
-    reporter.capture(BugEvent { operation: "Read", detail: "After shutdown", addresses: &[] });
+    let fields = &Default::default();
+    reporter.capture(BugEvent {
+        operation: "Read",
+        detail: "After shutdown",
+        fields,
+        addresses: &[],
+    });
     assert_eq!(*actions.lock().unwrap(), ["capture", "close"]);
 }
 

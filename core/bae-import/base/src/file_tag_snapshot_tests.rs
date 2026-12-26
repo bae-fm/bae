@@ -91,8 +91,9 @@ fn identification_leaves_out_a_file_whose_tags_cannot_be_read() {
         })
         .collect();
     assert_eq!(read, vec![("02.flac", Some("Track Alpha"))]);
+    assert_eq!(bugs.reports()[0].0, "identify: audio tags");
     assert_eq!(
-        bugs.reports(),
-        vec![("identify: audio tags".to_string(), "it changed after it was scanned".to_string())]
+        crate::left_out::report_fields(&bugs),
+        [[("kind", "TagFileError::Changed".to_string()), ("file_format", "flac".to_string()),]]
     );
 }

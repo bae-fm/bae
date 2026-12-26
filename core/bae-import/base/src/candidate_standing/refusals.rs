@@ -3,6 +3,7 @@
 //! the request was made against it. Nothing of a refused write is stored.
 
 use crate::CandidateKey;
+use bae_diagnostics::kind_only_error;
 use bae_records::IdentityRefusal;
 
 /// Why a write about a candidate's state, or the read a run starts from, was
@@ -44,6 +45,18 @@ pub enum CandidateStateRefusal {
     NoDraft(String),
 }
 
+kind_only_error!(CandidateStateRefusal {
+    NoState,
+    FilesChanged,
+    MetadataChanged,
+    CoverChanged,
+    Superseded,
+    NoLookup,
+    NotScanned,
+    NotOwner,
+    NoDraft,
+});
+
 /// Why a save of a candidate's whole state was refused. Nothing of it was
 /// written.
 #[derive(Debug, thiserror::Error)]
@@ -72,6 +85,16 @@ pub enum PreparationRefusal {
     #[error("candidate {0} changed before its save was stored")]
     Changed(crate::CandidateKey),
 }
+
+kind_only_error!(PreparationRefusal {
+    NoState,
+    Imported,
+    DuplicateScanKeys,
+    DraftNotOverAudio,
+    SnapshotOfUnscanned,
+    TagsChanged,
+    Changed,
+});
 
 /// Why an import's commit was refused. Nothing of it was written; the person
 /// may ask for the import again.
@@ -124,6 +147,8 @@ pub enum CandidateMoved {
     FileTagsChanged(crate::CandidateKey),
 }
 
+kind_only_error!(CandidateMoved { Gone, Changed, MetadataChanged, FileTagsChanged });
+
 /// An import's commit that found the candidate moved did not land.
 impl From<CandidateMoved> for bae_store::WriteError<ImportCommitRefusal> {
     fn from(moved: CandidateMoved) -> Self {
@@ -143,3 +168,5 @@ pub enum TrackEditRefusal {
     #[error("{0} is not a row of this draft")]
     NotARow(String),
 }
+
+kind_only_error!(TrackEditRefusal { NoTrackNamed, NotARow });

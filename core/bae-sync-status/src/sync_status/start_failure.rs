@@ -4,6 +4,7 @@
 
 use super::fragments::StartFailure;
 use super::*;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_diagnostics::{UiError, UiErrorCategory, UiErrorClass};
 use coven::{DropboxAccess, OAuthAccess, StorageFailure};
 use rusqlite::types::Value;
@@ -18,6 +19,16 @@ pub enum StartFailureRecordError {
     NotAStartFailure(UiErrorCategory),
     #[error(transparent)]
     Database(#[from] DbError),
+}
+
+impl TypedError for StartFailureRecordError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, StartFailureRecordError { NotAStartFailure, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotAStartFailure(_) => {}
+        }
+    }
 }
 
 /// A bug the store's write carried back, which the store reported as it

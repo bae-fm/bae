@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::kind_only_error;
 
 /// What a deletion deletes: one release, or every release of an album.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +26,8 @@ pub enum DeletionRefusal {
     #[error("the delete plan for {0} changed after planning")]
     PlanChanged(Deleted),
 }
+
+kind_only_error!(DeletionRefusal { PlanChanged });
 
 /// Why a deletion did not commit.
 pub type DeletionError = WriteError<DeletionRefusal>;

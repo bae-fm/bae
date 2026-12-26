@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::WriteStatements as _;
 
 /// Why making a release its album's primary was refused.
@@ -10,6 +11,16 @@ pub enum PrimaryReleaseError {
     NotAlbumRelease { album_id: String, release_id: String },
     #[error(transparent)]
     Database(#[from] DbError),
+}
+
+impl TypedError for PrimaryReleaseError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, PrimaryReleaseError { NotAlbumRelease, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotAlbumRelease { .. } => {}
+        }
+    }
 }
 
 /// A bug the store's write carried back, which the store reported as it

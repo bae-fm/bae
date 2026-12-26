@@ -49,7 +49,7 @@ struct HeardPanics(Arc<std::sync::Mutex<Vec<HeardPanic>>>);
 type HeardPanic = (String, String, Vec<u64>);
 
 impl BridgeBugReporter for HeardPanics {
-    fn report(&self, _operation: String, _detail: String) {}
+    fn report(&self, _operation: String, _detail: String, _fields: Vec<BridgeErrorField>) {}
 
     fn report_panic(&self, operation: String, detail: String, addresses: Vec<u64>) {
         self.0.lock().expect("panics mutex poisoned").push((operation, detail, addresses));
@@ -77,6 +77,39 @@ fn a_panic_reaches_the_platforms_reporter_with_its_addresses() {
             "The operation panicked at queue.rs:7:5".to_string(),
             vec![2, 1]
         )]
+    );
+}
+
+/// A platform's reporter that keeps the fields of the bugs it is told of.
+#[derive(Clone, Default)]
+struct HeardFields(Arc<std::sync::Mutex<Vec<Vec<BridgeErrorField>>>>);
+
+impl BridgeBugReporter for HeardFields {
+    fn report(&self, _operation: String, _detail: String, fields: Vec<BridgeErrorField>) {
+        self.0.lock().expect("fields mutex poisoned").push(fields);
+    }
+
+    fn report_panic(&self, _: String, _: String, _: Vec<u64>) {}
+}
+
+#[test]
+fn a_bugs_fields_reach_the_platforms_reporter() {
+    let heard = HeardFields::default();
+    let error = std::io::Error::from_raw_os_error(28);
+
+    PlatformBugReporter(Box::new(heard.clone())).report_private(
+        "read the upload queue",
+        "/music/private.flac is locked",
+        &ErrorFields::of(&error),
+    );
+
+    let field = |name: &str, value: &str| BridgeErrorField {
+        name: name.to_string(),
+        value: value.to_string(),
+    };
+    assert_eq!(
+        *heard.0.lock().expect("fields mutex poisoned"),
+        [vec![field("kind", "std::io::ErrorKind::StorageFull"), field("system_error", "28")]]
     );
 }
 
@@ -128,7 +161,7 @@ fn detached_panics_are_emitted_through_tracing() {
         tracing::subscriber::with_default(subscriber, || {
             struct NoCrashReporter;
             impl BridgeBugReporter for NoCrashReporter {
-                fn report(&self, _operation: String, _detail: String) {}
+                fn report(&self, _: String, _: String, _: Vec<BridgeErrorField>) {}
                 fn report_panic(&self, _: String, _: String, _: Vec<u64>) {}
             }
             configure_diagnostics(BridgeDiagnosticsConfig::Disabled, Box::new(NoCrashReporter));

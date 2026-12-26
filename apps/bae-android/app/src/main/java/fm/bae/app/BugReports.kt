@@ -1,6 +1,7 @@
 package fm.bae.app
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.sentry.IScope
 import io.sentry.ScopesAdapter
 import io.sentry.Sentry
 import io.sentry.SentryEvent
@@ -17,6 +18,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import uniffi.bae_bridge.BridgeBugReporter
+import uniffi.bae_bridge.BridgeErrorField
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
@@ -135,9 +137,10 @@ val LocalBugReports =
 
 /**
  * The crash reporter core reports its bugs to — code that broke its own
- * guarantee: each one a non-fatal Sentry event carrying the operation and a
- * description that may leave the device. Core has already logged the bug in
- * full. Without Sentry initialized
+ * guarantee: each one a non-fatal Sentry event carrying the operation, a
+ * description that may leave the device and, as its context `error`, the
+ * fields that say what kind of failure it was. Core has already logged the bug
+ * in full. Without Sentry initialized
  * (the baeium edition, a test) the event goes nowhere. Core calls it from
  * whatever thread found the bug; Sentry's capture is thread-safe.
  */
@@ -145,8 +148,9 @@ object CoreBugReporter : BridgeBugReporter {
     override fun report(
         operation: String,
         detail: String,
+        fields: List<BridgeErrorField>,
     ) {
-        Sentry.captureException(CoreBug(operation, detail)) { scope -> scope.setExtra("operation", operation) }
+        Sentry.captureException(CoreBug(operation, detail)) { scope -> fillCoreBugScope(scope, operation, fields) }
     }
 
     override fun reportPanic(
@@ -170,6 +174,21 @@ object CoreBugReporter : BridgeBugReporter {
         } else {
             logger.info("no crash reporter runs to tell of the panic in $operation")
         }
+    }
+}
+
+/**
+ * Puts a core bug's [operation] on its event's [scope], and the [fields] of its
+ * error as the context `error`. A report with no field has no context.
+ */
+fun fillCoreBugScope(
+    scope: IScope,
+    operation: String,
+    fields: List<BridgeErrorField>,
+) {
+    scope.setExtra("operation", operation)
+    if (fields.isNotEmpty()) {
+        scope.setContexts("error", fields.associate { it.name to it.value })
     }
 }
 

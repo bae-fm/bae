@@ -39,8 +39,8 @@ pub enum TagReadFailure {
     Unparseable(String),
     /// The file could not be read: a fault of reading it then, such as a
     /// share that went away, which says nothing of the file. `detail` names
-    /// the file, and `kind` is the I/O error's.
-    Fault { detail: String, kind: std::io::ErrorKind },
+    /// the file, and `kind` and `system_error` are the I/O error's.
+    Fault { detail: String, kind: std::io::ErrorKind, system_error: Option<i32> },
 }
 
 pub struct LoftyFileTagReader;
@@ -58,6 +58,7 @@ impl FileTagReader for LoftyFileTagReader {
         let mut file = place.open(path).map_err(|error| TagReadFailure::Fault {
             detail: format!("failed to open {}: {error}", path.display()),
             kind: error.kind(),
+            system_error: error.raw_os_error(),
         })?;
         let mut reader = BufReader::new(&mut *file);
         let parsed = parse(&mut reader, path, file_type)?;
@@ -191,6 +192,7 @@ fn parse_failure(path: &Path, error: &lofty::error::FileParseError) -> TagReadFa
                 return TagReadFailure::Fault {
                     detail: format!("failed to read tags from {}: {chain}", path.display()),
                     kind: io.kind(),
+                    system_error: io.raw_os_error(),
                 };
             }
         }
@@ -302,6 +304,7 @@ fn legacy_id3v1_text(
     let fault = |action: &str, error: std::io::Error| TagReadFailure::Fault {
         detail: format!("failed to {action} {}: {error}", path.display()),
         kind: error.kind(),
+        system_error: error.raw_os_error(),
     };
     reader.seek(SeekFrom::End(-128)).map_err(|error| match error.kind() {
         std::io::ErrorKind::InvalidInput => TagReadFailure::Unparseable(

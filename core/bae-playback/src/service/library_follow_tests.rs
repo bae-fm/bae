@@ -68,18 +68,23 @@ async fn an_ended_follow_takes_a_new_request() {
 struct HeardBugs(tokio::sync::mpsc::UnboundedSender<(String, String)>);
 
 impl bae_diagnostics::BugReporter for HeardBugs {
-    fn report(&self, operation: &str, detail: &str) {
+    fn report(&self, operation: &str, detail: &str, _: &bae_diagnostics::ErrorFields) {
         self.0
             .send((operation.to_string(), detail.to_string()))
             .expect("the test hears the report");
     }
 
-    fn report_private(&self, operation: &'static str, detail: &str) {
-        self.report(operation, detail);
+    fn report_private(
+        &self,
+        operation: &'static str,
+        detail: &str,
+        fields: &bae_diagnostics::ErrorFields,
+    ) {
+        self.report(operation, detail, fields);
     }
 
     fn report_panic(&self, operation: &str, panic: bae_diagnostics::PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
+        self.report(operation, &panic.upload_description(), &Default::default());
     }
 }
 

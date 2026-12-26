@@ -2,6 +2,7 @@
 //! image and a kept picture of a person, each read through coven from
 //! wherever coven has it, in one place of the budget of open files.
 use super::*;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_types::library_image::LibraryImage;
 use bae_types::picture_slot::PictureSlot;
 
@@ -44,6 +45,17 @@ impl bae_util::task_failure::ReportedBug for ImageReadError {
             Self::Database(error) => error.reported_bug(),
             Self::FileRead { error, .. } => error.reported_bug(),
             Self::CopySize { .. } => None,
+        }
+    }
+}
+
+impl TypedError for ImageReadError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, ImageReadError { Database, FileRead, CopySize }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::FileRead { error, .. } => error.record(fields),
+            Self::CopySize { .. } => {}
         }
     }
 }

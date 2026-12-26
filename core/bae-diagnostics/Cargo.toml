@@ -23,6 +23,8 @@ bae-util = { workspace = true }
 # The errors whose categories a person is shown, the cloud provider telemetry
 # names, and the clock and ids an event is stamped with.
 coven = { workspace = true }
+# SQLite's own errors, whose result codes a bug's report has.
+rusqlite = { workspace = true }
 # The telemetry upload's request.
 reqwest = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

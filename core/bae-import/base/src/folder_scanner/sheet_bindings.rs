@@ -4,6 +4,7 @@
 //! can use, and the discs bound sheets lay out.
 
 use super::*;
+use bae_diagnostics::kind_only_error;
 
 /// A track sheet's audio file, as FFmpeg probes it.
 pub(super) enum CueCodecLabel {
@@ -523,6 +524,8 @@ impl<'a> BoundTrackSheet<'a> {
 pub struct UnreadableAudio {
     pub path: String,
 }
+
+kind_only_error!(name UnreadableAudio);
 
 /// Whether one of the folder's audio files can back a sheet's binding, decided
 /// from its stored scan facts. Offering a file the commit would then reject is

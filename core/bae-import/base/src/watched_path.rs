@@ -5,6 +5,7 @@
 //! `bae_folder_below` and `bae_folder_relative`, so they hold wherever the
 //! library opens.
 
+use bae_diagnostics::kind_only_error;
 use std::path::{Component, Path, PathBuf};
 
 use rusqlite::types::Value;
@@ -14,6 +15,8 @@ use rusqlite::types::Value;
 #[derive(Debug, thiserror::Error)]
 #[error("watched folder: {0}")]
 pub struct WatchedPathError(String);
+
+kind_only_error!(name WatchedPathError);
 
 /// A folder below a watched folder: coven's bytes for each of its names
 /// (`coven::path_bytes`), outermost first, joined by `/`; empty for the

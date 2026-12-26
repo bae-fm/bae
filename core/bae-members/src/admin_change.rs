@@ -1,5 +1,7 @@
 //! Why dismissing an admin change this device asked for is refused (§5.6).
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+
 /// Why the person's dismissal of an admin change was refused.
 #[derive(Debug, thiserror::Error)]
 pub enum AdminChangeDismissError {
@@ -9,6 +11,16 @@ pub enum AdminChangeDismissError {
     NotAdminChange(coven::OperationId),
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
+}
+
+impl TypedError for AdminChangeDismissError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, AdminChangeDismissError { NotAdminChange, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotAdminChange(_) => {}
+        }
+    }
 }
 
 /// A bug the store's write carried back, which the store reported as it

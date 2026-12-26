@@ -142,6 +142,15 @@ pub(super) fn root_generation_on(
     Ok(bae_store::statement_optional(sql, &root)?.map(|root| root.generation))
 }
 
+coven::read!(
+    RootVolume(watched_folder_path: Vec<u8>),
+    r#"
+    SELECT root.volume
+    FROM folder_scan_roots AS root
+    WHERE root.watched_folder_path = :watched_folder_path
+"#
+);
+
 /// The end of a generation whose tree was read in full: remove the entries
 /// and sidecars it did not see, rebuild the groupings they fed, and mark the
 /// root complete, or not watched, for `unwatched`, when its directories could
@@ -239,6 +248,20 @@ impl ImportTables {
             .read(move |sql| root_generation_on(&sql, &watched_folder_path))
             .await?
             .map(|generation| to_u64(generation, "folder_scan_roots.generation"))
+            .transpose()
+    }
+
+    /// The volume that the scan of `watched_folder_path` found it on, `None`
+    /// for a folder with no scan root.
+    pub async fn folder_scan_volume(
+        &self,
+        watched_folder_path: &Path,
+    ) -> Result<Option<bae_import_base::VolumeKind>, DbError> {
+        let root = RootVolumeParams { watched_folder_path: coven::path_bytes(watched_folder_path) };
+        self.store
+            .read(move |sql| bae_store::statement_optional(&sql, &root))
+            .await?
+            .map(|root| columns::volume_of(&root.volume))
             .transpose()
     }
 

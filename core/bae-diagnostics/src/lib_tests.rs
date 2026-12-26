@@ -575,26 +575,42 @@ fn a_bug_reaches_the_crash_reporter_the_platform_handed_in() {
     let reporter = Arc::new(RecordingBugReporter::default());
     let diagnostics = Diagnostics::noop().reporting_bugs_to(reporter.clone());
 
-    diagnostics.report_bug("read the upload queue", &"the database is locked");
+    diagnostics.report_bug("read the upload queue", &LocalDetail("the database is locked"));
 
     assert_eq!(
         reporter.reports(),
         [("read the upload queue".to_string(), "the database is locked".to_string())]
     );
-    Diagnostics::noop().report_bug("read the upload queue", &"logged only");
+    Diagnostics::noop().report_bug("read the upload queue", &LocalDetail("logged only"));
 }
 
 /// A reporter that takes core's `report_private`, as one that uploads what it
 /// is told.
 #[derive(Default)]
-struct UploadedReports(std::sync::Mutex<Vec<(String, String)>>);
+struct UploadedReports(std::sync::Mutex<Vec<UploadedReport>>);
+
+/// What one report would send: its operation, its description, and its
+/// fields as names and values.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct UploadedReport {
+    operation: String,
+    detail: String,
+    fields: Vec<(&'static str, String)>,
+}
+
+impl UploadedReports {
+    fn reports(&self) -> Vec<UploadedReport> {
+        self.0.lock().expect("uploads mutex poisoned").clone()
+    }
+}
 
 impl BugReporter for UploadedReports {
-    fn report(&self, operation: &str, detail: &str) {
-        self.0
-            .lock()
-            .expect("uploads mutex poisoned")
-            .push((operation.to_string(), detail.to_string()));
+    fn report(&self, operation: &str, detail: &str, fields: &ErrorFields) {
+        self.0.lock().expect("uploads mutex poisoned").push(UploadedReport {
+            operation: operation.to_string(),
+            detail: detail.to_string(),
+            fields: fields.iter().collect(),
+        });
     }
 
     fn report_panic(&self, _: &str, _: PanicDetails<'_>) {
@@ -602,18 +618,116 @@ impl BugReporter for UploadedReports {
     }
 }
 
+/// The fields of the one report that `error` makes, as a reporter for upload
+/// gets them.
+fn uploaded_fields(error: &dyn TypedError) -> Vec<(&'static str, String)> {
+    let reporter = Arc::new(UploadedReports::default());
+    Diagnostics::noop().reporting_bugs_to(reporter.clone()).report_bug("operation", error);
+    reporter.reports().remove(0).fields
+}
+
 /// An error's text can name music paths and credentials, so a reporter that
-/// takes core's `report_private` hears a fixed description of the bug.
+/// takes core's `report_private` hears a fixed description of the bug, and
+/// no field has the text.
 #[test]
 fn an_errors_text_does_not_reach_a_reporter_for_upload() {
     let reporter = Arc::new(UploadedReports::default());
     let diagnostics = Diagnostics::noop().reporting_bugs_to(reporter.clone());
 
-    diagnostics.report_bug("read the upload queue", &"/music/private.flac is locked");
+    diagnostics.report_bug(
+        "read the upload queue",
+        &std::io::Error::other("/music/private.flac is locked"),
+    );
 
     assert_eq!(
-        *reporter.0.lock().expect("uploads mutex poisoned"),
-        [("read the upload queue".to_string(), "An internal operation failed".to_string())]
+        reporter.reports(),
+        [UploadedReport {
+            operation: "read the upload queue".to_string(),
+            detail: "An internal operation failed".to_string(),
+            fields: vec![("kind", "std::io::ErrorKind::Other".to_string())],
+        }]
+    );
+}
+
+/// A write that failed because SQLite answered `code`.
+fn sqlite_failed_with(code: i32) -> bae_store::DbError {
+    bae_store::DbError::Sqlite(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(code),
+        None,
+    ))
+}
+
+#[test]
+fn a_full_disk_and_a_refused_row_give_different_reports() {
+    let reporter = Arc::new(UploadedReports::default());
+    let diagnostics = Diagnostics::noop().reporting_bugs_to(reporter.clone());
+
+    diagnostics.report_failure("write where playback is", &sqlite_failed_with(13));
+    diagnostics.report_failure("write where playback is", &sqlite_failed_with(2067));
+
+    let codes: Vec<_> = reporter
+        .reports()
+        .into_iter()
+        .map(|report| report.fields.into_iter().find(|(name, _)| *name == "sqlite_code"))
+        .collect();
+    assert_eq!(
+        codes,
+        [Some(("sqlite_code", "13".to_string())), Some(("sqlite_code", "2067".to_string()))]
+    );
+}
+
+#[test]
+fn a_report_names_the_error_and_its_causes() {
+    let error = bae_store::DbError::Coven(Box::new(coven::CovenError::Database(
+        coven::DbError::StoreClosed,
+    )));
+
+    assert_eq!(
+        uploaded_fields(&error),
+        [(
+            "kind",
+            "bae_store::DbError::Coven > coven::CovenError::Database > coven::DbError::StoreClosed"
+                .to_string()
+        )]
+    );
+}
+
+#[test]
+fn a_boxed_cause_gives_its_code() {
+    let error = coven::StorageError::Caused {
+        failure: coven::StorageFailure::File,
+        source: Box::new(std::io::Error::from_raw_os_error(28)),
+    };
+
+    assert_eq!(
+        uploaded_fields(&error),
+        [
+            (
+                "kind",
+                "coven::StorageError::Caused > coven::StorageFailure::File > \
+                 std::io::ErrorKind::StorageFull"
+                    .to_string()
+            ),
+            ("system_error", "28".to_string())
+        ]
+    );
+}
+
+#[test]
+fn a_bug_that_code_found_gives_its_place() {
+    let reporter = Arc::new(UploadedReports::default());
+    let diagnostics = Diagnostics::noop().reporting_bugs_to(reporter.clone());
+
+    let bug = coven::task::Bug::new("upload a file", "the queue broke its order");
+    let found_on = line!() - 1;
+    diagnostics.panicked(bug);
+
+    assert_eq!(
+        reporter.reports()[0].fields,
+        [
+            ("kind", "coven::task::Bug".to_string()),
+            ("found_at", format!("{}:{found_on}:15", file!()))
+        ]
     );
 }
 

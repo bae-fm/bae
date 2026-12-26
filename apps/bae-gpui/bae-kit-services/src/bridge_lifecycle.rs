@@ -1,7 +1,7 @@
 use super::*;
 use bae_bridge::{
     configure_diagnostics, BridgeAppDir, BridgeBugReporter, BridgeDiagnosticsConfig,
-    BridgeLibrarySetup,
+    BridgeErrorField, BridgeLibrarySetup,
 };
 use bae_gpui_bae_kit::{test_waits::arrived, BridgeMembersView, MembersViewSubscription};
 use bae_gpui_bae_kit_store::{PulledSubscription, ScreenSubscription, UnansweredCount};
@@ -21,12 +21,12 @@ fn wait_for<F: Future>(cx: &TestAppContext, step: &str, future: F) -> F::Output 
 struct TestReporter(Arc<Mutex<Vec<String>>>);
 
 impl BridgeBugReporter for TestReporter {
-    fn report(&self, operation: String, detail: String) {
+    fn report(&self, operation: String, detail: String, _fields: Vec<BridgeErrorField>) {
         self.0.lock().unwrap().push(format!("{operation} failed with {detail}"));
     }
 
     fn report_panic(&self, operation: String, detail: String, _addresses: Vec<u64>) {
-        self.report(operation, detail);
+        self.report(operation, detail, Vec::new());
     }
 }
 

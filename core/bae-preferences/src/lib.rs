@@ -4,6 +4,7 @@
 #[cfg(any(test, feature = "test-utils"))]
 use bae_app_dir::default_transfer_concurrency;
 use bae_app_dir::usize_bound;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
 
@@ -241,6 +242,16 @@ impl bae_util::task_failure::ReportedBug for PreferencesError {
         match self {
             Self::Invalid(_) | Self::NameTaken(_) => None,
             Self::Database(error) => error.reported_bug(),
+        }
+    }
+}
+
+impl TypedError for PreferencesError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, PreferencesError { Invalid, NameTaken, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::Invalid(_) | Self::NameTaken(_) => {}
         }
     }
 }

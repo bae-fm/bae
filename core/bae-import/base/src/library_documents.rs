@@ -38,12 +38,8 @@ impl From<LibraryDocumentError> for LeftOut {
     fn from(error: LibraryDocumentError) -> Self {
         let logged = error.to_string();
         match error {
-            LibraryDocumentError::Coven { error, .. } => {
-                Self::library(logged, bae_diagnostics::database_category(&error))
-            }
-            LibraryDocumentError::Refused { error, .. } => {
-                Self::of_io(logged, error.kind(), error.raw_os_error())
-            }
+            LibraryDocumentError::Coven { error, .. } => Self::of(logged, &error),
+            LibraryDocumentError::Refused { error, .. } => Self::of(logged, &error),
         }
     }
 }

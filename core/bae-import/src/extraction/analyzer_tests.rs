@@ -1,4 +1,5 @@
-use super::ArtworkAnalysis;
+use super::{ArtworkAnalysis, ArtworkUnreadable};
+use bae_diagnostics::ErrorFields;
 
 fn lines(texts: &[&str]) -> Vec<String> {
     texts.iter().map(|text| text.to_string()).collect()
@@ -48,4 +49,15 @@ fn a_detector_payload_that_is_no_code_is_left_out() {
         text_lines: Vec::new(),
     };
     assert_eq!(codes(&analysis), vec!["12345670".to_string()]);
+}
+
+/// What the platform's analyzer says of an image it can't read stays on the
+/// device.
+#[test]
+fn an_unreadable_images_report_has_none_of_its_text() {
+    let error = ArtworkUnreadable { detail: "the decoder refused back.jpg".to_string() };
+
+    let fields: Vec<_> = ErrorFields::of(&error).iter().collect();
+
+    assert_eq!(fields, [("kind", "ArtworkUnreadable".to_string())]);
 }

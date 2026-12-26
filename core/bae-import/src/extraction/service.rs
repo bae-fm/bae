@@ -292,8 +292,24 @@ async fn extract(
                 emit_signals(inner, extraction, settled);
                 return;
             }
+            let volume = match inner.tables.folder_scan_volume(&candidate.watched_folder_path).await
+            {
+                Ok(volume) => volume,
+                Err(error) => {
+                    inner.diagnostics.report_failure("read which volume a folder is on", &error);
+                    let failure =
+                        InternalFailure::logged("reading which volume a folder is on", error);
+                    emit_aborted_signals(
+                        inner,
+                        extraction,
+                        DiscIdSignal::Failed { failure: failure.clone() },
+                        failure,
+                    );
+                    return;
+                }
+            };
             let lease = bae_store::lease_one(&inner.files).await;
-            let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone()));
+            let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), volume));
             let pass_inputs = inputs.clone();
             let fast = match run_fast_pass_blocking(&inner.diagnostics, move || {
                 gather_non_ocr_sources(
@@ -406,7 +422,7 @@ async fn extract(
             // a listing error means the release's artwork cannot be read, so
             // the extraction aborts.
             let analyzer = inner.analyzer.lock().expect("analyzer lock poisoned").clone();
-            let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone()));
+            let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), None));
             let artwork = if let Some(analyzer) = analyzer {
                 let images = resolve_release_artwork(&inner.store, &release, &inputs).await;
                 Artwork::read(

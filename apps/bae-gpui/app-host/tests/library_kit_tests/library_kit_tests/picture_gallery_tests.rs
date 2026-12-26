@@ -4,7 +4,7 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory,
     BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures,
-    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter,
+    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter, ErrorFields,
     PanicDetails,
 };
 use bae_gpui_bae_kit_services::ImageStore;
@@ -41,12 +41,12 @@ type Chosen = Rc<RefCell<Option<PictureChosen>>>;
 struct NoBugs;
 
 impl BugReporter for NoBugs {
-    fn report(&self, operation: &str, _: &str) {
+    fn report(&self, operation: &str, _: &str, _: &ErrorFields) {
         panic!("The gallery reported a bug: {operation}");
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
+        self.report(operation, &panic.upload_description(), &ErrorFields::default());
     }
 }
 

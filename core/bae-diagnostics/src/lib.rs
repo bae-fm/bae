@@ -18,7 +18,8 @@
 //! bug, not telemetry. A panic, on any thread, goes there once, from the panic
 //! hook ([`report_panics`]). An error's or a panic's own text can name music
 //! paths, tag values and credentials, so it stays in the local log, and the
-//! crash reporter is told a description that may leave the device.
+//! crash reporter is told a description that may leave the device and, for an
+//! error, its [`ErrorFields`].
 //!
 //! The transport posts to the client intake endpoint Datadog's browser, iOS, and
 //! Android SDKs use (`browser-intake-.../api/v2/logs`) with a client token —
@@ -26,6 +27,7 @@
 //! bae. baeium configures no-op crash reporting and no-op diagnostics.
 
 mod background;
+mod dependency_errors;
 mod error_category;
 mod owned_tasks;
 mod panic_reports;
@@ -33,6 +35,7 @@ mod resized_image;
 mod telemetry;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_panic;
+mod typed_error;
 mod ui_error;
 
 pub use background::{lock_or_crash, ReportedTask, ReportedThread, Unfinished};
@@ -46,6 +49,7 @@ pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
 pub use panic_reports::{report_panics, stack_addresses, PanicReports};
 pub use resized_image::ResizeError;
 pub use telemetry::*;
+pub use typed_error::{ErrorFields, ErrorKind, LocalDetail, TypedError};
 pub use ui_error::{
     CategorizedError, GroupingBlockReason, LookupFailure, UiError, UiErrorCategory, UiErrorClass,
 };
@@ -201,15 +205,16 @@ pub enum DiagnosticLevel {
 }
 
 /// The platform's crash reporter, as core reports a bug to it: one non-fatal
-/// event naming the operation that broke.
+/// event naming the operation that broke, with the fields of its error.
 pub trait BugReporter: Send + Sync {
-    /// Report a bug with a `detail` that may leave the device.
-    fn report(&self, operation: &str, detail: &str);
+    /// Report a bug with a `detail` that may leave the device and `fields`,
+    /// which have no text of the error's.
+    fn report(&self, operation: &str, detail: &str, fields: &ErrorFields);
 
-    /// An error chain that the caller has not prepared for upload, so the
-    /// reporter is told a fixed description in its place.
-    fn report_private(&self, operation: &'static str, _detail: &str) {
-        self.report(operation, "An internal operation failed");
+    /// A bug whose text is for this device alone, so the reporter is told a
+    /// fixed description in its place, with the error's `fields`.
+    fn report_private(&self, operation: &'static str, _local_detail: &str, fields: &ErrorFields) {
+        self.report(operation, "An internal operation failed", fields);
     }
 
     /// A panic, with the location and stack that the hook captured on the
@@ -352,27 +357,23 @@ impl Diagnostics {
     /// Report a bug — code that broke its own guarantee — to the log at error
     /// level and to the platform's crash reporter as a non-fatal event. The
     /// operation names what broke; `error` is logged in full, causes and all,
-    /// and the reporter gets it as text not prepared for upload
+    /// and the reporter gets its fields, with its text for this device alone
     /// ([`BugReporter::report_private`]).
-    pub fn report_bug(&self, operation: &'static str, error: &dyn fmt::Display) {
-        tracing::error!(operation, "bug: {error}");
-        if let Some(bugs) = &self.bugs {
-            bugs.report_private(operation, &error.to_string());
-        }
+    pub fn report_bug(&self, operation: &'static str, error: &dyn TypedError) {
+        self.report_bug_logged_as(operation, &error, &ErrorFields::of(error));
     }
 
-    /// [`Self::report_bug`] for an error whose text can't all leave the
-    /// device: the log says `logged`, and the crash reporter is told
-    /// `reported`.
+    /// [`Self::report_bug`] for a bug whose log says `logged`, more than the
+    /// error's own text, and whose report has `fields`.
     pub fn report_bug_logged_as(
         &self,
         operation: &'static str,
         logged: &dyn fmt::Display,
-        reported: &dyn fmt::Display,
+        fields: &ErrorFields,
     ) {
         tracing::error!(operation, "bug: {logged}");
         if let Some(bugs) = &self.bugs {
-            bugs.report(operation, &reported.to_string());
+            bugs.report_private(operation, &logged.to_string(), fields);
         }
     }
 
@@ -382,22 +383,24 @@ impl Diagnostics {
     /// reporter hears each bug once.
     pub fn report_failure<E>(&self, operation: &'static str, error: &E)
     where
-        E: std::error::Error + bae_util::task_failure::ReportedBug + 'static,
+        E: std::error::Error + bae_util::task_failure::ReportedBug + TypedError + 'static,
     {
         self.report_failure_as(operation, error, &bae_util::error_text::CauseChain(error));
     }
 
     /// [`Self::report_failure`] for a failure told as `detail`, such as one
     /// named beside the failure that led to it.
-    pub fn report_failure_as(
+    pub fn report_failure_as<E>(
         &self,
         operation: &'static str,
-        failure: &dyn bae_util::task_failure::ReportedBug,
+        failure: &E,
         detail: &dyn fmt::Display,
-    ) {
+    ) where
+        E: bae_util::task_failure::ReportedBug + TypedError + ?Sized,
+    {
         match failure.reported_bug() {
             Some(_) => tracing::error!(operation, "failed on a bug reported already: {detail}"),
-            None => self.report_bug(operation, detail),
+            None => self.report_bug_logged_as(operation, detail, &ErrorFields::of(failure)),
         }
     }
 
@@ -792,37 +795,46 @@ fn validate_datadog_site(site: &str) -> Result<(), DiagnosticsError> {
     }
 }
 
-/// A bug reporter that keeps every report, with the full text of an error, for
-/// a test asserting that a broken guarantee reached the crash reporter.
+/// A bug reporter that keeps every report, with the full text of an error and
+/// its fields, for a test asserting that a broken guarantee reached the crash
+/// reporter.
 #[cfg(any(test, feature = "recording-bug-reporter"))]
 #[derive(Default)]
 pub struct RecordingBugReporter {
-    reports: std::sync::Mutex<Vec<(String, String)>>,
+    reports: std::sync::Mutex<Vec<(String, String, ErrorFields)>>,
 }
 
 #[cfg(any(test, feature = "recording-bug-reporter"))]
 impl RecordingBugReporter {
     /// Every `(operation, detail)` reported so far, in order.
     pub fn reports(&self) -> Vec<(String, String)> {
-        self.reports.lock().expect("bug reports mutex poisoned").clone()
+        let reports = self.reports.lock().expect("bug reports mutex poisoned");
+        reports.iter().map(|(operation, detail, _)| (operation.clone(), detail.clone())).collect()
+    }
+
+    /// The fields of each report in [`Self::reports`], in the same order.
+    pub fn report_fields(&self) -> Vec<ErrorFields> {
+        let reports = self.reports.lock().expect("bug reports mutex poisoned");
+        reports.iter().map(|(_, _, fields)| fields.clone()).collect()
     }
 }
 
 #[cfg(any(test, feature = "recording-bug-reporter"))]
 impl BugReporter for RecordingBugReporter {
-    fn report(&self, operation: &str, detail: &str) {
-        self.reports
-            .lock()
-            .expect("bug reports mutex poisoned")
-            .push((operation.to_string(), detail.to_string()));
+    fn report(&self, operation: &str, detail: &str, fields: &ErrorFields) {
+        self.reports.lock().expect("bug reports mutex poisoned").push((
+            operation.to_string(),
+            detail.to_string(),
+            fields.clone(),
+        ));
     }
 
-    fn report_private(&self, operation: &'static str, detail: &str) {
-        self.report(operation, detail);
+    fn report_private(&self, operation: &'static str, detail: &str, fields: &ErrorFields) {
+        self.report(operation, detail, fields);
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
+        self.report(operation, &panic.upload_description(), &ErrorFields::default());
     }
 }
 
@@ -894,12 +906,12 @@ impl HeardBugReports {
 
 #[cfg(any(test, feature = "test-utils"))]
 impl BugReporter for HeardBugReports {
-    fn report(&self, operation: &str, detail: &str) {
+    fn report(&self, operation: &str, detail: &str, _fields: &ErrorFields) {
         self.hear(operation, detail.to_string(), None);
     }
 
-    fn report_private(&self, operation: &'static str, detail: &str) {
-        self.report(operation, detail);
+    fn report_private(&self, operation: &'static str, detail: &str, fields: &ErrorFields) {
+        self.report(operation, detail, fields);
     }
 
     /// Hears the panic's message and stack, which a test tells panics apart by.

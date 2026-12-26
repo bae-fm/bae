@@ -50,6 +50,7 @@ BAE_EXPORT int bae_crash_init(const char *dsn, const char *release,
 }
 
 BAE_EXPORT int bae_crash_event(const char *operation, const char *detail,
+    const char *const *names, const char *const *values, size_t field_count,
     const uintptr_t *addresses, size_t count) {
     sentry_value_t event = sentry_value_new_message_event(
         SENTRY_LEVEL_ERROR, "bae", operation);
@@ -58,6 +59,14 @@ BAE_EXPORT int bae_crash_event(const char *operation, const char *detail,
     sentry_value_set_by_key(context, "detail", sentry_value_new_string(detail));
     sentry_value_t contexts = sentry_value_new_object();
     sentry_value_set_by_key(contexts, "bug", context);
+    // The fields that say what kind of failure it was, when the bug has any.
+    if (field_count > 0) {
+        sentry_value_t error = sentry_value_new_object();
+        for (size_t i = 0; i < field_count; i++) {
+            sentry_value_set_by_key(error, names[i], sentry_value_new_string(values[i]));
+        }
+        sentry_value_set_by_key(contexts, "error", error);
+    }
     sentry_value_set_by_key(event, "contexts", contexts);
     // Sentry resolves the addresses with the release's symbols, by the modules
     // that the SDK lists in the event.

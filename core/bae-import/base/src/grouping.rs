@@ -16,6 +16,7 @@ use super::folder_scanner::{
     ReleaseFileScope, ReleasePart, SheetBinding,
 };
 use super::{CandidateKey, ImportError};
+use bae_diagnostics::kind_only_error;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -48,6 +49,8 @@ pub enum FolderReadingRefusal {
     OtherRoot { decision_root: PathBuf, root: PathBuf },
 }
 
+kind_only_error!(FolderReadingRefusal { WatchedElsewhere, GroupedElsewhere, OtherRoot });
+
 /// Why reading a release of folders picked together apart again was
 /// refused. Nothing of it was written.
 #[derive(Debug, thiserror::Error)]
@@ -57,6 +60,8 @@ pub enum SeparationRefusal {
     #[error("{0} is not a release read from folders picked together")]
     NotPicked(CandidateKey),
 }
+
+kind_only_error!(SeparationRefusal { NotPicked });
 
 /// Why a combination of releases picked together was refused. Nothing of
 /// it was written.
@@ -80,6 +85,14 @@ pub enum CombineRefusal {
     #[error("{0} built no release from the folders it takes in")]
     BuiltNothing(CandidateKey),
 }
+
+kind_only_error!(CombineRefusal {
+    TooFewFolders,
+    AlreadyPresent,
+    MemberChanged,
+    MemberTaken,
+    BuiltNothing,
+});
 
 /// Why a grouping's release cannot be worked on as it stands. The release
 /// keeps what it was last built from until this is fixed or the grouping is

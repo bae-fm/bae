@@ -1,6 +1,7 @@
 //! Why a transfer, an export or a save failed, and the class the person is
 //! shown for it.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::task_failure::{Bug, TaskFailed};
 
 /// What asked for a release that the library no longer holds: an export, a
@@ -154,6 +155,55 @@ impl bae_util::task_failure::ReportedBug for TransferError {
             Self::Sync(error) => error.reported_bug(),
             Self::Panicked(bug) => Some(bug),
             _ => None,
+        }
+    }
+}
+
+impl TypedError for TransferError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            TransferError {
+                Database,
+                Io,
+                ReleaseMissing,
+                FilenamePattern,
+                FolderPattern,
+                Export,
+                Save,
+                TrackMapping,
+                Storage,
+                FileRead,
+                StorageMove,
+                MoveToThisDevice,
+                Preferences,
+                Sync,
+                Closed,
+                Internal,
+                Panicked,
+                Unfinished,
+                Validation
+            }
+        ));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::Io(error) => error.record(fields),
+            Self::FilenamePattern(error) | Self::FolderPattern(error) => error.record(fields),
+            Self::FileRead { error, .. } => error.record(fields),
+            Self::StorageMove(error) => error.record(fields),
+            Self::MoveToThisDevice(error) => error.record(fields),
+            Self::Preferences(error) => error.record(fields),
+            Self::Sync(error) => error.record(fields),
+            Self::Closed(error) => error.record(fields),
+            Self::Panicked(bug) => bug.record(fields),
+            Self::Unfinished(failed) => failed.record(fields),
+            Self::ReleaseMissing { .. }
+            | Self::Export(_)
+            | Self::Save(_)
+            | Self::TrackMapping(_)
+            | Self::Storage(_)
+            | Self::Internal(_)
+            | Self::Validation(_) => {}
         }
     }
 }

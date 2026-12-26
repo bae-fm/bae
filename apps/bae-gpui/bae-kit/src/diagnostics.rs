@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
 };
 
-use crate::{BugReporter, CauseChain};
+use crate::{BugReporter, CauseChain, ErrorFields};
 
 /// What the app's code says of a bug.
 pub struct AppBug {
@@ -84,7 +84,7 @@ impl BugReports {
         let bug = bug.into();
         let backtrace = Backtrace::force_capture();
         tracing::error!(target: "bae_gpui", operation, detail = %bug, %backtrace, "The GPUI app reported a bug");
-        self.0.report(operation, &bug.upload_description());
+        self.0.report(operation, &bug.upload_description(), &ErrorFields::default());
     }
 }
 

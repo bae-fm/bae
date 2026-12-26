@@ -1,3 +1,4 @@
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use serde::{Deserialize, Serialize};
 
 /// One piece of a name pattern: a value the save fills in, or text the person
@@ -25,6 +26,16 @@ pub enum NamePatternError {
     /// Typed text holds this character.
     #[error("the pattern holds {0:?}, which a name can't have")]
     ForbiddenCharacter(char),
+}
+
+impl TypedError for NamePatternError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields
+            .kind(error_kind!(self, NamePatternError { Empty, StartsWithDot, ForbiddenCharacter }));
+        match self {
+            Self::Empty | Self::StartsWithDot | Self::ForbiddenCharacter(_) => {}
+        }
+    }
 }
 
 impl NamePatternError {

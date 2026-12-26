@@ -14,7 +14,7 @@ fn gather(
         folders,
         categorized,
         &bae_util::test_files::lease(),
-        &crate::left_out::FolderInputs::new(bae_diagnostics::Diagnostics::noop()),
+        &crate::left_out::FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
     )
 }
 
@@ -104,7 +104,7 @@ fn test_categorized_yields_discid_and_track_count() {
     let disc_id = crate::rip_reading::read_rip_artifacts(
         &categorized,
         &bae_util::test_files::lease(),
-        &crate::left_out::FolderInputs::new(bae_diagnostics::Diagnostics::noop()),
+        &crate::left_out::FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
     )
     .disc_id
     .computed();

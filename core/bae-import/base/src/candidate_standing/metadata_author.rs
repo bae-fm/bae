@@ -2,6 +2,7 @@
 //! may carry.
 
 use crate::MetadataProvenance;
+use bae_diagnostics::kind_only_error;
 
 /// Who wrote the candidate's draft.
 ///
@@ -52,3 +53,5 @@ pub struct ProvenanceContradiction {
     pub author: MetadataAuthor,
     pub provenance: Option<MetadataProvenance>,
 }
+
+kind_only_error!(name ProvenanceContradiction);

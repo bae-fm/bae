@@ -1,5 +1,7 @@
 package fm.bae.app
 
+import io.sentry.Scope
+import io.sentry.SentryOptions
 import io.sentry.android.core.IDebugImagesLoader
 import io.sentry.protocol.DebugImage
 import kotlinx.coroutines.CoroutineName
@@ -15,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import uniffi.bae_bridge.BridgeErrorField
 import java.io.IOException
 
 private const val PRIVATE_PATH = "/fixture/private.flac"
@@ -23,6 +26,29 @@ private const val PRIVATE_PATH = "/fixture/private.flac"
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class BugReportsTest {
+    @Test
+    fun aCoreBugsEventHasItsErrorsFieldsAsTheContextError() {
+        val scope = Scope(SentryOptions())
+
+        fillCoreBugScope(
+            scope,
+            "save the fixture",
+            listOf(BridgeErrorField("kind", "std::io::Error"), BridgeErrorField("system_error", "28")),
+        )
+
+        assertEquals(mapOf("kind" to "std::io::Error", "system_error" to "28"), scope.contexts["error"])
+        assertEquals("save the fixture", scope.extras["operation"])
+    }
+
+    @Test
+    fun aCoreBugWithNoFieldHasNoContextError() {
+        val scope = Scope(SentryOptions())
+
+        fillCoreBugScope(scope, "save the fixture", emptyList())
+
+        assertNull(scope.contexts["error"])
+    }
+
     @Test
     fun aPanicsEventHasItsStackAndTheImagesAtItsAddresses() {
         val image = DebugImage().apply { imageAddr = "0x1000" }

@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::kind_only_error;
 
 /// Why an image's replacement was refused. Nothing of it landed.
 #[derive(Debug, thiserror::Error)]
@@ -8,6 +9,8 @@ pub enum ImageWriteRefusal {
     #[error("the {image_type:?} image of {subject_id} changed after planning")]
     Superseded { image_type: LibraryImageType, subject_id: String },
 }
+
+kind_only_error!(ImageWriteRefusal { Superseded });
 
 /// One stored picture of the library, a cover's copy or an artist's image, as
 /// a reader of its bytes takes it.

@@ -1,6 +1,7 @@
 //! Watched folders.
 
 use crate::WatchedPathError;
+use bae_diagnostics::kind_only_error;
 use std::path::PathBuf;
 use tracing::warn;
 
@@ -67,6 +68,15 @@ pub enum WatchedFolderRefusal {
     )]
     InsideChanged { parent: PathBuf, inside: Vec<PathBuf>, named: Vec<PathBuf> },
 }
+
+kind_only_error!(WatchedFolderRefusal {
+    Unwatched,
+    Overlap,
+    NoneToRemove,
+    NotWatched,
+    ParentWatched,
+    InsideChanged,
+});
 
 impl From<WatchedPathError> for crate::ImportError {
     fn from(error: WatchedPathError) -> Self {

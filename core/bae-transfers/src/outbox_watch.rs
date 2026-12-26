@@ -100,10 +100,10 @@ impl OutboxTransfers {
             if bytes_done > bytes_total {
                 diagnostics.report_bug(
                     "draw a release's upload bar",
-                    &format!(
+                    &bae_diagnostics::LocalDetail(format!(
                         "release {release_id}: {bytes_done} bytes done pass its total of \
                          {bytes_total}"
-                    ),
+                    )),
                 );
                 release.bar.bytes_done = bytes_total;
             }

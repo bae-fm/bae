@@ -4,6 +4,7 @@
 //! namespace, and the transfer limits a library runs under before its
 //! preferences can be read.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 #[cfg(any(test, feature = "test-utils", bae_phone))]
 mod files_copy;
 mod removals;
@@ -603,6 +604,18 @@ pub enum AppDirError {
     // the rest of this enum: every Result carrying it stays small.
     #[error(transparent)]
     Stores(Box<coven::StoreListError>),
+}
+
+impl TypedError for AppDirError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, AppDirError { Invalid, Io, File, Stores }));
+        match self {
+            Self::Io(error) => error.record(fields),
+            Self::File(error) => fields.cause(error),
+            Self::Stores(error) => fields.cause(error.as_ref()),
+            Self::Invalid(_) => {}
+        }
+    }
 }
 
 /// The bug a coven call this directory's work made carried back, which its

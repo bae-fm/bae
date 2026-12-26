@@ -16,6 +16,8 @@ use super::Diagnostics;
 #[error("{0} cannot start: the library is closed")]
 pub struct TasksClosed(pub &'static str);
 
+crate::kind_only_error!(name TasksClosed);
+
 /// Why tracked work gave its caller nothing: the owner had closed, so it
 /// never started, or its runtime ended it before it finished.
 #[derive(Debug, thiserror::Error)]

@@ -90,21 +90,43 @@ struct CrashReportingConfig {
 }
 
 /// The crash reporter bugs are reported to — code that broke its own
-/// guarantee: each one a non-fatal Sentry event carrying the operation and a
-/// description that may leave the device. Core reports its own here, and the
-/// app's code reports through `BugReports`; whichever reports a bug has
+/// guarantee: each one a non-fatal Sentry event carrying the operation, a
+/// description that may leave the device and, as its context `error`, the
+/// fields that say what kind of failure core found. Core reports its own here,
+/// and the app's code reports through `BugReports`; whichever reports a bug has
 /// already logged it in full. Without Sentry started (the baeium edition, a
 /// shot, a test) the event goes nowhere. It is called from whatever thread
 /// found the bug; Sentry's capture is thread-safe.
 public final class CoreBugReporter: BridgeBugReporter, Sendable {
     public init() {}
 
-    public func report(operation: String, detail: String) {
+    public func report(
+        operation: String,
+        detail: String,
+        fields: [BridgeErrorField]
+    ) {
         SentrySDK.capture(error: CoreBug(operation: operation, detail: detail))
         {
             scope in
-            scope.setExtra(value: operation, key: "operation")
+            Self.fill(scope, operation: operation, fields: fields)
         }
+    }
+
+    /// Puts a bug's operation on its event's `scope`, and the fields of its
+    /// error as the context `error`. A report with no field has no context.
+    static func fill(
+        _ scope: Scope,
+        operation: String,
+        fields: [BridgeErrorField]
+    ) {
+        scope.setExtra(value: operation, key: "operation")
+        guard !fields.isEmpty else { return }
+        scope.setContext(
+            value: Dictionary(
+                uniqueKeysWithValues: fields.map { ($0.name, $0.value) }
+            ),
+            key: "error"
+        )
     }
 
     public func reportPanic(
@@ -180,7 +202,8 @@ public final class BugReports: Observable, Sendable {
     func report(operation: StaticString, _ bug: AppBug) {
         reporter.report(
             operation: "\(operation)",
-            detail: bug.uploadDescription
+            detail: bug.uploadDescription,
+            fields: []
         )
     }
 }

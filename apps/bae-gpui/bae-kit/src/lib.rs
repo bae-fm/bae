@@ -72,7 +72,8 @@ pub use bae_bridge::{
     BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
     BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryRemoval,
     BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeTelemetryEvent,
-    BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream, OpenedLibrary, PanicDetails,
+    BridgeUnfinishedRemoval, BugReporter, CauseChain, ErrorFields, FastValueStream, OpenedLibrary,
+    PanicDetails,
 };
 pub use bae_bridge::{
     BridgeDay, BridgeHistoryMember, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,

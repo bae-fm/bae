@@ -51,7 +51,7 @@ fn a_panics_event_has_its_stack() {
         let close = session.close as *const () as usize;
         // Innermost first, as a panic's stack is: the program, then a library that called it.
         let stack = [crash as *const () as usize, close];
-        session.capture("Read an index", DETAIL, &stack).unwrap();
+        session.capture("Read an index", DETAIL, &[("system_error", "28")], &stack).unwrap();
         session.close().unwrap();
         return;
     }
@@ -59,20 +59,14 @@ fn a_panics_event_has_its_stack() {
     let database = tempfile::tempdir().unwrap();
     let receiver = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut child = test_child("a_panics_event_has_its_stack", database.path(), &receiver);
-    let (body, _) = receive_post(&receiver, "POST /api/1/envelope/");
+    let (envelope, event) = receive_event(&receiver);
     assert!(child.wait().unwrap().success());
-    let envelope = String::from_utf8(body).unwrap();
     assert_eq!(envelope.matches(DETAIL).count(), 1, "{envelope}");
     assert!(envelope.contains("Read an index"), "{envelope}");
 
-    // An envelope has one JSON value on each line.
-    let event = envelope
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .find(|value| value.get("threads").is_some())
-        .unwrap_or_else(|| panic!("no event with a stack: {envelope}"));
     // The version and the commit the session started with name the release.
     assert_eq!(event["release"], "bae@0.0.0+test", "{event}");
+    assert_eq!(event["contexts"]["error"]["system_error"], "28", "{event}");
     let frames = event["threads"]["values"][0]["stacktrace"]["frames"].as_array().unwrap();
     assert_eq!(frames.len(), 2, "{event}");
     let images = event["debug_meta"]["images"].as_array().unwrap();
@@ -88,6 +82,39 @@ fn a_panics_event_has_its_stack() {
         let end = start + image["image_size"].as_u64().unwrap();
         assert!((start..end).contains(&address(&frame["instruction_addr"])), "{event}");
     }
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "Crashpad needs its own temporary database")]
+fn a_bug_with_no_field_has_no_error_context() {
+    if let Some(mut session) = child_session() {
+        let stack = [crash as *const () as usize];
+        session.capture("Read an index", "The index entry was invalid", &[], &stack).unwrap();
+        session.close().unwrap();
+        return;
+    }
+
+    let database = tempfile::tempdir().unwrap();
+    let receiver = TcpListener::bind("127.0.0.1:0").unwrap();
+    let test = "a_bug_with_no_field_has_no_error_context";
+    let mut child = test_child(test, database.path(), &receiver);
+    let (_, event) = receive_event(&receiver);
+    assert!(child.wait().unwrap().success());
+    assert!(event["contexts"]["bug"].is_object(), "{event}");
+    assert!(event["contexts"].get("error").is_none(), "{event}");
+}
+
+/// The envelope that the session posts, and the bug's event in it.
+fn receive_event(receiver: &TcpListener) -> (String, Value) {
+    let (body, _) = receive_post(receiver, "POST /api/1/envelope/");
+    let envelope = String::from_utf8(body).unwrap();
+    // An envelope has one JSON value on each line.
+    let event = envelope
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .find(|value| value.get("threads").is_some())
+        .unwrap_or_else(|| panic!("no event with a stack: {envelope}"));
+    (envelope, event)
 }
 
 fn address(value: &Value) -> u64 {

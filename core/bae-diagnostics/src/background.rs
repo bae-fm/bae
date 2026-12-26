@@ -34,7 +34,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use bae_util::task_failure::{caught, caught_sync, Bug, BugKind, TaskFailed};
 
-use super::Diagnostics;
+use super::{Diagnostics, ErrorFields, LocalDetail, TypedError};
 
 /// coven's bugs in work nobody waits for, such as a store's sync loop and
 /// upload worker or work whose caller stopped waiting, are told as core's
@@ -257,6 +257,12 @@ const END_PANICKED: &str = "end what the work served";
 /// when a catch saw it begin.
 struct Located<'a>(&'a Bug);
 
+impl TypedError for Located<'_> {
+    fn record(&self, fields: &mut ErrorFields) {
+        self.0.record(fields);
+    }
+}
+
 impl fmt::Display for Located<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.0.location {
@@ -393,8 +399,10 @@ pub fn lock_or_crash<'a, T>(
     match mutex.lock() {
         Ok(guard) => guard,
         Err(_) => {
-            diagnostics
-                .report_bug(what, &"a panic while it was held left it partway through a change");
+            diagnostics.report_bug(
+                what,
+                &LocalDetail("a panic while it was held left it partway through a change"),
+            );
             std::process::abort()
         }
     }

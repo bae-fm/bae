@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::credits::OtherName;
+use bae_diagnostics::kind_only_error;
 use bae_store::WriteStatements as _;
 
 /// Why a person's change to an artist was refused. Nothing of it landed.
@@ -46,6 +47,19 @@ pub enum PersonEditRefusal {
     #[error("the artist changed while their data was fetched")]
     PeopleChanged,
 }
+
+kind_only_error!(PersonEditRefusal {
+    PersonMissing,
+    SamePerson,
+    PictureMissing,
+    InvalidLink,
+    CatalogRecordTaken,
+    BlankCatalogRecord,
+    InvalidLanguage,
+    OtherNameMissing,
+    BioWithoutSource,
+    PeopleChanged,
+});
 
 /// Why a person's change to an artist did not commit.
 pub type PersonEditError = WriteError<PersonEditRefusal>;

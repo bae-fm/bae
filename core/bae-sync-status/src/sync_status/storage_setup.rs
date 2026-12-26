@@ -16,6 +16,7 @@
 use super::fragments::StorageSetup;
 use super::*;
 use bae_diagnostics::UiErrorCategory;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
 /// Where this device's storage setup stands, as the sync status shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -38,6 +39,16 @@ pub enum SetupDismissError {
     NotUndone(coven::OperationId),
     #[error(transparent)]
     Database(#[from] DbError),
+}
+
+impl TypedError for SetupDismissError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SetupDismissError { NotUndone, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotUndone(_) => {}
+        }
+    }
 }
 
 /// A bug the store's write carried back, which the store reported as it

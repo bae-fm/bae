@@ -7,7 +7,7 @@ use bae_app_base::{
     BootstrapError, LibrarySource, OpenFailure, ReceiverDiscovery, RegisteredLibrary,
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
-use bae_diagnostics::{AppStartFailureKind, Diagnostics, TelemetryEvent};
+use bae_diagnostics::{AppStartFailureKind, Diagnostics, ErrorFields, TelemetryEvent};
 use std::sync::{Arc, Mutex};
 
 const HOST_LOCK: &str = "host registrations lock";
@@ -198,9 +198,10 @@ impl BridgeHost {
             |_| {},
         );
         if let Err(error) = started {
-            self.diagnostics.report_bug(
+            self.diagnostics.report_bug_logged_as(
                 "close the store a released library held",
-                &format!("its thread could not start: {error}"),
+                &format_args!("its thread could not start: {error}"),
+                &ErrorFields::of(&error),
             );
         }
     }

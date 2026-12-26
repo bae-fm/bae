@@ -1,6 +1,8 @@
 //! The inputs of a folder, or of a library release, that identification
 //! reads, and what happens to one it can't: it is logged, reported to the
 //! crash reporter and left out, and identification goes on with the others.
+//! The report has typed fields alone, since a file's name, path and text stay
+//! on the device.
 //! No part of an input left out is used, since a Disc ID of part of a table
 //! or the clues of part of a file can match another release.
 //!
@@ -8,7 +10,9 @@
 //! read is awaited, ends in [`FolderInputs::leave_out`] or, for one that
 //! panicked, [`FolderInputs::leave_out_unfinished`].
 
-use bae_diagnostics::{Diagnostics, UiErrorCategory};
+use crate::VolumeKind;
+use bae_diagnostics::{Diagnostics, ErrorFields, TypedError};
+use bae_util::content_type_hint::ContentTypeHint;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -49,48 +53,24 @@ pub struct LeftOut {
     /// The whole error, which can name the person's files and quote them, for
     /// the log on this device.
     logged: String,
-    /// The reason with no path, file name or text of the file, which leaves
-    /// the device. Only the constructors below make one.
-    reported: String,
+    /// What the report says of the reason.
+    fields: ErrorFields,
 }
 
 impl LeftOut {
-    /// Opening or reading the file failed. The error's text can name the
-    /// file, so only its kind and the system's code are reported.
+    /// Opening or reading the file failed.
     pub fn io(error: &std::io::Error) -> Self {
-        Self::of_io(error.to_string(), error.kind(), error.raw_os_error())
+        Self::of(error.to_string(), error)
     }
 
-    /// [`Self::io`] for a failure told as `logged`.
-    pub(crate) fn of_io(logged: String, kind: std::io::ErrorKind, code: Option<i32>) -> Self {
-        let reported = match code {
-            Some(code) => format!("reading it failed: {kind:?}, system error {code}"),
-            None => format!("reading it failed: {kind:?}"),
-        };
-        Self { logged, reported }
-    }
-
-    /// The file is no longer the one the scan read.
-    pub(crate) fn changed(logged: String) -> Self {
-        Self { logged, reported: "it changed after it was scanned".to_string() }
+    /// `error`, told in the log as `logged`.
+    pub fn of(logged: String, error: &(impl TypedError + ?Sized)) -> Self {
+        Self { logged, fields: ErrorFields::of(error) }
     }
 
     /// The disc it describes can't be hashed to a Disc ID.
     pub(crate) fn disc_id(error: &crate::discid::DiscIdError) -> Self {
-        Self { logged: error.to_string(), reported: error.reported() }
-    }
-
-    /// The library could not give the file's bytes, for a failure of
-    /// `category`.
-    pub fn library(logged: String, category: UiErrorCategory) -> Self {
-        Self { logged, reported: format!("the library could not give it: {category:?}") }
-    }
-
-    /// The platform's analyzer could not read the image. It is handed the
-    /// image's bytes alone, so what it says names no file.
-    pub fn unreadable_image(detail: String) -> Self {
-        let reported = format!("the image could not be read: {detail}");
-        Self { logged: detail, reported }
+        Self::of(error.to_string(), error)
     }
 }
 
@@ -106,12 +86,17 @@ impl coven::task::CarriesBug for LeftOut {
 /// which files they were.
 pub struct FolderInputs {
     diagnostics: Diagnostics,
+    /// The volume that the scan found the inputs' watched folder on, which is
+    /// stored: asking the system again can wait on a share that went away, and
+    /// a mount that is gone reads as a local disk. `None` for the files of a
+    /// library release, which have no watched folder.
+    volume: Option<VolumeKind>,
     left_out: std::sync::Mutex<HashSet<PathBuf>>,
 }
 
 impl FolderInputs {
-    pub fn new(diagnostics: Diagnostics) -> Self {
-        Self { diagnostics, left_out: Default::default() }
+    pub fn new(diagnostics: Diagnostics, volume: Option<VolumeKind>) -> Self {
+        Self { diagnostics, volume, left_out: Default::default() }
     }
 
     /// What `read` gives of the input at `path`, or `None` where it fails or
@@ -138,10 +123,17 @@ impl FolderInputs {
 
     /// Leave out the input at `path`, whose read as `input` failed for `why`.
     pub fn leave_out(&self, input: InputRead, path: &Path, why: LeftOut) {
+        let LeftOut { logged, mut fields } = why;
+        if let Some(extension) = path.extension().and_then(|extension| extension.to_str()) {
+            fields.set("file_format", &ContentTypeHint::from_extension(extension));
+        }
+        if let Some(volume) = self.volume {
+            fields.set("on_network_volume", &(volume == VolumeKind::Network));
+        }
         self.diagnostics.report_bug_logged_as(
             input.operation(),
-            &format_args!("left out {}: {}", path.display(), why.logged),
-            &why.reported,
+            &format_args!("left out {}: {logged}", path.display()),
+            &fields,
         );
         self.remember(path);
     }
@@ -173,7 +165,16 @@ impl FolderInputs {
 #[cfg(any(test, feature = "test-utils"))]
 pub fn reporting_inputs() -> (FolderInputs, std::sync::Arc<bae_diagnostics::RecordingBugReporter>) {
     let bugs = std::sync::Arc::new(bae_diagnostics::RecordingBugReporter::default());
-    (FolderInputs::new(Diagnostics::noop().reporting_bugs_to(bugs.clone())), bugs)
+    let diagnostics = Diagnostics::noop().reporting_bugs_to(bugs.clone());
+    (FolderInputs::new(diagnostics, None), bugs)
+}
+
+/// The fields of each report of `bugs`, as names and values.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn report_fields(
+    bugs: &bae_diagnostics::RecordingBugReporter,
+) -> Vec<Vec<(&'static str, String)>> {
+    bugs.report_fields().iter().map(|fields| fields.iter().collect()).collect()
 }
 
 #[cfg(test)]

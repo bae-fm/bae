@@ -132,9 +132,11 @@ fn failed_read(
             Some(bug) => {
                 bugs.panicked(bug.clone());
             }
-            None => {
-                bugs.report_bug(operation, &format_args!("reading for {request:?} failed: {error}"))
-            }
+            None => bugs.report_bug_logged_as(
+                operation,
+                &format_args!("reading for {request:?} failed: {error}"),
+                &bae_diagnostics::ErrorFields::of(error),
+            ),
         },
     }
 }

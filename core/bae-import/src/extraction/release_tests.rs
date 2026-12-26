@@ -161,7 +161,8 @@ async fn assert_reads_without_its_rip_log(db: &Store, release_id: &str) {
     let reports = bugs.reports();
     assert_eq!(reports.len(), 1, "{reports:?}");
     assert_eq!(reports[0].0, "identify: library release file");
-    assert!(!reports[0].1.contains("test_album"), "{reports:?}");
+    let fields = crate::left_out::report_fields(&bugs);
+    assert!(fields[0].iter().all(|(_, value)| !value.contains("test_album")), "{fields:?}");
 }
 
 /// An image of the release whose original is gone fails its read with coven's
@@ -186,7 +187,7 @@ async fn a_missing_image_original_fails_the_artwork_gathering() {
     let images = resolve_release_artwork(
         &db,
         &release_with_files(&records, &release_id).await,
-        &FolderInputs::new(bae_diagnostics::Diagnostics::noop()),
+        &FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
     )
     .await;
     let (_, image) = &images[0];
@@ -234,7 +235,7 @@ async fn the_artwork_listing_names_each_image_and_coven_reads_its_bytes() {
     let images = resolve_release_artwork(
         &db,
         &release_with_files(&records, &release_id).await,
-        &FolderInputs::new(bae_diagnostics::Diagnostics::noop()),
+        &FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
     )
     .await;
 
@@ -392,7 +393,7 @@ async fn folder_and_library_disc_ids_with_decisions(
     let scanned = disc_ids(crate::rip_reading::read_rip_artifacts(
         &categorized,
         &bae_util::test_files::lease(),
-        &FolderInputs::new(bae_diagnostics::Diagnostics::noop()),
+        &FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
     ));
 
     let library = TestFolder::new();

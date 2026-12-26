@@ -6,6 +6,8 @@
 use crate::folder_scanner::ScannedFile;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::RemoteImageSet;
+use bae_diagnostics::kind_only_error;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type_hint::ContentTypeHint;
 
 /// Where a cover's bytes are read from — a remote address, a file the folder
@@ -91,6 +93,8 @@ pub enum CoverRefusal {
     NoTagArtwork { hash: String },
 }
 
+kind_only_error!(CoverRefusal { NotInFolder, NotAnImage, NotACover, NoTagArtwork });
+
 /// Why a picture could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum PictureError {
@@ -120,6 +124,34 @@ pub enum PictureError {
     Db(#[from] bae_store::DbError),
     #[error(transparent)]
     NoArt(#[from] CoverRefusal),
+}
+
+impl TypedError for PictureError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            PictureError {
+                NotInImport,
+                ChangedSinceScan,
+                Open,
+                ModifiedTime,
+                Pictures,
+                CopySize,
+                Task,
+                Db,
+                NoArt
+            }
+        ));
+        match self {
+            Self::Open { error, .. } => error.record(fields),
+            Self::ModifiedTime(error) => error.record(fields),
+            Self::Pictures(error) => fields.cause(error),
+            Self::Task(failed) => failed.record(fields),
+            Self::Db(error) => error.record(fields),
+            Self::NoArt(refusal) => refusal.record(fields),
+            Self::NotInImport(_) | Self::ChangedSinceScan(_) | Self::CopySize { .. } => {}
+        }
+    }
 }
 
 /// The cover a candidate's draft holds: a [`CoverSelection`] with whatever

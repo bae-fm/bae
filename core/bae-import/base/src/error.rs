@@ -6,6 +6,8 @@
 //! chain. `do_import`, the terminal consumer, is the only place that turns this
 //! back into a string, for the user-facing `ImportProgress::Failed { error }`.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+
 /// Why an import failed. One class per distinguishable failure the pipeline
 /// actually produces.
 #[derive(Debug, thiserror::Error)]
@@ -300,6 +302,126 @@ pub enum ImportError {
     /// library-status row.
     #[error("internal import error: {detail}")]
     Internal { detail: String },
+}
+
+impl TypedError for ImportError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            ImportError {
+                Scan,
+                InvalidFolder,
+                UnreadableAudio,
+                Catalog,
+                MetadataTrackCount,
+                TiedMediums,
+                FileTags,
+                FileNotOnThisDevice,
+                UnusableFile,
+                DocumentRead,
+                PersonLookup,
+                CoverArt,
+                LocalCover,
+                DecodeVerification,
+                SourceRead,
+                TooManyFilesAtOnce,
+                CandidateImportInProgress,
+                CandidateBeingIdentified,
+                NoCatalogAsked,
+                FilesAlreadyImported,
+                AlbumGone,
+                ImportWriting,
+                GroupingBlocked,
+                Preparation,
+                WatchedFolders,
+                FolderReading,
+                FolderReread,
+                ScanEntryMoved,
+                Separation,
+                CandidateState,
+                Combine,
+                Cover,
+                Edit,
+                Document,
+                Picture,
+                TrackEdit,
+                FormTrack,
+                TypedRowGone,
+                Identity,
+                LibraryChanged,
+                CandidateMoved,
+                Provenance,
+                SheetBinding,
+                WatchedFolder,
+                Watch,
+                Database,
+                Rollback,
+                FileCleanup,
+                Sync,
+                CatalogSession,
+                DiscogsKey,
+                Stopped,
+                WorkerFailed,
+                Internal
+            }
+        ));
+        match self {
+            Self::Scan(error) => error.record(fields),
+            Self::InvalidFolder(reason) => reason.record(fields),
+            Self::UnreadableAudio(error) => error.record(fields),
+            Self::Catalog(error) => error.record(fields),
+            Self::DocumentRead { error, .. } => error.record(fields),
+            Self::PersonLookup(error) => error.record(fields),
+            Self::SourceRead { error, .. } => fields.cause(error.shared()),
+            Self::Preparation(refusal) => refusal.record(fields),
+            Self::WatchedFolders(refusal) => refusal.record(fields),
+            Self::FolderReading(refusal) => refusal.record(fields),
+            Self::FolderReread(refusal) => refusal.record(fields),
+            Self::ScanEntryMoved(refusal) => refusal.record(fields),
+            Self::Separation(refusal) => refusal.record(fields),
+            Self::CandidateState(refusal) => refusal.record(fields),
+            Self::Combine(refusal) => refusal.record(fields),
+            Self::Cover(refusal) => refusal.record(fields),
+            Self::Edit(error) => error.record(fields),
+            Self::Document(refusal) => refusal.record(fields),
+            Self::Picture(error) => error.record(fields),
+            Self::TrackEdit(refusal) => refusal.record(fields),
+            Self::FormTrack(refusal) => refusal.record(fields),
+            Self::TypedRowGone(refusal) => refusal.record(fields),
+            Self::Identity(refusal) => refusal.record(fields),
+            Self::CandidateMoved(refusal) => refusal.record(fields),
+            Self::Provenance { contradiction, .. } => contradiction.record(fields),
+            Self::WatchedFolder(error) => error.record(fields),
+            Self::Database(error) => error.record(fields),
+            Self::Rollback { operation, .. } => operation.record(fields),
+            Self::FileCleanup { write, .. } => write.record(fields),
+            Self::Sync(error) => error.record(fields),
+            Self::CatalogSession(error) => error.record(fields),
+            Self::DiscogsKey(error) => error.record(fields),
+            Self::WorkerFailed(bug) => bug.record(fields),
+            Self::MetadataTrackCount { .. }
+            | Self::TiedMediums { .. }
+            | Self::FileTags { .. }
+            | Self::FileNotOnThisDevice { .. }
+            | Self::UnusableFile { .. }
+            | Self::CoverArt { .. }
+            | Self::LocalCover { .. }
+            | Self::DecodeVerification { .. }
+            | Self::TooManyFilesAtOnce(_)
+            | Self::CandidateImportInProgress
+            | Self::CandidateBeingIdentified
+            | Self::NoCatalogAsked
+            | Self::FilesAlreadyImported { .. }
+            | Self::AlbumGone { .. }
+            | Self::ImportWriting
+            | Self::GroupingBlocked { .. }
+            | Self::LibraryChanged
+            | Self::SheetBinding { .. }
+            | Self::Watch { .. }
+            | Self::Stopped
+            | Self::Internal { .. } => {}
+        }
+    }
 }
 
 /// A catalog client's or the image cache's failure is a catalog's failure.

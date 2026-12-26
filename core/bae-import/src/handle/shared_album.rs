@@ -60,7 +60,7 @@ impl ImportServiceHandle {
         let shared = shared.ok_or_else(|| crate::ImportError::Internal {
             detail: format!("{candidate_key}'s lookup did not find several pressings of one album"),
         })?;
-        let audio = self.read_candidate_audio(&candidate.files).await?;
+        let audio = self.read_candidate_audio(&candidate).await?;
         // What picking each row would read, top-ranked first. A release that
         // fails to load, or cannot be read onto the folder's audio, fails the
         // whole, leaving the candidate as it was.

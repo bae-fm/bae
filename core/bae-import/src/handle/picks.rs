@@ -271,7 +271,7 @@ impl ImportServiceHandle {
             .tables
             .land_candidate_search_pick(&candidate_key, release.release(), release.album_links())
             .await?;
-        let audio = self.read_candidate_audio(&candidate.files).await?;
+        let audio = self.read_candidate_audio(&candidate).await?;
         let folder_tracks = audio.track_count();
         // A release that cannot be read onto the folder's audio — every set
         // of its discs lists more tracks than the folder holds, several sets

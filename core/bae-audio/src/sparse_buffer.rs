@@ -65,6 +65,12 @@ impl SourceReadError {
         Self(error)
     }
 
+    /// The failure this stands for, which `source` doesn't give: a
+    /// transparent error's source is its inner error's.
+    pub fn shared(&self) -> &(dyn std::error::Error + 'static) {
+        self.0.as_ref()
+    }
+
     /// Whether this is the failure `error` stands for, rather than a copy.
     #[cfg(any(test, feature = "test-instrumentation"))]
     pub fn shares<E>(&self, error: &Arc<E>) -> bool {

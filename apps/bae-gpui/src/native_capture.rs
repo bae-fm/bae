@@ -17,7 +17,15 @@ type Init = unsafe extern "C" fn(
     *const PathChar,
     *const PathChar,
 ) -> c_int;
-type Capture = unsafe extern "C" fn(*const c_char, *const c_char, *const usize, usize) -> c_int;
+type Capture = unsafe extern "C" fn(
+    *const c_char,
+    *const c_char,
+    *const *const c_char,
+    *const *const c_char,
+    usize,
+    *const usize,
+    usize,
+) -> c_int;
 type Close = unsafe extern "C" fn() -> c_int;
 
 pub(crate) const LIBRARY: &str =
@@ -87,19 +95,33 @@ impl Session {
         Ok(Self { capture, close })
     }
 
-    /// Send a bug report. `addresses` are the frames of its stack, innermost first.
+    /// Send a bug report. `fields` are the names and values of what it says of its
+    /// error, and `addresses` are the frames of its stack, innermost first.
     pub(crate) fn capture(
         &mut self,
         operation: &str,
         detail: &str,
+        fields: &[(&str, &str)],
         addresses: &[usize],
     ) -> io::Result<()> {
         let operation = CString::new(operation)?;
         let detail = CString::new(detail)?;
-        // SAFETY: The strings and the addresses live through the call, and the SDK
-        // takes copies.
+        let names = c_strings(fields.iter().map(|(name, _)| *name))?;
+        let values = c_strings(fields.iter().map(|(_, value)| *value))?;
+        let name_pointers: Vec<_> = names.iter().map(|name| name.as_ptr()).collect();
+        let value_pointers: Vec<_> = values.iter().map(|value| value.as_ptr()).collect();
+        // SAFETY: The strings, the arrays of them and the addresses live through the
+        // call, and the SDK takes copies. Both arrays have `fields.len()` strings.
         let result = unsafe {
-            (self.capture)(operation.as_ptr(), detail.as_ptr(), addresses.as_ptr(), addresses.len())
+            (self.capture)(
+                operation.as_ptr(),
+                detail.as_ptr(),
+                name_pointers.as_ptr(),
+                value_pointers.as_ptr(),
+                fields.len(),
+                addresses.as_ptr(),
+                addresses.len(),
+            )
         };
         if result == 0 {
             Ok(())
@@ -116,6 +138,10 @@ impl Session {
             Err(io::Error::other("Sentry Native could not flush its reports before shutdown"))
         }
     }
+}
+
+fn c_strings<'a>(texts: impl Iterator<Item = &'a str>) -> io::Result<Vec<CString>> {
+    texts.map(|text| CString::new(text).map_err(io::Error::from)).collect()
 }
 
 #[cfg(unix)]

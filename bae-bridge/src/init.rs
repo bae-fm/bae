@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 /// The reporter an app's tests read bugs back from.
 #[cfg(feature = "recording-bug-reporter")]
 pub use bae_diagnostics::RecordingBugReporter;
-pub use bae_diagnostics::{stack_addresses, BugReporter, PanicDetails};
+pub use bae_diagnostics::{stack_addresses, BugReporter, ErrorFields, PanicDetails};
 use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,
     Screen, TelemetryEvent,
@@ -20,15 +20,25 @@ use tracing_subscriber::filter::LevelFilter;
 /// telemetry sink. Core calls it for each bug it finds — code that broke its
 /// own guarantee — from whatever thread found it, and for each panic in the
 /// process, from a thread of its own; the platform records one non-fatal
-/// event with the operation and a description that may leave the device.
+/// event with the operation, a description that may leave the device and the
+/// error's fields.
 #[uniffi::export(callback_interface)]
 pub trait BridgeBugReporter: Send + Sync {
-    fn report(&self, operation: String, detail: String);
+    /// A bug: `fields` say what kind of failure it was, with no text of the
+    /// error's, and are empty when the report has no error to describe.
+    fn report(&self, operation: String, detail: String, fields: Vec<BridgeErrorField>);
 
     /// A panic: `detail` says where it began, and `addresses` are the
     /// instruction addresses of the panicking thread's stack, innermost frame
     /// first, which the crash reporter resolves with the release's symbols.
     fn report_panic(&self, operation: String, detail: String, addresses: Vec<u64>);
+}
+
+/// One field of a bug's report: its name and its value as text.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeErrorField {
+    pub name: String,
+    pub value: String,
 }
 
 /// Core's view of the platform's [`BridgeBugReporter`].
@@ -48,8 +58,14 @@ impl PlatformBugReporter {
 }
 
 impl BugReporter for PlatformBugReporter {
-    fn report(&self, operation: &str, detail: &str) {
-        self.tell(operation, |platform| platform.report(operation.to_string(), detail.to_string()));
+    fn report(&self, operation: &str, detail: &str, fields: &ErrorFields) {
+        let fields = fields
+            .iter()
+            .map(|(name, value)| BridgeErrorField { name: name.to_string(), value })
+            .collect();
+        self.tell(operation, |platform| {
+            platform.report(operation.to_string(), detail.to_string(), fields)
+        });
     }
 
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {

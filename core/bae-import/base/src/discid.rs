@@ -5,6 +5,7 @@
 mod hash;
 
 use crate::cue_sheet::CueSheet;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use std::collections::HashMap;
 use tracing::{debug, trace, warn};
 
@@ -27,19 +28,19 @@ pub enum DiscIdError {
     Hash(String),
 }
 
-impl DiscIdError {
-    /// The reason with no row of a log and no file name.
-    pub(crate) fn reported(&self) -> String {
-        match self {
-            Self::RowDoesNotRead { .. } => "a table of contents row does not read".to_string(),
-            Self::TrackOutOfPlace { found, expected, .. } => {
-                format!("the table of contents lists track {found} where track {expected} belongs")
+impl TypedError for DiscIdError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            DiscIdError {
+                RowDoesNotRead,
+                TrackOutOfPlace,
+                NoPlayableTracks,
+                NoMeasuredLength,
+                PastSectorRange,
+                Hash,
             }
-            Self::NoMeasuredLength { .. } => {
-                "a file the sheet names has no measured length".to_string()
-            }
-            Self::NoPlayableTracks | Self::PastSectorRange | Self::Hash(_) => self.to_string(),
-        }
+        ));
     }
 }
 

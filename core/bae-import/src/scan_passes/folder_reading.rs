@@ -158,7 +158,10 @@ async fn store_reading_status(
         Ok(None) => {
             diagnostics.report_bug(
                 "store a failed reading of a watched folder",
-                &format_args!("{} has no scan generation", coven::path_text(root)),
+                &bae_diagnostics::LocalDetail(format_args!(
+                    "{} has no scan generation",
+                    coven::path_text(root)
+                )),
             );
             return Some(message);
         }

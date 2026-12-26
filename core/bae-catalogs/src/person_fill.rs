@@ -3,6 +3,7 @@
 //! language and the person's band memberships, taken from what the person's
 //! linked sources say (`person_sources`).
 
+use bae_diagnostics::kind_only_error;
 use bae_types::person_link::PersonLink;
 use tracing::{debug, warn};
 
@@ -252,6 +253,8 @@ pub struct PersonLookupFailed {
     pub name: String,
     pub failure: PersonFetchError,
 }
+
+kind_only_error!(name PersonLookupFailed);
 
 impl PersonLookupFailed {
     /// The class a surface words this failure in. A source that could not be

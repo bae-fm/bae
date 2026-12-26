@@ -1,5 +1,6 @@
 //! Each qualifying play retains the audience it had when it began.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use std::time::Duration;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +38,19 @@ pub enum PlayRecordError {
     NoProfile(coven::MemberId),
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
+}
+
+impl TypedError for PlayRecordError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            PlayRecordError { MemberChanged, NoMember, NoProfile, Database }
+        ));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::MemberChanged(_) | Self::NoMember | Self::NoProfile(_) => {}
+        }
+    }
 }
 
 /// A play in progress; a seek changes its position but never its identity.
