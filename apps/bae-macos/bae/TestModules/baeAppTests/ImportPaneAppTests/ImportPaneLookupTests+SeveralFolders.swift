@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import FakeCore
 import Foundation
 import Testing
@@ -568,7 +569,13 @@ extension ImportPaneLookupTests {
                     try HostedInput.click(button, in: run.window)
                 }
                 #expect(run.calls(combine).count == 1, "\(run.calls(combine))")
-                _ = try run.control("Cancel")
+                // *Cancel* keeps to the card's right edge, which is one
+                // padding beyond its rows.
+                let cancel = try run.control("Cancel")
+                #expect(
+                    run.frame(of: cancel).maxX
+                        == run.frame(of: button).maxX + ThemeSpace.section
+                )
                 #expect(run.app.line.handOnHeld(call: combine))
                 try await run.settled()
                 #expect(table.selectedRowIndexes == [0])

@@ -65,6 +65,9 @@ struct MacImportBulk: View {
                     }
                     MacButton("Cancel") { selection.cancel() }
                 }
+                // Cancel is at the card's right edge, with or without a
+                // progress line beside it.
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
