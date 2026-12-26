@@ -4791,6 +4791,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_zoomed_picture_keeps_its_zoom_and_place_when_its_new_size_arrives",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/picture_load.rs::another_size_of_the_same_image_keeps_the_picture_until_it_arrives",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::queue_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_bit_depth_chosen_while_a_rename_waits_keeps_both",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_failed_rename_keeps_the_typed_name_and_can_be_sent_again",

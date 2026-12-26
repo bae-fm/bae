@@ -253,7 +253,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         };
         let manual = places(BridgeQueueLane::Manual, store.up_next_count(cx) as usize);
         let context = store.shows_playing_from(cx).then(|| ContextRows {
-            entries: places(BridgeQueueLane::Context, store.upcoming_total(cx)),
+            entries: places(BridgeQueueLane::Context, store.upcoming_positions(cx)),
             failure: store.upcoming_failure(cx).is_some(),
         });
         QueueRows { manual_header: manual > 0, manual, context }

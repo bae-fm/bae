@@ -384,6 +384,32 @@ fn scroll_down(queue: &mut QueueWindow, position: Point<Pixels>, rows: usize) {
     }
 }
 
+#[gpui::test]
+async fn queue_rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(Vec::new(), Some(entries(&ids))).await;
+    let at = queue.row(1).center();
+    scroll_down(&mut queue, at, 60);
+    let before = queue.window.input.placed_texts("Track ");
+    assert_eq!(before.last().map(|(title, _)| title.as_str()), Some("Track 59"), "{before:?}");
+
+    let line = queue.window.app.host.line.clone();
+    line.hold("subscribe_list_count");
+    let mut grown = entries(&["new"]);
+    grown.extend(entries(&ids));
+    queue.upcoming.give(grown);
+    queue.window.app.cx.run_until_parked();
+    assert!(line.hand_on("subscribe_list_view"), "the rows owe no answer");
+    queue.window.app.cx.run_until_parked();
+    assert_eq!(queue.window.input.placed_texts("Track "), before);
+    line.release("subscribe_list_count");
+    queue.settle();
+
+    assert_eq!(queue.window.input.placed_texts("Track "), before);
+    queue.finish();
+}
+
 /// A long drag scrolls the dragged row's old place out of the rows that the
 /// lane's list reads, so the held move has no entry for it.
 #[gpui::test]

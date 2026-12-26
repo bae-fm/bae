@@ -359,6 +359,12 @@ impl PlaybackStore {
         self.upcoming.as_ref().map_or(0, |upcoming| upcoming.list.read(cx).position_count())
     }
 
+    /// How many of the context's tracks the queue lays out: through the last one delivered
+    /// while that is past [`Self::upcoming_total`].
+    pub fn upcoming_positions(&self, cx: &App) -> usize {
+        self.upcoming.as_ref().map_or(0, |upcoming| upcoming.list.read(cx).stack_position_count())
+    }
+
     /// The upcoming item at `index`, or `None` when it is not read or past the end.
     pub fn upcoming_item<'a>(&self, index: usize, cx: &'a App) -> Option<&'a BridgeQueueEntry> {
         self.upcoming.as_ref()?.list.read(cx).row(index)
