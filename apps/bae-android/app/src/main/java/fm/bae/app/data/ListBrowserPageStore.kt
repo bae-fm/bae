@@ -60,13 +60,23 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     /** How many positions a screen lays out, as [OpenList.positionCount] says. */
     val positionCount: Int by derivedStateOf { shown?.list?.positionCount ?: 0 }
 
-    /** Where the view's latest answer ends a person's page's preview of the list, as [ListViewDelivery.shown] says. */
-    val viewShown: Int? by derivedStateOf {
-        shown
-            ?.list
-            ?.view
-            ?.answer
-            ?.shown
+    /**
+     * [positionCount] once the list's count has answered, and null until then. It reads the positions before the count
+     * too: a derived value that starts to read the list's rows as the count answers runs a lazy list's content again,
+     * though the content's number of items stays the same.
+     */
+    val countedPositions: Int? by derivedStateOf {
+        shown?.list?.let { list -> list.positionCount.takeIf { list.count.answer != null } }
+    }
+
+    /**
+     * Where the view's latest answer ends a person's page's preview of the person's works, as [ListViewDelivery.shown]
+     * says; null until the view answers. Only the store of a person's works reads it.
+     */
+    val worksShown: Int? by derivedStateOf {
+        shown?.list?.view?.answer?.let {
+            checkNotNull(it.shown) { "a delivery of a person's works says how many rows the page shows" }
+        }
     }
 
     private val onScreen = ReportedRows { pages.current?.list }

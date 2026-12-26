@@ -8,7 +8,8 @@ import BaeKitStore
         /// The reads of one person's page over fixed values, for shots and
         /// tests: each Albums or role section lists the tiles `albums` gives
         /// for it, Members and Member of list `members`, and the Works
-        /// section lists `works`. Debug builds only.
+        /// section lists `works`, of which the page shows as many as that
+        /// section of `sections` says. Debug builds only.
         public static func fixed(
             head: BridgePersonHead,
             sections: [BridgePersonSection],
@@ -23,6 +24,8 @@ import BaeKitStore
             works: [BridgePersonWork] = []
         ) -> PersonReads {
             let answers = UnansweredCount()
+            let worksShown = sections.first { $0.kind == .works }
+                .map { Int($0.shown) }
             return PersonReads(
                 head: {
                     .fixed(answers: answers) { id in
@@ -40,7 +43,7 @@ import BaeKitStore
                     .fixed(members, answers: answers)
                 },
                 works: { _ in
-                    .fixed(works, answers: answers)
+                    .fixed(works, answers: answers, pageShown: worksShown)
                 }
             )
         }

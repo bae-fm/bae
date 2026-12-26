@@ -90,16 +90,15 @@ impl PersonSectionList {
         each!(&self.rows, list => list.read(cx).initial_error().cloned())
     }
 
-    /// How many positions the page lays out of `section`, whose list this is, from the same
-    /// answer as its rows: the delivery's `shown` for *Works*, and else the list's positions, at
-    /// most `most`. None until the list has answered.
+    /// How many positions the page lays out of `section`, whose list this is: for *Works*, the
+    /// `shown` that comes with the rows, none until they arrive; for another section, the
+    /// list's positions, at most `most`, none until its count answers.
     pub(crate) fn laid_out(&self, section: &BridgePersonSection, cx: &App) -> Option<usize> {
         match &self.rows {
             PersonSectionRows::Works(works) => works.read(cx).shown(),
-            PersonSectionRows::Albums(_) | PersonSectionRows::Members(_) => {
-                let counted = self.stack_position_count(cx);
-                (counted > 0).then(|| counted.min(section.most as usize))
-            }
+            PersonSectionRows::Albums(_) | PersonSectionRows::Members(_) => self
+                .has_live_count(cx)
+                .then(|| self.stack_position_count(cx).min(section.most as usize)),
         }
     }
 

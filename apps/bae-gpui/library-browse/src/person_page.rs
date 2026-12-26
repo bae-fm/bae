@@ -318,8 +318,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         self.shown.reader.read(cx).sections()?.iter().find(|section| section.kind == *kind)
     }
 
-    /// How many positions the preview lays out of `section`: where its list's answer ends it,
-    /// and, before the list has answered, where the sections do.
+    /// How many positions the preview lays out of `section`: what its list says
+    /// ([`PersonSectionList::laid_out`]), and, until the list says, what the sections do.
     pub(crate) fn positions_laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
         let list = self.list_index(&section.kind).map(|index| &self.shown.lists[index].1);
         list.and_then(|list| list.laid_out(section, cx)).unwrap_or(section.shown as usize)

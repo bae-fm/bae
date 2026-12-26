@@ -1,7 +1,8 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError, BridgeRowsOnScreen,
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError, BridgePersonWork,
+    BridgeRowsOnScreen,
 };
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -103,6 +104,17 @@ pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     waiting: Waiting<ListWait>,
     sections_answered: bool,
     sections_revision: u64,
+}
+
+impl PaginatedList<BridgePersonWork> {
+    /// Where the latest window's answer ends a person's page's preview of the
+    /// person's works, as [`ListViewDelivery::shown`]; None until a window
+    /// answers.
+    pub fn shown(&self) -> Option<usize> {
+        self.window.as_ref().map(|window| {
+            window.shown.expect("a delivery of a person's works says how many rows the page shows")
+        })
+    }
 }
 
 impl<Row, Extra, Sections, Mark> PaginatedList<Row, Extra, Sections, Mark>
@@ -629,12 +641,6 @@ where
         }
         let delivered = self.window.as_ref().map_or(0, |window| window.start + window.rows.len());
         counted.max(delivered)
-    }
-
-    /// Where the latest window's answer ends a person's page's preview of the
-    /// list, as [`ListViewDelivery::shown`].
-    pub fn shown(&self) -> Option<usize> {
-        self.window.as_ref()?.shown
     }
 
     pub fn sections(&self) -> Option<&Sections> {

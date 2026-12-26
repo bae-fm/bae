@@ -236,7 +236,10 @@ internal class PersonPages(
         person(id).sections += sections
     }
 
-    /** The open window of the section [kind] of [id]'s page answers [rows], the kept row [movedBy] rows further down. */
+    /**
+     * The window of the section [kind] of [id]'s page answers [rows], the kept row [movedBy] rows further down. A section
+     * answered before the page opens it answers no count until [answerSectionCount] gives one.
+     */
     fun answerSectionRows(
         id: String,
         kind: BridgePersonSectionKind,
@@ -245,7 +248,7 @@ internal class PersonPages(
     ) = synchronized(this) {
         person(id)
             .sectionLists
-            .getValue(kind)
+            .getOrPut(kind) { PersonSectionReads() }
             .views
             .publish(BridgePeopleListView(0uL, rows, movedBy))
     }

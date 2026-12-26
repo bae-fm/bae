@@ -190,6 +190,80 @@ extension PersonPageInteractionTests {
         }
     }
 
+    /// A list's first rows can arrive before its count, and the section then
+    /// lays out what the sections say.
+    @Test("Rows that arrive before the count leave a section its places")
+    func rowsThatArriveBeforeTheCountLeaveASectionItsPlaces() async throws {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                Self.section(.members, rows: 5),
+                Self.section(.memberOf, rows: 30),
+            ]
+            people.persons[0].members = [
+                // Core's first window of a list whose screen holds no row
+                // yet has three rows.
+                .members: Self.members(3, named: "Member"),
+                .memberOf: Self.members(30, named: "Group"),
+            ]
+        }
+        handle.line.hold(read: "PeopleListCountSubscription")
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Members")
+            try await run.settled()
+            let under = try run.window.elementFrame("Group 01")
+
+            run.handle.fakePeople.publishPersonMembers(
+                Self.members(5, named: "Member"),
+                of: .members,
+                personId: FakePeopleState.personId("Artist")
+            )
+            run.handle.line.release(call: "PeopleListCountSubscription")
+            try await run.settled()
+            #expect(try run.window.elementFrame("Group 01") == under)
+        }
+    }
+
+    @Test("The last member that leaves before the sections leaves no blank row")
+    func theLastMemberThatLeavesBeforeTheSectionsLeavesNoBlankRow() async throws
+    {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                Self.section(.members, rows: 1),
+                Self.section(.memberOf, rows: 30),
+            ]
+            people.persons[0].members = [
+                .members: Self.members(1, named: "Member"),
+                .memberOf: Self.members(30, named: "Group"),
+            ]
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Members")
+            try await run.settled()
+            let before = try run.window.elementFrame("Group 01")
+            let person = FakePeopleState.personId("Artist")
+
+            run.handle.fakePeople.publishPersonMembers(
+                [],
+                of: .members,
+                personId: person
+            )
+            try await run.settled()
+            let after = try run.window.elementFrame("Group 01")
+            #expect(after.minY < before.minY)
+
+            // The sections say the same, so no row was left to take out.
+            run.handle.fakePeople.publishSections(
+                [
+                    Self.section(.members, rows: 0),
+                    Self.section(.memberOf, rows: 30),
+                ],
+                for: person
+            )
+            try await run.settled()
+            #expect(try run.window.elementFrame("Group 01") == after)
+        }
+    }
+
     @Test(
         "A row that arrives before its section counts it leaves the top row in place"
     )

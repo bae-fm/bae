@@ -159,12 +159,7 @@ extension ShotScene {
         )
         let sections = shot.awaited(PulledValues.fixed(page.sections))
         let shownText = shot.awaited(PulledValues.fixed(page.shownText))
-        // A page with no works section never opens the works list, so the scene
-        // waits for the list's answer only when the page has one.
-        let works =
-            page.works.isEmpty
-            ? BridgeListQueries<BridgePersonWork>.fixed([], answers: UnansweredCount())
-            : shot.awaited(BridgeListQueries.fixed(page.works, answers: shot.answers))
+        let works = personWorks(page, in: shot)
         var albums: [BridgePersonSectionKind: BridgeListQueries<BridgeAlbumAppearance>] = [:]
         for (kind, rows) in page.albums {
             albums[kind] = shot.awaited(BridgeListQueries.fixed(rows, answers: shot.answers))
@@ -212,6 +207,25 @@ extension ShotScene {
                 }
             }
         return shot.stage(screen, isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) })
+    }
+
+    /// The list of `page`'s works, of which the page shows as many as its works
+    /// section says. A page with no works section never opens the list, so the
+    /// scene waits for the list's answer only when the page has one.
+    private static func personWorks(
+        _ page: BoardPerson.Page,
+        in shot: ShotLibrary
+    ) -> BridgeListQueries<BridgePersonWork> {
+        if page.works.isEmpty { return .fixed([], answers: UnansweredCount()) }
+        let worksShown = page.sections.sections.first { $0.kind == .works }
+            .map { Int($0.shown) }
+        return shot.awaited(
+            BridgeListQueries.fixed(
+                page.works,
+                answers: shot.answers,
+                pageShown: worksShown
+            )
+        )
     }
 }
 

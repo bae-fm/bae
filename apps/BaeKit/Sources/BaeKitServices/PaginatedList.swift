@@ -46,6 +46,8 @@ where Row.ID: Sendable {
         didSet {
             let empty = count?.rows == 0
             if empty != isEmpty { isEmpty = empty }
+            let counted = count != nil
+            if counted != isCounted { isCounted = counted }
             updateStackPositionCount()
             onCount()
         }
@@ -56,6 +58,10 @@ where Row.ID: Sendable {
     /// this, so a count that changes and stays above zero, or a reopen that
     /// reads the count again, runs none of its body.
     public private(set) var isEmpty = false
+
+    /// Whether the count has answered. A screen that asks only this runs none
+    /// of its body as a later count changes.
+    public private(set) var isCounted = false
 
     /// How many positions a stack that keeps its top row lays out: the
     /// count's, or through the last row delivered while that is past them.

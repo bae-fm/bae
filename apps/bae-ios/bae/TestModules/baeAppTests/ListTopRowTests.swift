@@ -287,6 +287,85 @@ extension ListTopRowTests {
             )
         }
     }
+
+    /// A list's first rows can arrive before its count, and the section then
+    /// lays out what the sections say.
+    @MainActor
+    func testRowsThatArriveBeforeTheCountLeaveASectionItsPlaces() async throws {
+        let members = Self.numbered("Member", 5)
+        let library = Self.libraryWithPerson(
+            sections: [
+                Self.section(.members, rows: 5),
+                Self.section(.memberOf, rows: 20),
+            ],
+            members: [
+                // Core's first window of a list whose screen holds no row
+                // yet has three rows.
+                .members: Self.members(Array(members.prefix(3))),
+                .memberOf: Self.members(Self.numbered("Group", 20)),
+            ]
+        )
+        library.handle.line.hold(read: "PeopleListCountSubscription")
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .artist(id: "kept"),
+            showing: .button(containing: "Member 000"),
+            for: self
+        )
+
+        try await assertStays("Group 000", on: screen) {
+            library.handle.fakePeople.publishPersonMembers(
+                Self.members(members),
+                of: .members,
+                personId: "kept"
+            )
+            library.handle.line.release(call: "PeopleListCountSubscription")
+        }
+    }
+
+    @MainActor
+    func testTheLastMemberThatLeavesBeforeTheSectionsLeavesNoBlankRow()
+        async throws
+    {
+        let library = Self.libraryWithPerson(
+            sections: [
+                Self.section(.members, rows: 1),
+                Self.section(.memberOf, rows: 20),
+            ],
+            members: [
+                .members: Self.members(["Member 000"]),
+                .memberOf: Self.members(Self.numbered("Group", 20)),
+            ]
+        )
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .artist(id: "kept"),
+            showing: .button(containing: "Member 000"),
+            for: self
+        )
+        let group = HostedQuery.button(containing: "Group 000")
+        let before = try await screen.element(group).frame
+
+        library.handle.fakePeople.publishPersonMembers(
+            [],
+            of: .members,
+            personId: "kept"
+        )
+        try await screen.untilSettled("the member to leave")
+        let after = try await screen.element(group).frame
+        XCTAssertLessThan(after.minY, before.minY)
+
+        // The sections say the same, so no row was left to take out.
+        try await assertStays("Group 000", on: screen) {
+            library.handle.fakePeople.publishSections(
+                [
+                    Self.section(.members, rows: 0),
+                    Self.section(.memberOf, rows: 20),
+                ],
+                for: "kept"
+            )
+        }
+    }
 }
 
 /// The rows the tests give their lists.

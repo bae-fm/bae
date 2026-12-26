@@ -305,16 +305,15 @@ private fun rememberSectionShown(
 }
 
 /**
- * How many positions the page lays out of [section], whose rows this store reads, from the same answer as those rows:
- * the delivery's `shown` for Works, and else the list's positions, at most `most`. Until the list has answered, it is
- * the section's `shown`.
+ * How many positions the page lays out of [section], whose rows this store reads: for Works, the `shown` that comes
+ * with the rows, and for another section the list's positions, at most `most`. Until the rows of Works arrive, or the
+ * count of another section answers, it is the section's `shown`.
  */
 private fun PersonSectionPageStore.positionsLaidOut(section: BridgePersonSection): Int =
-    when {
-        section.kind == BridgePersonSectionKind.Works -> viewShown ?: section.shown.toInt()
-        positionCount > 0 -> minOf(positionCount, section.most.toInt())
-        else -> section.shown.toInt()
-    }
+    when (section.kind) {
+        BridgePersonSectionKind.Works -> worksShown
+        else -> countedPositions?.let { minOf(it, section.most.toInt()) }
+    } ?: section.shown.toInt()
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */
 @Composable

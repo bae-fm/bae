@@ -38,6 +38,7 @@ import fm.bae.app.ui.components.BAR_SUBJECT_TAG
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -427,6 +428,42 @@ class PersonPageInteractionTest : PersonInteraction() {
             items = 4,
             size = 4,
         )
+    }
+
+    @Test
+    fun rowsThatAnswerBeforeTheCountLeaveASectionItsPlaces() {
+        val composer = personId(HARBOR_COMPOSER)
+        val kind = BridgePersonSectionKind.Members
+        val five = (100 until 105).map(::member)
+        peoplePages.setSections(composer, listOf(membersSection(kind, five, most = 5), below))
+        // The window answers three of the five rows, and the count nothing yet.
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five.take(3)), movedBy = 0)
+        compose.openComposer(HARBOR_COMPOSER)
+        val under = topOf("Member of")
+
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five), movedBy = 0)
+        peoplePages.answerSectionCount(composer, kind, rows = 5, items = 5)
+        compose.waitForIdle()
+
+        // A member's row with no instrument is shorter than a placeholder, so what is below does not move down as long
+        // as the section had all five places.
+        assertTrue(topOf("Member of") <= under)
+    }
+
+    @Test
+    fun theLastMemberThatLeavesBeforeTheSectionsLeavesNoBlankRow() {
+        val composer = personId(HARBOR_COMPOSER)
+        val kind = BridgePersonSectionKind.Members
+        peoplePages.setSections(composer, listOf(membersSection(kind, listOf(member(100)), most = 5), below))
+        compose.openComposer(HARBOR_COMPOSER)
+        val under = topOf("Member of")
+        val pitch = topOf("Member 1") - topOf("Member 0")
+
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(emptyList()), movedBy = 0)
+        peoplePages.answerSectionCount(composer, kind, rows = 0, items = 0)
+        compose.waitForIdle()
+
+        assertEquals(under - pitch, topOf("Member of"))
     }
 
     @Test

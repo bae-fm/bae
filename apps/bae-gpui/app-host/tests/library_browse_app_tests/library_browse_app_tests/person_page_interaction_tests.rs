@@ -709,6 +709,45 @@ fn a_member_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_plac
     stage.close();
 }
 
+/// A list's first rows can arrive before its count, and the section then lays out what the
+/// sections say.
+#[gpui::test]
+fn rows_that_arrive_before_the_count_leave_a_section_its_places(cx: &mut TestAppContext) {
+    let (kind, bands) = (BridgePersonSectionKind::Members, BridgePersonSectionKind::MemberOf);
+    let mut fixtures = fixtures(vec![section(bands.clone(), 2, 2)], Vec::new());
+    fixtures.lists.set(list_key(kind.clone()), vec![Ok(members(100, 5))]);
+    fixtures.lists.set(list_key(bands.clone()), vec![Ok(members(0, 2))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let line = stage.browse.line.clone();
+    line.hold("subscribe_people_list_count");
+    let sections = vec![members_section(5), section(bands, 2, 2)];
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    assert!(line.hand_on("subscribe_person_sections"));
+    stage.window.visual.run_until_parked();
+    assert!(line.hand_on("subscribe_people_list_view"));
+    stage.window.visual.run_until_parked();
+    let under = stage.tops("Member of");
+    line.release("subscribe_people_list_count");
+    stage.settle(cx);
+    assert_eq!(stage.tops("Member of"), under);
+    stage.close();
+}
+
+#[gpui::test]
+fn the_last_member_that_leaves_before_the_sections_leaves_no_blank_row(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Members;
+    let mut stage = works_above_bands(members_section(1), members(100, 1), cx);
+    let before = stage.tops("Member of");
+    stage.list_changed(list_key(kind), members(0, 0), 0, cx);
+    let under = stage.tops("Member of");
+    assert!(under[0].1 < before[0].1);
+    let sections = above_bands(members_section(0));
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.settle(cx);
+    assert_eq!(stage.tops("Member of"), under);
+    stage.close();
+}
+
 /// Core moves a list's window with the row that the screen keeps, so a section that shows its
 /// first rows alone stops keeping a row that left it.
 #[gpui::test]

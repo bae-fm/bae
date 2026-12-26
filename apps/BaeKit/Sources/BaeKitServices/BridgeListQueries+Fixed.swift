@@ -63,18 +63,21 @@ import BaeKitStore
     extension BridgeListQueries {
         /// The delivery a fixed list's view answers the rows from `first` to
         /// `last` on screen with: the rows of their `FixedWindow`, where the
-        /// rows arrive in order.
+        /// rows arrive in order. `pageShown` is the delivery's `shown`, which a
+        /// list of a person's works gives.
         public static func fixedDelivery(
             first: Int,
             last: Int,
-            rows: [Row]
+            rows: [Row],
+            pageShown: Int? = nil
         ) -> ListViewDelivery<Row> {
             let window = FixedWindow(first: first, last: last)
             let start = min(window.start, rows.count)
             let end = min(start + window.limit, rows.count)
             return ListViewDelivery(
                 start: start,
-                rows: start < end ? Array(rows[start..<end]) : []
+                rows: start < end ? Array(rows[start..<end]) : [],
+                shown: pageShown
             )
         }
 
@@ -86,7 +89,8 @@ import BaeKitStore
             _ rows: [Row],
             answers: UnansweredCount,
             sections: [BridgeLibraryBrowseSection] = [],
-            extra: LibraryListCount.Extra = .library(.none)
+            extra: LibraryListCount.Extra = .library(.none),
+            pageShown: Int? = nil
         ) -> BridgeListQueries<Row> {
             let view: @Sendable (BridgeRowsOnScreen) -> ListViewQuery<Row> = {
                 shown in
@@ -103,7 +107,8 @@ import BaeKitStore
                                 window: Self.fixedDelivery(
                                     first: shown.lowerBound,
                                     last: shown.upperBound,
-                                    rows: rows
+                                    rows: rows,
+                                    pageShown: pageShown
                                 )
                             )
                         },

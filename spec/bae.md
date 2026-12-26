@@ -1734,7 +1734,9 @@ Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them), and nothing else shows a count but
 the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
-their first five rows. When a row arrives in or leaves a section, the page
+their first five rows. While the page reads a section's rows, the section keeps
+the places it is to show, so the sections under it don't move.
+When a row arrives in or leaves *Works*, the page
 shows the change and the section's new last row in one step. On Windows and
 Linux, resizing the page changes how many tiles fill its two rows. Changing the device language refreshes the bio
 and links independently of the tiles. On a computer, a click on a tile of an *Albums* or role
