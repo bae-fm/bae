@@ -114,14 +114,21 @@ private struct MergeCandidateRows: View {
     let list: PaginatedList<BridgeMergeCandidate>
     let onPick: (String) -> Void
 
+    @State
+    private var rows = ShortestRow()
+
     var body: some View {
         Group {
             if let count = list.count, count.rows > 0 {
                 IosSection {
                     IosList {
-                        KeptListRows(list: list) { position in
-                            row(list.row(at: position))
+                        LazyVStack(spacing: 0) {
+                            KeptListRows(list: list) { position in
+                                row(list.row(at: position))
+                                    .measuresRow(into: rows)
+                            }
                         }
+                        .fitsWindow(of: list, rows: rows)
                     }
                     .keptList(list)
                 }

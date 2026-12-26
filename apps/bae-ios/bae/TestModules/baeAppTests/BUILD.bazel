@@ -44,6 +44,7 @@ bae_ios_swift_test_library(
         "PeopleLeavingTests.swift",
         "PeopleScreenTestCase.swift",
         "PersonMenuOpensPlaylistsTests.swift",
+        "PersonMergeFinderTests.swift",
         "PersonPageFixture.swift",
         "PersonPageTests.swift",
         "PinningTests.swift",

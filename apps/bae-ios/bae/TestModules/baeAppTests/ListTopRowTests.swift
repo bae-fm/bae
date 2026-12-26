@@ -19,7 +19,7 @@ final class ListTopRowTests: HostedTestCase {
         let (library, screen) = try await peopleList(.artists, names: names, showing: "Artist 000")
         try await screen.scroll(1000)
         try await screen.untilSettled("the list to scroll")
-        let before = try lastReport(of: library)
+        let before = try library.lastRowsOnScreen("listView.setVisible")
         let added = 5 * (before.last - before.first + 1)
 
         try await assertStays("Artist 018", on: screen) {
@@ -28,7 +28,7 @@ final class ListTopRowTests: HostedTestCase {
         }
 
         XCTAssertEqual(
-            try lastReport(of: library),
+            try library.lastRowsOnScreen("listView.setVisible"),
             BridgeRowsOnScreen(
                 first: before.first + added,
                 last: before.last + added,
@@ -55,26 +55,13 @@ final class ListTopRowTests: HostedTestCase {
 
     @MainActor
     func testAPersonTheMergeFinderFindsAboveLeavesTheTopRowInPlace() async throws {
-        let candidates = Self.numbered("Person", 60).map(Self.candidate)
-        let library = FakeLibrary(
-            handle: FakeAppHandle(
-                albumRows: [],
-                people: FakePeopleState(persons: [], mergeCandidates: candidates)
-            )
-        )
-        let screen = try await HostedScreen.fakeSheet(
-            PersonMergeSheet(personId: "kept", name: "Kept"),
-            in: library,
-            for: self
-        )
-        try await screen.untilSettled("the merge finder to list its people") {
-            screen.find(.button(containing: "Person 000")) != nil
-        }
+        let candidates = Self.numbered("Person", 60).map(BridgeMergeCandidate.named)
+        let (library, screen) = try await mergeFinder(over: candidates)
         try await screen.scroll(600)
 
         try await assertStays("Person 012", on: screen) {
             library.handle.fakePeople.publishMergeCandidates(
-                [Self.candidate("Added")] + candidates,
+                [BridgeMergeCandidate.named("Added")] + candidates,
                 personId: "kept",
                 for: ""
             )
@@ -242,25 +229,11 @@ final class ListTopRowTests: HostedTestCase {
     private func rerunListReads(of library: FakeLibrary) throws {
         try XCTUnwrap(library.handle.albums() as? FakeAlbums).rerunListReads()
     }
-
-    /// The rows on screen as the artists or composers list last reported them.
-    @MainActor
-    private func lastReport(of library: FakeLibrary) throws -> BridgeRowsOnScreen {
-        let call = try XCTUnwrap(
-            library.line.calls.all.last { $0.name == "listView.setVisible" }
-        )
-        let parts = call.arguments.components(separatedBy: ", ")
-        return BridgeRowsOnScreen(
-            first: try XCTUnwrap(UInt64(parts[0])),
-            last: try XCTUnwrap(UInt64(parts[1])),
-            keepsTopRow: parts.last == "keeps"
-        )
-    }
 }
 
 /// The rows the tests give their lists.
 extension ListTopRowTests {
-    private static func numbered(_ name: String, _ count: Int) -> [String] {
+    static func numbered(_ name: String, _ count: Int) -> [String] {
         (0..<count).map { String(format: "\(name) %03d", $0) }
     }
 
@@ -314,24 +287,6 @@ extension ListTopRowTests {
         )
         return FakeLibrary(
             handle: FakeAppHandle(albumRows: [], people: FakePeopleState(persons: [person]))
-        )
-    }
-
-    private static func candidate(_ name: String) -> BridgeMergeCandidate {
-        BridgeMergeCandidate(
-            found: BridgeArtistSearchResult(
-                artist: BridgeExistingPerson(
-                    personId: name,
-                    name: name,
-                    sortName: nil,
-                    musicbrainzArtistId: nil,
-                    discogsArtistId: nil
-                ),
-                image: nil,
-                matchedOtherName: nil,
-                says: nil
-            ),
-            sections: [.members]
         )
     }
 
