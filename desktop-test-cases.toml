@@ -2362,6 +2362,12 @@ reason = "The Swift apps copy each bridge track into a Track value of their own,
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/LightboxImageLoadTests.swift::aNewImagesPhaseChangesOnlyWithTheStoresAnswer",
+]
+reason = "SwiftUI runs a view again at each write of an observed property that the view reads, and GPUI draws a view when the app notifies it."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/MacTableHeaderTests.swift::pointsAsAppKitDoes",
 ]
 reason = "AppKit draws the Mac's table headers, and GPUI draws its own."
