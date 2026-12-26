@@ -510,12 +510,11 @@ private struct SelectionReadFailure: Error {}
 extension StorageSelectionQuery {
     /// A selection read whose first read fails, and which then ends.
     fileprivate static func failingOnce() -> StorageSelectionQuery {
-        let pulls = CallLog<String>()
+        let pulls = Counter()
         return StorageSelectionQuery(
             setSelected: { _ in },
             values: PulledValues(read: {
-                pulls.record("pull")
-                if pulls.all.count == 1 { throw SelectionReadFailure() }
+                if pulls.increment() == 1 { throw SelectionReadFailure() }
                 throw BridgeError.Cancelled
             })
         )
