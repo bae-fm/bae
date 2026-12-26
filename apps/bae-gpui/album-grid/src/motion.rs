@@ -15,6 +15,9 @@ use gpui::{SpringConfig, SpringState};
 /// view, and its opacity.
 pub(crate) type Axes = [f32; 5];
 
+/// Which of the axes is the top.
+const TOP: usize = 1;
+
 /// Which of the axes is the opacity.
 pub(crate) const OPACITY: usize = 4;
 
@@ -213,27 +216,44 @@ impl GridMotion {
         [left, top, width, 0., 0.]
     }
 
+    /// Where a slot that the draw before didn't have starts, and how fast it
+    /// moves there: where the old rows put it, and for a detail, as far from
+    /// there as the card it opens under was drawn from its own place.
+    fn undrawn(&self, place: SlotPlace) -> Option<(Axes, Axes)> {
+        let mut at = place.destination(&self.rows, self.offset)?;
+        let mut velocity = [0.; 5];
+        if let SlotPlace::Detail(position) = place {
+            let card =
+                self.from.values().find(|posed| posed.place.card_position() == Some(position));
+            if let Some(card) = card {
+                let rested = card.place.destination(&self.rows, self.offset);
+                at[TOP] += card.at[TOP] - rested.expect("the old rows have a card they drew")[TOP];
+                velocity[TOP] = card.velocity[TOP];
+            }
+        }
+        Some((at, velocity))
+    }
+
     /// Where the slot `key`, whose destination is `to`, is at this draw.
     pub(crate) fn pose(&mut self, key: &MotionKey, place: SlotPlace, to: Axes) -> Posed {
-        let start = *self.starts.entry(key.clone()).or_insert_with(|| {
-            // A slot the draw before didn't have starts where the old rows
-            // put it.
+        let start = self.starts.get(key).copied().unwrap_or_else(|| {
             let before = self
                 .from
                 .get(key)
                 .map(|posed| (posed.at, posed.velocity))
-                .or_else(|| place.destination(&self.rows, self.offset).map(|at| (at, [0.; 5])));
+                .or_else(|| self.undrawn(place));
             before.map_or_else(Default::default, |(at, velocity)| {
                 // Where the slot's destination stood as the change began,
                 // before any scroll since.
                 let mut changed = to;
-                changed[1] += self.scrolled as f32;
+                changed[TOP] += self.scrolled as f32;
                 std::array::from_fn(|axis| SpringState {
                     position: at[axis] - changed[axis],
                     velocity: velocity[axis],
                 })
             })
         });
+        self.starts.insert(key.clone(), start);
         let left = start.map(|start| self.spring.step(start, 0., self.elapsed));
         if left.iter().zip(REST).all(|(left, rest)| spring_rests(*left, rest)) {
             return Posed { place, at: to, velocity: [0.; 5] };

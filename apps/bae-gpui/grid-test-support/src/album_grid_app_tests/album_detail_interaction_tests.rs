@@ -3,7 +3,8 @@ use gpui::{px, size, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{
-        album, opening_budget, press_budget, scroll_budget, Albums, First, GridFixture,
+        album, bounds, opening_budget, press_budget, scroll_budget, spring_opening_budget, Albums,
+        First, GridFixture,
     },
     grid_window::WIDTH,
     test_detail::DETAIL_HEIGHT,
@@ -74,6 +75,31 @@ async fn the_detail_open_before_stays_until_the_next_has_read(_cx: &mut TestAppC
     fixture.within(read, |fixture| fixture.read_detail("album-2"));
     assert_eq!(fixture.bounds("test-detail-album-1"), None);
     assert!(fixture.bounds("test-detail-album-2").is_some());
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_moving_card_takes_a_click_where_it_is_drawn(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(8)).await;
+    // High enough to show the detail under the second row.
+    fixture.resize_height(900.);
+    fixture.allow_motion();
+    let rows = fixture.rows();
+    let (above, below) = (rows[0][0], rows[1][0]);
+    let start = bounds(&mut fixture, below);
+    fixture.click_to_first_draw(above);
+    for _ in 0..2 {
+        fixture.frame();
+    }
+    let drawn = bounds(&mut fixture, below);
+    let place = gpui::point(drawn.center().x, drawn.origin.y + px(10.));
+    assert!(drawn.origin.y > start.origin.y, "the card has not left its place");
+    assert!(place.y < start.origin.y + px(DETAIL_HEIGHT), "the card is at its final place already");
+    fixture.within(spring_opening_budget("Press a moving card"), |fixture| {
+        fixture.click_at_to_first_draw(place);
+        fixture.motion();
+    });
+    assert_detail_under(&mut fixture, below);
     fixture.finish();
 }
 
