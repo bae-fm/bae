@@ -129,7 +129,16 @@ extension SaveAsSettingsInteractionTests {
                         )
                     }
                 }
-                try await handOnInOrder("replaceSavePreset", in: settings)
+                // The editor cancels the older rename as it sends the newer
+                // one, which leaves the newer one alone to hand on.
+                #expect(
+                    settings.app.line.handOnHeld(call: "replaceSavePreset")
+                )
+                try await settings.settled()
+                #expect(
+                    !settings.app.line.handOnHeld(call: "replaceSavePreset")
+                )
+                settings.app.line.release(call: "replaceSavePreset")
                 _ = try settings.screen.textField(showing: "FLAC", in: sheet)
                 try settings.expectText("FLAC")
             }
