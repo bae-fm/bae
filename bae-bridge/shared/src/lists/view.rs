@@ -90,7 +90,8 @@ pub struct BridgeRowsOnScreen {
     /// The position of the first row on screen, or of the row the screen keeps
     /// while it shows other rows.
     pub first: u64,
-    /// The position of the last row on screen.
+    /// The position of the last row on screen, or, while the screen keeps a
+    /// row it shows no longer, of the last of a screen of rows from that one.
     pub last: u64,
     /// Whether the screen keeps its top row on screen where it is when rows
     /// come or go above it.

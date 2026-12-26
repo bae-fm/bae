@@ -231,8 +231,9 @@ where Row.ID: Sendable {
     }
 
     /// Keep `row` where it is (`keepsTopRow`) though the screen scrolled it off
-    /// and shows other rows. The list reports the rows from `row` far enough
-    /// that the rows the screen holds stay read.
+    /// and shows other rows, none of which it draws from what core reads until
+    /// it names a row on screen again. The list reports a screen of rows from
+    /// `row`, so core's window stays around it.
     public func keepOffScreenRow(_ row: Int) {
         name(NamedTopRow(position: row, isOnScreen: false), kept: true)
     }
@@ -455,20 +456,9 @@ extension PaginatedList {
         if let topRow {
             let first = topRow.position
             let end = first + screen - 1
-            guard topRow.isOnScreen else {
-                guard let held else { return first...end }
-                // Core reads as many rows before the first one reported as it
-                // is told are on screen, so a span that reaches as far past the
-                // kept row as the held rows reach before it keeps them read.
-                return
-                    first...max(
-                        end,
-                        held.upperBound,
-                        first + (first - held.lowerBound)
-                    )
-            }
             // Rows held from before a scroll are not around the new top row.
-            guard let held, held.contains(first) else { return first...end }
+            guard topRow.isOnScreen, let held, held.contains(first)
+            else { return first...end }
             return first...max(held.upperBound, end)
         }
         guard let held else { return opening...(opening + screen - 1) }

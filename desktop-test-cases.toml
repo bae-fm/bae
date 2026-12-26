@@ -4964,7 +4964,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+Folders.swift::aLongFolderListScrolls",
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests+Arrows.swift::anArrowWithNoSelectionStartsAtTheFirstReleaseInSight",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PaginatedListTests.swift::aListWithNoTopRowReportsTheRowsTheScreenHolds",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PaginatedListTests.swift::aRowKeptOffScreenIsReportedWithTheRowsTheScreenHolds",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PaginatedListTests.swift::aRowKeptOffScreenIsReportedAsAScreenOfRows",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::aFailedSelectionReadDropsTheSoleRelease",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSlotTests.swift::aFirstReadThatFailsBeforeItsCountIsSurfaced",
 ]

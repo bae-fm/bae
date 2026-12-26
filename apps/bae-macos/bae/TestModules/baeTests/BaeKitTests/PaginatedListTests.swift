@@ -654,12 +654,12 @@ extension PaginatedListTests {
         list.cancel()
     }
 
-    /// Core reads as many rows before the first one reported as it is told are
-    /// on screen, so the report reaches as far past a row kept off screen as
-    /// the rows on screen reach before it.
+    /// The screen that keeps a row it scrolled off draws nothing that core
+    /// reads until its move returns, so the report stays a screen of rows from
+    /// the kept one, however far the screen scrolled.
     @MainActor
-    @Test("a row kept off screen is reported with the rows the screen holds")
-    func aRowKeptOffScreenIsReportedWithTheRowsTheScreenHolds() async throws {
+    @Test("a row kept off screen is reported as a screen of rows from it")
+    func aRowKeptOffScreenIsReportedAsAScreenOfRows() async throws {
         let probe = ProbeList(ids(0...1999))
         let list = try await open(probe)
         let view = try #require(probe.views.first)
@@ -667,11 +667,8 @@ extension PaginatedListTests {
         let tasks = held(list, 1000...1010)
         try await Wait.until { view.shown == 1000...1010 }
 
-        list.keepOffScreenRow(1020)
-        #expect(view.shown == 1020...1040)
-
-        list.keepOffScreenRow(990)
-        #expect(view.shown == 990...1010)
+        list.keepOffScreenRow(20)
+        #expect(view.shown == 20...30)
         for task in tasks { task.cancel() }
         list.cancel()
     }
