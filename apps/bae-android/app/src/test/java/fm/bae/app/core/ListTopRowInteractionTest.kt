@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.FakeCoreTestApp
@@ -453,6 +454,97 @@ class ListTopRowInteractionTest : InteractionOnFake() {
                 compose.onNodeWithText("Queue track 041").assertIsDisplayed()
                 assertEquals(top, topOf("Queue track 041"))
             },
+        )
+    }
+
+    /**
+     * Scrolls the queue to the track 040 and drops the track 043 above it, with the move's return held: core moves
+     * the track 040 a row down, and the app has read that.
+     */
+    private fun dropATrackAboveTheTopOne(): FakePlayer {
+        val player = openQueue()
+        // The playing track and the context's label are the items above the upcoming tracks.
+        queueList().performScrollToIndex(41)
+        compose.waitForIdle()
+        answers.hold("reorderEntry")
+        val above = pixelsFromTop("Queue track 040") - pixelsFromTop("Queue track 043")
+        compose.lift(compose.onNodeWithText("Queue track 043"))
+        compose.mainClock.autoAdvance = false
+        queueList().performTouchInput { moveBy(Offset(0f, above)) }
+        compose.mainClock.advanceTimeBy(TWO_FRAMES_MS)
+        queueList().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(listOf("reorderEntry entry-44"), player.transportCalls)
+        return player
+    }
+
+    private fun returnTheMove() {
+        assertTrue(answers.handOnHeld("reorderEntry"))
+        compose.waitForIdle()
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aScrollUpDuringAMoveKeepsTheRowsInPlaceAtItsReturn() {
+        val player = dropATrackAboveTheTopOne()
+        val shown = listOf("Queue track 039", "Queue track 043", "Queue track 040", "Queue track 041")
+        var tops = emptyList<Pair<String, Dp>>()
+        // The track 040, which the drop did not move.
+        assertEquals("entry-41", player.followedUpcoming)
+
+        perform(
+            QueueInteraction.SCROLL_UP_A_ROW_DURING_A_QUEUE_MOVE,
+            action = {
+                queueList().performScrollToIndex(40)
+                compose.waitForIdle()
+                assertEquals("entry-41", player.followedUpcoming)
+                tops = shown.map { it to topOf(it) }
+                returnTheMove()
+            },
+            shows = { assertEquals(tops, shown.map { it to topOf(it) }) },
+        )
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aScrollDownPastTheOldPlaceDuringAMoveKeepsTheRowsInPlaceAtItsReturn() {
+        dropATrackAboveTheTopOne()
+        val shown = listOf("Queue track 045", "Queue track 046", "Queue track 047")
+        var tops = emptyList<Pair<String, Dp>>()
+
+        perform(
+            QueueInteraction.SCROLL_DOWN_DURING_A_QUEUE_MOVE,
+            action = {
+                queueList().performScrollToIndex(46)
+                compose.waitForIdle()
+                tops = shown.map { it to topOf(it) }
+                returnTheMove()
+            },
+            shows = { assertEquals(tops, shown.map { it to topOf(it) }) },
+        )
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aScrollPastAScreenDuringAMoveKeepsTheRowsInPlaceAtItsReturn() {
+        dropATrackAboveTheTopOne()
+        val slot = topOf("Queue track 043")
+        val rowHeight = pixelsFromTop("Queue track 040") - pixelsFromTop("Queue track 043")
+        // A screen and a half of rows.
+        val rows = (queueList().fetchSemanticsNode().size.height / rowHeight).toInt() * 3 / 2
+        val top = "Queue track %03d".format(40 - rows)
+
+        perform(
+            QueueInteraction.SCROLL_PAST_A_SCREEN_DURING_A_QUEUE_MOVE,
+            action = {
+                queueList().performScrollToIndex(41 - rows)
+                compose.waitForIdle()
+                // The queue has not read the row on top.
+                compose.onNodeWithText(top).assertDoesNotExist()
+                returnTheMove()
+            },
+            shows = { assertEquals(slot, topOf(top)) },
         )
     }
 }

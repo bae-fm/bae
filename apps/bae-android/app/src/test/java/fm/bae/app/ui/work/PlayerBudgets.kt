@@ -146,6 +146,7 @@ internal object PlayerBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_FULL_PLAYER, 40, MEASURED),
             WorkBudgets.FrameException(QueueInteraction.OPEN_QUEUE, 40, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(QueueInteraction.REMOVE_FROM_QUEUE, 29, MEASURED),
+            WorkBudgets.FrameException(QueueInteraction.SCROLL_PAST_A_SCREEN_DURING_A_QUEUE_MOVE, 40, ROWS_FADE_IN_AFTER_THE_MOVE),
             WorkBudgets.FrameException(QueueInteraction.SCROLL_THE_QUEUE_DURING_A_DRAG, 25, DRAG_AND_SCROLL_STEP_BY_FRAME),
             WorkBudgets.FrameException(QueueInteraction.SKIP_TO_QUEUE_ENTRY, 27, MEASURED),
         )

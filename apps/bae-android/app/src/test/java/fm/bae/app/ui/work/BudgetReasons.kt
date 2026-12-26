@@ -274,6 +274,10 @@ internal const val CORE_MOVES_THE_KEPT_ROW =
     "core keeps the first row the drag did not move, so the list scrolls by the move core answers the drop with, and " +
         "core answers the report of the new places"
 
+/** Why a queue move that returns with unread rows on screen takes frames beyond the default. */
+internal const val ROWS_FADE_IN_AFTER_THE_MOVE =
+    "core reads the rows on screen once the move returns, and each fades in over its placeholder a frame at a time"
+
 /** Why the reports of the rows on screen cost a drag of the queue's top upcoming row frames. */
 internal const val DRAG_REPORTS_THE_UNMOVED_ROWS =
     "the report of the rows on screen leaves out the row the drag moved, so the queue answers one report while the " +

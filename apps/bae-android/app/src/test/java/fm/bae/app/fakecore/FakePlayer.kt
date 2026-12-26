@@ -89,6 +89,9 @@ internal class FakePlayer(
     /** The rows on screen the app last told the upcoming view; null until it tells them. */
     val reportedUpcoming: BridgeRowsOnScreen? get() = synchronized(lock) { viewReads.last().reported }
 
+    /** The entry of the upcoming track that the view follows, the one the app last reported as its top row. */
+    val followedUpcoming: String? get() = synchronized(lock) { viewReads.last().followed }
+
     /** A sync adds [tracks] to the context, right after the playing one. */
     fun syncAddsNext(tracks: List<BridgeListedTrack>) {
         synchronized(lock) {
@@ -419,6 +422,9 @@ internal class FakeUpcomingViewSubscription(
     /** The rows on screen the app last reported; null until it reports. */
     var reported: BridgeRowsOnScreen? = null
         private set
+
+    /** The entry the view follows. */
+    val followed: String? get() = onScreen.keptId
 
     /** Deliver the window over [tail] when it differs from the one last delivered. */
     fun deliver(tail: List<BridgeQueueEntry>) {

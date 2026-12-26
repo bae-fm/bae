@@ -107,7 +107,10 @@ private class OwingCalls(
         override fun resumeWith(result: Result<Any?>) {
             val answer = result.getOrNull()
             if (answer != null && method.opensRead()) line.openReads.opened(method.name, arguments, answer)
-            line.owedByCall(method.name, arguments, caller.context[AnsweringCall]) { caller.intercepted().resumeWith(result) }
+            // The call's name as the interface declares it: Kotlin's compiler ends the name of a method that
+            // returns an inline class, such as ULong, with a dash and a hash.
+            val name = method.name.substringBefore('-')
+            line.owedByCall(name, arguments, caller.context[AnsweringCall]) { caller.intercepted().resumeWith(result) }
         }
     }
 }

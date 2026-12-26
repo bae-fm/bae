@@ -15,6 +15,9 @@ internal class FakeRowsOnScreen(
     /** The id of the row the screen keeps on top, with the position it has it at; null while it keeps none. */
     private var kept: Pair<String, Int>? = null
 
+    /** The id of the row the screen keeps on top, which core follows; null while it keeps none. */
+    val keptId: String? get() = kept?.first
+
     /** The app reports [rows], where [idAt] gives the id of the row at a position. */
     fun report(
         rows: BridgeRowsOnScreen,

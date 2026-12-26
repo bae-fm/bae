@@ -6,12 +6,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowRowsOnScreen
+import fm.bae.app.ui.HeldRow
 import fm.bae.app.ui.RowsFollowed
 
 /**
  * Tells the tail which of its rows show in [listState], at their places in core's read, and keeps the first one that no
- * drag moved where it is while an upcoming track is the first item on screen. [aboveUpcoming] adds the list's items
- * above the upcoming tracks. The list takes the modifier of [followed].
+ * drag moved where it is while an upcoming track is the first item on screen. From a drop until the lane shows core's
+ * read again, the row it tells the tail to keep is the lane's kept one ([ContextLaneOrder.keptRow]), wherever the
+ * person scrolls. [aboveUpcoming] adds the list's items above the upcoming tracks. The list takes the
+ * modifier of [followed].
  */
 @Composable
 internal fun FollowUpcomingRows(
@@ -21,17 +24,31 @@ internal fun FollowUpcomingRows(
     followed: RowsFollowed,
     aboveUpcoming: LazyListScope.() -> Boolean,
 ) {
+    val item = { index: Int -> ItemCount().apply { aboveUpcoming() }.count + index }
     FollowRowsOnScreen(
         listState = listState,
         followed = followed,
         topRowMovedBy = { queue.order.context.topRowMovedBy },
-        position = { item -> queue.upcomingRow(item.key)?.index },
-        item = { index -> ItemCount().apply { aboveUpcoming() }.count + index },
-        moved = { item -> queue.upcomingRow(item.key)?.movedByDrag == true },
+        position = { drawn -> queue.order.upcomingRow(drawn.key)?.index },
+        item = item,
+        moved = { drawn -> queue.order.upcomingRow(drawn.key)?.movedByDrag == true },
+        held = {
+            queue.order.context.keptRow
+                ?.let { kept -> HeldRow(position = kept.index, item = item(kept.position)) }
+        },
         movesTakenOff = { queue.order.context.movesTakenOff },
         report = session.playback.upcoming::show,
     )
 }
+
+/**
+ * The position in what's playing from of the first of its rows on screen in [listState]; null while the screen shows
+ * none.
+ */
+internal fun QueueOrder.topUpcomingPosition(listState: LazyListState): Int? =
+    listState.layoutInfo.visibleItemsInfo
+        .firstNotNullOfOrNull { upcomingRow(it.key) }
+        ?.let { context.positionOf(it.index) }
 
 /** A list's scope that counts the items it is given and composes none. */
 private class ItemCount : LazyListScope {
@@ -57,7 +74,7 @@ private class ItemCount : LazyListScope {
 }
 
 /** Where core's read has the upcoming track of the item keyed [key]; null for any other item. */
-private fun ReorderableQueue.upcomingRow(key: Any): CoreRow? =
+private fun QueueOrder.upcomingRow(key: Any): CoreRow? =
     when {
         key !is String -> {
             null
@@ -70,7 +87,7 @@ private fun ReorderableQueue.upcomingRow(key: Any): CoreRow? =
         }
 
         else -> {
-            order.coreRowOf(key)
+            coreRowOf(key)
         }
     }
 

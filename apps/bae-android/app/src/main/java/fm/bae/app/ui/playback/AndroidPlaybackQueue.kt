@@ -163,7 +163,7 @@ internal fun rememberReorderableQueue(
     // read of the order the queue's tables hold, whether the reorder moved the row, moved nothing or failed
     // (and the sheet shows its error).
     val onDropped: () -> Unit = {
-        order.released()?.let { drop ->
+        order.released(order.topUpcomingPosition(listState))?.let { drop ->
             scope.launch {
                 failures.answer(
                     "reorderEntry",

@@ -101,13 +101,23 @@ class QueueOrder {
 
     /**
      * The drag ended: the reorder to send core, with the entries of the rows beside the dragged row as the
-     * drag left them, or null when it moved nothing.
+     * drag left them, or null when it moved nothing. [topContext] is the position in what's playing from of the
+     * first of its rows on screen, null while the screen shows none; a move in that lane keeps a row from there
+     * until the reorder returns ([ContextLaneOrder.keepRow]).
      */
-    fun released(): LaneDrop? {
+    fun released(topContext: Int?): LaneDrop? {
         val ended = drag
         drag = null
         val row = ended?.takeIf { it.moved }?.row ?: return null
         val (lane, position) = row.place
+        if (lane == BridgeQueueLane.CONTEXT) {
+            if (topContext == null) {
+                // The row the person dropped is on screen, so a lane with none there is a bug here.
+                logger.error("a row of what's playing from was dropped while the screen showed no row of it")
+            } else {
+                context.keepRow(topContext)
+            }
+        }
         return LaneDrop(row.entryId, lane, above = entryIdAt(lane, position - 1), below = entryIdAt(lane, position + 1))
     }
 
@@ -211,6 +221,19 @@ class ContextLaneOrder {
     val kind: BridgePlaybackSourceKind?
         get() = source?.kind
 
+    /** The tail index in core's read of the row the lane keeps; null while it keeps none. */
+    private var keptIndex by mutableStateOf<Int?>(null)
+
+    /**
+     * The row the lane keeps from a drop until it shows core's read again, which the screen keeps where it is
+     * then, however far the person has scrolled from it; null while no drop's move is out.
+     */
+    val keptRow: KeptLaneRow?
+        get() =
+            keptIndex?.let { index ->
+                KeptLaneRow(index, positionOf(index))
+            }
+
     /** How many times the lane has taken a drag's moves off to show core's order. */
     var movesTakenOff by mutableIntStateOf(0)
         private set
@@ -218,6 +241,7 @@ class ContextLaneOrder {
     /** Show [context] from its first row, with no moves over it. */
     fun seed(context: QueueContext?) {
         source = context
+        keptIndex = null
         if (moves.isNotEmpty()) {
             moves.clear()
             movesTakenOff++
@@ -235,6 +259,19 @@ class ContextLaneOrder {
         val read = readIndexAt(index)
         return CoreRow(read, movedByDrag = moves.any { it.moved == read })
     }
+
+    /**
+     * Keep the first row from the position [top] down that no drag moved, else the nearest such row above it. A
+     * lane that keeps a row already, as at a second drop before the first one's reorder returns, keeps that one.
+     */
+    fun keepRow(top: Int) {
+        if (keptIndex != null) return
+        val unmoved = { position: Int -> !coreRowAt(position).movedByDrag }
+        keptIndex = readIndexAt((top until size).firstOrNull(unmoved) ?: (top - 1 downTo 0).first(unmoved))
+    }
+
+    /** The position the lane shows the row at, which core's read has at the tail index [index]. */
+    fun positionOf(index: Int): Int = moves.fold(index) { at, move -> move.destinationOf(at) }
 
     /** The tail index of the row shown at [index], undoing the drag's moves. */
     private fun readIndexAt(index: Int): Int = moves.asReversed().fold(index) { at, move -> move.sourceOf(at) }
@@ -258,6 +295,12 @@ data class RowPlace(
 data class CoreRow(
     val index: Int,
     val movedByDrag: Boolean,
+)
+
+/** The row what's playing from keeps: its tail [index] in core's read, and the [position] the lane shows it at. */
+data class KeptLaneRow(
+    val index: Int,
+    val position: Int,
 )
 
 /** A row as the sheet draws it, at its [place]. */
@@ -318,6 +361,15 @@ internal data class LaneMove(
             index == to -> from
             from < to && index in from until to -> index + 1
             to < from && index in (to + 1)..from -> index - 1
+            else -> index
+        }
+
+    /** The position, after this move, of the row shown at [index] before it. */
+    fun destinationOf(index: Int): Int =
+        when {
+            index == from -> to
+            from < to && index in (from + 1)..to -> index - 1
+            to < from && index in to until from -> index + 1
             else -> index
         }
 }

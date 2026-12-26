@@ -31,4 +31,13 @@ enum class QueueInteraction : BudgetedInteraction {
 
     /** A queue track dragged while a sync adds tracks above leaves the rows where the drop left them. */
     DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE,
+
+    /** A scroll up by a row while a queue move is out stays when the move returns. */
+    SCROLL_UP_A_ROW_DURING_A_QUEUE_MOVE,
+
+    /** A scroll down past the moved track's old place while a queue move is out stays when the move returns. */
+    SCROLL_DOWN_DURING_A_QUEUE_MOVE,
+
+    /** A scroll up past the tracks the queue has read while a queue move is out stays when the move returns. */
+    SCROLL_PAST_A_SCREEN_DURING_A_QUEUE_MOVE,
 }
