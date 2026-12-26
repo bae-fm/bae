@@ -13,7 +13,7 @@ use gpui::{px, TestAppContext};
 
 use super::{assert_came_back, bounds, first_column, main_window, still_main_window, toggle};
 use crate::{
-    grid_fixture::{spring_opening_budget, Albums, GridFixture},
+    grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
     grid_motion_frame::{
         covers_keep_their_size_and_picture, holds, in_both_windows, shares, FAR, WIDE,
     },
@@ -214,9 +214,11 @@ async fn a_press_on_the_closing_pane_opens_no_card(_cx: &mut TestAppContext) {
     assert!(place.x > px(WIDE.0) - SIDE_PANE_WIDTH);
     toggle(&mut fixture, true);
     fixture.motion();
-    toggle(&mut fixture, false);
-    fixture.click_at_to_first_draw(place);
-    fixture.motion();
+    fixture.within(spring_closing_budget("Press the closing pane"), |fixture| {
+        toggle(fixture, false);
+        fixture.click_at_to_first_draw(place);
+        fixture.motion();
+    });
     assert_eq!(fixture.open_album(), None);
     fixture.finish();
 }
