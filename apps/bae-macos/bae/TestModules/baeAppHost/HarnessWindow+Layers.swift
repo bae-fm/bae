@@ -162,10 +162,18 @@ extension HarnessWindow {
         )
     }
 
-    /// The sheet attached to the window, once one shows.
-    func openSheet() async throws -> NSWindow {
-        try await settled("a sheet to open") { window.attachedSheet != nil }
-        return try #require(window.attachedSheet)
+    /// The sheet attached to `host`, or else to the test's window, once one
+    /// shows.
+    func openSheet(
+        over host: NSWindow? = nil,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws -> NSWindow {
+        let parent = host ?? window
+        try await settled("a sheet to open", file: file, line: line) {
+            parent.attachedSheet != nil
+        }
+        return try #require(parent.attachedSheet)
     }
 
     /// Gives the text field of `sheet` named `name` the keys.
