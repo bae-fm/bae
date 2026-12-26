@@ -12,15 +12,16 @@ use bae_gpui_app_host::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages, BridgeCatalog,
-    BridgeCoverImageSource, BridgeError, BridgeErrorCategory, BridgeFolderImageFocus,
-    BridgeFolderImages, BridgeFolderImagesRequest, BridgeFolderImagesSnapshot,
-    BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, BridgeImportListReveal,
-    BridgeImportQueueSummary, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
-    BridgeInvalidReason, BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit,
-    BridgeReleaseEditHead, BridgeReleaseRecord, BridgeSelectionActionFailure, BridgeSelectionOffer,
-    BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageListLiveState, BridgeTriageRow,
-    BridgeTriageTab, BridgeTriageTabCounts,
+    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
+    BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
+    BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
+    BridgeFolderImagesSnapshot, BridgeImportListCount, BridgeImportListItem,
+    BridgeImportListRequest, BridgeImportListReveal, BridgeImportQueueSummary,
+    BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeInvalidReason, BridgeMappingImage,
+    BridgeMetadataPresentation, BridgePictureFit, BridgeReleaseEditHead, BridgeReleaseRecord,
+    BridgeSelectionActionFailure, BridgeSelectionOffer, BridgeSelectionSummary,
+    BridgeSingleSelection, BridgeTriageListLiveState, BridgeTriageRow, BridgeTriageTab,
+    BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;

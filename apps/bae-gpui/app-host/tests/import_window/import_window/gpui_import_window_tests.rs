@@ -12,7 +12,10 @@ use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
 use bae_gpui_app_host::release_gallery;
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImportStatus, BridgeCoverKey, BridgeError, BridgeErrorCategory, BridgeImportStep, BridgeImportedRelease, BridgeMetadataPresentation, BridgePrepareStep, BridgeReleaseGalleryRequest, BridgeReleasePart, BridgeSelectionOffer, BridgeTriageTab,
+    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImportStatus,
+    BridgeCoverKey, BridgeError, BridgeErrorCategory, BridgeImportStep, BridgeImportedRelease,
+    BridgeMetadataPresentation, BridgePrepareStep, BridgeReleaseGalleryRequest, BridgeReleasePart,
+    BridgeSelectionOffer, BridgeTriageTab,
 };
 use bae_gpui_work_budgets::{
     import_pane_follow_skipped, import_pane_retry_imported, import_pane_separate_unpicked,
@@ -320,9 +323,7 @@ mod separate_does_nothing_once_another_folder_is_picked {
 }
 
 #[gpui::test]
-async fn a_previous_folders_controls_are_off_until_the_next_ones_reads_answer(
-    _cx: &mut TestAppContext,
-) {
+async fn a_left_folder_takes_no_change_before_the_selections_answer(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
     let press = |stage: &mut SectionStage| {
         stage.window.click("release-editor-identify-import");
@@ -353,7 +354,7 @@ async fn a_previous_folders_controls_are_off_until_the_next_ones_reads_answer(
 }
 
 #[gpui::test]
-async fn a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_answer(
+async fn an_imported_folders_editor_is_off_until_the_next_ones_reads_answer(
     _cx: &mut TestAppContext,
 ) {
     let mut stage = SectionStage::open().await;

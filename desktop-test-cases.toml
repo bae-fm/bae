@@ -3009,6 +3009,16 @@ reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneFolderTests+PreviousFolder.swift::aPreviousFoldersControlsAreOffUntilTheNextOnesReadsAnswer",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_switch_tests.rs::a_previous_folders_controls_are_off_until_the_next_ones_reads_answer",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_left_folder_takes_no_change_before_the_selections_answer",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+Cover.swift::arrowsWaitForTheSave",
     "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/CoverPickerStateTests.swift::failedSave",
 ]
@@ -4714,8 +4724,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::people_picker_rows_ahead_of_their_count_move_no_row_at_the_end",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_folders_controls_are_off_until_the_next_ones_reads_answer",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_answer",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_search_takes_no_pick",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_search_opened_from_a_previous_folders_cover_is_off",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_list_row",
@@ -4787,7 +4795,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneFolderTests+PreviousFolder.swift::anImportedFoldersEditorIsOffUntilTheNextOnesReadsAnswer",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+DroppedCovers.swift::aClearBehindARefusedCoverSendsNothing",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::showInFileManagerRevealsAWatchedFolder",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
