@@ -8,24 +8,20 @@ extension WorkBudgets {
         // As for a grid heading.
         .openArtistFromPinnedStrip: 586,
         // The highest count of repeated runs.
-        .openArtistFromAlbum: 1598,
-        // Four runs count from 2052 to 2228, as some runs split the steps
-        // over more turns.
-        .details(.openArtist): 2228,
-        // 4 of the questions place the strip that covers the gap above a
-        // person page's section headings. Each of the 12 tiles' places is a
-        // view of its own (MacArtistAlbumSlot), which takes 11 questions.
-        // A place takes its album's id as the albums arrive, so that the page
-        // can keep it on top, and SwiftUI asks each counted view of the new
-        // tile (MacArtistAlbumTile, Artwork, ArtworkPicture and
+        .openArtistFromAlbum: 86,
+        // As for the artist's name on the album's page.
+        .details(.openArtist): 86,
+        // Each of the 12 tiles' places is a view of its own
+        // (MacArtistAlbumSlot), which takes 11 questions. A place takes its
+        // album's id as the albums arrive, so that the page can keep it on
+        // top, and SwiftUI asks each counted view of the new tile
+        // (MacArtistAlbumTile, Artwork, ArtworkPicture and
         // StableOptionalText) one question more.
         .pickArtistInList: 660,
-        // The window lays out again as each read of the page answers. 4 of the
-        // questions place the strip that covers the gap above the page's
-        // section headings. The work's preview is in a stack that lays out
-        // each of its rows, so that the sections under it stay where they
-        // are, and SwiftUI asks each counted view of the row one question
-        // more than in a lazy stack.
+        // The window lays out again as each read of the page answers. The
+        // work's preview is in a stack that lays out each of its rows, so that
+        // the sections under it stay where they are, and SwiftUI asks each
+        // counted view of the row one question more than in a lazy stack.
         .pickComposerInList: 187,
         // Back adds a fresh MacContentUnavailable for the Artists title
         // inside MacLibraryArtistsDetail's full-size frame. SwiftUI asks the title
@@ -36,9 +32,8 @@ extension WorkBudgets {
         // Each tile's place is a view of its own (MacArtistAlbumSlot), whose
         // questions count.
         .openSeeAll: 1174,
-        // 4 of the questions place the strip that covers the gap above a
-        // person page's section headings. Each tile's place is a view of its
-        // own (MacArtistAlbumSlot), whose questions count.
+        // Each tile's place is a view of its own (MacArtistAlbumSlot), whose
+        // questions count.
         .goBackFromSeeAll: 615,
         // The grid shows again. Its heading counts its controls as a view of
         // their own (MacLibraryHeadingControls), which asks 15 of these
@@ -65,20 +60,17 @@ extension WorkBudgets {
         // The twelve tiles lay out in one column fewer and read their covers,
         // and each tile's place takes 10 questions.
         .resizePersonPageAcrossColumns: 881,
-        .openWorkFromComposerPage: 641,
-        .openPartFromComposerPage: 641,
-        .openPartFromWorkPage: 194,
-        // The window lays out in seven turns as the grid replaces the work's
-        // page, scrolls to the album and opens its detail, and the main
-        // window's root answers about 11 questions in each.
-        .openReleaseFromWorkPage: 705,
-        // 36 of the questions are the albums view's. The window lays out in
-        // seven turns, as for a release on the work's page. The eight track
-        // rows lay out in hosting views of their own, and their views
-        // (MacTrackLead, MacTrackRow, TrackRowView, Stars and ShadowedFace)
-        // ask 227 of the questions. Repeats give the same count.
-        .openAlbumFromRecording: 736,
-        .showRecordingCredits: 342,
+        .openWorkFromComposerPage: 329,
+        .openPartFromComposerPage: 329,
+        .openPartFromWorkPage: 9,
+        // The window lays out in three turns as the grid replaces the work's
+        // page, scrolls to the album and opens its detail.
+        .openReleaseFromWorkPage: 444,
+        // The window lays out in three turns, as for a release on the work's
+        // page. The eight track rows lay out in hosting views of their own,
+        // whose views count. Repeats give the same count.
+        .openAlbumFromRecording: 474,
+        .showRecordingCredits: 198,
         // The window lays out in four turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.
         // Repeats give the same count.

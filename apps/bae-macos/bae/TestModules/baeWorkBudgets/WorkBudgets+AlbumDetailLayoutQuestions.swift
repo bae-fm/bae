@@ -92,13 +92,11 @@ extension WorkBudgets {
         .details(.releaseLeft): 0,
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
-        // title, which the fake core answers in frames of their own. The
-        // grid's open album detail under the page, whose track column is an
-        // AppKit view, lays out its head, artists and panel once in the
-        // count (21 questions). Repeats give the same count.
-        .openFromTrackCredits: 776,
+        // title, which the fake core answers in frames of their own. Repeats
+        // give the same count.
+        .openFromTrackCredits: 341,
         // As for Credits, with the sheet in place of the popover.
-        .details(.openWork): 973,
+        .details(.openWork): 341,
         .pickTrack: 0,
         .pickTrackRange: 0,
         .saveAlbumAs: 78,

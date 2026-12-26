@@ -2,9 +2,8 @@
 /// interactions: its field, its results card and what a result opens.
 extension WorkBudgets {
     static let librarySearchLayoutQuestionTotals: [Interaction: Int] = [
-        .focusSearchFromViewMenu: 106,
-        // Repeats count 92 or 104: in some, the field lays out once more as it takes the keyboard.
-        .focusSearchByClick: 104,
+        .focusSearchFromViewMenu: 0,
+        .focusSearchByClick: 0,
         // SwiftUI repeats layout as the results card measures its content.
         .typeSearch: 102,
         .typeSearchOverPickedTrack: 58,
@@ -26,20 +25,18 @@ extension WorkBudgets {
         .answerSearchAfterPick: 14,
         .clickSearchFieldWithResults: 0,
         .clickBesideSearchResults: 0,
-        .openSearchAlbum: 1842,
+        .openSearchAlbum: 1052,
         // SwiftUI repeats layout as the grid replaces Import.
-        .openSearchAlbumFromImport: 917,
-        // The picked album's track columns build the rows the scroll to the
-        // picked track's row shows, 60 of them, and each row lays out in a
-        // hosting view of its own (MacTrackColumns.swift). Three repeats give
-        // 1952 each. The most questions go to the track rows: MacTrackLead
-        // 426, Stars 307, ShadowedFace 248, MacTrackRow 247.
-        .openSearchTrack: 1952,
+        .openSearchAlbumFromImport: 448,
+        // The picked album's track columns build the rows that the scroll to
+        // the picked track's row shows, and each row lays out in a hosting view
+        // of its own (MacTrackColumns.swift). Three repeats give 1562 each.
+        .openSearchTrack: 1562,
         // The artist's page lays the window out again as each read and cover
         // answers. Repeats give the same count.
         .openSearchArtist: 164,
         // As for an artist.
         .openSearchComposer: 173,
-        .openSearchWork: 322,
+        .openSearchWork: 37,
     ]
 }
