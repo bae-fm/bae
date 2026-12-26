@@ -94,6 +94,15 @@ pub struct BridgeQueueLaneRows {
     pub count: u32,
 }
 
+impl BridgeQueueLaneRows {
+    /// The lane's gap nearest to the gap before the table row `row`, and the
+    /// table row that the lane's gap is above.
+    fn gap_nearest(self, row: u32) -> (u32, u32) {
+        let gap = row.saturating_sub(self.start).min(self.count);
+        (gap, self.start + gap)
+    }
+}
+
 /// Where each lane's entries are among the rows of the queue's table: Up
 /// Next's heading and entries, then the context lane's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -161,8 +170,8 @@ pub fn bridge_queue_drop(
         None => layout.context.map_or(manual_end, |context| context.start + context.count),
     };
     let insert = || {
-        let gap = proposed.saturating_sub(manual.start).min(manual.count);
-        (!up_next_move_out).then_some(BridgeQueueDrop::Insert { gap, line: manual.start + gap })
+        let (gap, line) = manual.gap_nearest(proposed);
+        (!up_next_move_out).then_some(BridgeQueueDrop::Insert { gap, line })
     };
     match payload {
         BridgeQueuePayload::Tracks if proposed <= manual_end => insert(),
@@ -175,8 +184,8 @@ pub fn bridge_queue_drop(
                 BridgeQueueLane::Manual => Some(manual),
                 BridgeQueueLane::Context => layout.context,
             }?;
-            let gap = proposed.saturating_sub(rows.start).min(rows.count);
-            Some(BridgeQueueDrop::Reorder { lane, gap, line: rows.start + gap })
+            let (gap, line) = rows.gap_nearest(proposed);
+            Some(BridgeQueueDrop::Reorder { lane, gap, line })
         }
     }
 }
