@@ -115,6 +115,21 @@ class QueueUpcomingWindowTest {
     }
 
     @Test
+    fun aMoveAboveTheListsFirstRowStopsAtTheFirstRow() {
+        val feed = UpcomingFeed()
+        val player = playing(feed, total = 500)
+        player.showUpcoming().use {
+            shadowOf(Looper.getMainLooper()).idle()
+            // The screen scrolled near the top before it took the value that says five rows went above the kept row.
+            player.upcoming.show(BridgeRowsOnScreen(2uL, 11uL, keepsTopRow = true))
+            feed.show((0 until 495).map { upcomingEntry("e$it") }, topRowMovedBy = -5)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(0, player.upcoming.topRowMove?.position)
+        }
+    }
+
+    @Test
     fun theListsCountAndRowsAreCoresAtEachDelivery() {
         val feed = UpcomingFeed()
         val player = playing(feed, total = 500)

@@ -3,6 +3,7 @@ package fm.bae.app.data
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import fm.bae.app.BaeLogger
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,8 @@ import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgeTransfersListCount
+
+private val logger = BaeLogger("bae.ListView")
 
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
@@ -184,9 +187,15 @@ class OpenList<Row>(
 
     /** Core moved the row the screen keeps on top [by] rows further down the list, and the rows on screen with it. */
     private fun follow(by: Int) {
-        val rows = shown?.takeIf { it.keepsTopRow } ?: return
-        val first = rows.first.toLong() + by
-        shown = rows.copy(first = first.toULong(), last = (rows.last.toLong() + by).toULong())
+        val rows = shown?.takeIf { it.keepsTopRow }
+        if (rows == null) {
+            logger.warning("no kept row to move by $by: the rows on screen are $shown")
+            return
+        }
+        // A report that crossed the value can name a row nearer the top than the one core moved.
+        val first = (rows.first.toLong() + by).coerceAtLeast(0)
+        val last = (rows.last.toLong() + by).coerceAtLeast(0)
+        shown = rows.copy(first = first.toULong(), last = last.toULong())
         topRowMove = TopRowMove(first.toInt())
     }
 
