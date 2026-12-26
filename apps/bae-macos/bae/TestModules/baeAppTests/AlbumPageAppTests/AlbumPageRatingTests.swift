@@ -255,18 +255,6 @@ extension GridWindow {
         return try pageWords()
     }
 
-    /// The heart command of the menu of the listed row `title`, which opens
-    /// the menu and closes it again.
-    fileprivate func heartCommand(onRow title: String) throws -> String {
-        try rightClick(at: try textFrame(title).center)
-        let listed = OpenMenu.titles()
-        try HostedMenus.close()
-        return try #require(
-            listed.first { $0.hasSuffix("heart") },
-            "the menu lists \(listed)"
-        )
-    }
-
     fileprivate func checkRating(
         _ interaction: Interaction,
         track: Int?,

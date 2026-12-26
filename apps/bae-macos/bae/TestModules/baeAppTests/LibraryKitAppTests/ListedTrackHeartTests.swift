@@ -56,9 +56,7 @@ struct ListedTrackHeartTests {
                     try run.rightClick(at: try run.textFrame(title).center)
                     try await run.chooseInMenu("Add heart")
                 }
-                #expect(
-                    try Self.heartLine(of: title, in: run) == "Remove heart"
-                )
+                #expect(try run.heartCommand(onRow: title) == "Remove heart")
                 over += try await run.overBudget(
                     .refuseListedTrackHeart,
                     settling: "the alert to show",
@@ -68,9 +66,7 @@ struct ListedTrackHeartTests {
                 }
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 try await run.closeAlert(saying: line)
-                #expect(
-                    try Self.heartLine(of: title, in: run) == "Add heart"
-                )
+                #expect(try run.heartCommand(onRow: title) == "Add heart")
             }
             #expect(try !run.windowWords().contains("Hearted"))
             #expect(
@@ -79,19 +75,5 @@ struct ListedTrackHeartTests {
                 ]
             )
         }
-    }
-
-    /// The heart command that the menu of the row titled `title` lists.
-    private static func heartLine(
-        of title: String,
-        in run: HarnessWindow
-    ) throws -> String {
-        try run.rightClick(at: try run.textFrame(title).center)
-        let listed = OpenMenu.titles()
-        try HostedMenus.close()
-        return try #require(
-            listed.first { $0.hasSuffix("heart") },
-            "the menu lists \(listed)"
-        )
     }
 }

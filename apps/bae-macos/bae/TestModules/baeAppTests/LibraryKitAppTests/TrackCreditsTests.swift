@@ -46,7 +46,7 @@ struct TrackCreditsTests {
             #expect(run.popover == nil)
             #expect(
                 run.target.uiStore.libraryPages
-                    == [.person(Self.personId("Juno Vale"))]
+                    == [.person(FakePeopleState.personId("Juno Vale"))]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -69,7 +69,6 @@ struct TrackCreditsTests {
             let row = try run.textFrame(Self.harbor.display.title).center
             try await run.openCredits(at: row)
             try await run.reopenCredits(at: row)
-            let words = try run.layerWords(in: try #require(run.popover))
             // What each element reads, in VoiceOver's order, with its role.
             let read =
                 try AccessibilityTree.layerNodes(
@@ -109,15 +108,14 @@ struct TrackCreditsTests {
             try await run.openCredits(
                 at: try run.textFrame(Self.harbor.display.title).center
             )
-            try run.key(.escape)
-            try await run.settled("the Credits popover to close") {
-                run.popover == nil
-            }
-            let row = try run.textFrame(Self.second.display.title).center
-            try await run.openCredits(at: row)
-            line.release(call: "TrackCreditsSubscription")
+            try await run.reopenCredits(
+                at: try run.textFrame(Self.second.display.title).center
+            )
+            // The first track's read ended with its popover, so the core owes
+            // one answer, the second track's.
+            #expect(line.handOn(read: "TrackCreditsSubscription"))
+            #expect(!line.handOn(read: "TrackCreditsSubscription"))
             try await run.settled()
-            try await run.reopenCredits(at: row)
             let words = try run.layerWords(in: try #require(run.popover))
             #expect(words.contains("Tomas Reye"), "\(words)")
             #expect(!words.contains("Juno Vale"), "\(words)")
@@ -198,7 +196,7 @@ extension TrackCreditsTests {
         )
         let person = FakePerson(
             head: BridgePersonHead(
-                personId: personId("Juno Vale"),
+                personId: FakePeopleState.personId("Juno Vale"),
                 name: "Juno Vale",
                 picture: nil,
                 alsoKnownAs: nil,
@@ -206,25 +204,20 @@ extension TrackCreditsTests {
                 unlinked: []
             )
         )
-        // Enough albums for the grid beside the playlist to fill two rows.
-        let others = (1...12)
-            .map {
-                FakeAlbumPage.album(number: $0, tracks: 1, hasCover: false)
-            }
         try await FakeApp.with(
-            albums: others + [credited],
+            albums: [credited],
             people: FakePeopleState(persons: [person]),
             playlists: FakePlaylistState.household()
         ) { app in
-            try await GridWindow.open(.landscape, on: app) { run in
+            try await GridWindow.open(
+                .landscape,
+                on: app,
+                minimumCardRows: 0
+            ) { run in
                 try await run.openPlaylistPage("Night Drive")
                 try await run.withKeyFocus { try await body(run) }
             }
         }
-    }
-
-    private static func personId(_ name: String) -> String {
-        "person-" + name.lowercased().replacingOccurrences(of: " ", with: "-")
     }
 
     private static func credit(_ role: String, _ names: [String])
@@ -238,7 +231,7 @@ extension TrackCreditsTests {
             people: names.map {
                 BridgeNameLink(
                     name: $0,
-                    link: .artist(id: personId($0)),
+                    link: .artist(id: FakePeopleState.personId($0)),
                     picture: nil
                 )
             },

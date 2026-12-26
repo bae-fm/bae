@@ -14,8 +14,8 @@ extension HarnessWindow {
         }
     }
 
-    /// Closes the open Credits and opens them again, in a popover the test
-    /// can read: the tree of the first popover that a test asks for its
+    /// Closes the open Credits and opens those of the row at `point`, in a
+    /// popover the test can read: the tree of the first popover that a test asks for its
     /// elements lists no text, and the tree of one opened after that lists
     /// all of it. VoiceOver asks before a popover opens.
     func reopenCredits(at point: CGPoint) async throws {
