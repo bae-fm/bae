@@ -58,7 +58,7 @@ impl OpenLibrary {
         let handle = host.open_library(fixture.library_id.clone(), false, opening, &executor);
         let handle = arrived(&cx.executor(), "the open library", handle)
             .await
-            .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
+            .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log()));
         Self { fixture, handle }
     }
 
@@ -266,7 +266,7 @@ async fn the_grid_shows_the_librarys_albums(cx: &mut TestAppContext) {
         assert!(
             nodes.values().any(|node| node["aria"]["label"] == title),
             "no {title}: {tree}\n{}",
-            library.fixture.log_tail()
+            library.fixture.log()
         );
     }
 
@@ -326,7 +326,7 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
     assert!(
         painted.iter().any(|label| label == "4 of 5 stars"),
         "{painted:?}\n{}",
-        library.fixture.log_tail()
+        library.fixture.log()
     );
 
     window.visual.update(|window, _| window.remove_window());
@@ -364,15 +364,15 @@ async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
     let settings = settings_directory();
     let window = open_app(cx, fixture.host.clone(), settings.path())
         .await
-        .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
+        .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log()));
     let root = window.entity(cx).unwrap();
     let mut library = HarnessWindow::new(window.into(), cx);
-    let words = settled_words(&root, &mut library, || fixture.log_tail(), cx).await;
+    let words = settled_words(&root, &mut library, || fixture.log(), cx).await;
     let card = library
         .painted_texts()
         .into_iter()
         .find(|(said, _)| said == "Album 05")
-        .unwrap_or_else(|| panic!("{words:?}\n{}", fixture.log_tail()));
+        .unwrap_or_else(|| panic!("{words:?}\n{}", fixture.log()));
 
     report_step("Play the album from its page");
     library.visual.simulate_click(card.1.center(), Modifiers::none());

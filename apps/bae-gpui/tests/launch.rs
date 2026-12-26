@@ -118,7 +118,7 @@ fn native_app_child() {
             opening
         },
     );
-    assert_eq!(status, 0, "{}", fixture.log_tail());
+    assert_eq!(status, 0, "{}", fixture.log());
 }
 
 /// What the runner waits for next, as the window paints it.

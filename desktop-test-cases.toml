@@ -2532,6 +2532,10 @@ path = "apps/bae-gpui/fake-core/src/settings_sync_tests.rs"
 reason = "These check the settings and sync calls of the fake core written in Rust that the GPUI app's tests run against."
 
 [[one_app_folder]]
+path = "apps/bae-gpui/fixtures/src/real_library.rs"
+reason = "These check the log that the GPUI smoke tests write to a file and print when they fail, and the Mac's tests read the app's own log."
+
+[[one_app_folder]]
 path = "apps/bae-gpui/motion"
 reason = "These check the program that scores the GPUI app's frames on a display from GPUI's own trace of them, and the Mac's tests record what Core Animation presents."
 

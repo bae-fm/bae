@@ -19,8 +19,13 @@ impl BugReporter for LaunchLog {
         }
     }
 
+    // The log stays on this machine, so it takes an error's and a panic's own text.
+    fn report_private(&self, operation: &'static str, detail: &str) {
+        self.report(operation, detail);
+    }
+
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
+        self.report(operation, &format!("{}\n{}", panic.local_detail, panic.stack));
     }
 }
 
@@ -100,24 +105,65 @@ impl RealLibraryFixture {
         let library_id = result.map_err(|error| {
             std::io::Error::other(format!(
                 "Prepare the fixture library: {error:#}\n{}",
-                log_tail(directory.path())
+                read_log(directory.path())
             ))
         })?;
         Ok(Self { directory, host, library_id })
     }
 
-    pub fn log_tail(&self) -> String {
-        log_tail(self.directory.path())
+    /// What the fixture's host reported.
+    pub fn log(&self) -> String {
+        read_log(self.directory.path())
     }
 }
 
 #[expect(clippy::disallowed_methods, reason = "Read the log outside the test library")]
-fn log_tail(directory: &Path) -> String {
-    match fs::read_to_string(directory.join("bridge.log")) {
-        Ok(log) => {
-            let lines: Vec<_> = log.lines().collect();
-            lines[lines.len().saturating_sub(20)..].join("\n")
-        }
-        Err(error) => format!("Could not read the fixture log: {error}"),
+fn read_log(directory: &Path) -> String {
+    fs::read_to_string(directory.join("bridge.log"))
+        .unwrap_or_else(|error| format!("Could not read the fixture log: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the fixture's log says after `report` reports to it.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "The log is in a private test directory outside the library"
+    )]
+    fn logged(report: impl FnOnce(&LaunchLog)) -> String {
+        let directory = tempfile::tempdir().unwrap();
+        let file = File::create(directory.path().join("bridge.log")).unwrap();
+        report(&LaunchLog(Mutex::new(file)));
+        read_log(directory.path())
+    }
+
+    #[test]
+    fn a_private_reports_error_is_in_the_log() {
+        let log = logged(|log| log.report_private("Read the library", "the error's text"));
+
+        assert_eq!(log, "Read the library: the error's text\n");
+    }
+
+    #[test]
+    fn a_panics_message_and_stack_are_in_the_log() {
+        let log = logged(|log| {
+            log.report_panic(
+                "Read the library",
+                PanicDetails {
+                    local_detail: "Read the library panicked: the message (at read.rs:1:2)",
+                    location: Some(("read.rs", 1, 2)),
+                    stack: "0: inner_frame\n1: outer_frame",
+                    addresses: &[],
+                },
+            )
+        });
+
+        assert_eq!(
+            log,
+            "Read the library: Read the library panicked: the message (at read.rs:1:2)\n\
+             0: inner_frame\n1: outer_frame\n"
+        );
     }
 }
