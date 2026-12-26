@@ -28,6 +28,8 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.work.WorkCounter
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +56,11 @@ import java.time.Instant
 class AndroidSettingsSyncContainerTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @After
+    fun stopCounting() {
+        WorkCounter.stop()
+    }
 
     /** Signed out of S3 says the changes stay on the device, and Sign in to S3 opens the S3 key dialog. */
     @Test
@@ -280,31 +287,34 @@ class AndroidSettingsSyncContainerTest {
         compose.onNodeWithText("Reset from cloud…").assertExists()
     }
 
+    /** A provider's wait, whose line counts down to [resumesAtMs]. */
+    private fun providersWait(resumesAtMs: Long) =
+        BridgeSyncShown(
+            statusKey = "core.sync.status.waiting_to_sync",
+            shortStatusKey = "core.sync.status.waiting_to_sync",
+            tone = BridgeSyncTone.WARNING,
+            cause =
+                BridgeSyncCause.Message(
+                    message =
+                        BridgeMessage(
+                            "core.sync.cause.provider_wait",
+                            listOf(BridgeMessageArg("provider", "Dropbox")),
+                        ),
+                    countdown =
+                        BridgeCountdown(
+                            key = "core.sync.cause.provider_wait.countdown",
+                            until = Instant.ofEpochMilli(resumesAtMs),
+                        ),
+                ),
+            fix = null,
+            lastSynced = null,
+        )
+
     /** The provider's wait says who asked bae to slow down, and the line under it counts down to when sync resumes. */
     @Test
     fun aProvidersWaitCountsDownToWhenSyncResumes() {
         val resumesAtMs = 1_800_000_000_000L
-        val waiting =
-            BridgeSyncShown(
-                statusKey = "core.sync.status.waiting_to_sync",
-                shortStatusKey = "core.sync.status.waiting_to_sync",
-                tone = BridgeSyncTone.WARNING,
-                cause =
-                    BridgeSyncCause.Message(
-                        message =
-                            BridgeMessage(
-                                "core.sync.cause.provider_wait",
-                                listOf(BridgeMessageArg("provider", "Dropbox")),
-                            ),
-                        countdown =
-                            BridgeCountdown(
-                                key = "core.sync.cause.provider_wait.countdown",
-                                until = Instant.ofEpochMilli(resumesAtMs),
-                            ),
-                    ),
-                fix = null,
-                lastSynced = null,
-            )
+        val waiting = providersWait(resumesAtMs)
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalNowMs provides { resumesAtMs - 41_500L }) {
@@ -315,6 +325,34 @@ class AndroidSettingsSyncContainerTest {
 
         compose.onNodeWithText("Dropbox asked bae to slow down.").assertExists()
         compose.onNodeWithText("Resuming in 42 seconds.").assertExists()
+    }
+
+    @Test
+    fun aSecondPassingDrawsTheCountdownWithNoLayout() {
+        val resumesAtMs = 1_800_000_000_000L
+        var now = resumesAtMs - 42_500L
+        // The countdown ticks with a coroutine delay, so the clock moves only as far as the test advances it.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TestTheme {
+                CompositionLocalProvider(LocalNowMs provides { now }) {
+                    AndroidSyncStatus(line = SyncLine.Read(providersWait(resumesAtMs)), onFix = {})
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        val counter = WorkCounter.start { compose.mainClock.currentTime }
+
+        // The last step loses a digit, so the line's width changes.
+        for ((left, seconds) in listOf(41_500L to 42, 9_500L to 10, 8_500L to 9)) {
+            now = resumesAtMs - left
+            compose.mainClock.advanceTimeBy(1_000L)
+            compose.onNodeWithText("Resuming in $seconds seconds.").assertExists()
+        }
+
+        assertEquals(emptyMap<String, Int>(), counter.compositions())
+        assertEquals(emptySet<String>(), counter.laidOut())
     }
 
     /** A retry says what did not go through, and the line under it counts down to the next try. */

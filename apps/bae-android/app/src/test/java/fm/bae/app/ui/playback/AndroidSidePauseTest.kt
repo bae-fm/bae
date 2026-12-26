@@ -14,6 +14,8 @@ import fm.bae.app.playback.libraryDisplay
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.work.WorkCounter
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +40,11 @@ class AndroidSidePauseTest {
         var turnedOff = 0
         var played = 0
         var closed = 0
+    }
+
+    @After
+    fun stopCounting() {
+        WorkCounter.stop()
     }
 
     private fun show(
@@ -109,24 +116,45 @@ class AndroidSidePauseTest {
         compose.onNodeWithText(play).assertDoesNotExist()
     }
 
+    /** The side prompt with a countdown to the next side, which starts at 15 seconds. */
+    private fun countingPrompt(): SidePausePrompt {
+        val side = PreviewData.sidePausePrompt()
+        return side.copy(
+            prompt =
+                side.prompt.copy(
+                    countdown =
+                        BridgeCountdown(
+                            key = "core.playback.pause.side_ended.countdown",
+                            until = Instant.ofEpochMilli(15_000L),
+                        ),
+                ),
+        )
+    }
+
     @Test
     fun aRunningCountdownShowsTheSecondsLeftToCoresDeadline() {
-        val side = PreviewData.sidePausePrompt()
-        val prompt =
-            side.copy(
-                prompt =
-                    side.prompt.copy(
-                        countdown =
-                            BridgeCountdown(
-                                key = "core.playback.pause.side_ended.countdown",
-                                until = Instant.ofEpochMilli(15_000L),
-                            ),
-                    ),
-            )
-        show(prompt = prompt, nowMs = { 900L })
+        show(prompt = countingPrompt(), nowMs = { 900L })
 
         compose.onNodeWithText("The next side starts in 15 seconds.").assertExists()
         compose.onNodeWithText(play).assertExists()
+    }
+
+    @Test
+    fun aSecondPassingDrawsTheCountdownWithNoLayout() {
+        var now = 900L
+        show(prompt = countingPrompt(), nowMs = { now })
+        compose.waitForIdle()
+        val counter = WorkCounter.start { compose.mainClock.currentTime }
+
+        // The last step loses a digit, so the line's width changes.
+        for ((at, seconds) in listOf(1_900L to 14, 5_900L to 10, 6_900L to 9)) {
+            now = at
+            compose.mainClock.advanceTimeBy(1_000L)
+            compose.onNodeWithText("The next side starts in $seconds seconds.").assertExists()
+        }
+
+        assertEquals(emptyMap<String, Int>(), counter.compositions())
+        assertEquals(emptySet<String>(), counter.laidOut())
     }
 
     @Test

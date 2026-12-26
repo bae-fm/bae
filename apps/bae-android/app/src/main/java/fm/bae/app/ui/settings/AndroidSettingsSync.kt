@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,9 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
@@ -37,6 +35,7 @@ import fm.bae.app.performBridgeAction
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.session.PreparedReset
+import fm.bae.app.ui.CountdownLine
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -50,14 +49,12 @@ import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.joinsTileAbove
 import fm.bae.app.ui.components.openInBrowser
-import fm.bae.app.ui.rememberCountdownLine
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeCloudProvider
-import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
@@ -419,7 +416,11 @@ fun AndroidSyncStatus(
                     ) {
                         Text(text = syncCauseText(context, cause), style = ThemeText.body.style)
                         (cause as? BridgeSyncCause.Message)?.countdown?.let { countdown ->
-                            SyncCountdownLine(countdown)
+                            CountdownLine(
+                                countdown = countdown,
+                                style = ThemeText.body.style,
+                                color = LocalContentColor.current,
+                            )
                         }
                     }
                 }
@@ -448,16 +449,6 @@ private fun SyncLastSyncedLine(moment: Instant) {
         style = ThemeText.body.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.joinsTileAbove().padding(LAST_SYNCED_PADDING).countsLayout("SyncLastSyncedLine"),
-    )
-}
-
-/** The line under a cause that counts down to core's moment, redrawn each whole second and read out as it changes. */
-@Composable
-private fun SyncCountdownLine(countdown: BridgeCountdown) {
-    Text(
-        text = rememberCountdownLine(countdown, LocalNowMs.current),
-        style = ThemeText.body.style,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.countsLayout("SyncCountdownLine"),
     )
 }
 

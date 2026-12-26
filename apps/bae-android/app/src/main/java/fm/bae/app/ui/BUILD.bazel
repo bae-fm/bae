@@ -17,6 +17,7 @@ kt_jvm_library(
         "StayAtTop.kt",
     ],
     deps = [
+        "//apps/bae-android/app:work",
         "//apps/bae-android/app/src/main/java/fm/bae/app",
         "//apps/bae-android/app/src/main/java/fm/bae/app/data",
         "//apps/bae-android/app/src/main/java/fm/bae/app/playback",
@@ -25,6 +26,7 @@ kt_jvm_library(
         "//apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
         "@android_sdk//:android_jar",
         "@maven//:androidx_compose_foundation_foundation_android",
+        "@maven//:androidx_compose_foundation_foundation_layout_android",
         "@maven//:androidx_compose_material3_material3_android",
         "@maven//:androidx_compose_runtime_runtime_android",
         "@maven//:androidx_compose_ui_ui_android",

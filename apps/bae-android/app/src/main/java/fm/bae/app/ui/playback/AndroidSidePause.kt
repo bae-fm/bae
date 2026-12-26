@@ -12,13 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.playback.NowPlaying
-import fm.bae.app.ui.LocalNowMs
+import fm.bae.app.ui.CountdownLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidCheckbox
@@ -26,7 +23,6 @@ import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
-import fm.bae.app.ui.rememberCountdownLine
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeCountdown
 
@@ -96,7 +92,13 @@ fun sidePauseParts(
                     style = ThemeText.body.style,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                countdown?.let { SidePauseCountdownLine(it) }
+                countdown?.let {
+                    CountdownLine(
+                        countdown = it,
+                        style = ThemeText.strong.style,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 AndroidCheckbox(label = keepPausingLabel, checked = keepPausing, onCheckedChange = onKeepPausingChange)
                 // Clearing the box turns the setting off, which also ends these prompts.
                 if (!keepPausing) {
@@ -110,16 +112,5 @@ fun sidePauseParts(
         },
         action = DialogAction(stringResource(R.string.play), onPlay, filled = true),
         dismiss = DialogAction(stringResource(R.string.close), onClose),
-    )
-}
-
-/** The countdown line, redrawn each whole second until core's deadline and read out as it changes. */
-@Composable
-private fun SidePauseCountdownLine(countdown: BridgeCountdown) {
-    Text(
-        text = rememberCountdownLine(countdown, LocalNowMs.current),
-        style = ThemeText.strong.style,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.countsLayout("SidePauseCountdownLine"),
     )
 }
