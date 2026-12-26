@@ -30,9 +30,6 @@ extension MacImportWindow {
         // The row is selected and its run starts at the press, so what is
         // asked for next finds the run under way.
         if let key = offer.rowKey { listSlot.selectOnly(key) }
-        let taskKey = ImportTaskKey.selectionAction
-        candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = nil
         switch offer.action {
         case .resetToFileMetadata, .clearMetadata:
             // These write the draft of each folder, and each folder records
@@ -45,16 +42,12 @@ extension MacImportWindow {
                 await changeDrafts(of: keys, with: run)
             }
         case .combine:
-            candidateMutationTasks[taskKey] = UnansweredCommand.task(
-                counting: importer.unanswered
-            ) {
-                defer { candidateMutationTasks[taskKey] = nil }
-                let selected = importSelection.keys
-                guard await commitAndEndEditing(over: selected) == .stored
+            importSelection.startCombination { keys in
+                guard await commitAndEndEditing(over: keys) == .stored
                 else { return }
                 await ImportCandidateCombineAction(
                     selection: importSelection,
-                    keys: selected,
+                    keys: keys,
                     uiStore: uiStore
                 )
                 .run()

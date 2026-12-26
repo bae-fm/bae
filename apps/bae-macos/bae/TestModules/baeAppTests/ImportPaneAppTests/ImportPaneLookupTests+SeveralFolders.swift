@@ -506,22 +506,7 @@ extension ImportPaneLookupTests {
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
-            ImportPaneFixture.addSecondFolder(to: fake, offeringBoth: .combine)
-            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
-            let list = fake.list
-            let combined = ImportPaneFixture.fixture(
-                rows: [ImportListFixture.item(ImportPaneFixture.title)]
-            )
-            let left = Self.firstAlone
-            list.combination.change {
-                $0 = { _ in
-                    list.fixture.change { $0 = combined }
-                    for request in list.countRequests.all.suffix(1) {
-                        list.publish(left, for: request)
-                    }
-                    return ImportPaneFixture.key
-                }
-            }
+            Self.offerCombine(on: fake)
         } _: { run in
             try await run.withKeyFocus {
                 run.app.line.hold(call: unlink)
@@ -557,6 +542,94 @@ extension ImportPaneLookupTests {
                 )
                 #expect(try !run.lists(ImportPaneFixture.secondTitle))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A second press of Combine starts no run")
+    func aSecondPressOfCombineStartsNoRun() async throws {
+        let combine = "importList.combineSelection"
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.offerCombine(on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: combine)
+                let table = try await Self.selectBothRows(in: run)
+                let button = try run.control("Combine as one release 2")
+                try HostedInput.click(button, in: run.window)
+                try await run.settled("core to be asked to combine") {
+                    run.calls(combine).count == 1
+                }
+                let over = try await run.overBudget(
+                    .importPane(.pressCombineAgain)
+                ) {
+                    try HostedInput.click(button, in: run.window)
+                }
+                #expect(run.calls(combine).count == 1, "\(run.calls(combine))")
+                _ = try run.control("Cancel")
+                #expect(run.app.line.handOnHeld(call: combine))
+                try await run.settled()
+                #expect(table.selectedRowIndexes == [0])
+                #expect(try !run.lists(ImportPaneFixture.secondTitle))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Cancel ends a Combine and leaves the selection")
+    func cancelEndsACombine() async throws {
+        let combine = "importList.combineSelection"
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.offerCombine(on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: combine)
+                let table = try await Self.selectBothRows(in: run)
+                try HostedInput.click(
+                    try run.control("Combine as one release 2"),
+                    in: run.window
+                )
+                try await run.settled("core to be asked to combine") {
+                    run.calls(combine).count == 1
+                }
+                let over = try await run.overBudget(
+                    .importPane(.cancelCombine)
+                ) {
+                    try HostedInput.click(
+                        try run.control("Cancel"),
+                        in: run.window
+                    )
+                }
+                #expect(!run.app.line.handOnHeld(call: combine))
+                #expect(table.selectedRowIndexes == [0, 1])
+                #expect(run.window.attachedSheet == nil)
+                #expect((try? run.control("Cancel")) == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Lists a second folder, offers *Combine as one release* over both, and
+    /// has core answer it with the fixture's folder alone on the list.
+    private static func offerCombine(on fake: FakeImport) {
+        ImportPaneFixture.addSecondFolder(to: fake, offeringBoth: .combine)
+        fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+        let list = fake.list
+        let combined = ImportPaneFixture.fixture(
+            rows: [ImportListFixture.item(ImportPaneFixture.title)]
+        )
+        let left = Self.firstAlone
+        list.combination.change {
+            $0 = { _ in
+                list.fixture.change { $0 = combined }
+                for request in list.countRequests.all.suffix(1) {
+                    list.publish(left, for: request)
+                }
+                return ImportPaneFixture.key
             }
         }
     }

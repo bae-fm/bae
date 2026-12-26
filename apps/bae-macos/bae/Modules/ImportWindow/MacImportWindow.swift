@@ -119,8 +119,7 @@ public struct MacImportWindow: View {
                     switch key {
                     case .revealSources, .revealSelection:
                         task.cancel()
-                    case .candidate, .combineFolder, .separateSelection,
-                        .selectionAction:
+                    case .candidate, .combineFolder, .separateSelection:
                         break
                     }
                 }
@@ -203,6 +202,5 @@ enum ImportTaskKey: Hashable {
     /// Reading every release below a folder as one.
     case combineFolder(BridgeFolderReleaseDecisionKey)
     case separateSelection
-    case selectionAction
     case revealSelection
 }

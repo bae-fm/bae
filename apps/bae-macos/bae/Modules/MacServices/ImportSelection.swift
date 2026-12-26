@@ -8,12 +8,17 @@ import os.log
 
 private let importSelectionLogger = Logger.bae("ImportSelection")
 
-/// A bulk action over the selection while it runs: what it does, and the
-/// stream of how far it has got, which only the native line drawing it
-/// reads.
-public struct RunningSelectionAction {
-    public let action: BridgeCandidateAction
-    public let progress: LatestSource<BridgeSelectionActionProgress>
+/// What runs over the selection, from its press until it ends.
+public enum RunningSelectionAction {
+    /// A bulk action over the rows: what it does, and the stream of how far
+    /// it has got, which only the native line drawing it reads.
+    case overRows(
+        BridgeCandidateAction,
+        progress: LatestSource<BridgeSelectionActionProgress>
+    )
+    /// Combining the rows into one release, for which core reports no
+    /// progress.
+    case combination
 }
 
 /// The calls the selection makes, as values a test can replace. Each goes to
@@ -173,9 +178,9 @@ public final class ImportSelection {
         single: nil,
         offers: []
     )
-    /// The running bulk action, from its press until it ends.
+    /// What runs over the selection, nil while nothing does.
     public private(set) var running: RunningSelectionAction?
-    /// The last action's task, which `cancel` cancels.
+    /// The last run's task, which `cancel` cancels.
     @ObservationIgnored
     private var task: Task<Void, Never>?
     @ObservationIgnored
@@ -388,16 +393,9 @@ public final class ImportSelection {
                 Set<Data>, @escaping @MainActor () async -> Set<Data>
             ) async -> Void
     ) -> Task<Void, Never>? {
-        guard !isRunning else { return nil }
-        // The person may select other rows while `around` waits.
-        let chosen = keys
         let progress = operations.progressStream()
-        running = RunningSelectionAction(
-            action: action,
-            progress: progress.only
-        )
-        task = UnansweredCommand.task(counting: unanswered) { [self] in
-            defer { running = nil }
+        return run(.overRows(action, progress: progress.only)) {
+            [self] chosen in
             await around(chosen) {
                 guard !Task.isCancelled else { return [] }
                 return await self.perform(
@@ -407,6 +405,31 @@ public final class ImportSelection {
                     uiStore: uiStore
                 )
             }
+        }
+    }
+
+    /// Run a combination of every row selected now. `around` gets their
+    /// keys, and combines them with `combine` when the combination may start.
+    @discardableResult
+    public func startCombination(
+        around: @escaping @MainActor (Set<Data>) async -> Void
+    ) -> Task<Void, Never>? {
+        run(.combination, around)
+    }
+
+    /// Run `work` over the rows selected now as `starting`, which runs until
+    /// `work` returns. While something runs, start nothing and answer nil.
+    private func run(
+        _ starting: RunningSelectionAction,
+        _ work: @escaping @MainActor (Set<Data>) async -> Void
+    ) -> Task<Void, Never>? {
+        guard !isRunning else { return nil }
+        // The person may select other rows while `work` waits.
+        let chosen = keys
+        running = starting
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
+            defer { running = nil }
+            await work(chosen)
         }
         return task
     }

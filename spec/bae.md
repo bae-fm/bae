@@ -3026,8 +3026,8 @@ Windows and Linux). A group with no offer shows no heading. While the library
 syncs, *Import*'s row also shows where the import goes, as its own control, so
 choosing a destination starts no import. A screen reader hears each row as its
 name and count in one phrase, with the destination between them on *Import*'s.
-While an action runs, the rows take no press, and the action's progress and
-*Cancel*, which stops it, show under the card.
+While an action runs, the rows take no press, and the action's progress, when
+core reports it, and *Cancel*, which stops it, show under the card.
 
 Each offer shows the number of rows it runs on and whether it can run. A row's
 own offers act on that row alone and leave out Combine; each but showing the

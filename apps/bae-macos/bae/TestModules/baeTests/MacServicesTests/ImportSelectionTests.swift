@@ -309,14 +309,21 @@ struct ImportSelectionActionTests {
         )
         let task = try #require(started)
         try await Wait.until { selection.running != nil }
-        let running = try #require(selection.running)
-        #expect(running.action == .skip)
+        guard
+            case .overRows(let action, let source) = try #require(
+                selection.running
+            )
+        else {
+            Issue.record("the run is no action over rows")
+            return
+        }
+        #expect(action == .skip)
         let shown = CallLog<BridgeSelectionActionProgress?>()
         let following = ValueFollowing<BridgeSelectionActionProgress> {
             value,
             _ in shown.record(value)
         }
-        following.follow(running.progress)
+        following.follow(source)
         try await Wait.until {
             shown.all.last
                 == BridgeSelectionActionProgress(

@@ -167,6 +167,10 @@ enum ImportPaneInteraction: Hashable {
     /// *Combine as one release* over a selection, from core's answer to a
     /// write it waited for until core is asked to combine.
     case combineAfterPendingUnlink
+    /// A second press of *Combine as one release* while core combines.
+    case pressCombineAgain
+    /// *Cancel* of a *Combine as one release* that core has yet to answer.
+    case cancelCombine
     /// *Keep as separate releases*, from core's answer to a write it waited
     /// for until core is asked to separate.
     case separateAfterPendingUnlink
