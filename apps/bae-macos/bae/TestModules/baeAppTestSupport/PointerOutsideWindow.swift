@@ -1,4 +1,5 @@
 import AppKit
+import BaeKitViews
 
 /// A window that answers where the pointer is with the point a test sets.
 @MainActor
@@ -37,9 +38,9 @@ class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
     /// documented way does the job: AppKit reads the setting from the person's
     /// global preferences, past a process's own defaults, and never reads an
     /// override of `NSApplication.isFullKeyboardAccessEnabled`, which answers
-    /// here while no test has set the window's own.
+    /// here while the window follows the Mac's setting.
     @objc(_allowsAnyValidResponder)
     func allowsAnyValidResponder() -> Bool {
-        keyboardNavigation.isOn ?? NSApp.isFullKeyboardAccessEnabled
+        keyboardNavigation.setting.isOn
     }
 }

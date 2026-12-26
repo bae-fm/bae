@@ -168,9 +168,9 @@ extension SnapshotTestSupport {
             window as? PointerOutsideWindow,
             "only a test's window takes this scope"
         )
-        let before = tested.keyboardNavigation.isOn
-        tested.keyboardNavigation.isOn = true
-        defer { tested.keyboardNavigation.isOn = before }
+        let before = tested.keyboardNavigation.setting
+        tested.keyboardNavigation.setting = .fixed(true)
+        defer { tested.keyboardNavigation.setting = before }
         return try await body()
     }
 
@@ -292,7 +292,7 @@ extension SnapshotTestSupport {
             defer: false
         )
         // A hosted view's window does not follow the Mac's setting.
-        window.keyboardNavigation.isOn = false
+        window.keyboardNavigation.setting = .fixed(false)
         let host = HostedView(
             rootView: HostedRoot(
                 content: view,
@@ -433,8 +433,7 @@ public struct HostedRoot<Content: View>: View {
 @MainActor
 @Observable
 final class HostedKeyboardNavigation {
-    /// nil while the window follows the Mac's setting.
-    var isOn: Bool?
+    var setting = KeyboardNavigationSetting.system
 }
 
 /// Tells the hosted view the window's answer. The answer is read here, so that
@@ -443,10 +442,7 @@ private struct HearsKeyboardNavigation: ViewModifier {
     let navigation: HostedKeyboardNavigation
 
     func body(content: Content) -> some View {
-        content.environment(
-            \.keyboardNavigation,
-            .fixed(navigation.isOn == true)
-        )
+        content.environment(\.keyboardNavigation, navigation.setting)
     }
 }
 
