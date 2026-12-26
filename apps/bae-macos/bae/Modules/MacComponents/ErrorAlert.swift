@@ -127,15 +127,42 @@ private struct CastRefusalAlert: View {
     }
 }
 
+/// Makes each copy button under it say on `window`'s error alert that its text
+/// was not copied. A modifier and not a `transformEnvironment`, which makes a
+/// new action on every change of the environment and so redraws each view that
+/// reads it.
+private struct RefusedCopyErrors: ViewModifier {
+    let uiStore: UiStore
+    let window: ErrorAlertWindow
+    @Environment(\.copyText)
+    private var copyText
+
+    func body(content: Content) -> some View {
+        content.environment(
+            \.copyText,
+            copyText.reportingRefusal {
+                uiStore.showError(.copyRefused, in: window)
+            }
+        )
+    }
+}
+
 extension View {
     /// Hosts the app's own alerts in this window: the shared error alert when
-    /// the error belongs to it, and the cut-off questions asked in it.
+    /// the error belongs to it, and the cut-off questions asked in it. The
+    /// shared error alert also says when a copy button in this window, or in a
+    /// layer over it, could not copy its text.
     public func errorAlert(_ uiStore: UiStore, in window: ErrorAlertWindow)
         -> some View
     {
         background { ErrorAlert(uiStore: uiStore, window: window) }
             .background {
                 CutOffQuestionAlert(uiStore: uiStore, window: window)
+            }
+            .layerEnvironment {
+                $0.modifier(
+                    RefusedCopyErrors(uiStore: uiStore, window: window)
+                )
             }
     }
 
@@ -194,7 +221,9 @@ enum ErrorAlertContent {
         if let detail = error.detail {
             buttons.append(
                 MacAlertButton(String(localized: "Copy details")) {
-                    Pasteboard.copy(detail)
+                    // This button confirms no copy, and its alert is closed
+                    // by now, so the person could not try again.
+                    _ = Pasteboard.copy(detail)
                 }
             )
         }

@@ -2,6 +2,15 @@ import BaeKit
 import BaeKitServices
 import Foundation
 
+extension DisplayError {
+    /// What the error alert says when macOS refuses a text the person copied.
+    public static var copyRefused: DisplayError {
+        DisplayError(
+            line: String(localized: "Could not copy the text. Try again.")
+        )
+    }
+}
+
 /// What a library's store asks of the app's alerts.
 extension UiStore {
     // MARK: - Error methods

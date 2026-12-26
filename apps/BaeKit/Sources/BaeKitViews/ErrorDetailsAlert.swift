@@ -118,7 +118,9 @@ import BaeKit
                 )
                 .overlay(alignment: .topTrailing) {
                     Button {
-                        Pasteboard.copy(detail)
+                        // This button confirms no copy, and an alert about
+                        // a refused one would cover the alert it is in.
+                        _ = Pasteboard.copy(detail)
                     } label: {
                         Label("Copy details", systemImage: "doc.on.doc")
                             .labelStyle(.iconOnly)

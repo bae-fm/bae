@@ -18,11 +18,11 @@ struct MacSettingsSubsonic: View {
     private var configStore
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.copyText)
+    private var copyText
 
     @State
     private var names = NetworkNames.current()
-
-    let copyAddress: @MainActor (String) -> Void
 
     var body: some View {
         SubsonicSettingsContent(
@@ -30,7 +30,7 @@ struct MacSettingsSubsonic: View {
             view: store.view,
             config: configStore.config.subsonic,
             names: names,
-            copy: copyAddress,
+            copy: { copyText($0) },
             showError: { uiStore.showError($0) }
         )
         .task(id: store.view.networks) {

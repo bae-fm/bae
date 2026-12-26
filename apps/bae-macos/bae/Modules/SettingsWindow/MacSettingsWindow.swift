@@ -62,28 +62,19 @@ public struct MacSettingsWindow: View {
     let onRestoreFromCode: () -> Void
     let onRenameLibrary: () -> Void
     let onRemoveLibrary: () -> Void
-    let copySubsonicAddress: @MainActor (String) -> Void
-    let copyMcpToken: @MainActor (String) -> Void
 
     public init(
         checkForUpdatesViewModel: CheckForUpdatesViewModel,
         onResetDevice: @escaping (BridgeSyncResetCause) -> Void,
         onRestoreFromCode: @escaping () -> Void,
         onRenameLibrary: @escaping () -> Void,
-        onRemoveLibrary: @escaping () -> Void,
-        copySubsonicAddress: @escaping @MainActor (String) -> Void =
-            { Pasteboard.copy($0) },
-        copyMcpToken: @escaping @MainActor (String) -> Void = {
-            Pasteboard.copy($0)
-        }
+        onRemoveLibrary: @escaping () -> Void
     ) {
         self.checkForUpdatesViewModel = checkForUpdatesViewModel
         self.onResetDevice = onResetDevice
         self.onRestoreFromCode = onRestoreFromCode
         self.onRenameLibrary = onRenameLibrary
         self.onRemoveLibrary = onRemoveLibrary
-        self.copySubsonicAddress = copySubsonicAddress
-        self.copyMcpToken = copyMcpToken
     }
 
     @Environment(SettingsNavigation.self)
@@ -126,9 +117,9 @@ public struct MacSettingsWindow: View {
         case .storage:
             MacSettingsStorage()
         case .subsonic:
-            MacSettingsSubsonic(copyAddress: copySubsonicAddress)
+            MacSettingsSubsonic()
         case .automation:
-            MacSettingsAutomation(copyToPasteboard: copyMcpToken)
+            MacSettingsAutomation()
         case .about:
             MacSettingsAbout(
                 canCheckForUpdates: checkForUpdatesViewModel.canCheckForUpdates,

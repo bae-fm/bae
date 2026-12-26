@@ -10,7 +10,7 @@ struct PasteboardTests {
         defer { pasteboard.releaseGlobally() }
         let text = "  Example file\nCafé  "
 
-        Pasteboard.copy(text, to: pasteboard)
+        #expect(Pasteboard.copy(text, to: pasteboard))
 
         let items = try #require(pasteboard.pasteboardItems)
         #expect(items.count == 1)

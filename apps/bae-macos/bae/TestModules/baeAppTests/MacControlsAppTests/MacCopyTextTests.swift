@@ -25,7 +25,7 @@ struct MacCopyTextTests {
         let previous = "Clipboard before the click"
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
-        Pasteboard.copy(previous, to: pasteboard)
+        try #require(Pasteboard.copy(previous, to: pasteboard))
         let counter = ViewWorkCounter()
 
         try await hosting(

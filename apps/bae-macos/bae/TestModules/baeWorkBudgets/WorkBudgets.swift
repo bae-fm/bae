@@ -219,6 +219,8 @@ enum Interaction: Hashable, Sendable {
     case copySettingsSubsonicAddress
     /// Turn on the MCP server when its settings write is refused.
     case refuseSettingsMcp
+    /// Click Copy token when the pasteboard refuses the token.
+    case refuseSettingsTokenCopy
     /// Type text into the folder name pattern.
     case typeSettingsFolderName
     /// Press Delete with the whole file name pattern selected.

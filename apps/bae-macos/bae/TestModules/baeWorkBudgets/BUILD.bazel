@@ -167,6 +167,7 @@ bae_swift_test_library(
         "WorkBudgets+RefuseAlbumDetail.swift",
         "WorkBudgets+RefuseSettingsMcp.swift",
         "WorkBudgets+RefuseSettingsSaveFormatName.swift",
+        "WorkBudgets+RefuseSettingsTokenCopy.swift",
         "WorkBudgets+RejectSettingsDiscogsKey.swift",
         "WorkBudgets+ReleaseEditor.swift",
         "WorkBudgets+ReleaseEditorMedia.swift",

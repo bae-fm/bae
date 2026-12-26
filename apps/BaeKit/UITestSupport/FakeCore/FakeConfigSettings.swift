@@ -113,6 +113,10 @@
                 return "fixture-token"
             }
 
+            public override func getMcpToken() async throws -> String {
+                try await line.call("getMcpToken") { "fixture-token" }
+            }
+
             public override func setMcpToken(token: String) async throws {
                 try await line.cancellableCall("setMcpToken", token) {}
             }

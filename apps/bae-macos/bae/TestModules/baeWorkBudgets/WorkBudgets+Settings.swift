@@ -39,6 +39,7 @@ extension WorkBudgets {
         refuseAlbumDetailExceptions,
         refuseSettingsMcpExceptions,
         refuseSettingsSaveFormatNameExceptions,
+        refuseSettingsTokenCopyExceptions,
         rejectSettingsDiscogsKeyExceptions,
         renameSettingsSaveFormatExceptions,
         saveSettingsDiscogsKeyExceptions,

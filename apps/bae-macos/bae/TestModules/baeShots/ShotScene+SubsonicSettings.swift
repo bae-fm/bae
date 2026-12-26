@@ -187,7 +187,6 @@ extension ShotScene {
                         libraryFullWidth: false,
                         mcpEnabled: enabled
                     ),
-                    copyToPasteboard: { _ in },
                     initialFeedback: feedback
                 )
             ),

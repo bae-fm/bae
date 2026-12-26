@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import BaeKit
+import BaeKitViews
 import FakeCore
 import Testing
 
@@ -339,8 +340,9 @@ extension ServerSettingsInteractionTests {
         try await SettingsInteractionWindow.open(
             .subsonic,
             config: config,
-            copySubsonicAddress: {
+            copyText: CopyTextAction {
                 copied.append($0)
+                return true
             },
             prepare: { app in
                 app.handle.fakeSettings.subsonicState.change {
@@ -360,6 +362,40 @@ extension ServerSettingsInteractionTests {
                     try settings.click(button)
                 } check: {
                     #expect(copied == [address])
+                }
+            }
+        )
+    }
+
+    @Test("A refused token copy says so and claims no copy")
+    func aRefusedTokenCopySaysSo() async throws {
+        try await SettingsInteractionWindow.open(
+            .automation,
+            copyText: CopyTextAction { _ in false },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    let copy = try settings.control(
+                        "Copy token",
+                        role: kAXButtonRole
+                    )
+                    try await settings.interact(
+                        .refuseSettingsTokenCopy,
+                        calls: [RecordedCall("getMcpToken")]
+                    ) {
+                        try settings.click(copy)
+                    } check: {
+                        let alert = try #require(
+                            settings.window.attachedSheet,
+                            "The refused copy showed no alert"
+                        )
+                        try settings.expectLabel(
+                            containing: "Could not copy the text. Try again.",
+                            in: alert
+                        )
+                        let spoken = try settings.nodes()
+                            .compactMap(\.textWords)
+                        #expect(!spoken.contains("Token copied"), "\(spoken)")
+                    }
                 }
             }
         )
@@ -464,7 +500,10 @@ extension ServerSettingsInteractionTests {
         var copied: [String] = []
         try await SettingsInteractionWindow.open(
             .automation,
-            copyMcpToken: { copied.append($0) },
+            copyText: CopyTextAction {
+                copied.append($0)
+                return true
+            },
             body: { settings in
                 let rotate = try settings.control(
                     "Rotate token",

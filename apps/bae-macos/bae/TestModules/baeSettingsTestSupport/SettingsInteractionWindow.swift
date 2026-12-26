@@ -46,8 +46,7 @@ struct SettingsInteractionWindow {
         seed: LibrarySessionSeed = .fake,
         restoreCode: BridgeRestoreCodeShare? = nil,
         appearance: AppearanceMode? = nil,
-        copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
-        copyMcpToken: @escaping @MainActor (String) -> Void = { _ in },
+        copyText: CopyTextAction = CopyTextAction { _ in true },
         openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
             .handled
         },
@@ -61,8 +60,7 @@ struct SettingsInteractionWindow {
         let choices = Choices(
             pane: pane,
             appearance: appearance,
-            copySubsonicAddress: copySubsonicAddress,
-            copyMcpToken: copyMcpToken,
+            copyText: copyText,
             openURL: openURL,
             outputs: outputs,
             debounceClock: debounceClock,
@@ -117,8 +115,9 @@ struct SettingsInteractionWindow {
     private struct Choices {
         let pane: SettingsPage
         let appearance: AppearanceMode?
-        let copySubsonicAddress: @MainActor (String) -> Void
-        let copyMcpToken: @MainActor (String) -> Void
+        /// Takes each text the panes copy, so a test writes nothing to the
+        /// computer's pasteboard, and answers whether it was copied.
+        let copyText: CopyTextAction
         /// Takes each address the panes open, so a test opens nothing on the
         /// computer, and answers whether it was opened.
         let openURL: @MainActor (URL) -> OpenURLAction.Result
@@ -236,9 +235,7 @@ struct SettingsInteractionWindow {
                     onResetDevice: { _ in },
                     onRestoreFromCode: {},
                     onRenameLibrary: {},
-                    onRemoveLibrary: {},
-                    copySubsonicAddress: choices.copySubsonicAddress,
-                    copyMcpToken: choices.copyMcpToken
+                    onRemoveLibrary: {}
                 )
                 .environment(surroundings.navigation)
             )
@@ -258,6 +255,7 @@ struct SettingsInteractionWindow {
             .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
             .environment(\.filePanels, surroundings.panels)
+            .environment(\.copyText, choices.copyText)
             .environment(\.debounceClock, DebounceClock(choices.debounceClock))
             .modalWindows(
                 ModalWindows(

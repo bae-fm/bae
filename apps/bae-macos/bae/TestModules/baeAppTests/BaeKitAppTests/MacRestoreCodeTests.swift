@@ -43,6 +43,24 @@ struct MacRestoreCodeTests {
         }
     }
 
+    @Test("Copy shows no check when the code was not copied")
+    func aRefusedCopyShowsNoCheck() async throws {
+        var asked: [String] = []
+        let refusing = CopyTextAction {
+            asked.append($0)
+            return false
+        }
+        try await Self.withRestoreCode(copyText: refusing) { section, _ in
+            try await section.interact(.restoreCode(.copy)) {
+                try section.click("Copy")
+            }
+            #expect(asked == [Self.code])
+            let names = try section.elements().flatMap(\.names)
+            #expect(names.contains("Copy"), "\(names)")
+            #expect(!names.contains("Copied"), "\(names)")
+        }
+    }
+
     @Test("Print hands over the whole code once and leaves it masked")
     func printHandsOverTheWholeRestoreCodeOnce() async throws {
         try await Self.withRestoreCode { section, printed in
@@ -103,6 +121,7 @@ struct MacRestoreCodeTests {
     /// Opens Settings' restore code over a fake core that makes `code`, and
     /// gives `body` the section and what Print asked to print.
     private static func withRestoreCode(
+        copyText: CopyTextAction = CopyTextAction { Pasteboard.copy($0) },
         _ body: (HostedComponent, Printed) async throws -> Void
     ) async throws {
         let answers = OwedAnswers()
@@ -123,6 +142,7 @@ struct MacRestoreCodeTests {
                 )
             }
             .formStyle(.settings)
+            .environment(\.copyText, copyText)
             .environment(
                 PreviewData.makeConfigStore(libraryFullWidth: false)
             ),

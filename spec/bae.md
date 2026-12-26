@@ -7164,9 +7164,10 @@ narrow window cuts the masked code before its last group, which stays whole.
 There **Show** and **Hide** switch what the screen shows of the code bae
 already made, without making it again. **Show** reveals it in
 groups of four and **Hide** masks it again; **Copy** copies the whole code,
-shown or not, and on Windows and Linux its button then shows a check and reads
-*Copied*; **Print…** on a Mac, Windows and Linux and **Print** on Android and iOS
-print one page: the
+shown or not, and on a Mac, Windows and Linux its button then shows a check and
+reads *Copied*; on a Mac, when macOS refuses the text, the button shows no check
+and the window's alert says that bae could not copy it; **Print…** on a Mac,
+Windows and Linux and **Print** on Android and iOS print one page: the
 QR code, the code in groups of four, where the library is stored, the date, and
 how to use and keep the code. The page names no library and holds no S3 key,
 and its QR code holds the code to type. bae writes no copy of the page to
@@ -10146,6 +10147,13 @@ For a titled notice that leaves out the error category, the details start
 with the translated category. Copy details preserves the original causes
 and their order, including text beyond the excerpt.
 GPUI keeps the notice's buttons in place and disables them while Details is open.
+
+On a Mac, bae says that it copied a text only when the pasteboard took the text.
+When macOS refuses the text of a copy button or of **Copy Library ID**, the
+window's alert says that bae could not copy it; **Copy details** shows no alert.
+A token that **Rotate token** made stays the new token when its copy was refused,
+and **Copy token** copies it.
+
 On Windows and Linux, an alert appears in the window where the action
 started. Its accessible name and description give its title and message.
 Two buttons share a row when their labels fit. A longer label or a third

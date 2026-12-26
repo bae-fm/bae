@@ -1882,6 +1882,13 @@ reason = "AppKit gives the Mac's popover a window of its own, and GPUI draws a p
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacRestoreCodeTests.swift::aRefusedCopyShowsNoCheck",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/ServerSettingsInteractionTests.swift::aRefusedTokenCopySaysSo",
+]
+reason = "GPUI's write_to_clipboard returns nothing, so the GPUI app has no refused copy to show."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MainMenuItemsTests.swift::editMenuItemsHoldAcrossFocus",
 ]
 reason = "AppKit fills and validates the Mac's Edit menu as focus moves, and the Windows and Linux menu bar draws the lines its code lists."

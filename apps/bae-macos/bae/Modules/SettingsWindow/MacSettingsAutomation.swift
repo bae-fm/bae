@@ -21,17 +21,10 @@ struct MacSettingsAutomation: View {
     @Environment(ConfigStore.self)
     var configStore
 
-    private let copyToPasteboard: @MainActor (String) -> Void
-
-    init(copyToPasteboard: @escaping @MainActor (String) -> Void) {
-        self.copyToPasteboard = copyToPasteboard
-    }
-
     var body: some View {
         AutomationSettingsContent(
             automation: automation,
-            configStore: configStore,
-            copyToPasteboard: copyToPasteboard
+            configStore: configStore
         )
         .countsLayout(countsBody)
     }
@@ -45,8 +38,9 @@ struct AutomationSettingsContent: View {
 
     let automation: Automation
     let configStore: ConfigStore
-    let copyToPasteboard: @MainActor (String) -> Void
 
+    @Environment(\.copyText)
+    private var copyText
     @Environment(\.commandCount)
     private var commandCount
     @Environment(UiStore.self)
@@ -96,12 +90,10 @@ struct AutomationSettingsContent: View {
     init(
         automation: Automation,
         configStore: ConfigStore,
-        copyToPasteboard: @escaping @MainActor (String) -> Void,
         initialFeedback: String? = nil
     ) {
         self.automation = automation
         self.configStore = configStore
-        self.copyToPasteboard = copyToPasteboard
         _portText = State(initialValue: String(configStore.config.mcp.port))
         _message = State(
             initialValue: initialFeedback.map(
@@ -244,18 +236,21 @@ struct AutomationSettingsContent: View {
     ) {
         message = nil
         isActingOnToken = true
-        let (presence, uiStore) = (presence, uiStore)
+        let (presence, uiStore, copyText) = (presence, uiStore, copyText)
         UnansweredCommand.task(counting: commandCount) {
             defer { isActingOnToken = false }
             do {
                 let token = try await tokenProvider()
-                copyToPasteboard(token)
-                let feedbackText =
-                    switch action {
-                    case .copy: String(localized: "Token copied")
-                    case .rotate: String(localized: "Token rotated and copied")
-                    }
-                message = .feedback(feedbackText)
+                // The window's error alert says that a copy was refused.
+                if copyText(token) {
+                    let feedbackText =
+                        switch action {
+                        case .copy: String(localized: "Token copied")
+                        case .rotate:
+                            String(localized: "Token rotated and copied")
+                        }
+                    message = .feedback(feedbackText)
+                }
             }
             catch is CancellationError {
                 logger.debug("MCP token task cancelled")

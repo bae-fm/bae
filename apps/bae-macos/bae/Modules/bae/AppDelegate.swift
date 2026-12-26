@@ -237,7 +237,9 @@ extension AppDelegate {
         guard let appService else {
             preconditionFailure("Copy Library ID is disabled without a library")
         }
-        Pasteboard.copy(appService.libraryId)
+        if !Pasteboard.copy(appService.libraryId) {
+            uiStore.showError(.copyRefused)
+        }
     }
 
     /// The device a UI test's launch that asks for a library stands for;

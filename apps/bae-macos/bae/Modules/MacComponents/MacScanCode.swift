@@ -11,6 +11,9 @@ public struct MacScanCode: View {
     @CountsBody(MacScanCode.self)
     private var countsBody
 
+    @Environment(\.copyText)
+    private var copyText
+
     let instruction: LocalizedStringKey
     let qr: String
     let code: String
@@ -45,7 +48,7 @@ public struct MacScanCode: View {
             }
             HStack(spacing: ThemeSpace.related) {
                 MacButton("Copy code") {
-                    Pasteboard.copy(code)
+                    copyText(code)
                 }
                 // A share link is not a MacButton, so it takes the look of
                 // one.
