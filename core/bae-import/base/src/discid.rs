@@ -5,7 +5,7 @@
 mod hash;
 
 use crate::cue_sheet::CueSheet;
-use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+use bae_diagnostics::kind_only_error;
 use std::collections::HashMap;
 use tracing::{debug, trace, warn};
 
@@ -28,21 +28,14 @@ pub enum DiscIdError {
     Hash(String),
 }
 
-impl TypedError for DiscIdError {
-    fn record(&self, fields: &mut ErrorFields) {
-        fields.kind(error_kind!(
-            self,
-            DiscIdError {
-                RowDoesNotRead,
-                TrackOutOfPlace,
-                NoPlayableTracks,
-                NoMeasuredLength,
-                PastSectorRange,
-                Hash,
-            }
-        ));
-    }
-}
+kind_only_error!(DiscIdError {
+    RowDoesNotRead,
+    TrackOutOfPlace,
+    NoPlayableTracks,
+    NoMeasuredLength,
+    PastSectorRange,
+    Hash,
+});
 
 /// Whether a line is a track row of a TOC table: its first cell, before a
 /// `|`, is a number.

@@ -31,7 +31,7 @@ pub fn read_document_text(
 
 /// A rip document's text, or why it is left out.
 pub fn read_document(path: &Path, place: LeasePlace) -> Result<String, LeftOut> {
-    read_document_text(path, place).map(|read| read.text).map_err(|error| LeftOut::io(&error))
+    read_document_text(path, place).map(|read| read.text).map_err(|error| LeftOut::of(&error))
 }
 
 /// Whether a document is an AccurateRip report that found the disc: a line
@@ -158,7 +158,7 @@ pub fn read(
         if is_log {
             trace!("Reading LOG file: {:?}", document.path);
             let Some(disc_id) = inputs.read(InputRead::RipLogDiscId, document.path, || {
-                discid_from_log_text(&text).map_err(|error| LeftOut::disc_id(&error))
+                discid_from_log_text(&text).map_err(|error| LeftOut::of(&error))
             }) else {
                 continue;
             };
@@ -216,7 +216,7 @@ pub fn read(
         trace!("Retained audio lengths for {:?}: {:?}", sheet.path, sheet.audio);
         let hashed = inputs.read(InputRead::SheetDiscId, sheet.path, || {
             calculate_mb_discid_from_cue(sheet.sheet, &sheet.audio, "CUE/scanned audio")
-                .map_err(|error| LeftOut::disc_id(&error))
+                .map_err(|error| LeftOut::of(&error))
         });
         if let Some(disc_id) = hashed {
             keep_disc(&mut discs, disc_id, sheet.file);

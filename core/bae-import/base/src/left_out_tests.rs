@@ -9,7 +9,7 @@ fn an_input_that_fails_is_left_out_and_reported_without_its_path() {
     let path = Path::new("/music/Invented Artist/notes.txt");
 
     let read: Option<()> = inputs.read(InputRead::TextFile, path, || {
-        Err(LeftOut::io(&std::io::Error::new(
+        Err(LeftOut::of(&std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
             format!("{} is locked", path.display()),
         )))
@@ -41,7 +41,7 @@ fn an_input_on_a_network_volume_says_so() {
     inputs.leave_out(
         InputRead::AudioTags,
         Path::new("/share/01.flac"),
-        LeftOut::io(&std::io::Error::from_raw_os_error(2)),
+        LeftOut::of(&std::io::Error::from_raw_os_error(2)),
     );
 
     assert_eq!(

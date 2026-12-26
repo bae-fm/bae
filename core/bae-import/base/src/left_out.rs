@@ -58,19 +58,14 @@ pub struct LeftOut {
 }
 
 impl LeftOut {
-    /// Opening or reading the file failed.
-    pub fn io(error: &std::io::Error) -> Self {
-        Self::of(error.to_string(), error)
+    /// `error`, told in the log in its own words.
+    pub fn of(error: &(impl TypedError + ?Sized)) -> Self {
+        Self::logged_as(error.to_string(), error)
     }
 
     /// `error`, told in the log as `logged`.
-    pub fn of(logged: String, error: &(impl TypedError + ?Sized)) -> Self {
+    pub fn logged_as(logged: String, error: &(impl TypedError + ?Sized)) -> Self {
         Self { logged, fields: ErrorFields::of(error) }
-    }
-
-    /// The disc it describes can't be hashed to a Disc ID.
-    pub(crate) fn disc_id(error: &crate::discid::DiscIdError) -> Self {
-        Self::of(error.to_string(), error)
     }
 }
 

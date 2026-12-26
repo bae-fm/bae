@@ -45,9 +45,7 @@ impl<'a> ImageRead<'a> {
     ) -> Self {
         let analyzer = analyzer.clone();
         let analyze = move |bytes: Vec<u8>| {
-            analyzer
-                .analyze(&bytes)
-                .map_err(|unreadable| LeftOut::of(unreadable.to_string(), &unreadable))
+            analyzer.analyze(&bytes).map_err(|unreadable| LeftOut::of(&unreadable))
         };
         let task = match image {
             ArtworkImage::Library { file, .. } => {
@@ -72,7 +70,7 @@ impl<'a> ImageRead<'a> {
                     inner.diagnostics.bug_sink(),
                     move || {
                         let analysis = read_image_file(&path, &lease)
-                            .map_err(|error| LeftOut::io(&error))
+                            .map_err(|error| LeftOut::of(&error))
                             .and_then(analyze);
                         drop(permit);
                         analysis

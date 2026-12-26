@@ -1,4 +1,4 @@
-use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+use bae_diagnostics::kind_only_error;
 use serde::{Deserialize, Serialize};
 
 /// One piece of a name pattern: a value the save fills in, or text the person
@@ -28,15 +28,7 @@ pub enum NamePatternError {
     ForbiddenCharacter(char),
 }
 
-impl TypedError for NamePatternError {
-    fn record(&self, fields: &mut ErrorFields) {
-        fields
-            .kind(error_kind!(self, NamePatternError { Empty, StartsWithDot, ForbiddenCharacter }));
-        match self {
-            Self::Empty | Self::StartsWithDot | Self::ForbiddenCharacter(_) => {}
-        }
-    }
-}
+kind_only_error!(NamePatternError { Empty, StartsWithDot, ForbiddenCharacter });
 
 impl NamePatternError {
     /// The columns a pattern's stored verdict is: the kind, and the character

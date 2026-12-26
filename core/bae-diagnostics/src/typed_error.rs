@@ -40,7 +40,10 @@ macro_rules! error_kind {
     (name $type:ty) => {
         $crate::ErrorKind::from_code(stringify!($type))
     };
-    ($error:expr, $type:ty { $($(#[$only:meta])* $variant:ident),+ $(,)? }) => {{
+    (
+        $error:expr,
+        $type:ty { $($(#[$only:meta])* $variant:ident),+ $(,)? } $(else $unlisted:ident)?
+    ) => {{
         type Kinds = $type;
         match $error {
             $(
@@ -51,20 +54,11 @@ macro_rules! error_kind {
                     stringify!($variant)
                 )),
             )+
-        }
-    }};
-    ($error:expr, $type:ty { $($(#[$only:meta])* $variant:ident),+ $(,)? } else unlisted) => {{
-        type Kinds = $type;
-        match $error {
-            $(
-                $(#[$only])*
-                Kinds::$variant { .. } => $crate::ErrorKind::from_code(concat!(
-                    stringify!($type),
-                    "::",
-                    stringify!($variant)
-                )),
-            )+
-            _ => $crate::ErrorKind::from_code(concat!(stringify!($type), "::unlisted")),
+            $(_ => $crate::ErrorKind::from_code(concat!(
+                stringify!($type),
+                "::",
+                stringify!($unlisted)
+            )),)?
         }
     }};
 }

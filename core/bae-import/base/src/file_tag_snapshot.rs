@@ -352,7 +352,7 @@ impl TypedError for TagFileError {
 
 impl From<TagFileError> for LeftOut {
     fn from(error: TagFileError) -> Self {
-        Self::of(error.to_string(), &error)
+        Self::of(&error)
     }
 }
 

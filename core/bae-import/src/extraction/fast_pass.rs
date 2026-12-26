@@ -200,7 +200,7 @@ pub(super) fn gather_non_ocr_sources(
     // Text files feed the pool one line at a time.
     for path in text_file_paths(categorized) {
         let Some(text) = inputs.read(InputRead::TextFile, &path, || {
-            read_capped_text(&path, lease.place_blocking()).map_err(|error| LeftOut::io(&error))
+            read_capped_text(&path, lease.place_blocking()).map_err(|error| LeftOut::of(&error))
         }) else {
             continue;
         };

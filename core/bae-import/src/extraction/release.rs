@@ -44,8 +44,8 @@ impl From<ReleaseArtworkError> for LeftOut {
     fn from(error: ReleaseArtworkError) -> Self {
         let logged = error.to_string();
         match error {
-            ReleaseArtworkError::CoverRead(error) => Self::of(logged, &error),
-            ReleaseArtworkError::ImageRead { error, .. } => Self::of(logged, &error),
+            ReleaseArtworkError::CoverRead(error) => Self::logged_as(logged, &error),
+            ReleaseArtworkError::ImageRead { error, .. } => Self::logged_as(logged, &error),
         }
     }
 }
@@ -179,7 +179,7 @@ pub(crate) async fn resolve_release_artwork(
         Some(file) => match store.file_ref(file).await {
             Ok(file) => images.push((cover, LibraryImageFile::Cover(file))),
             Err(error) => {
-                let why = LeftOut::of(error.to_string(), &error);
+                let why = LeftOut::of(&error);
                 inputs.leave_out(InputRead::Cover, &cover, why);
             }
         },
