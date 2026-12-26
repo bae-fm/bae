@@ -41,17 +41,62 @@ import BaeKit
         }
     }
 
+    /// What an item draws in place of its title.
+    public enum MacMenuImage {
+        /// The system spinner, for items still being read.
+        case spinner
+        /// A view, such as a rating's stars.
+        case view(AnyView)
+    }
+
+    extension MacMenuEntry {
+        /// Whether a face draws the line as it draws `other`, whatever
+        /// choosing either does. Two views can't be compared, so a line with
+        /// one draws as no other.
+        func drawsAs(_ other: MacMenuEntry) -> Bool {
+            switch (self, other) {
+            case (.item(let item), .item(let other)):
+                item.drawsAs(other)
+            case (.submenu(let submenu), .submenu(let other)):
+                submenu.title == other.title
+                    && submenu.accessory == other.accessory
+            case (.header(let title), .header(let other)):
+                title == other
+            case (.note(let words), .note(let other)):
+                words == other
+            case (.divider, .divider):
+                true
+            case (.item, _), (.submenu, _), (.header, _), (.note, _),
+                (.divider, _):
+                false
+            }
+        }
+    }
+
+    extension MacMenuItem {
+        fileprivate func drawsAs(_ other: MacMenuItem) -> Bool {
+            let sameImage =
+                switch (image, other.image) {
+                case (nil, nil), (.spinner, .spinner): true
+                default: false
+                }
+            return sameImage && title == other.title && detail == other.detail
+                && isChecked == other.isChecked
+                && isDisabled == other.isDisabled
+        }
+    }
+
     /// A glyph at the end of a line, which shows what the line's title
     /// doesn't, such as a folder's scan state. A screen reader hears words
     /// for it, and a pointer resting on the line shows its `help`.
-    public struct MacMenuAccessory {
+    public struct MacMenuAccessory: Equatable {
         public enum Tone {
             case regular, secondary, danger
         }
 
         /// What the accessory draws: an SF Symbol, or the system spinner for
         /// a wait of no known length.
-        enum Glyph {
+        enum Glyph: Equatable {
             case symbol(String)
             case spinner
         }
@@ -126,7 +171,7 @@ import BaeKit
         public let id: AnyHashable
         /// What the menu draws in place of the title, such as a rating's
         /// stars; `nil` draws the title.
-        public let image: AnyView?
+        public let image: MacMenuImage?
         public let isChecked: Bool
         public let isDisabled: Bool
         /// The line under the title, which makes the item two lines tall;
@@ -177,7 +222,7 @@ import BaeKit
         ) {
             self.title = String(localized: title)
             self.id = AnyHashable(self.title)
-            self.image = AnyView(image)
+            self.image = .view(AnyView(image))
             self.isChecked = checked
             self.isDisabled = false
             self.detail = nil
@@ -191,12 +236,12 @@ import BaeKit
         static var waiting: MacMenuItem {
             MacMenuItem(
                 title: "",
-                image: AnyView(MacSpinner.glyph),
+                image: .spinner,
                 isDisabled: true
             )
         }
 
-        private init(title: String, image: AnyView, isDisabled: Bool) {
+        private init(title: String, image: MacMenuImage, isDisabled: Bool) {
             self.title = title
             self.id = AnyHashable(title)
             self.image = image

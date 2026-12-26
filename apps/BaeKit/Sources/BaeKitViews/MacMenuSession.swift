@@ -441,7 +441,7 @@ import BaeKitConcurrency
                 let id = model.entries[row].id
                 return entries.firstIndex { $0.id == id && $0.isChoosable }
             }
-            model.entries = entries
+            model.take(entries)
             resize(level: index)
             guard let openID else { return }
             for (row, entry) in entries.enumerated() {

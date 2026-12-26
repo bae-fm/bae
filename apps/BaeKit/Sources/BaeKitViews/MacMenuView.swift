@@ -232,7 +232,12 @@ import BaeKit
     @MainActor
     @Observable
     final class MacMenuLevel {
-        var entries: [MacMenuEntry]
+        /// The newest lines, with what choosing each one does.
+        @ObservationIgnored
+        private(set) var entries: [MacMenuEntry]
+        /// The lines the face draws. They look as `entries` do, and what
+        /// choosing them does may be older.
+        private(set) var drawn: [MacMenuEntry]
         var highlighted: Int?
         /// The face's height when the lines don't fit the screen and the
         /// face scrolls them; nil when it shows them all.
@@ -242,7 +247,17 @@ import BaeKit
 
         init(entries: [MacMenuEntry], highlighted: Int? = nil) {
             self.entries = entries
+            drawn = entries
             self.highlighted = highlighted
+        }
+
+        /// Takes `entries` in place of the lines, which the face draws again
+        /// when they look different.
+        func take(_ entries: [MacMenuEntry]) {
+            self.entries = entries
+            if !entries.elementsEqual(drawn, by: { $0.drawsAs($1) }) {
+                drawn = entries
+            }
         }
     }
 
@@ -291,11 +306,11 @@ import BaeKit
 
         private var lines: some View {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(level.entries.indices, id: \.self) { index in
+                ForEach(level.drawn.indices, id: \.self) { index in
                     line(index)
                         .padding(
                             .top,
-                            MacMenuMetrics.gap(above: index, in: level.entries)
+                            MacMenuMetrics.gap(above: index, in: level.drawn)
                         )
                 }
             }
@@ -376,7 +391,7 @@ import BaeKit
 
         @ViewBuilder
         private func line(_ index: Int) -> some View {
-            switch level.entries[index] {
+            switch level.drawn[index] {
             case .divider:
                 MacDivider()
                     .padding(.horizontal, 7)
@@ -428,7 +443,7 @@ import BaeKit
         private func row(
             _ index: Int,
             title: String,
-            image: AnyView? = nil,
+            image: MacMenuImage? = nil,
             detail: MacMenuDetail? = nil,
             checked: Bool,
             disabled: Bool,
@@ -439,7 +454,7 @@ import BaeKit
             // A line whose value is still being read can't be chosen yet,
             // and draws as a line that can, as the boards draw it.
             let dimmed = disabled && detail != .spinner
-            let rowHeight = MacMenuMetrics.height(of: level.entries[index])
+            let rowHeight = MacMenuMetrics.height(of: level.drawn[index])
             // A line with a detail puts its mark beside its title, a line's
             // space down, a related space from its words, as the board's
             // source menu does.
@@ -448,18 +463,14 @@ import BaeKit
                 spacing: detail == nil ? ThemeSpace.compact : ThemeSpace.related
             ) {
                 mark(checked, beside: detail == nil ? 0 : ThemeSpace.line)
-                if let image {
-                    image
-                }
-                else {
-                    words(
-                        title,
-                        detail,
-                        detailColor: dimmed
-                            ? Theme.textTertiary
-                            : highlighted ? Theme.onFill : Theme.textSecondary
-                    )
-                }
+                content(
+                    title,
+                    image,
+                    detail,
+                    detailColor: dimmed
+                        ? Theme.textTertiary
+                        : highlighted ? Theme.onFill : Theme.textSecondary
+                )
                 if submenu {
                     // The words end an edge space plus the line's own gap
                     // before what follows, as the board's submenu line does.
@@ -512,6 +523,24 @@ import BaeKit
 
     /// The parts of a line that read nothing of the face's state.
     extension MacMenuFace {
+        /// A line's image, or its words when it has none.
+        @ViewBuilder
+        private func content(
+            _ title: String,
+            _ image: MacMenuImage?,
+            _ detail: MacMenuDetail?,
+            detailColor: Color
+        ) -> some View {
+            switch image {
+            case .spinner:
+                MacSpinner.glyph
+            case .view(let view):
+                view
+            case nil:
+                words(title, detail, detailColor: detailColor)
+            }
+        }
+
         /// A line's title, with its detail under it when it has one. A
         /// line with a detail sets both in detail type, its title at a row
         /// title's weight, as the board's source menu does.

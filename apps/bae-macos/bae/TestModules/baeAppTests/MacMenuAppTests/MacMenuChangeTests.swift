@@ -48,10 +48,14 @@ struct MacMenuChangeTests {
 
             #expect(OpenMenu.titles() == ["First", "Second"])
             #expect(try counter.bodies(of: "MacPopUpButton") == 1)
+            #expect(try counter.bodies(of: "MacMenuFace") == 1)
 
             // The lines are the same, and what choosing one does is not.
+            counter.startInteraction()
             sources.round = 2
             try await SnapshotTestSupport.settle(host)
+            #expect(try counter.bodies(of: "MacPopUpButton") == 1)
+            #expect(counter.bodyRuns["MacMenuFace"] == nil)
             try OpenMenu.press("Second")
             #expect(sources.chosen == ["Second in round 2"])
         }
