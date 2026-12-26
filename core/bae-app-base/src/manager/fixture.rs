@@ -10,6 +10,7 @@ use bae_records::{
     DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
     SeededRelease, SeededWorks,
 };
+use thiserror::Error;
 
 #[cfg(desktop)]
 mod import_list;
