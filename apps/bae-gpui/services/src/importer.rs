@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::pulled;
+use gpui::App;
 
 use crate::{
     commit_fields::Stored,
@@ -40,16 +41,28 @@ impl ImporterWrites {
     }
 
     /// Answers once core has answered the writes of the drafts of the candidates at `keys` that
-    /// it has not answered now: the keys of those of which it refused one.
-    pub fn drain_drafts(
+    /// are unanswered when the effects the caller has queued have run: the keys of those of
+    /// which it refused one. A field that the caller asked to send its text takes the request in
+    /// those effects, so its write is among these, and no task runs before them, so no write
+    /// made after the caller's update is. The error says that the app closed before they ran.
+    pub fn drain_drafts_after_effects(
         &self,
-        keys: &[Vec<u8>],
-    ) -> impl Future<Output = BTreeSet<Vec<u8>>> + 'static {
-        let drafts = keys.iter().map(|key| (key.clone(), self.draft_writes.of(key).drain()));
-        refused_among(drafts.collect())
+        keys: Vec<Vec<u8>>,
+        cx: &mut App,
+    ) -> impl Future<Output = Result<BTreeSet<Vec<u8>>, async_channel::RecvError>> + 'static {
+        let writes = self.clone();
+        let (taken, drain) = async_channel::bounded(1);
+        cx.defer(move |_| {
+            let drafts = keys.iter().map(|key| (key.clone(), writes.draft_writes.of(key).drain()));
+            if taken.try_send(refused_among(drafts.collect())).is_err() {
+                tracing::debug!("Nothing waits for the drafts' writes");
+            }
+        });
+        async move { Ok(drain.recv().await?.await) }
     }
 
-    /// Does what [`Self::drain_drafts`] does with the writes of the drafts and the covers.
+    /// Answers once core has answered the writes of the drafts and the covers of the candidates
+    /// at `keys` that it has not answered now: the keys of those of which it refused one.
     pub fn drain_changes(
         &self,
         keys: &[Vec<u8>],

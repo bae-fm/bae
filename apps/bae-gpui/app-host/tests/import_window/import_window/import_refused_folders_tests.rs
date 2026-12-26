@@ -243,6 +243,57 @@ mod a_refused_field_stops_another_folders_command {
     }
 }
 
+/// Has core refuse the title of the folder at [`FIRST`], which the pane shows, and then has
+/// `press` pick a command over that folder, which sends the title the field still shows. The
+/// folder at [`SECOND`] is shown when core refuses that too.
+fn refuse_the_shown_title_twice(stage: &mut SectionStage, press: fn(&mut SectionStage)) {
+    type_over_title(stage);
+    press_return(stage);
+    answer_refused(stage);
+    assert_errors(stage, &[FIELD_REFUSED]);
+    stage.app.host.line.hold(FIELD);
+    press(stage);
+    stage.select(&[SECOND]);
+    stage.answer(Reads::draft(SECOND, "Northern Sound", BridgeMetadataPresentation::Draft));
+
+    stage.counted(import_selection_show_refused_folder(), answer_refused);
+
+    assert_eq!(stage.calls(FIELD).len(), 2);
+    assert_eq!(selected(stage), [FIRST.to_vec()]);
+    assert_errors(stage, &[FIELD_REFUSED]);
+}
+
+mod a_refused_field_shows_the_commands_folder {
+    use super::*;
+
+    #[gpui::test]
+    async fn skip(_cx: &mut TestAppContext) {
+        let mut stage =
+            SectionStage::listing_first_offering(BridgeCandidateAction::Skip, &[]).await;
+        stage.select(&[FIRST]);
+        stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+
+        refuse_the_shown_title_twice(&mut stage, SectionStage::pick_from_the_row_menu);
+
+        assert_eq!(stage.calls(RUN), Vec::<String>::new());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn keep_as_separate_releases(_cx: &mut TestAppContext) {
+        let mut stage = SectionStage::open().await;
+        stage.select(&[FIRST]);
+        stage.answer(combined_draft());
+
+        refuse_the_shown_title_twice(&mut stage, |stage| {
+            stage.click("Keep as separate releases", "import-combined-separate", 0);
+        });
+
+        assert_eq!(stage.calls(SEPARATE), Vec::<String>::new());
+        stage.finish();
+    }
+}
+
 #[gpui::test]
 async fn an_import_after_a_stopped_list_command_sends_nothing(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::listing_first(&[]).await;
