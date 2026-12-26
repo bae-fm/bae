@@ -21,6 +21,9 @@
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
         private let headReads = CallLog<FakeAlbumHeadRead>()
         private let galleryReads = CallLog<FakeReleaseGalleryRead>()
+        private let creditsReads = CallLog<FakeTrackCreditsRead>()
+        /// What a read of a track's Credits fails with, when a test sets it.
+        public let trackCreditsFailure = Recorded<BridgeError?>(nil)
         /// What the album page's read of a release fails with, when a test
         /// sets it.
         public let releaseFailure = Recorded<BridgeError?>(nil)
@@ -178,9 +181,13 @@
 
         public override func subscribeTrackCredits() -> TrackCreditsSubscription
         {
-            FakeTrackCreditsRead(line: line) { [pages] id in
-                pages.value.lazy.compactMap { $0.credits[id] }.first
+            let read = FakeTrackCreditsRead(line: line) {
+                [pages, trackCreditsFailure] id in
+                if let failure = trackCreditsFailure.value { throw failure }
+                return pages.value.lazy.compactMap { $0.credits[id] }.first
             }
+            creditsReads.record(read)
+            return read
         }
 
         public override func subscribeReleaseGallery()
@@ -192,25 +199,6 @@
             let read = FakeReleaseGalleryRead(line: line, answer: gallery)
             galleryReads.record(read)
             return read
-        }
-
-        /// The release's pictures changed: each read of them answers its
-        /// request again.
-        public func galleryChanged() {
-            for read in galleryReads.all { read.changed() }
-        }
-
-        func changedRating(
-            target: BridgeRatingTarget,
-            rating: BridgeAlbumRating
-        ) {
-            guard case .album(let id) = target else {
-                preconditionFailure(
-                    "the test gave no rating answer for \(target)"
-                )
-            }
-            ratings.change { $0[id] = rating }
-            for read in headReads.all { read.changed(id: id) }
         }
 
         #if os(macOS)
@@ -432,10 +420,30 @@
             for read in choicesReads.all { read.changed(albumId: albumId) }
             for read in releaseReads.all { read.changed(albumId: albumId) }
             for read in trackReads.all { read.changed(albumId: albumId) }
+            for read in creditsReads.all { read.changed() }
         }
     }
 
     extension FakeAlbumPages {
+        /// The release's pictures changed: each read of them answers its
+        /// request again.
+        public func galleryChanged() {
+            for read in galleryReads.all { read.changed() }
+        }
+
+        func changedRating(
+            target: BridgeRatingTarget,
+            rating: BridgeAlbumRating
+        ) {
+            guard case .album(let id) = target else {
+                preconditionFailure(
+                    "the test gave no rating answer for \(target)"
+                )
+            }
+            ratings.change { $0[id] = rating }
+            for read in headReads.all { read.changed(id: id) }
+        }
+
         /// The releases of `releaseIds` that belong to the albums `albumIds`,
         /// in the order of `releaseIds`.
         fileprivate func releaseIds(
@@ -862,11 +870,13 @@
     {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeTrackCreditsSnapshot>
-        private let answer: @Sendable (String) -> BridgeTrackCredits?
+        private let answer: @Sendable (String) throws -> BridgeTrackCredits?
+        private let requested = Recorded<String?>(nil)
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> BridgeTrackCredits?
+            answer:
+                @escaping @Sendable (String) throws -> BridgeTrackCredits?
         ) {
             self.line = line
             self.answer = answer
@@ -887,8 +897,21 @@
 
         override func setId(id: String) throws {
             line.record("trackCredits.setId", id)
+            requested.change { $0 = id }
             values.reads(id)
-            values.owe(BridgeTrackCreditsSnapshot(id: id, value: answer(id)))
+            owe(id)
+        }
+
+        func changed() {
+            if let id = requested.value { owe(id) }
+        }
+
+        private func owe(_ id: String) {
+            values.owe(
+                Result {
+                    BridgeTrackCreditsSnapshot(id: id, value: try answer(id))
+                }
+            )
         }
 
         override func next() async throws -> BridgeTrackCreditsSnapshot {

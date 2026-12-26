@@ -54,6 +54,7 @@ bae_swift_test_library(
         "PaginatedListTests.swift",
         "PaneFailureTests.swift",
         "PasteboardTests.swift",
+        "PendingHeartTests.swift",
         "PersonEditDraftTests.swift",
         "PictureTileFailureTests.swift",
         "PictureTilesTests.swift",

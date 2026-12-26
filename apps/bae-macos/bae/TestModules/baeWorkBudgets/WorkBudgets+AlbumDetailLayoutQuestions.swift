@@ -35,6 +35,7 @@ extension WorkBudgets {
         .deleteRelease: 5786,
         .heartAlbum: 2757,
         .heartListedTrack: 59,
+        .refuseListedTrackHeart: 0,
         .heartTrack: 2610,
         // the release picker marks the playing release with a speaker, and
         // the now playing bar shows the album's cover; a ceiling, as the main
@@ -66,6 +67,7 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .unheartTrack: 2470,
         .openAlbumPageMenu: 69,
+        .leaveTrackRow: 0,
         .passOverTrackRow: 0,
         .restOnTrackRow: 0,
         .pauseFromTrackLead: 0,

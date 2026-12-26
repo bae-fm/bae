@@ -507,6 +507,9 @@ enum Interaction: Hashable, Sendable {
     case unheartTrack
     /// Add heart in a playlist row's menu asks to heart its track.
     case heartListedTrack
+    /// The refusal of the heart that a listed track's menu chose shows why
+    /// in an alert.
+    case refuseListedTrackHeart
     /// A Command-click on a track's row picks the track.
     case pickTrack
     /// A Shift-click on a track's row picks the tracks from the last pick to
@@ -574,6 +577,8 @@ enum Interaction: Hashable, Sendable {
     case passOverTrackRow
     /// The pointer rests on a track's row until the row fills.
     case restOnTrackRow
+    /// The pointer leaves a row it filled.
+    case leaveTrackRow
     /// The button in the playing row's lead pauses the track.
     case pauseFromTrackLead
     /// The button in the paused row's lead resumes the track.

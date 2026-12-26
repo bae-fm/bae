@@ -20,7 +20,13 @@ extension WorkBudgets {
                     "MacLibraryBack": [.body: 2],
                     "MacLibraryWork": [.body: 3],
                 ]
-            )
+            ),
+            (
+                "the person's page runs its body again at each step as the popover closes and the page opens and reads",
+                [
+                    "MacPersonPage": [.body: 5]
+                ]
+            ),
         ]
     )
 }
