@@ -26,6 +26,7 @@ internal fun FollowUpcomingRows(
         position = { item -> (item.key as? String)?.let(queue::upcomingIndex) },
         item = { index -> ItemCount().apply { aboveUpcoming() }.count + index },
         reordered = { queue.order.context.hasMoves },
+        placeNow = { key -> (key as? String)?.let(queue.order.context::indexOfEntry) },
         report = session.playback.upcoming::show,
     )
 }

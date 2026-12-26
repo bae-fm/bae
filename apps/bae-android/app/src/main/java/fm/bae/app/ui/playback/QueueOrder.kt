@@ -213,6 +213,13 @@ class ContextLaneOrder {
     /** The row shown at [index], or null while it is not read. */
     fun itemAt(index: Int): BridgeQueueEntry? = source?.itemAt(readIndexAt(index))
 
+    /** The tail index at which core's read has the entry [entryId], or null while it has no row of it. */
+    fun indexOfEntry(entryId: String): Int? =
+        source?.upcoming?.let { read ->
+            val at = read.rows.indexOfFirst { it.entryId == entryId }
+            if (at < 0) null else read.start + at
+        }
+
     /** The tail index of the row shown at [index], undoing the drag's moves. */
     private fun readIndexAt(index: Int): Int = moves.asReversed().fold(index) { at, move -> move.sourceOf(at) }
 

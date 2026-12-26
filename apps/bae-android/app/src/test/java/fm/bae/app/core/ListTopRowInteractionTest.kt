@@ -322,6 +322,36 @@ class ListTopRowInteractionTest : InteractionOnFake() {
 
     @Test
     @Config(application = FakeCoreTestApp::class)
+    fun tracksAddedAroundADragsFirstStepLeaveTheRowsWhereTheDropLeftThem() {
+        val player = openQueue()
+        scrollIntoTheRow(42, queueList())
+        val rowHeight = pixelsFromTop("Queue track 042") - pixelsFromTop("Queue track 041")
+        var top = topOf("Queue track 041")
+
+        perform(
+            QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE,
+            action = {
+                compose.lift(compose.onNodeWithText("Queue track 046"))
+                compose.drag(queueList(), rowHeight / 3)
+                player.syncAddsNext((300..304).map(::numberedTrack))
+                compose.waitForIdle()
+                compose.drag(queueList(), rowHeight)
+                player.syncAddsNext((305..307).map(::numberedTrack))
+                compose.waitForIdle()
+                top = topOf("Queue track 041")
+                compose.release(queueList())
+            },
+            shows = {
+                compose.onNodeWithText("Queue track 041").assertIsDisplayed()
+                assertEquals(top, topOf("Queue track 041"))
+                assertTrue(topOf("Queue track 047") < topOf("Queue track 046"))
+            },
+        )
+        assertEquals(listOf("reorderEntry entry-47"), player.transportCalls)
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
     fun aSyncAboveAQueueWithUpNextLeavesTheTopTrackInPlace() {
         val player = openQueue()
         runBlocking { player.addToQueue(listOf(RunLibrary.track(1, 2).trackId, RunLibrary.track(1, 3).trackId)) }

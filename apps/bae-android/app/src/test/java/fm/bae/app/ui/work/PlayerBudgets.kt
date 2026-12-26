@@ -59,6 +59,27 @@ internal object PlayerBudgets {
             ),
             WorkBudgets.Exception(
                 "AndroidMenu",
+                QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE,
+                Work.COMPOSITIONS,
+                2,
+                DRAG_OPENS_AND_CLOSES_THE_ROW_MENU,
+            ),
+            WorkBudgets.Exception(
+                "AndroidTrackRow",
+                QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE,
+                Work.COMPOSITIONS,
+                33,
+                DRAG_HANDLE_READS_DRAG_STATE,
+            ),
+            WorkBudgets.Exception(
+                "QueueEntryRow",
+                QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE,
+                Work.COMPOSITIONS,
+                14,
+                DRAG_HANDLE_READS_DRAG_STATE,
+            ),
+            WorkBudgets.Exception(
+                "AndroidMenu",
                 QueueInteraction.DROP_A_QUEUE_TRACK_AT_THE_TOP,
                 Work.COMPOSITIONS,
                 2,
@@ -96,6 +117,7 @@ internal object PlayerBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.COLLAPSE_FULL_PLAYER, 16, MEASURED),
+            WorkBudgets.FrameException(QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE, 36, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
             WorkBudgets.FrameException(QueueInteraction.DRAG_QUEUE_ENTRY, 30, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
             WorkBudgets.FrameException(QueueInteraction.DRAG_THE_TOP_QUEUE_TRACK_DOWN, 81, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
             WorkBudgets.FrameException(QueueInteraction.DROP_A_QUEUE_TRACK_AT_THE_TOP, 26, DRAG_AND_SCROLL_STEP_BY_FRAME),

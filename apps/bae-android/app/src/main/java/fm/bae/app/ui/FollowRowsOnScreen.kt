@@ -43,7 +43,8 @@ fun FollowPageRows(
  * gives the item that draws the row at a place. The list keeps its top row while the first item on screen draws a row,
  * except that a list that [staysAtTop] keeps none while it is at its top, so a row that arrives above the first one
  * shows. [topRowMovedBy] is that of the value the list draws. When the next value says the kept row moved, the list
- * scrolls as far, from the row it has on top, at the offset it has, in the frame that first draws that value. While
+ * scrolls to keep the row it has on top, at the offset it has, in the frame that first draws that value: to the place
+ * [placeNow] finds in that value for the item's key, else as many rows further as the kept row moved. While
  * [reordered], the list draws its rows in an order core does not have, so it keeps none.
  */
 @Composable
@@ -54,6 +55,7 @@ fun FollowRowsOnScreen(
     item: (Int) -> Int,
     staysAtTop: Boolean = false,
     reordered: () -> Boolean = { false },
+    placeNow: (key: Any) -> Int? = { null },
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
     val current = topRowMovedBy()
@@ -88,7 +90,9 @@ fun FollowRowsOnScreen(
             // Unobserved, so that no scroll runs this again.
             Snapshot.withoutReadObservation {
                 rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
-                    val row = (rows.first.toInt() + by).coerceAtLeast(0)
+                    // The key first: core counts no moves while it keeps no row, as after a drag's first step.
+                    val top = listState.layoutInfo.visibleItemsInfo.first()
+                    val row = placeNow(top.key) ?: (rows.first.toInt() + by).coerceAtLeast(0)
                     listState.requestScrollToItem(item(row), listState.firstVisibleItemScrollOffset)
                 }
             }

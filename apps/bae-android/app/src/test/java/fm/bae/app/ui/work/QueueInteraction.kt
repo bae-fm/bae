@@ -25,4 +25,7 @@ enum class QueueInteraction : BudgetedInteraction {
 
     /** The queue's top track dragged down leaves the rows where the drop left them. */
     DRAG_THE_TOP_QUEUE_TRACK_DOWN,
+
+    /** A queue track dragged while a sync adds tracks above leaves the rows where the drop left them. */
+    DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE,
 }
