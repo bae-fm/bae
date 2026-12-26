@@ -7,6 +7,7 @@ bae_swift_test_library(
         "QueueTableTests.swift",
         "QueueTableTests+Drags.swift",
         "QueueTableTests+Hosting.swift",
+        "QueueTableTests+KeptRow.swift",
         "QueueTableTests+Place.swift",
         "QueueTableTests+TrackDrops.swift",
     ],

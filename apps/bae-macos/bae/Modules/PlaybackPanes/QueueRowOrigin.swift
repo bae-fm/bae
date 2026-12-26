@@ -18,6 +18,23 @@ enum QueueTopTrack: Equatable {
     /// The one kept at a drop whose write has not returned, which the person
     /// scrolled off screen.
     case offScreen(DrawnListPlace)
+
+    /// What `answer` says to report, with `drawn` giving a place of the lane
+    /// as a place in its list.
+    init(_ answer: BridgeQueueTopRow?, drawn: (UInt32) -> DrawnListPlace?) {
+        switch answer {
+        case .keptOnScreen(let place, _):
+            self = .onScreen(drawn(place), kept: true)
+        case .keptOffScreen(let place):
+            self =
+                drawn(place).map(Self.offScreen)
+                ?? .onScreen(nil, kept: false)
+        case .other(let place, let tableKeeps):
+            self = .onScreen(drawn(place), kept: tableKeeps)
+        case nil:
+            self = .onScreen(nil, kept: false)
+        }
+    }
 }
 
 /// What the table's rows were made from, besides the lanes' entries.
@@ -25,32 +42,69 @@ struct QueueRowOrigin {
     /// Nil without a lane of what's playing from.
     var context: DrawnContext?
     /// The ids of the entries that drops moved.
-    var dragged: Set<String>
+    private(set) var dragged: Set<String>
+    /// What's playing from as the rows show it, which while a move of it is
+    /// out is as it was at the drop: a place with no row that no drop moved is
+    /// taken. It ends at the last place with such a row.
+    private(set) var lane = BridgeQueueLaneAtDrop(count: 0, taken: [])
+
+    init(
+        context: DrawnContext?,
+        dragged: Set<String>,
+        rows: [QueueTableRow]
+    ) {
+        self.context = context
+        self.dragged = dragged
+        lane = lane(of: rows)
+    }
+
+    /// A drop moved the entry `id`, and `rows` show it where it was dropped.
+    mutating func drag(_ id: String, to rows: [QueueTableRow]) {
+        dragged.insert(id)
+        lane = lane(of: rows)
+    }
 
     /// Whether `row` shows an entry that a drop moved.
     func isDragged(_ row: QueueTableRow) -> Bool {
         row.entryId.map { dragged.contains($0) } ?? false
     }
 
-    /// The source of the row of what's playing from that the table keeps from
-    /// a drop: the first one from index `top` of `rows` down that no drop
-    /// moved, else the last one above it.
-    func sourceKept(of rows: [QueueTableRow], from top: Int) -> Int? {
-        let unmoved = { (row: QueueTableRow) in
-            isDragged(row) ? nil : row.contextSource
-        }
-        return rows[top...].lazy.compactMap(unmoved).first
-            ?? rows[..<top].reversed().lazy.compactMap(unmoved).first
+    /// The place of a row of what's playing from that no drop moved, nil for
+    /// other rows.
+    func place(of row: QueueTableRow) -> Int? {
+        isDragged(row) ? nil : row.contextSource
     }
 
-    /// The index in `rows` of the row kept from a drop at `source`, or of the
-    /// one that took its place when the person removed it. The rows that no
-    /// drop moved are in the order of their sources.
-    func index(keptAt source: Int, in rows: [QueueTableRow]) -> Int? {
-        rows.indices.first { index in
-            !isDragged(rows[index])
-                && rows[index].contextSource.map { $0 >= source } == true
+    /// The place to keep as a move of what's playing from goes out, which
+    /// [`bridgeQueueRowToKeep`] picks from the place at the top of the screen:
+    /// that of the row at index `top` of `rows`, or of the first one under it.
+    func rowToKeep(of rows: [QueueTableRow], from top: Int) -> UInt32? {
+        let place = rows[top...].lazy
+            .compactMap { self.place(of: $0) }
+            .first
+        // With no such row, the top of the screen is past the lane's places.
+        return bridgeQueueRowToKeep(
+            lane: lane,
+            top: place.map(UInt32.init) ?? lane.count
+        )
+    }
+
+    /// The index in `rows` of the row of what's playing from at `place` that
+    /// no drop moved.
+    func index(at place: Int, in rows: [QueueTableRow]) -> Int? {
+        rows.firstIndex { self.place(of: $0) == place }
+    }
+
+    /// The rows that no drop moved are in the order of their places.
+    private func lane(of rows: [QueueTableRow]) -> BridgeQueueLaneAtDrop {
+        var count = 0
+        var taken: [UInt32] = []
+        for row in rows {
+            guard let place = place(of: row) else { continue }
+            taken.append(contentsOf: (count..<place).lazy.map(UInt32.init))
+            count = place + 1
         }
+        return BridgeQueueLaneAtDrop(count: UInt32(count), taken: taken)
     }
 }
 
@@ -62,8 +116,8 @@ struct HeldRows {
     /// What the table's rows of what's playing from were read from when it
     /// took the drop.
     let context: DrawnContext?
-    /// The source of the row that the table keeps until the write returns,
-    /// which core follows from the drop on. Nil for Up Next's rows, and with no
-    /// row of what's playing from that no drop moved.
-    var kept: Int?
+    /// The place at the drop of the row that the table keeps until the write
+    /// returns, which core follows from the drop on. Nil for Up Next's rows,
+    /// and with no row of what's playing from that no drop moved.
+    var kept: UInt32?
 }
