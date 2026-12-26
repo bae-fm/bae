@@ -144,12 +144,20 @@
                 "appendPickedToPlaylist",
                 "\(playlist), \(list), \(trackIds.sorted())"
             ) {
-                guard case .release = list else {
+                switch list {
+                case .release:
+                    try state.append(
+                        trackIds,
+                        to: playlist,
+                        inReleaseOrder: true
+                    )
+                case .playlist(let source):
+                    try state.append(trackIds, to: playlist, inOrderOf: source)
+                default:
                     preconditionFailure(
                         "the fake core has no picked tracks for \(list)"
                     )
                 }
-                try state.append(trackIds, to: playlist, inReleaseOrder: true)
             }
         }
 

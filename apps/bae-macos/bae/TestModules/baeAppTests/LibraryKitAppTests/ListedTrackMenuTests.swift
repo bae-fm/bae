@@ -1,0 +1,621 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Testing
+
+@testable import LibraryKit
+@testable import MacServices
+@testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baePlaybackTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// The menu, the picks and the drags of a track in a list, on the page of a
+/// playlist.
+@MainActor
+@Suite("Listed track menu", .serialized)
+struct ListedTrackMenuTests {
+    private typealias Fixture = PlaybackInteractionWindow
+
+    private static let harbor = FakePlaylistState.harborLights
+    private static let second = FakePlaylistState.secondFloor
+    private static let last = FakePlaylistState.lastExit
+    private static let list = BridgeTrackList.playlist(
+        playlistId: FakePlaylistState.nightDriveId
+    )
+    private static let refusal = BridgeError.Diagnostic(
+        category: .internal,
+        detail: "The track is not in the library"
+    )
+
+    @Test("A playlist in Add to playlist gets the track")
+    func addToPlaylistAppendsTheTrack() async throws {
+        try await Fixture.openPlaylistPage { run, _ in
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.addTrackToPlaylist) {
+                    try Self.rightClick(Self.second, in: run)
+                    try await run.chooseInMenu("Add to playlist")
+                    try await run.chooseInMenu("Playlist To Edit")
+                }
+                #expect(
+                    run.calls("appendPickedToPlaylist") == [
+                        "\(FakePlaylistState.toEditId), \(Self.list), \([Self.second.trackId])"
+                    ]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("New playlist… on a picked row asks for one of the picked tracks")
+    func newPlaylistAsksForOneOfThePickedTracks() async throws {
+        try await Fixture.openPlaylistPage { run, _ in
+            try await run.withKeyFocus {
+                try await Self.pick(Self.last, in: run)
+                try await Self.pick(Self.harbor, in: run)
+
+                let over = try await run.overBudget(.newPlaylistWithTrack) {
+                    try Self.rightClick(Self.harbor, in: run)
+                    try await run.chooseInMenu("Add to playlist")
+                    try await run.chooseInMenu("New playlist…")
+                    _ = try await run.openSheet()
+                }
+                let asked = try #require(
+                    run.target.uiStore.newPlaylistSheet?.picked
+                )
+                #expect(asked.list == Self.list)
+                #expect(
+                    asked.trackIds.sorted()
+                        == [Self.harbor.trackId, Self.last.trackId].sorted()
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+                let sheet = try #require(run.window.attachedSheet)
+                try run.press(
+                    try run.listedControl(named: "Cancel", in: sheet)
+                )
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    @Test("Play next on a picked row puts the picked tracks next")
+    func playNextOnPickedTracksQueuesThemNext() async throws {
+        try await Self.pickedCommand(
+            "Play next",
+            as: .playPickedNext,
+            call: "addPickedNext"
+        )
+    }
+
+    @Test("Play on a picked row plays the picked tracks")
+    func playOnPickedTracksPlaysThem() async throws {
+        try await Self.pickedCommand(
+            "Play 2 tracks",
+            as: .playPickedTracks,
+            call: "playPickedTracks"
+        )
+    }
+
+    @Test("A line of Rate gives the track its stars")
+    func rateGivesTheTrackTheChosenStars() async throws {
+        // A track of an album the fake core has, which a rating write reaches.
+        var rated = Fixture.next
+        rated.rating = .stars(mine: nil)
+        try await FakeApp.with(
+            albums: (1...12)
+                .map {
+                    .album(number: $0, tracks: 1, hasCover: false)
+                } + [.album(number: 40, tracks: 3, hasCover: false)],
+            albumChange: .trackRating(.stars(mine: .five)),
+            playlists: Self.nightDrive([Self.harbor, rated])
+        ) { app in
+            try await GridWindow.open(.landscape, on: app) { run in
+                try await run.openPlaylistPage("Night Drive")
+                try await run.withKeyFocus {
+                    let over = try await run.overBudget(.rateTrack) {
+                        try Self.rightClick(rated, in: run)
+                        try await run.chooseInMenu("Rate")
+                        try await run.chooseInMenu("5 of 5 stars")
+                    }
+                    let target = BridgeRatingTarget.track(id: rated.trackId)
+                    let stars: BridgeStars? = .five
+                    #expect(
+                        run.calls("setRating") == [
+                            "\(target), \(String(describing: stars))"
+                        ]
+                    )
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                }
+            }
+        }
+    }
+
+    @Test("Tracks picked from the last up join the queue in one call")
+    func reversePicksSendOneQueueCommand() async throws {
+        try await Fixture.openPlaylistPage { run, line in
+            try await run.withKeyFocus {
+                let tracks = [Self.harbor, Self.second, Self.last]
+                for track in tracks.reversed() {
+                    try await Self.pick(track, in: run)
+                }
+                let call = RecordedCall(
+                    "addPickedToQueue",
+                    "\(Self.list), \(tracks.map(\.trackId).sorted())"
+                )
+                try await run.checkPlaybackInteraction(
+                    .addPickedToQueue,
+                    on: line,
+                    call: call,
+                    perform: {
+                        try Self.rightClick(Self.harbor, in: run)
+                        try await run.chooseInMenu("Add to queue")
+                    },
+                    shows: {}
+                )
+            }
+        }
+    }
+
+    @Test("Save as… asks where to save the listed track")
+    func saveAsOpensTheListedTracksSavePanel() async throws {
+        try await Fixture.openPlaylistPage { run, _ in
+            let title = Self.second.display.title
+            run.app.handle.fakeTransfers.suggestedNames.change {
+                $0[Self.second.trackId] = title
+            }
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.saveListedTrackAs) {
+                    try Self.rightClick(Self.second, in: run)
+                    try await run.chooseInMenu("Save as…")
+                }
+                let name = run.panels.shown?.name
+                #expect(name?.contains(title) == true, "\(name ?? "")")
+                #expect(
+                    run.calls("saveTrackSuggestedName")
+                        == [Self.second.trackId]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
+// MARK: Picks
+
+extension ListedTrackMenuTests {
+    @Test("A list clears the picks when it appears and when it goes")
+    func aListClearsThePicksAsItAppearsAndAsItGoes() async throws {
+        let query = "card"
+        let found = FakePlaylistState.listedTrack(
+            id: "card-track",
+            title: "Card Track"
+        )
+        let clock = ManualClock()
+        try await FakeApp.with(
+            albums: (1...12)
+                .map {
+                    .album(number: $0, tracks: 1, hasCover: false)
+                },
+            searchResults: [query: .fake(tracks: [found])],
+            searchClock: clock,
+            playlists: .household()
+        ) { app in
+            app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
+            try await GridWindow.open(.landscape, on: app) { run in
+                try await run.openPlaylistPage("Night Drive")
+                let picks = run.target.uiStore.pickedTracks
+                try await run.withKeyFocus {
+                    try await Self.pick(Self.harbor, in: run)
+                    #expect(picks.contains(Self.harbor.trackId))
+
+                    // The search card's list appears.
+                    try await run.focusSearchField()
+                    try run.type(query)
+                    await clock.untilSleeps(begun: 1)
+                    try await run.settled("the search subscription to open")
+                    clock.advance(by: .milliseconds(300))
+                    try await run.settled("the found track to show") {
+                        try Self.result(found, in: run) != nil
+                    }
+                    #expect(!picks.contains(Self.harbor.trackId))
+
+                    let card = try #require(try Self.result(found, in: run))
+                    try run.queuedClick(
+                        at: run.frame(of: card).center,
+                        modifiers: .command
+                    )
+                    try await run.settled("the found track to be picked")
+                    #expect(picks.contains(found.trackId))
+
+                    // The search card's list goes.
+                    try await run.focusSearchField()
+                    try run.key(.escape)
+                    try await run.settled("the search card to close") {
+                        !run.target.uiStore.showSearchPopover
+                    }
+                    #expect(!picks.contains(found.trackId))
+                }
+            }
+        }
+    }
+
+    @Test("VoiceOver reads the picked rows as selected and the menu's lines")
+    func aReaderHearsThePicksAndTheMenusLines() async throws {
+        try await Fixture.openPlaylistPage { run, _ in
+            try await run.withKeyFocus {
+                try await Self.pick(Self.harbor, in: run)
+                try await Self.pick(Self.last, in: run)
+                #expect(try Self.selected(in: run) == [Self.harbor, Self.last])
+
+                let over = try await run.overBudget(.openListedTrackMenu) {
+                    try Self.rightClick(Self.harbor, in: run)
+                }
+                #expect(
+                    OpenMenu.titles() == [
+                        "Play 2 tracks", "Play next", "Add to queue",
+                        "Add to playlist",
+                    ]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+                try run.key(.escape)
+                try await run.settled("the menu to close") {
+                    OpenMenu.lines() == nil
+                }
+            }
+        }
+    }
+
+    @Test("A Shift-click picks the rows between, and a plain click clears")
+    func shiftClickPicksTheRowsBetweenAndAClickClears() async throws {
+        try await Fixture.openPlaylistPage { run, line in
+            try await run.withKeyFocus {
+                try await Self.pick(Self.harbor, in: run)
+
+                let overExtend = try await run.overBudget(.pickTrackRange) {
+                    try Self.click(Self.last, .shift, in: run)
+                }
+                #expect(
+                    try Self.selected(in: run)
+                        == [Self.harbor, Self.second, Self.last]
+                )
+                #expect(
+                    line.calls.all.filter { $0.name == "trackIdsBetween" } == [
+                        RecordedCall(
+                            "trackIdsBetween",
+                            "\(Self.list), \(Self.harbor.trackId), \(Self.last.trackId)"
+                        )
+                    ]
+                )
+
+                let overClear = try await run.overBudget(.clearPickedTracks) {
+                    try Self.click(Self.second, [], in: run)
+                }
+                #expect(try Self.selected(in: run) == [])
+                let over = overExtend + overClear
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
+// MARK: The playing track's menu
+
+extension ListedTrackMenuTests {
+    @Test("The playing track's menu has no Play and acts on that track alone")
+    func thePlayingTracksMenuActsOnThatTrackAlone() async throws {
+        try await Fixture.openPlaylistPage { run, line in
+            try await run.withKeyFocus {
+                try await Self.pick(Self.harbor, in: run)
+                try await Self.pick(Self.second, in: run)
+                // The playing track is one of the picked rows.
+                run.app.handle.fakePlayback.oweNowPlaying(
+                    Self.second,
+                    playing: false,
+                    volume: 0.25,
+                    muted: false
+                )
+                let name = "Now playing, \(Self.second.display.title) by "
+                try await run.settled("the bar to show the picked track") {
+                    try run.element(startingWith: name, as: .button) != nil
+                }
+                let bar = try #require(
+                    try run.element(startingWith: name, as: .button)
+                )
+
+                try await run.checkPlaybackInteraction(
+                    .playTrackNext,
+                    on: line,
+                    call: RecordedCall(
+                        "addPickedNext",
+                        "\(BridgeTrackList.release), \([Self.second.trackId])"
+                    ),
+                    perform: {
+                        try run.rightClick(at: run.frame(of: bar).center)
+                        try await run.settled("the track's menu to open") {
+                            OpenMenu.lines() != nil
+                        }
+                        #expect(
+                            OpenMenu.titles().first == "Play next",
+                            "\(OpenMenu.titles())"
+                        )
+                        try await run.chooseInMenu("Play next")
+                    },
+                    shows: {}
+                )
+            }
+        }
+    }
+
+    @Test("No menu opens for a playing track the library no longer has")
+    func noMenuOpensForAPlayingTrackThatLeftTheLibrary() async throws {
+        try await Fixture.open { playback, run, _ in
+            let title = Fixture.current.display.title
+            try await run.withKeyFocus {
+                let bar = try #require(
+                    try run.element(
+                        startingWith: "Now playing, \(title) by ",
+                        as: .button
+                    )
+                )
+                let spot = run.frame(of: bar).center
+                try run.rightClick(at: spot)
+                try await run.settled("the track's menu to open") {
+                    OpenMenu.lines() != nil
+                }
+                try run.key(.escape)
+                try await run.settled("the menu to close") {
+                    OpenMenu.lines() == nil
+                }
+
+                playback.oweState(
+                    .paused(
+                        track: .fake(Fixture.current, shows: .removed),
+                        reason: .manual
+                    )
+                )
+                try await run.settled("the bar to show the removed track") {
+                    try run.element(
+                        named: BridgeNowPlayingDisplay.removed.title,
+                        as: .button
+                    ) != nil
+                }
+                let over = try await run.overBudget(.openNowPlayingMenu) {
+                    try run.rightClick(at: spot)
+                }
+                #expect(OpenMenu.lines() == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
+// MARK: Drops
+
+extension ListedTrackMenuTests {
+    @Test("A drop whose tracks core cannot read adds none and says why")
+    func aDropThatNamesNoTrackAddsNoneAndSaysWhy() async throws {
+        try await Fixture.openPlaylistPage { run, _ in
+            run.app.handle.choicesFailure.change { $0 = Self.refusal }
+            let queue = try run.control("Queue")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.refuseDropOnQueueButton) {
+                    try FakeDrag.drop(
+                        TrackDragPayload.encode(
+                            [Self.second.trackId],
+                            from: Self.list
+                        ),
+                        on: queue,
+                        in: run.window
+                    )
+                    try await run.settled("the alert to show") {
+                        run.window.attachedSheet != nil
+                    }
+                }
+                #expect(run.calls("addToQueue") == [])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(Self.refusal)).line
+                )
+            }
+        }
+    }
+
+    @Test("Grouped albums dropped on the queue reach core in the grid's order")
+    func groupedAlbumsDropInTheGridsOrder() async throws {
+        let albums = GridLibraryFixture.albums[1...2].map(\.album.id)
+        // What core answers: the albums' tracks in the grid's order.
+        let ordered = ["track-b", "track-a"]
+        try await GridWindow.openFake(
+            .landscape,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                albumTrackIds: ordered
+            ),
+            // The badge's time stands still, so its going is no part of the
+            // drop's work.
+            debounceClock: ManualClock()
+        ) { run in
+            try await run.groupByArtist()
+            let queue = try run.control("Queue")
+            let over = try await run.overBudget(
+                .dropAlbumsOnQueueButton,
+                settling: "the albums to be queued",
+                until: { !run.calls("addToQueue").isEmpty }
+            ) {
+                try FakeDrag.drop(
+                    AlbumDragPayload.encode(albums),
+                    on: queue,
+                    in: run.window
+                )
+            }
+            let choices: [BridgeTrackChoice] = [.albums(albumIds: albums)]
+            #expect(
+                run.calls("trackIdsOfChoices")
+                    == ["\(choices), \(GridLibraryFixture.newestFirst), true"]
+            )
+            #expect(run.calls("addToQueue") == ["\(ordered)"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Picked rows dropped on the queue join it in the order core reads")
+    func reversePicksDropInTheOrderCoreReads() async throws {
+        // Core's order of the drop's tracks, a repeated one among them.
+        let ordered = [Self.harbor, Self.last, Self.harbor].map(\.trackId)
+        let theirs = Self.nightDrive(
+            [Self.harbor, Self.second, Self.last],
+            yours: false
+        )
+        try await Fixture.openPlaylistPage(
+            of: theirs,
+            albumTrackIds: ordered
+        ) { run, _ in
+            try await run.withKeyFocus {
+                try await Self.pick(Self.last, in: run)
+                try await Self.pick(Self.harbor, in: run)
+            }
+            let targets = run.target.uiStore.pickedTracks.targets(
+                for: Self.last.trackId
+            )
+            let queue = try run.control("Queue")
+            let over = try await run.overBudget(
+                .dropTracksOnQueueButton,
+                settling: "the tracks to be queued",
+                until: { !run.calls("addToQueue").isEmpty }
+            ) {
+                try FakeDrag.drop(
+                    TrackDragPayload.encode(targets, from: Self.list),
+                    on: queue,
+                    in: run.window
+                )
+            }
+            #expect(
+                targets.sorted()
+                    == [Self.harbor.trackId, Self.last.trackId].sorted()
+            )
+            let choices: [BridgeTrackChoice] = [
+                .picked(list: Self.list, trackIds: targets)
+            ]
+            #expect(
+                run.calls("trackIdsOfChoices")
+                    == ["\(choices), \(GridLibraryFixture.newestFirst), false"]
+            )
+            #expect(run.calls("addToQueue") == ["\(ordered)"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}
+
+extension ListedTrackMenuTests {
+    /// The playlist Night Drive with `tracks`, which is the person's own when
+    /// `yours`.
+    private static func nightDrive(
+        _ tracks: [BridgeListedTrack],
+        yours: Bool = true
+    ) -> FakePlaylistState {
+        let id = FakePlaylistState.nightDriveId
+        return FakePlaylistState(
+            playlists: [
+                .init(
+                    id: id,
+                    name: "Night Drive",
+                    yours: yours,
+                    entries: tracks.map {
+                        .init(positionId: "\(id)-\($0.trackId)", track: $0)
+                    }
+                )
+            ],
+            tracks: tracks
+        )
+    }
+
+    /// Where the list's row of `track` reads its title, the first text in the
+    /// window that does.
+    private static func row(
+        _ track: BridgeListedTrack,
+        in run: HarnessWindow
+    ) throws -> CGPoint {
+        try run.textFrame(track.display.title).center
+    }
+
+    private static func click(
+        _ track: BridgeListedTrack,
+        _ modifiers: NSEvent.ModifierFlags,
+        in run: HarnessWindow
+    ) throws {
+        try run.queuedClick(at: row(track, in: run), modifiers: modifiers)
+    }
+
+    /// Cmd-clicks the row of `track` and returns once the window has settled.
+    private static func pick(
+        _ track: BridgeListedTrack,
+        in run: HarnessWindow
+    ) async throws {
+        try click(track, .command, in: run)
+        try await run.settled("the row of \(track.display.title) to be picked")
+    }
+
+    private static func rightClick(
+        _ track: BridgeListedTrack,
+        in run: HarnessWindow
+    ) throws {
+        try run.rightClick(at: row(track, in: run))
+    }
+
+    /// The tracks of Night Drive whose titles the window reads as selected.
+    private static func selected(in run: HarnessWindow) throws
+        -> [BridgeListedTrack]
+    {
+        let words = try run.nodes().filter { $0.selected == true }
+            .compactMap(\.textWords)
+        return [harbor, second, last]
+            .filter {
+                words.contains($0.display.title)
+            }
+    }
+
+    /// The search card's row of `track`, one button named by its words.
+    private static func result(
+        _ track: BridgeListedTrack,
+        in run: HarnessWindow
+    ) throws -> AccessibilityTree.Node? {
+        try run.element(
+            startingWith: "\(track.display.title),",
+            as: .button
+        )
+    }
+
+    /// Picks the first and last rows, chooses `line` from the first one's
+    /// menu, and expects core to get both tracks in one `call`.
+    private static func pickedCommand(
+        _ line: String,
+        as interaction: Interaction,
+        call name: String
+    ) async throws {
+        try await Fixture.openPlaylistPage { run, owed in
+            try await run.withKeyFocus {
+                try await pick(last, in: run)
+                try await pick(harbor, in: run)
+                let ids = [harbor.trackId, last.trackId].sorted()
+                try await run.checkPlaybackInteraction(
+                    interaction,
+                    on: owed,
+                    call: RecordedCall(name, "\(list), \(ids)"),
+                    perform: {
+                        try rightClick(harbor, in: run)
+                        try await run.chooseInMenu(line)
+                    },
+                    shows: {}
+                )
+            }
+        }
+    }
+}

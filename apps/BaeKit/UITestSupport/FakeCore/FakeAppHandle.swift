@@ -39,6 +39,8 @@
         public let fakePeople: FakePeople
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
+        /// Fails each later read of the tracks of a choice, while set.
+        public let choicesFailure = Recorded<BridgeError?>(nil)
         private let historyReads: FakeHistoryReads
         #if os(macOS)
             private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
@@ -369,7 +371,8 @@
             try await line.call(
                 "trackIdsOfChoices",
                 "\(choices), \(sortCriteria), \(groupByArtist)"
-            ) {
+            ) { [choicesFailure] in
+                if let error = choicesFailure.value { throw error }
                 guard let albumTrackIds else {
                     preconditionFailure(
                         "The test supplied no track IDs for \(choices)."
@@ -392,6 +395,18 @@
             ) {
                 if case .release = list, let albumArea {
                     return albumArea.trackIds(from: anchorId, to: targetId)
+                }
+                if case .playlist(let playlistId) = list,
+                    let playlist = playlistState?.playlists
+                        .first(where: {
+                            $0.id == playlistId
+                        })
+                {
+                    return FakeAlbums.trackIds(
+                        in: playlist.entries.map(\.track.trackId),
+                        from: anchorId,
+                        to: targetId
+                    )
                 }
                 if case .search(let query) = list,
                     let results = searchResults[query]

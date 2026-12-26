@@ -85,7 +85,8 @@
         private let releases:
             [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
         private let downloads: Recorded<DownloadReads>
-        private let suggestedNames: [String: String]
+        /// The file name core suggests for each track, by id.
+        public let suggestedNames: Recorded<[String: String]>
         /// The desktop Storage Manager's reads, whose values a test changes.
         public let storage: FakeStorageManager
 
@@ -97,7 +98,7 @@
             self.storageChanged = storageChanged
             self.line = line
             releases = fixture.releases
-            suggestedNames = fixture.suggestedNames
+            suggestedNames = Recorded(fixture.suggestedNames)
             storage = FakeStorageManager(line: line, fixture: fixture.storage)
             downloads = Recorded(
                 DownloadReads(
@@ -526,7 +527,7 @@
             {
                 try await line.call("saveTrackSuggestedName", trackId) {
                     if let error = suggestedNameError.value { throw error }
-                    guard let name = suggestedNames[trackId] else {
+                    guard let name = suggestedNames.value[trackId] else {
                         throw line.fail(
                             "The test supplied no suggested name for \(trackId)."
                         )

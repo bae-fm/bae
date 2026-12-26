@@ -743,7 +743,8 @@ holding the tracks the library holds.
 
 The other Mac track lists (a playlist, the queue, History, search, a work's
 recordings and a composer's track credits) pick tracks and open their menus on
-the picks the same way. There a shift-click picks the tracks from the last pick
+the picks the same way. Each of these lists clears the picks when it appears and
+when it goes. There a shift-click picks the tracks from the last pick
 to the one clicked in the order the list shows them, as core reads them from the
 list, and each action takes the picked tracks in that order, each once. A track
 that two rows show, such as one played twice in History, is at its first row. The
@@ -6250,8 +6251,9 @@ context menu offers *Play*, *Play next* and *Add to queue*; then *Rate* (or *Add
 heart* or *Remove heart*), *Add to playlist*, *Credits* and *Save as…*; then *Go to album* on every list but the album page. A
 playlist the person owns adds *Remove from playlist* and the queue adds *Remove
 from queue*, each under a line. The now-playing bar and the queue's now-playing
-card offer the same menu as a context menu without *Play* and *Remove*, and
-offer none while the playing track is removed from the library. A double-click
+card offer the same menu as a context menu without *Play* and *Remove*. That
+menu acts on the playing track alone, whatever rows are picked, and neither
+offers it while the playing track is removed from the library. A double-click
 plays within its list: the release from the track on the album page, the
 playlist from the entry, a skip to the entry in the queue. In History, a work's
 recordings and a composer's track credits a double-click opens the track's album
@@ -6260,7 +6262,8 @@ recordings and a composer's track credits the menu's *Play* plays the track's
 release from the track.
 Track lists on Windows and Linux offer the same menu as on macOS, on a right
 click, the Menu key and Shift+F10, with the same double-click. The playing
-track's menu there is also without *Play* and *Remove*.
+track's menu there is also without *Play* and *Remove*, and acts on that track
+alone.
 On macOS, Windows and Linux each track also shows its playlist number,
 starting at 1. The numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist

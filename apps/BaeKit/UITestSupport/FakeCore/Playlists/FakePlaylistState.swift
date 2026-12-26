@@ -327,6 +327,28 @@
         }
     }
 
+    // MARK: Picked tracks
+
+    extension FakePlaylistState {
+        /// Appends the tracks of `ids` that the playlist `source` lists to
+        /// `playlist`, each once, in the order `source` shows them.
+        func append(
+            _ ids: [String],
+            to playlist: String,
+            inOrderOf source: String
+        ) throws {
+            let listed = playlists
+            var left = Set(ids)
+            let order = listed[try Self.index(of: source, in: listed)].entries
+                .map(\.track.trackId)
+                .filter { left.remove($0) != nil }
+            if let missing = left.sorted().first {
+                throw Self.missing("track \(missing) in \(source)")
+            }
+            try append(order, to: playlist)
+        }
+    }
+
     // MARK: What the reads answer
 
     extension FakePlaylistState {

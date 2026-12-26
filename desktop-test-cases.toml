@@ -3253,6 +3253,24 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderHearsThePicksAndTheMenusLines",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_reader_hears_the_picks_and_gets_the_row_back_from_its_menu",
+]
+reason = "A Mac track row takes no keyboard focus: a right click opens its menu, and closing the menu leaves the focus where it was. A GPUI row takes the focus, which Shift-F10 opens the menu from and closing it returns to."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::saveAsOpensTheListedTracksSavePanel",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::save_as_shows_the_format_sheet_of_the_track",
+]
+reason = "The Mac's save panel lists the formats, and the GPUI app asks for the format in a sheet before its save dialog."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibrarySessionTests.swift::librarySessionFollowsAProfileAndSwitchesInTheSameWindow",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageChangeTests+BlankName.swift::aBlankNameKeepsSaveOff",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageChangeTests.swift::saveRenamesThePerson",
@@ -4702,26 +4720,11 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::failed_album_list_read_is_shown",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::failed_first_album_list_read_is_logged_and_not_alerted",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_failed_credits_read_opens_its_causes_from_details",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_list_clears_the_picks_as_it_appears_and_as_it_goes",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_reader_hears_the_picks_and_gets_the_row_back_from_its_menu",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_screen_reader_reads_each_word_of_the_credits",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::add_to_playlist_appends_the_track",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_close_when_their_track_leaves_the_library",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_ignore_a_late_answer_for_an_earlier_track",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_show_their_first_answer_and_a_name_opens_its_person",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::a_drop_that_names_no_track_adds_none_and_says_why",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::grouped_albums_drop_in_the_grids_order",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::reverse_picks_drop_in_the_order_core_reads",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::failed_heart_write_returns_the_row_to_its_stored_heart",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::new_playlist_asks_for_one_of_the_picked_tracks",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::no_menu_opens_for_a_playing_track_that_left_the_library",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::play_next_on_picked_tracks_queues_them_next",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::play_on_picked_tracks_plays_them",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::rate_gives_the_track_the_chosen_stars",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::reverse_picks_send_one_queue_command",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::save_as_shows_the_format_sheet_of_the_track",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::shift_click_picks_the_rows_between_and_a_click_clears",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::the_playing_tracks_menu_acts_on_that_track_alone",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_cancelled_add_picture_writes_nothing",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_file_that_is_no_picture_is_refused",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_late_source_picture_is_dropped",

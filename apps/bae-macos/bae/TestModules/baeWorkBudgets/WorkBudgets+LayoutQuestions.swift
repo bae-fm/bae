@@ -708,6 +708,10 @@ extension WorkBudgets {
         .addPickedToPlaylist: 2390,
         // a ceiling: the highest of the runs, whose counts differ
         .addPickedToQueue: 2968,
+        .openListedTrackMenu: 39,
+        .saveListedTrackAs: 59,
+        .dropTracksOnQueueButton: 0,
+        .refuseDropOnQueueButton: 0,
         .addTrackToPlaylist: 2519,
         // a ceiling: the highest of the runs, whose counts differ
         .addTrackToQueue: 2870,

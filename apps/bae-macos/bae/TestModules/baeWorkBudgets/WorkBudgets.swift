@@ -449,6 +449,12 @@ enum Interaction: Hashable, Sendable {
     /// Add to queue in the menu of picked tracks puts them at the end of Up
     /// next.
     case addPickedToQueue
+    /// A right click on a picked row of a track list opens its menu.
+    case openListedTrackMenu
+    /// Drop picked tracks on the now playing bar's Queue button.
+    case dropTracksOnQueueButton
+    /// Drop tracks that cannot be read on the Queue button, which shows why.
+    case refuseDropOnQueueButton
     /// A playlist in a track menu's Add to playlist adds the track to it.
     case addTrackToPlaylist
     /// A playlist in the Add to playlist of picked tracks adds them to it.
@@ -510,6 +516,8 @@ enum Interaction: Hashable, Sendable {
     case openFromTrackCredits
     /// Save as… in a track's menu opens the save panel.
     case saveTrackAs
+    /// Save as… in a playlist row's menu opens the save panel.
+    case saveListedTrackAs
     /// Save as… in a track's menu, whose name core fails to read, shows why
     /// in an alert.
     case refuseTrackSaveName
