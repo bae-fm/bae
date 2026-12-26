@@ -15,9 +15,8 @@ private let logger = Logger.bae("StorageTableColumns")
 /// the coordinator's `layout`, which the table applies.
 extension MacTable.Coordinator {
     /// Show `layout` in the table: all of it the first time, and after that
-    /// what changed since `appliedLayout`. The release
-    /// column's width follows the window, which a width written before it
-    /// moved would undo.
+    /// what changed since `appliedLayout`. The release column's width follows
+    /// the window, which a width written before it moved would undo.
     func applyLayout(_ layout: StorageTableLayout) {
         guard layout != appliedLayout else { return }
         let previous = appliedLayout
@@ -69,9 +68,12 @@ extension MacTable.Coordinator {
     }
 
     /// Write the table's columns as they stand to `layout`, `fitted` at the
-    /// width it is about to take. A fit isn't recorded as applied, so the
-    /// update that its write causes applies it, which gives the release column
-    /// the width the fitted column leaves.
+    /// width it is about to take. A fit of a column other than the release
+    /// column isn't recorded as applied, so the update that its write causes
+    /// applies it, which gives the release column the width the fitted column
+    /// leaves. A fit of the release column is recorded, as a drag is: applying
+    /// it would take back the width that its titles need past what the other
+    /// columns leave.
     private func writeLayout(
         fitted: (column: StorageTableColumn, width: CGFloat)? = nil
     ) {
@@ -99,7 +101,7 @@ extension MacTable.Coordinator {
             logger.error("The storage table doesn't hold every column once")
             return
         }
-        if fitted == nil {
+        if fitted == nil || fitted?.column == .release {
             appliedLayout = next
         }
         if layout.wrappedValue != next {
@@ -139,10 +141,18 @@ extension MacTable.Coordinator {
             )
             return tableColumn.width
         }
-        let width = max(
+        var width = max(
             column.minWidth,
             fittingWidth(of: column, at: index, in: tableView)
         )
+        // The release column takes the width the others leave, so its fit
+        // makes it no narrower than that.
+        if column == .release {
+            let others = tableView.tableColumns
+                .filter { $0 !== tableColumn && !$0.isHidden }
+                .reduce(0) { $0 + $1.width }
+            width = max(width, tableView.visibleRect.width - others)
+        }
         writeLayout(fitted: (column, width))
         return width
     }

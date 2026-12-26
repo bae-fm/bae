@@ -2,6 +2,8 @@ import AppKit
 import BaeKit
 import Testing
 
+@testable import Fixtures
+@testable import MacServices
 @testable import StorageCells
 @testable import StorageManager
 @testable import baeAppHost
@@ -251,6 +253,87 @@ extension StorageManagerLayoutTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
+    }
+
+    /// The standard layout stores the release column at its least width, which
+    /// its titles here fit in, while the table shows it wider.
+    @Test("fitting the release column keeps the width the others leave")
+    func fittingTheReleaseColumnLeavesNoWidthEmpty() async throws {
+        try await withManager(size: NSSize(width: 1_440, height: 900)) {
+            run,
+            table,
+            scrollView in
+            let release = try #require(
+                table.tableColumns.first { $0.title == "Release" }
+            )
+            let shown = release.width
+            try #require(shown > release.minWidth)
+
+            try await run.withKeyFocus {
+                for _ in 1...2 {
+                    try doubleClickEdge(of: release, in: table, run: run)
+                    try await run.settled()
+
+                    #expect(release.width == shown)
+                    #expect(
+                        table.tableColumns.map(\.width).reduce(0, +)
+                            == scrollView.contentSize.width
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("fitting the release column widens it for a long title")
+    func fittingTheReleaseColumnShowsALongTitle() async throws {
+        let long = PreviewData.storageRow(
+            index: 1,
+            title: String(repeating: "Long album title ", count: 6),
+            artist: "Artist 01",
+            transitioning: false,
+            status: .onOneDevice,
+            actions: [],
+            fileCount: 1,
+            totalSize: 1
+        )
+        try await StorageManagerFixture.open(
+            rows: [long],
+            inspectorPresented: false
+        ) { run, table in
+            // Narrower than the other columns and the release column's least
+            // width together.
+            run.window.setContentSize(NSSize(width: 940, height: 600))
+            try await run.settled()
+            let release = try #require(
+                table.tableColumns.first { $0.title == "Release" }
+            )
+            try #require(release.width == release.minWidth)
+
+            try await run.withKeyFocus {
+                try doubleClickEdge(of: release, in: table, run: run)
+                try await run.settled()
+
+                let title = try #require(
+                    try run.texts().first { $0.text == long.album.title }
+                )
+                #expect(release.width > release.minWidth)
+                #expect(title.frame.width < release.width)
+            }
+        }
+    }
+
+    /// Double-clicks the separator after `column`'s heading.
+    private func doubleClickEdge(
+        of column: NSTableColumn,
+        in table: StorageTable,
+        run: HarnessWindow
+    ) throws {
+        let header = try #require(table.headerView)
+        let rect = header.headerRect(
+            ofColumn: table.column(withIdentifier: column.identifier)
+        )
+        let edge = header.convert(NSPoint(x: rect.maxX, y: rect.midY), to: nil)
+        try HostedInput.doubleClick(at: edge, in: run.window)
     }
 
     @Test("a choice in the headings' menu hides its column")

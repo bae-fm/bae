@@ -5303,9 +5303,11 @@ reorder it, double-click its separator to fit its heading and visible rows,
 and hide or show it from the header menu. On Windows and Linux Tab reaches each
 column heading, and Space presses it as a click does.
 The release column always shows, is at least 280 points wide and takes the
-width the other columns leave. On Windows and Linux the release column keeps
-its width while the person drags a separator, so that the separator follows the
-pointer, and takes the width the others leave once they let go.
+width the other columns leave. A double-click on its separator makes it wider
+than that when its heading or visible rows need more, and gives it that width
+when they need less. On Windows and Linux the release column keeps its width
+while the person drags a separator, so that the separator follows the pointer,
+and takes the width the others leave once they let go.
 bae keeps the visible columns, their order and their widths across launches.
 The inspector leaves the column widths intact. The person can scroll to reach
 columns that do not fit. The date added uses the platform's date format, such
