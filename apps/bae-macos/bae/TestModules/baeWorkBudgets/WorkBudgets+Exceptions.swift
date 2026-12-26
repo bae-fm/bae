@@ -25,7 +25,7 @@ extension WorkBudgets {
 
     static let exceptions: [Exception] =
         (welcomeExceptions + settingsExceptions
-        + librarySessionExceptions
+        + librarySessionExceptions + libraryBackExceptions
         + libraryExceptions + releaseEditorExceptions + importPaneExceptions
         + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
@@ -83,6 +83,21 @@ extension WorkBudgets {
                 )
             ]
         ),
+    ]
+
+    private static let libraryBackExceptions: [[Exception]] = [
+        exceptions(
+            of: .goBackInTheHeadingToAPage,
+            [
+                (
+                    "The new Back draws with no name, then with the name that its read answers.",
+                    [
+                        "MacLibraryBack": [.body: 2],
+                        "MacBackButton": [.body: 2],
+                    ]
+                )
+            ]
+        )
     ]
 
     private static let libraryExceptions: [[Exception]] = [

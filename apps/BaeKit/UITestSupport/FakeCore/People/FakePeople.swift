@@ -44,6 +44,8 @@
         /// What keeping a picture, a picked file or a source's, fails with,
         /// when a test sets it.
         public let keepPictureError = Recorded<BridgeError?>(nil)
+        /// What the read of a work's head fails with, when a test sets it.
+        public let workHeadError = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -459,7 +461,8 @@
     extension FakePeople {
         private func workHeadRead() -> FakeWorkHeadRead {
             let read = FakeWorkHeadRead(line: line) {
-                try self.work($0, read: "workHead")?.work
+                if let error = self.workHeadError.value { throw error }
+                return try self.work($0, read: "workHead")?.work
             }
             workHeadReads.record(read)
             return read

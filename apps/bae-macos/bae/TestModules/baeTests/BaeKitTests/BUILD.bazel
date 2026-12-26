@@ -8,6 +8,7 @@ bae_swift_test_library(
         "ActivityProblemsTests.swift",
         "AddDevicePairingTests.swift",
         "AlbumCardMarksTests.swift",
+        "AlbumPageReaderTests.swift",
         "AlbumRatingTextTests.swift",
         "ArtistSearchResultsTests.swift",
         "AsyncSubscriptionReaderTests.swift",

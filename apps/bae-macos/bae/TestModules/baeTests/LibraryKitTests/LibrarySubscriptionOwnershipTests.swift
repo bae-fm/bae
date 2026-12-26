@@ -58,6 +58,16 @@ private final class AlbumListProbe: @unchecked Sendable {
         )
     }
 
+    /// Fail one read of the view's rows.
+    func failRead() {
+        views.fail(
+            BridgeError.Diagnostic(
+                category: .internal,
+                detail: "list read failed"
+            )
+        )
+    }
+
     var isSubscribed: Bool { shown.value != nil }
 }
 
@@ -438,6 +448,89 @@ struct LibraryBrowseSessionAlbumProjectionTests {
         try await Wait.until { session.albumTotal == 1 }
 
         #expect(session.albumTotal == 1)
+    }
+
+    @MainActor
+    @Test("a failed first read shows in the list's place, with no alert")
+    func failedFirstAlbumListReadShowsInTheListsPlace() async throws {
+        let probe = AlbumListProbe()
+        let uiStore = UiStore()
+        let session = LibraryBrowseSession(
+            library: Library(
+                albumList: { _, _ in .unmarked(probe.queries) }
+            ),
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
+
+        session.start()
+        try await Wait.until { probe.isSubscribed }
+        probe.failRead()
+        // The slot shows its list once the first read answered or failed.
+        try await Wait.until { session.albums.list != nil }
+        let list = try #require(session.albums.list)
+
+        #expect(list.initialLoadError?.detail == "list read failed")
+        #expect(uiStore.alert.errors.isEmpty)
+    }
+
+    @MainActor
+    @Test("a failure after the first answer goes to the window's alert")
+    func failedAlbumListReadIsShown() async throws {
+        let probe = AlbumListProbe()
+        let uiStore = UiStore()
+        let session = LibraryBrowseSession(
+            library: Library(
+                albumList: { _, _ in .unmarked(probe.queries) }
+            ),
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
+
+        session.start()
+        try await Wait.until { probe.isSubscribed }
+        probe.emit(rows: [makeBridgeAlbum()], total: 1)
+        try await Wait.until { session.albumTotal == 1 }
+        probe.failRead()
+        try await Wait.until { !uiStore.alert.errors.isEmpty }
+
+        #expect(
+            uiStore.alert.errors.map(\.error.detail) == ["list read failed"]
+        )
+        #expect(session.albums.list?.initialLoadError == nil)
+    }
+
+    @MainActor
+    @Test("a list that answered after a failure shows its next failure too")
+    func albumListReadThatFailsAgainIsShownAgain() async throws {
+        let probe = AlbumListProbe()
+        let uiStore = UiStore()
+        let session = LibraryBrowseSession(
+            library: Library(
+                albumList: { _, _ in .unmarked(probe.queries) }
+            ),
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
+
+        session.start()
+        try await Wait.until { probe.isSubscribed }
+        probe.emit(rows: [makeBridgeAlbum()], total: 1)
+        try await Wait.until { session.albumTotal == 1 }
+        let list = try #require(session.albums.list)
+        probe.failRead()
+        try await Wait.until { !uiStore.alert.errors.isEmpty }
+        let first = try #require(uiStore.alert.errors.first)
+        uiStore.alert.dismiss(first.id)
+
+        probe.emit(rows: [makeBridgeAlbum()], total: 1)
+        try await Wait.until { !list.readFailed }
+        probe.failRead()
+        try await Wait.until { !uiStore.alert.errors.isEmpty }
+
+        #expect(
+            uiStore.alert.errors.map(\.error.detail) == ["list read failed"]
+        )
     }
 
     @MainActor
