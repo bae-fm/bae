@@ -18,11 +18,6 @@ enum WizardStep: Equatable {
     case restoreCode(BridgeCloudProvider, stored: BridgeStorageLocation)
 }
 
-// MARK: - Providers
-
-/// The providers this build offers, in the bridge's display order.
-private let providerOptions: [BridgeCloudProvider] = availableCloudProviders()
-
 // MARK: - MacSettingsSyncSetup
 
 /// Sets up the library's storage: choose a provider and Continue, then its
@@ -38,6 +33,8 @@ public struct MacSettingsSyncSetup: View {
     let onCancel: () -> Void
     /// Done on the restore code ends setup.
     let onDone: () -> Void
+    /// The providers the sheet offers, in the bridge's display order.
+    private let providers: [BridgeCloudProvider]
 
     #if BAE_OAUTH_PROVIDERS
         @Environment(CloudSyncSetup.self)
@@ -55,7 +52,7 @@ public struct MacSettingsSyncSetup: View {
     private var restoreCode = RestoreCodeReveal()
     /// The provider the list has selected, which Continue opens.
     @State
-    private var choice: BridgeCloudProvider = providerOptions.first ?? .s3
+    private var choice: BridgeCloudProvider
     /// The setup a step runs; a cancelled one leaves the wizard on its step
     /// once its call ends.
     @State
@@ -75,13 +72,18 @@ public struct MacSettingsSyncSetup: View {
         parentHeight.map { $0 - sheetHang }
     }
 
+    /// The sheet over `providers`, which is this build's unless a test
+    /// gives its own.
     public init(
+        providers: [BridgeCloudProvider] = availableCloudProviders(),
         onCancel: @escaping () -> Void,
         onDone: @escaping () -> Void
     ) {
+        self.providers = providers
         self.onCancel = onCancel
         self.onDone = onDone
-        if let only = providerOptions.first, providerOptions.count == 1 {
+        _choice = State(initialValue: providers.first ?? .s3)
+        if let only = providers.first, providers.count == 1 {
             _step = State(initialValue: .configure(only))
         }
     }
@@ -92,6 +94,7 @@ public struct MacSettingsSyncSetup: View {
         // periphery:ignore - called by baeShots
         /// The wizard on the screen `staging` names.
         public init(staging: MacSettingsSyncSetupStaging) {
+            providers = availableCloudProviders()
             onCancel = {}
             onDone = {}
             self.staging = staging
@@ -160,7 +163,7 @@ public struct MacSettingsSyncSetup: View {
     /// One screen back: from a provider's screen to the list of providers, or
     /// out of the sheet when the build offers one provider and has no list.
     private func leave() {
-        guard providerOptions.count > 1 else {
+        guard providers.count > 1 else {
             onCancel()
             return
         }
@@ -193,7 +196,7 @@ public struct MacSettingsSyncSetup: View {
             Form {
                 MacSection {
                     MacRadioRows(
-                        providerOptions.map { provider in
+                        providers.map { provider in
                             .init(
                                 provider,
                                 .init(

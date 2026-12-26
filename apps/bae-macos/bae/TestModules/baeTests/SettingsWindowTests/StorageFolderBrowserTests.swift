@@ -3,10 +3,12 @@
 #if BAE_OAUTH_PROVIDERS
     import AppKit
     import BaeKit
+    import FakeCore
     import Observation
     import SwiftUI
     import Testing
 
+    @testable import MacServices
     @testable import SettingsWindow
     @testable import ShotsHarness
 
@@ -34,6 +36,18 @@
             name: name,
             location: .dropbox(
                 location: .sharedFolder(namespaceId: name),
+                accountLabel: nil,
+                folderLabel: nil
+            )
+        )
+    }
+
+    private func oneDriveFolder(_ name: String) -> BridgeStorageFolder {
+        BridgeStorageFolder(
+            name: name,
+            location: .oneDrive(
+                driveId: "drive",
+                folderId: name,
                 accountLabel: nil,
                 folderLabel: nil
             )
@@ -176,6 +190,43 @@
                     )
                 )
             )
+        }
+
+        @Test("a list that answers after the person left changes nothing")
+        func aLateAnswerForAFolderLeftChangesNoRow() async throws {
+            let top = oneDriveFolder("OneDrive")
+            let music = oneDriveFolder("Music")
+            let handle = FakeAppHandle()
+            handle.fakeSync.oneDriveTop = top
+            handle.fakeSync.oneDriveFolderLists = [
+                top.location: .success([music]),
+                music.location: .success([oneDriveFolder("Albums")]),
+            ]
+            let line = handle.line
+            let browser = CloudSyncSetup(handle: handle)
+                .folderBrowser(.oneDrive, counting: line.unanswered)
+            browser.lookAgain()
+            // The top folder, then the folders inside it.
+            for _ in 0..<2 {
+                try await Wait.until { line.owed == 1 }
+                line.handOnNext()
+            }
+            try await Wait.until { browser.working == nil }
+
+            line.hold(call: "onedriveFolders")
+            browser.open(music)
+            try await Wait.until {
+                line.calls.all.filter { $0.name == "onedriveFolders" }.count
+                    == 2
+            }
+            browser.cancel()
+            try await Wait.until { browser.working == nil }
+
+            // Leaving cancels the call, so its answer never arrives.
+            #expect(!line.handOnHeld(call: "onedriveFolders"))
+            #expect(browser.listing?.path == [top])
+            #expect(browser.listing?.folders == [music])
+            #expect(browser.error == nil)
         }
 
         @Test("the line names the call its provider runs")

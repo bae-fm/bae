@@ -1,9 +1,12 @@
 import AppKit
 import ApplicationServices
 import BaeKit
+import BaeKitServices
 import FakeCore
 import Testing
 
+@testable import MacServices
+@testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -17,7 +20,8 @@ import Testing
 @MainActor
 @Suite("Cloud home setup interactions", .serialized)
 struct CloudHomeSetupInteractionTests {
-    private static let s3Summary = "S3 storage you manage."
+    static let s3Summary = "S3 storage you manage."
+    static let dropboxSummary = "A shared folder in your Dropbox."
     private static let iCloudSummary =
         "Uses the Apple Account this Mac is signed in to."
 
@@ -184,6 +188,80 @@ struct CloudHomeSetupInteractionTests {
             }
         }
     }
+    @Test("A restore code that answers after Done shows on the Sync page")
+    func aRestoreCodeThatAnswersAfterDoneShowsOnTheSyncPage() async throws {
+        try await Self.open { settings, sheet in
+            let line = settings.app.line
+            try await Self.fillS3(settings, sheet)
+            line.hold(call: "generateRestoreCode")
+            try settings.click(
+                settings.control("Set up", role: kAXButtonRole, in: sheet),
+                in: sheet
+            )
+            try await settings.settled("the restore code's screen to show") {
+                try Self.find("Done", kAXButtonRole, settings, sheet) != nil
+            }
+            // Core records the storage as the setup ends, and the Library
+            // pane then makes its own restore code.
+            settings.app.handle.fakeSettings.deliverRecordedStorage(.fakeS3())
+            try await settings.settled("the pane to ask for its code") {
+                line.waitingCalls.filter { $0.name == "generateRestoreCode" }
+                    .count == 2
+            }
+            let done = try settings.control(
+                "Done",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(
+                .cloudHomeSetup(.finishSetupBeforeTheCode)
+            ) {
+                try settings.click(done, in: sheet)
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+            } check: {
+                _ = try settings.control("Back to Library", role: kAXButtonRole)
+                let shown = try settings.nodes().map(\.controlName)
+                #expect(!shown.contains("Show"))
+            }
+            line.release(call: "generateRestoreCode")
+            try await settings.settled("the code to show") {
+                try settings.nodes().contains { $0.controlName == "Show" }
+            }
+        }
+    }
+
+    @Test("With one provider the sheet opens on its screen, and Cancel closes")
+    func oneProviderOpensOnItsScreenAndCancelCloses() async throws {
+        let handle = FakeAppHandle()
+        var cancelled = 0
+        try await HostedComponent.hosting(
+            MacSettingsSyncSetup(
+                providers: [.s3],
+                onCancel: { cancelled += 1 },
+                onDone: {}
+            )
+            .environment(
+                Sync(handle: handle, bugReporter: RecordingBugReporter())
+            )
+            .environment(CloudSyncSetup()),
+            size: NSSize(width: 460, height: 600),
+            answers: handle.line
+        ) { sheet in
+            try await sheet.settle()
+            let words = try sheet.words()
+            #expect(
+                words.contains("Set up a cloud home: S3-compatible"),
+                "\(words)"
+            )
+            #expect(!words.contains(Self.dropboxSummary), "\(words)")
+            try await sheet.interact(.cloudHomeSetup(.closeOneProvider)) {
+                try sheet.click("Cancel")
+            }
+            #expect(cancelled == 1)
+        }
+    }
 }
 
 extension CloudHomeSetupInteractionTests {
@@ -235,7 +313,7 @@ extension CloudHomeSetupInteractionTests {
     }
 
     /// The control named `name` in the sheet, if it shows one yet.
-    private static func find(
+    static func find(
         _ name: String,
         _ role: String,
         _ settings: SettingsInteractionWindow,
@@ -245,7 +323,7 @@ extension CloudHomeSetupInteractionTests {
             .first { $0.role == role && $0.controlName == name }
     }
 
-    private static func field(
+    static func field(
         _ name: String,
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow
@@ -253,7 +331,7 @@ extension CloudHomeSetupInteractionTests {
         try settings.control(name, role: kAXTextFieldRole, in: sheet)
     }
 
-    private static func choose(
+    static func choose(
         _ summary: String,
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow
@@ -264,7 +342,7 @@ extension CloudHomeSetupInteractionTests {
         }
     }
 
-    private static func continueToS3(
+    static func continueToS3(
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow
     ) async throws {
@@ -279,17 +357,33 @@ extension CloudHomeSetupInteractionTests {
     }
 
     /// Continues to the S3 form and fills it in, which turns Set up on.
-    private static func fillS3(
+    static func fillS3(
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow
     ) async throws {
         try await continueToS3(settings, sheet)
-        for (name, text) in [
-            ("Region", "eu-west-1"),
-            ("Bucket", "household-music"),
-            ("Access key ID", "AKIAEXAMPLE"),
-            ("Secret access key", "secret"),
-        ] {
+        try await typeS3(
+            [
+                ("Region", "eu-west-1"),
+                ("Bucket", "household-music"),
+                ("Access key ID", "AKIAEXAMPLE"),
+                ("Secret access key", "secret"),
+            ],
+            settings,
+            sheet
+        )
+        try await settings.settled("Set up to turn on") {
+            try find("Set up", kAXButtonRole, settings, sheet)?.enabled == true
+        }
+    }
+
+    /// Types each text into the S3 form's field of its name.
+    static func typeS3(
+        _ values: [(String, String)],
+        _ settings: SettingsInteractionWindow,
+        _ sheet: NSWindow
+    ) async throws {
+        for (name, text) in values {
             try settings.type(
                 text,
                 into: field(name, settings, sheet),
@@ -297,14 +391,12 @@ extension CloudHomeSetupInteractionTests {
             )
             try await settings.settled()
         }
-        try await settings.settled("Set up to turn on") {
-            try find("Set up", kAXButtonRole, settings, sheet)?.enabled == true
-        }
     }
 
     /// The Library pane with its setup sheet open on the list of providers,
     /// over a core whose library has no cloud home.
-    private static func open(
+    static func open(
+        prepare: (FakeApp) -> Void = { _ in },
         _ body: (SettingsInteractionWindow, NSWindow) async throws -> Void
     ) async throws {
         try await SettingsInteractionWindow.open(
@@ -313,7 +405,8 @@ extension CloudHomeSetupInteractionTests {
                 code: "SETUPCODE0001",
                 maskedGroups: ["SETU", "••••", "•••1"],
                 qrText: "SETUPCODE0001"
-            )
+            ),
+            prepare: prepare
         ) { settings in
             try await settings.withKeyFocus {
                 try settings.click(

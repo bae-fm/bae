@@ -43,6 +43,32 @@
             }
         }
 
+        @Test("VoiceOver reads the heading and the line of an empty list")
+        func readsTheMessageOfAnEmptyList() async throws {
+            let listing = StorageFolderBrowser.Listing(path: [], folders: [])
+            let browser = StorageFolderBrowser(
+                staged: .dropbox,
+                listing: listing,
+                nests: false
+            )
+            try await SnapshotTestSupport.withHostedWindow(
+                MacFolderPicker(browser: browser, listing: listing),
+                size: NSSize(width: 460, height: 180)
+            ) { window, host in
+                try await SnapshotTestSupport.settle(host)
+                let tree = try AccessibilityTree.read(
+                    of: window,
+                    subject: "the empty Dropbox folder picker"
+                )
+                #expect(
+                    tree.nodes.compactMap(\.textWords) == [
+                        String(localized: browser.provider.words.heading),
+                        String(localized: browser.provider.words.empty),
+                    ]
+                )
+            }
+        }
+
         @Test("one named Dropbox folder button chooses the folder")
         func choosingADropboxFolder() async throws {
             let (browser, listing) = dropboxBrowser()

@@ -806,6 +806,10 @@ enum Interaction: Hashable, Sendable {
     /// Add device… in the person's menu of a library with no cloud home says
     /// that the cloud home comes first.
     case askForCloudHomeFromPersonMenu
+    /// Cancel on the sheet that asks for a cloud home first closes it.
+    case closeCloudHomeFirst
+    /// Set up a cloud home… on that sheet opens the setup in its place.
+    case openSetupFromCloudHomeFirst
     /// Settings… in the person's menu opens Settings.
     case openSettingsFromPersonMenu
     /// Escape in the search field takes the keys out of it.

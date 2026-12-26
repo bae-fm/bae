@@ -7335,18 +7335,26 @@ to finish there and come back, reading the folders, or progress for the current
 setup step. *Cancel* remains available while the screen waits. While core ends a
 cancelled setup, the screen says *Cancelling…*, and then the form or the folders
 come back; once a setup is past its last point to stop, the screen offers no
-*Cancel*. A change of screen fades over 150 ms, and reduced motion shows the new
-screen at once. Setting up is the form's one action, *Set up*. A build that
-offers one provider, as baeium offers S3, has no list: the sheet opens on that
-provider's screen, and *Cancel* closes it.
+*Cancel*. A sign-in that the provider refuses says why, with *Sign in…* to sign
+in again. Leaving a screen that waits on a sign-in or on a folder list stops
+that wait, so a later answer changes nothing. A change of screen fades over
+150 ms, and reduced motion shows the new screen at once. Setting up is the
+form's one action, *Set up*. On the S3 form *Set up* is off until the person has
+typed the region, the bucket, the access key ID and the secret access key, and
+Return in a field presses it. A setup that fails leaves the form as typed and
+shows why, under the field that the reason names or else above the fields, and
+the next setup clears the reason. A build that offers one provider, as baeium
+offers S3, has no list: the sheet opens on that provider's screen, and *Cancel*
+closes it.
 
 Setup ends on the library's restore code, for every provider, because bae can't
 tell whether the computer's keychain carries the code anywhere else, and losing
 the computer could otherwise lose the library. Once the storage is connected
 the sheet shows the code masked, as Settings does, with Show, Copy and Print…
 and *Done*, which lands on the Sync page, whose Restore code section holds the
-same code, which Settings keeps there alone. Escape does nothing on this
-screen.
+same code, which Settings keeps there alone. When the person presses *Done*
+while bae still makes the code, the Sync page shows the code once core answers.
+Escape does nothing on this screen.
 
 **What setup shows while it runs.** Setting storage up, or reconnecting
 it after signing in again, waits on the provider, at
@@ -7418,9 +7426,11 @@ is a button that chooses it, and on OneDrive its chevron is a second button, *Op
 folder*. There a folder's name keeps to one line, and a name too long for it is
 cut in the middle. A long list of folders scrolls inside the picker. *New
 folder…* shows a name field, and *Create* adds the new folder to the list and
-chooses it. When a folder there already has the name, the picker refuses it,
-leaving the list as it was, and shows a notice with no background: *That name is
-taken*, with *Choose another name.* under it. Set up
+chooses it, and Escape in the field closes it. Folders that share a name each
+have their own row. An empty list says *No shared folders yet* on Dropbox and
+*No folders here yet* on OneDrive. When a folder there already has the name,
+the picker refuses it, leaving the list as it was, and shows a notice with no
+background: *That name is taken*, with *Choose another name.* under it. Set up
 needs a chosen folder, and checks it first: a folder holding anything returns to
 the list, saying the folder isn't empty and to choose an empty one or make a new
 one, and that folder isn't set up until another

@@ -386,6 +386,62 @@ extension TitleBarInteractionTests {
         }
     }
 
+    @Test("Cancel on the sheet that asks for a cloud home first closes it")
+    func cancelClosesTheQuestion() async throws {
+        try await Self.open(hasCloudHome: false) { app, run in
+            try await Self.give(.admin, on: app, run)
+            try await run.withKeyFocus {
+                let sheet = try await Self.askForCloudHome(
+                    "Invite someone…",
+                    saying: "To invite someone, set up a cloud home first.",
+                    in: run
+                )
+                let cancel = try run.listedControl(named: "Cancel", in: sheet)
+                try await run.checkBudget(.closeCloudHomeFirst) {
+                    try run.window.closeSheet { try run.press(cancel) }
+                }
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    @Test("Set up a cloud home… on that sheet opens the setup")
+    func setUpACloudHomeOpensTheSetup() async throws {
+        try await Self.open(hasCloudHome: false) { _, run in
+            try await run.withKeyFocus {
+                let question = try await Self.askForCloudHome(
+                    "Add device…",
+                    saying: "To add a device, set up a cloud home first.",
+                    in: run
+                )
+                let setUp = try run.listedControl(
+                    named: "Set up a cloud home…",
+                    in: question
+                )
+                try await run.checkBudget(.openSetupFromCloudHomeFirst) {
+                    try run.press(setUp)
+                    try await run.settled("the setup to take its place") {
+                        // The sheet's window stays, and shows the setup
+                        // in place of the question.
+                        guard let sheet = run.window.attachedSheet else {
+                            return false
+                        }
+                        return try run.alertWords(in: sheet)
+                            .contains("Set up a cloud home")
+                    }
+                }
+                let setup = try #require(run.window.attachedSheet)
+                let cancel = try run.listedControl(named: "Cancel", in: setup)
+                try run.window.closeSheet { try run.press(cancel) }
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
     @Test("Settings… in the person's menu opens Settings")
     func settingsAsksTheWindowForItsSettings() async throws {
         try await FakeApp.with(handle: FakeAppHandle(albumRows: [])) { app in
@@ -459,6 +515,23 @@ extension TitleBarInteractionTests {
         try run.key(.escape)
         try await run.settled("the menu to close") { OpenMenu.lines() == nil }
         return titles
+    }
+
+    /// Chooses `line` in the person's menu of a library with no cloud home,
+    /// and returns the sheet once it says `words`. The case runs it in a key
+    /// focus scope.
+    private static func askForCloudHome(
+        _ line: String,
+        saying words: String,
+        in run: GridWindow
+    ) async throws -> NSWindow {
+        let avatar = try run.middle(of: "Your menu", as: .popUpButton)
+        try await run.choose(line, fromMenuAt: avatar)
+        let sheet = try await run.openSheet()
+        try await run.settled("the sheet to ask for a cloud home") {
+            try run.alertWords(in: sheet).contains { $0.hasPrefix(words) }
+        }
+        return sheet
     }
 
     /// Chooses `line` in the person's menu, checks that the sheet it opens

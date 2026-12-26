@@ -3,15 +3,17 @@
     import BaeKitStore
     import Foundation
 
-    /// A storage setup whose steps stream carries nothing and which never
-    /// reports passing its point of no return: its pulls wait until the app
-    /// cancels them.
+    /// A storage setup whose steps stream carries the one step it reports,
+    /// if any, and which never reports passing its point of no return: the
+    /// later pulls wait until the app cancels them.
     final class FakeStorageSetupRun: BridgeStorageSetupRun, @unchecked Sendable
     {
         private let line: OwedAnswers
+        private let step: BridgeStorageSetupProgress?
 
-        init(line: OwedAnswers) {
+        init(line: OwedAnswers, reporting step: BridgeStorageSetupProgress?) {
             self.line = line
+            self.step = step
             super.init(noHandle: BridgeStorageSetupRun.NoHandle())
         }
 
@@ -20,7 +22,7 @@
         }
 
         override func feedSetupSteps() -> BridgeStorageSetupStream {
-            FakeStorageSetupStream(line: line)
+            FakeStorageSetupStream(line: line, reporting: step)
         }
 
         override func subscribeStorageFinishing()
@@ -30,20 +32,27 @@
         }
     }
 
-    /// A setup's steps stream that nothing feeds: a pull waits until the
-    /// stream is cancelled, then answers that it was.
+    /// A setup's steps stream that answers the step it was given, if any: a
+    /// later pull waits until the stream is cancelled, then answers that it
+    /// was.
     final class FakeStorageSetupStream: BridgeStorageSetupStream,
         @unchecked Sendable
     {
         private let changes: PullQueue<[BridgeStorageSetupChange]>
 
-        init(line: OwedAnswers) {
-            changes = PullQueue(
+        init(line: OwedAnswers, reporting step: BridgeStorageSetupProgress?) {
+            let changes = PullQueue<[BridgeStorageSetupChange]>(
                 line: line,
                 name: "BridgeStorageSetupStream",
                 arguments: .nothing,
                 owesFirstAnswer: false
             )
+            if let step {
+                changes.owe([
+                    BridgeStorageSetupChange(key: Data(), value: step)
+                ])
+            }
+            self.changes = changes
             super.init(noHandle: BridgeStorageSetupStream.NoHandle())
         }
 

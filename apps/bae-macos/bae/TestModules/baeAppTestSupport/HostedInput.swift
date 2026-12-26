@@ -748,6 +748,24 @@ extension HostedInput {
         )
     }
 
+    /// A press of `key` put on the app's event queue for `window`, so that
+    /// AppKit reads it as the current event, as it does a person's press: a
+    /// text field that ends editing on Return then offers the key to the
+    /// window's default button.
+    static func post(_ key: Key, in window: NSWindow) throws {
+        try autoreleasepool {
+            NSApp.postEvent(
+                try keyEvent(
+                    key.characters,
+                    code: key.code,
+                    in: window,
+                    at: ProcessInfo.processInfo.systemUptime
+                ),
+                atStart: false
+            )
+        }
+    }
+
     /// Sends `character`, typed at `timestamp`, through AppKit's
     /// application-level routing.
     static func dispatch(
