@@ -145,6 +145,7 @@ struct MacPlaybackCastPinTests {
                 named: "Pair",
                 "the sheet's Pair button"
             )
+            let refused = try #require(requests[1].localizedFieldLine)
             // Holds the receiver's answer to the code that Pair sends.
             line.hold(call: "castTo")
             try await run.checkPlaybackInteraction(interaction, on: line) {
@@ -162,7 +163,6 @@ struct MacPlaybackCastPinTests {
                     editor.selectedRange
                         == NSRange(location: 0, length: typed.utf16.count)
                 )
-                let refused = try #require(requests[1].localizedFieldLine)
                 #expect(try run.layerWords(in: sheet).contains(refused))
                 #expect(
                     run.app.handle.fakePlayback.airPlayCodesEntered == [typed]
@@ -171,6 +171,10 @@ struct MacPlaybackCastPinTests {
             try HostedInput.type(retyped, in: sheet)
             try await run.settled()
             #expect(Self.editor(in: sheet)?.string == retyped)
+            #expect(
+                try !run.layerWords(in: sheet).contains(refused),
+                "an edit takes away the line about the refused code"
+            )
             try await Self.cancel(run)
         }
     }

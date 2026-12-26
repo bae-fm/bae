@@ -50,7 +50,7 @@ private struct IosPlaybackCastCodeEntry: View {
     /// field gets a key path's binding, which SwiftUI compares: a binding made
     /// of closures runs the field's body again whenever the focus reports.
     @State
-    private var typed: TypedCode
+    private var typed: TypedCastCode
     /// The sheet gives its code field the keyboard when the field shows.
     @FocusState
     private var pinFocused: Bool
@@ -59,7 +59,7 @@ private struct IosPlaybackCastCodeEntry: View {
 
     init(sheet: CastStart.CodeSheet, typed: String) {
         self.sheet = sheet
-        self._typed = State(initialValue: TypedCode(typed))
+        self._typed = State(initialValue: TypedCastCode(typed))
     }
 
     var body: some View {
@@ -67,7 +67,7 @@ private struct IosPlaybackCastCodeEntry: View {
             Text("Pair with \(sheet.receiver.name)"),
             end: .action(
                 Text("Pair"),
-                off: !canPair,
+                off: !typed.canPair(for: sheet),
                 run: { castStart.pair(code: typed.code) }
             )
         ) {
@@ -89,7 +89,7 @@ private struct IosPlaybackCastCodeEntry: View {
                 digits: Int(digits),
                 label: Text("PIN"),
                 focus: $pinFocused,
-                error: fieldLine.map { Text(verbatim: $0) },
+                error: typed.fieldLine(for: sheet).map { Text(verbatim: $0) },
                 waiting: sheet.pairing ? Text("Pairing…") : nil,
                 off: sheet.pairing
             )
@@ -108,7 +108,7 @@ private struct IosPlaybackCastCodeEntry: View {
                     .disabled(sheet.pairing)
                 }
                 Group {
-                    if let fieldLine {
+                    if let fieldLine = typed.fieldLine(for: sheet) {
                         Text(verbatim: fieldLine)
                             .themeText(.detail)
                             .foregroundStyle(Theme.danger)
@@ -121,38 +121,6 @@ private struct IosPlaybackCastCodeEntry: View {
             }
             .onAppear { passwordFocused = !sheet.pairing }
         }
-    }
-
-    /// Core's line about the code it refused, until the person edits it.
-    private var fieldLine: String? {
-        guard !typed.editedSinceAsked, !sheet.pairing else { return nil }
-        return sheet.request.localizedFieldLine
-    }
-
-    /// Pair is on once the PIN has every digit, or the password a
-    /// character, and bae is not pairing.
-    private var canPair: Bool {
-        !sheet.pairing && bridgeAirplayCodeFits(code: sheet.request.code, entered: typed.code)
-    }
-}
-
-/// The code in the sheet's field, and whether the person edited it since core
-/// last asked for one, which hides core's line about the code it refused.
-private struct TypedCode {
-    private(set) var editedSinceAsked = false
-
-    var code: String {
-        // The field writes back the code it was given when it takes focus,
-        // which is no edit.
-        didSet { if code != oldValue { editedSinceAsked = true } }
-    }
-
-    init(_ code: String) {
-        self.code = code
-    }
-
-    mutating func askedAgain() {
-        editedSinceAsked = false
     }
 }
 

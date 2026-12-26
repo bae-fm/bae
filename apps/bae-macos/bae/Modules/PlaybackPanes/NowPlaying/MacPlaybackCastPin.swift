@@ -59,11 +59,7 @@ private struct MacPlaybackCastCodeEntry: View {
     /// What the person typed. A wrong code stays in the field, under core's
     /// line saying it was wrong.
     @State
-    private var code: String
-    /// Whether the person changed the code since core last asked, which
-    /// takes away core's line about the code it refused.
-    @State
-    private var editedSinceAsked = false
+    private var typed: TypedCastCode
 
     init(
         sheet: CastStart.CodeSheet,
@@ -74,7 +70,7 @@ private struct MacPlaybackCastCodeEntry: View {
         self.sheet = sheet
         self.onPair = onPair
         self.onCancel = onCancel
-        _code = State(initialValue: typed)
+        _typed = State(initialValue: TypedCastCode(typed))
     }
 
     var body: some View {
@@ -98,23 +94,22 @@ private struct MacPlaybackCastCodeEntry: View {
             MacSheetFooter {
                 MacButton("Cancel") { onCancel() }
                     .keyboardShortcut(.cancelAction)
-                MacButton("Pair", kind: .primary) { onPair(code) }
+                MacButton("Pair", kind: .primary) { onPair(typed.code) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!canPair)
+                    .disabled(!typed.canPair(for: sheet))
             }
         }
-        // Core asks again once the code it was sent fails.
-        .onChange(of: sheet.pairing) { editedSinceAsked = false }
-        .onChange(of: code) { editedSinceAsked = true }
+        .onChange(of: sheet) { typed.askedAgain() }
         .countsLayout(countsBody)
     }
 
     @ViewBuilder
     private var field: some View {
+        let fieldLine = typed.fieldLine(for: sheet)
         if let digits = sheet.request.digits {
             MacPinField(
                 digits: Int(digits),
-                value: $code,
+                value: $typed.code,
                 error: fieldLine,
                 focusesWhenOn: true
             )
@@ -127,7 +122,7 @@ private struct MacPlaybackCastCodeEntry: View {
                     off: sheet.pairing
                 ) {
                     BoxedField(
-                        text: $code,
+                        text: $typed.code,
                         kind: .secret,
                         invalid: fieldLine != nil,
                         focusesWhenOn: true
@@ -135,18 +130,5 @@ private struct MacPlaybackCastCodeEntry: View {
                 }
             }
         }
-    }
-
-    /// Core's line about the code it refused, until the person edits it or
-    /// sends another.
-    private var fieldLine: String? {
-        editedSinceAsked || sheet.pairing
-            ? nil : sheet.request.localizedFieldLine
-    }
-
-    /// A PIN with all its digits, or any password, while no code is out.
-    private var canPair: Bool {
-        !sheet.pairing
-            && bridgeAirplayCodeFits(code: sheet.request.code, entered: code)
     }
 }
