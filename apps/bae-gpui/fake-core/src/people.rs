@@ -385,8 +385,8 @@ impl FakePeople {
         // Core's view moves its positions with the row that the screen keeps.
         let values = PulledValues::map(read, move |view: BridgePeopleListView| {
             let mut positions = kept.lock().unwrap();
-            let moved = |position: u64| position.saturating_add_signed(view.top_row_moved_by);
-            *positions = (moved(positions.0), moved(positions.1));
+            *positions =
+                Visible::new(positions.0, positions.1).moved_by(view.top_row_moved_by).ends();
             drop(positions);
             view
         });
