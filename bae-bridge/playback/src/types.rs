@@ -15,6 +15,7 @@ mod airplay_code;
 mod cast;
 mod failure;
 mod queue;
+mod queue_kept_row;
 mod seek_bar;
 mod values;
 
@@ -23,6 +24,7 @@ pub use airplay_code::*;
 pub use cast::*;
 pub use failure::*;
 pub use queue::*;
+pub use queue_kept_row::*;
 pub use seek_bar::*;
 pub use values::*;
 
