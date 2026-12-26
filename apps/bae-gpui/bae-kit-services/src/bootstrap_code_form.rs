@@ -50,6 +50,15 @@ enum Unfinished<J, R> {
     Restore(R),
 }
 
+/// Which unfinished calls a look for one to go on with reads.
+#[derive(Clone, Copy)]
+enum UnderWay {
+    /// The joins alone, since a sent request leaves a join.
+    Join,
+    /// The joins, then the restores.
+    JoinOrRestore,
+}
+
 /// The library a finished setup made, which the form emits once.
 pub struct PreparedSetup<P> {
     pub library: Arc<P>,
@@ -198,7 +207,11 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
 
     pub fn resume_unfinished(&mut self, cx: &mut Context<Self>) {
         if !self.is_under_way() {
-            self.find_unfinished(|form, _| form.step = CodeStep::Entering, cx);
+            self.find_unfinished(
+                UnderWay::JoinOrRestore,
+                |form, _| form.step = CodeStep::Entering,
+                cx,
+            );
         }
     }
 
@@ -349,15 +362,28 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.start(run, running, cx);
     }
 
-    /// Go on with the first unfinished join, then restore, and run `none` when there is none.
-    fn find_unfinished(&mut self, none: fn(&mut Self, &mut Context<Self>), cx: &mut Context<Self>) {
+    /// Go on with the first call of `under_way` that core lists, and run `none` when it lists none.
+    fn find_unfinished(
+        &mut self,
+        under_way: UnderWay,
+        none: fn(&mut Self, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) {
         let host = self.host.clone();
         self.check(
             async move {
                 if let Some(join) = host.clone().unfinished_joins().await?.into_iter().next() {
                     return Ok(Some(Unfinished::Join(join)));
                 }
-                Ok(host.unfinished_restores().await?.into_iter().next().map(Unfinished::Restore))
+                match under_way {
+                    UnderWay::Join => Ok(None),
+                    UnderWay::JoinOrRestore => Ok(host
+                        .unfinished_restores()
+                        .await?
+                        .into_iter()
+                        .next()
+                        .map(Unfinished::Restore)),
+                }
             },
             move |form, unfinished, cx| match unfinished {
                 Some(Unfinished::Join(join)) => form.start_join(join, cx),
@@ -426,11 +452,21 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 }
             },
             // The installation is kept, so go on with it.
-            Ok(BootstrapOutcome::JoinRequestSent | BootstrapOutcome::CallUnderWay) => {
+            Ok(BootstrapOutcome::JoinRequestSent) => {
                 let missing = |form: &mut Self, cx: &mut Context<Self>| {
-                    form.report_broken_promise("The setup left no unfinished join or restore", cx)
+                    form.report_broken_promise("The sent request left no unfinished join", cx)
                 };
-                self.find_unfinished(missing, cx);
+                self.find_unfinished(UnderWay::Join, missing, cx);
+                return;
+            }
+            Ok(BootstrapOutcome::CallUnderWay) => {
+                let missing = |form: &mut Self, cx: &mut Context<Self>| {
+                    form.report_broken_promise(
+                        "The call under way is no unfinished join or restore",
+                        cx,
+                    )
+                };
+                self.find_unfinished(UnderWay::JoinOrRestore, missing, cx);
                 return;
             }
             Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CodeStep::Entering,

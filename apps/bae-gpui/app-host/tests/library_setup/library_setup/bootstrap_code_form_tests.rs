@@ -46,6 +46,7 @@ struct CodeTest {
     host: Arc<FakeBridgeHost>,
     form: Entity<Form>,
     unanswered: UnansweredCount,
+    reporter: Arc<RecordingBugReporter>,
     settling: Settling,
     work: ViewWorkCounter,
 }
@@ -56,13 +57,14 @@ impl CodeTest {
         host.bootstrap.code(CODE.into(), Ok(info));
         let bootstrap = cx.new(|_| LibraryBootstrap::default());
         let unanswered = UnansweredCount::default();
+        let reporter = Arc::new(RecordingBugReporter::default());
         let form = cx.new(|cx| {
             BootstrapCodeForm::new(
                 host.clone(),
                 bootstrap,
                 target,
                 "Test computer".into(),
-                Arc::new(RecordingBugReporter::default()),
+                reporter.clone(),
                 unanswered.clone(),
                 |error| panic!("{error}"),
                 cx,
@@ -70,7 +72,7 @@ impl CodeTest {
         });
         let (settling, work) = cx
             .update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
-        Self { host, form, unanswered, settling, work }
+        Self { host, form, unanswered, reporter, settling, work }
     }
 
     fn restore(cx: &mut TestAppContext, carries_key: bool) -> Self {
@@ -304,6 +306,23 @@ fn a_restore_refused_for_a_call_under_way_goes_on_with_it(cx: &mut TestAppContex
     test.scan(cx);
     test.settle(cx);
     assert_eq!(test.arguments("resume_restore"), ["library-1"]);
+}
+
+#[gpui::test]
+fn a_sent_request_that_left_no_join_resumes_no_restore(cx: &mut TestAppContext) {
+    let test = CodeTest::invitation(cx);
+    test.host.bootstrap.unfinished_restore("library-1".into());
+    test.host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
+    test.submit(cx);
+    test.settle(cx);
+    test.edit(cx, |form, cx| form.submit_name("Odile Fen", cx));
+    test.settle(cx);
+    test.form.read_with(cx, |form, _| {
+        assert!(matches!(form.step(), CodeStep::Entering));
+        assert!(form.error().is_some());
+    });
+    assert_eq!(test.reporter.reports().len(), 1);
+    assert!(test.arguments("resume_restore").is_empty());
 }
 
 #[gpui::test]

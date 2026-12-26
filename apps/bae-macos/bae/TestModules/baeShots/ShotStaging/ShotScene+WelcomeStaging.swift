@@ -73,7 +73,8 @@ final class CountedReads {
                     bugReporter: CoreBugReporter()
                 )
             },
-            makeSetupSteps: { base.setupSteps() }
+            makeSetupSteps: { base.setupSteps() },
+            bugReporter: CoreBugReporter()
         )
     }
 
@@ -163,6 +164,7 @@ extension ShotScene {
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
+            bugReporter: CoreBugReporter(),
             onLibraryReady: { _, _ in }
         )
     }

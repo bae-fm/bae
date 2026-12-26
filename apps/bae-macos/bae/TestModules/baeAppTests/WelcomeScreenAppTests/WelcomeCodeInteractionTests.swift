@@ -296,7 +296,7 @@ extension WelcomeCodeInteractionTests {
                 ]
             )
             #expect(welcome.calls("unfinishedJoins") == [""])
-            #expect(welcome.calls("unfinishedRestores") == [""])
+            #expect(welcome.calls("unfinishedRestores").isEmpty)
             #expect(!welcome.app.libraryIsOpen)
         }
     }

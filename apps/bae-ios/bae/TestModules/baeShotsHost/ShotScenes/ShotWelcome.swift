@@ -137,6 +137,7 @@ final class ShotWelcome {
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
+            bugReporter: CoreBugReporter(),
             onLibraryReady: { _, _ in }
         )
     }
@@ -181,7 +182,8 @@ final class ShotWelcome {
             },
             discardUnfinishedInstallation: { _ in throw UnservedRead() },
             makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
-            makeSetupSteps: { preconditionFailure("a shot runs no library setup") }
+            makeSetupSteps: { preconditionFailure("a shot runs no library setup") },
+            bugReporter: CoreBugReporter()
         )
     }
 

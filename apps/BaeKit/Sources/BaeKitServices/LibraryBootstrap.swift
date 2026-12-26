@@ -216,17 +216,6 @@ public final class LibraryBootstrap {
 
     public func cancel() { cancelAttempt?() }
 
-    /// Report the bug of a setup that was to go on with a join or restore
-    /// under way when this device has neither, and return the error its
-    /// screen shows.
-    func reportNothingUnderWay() -> BridgeError {
-        logger.reportBug(
-            operation: "set up a library",
-            detail: "The setup left no unfinished join or restore",
-            to: bugReporter
-        )
-    }
-
     /// Whether the join's waiting screen shows. While it does, the join
     /// checks for approval every few seconds; core holds that exactly as
     /// long as this says so.

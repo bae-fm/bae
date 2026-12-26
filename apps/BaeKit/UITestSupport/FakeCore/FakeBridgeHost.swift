@@ -540,6 +540,7 @@
             LibrarySetup.live(
                 host: self,
                 deviceName: deviceName,
+                bugReporter: bugReporter,
                 wiring: wiring,
                 decodeCode: { [codes] code in
                     try codes.value[code] ?? decodeCodeInfo(code: code)

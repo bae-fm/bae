@@ -32,6 +32,7 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     var restoreAnswer: BridgeBootstrapResult?
     /// What a join, new or resumed, answers, in place of ending as cancelled.
     var joinAnswer: BridgeBootstrapResult?
+    private(set) var resumedRestoreCount = 0
 
     init() {
         (restoredCodes, record) = AsyncStream.makeStream(of: String.self)
@@ -116,6 +117,7 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
         setup _: BridgeLibrarySetup,
         cancellation _: BridgeCancellation
     ) async throws -> BridgeBootstrapResult {
+        resumedRestoreCount += 1
         recordResume.yield(ObjectIdentifier(restore))
         throw CancellationError()
     }
@@ -187,7 +189,8 @@ struct BootstrapCodeFormTests {
         reading info: BridgeCodeInfo,
         entry: BootstrapCodeForm.Entry = .code,
         unfinishedJoins: [BridgeUnfinishedJoin] = [],
-        unfinishedRestores: [BridgeUnfinishedRestore] = []
+        unfinishedRestores: [BridgeUnfinishedRestore] = [],
+        bugReporter: any BridgeBugReporter = RecordingBugReporter()
     ) -> BootstrapCodeForm {
         let host = host
         return BootstrapCodeForm(
@@ -196,7 +199,7 @@ struct BootstrapCodeFormTests {
             makeBootstrap: {
                 host.bootstrap(
                     deviceName: "Test Mac",
-                    bugReporter: RecordingBugReporter()
+                    bugReporter: bugReporter
                 )
             },
             unfinishedJoins: { unfinishedJoins },
@@ -205,6 +208,7 @@ struct BootstrapCodeFormTests {
             unfinishedJoinFor: {
                 $0 == "library-1" ? unfinishedJoins.first : nil
             },
+            bugReporter: bugReporter,
             onLibraryReady: { _, _ in
                 Issue.record("the recording host opens no library")
             }
@@ -352,6 +356,7 @@ struct BootstrapCodeFormTests {
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
+            bugReporter: RecordingBugReporter(),
             onLibraryReady: { _, _ in }
         )
 
@@ -447,6 +452,34 @@ struct BootstrapCodeFormTests {
 
         var resumed = host.resumedRestores.makeAsyncIterator()
         #expect(await resumed.next() == ObjectIdentifier(restore))
+    }
+}
+
+/// A sent join request goes on with a join and no other call.
+extension BootstrapCodeFormTests {
+    @Test("a sent request that left no join resumes no restore")
+    func aSentRequestThatLeftNoJoinResumesNoRestore() async throws {
+        let restore = BridgeUnfinishedRestore(
+            noHandle: BridgeUnfinishedRestore.NoHandle()
+        )
+        host.joinAnswer = .joinRequestSent
+        let reporter = RecordingBugReporter()
+        let form = form(
+            reading: Self.invite,
+            unfinishedRestores: [restore],
+            bugReporter: reporter
+        )
+        form.edit(code: Self.code)
+        form.decodeCode()
+        try await asksName(form)
+        form.joinName = "Odile Fen"
+
+        form.join()
+        try await Wait.until { !form.isRunning }
+
+        #expect(form.error?.isBug == true)
+        #expect(reporter.operations == ["set up a library"])
+        #expect(host.resumedRestoreCount == 0)
     }
 }
 

@@ -299,7 +299,6 @@ extension WelcomeFlowTests {
             [
                 RecordedCall("joinWithInvite", "\(Fixture.inviteCode), Ines"),
                 RecordedCall("unfinishedJoins", ""),
-                RecordedCall("unfinishedRestores", ""),
             ]
         )
     }

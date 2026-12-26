@@ -53,6 +53,8 @@ public final class LibrarySetup: Sendable, Observable {
     private let decodeCode: @Sendable (String) throws -> BridgeCodeInfo
     /// A new setup call's steps, pulled on the process's host.
     private let makeSetupSteps: @Sendable () -> LibrarySetupSteps
+    /// Where a restore or join screen reports a bug it finds itself.
+    private let bugReporter: any BridgeBugReporter
     /// Where the welcome screen counts each command it sends core.
     public let unanswered: UnansweredCount?
 
@@ -82,8 +84,10 @@ public final class LibrarySetup: Sendable, Observable {
         decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
             try decodeCodeInfo(code: $0)
         },
+        bugReporter: any BridgeBugReporter,
         unanswered: UnansweredCount? = nil
     ) {
+        self.bugReporter = bugReporter
         self.unanswered = unanswered
         self.listLibraries = listLibraries
         self.libraryStanding = libraryStanding
@@ -112,8 +116,8 @@ public final class LibrarySetup: Sendable, Observable {
         live(
             host: host,
             deviceName: deviceName,
+            bugReporter: bugReporter,
             wiring: wiring,
-            decodeCode: { try decodeCodeInfo(code: $0) },
             makeBootstrap: {
                 LibraryBootstrap(
                     host: host,
@@ -130,8 +134,11 @@ public final class LibrarySetup: Sendable, Observable {
     public static func live(
         host: BridgeHost,
         deviceName: String,
+        bugReporter: any BridgeBugReporter,
         wiring: HostWiring,
-        decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo,
+        decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
+            try decodeCodeInfo(code: $0)
+        },
         makeBootstrap: @escaping @MainActor @Sendable () -> LibraryBootstrap
     ) -> LibrarySetup {
         LibrarySetup(
@@ -162,6 +169,7 @@ public final class LibrarySetup: Sendable, Observable {
             makeBootstrap: makeBootstrap,
             makeSetupSteps: wiring.setupSteps,
             decodeCode: decodeCode,
+            bugReporter: bugReporter,
             unanswered: wiring.unanswered
         )
     }
@@ -194,6 +202,7 @@ public final class LibrarySetup: Sendable, Observable {
             unfinishedJoins: unfinishedJoins,
             unfinishedRestores: unfinishedRestores,
             unfinishedJoinFor: unfinishedJoinFor,
+            bugReporter: bugReporter,
             unanswered: unanswered,
             onLibraryReady: onLibraryReady
         )
@@ -232,7 +241,8 @@ public final class LibrarySetup: Sendable, Observable {
                         host: BaeHost.inTemporaryFolder(),
                         bugReporter: CoreBugReporter()
                     )
-                }
+                },
+                bugReporter: CoreBugReporter()
             )
         }
     #endif
