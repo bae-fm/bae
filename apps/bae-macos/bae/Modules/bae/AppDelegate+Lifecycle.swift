@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import MacServices
 import SwiftUI
 
@@ -161,7 +162,9 @@ extension AppDelegate {
         prepareForLibraryShutdown()
         // Quitting shows no screen of the close's steps.
         let shutdown = beginLibraryShutdown(appService, showing: nil)
-        Task {
+        UnansweredCommand.task(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) {
             let failure = await shutdown.value
             application.reply(toApplicationShouldTerminate: failure == nil)
         }
