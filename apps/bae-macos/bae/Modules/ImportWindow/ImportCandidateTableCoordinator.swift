@@ -151,13 +151,18 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         ]
     }
 
-    /// The table is going away: its holds and what it listens to end.
+    /// The table is going away: its holds and what it listens to end, and its
+    /// rows leave it. A row still in the table as SwiftUI takes the table out
+    /// of the window would draw and lay out again there.
     func detach() {
         keyStep.drop()
         releaseHolds()
         coverDecodes.cancel()
         goingBackTo = nil
         subscriptions = []
+        tableView?.delegate = nil
+        tableView?.dataSource = nil
+        tableView?.reloadData()
     }
 
     // MARK: Updates
