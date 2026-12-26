@@ -72,13 +72,37 @@ async fn the_upcoming_read_counts_places_and_follows_both_orders() {
     let mut count = subscribe_upcoming_count(&store, true);
     assert_eq!(count.next_inline().await.unwrap().unwrap(), 7);
     let last = upcoming_key_at(&store, true, 6).await.unwrap().unwrap();
-    assert_eq!(upcoming_key_at(&store, true, u64::MAX).await.unwrap(), Some(last.clone()));
     let mut window =
         subscribe_upcoming_window(&store, true, ListWindow { from: Some(last), limit: 2 });
     let read = window.next_inline().await.unwrap().result.unwrap();
     assert_eq!(read.before.row, 6);
     assert_eq!(read.rows.len(), 1);
     assert_eq!(read.rows[0].0.track.track_id, expected[6]);
+}
+
+async fn assert_upcoming_keys(shuffled: bool) {
+    let (store, _home, _tracks) = queue_tracks(8).await;
+    let queue = open_lane(&store, shuffled).await;
+    let mut window = subscribe_upcoming_window(&store, shuffled, ListWindow::top(12));
+    let rows = window.next_inline().await.unwrap().result.unwrap().rows;
+    let key_at = async |position| upcoming_key_at(&store, shuffled, position).await.unwrap();
+    assert_eq!(key_at(2).await.as_ref(), Some(&rows[2].1));
+    let last = rows.last().map(|(_, key)| key);
+    assert_eq!(key_at(rows.len() as u64).await.as_ref(), last);
+    assert_eq!(key_at(u64::MAX).await.as_ref(), last);
+
+    queue.clear_context().await.unwrap();
+    assert_eq!(key_at(0).await, None);
+}
+
+#[tokio::test]
+async fn an_ordered_upcoming_position_names_its_row_or_the_last() {
+    assert_upcoming_keys(false).await;
+}
+
+#[tokio::test]
+async fn a_shuffled_upcoming_position_names_its_row_or_the_last() {
+    assert_upcoming_keys(true).await;
 }
 
 #[tokio::test]

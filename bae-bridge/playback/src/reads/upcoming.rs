@@ -4,7 +4,7 @@ use super::queue::{BridgeQueueEntry, ShownQueueEntry};
 use bae_store::list_windows::{
     sql_bound, window_with_start, ListWindow, OrderKey, SortValue, WindowRead, WindowWithStart,
 };
-use bae_store::{statement_row, DbError, Store};
+use bae_store::{statement_optional, DbError, Store};
 
 // Each window returns its ordering column first so coven can bound reruns at
 // the final row. The windows from the top have no lower key.
@@ -92,17 +92,18 @@ coven::read!(
 "#
 );
 
-// The entry and place of the last of the first `:count` upcoming rows, both
-// NULL when there are none. `MAX` is the one aggregate, so SQLite reads `entry`
-// from the row with the greatest place.
+// The entry and place of the last of the first `:count` upcoming rows; no row
+// when there are none.
 coven::read!(
-    LastOfFirstOrdered(count: i64) { entry: Option<i64>, place: Option<i64> },
+    LastOfFirstOrdered(count: i64) { entry: i64, place: i64 },
     r#"
-    SELECT first.entry AS entry, MAX(first.place) AS place
+    SELECT first.entry AS entry, first.place AS place
     FROM (SELECT upcoming.entry, upcoming.place
           FROM @crate::reads::upcoming::OrderedPlaces AS upcoming
           ORDER BY upcoming.place
           LIMIT :count) AS first
+    ORDER BY first.place DESC
+    LIMIT 1
 "#
 );
 
@@ -123,17 +124,18 @@ coven::read!(
 "#
 );
 
-// The entry and place of the last of the first `:count` upcoming rows, both
-// NULL when there are none. `MAX` is the one aggregate, so SQLite reads `entry`
-// from the row with the greatest place.
+// The entry and place of the last of the first `:count` upcoming rows; no row
+// when there are none.
 coven::read!(
-    LastOfFirstShuffled(count: i64) { entry: Option<i64>, place: Option<i64> },
+    LastOfFirstShuffled(count: i64) { entry: i64, place: i64 },
     r#"
-    SELECT first.entry AS entry, MAX(first.place) AS place
+    SELECT first.entry AS entry, first.place AS place
     FROM (SELECT upcoming.entry, upcoming.place
           FROM @crate::reads::upcoming::ShuffledPlaces AS upcoming
           ORDER BY upcoming.place
           LIMIT :count) AS first
+    ORDER BY first.place DESC
+    LIMIT 1
 "#
 );
 
@@ -227,14 +229,13 @@ fn upcoming_key_at_on(
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
     let count = sql_bound(position.saturating_add(1));
-    let (entry, place) = if shuffled {
-        let row = statement_row(sql, &LastOfFirstShuffledParams { count })?;
-        (row.entry, row.place)
+    Ok(if shuffled {
+        statement_optional(sql, &LastOfFirstShuffledParams { count })?
+            .map(|row| key_of(row.entry, row.place))
     } else {
-        let row = statement_row(sql, &LastOfFirstOrderedParams { count })?;
-        (row.entry, row.place)
-    };
-    Ok(entry.zip(place).map(|(entry, place)| key_of(entry, place)))
+        statement_optional(sql, &LastOfFirstOrderedParams { count })?
+            .map(|row| key_of(row.entry, row.place))
+    })
 }
 
 /// The key of the upcoming track at `position`, or of the last one when the
