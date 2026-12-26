@@ -99,6 +99,8 @@ extension WorkBudgets {
         .retryMcpStatusRead: 0,
         .rejectSettingsDiscogsKey: 44,
         .renameSettingsSaveFormat: 953,
+        .keepSettingsSaveFormat: 39,
+        .keepSettingsSaveBitrate: 29,
         .failSettingsSaveFormatRename: 0,
         .refuseSettingsSaveFormatName: 1277,
         // The form lays out again as the save returns, after the saved

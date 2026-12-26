@@ -212,6 +212,37 @@ struct SaveAsSettingsInteractionTests {
 
 /// The pop-ups of the format editor.
 extension SaveAsSettingsInteractionTests {
+    @Test("Choosing the chosen format again writes nothing")
+    func choosingTheChosenFormatAgainWritesNothing() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                try await settings.choose(
+                    "FLAC",
+                    in: "Format",
+                    .keepSettingsSaveFormat,
+                    window: sheet
+                )
+            }
+        }
+    }
+
+    @Test("Choosing the chosen bitrate again writes nothing")
+    func choosingTheChosenRateAgainWritesNothing() async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("MP3", in: settings)
+                try await settings.choose(
+                    "320 kbps",
+                    in: "Bitrate",
+                    .keepSettingsSaveBitrate,
+                    window: sheet
+                )
+            }
+        }
+    }
+
     @Test("The editor of a WAV format has a bit depth")
     func theWavEditorHasABitDepth() async throws {
         try await expectEditor(

@@ -213,7 +213,8 @@ private struct SavePresetSheet: View {
                     preset: preset,
                     isPresented: isPresented,
                     changeFormat: { changeFormat(of: preset, to: $0) },
-                    update: update,
+                    // A pop-up also selects the line it already has chosen.
+                    update: { if $0 != preset { update($0) } },
                     rename: { try await outputs.replaceSavePreset($0) }
                 )
             }
@@ -242,6 +243,9 @@ private struct SavePresetSheet: View {
         of preset: BridgeSavePreset,
         to format: BridgeSaveFormat
     ) {
+        // The chosen format again changes nothing, and core would name a
+        // format that has a default name anew.
+        guard format != preset.codec.format else { return }
         let outputs = outputs
         let uiStore = uiStore
         UnansweredCommand.task(counting: commandCount) {

@@ -179,6 +179,10 @@ enum Interaction: Hashable, Sendable {
     case renameSettingsSaveFormat
     /// Press Return on a format name whose write fails.
     case failSettingsSaveFormatRename
+    /// Choose the format the format editor already has chosen.
+    case keepSettingsSaveFormat
+    /// Choose the bitrate the format editor already has chosen.
+    case keepSettingsSaveBitrate
     /// Submit a format name that another format uses.
     case refuseSettingsSaveFormatName
     /// Click Done in the format editor.
