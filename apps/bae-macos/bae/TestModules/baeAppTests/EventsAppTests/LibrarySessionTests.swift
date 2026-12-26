@@ -149,7 +149,7 @@ extension LibrarySessionTests {
 
             welcome.host.openError.change { $0 = Self.locked }
             try await welcome.count(.libraryOpening(.lockedSwitch)) {
-                try welcome.app.chooseInOpenLibrary(Self.other.title)
+                try welcome.app.delegate.chooseFromOpenLibrary(Self.other.title)
             } until: {
                 try welcome.shows("Library locked")
             }
@@ -158,7 +158,7 @@ extension LibrarySessionTests {
 
             welcome.host.openError.change { $0 = nil }
             try await welcome.count(.libraryOpening(.pickOpenLibrary)) {
-                try welcome.app.chooseInOpenLibrary(Self.home.title)
+                try welcome.app.delegate.chooseFromOpenLibrary(Self.home.title)
             } until: {
                 try welcome.shows("No albums")
             }
@@ -169,7 +169,7 @@ extension LibrarySessionTests {
                 $0 = .Failed(error: Self.refused)
             }
             try await welcome.count(.libraryOpening(.failedSwitch)) {
-                try welcome.app.chooseInOpenLibrary(Self.third.title)
+                try welcome.app.delegate.chooseFromOpenLibrary(Self.third.title)
             } until: {
                 delegate.loadError != nil
             }
@@ -205,7 +205,7 @@ extension LibrarySessionTests {
             let gate = DispatchSemaphore(value: 0)
             welcome.host.openGate.change { $0 = gate }
             welcome.host.openError.change { $0 = Self.locked }
-            try welcome.app.chooseInOpenLibrary(Self.other.title)
+            try welcome.app.delegate.chooseFromOpenLibrary(Self.other.title)
             try await welcome.held(
                 "openLibrary",
                 arguments: "\(Self.other.id), true, progress"
@@ -215,7 +215,7 @@ extension LibrarySessionTests {
                 .libraryOpening(.pickOpenLibrary),
                 whileLoading: true
             ) {
-                try welcome.app.chooseInOpenLibrary(Self.home.title)
+                try welcome.app.delegate.chooseFromOpenLibrary(Self.home.title)
                 gate.signal()
                 // The open given up ends off the main thread, with the
                 // library's screen already back, so no settle waits for it.
@@ -316,7 +316,7 @@ extension LibrarySessionTests {
 
             welcome.host.line.hold(call: "revalidateDiscogsToken")
             try await welcome.count(.switchToListedLibrary) {
-                try welcome.app.chooseInOpenLibrary(Self.other.title)
+                try welcome.app.delegate.chooseFromOpenLibrary(Self.other.title)
             } until: {
                 delegate.appService?.libraryId == Self.other.id
             }
@@ -382,7 +382,7 @@ extension LibrarySessionTests {
             )
 
             welcome.host.openError.change { $0 = nil }
-            try welcome.app.chooseInOpenLibrary(Self.other.title)
+            try welcome.app.delegate.chooseFromOpenLibrary(Self.other.title)
             try await welcome.settle {
                 delegate.appService?.libraryId == Self.other.id
             }
