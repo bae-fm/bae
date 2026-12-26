@@ -459,7 +459,7 @@ extension ListedTrackMenuTests {
     @Test("A drop whose tracks core cannot read adds none and says why")
     func aDropThatNamesNoTrackAddsNoneAndSaysWhy() async throws {
         try await Fixture.openPlaylistPage { run, _ in
-            run.app.handle.choicesFailure.change { $0 = Self.refusal }
+            run.app.handle.choiceTracks.change { $0 = .failure(Self.refusal) }
             let queue = try run.control("Queue")
             try await run.withKeyFocus {
                 let over = try await run.overBudget(.refuseDropOnQueueButton) {

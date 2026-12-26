@@ -38,9 +38,8 @@
         public let searchFailure = Recorded<BridgeError?>(nil)
         public let fakePeople: FakePeople
         private let pictures: FakeImages
-        private let albumTrackIds: [String]?
-        /// Fails each later read of the tracks of a choice, while set.
-        public let choicesFailure = Recorded<BridgeError?>(nil)
+        /// What the read of the tracks of a choice answers or fails with.
+        public let choiceTracks: Recorded<Result<[String]?, BridgeError>>
         private let historyReads: FakeHistoryReads
         #if os(macOS)
             private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
@@ -110,7 +109,7 @@
                 mergeAnswers: mergeCandidates,
                 editor: personEditor
             )
-            self.albumTrackIds = albumTrackIds
+            choiceTracks = Recorded(.success(albumTrackIds))
             pictures = FakeImages(
                 line: line,
                 picture: pictureBytes,
@@ -371,9 +370,8 @@
             try await line.call(
                 "trackIdsOfChoices",
                 "\(choices), \(sortCriteria), \(groupByArtist)"
-            ) { [choicesFailure] in
-                if let error = choicesFailure.value { throw error }
-                guard let albumTrackIds else {
+            ) { [choiceTracks] in
+                guard let albumTrackIds = try choiceTracks.value.get() else {
                     preconditionFailure(
                         "The test supplied no track IDs for \(choices)."
                     )
