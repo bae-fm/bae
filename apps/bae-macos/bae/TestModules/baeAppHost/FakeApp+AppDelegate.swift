@@ -11,9 +11,11 @@ import Testing
 extension FakeApp {
     /// The app's delegate with this fake core's library open, as it is once
     /// the app has opened a library: the windows built over it show the
-    /// library and run the app's own actions. A library the app opens after
-    /// this one has the transfers and storage that `transfers` gives its id.
+    /// library and run the app's own actions. They copy to `pasteboard`. A
+    /// library the app opens after this one has the transfers and storage that
+    /// `transfers` gives its id.
     func appDelegate(
+        pasteboard: NSPasteboard = .general,
         transfers: @escaping @Sendable (String) -> FakeTransfers.Fixture = {
             _ in .init()
         }
@@ -25,7 +27,8 @@ extension FakeApp {
             wiring: wiring,
             restoresPlaybackOnLaunch: false,
             scannerCamera: { _ in .unavailable },
-            openLocalHandle: wiring.openHandle
+            openLocalHandle: wiring.openHandle,
+            pasteboard: pasteboard
         )
         // The app opens a library with its own store, whose errors the
         // windows' alerts show.

@@ -19,8 +19,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// from here.
     @ObservationIgnored
     let bugReports: BugReports
+    /// The preferences that keep whether opening a library restores its
+    /// playback.
     @ObservationIgnored
-    let restoresPlaybackOnLaunch: @Sendable () -> Bool
+    let restorePreferences: UserDefaults
+    /// Where Copy Library ID puts the ID.
+    @ObservationIgnored
+    let pasteboard: NSPasteboard
     private(set) var applicationServices: ApplicationServices?
     var librarySession: LibrarySession?
     /// The session's library, its close included.
@@ -82,10 +87,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var opener: LibrarySessionOpener<AppHandle, AppService> = {
         // Captured so the `@Sendable` closure reads no main-actor state.
         let openHandle = requiredApplicationServices.openLocalHandle
-        let restoresPlayback = restoresPlaybackOnLaunch
+        // Foundation documents `UserDefaults` as safe to read from any thread.
+        nonisolated(unsafe) let preferences = restorePreferences
         return LibrarySessionOpener<AppHandle, AppService>(
             makeHandle: { libraryId, opening in
-                try openHandle(libraryId, restoresPlayback(), opening)
+                try openHandle(
+                    libraryId,
+                    preferences.restoresPlaybackOnLaunch,
+                    opening
+                )
             },
             makeService: { [weak self] handle, config, seed in
                 guard let self else {
@@ -147,9 +157,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         runtime: AppRuntime,
         scannerCamera: @escaping ScannerCamera = MacQRScanner.openCamera,
         bugReports: BugReports = BugReports(CoreBugReporter()),
-        restoresPlaybackOnLaunch: @escaping @Sendable () -> Bool = {
-            UserDefaults.standard.bool(forKey: "persistPlayback")
-        },
+        restorePreferences: UserDefaults = .standard,
+        pasteboard: NSPasteboard = .general,
         makeApplicationServices: (BugReports) -> ApplicationServices = {
             ApplicationServices(bugReports: $0)
         },
@@ -157,7 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) {
         self.runtime = runtime
         self.scannerCamera = scannerCamera
-        self.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
+        self.restorePreferences = restorePreferences
+        self.pasteboard = pasteboard
         self.bugReports = bugReports
         self.makeMainWindow = makeMainWindow
         modalWindows = ModalWindows(bugReporter: bugReports)
@@ -237,7 +247,7 @@ extension AppDelegate {
         guard let appService else {
             preconditionFailure("Copy Library ID is disabled without a library")
         }
-        if !Pasteboard.copy(appService.libraryId) {
+        if !Pasteboard.copy(appService.libraryId, to: pasteboard) {
             uiStore.showError(.copyRefused)
         }
     }
@@ -330,10 +340,10 @@ extension AppDelegate {
         // The store is already open, so no open runs a step.
         openProgress = nil
         let libraryId = library.libraryId()
-        let restoresPlayback = restoresPlaybackOnLaunch
+        let restoresPlayback = restorePreferences.restoresPlaybackOnLaunch
         opener.open(
             makeHandle: {
-                try library.open(restorePlayback: restoresPlayback())
+                try library.open(restorePlayback: restoresPlayback)
             },
             onOutcome: { [weak self] outcome in
                 self?

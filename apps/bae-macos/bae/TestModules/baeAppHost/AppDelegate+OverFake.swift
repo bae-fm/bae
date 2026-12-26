@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import FakeCore
@@ -15,13 +16,17 @@ extension AppDelegate {
         restoresPlaybackOnLaunch: Bool,
         scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping FakeWelcomeApp.OpenHandle,
+        pasteboard: NSPasteboard = .general,
         makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow
     ) -> AppDelegate {
-        AppDelegate(
+        let restorePreferences = ScratchDefaults()
+        restorePreferences.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
+        return AppDelegate(
             runtime: .application,
             scannerCamera: scannerCamera,
             bugReports: .recording(),
-            restoresPlaybackOnLaunch: { restoresPlaybackOnLaunch },
+            restorePreferences: restorePreferences,
+            pasteboard: pasteboard,
             makeApplicationServices: { bugReports in
                 ApplicationServices(
                     host: host,

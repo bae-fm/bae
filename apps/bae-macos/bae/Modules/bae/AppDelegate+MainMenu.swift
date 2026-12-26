@@ -17,7 +17,8 @@ extension AppDelegate: NSMenuItemValidation {
         case #selector(showSettingsWindow(_:)):
             return applicationServices != nil
         case #selector(restorePlaybackOnLaunch(_:)):
-            menuItem.state = restoresPlaybackOnLaunch() ? .on : .off
+            menuItem.state =
+                restorePreferences.restoresPlaybackOnLaunch ? .on : .off
             return true
         default:
             return true
@@ -56,10 +57,14 @@ extension AppDelegate: NSMenuItemValidation {
     /// the device-local default the Playback settings pane writes.
     @objc
     func restorePlaybackOnLaunch(_ sender: NSMenuItem) {
-        UserDefaults.standard.set(
-            sender.state != .on,
-            forKey: "persistPlayback"
-        )
+        restorePreferences.restoresPlaybackOnLaunch = sender.state != .on
     }
+}
 
+extension UserDefaults {
+    /// Whether opening a library restores the playback it was left with.
+    var restoresPlaybackOnLaunch: Bool {
+        get { bool(forKey: "persistPlayback") }
+        set { set(newValue, forKey: "persistPlayback") }
+    }
 }
