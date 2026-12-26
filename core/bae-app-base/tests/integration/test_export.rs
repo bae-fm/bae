@@ -6,7 +6,7 @@
 
 use bae_preferences::{
     NamePattern, NamePiece, Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern,
-    SaveFilenameValue, SaveFolderPattern, SavePreset,
+    SaveFilenameValue, SaveFolderPattern, SavePreset, SaveQuality,
 };
 use bae_transfers::OutputKind;
 use bae_util::test_files::TestFolder;
@@ -770,15 +770,23 @@ async fn export_release_missing_file_is_hard_error() {
     );
 }
 
-/// Adds a format as Settings does, a new one and then its change, and answers it as stored:
-/// `wanted` under the id core gave it.
+/// Adds a format as Settings does, a new one and then its changes, and answers it as stored:
+/// `wanted`, a lossless format, under the id core gave it.
 async fn add_preset(f: &ExportFixture, wanted: SavePreset) -> SavePreset {
     let preferences = f.library.preferences();
     let ids = f.library.ids().clone();
     let numerals = Numerals::from_zero_digit("0").unwrap();
     let id = preferences.add_new_save_preset(ids, numerals).await.unwrap();
     let preset = SavePreset { id, ..wanted };
-    preferences.replace_save_preset(preset.clone()).await.unwrap();
+    let id = &preset.id;
+    let format = preset.codec.format();
+    preferences.change_save_preset_format(id.clone(), format, numerals).await.unwrap();
+    let (SaveCodec::Flac { bit_depth } | SaveCodec::Wav { bit_depth }) = preset.codec else {
+        panic!("no test adds a {format:?} format");
+    };
+    let quality = SaveQuality::BitDepth(bit_depth);
+    preferences.change_save_preset_quality(id.clone(), quality).await.unwrap();
+    preferences.rename_save_preset(id.clone(), preset.name.clone()).await.unwrap();
     preset
 }
 

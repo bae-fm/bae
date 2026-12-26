@@ -2,7 +2,7 @@ use std::{future::Future, path::Path, sync::Arc};
 
 use bae_gpui_bae_kit::{
     path_bytes, BridgeError, BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat,
-    BridgeSavePreset, BridgeSavePresetWrite,
+    BridgeSavePreset, BridgeSavePresetWrite, BridgeSaveQuality,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::outputs::{OutputCalls, SaveChoiceRead};
@@ -74,11 +74,20 @@ impl OutputCalls for FakeOutputs {
         self.settings.stored.add_new_save_preset(zero_digit).await
     }
 
-    async fn replace_save_preset(
+    async fn rename_save_preset(
         self: Arc<Self>,
-        preset: BridgeSavePreset,
+        id: String,
+        name: String,
     ) -> Result<BridgeSavePresetWrite, BridgeError> {
-        self.settings.stored.replace_save_preset(preset).await
+        self.settings.stored.rename_save_preset(id, name).await
+    }
+
+    async fn change_save_preset_quality(
+        self: Arc<Self>,
+        id: String,
+        quality: BridgeSaveQuality,
+    ) -> Result<(), BridgeError> {
+        self.settings.stored.change_save_preset_quality(id, quality).await
     }
 
     async fn change_save_preset_format(

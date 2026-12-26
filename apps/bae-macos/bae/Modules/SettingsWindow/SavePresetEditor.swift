@@ -9,9 +9,10 @@ import MacServices
 import SwiftUI
 
 /// The edit sheet for one export preset; the format writes through
-/// `changeFormat`, the quality writes the whole preset through `update`, and
-/// the name through `rename`, so Done only closes it. Closing it and choosing
-/// a format each write a name still to be written.
+/// `changeFormat`, the quality through `changeQuality` and the name through
+/// `rename`, one at a time in the order the person made them, so Done only
+/// closes it. Closing it and choosing a format each write a name still to be
+/// written.
 struct SavePresetEditor: View {
     @CountsBody(SavePresetEditor.self)
     private var countsBody
@@ -22,11 +23,10 @@ struct SavePresetEditor: View {
     /// Switch the preset to a format; core renames it from the stored presets
     /// in the same write.
     let changeFormat: @MainActor (BridgeSaveFormat) async throws -> Void
-    let update: @MainActor (BridgeSavePreset) async throws -> Void
-    /// Write the preset with a new name; core answers whether another format
-    /// has it.
-    let rename:
-        @MainActor (BridgeSavePreset) async throws -> BridgeSavePresetWrite
+    /// Set the preset's bit depth or bitrate.
+    let changeQuality: @MainActor (BridgeSaveQuality) async throws -> Void
+    /// Rename the preset; core answers whether another format has the name.
+    let rename: @MainActor (String) async throws -> BridgeSavePresetWrite
 
     @Environment(\.dismiss)
     private var dismiss
@@ -54,12 +54,12 @@ struct SavePresetEditor: View {
     /// holds now. Closing the sheet leaves it running.
     @State
     private var renaming = CancellableTaskSlot()
-    /// The name's writes, sent one at a time, which a format change waits for:
-    /// core then names a default format anew only after it has the typed name,
-    /// and no earlier name write, which carries the codec, puts the old codec
-    /// back.
+    /// The sheet's writes of the format, sent one at a time in the order the
+    /// person made them, so that core ends with what they did last. Core names
+    /// a default format anew only after it has a name typed before the codec
+    /// was chosen.
     @State
-    private var nameWrites = SerialCommands()
+    private var writes = SerialCommands()
     /// What the Format pop-up writes with.
     @State
     private var formatAction = PresetWrite<BridgeSaveFormat>()
@@ -71,15 +71,15 @@ struct SavePresetEditor: View {
         isPresented: @escaping @MainActor () -> Bool,
         changeFormat:
             @escaping @MainActor (BridgeSaveFormat) async throws -> Void,
-        update: @escaping @MainActor (BridgeSavePreset) async throws -> Void,
+        changeQuality:
+            @escaping @MainActor (BridgeSaveQuality) async throws -> Void,
         rename:
-            @escaping @MainActor (BridgeSavePreset) async throws
-            -> BridgeSavePresetWrite
+            @escaping @MainActor (String) async throws -> BridgeSavePresetWrite
     ) {
         self.preset = preset
         self.isPresented = isPresented
         self.changeFormat = changeFormat
-        self.update = update
+        self.changeQuality = changeQuality
         self.rename = rename
         _nameDraft = State(initialValue: preset.name)
     }
@@ -133,9 +133,9 @@ struct SavePresetEditor: View {
     private var qualityRow: some View {
         if let bitDepth = preset.codec.bitDepth {
             PresetBitDepthRow(
-                preset: preset,
                 bitDepth: bitDepth,
-                update: update
+                writes: writes,
+                changeQuality: changeQuality
             )
         }
         else if let bitrate = preset.codec.bitrateKbps,
@@ -144,10 +144,10 @@ struct SavePresetEditor: View {
             )
         {
             PresetBitrateRow(
-                preset: preset,
                 bitrate: bitrate,
                 accepted: accepted,
-                update: update
+                writes: writes,
+                changeQuality: changeQuality
             )
         }
     }
@@ -212,22 +212,21 @@ struct SavePresetEditor: View {
         _ format: BridgeSaveFormat
     ) async throws {
         commitName()
-        // A turn that ends once the name writes asked for before it have.
-        await nameWrites.enqueue(counting: commandCount) {}.value
-        try await changeFormat(format)
+        try await writes.perform(counting: commandCount) {
+            try await changeFormat(format)
+        }
     }
 
     private func commitName() {
         // The name core is writing, or else the one it has.
         guard nameValid, nameDraft != sentName ?? preset.name else { return }
-        var changed = preset
-        changed.name = nameDraft
-        sentName = changed.name
-        let (presence, uiStore, nameWrites) = (presence, uiStore, nameWrites)
+        let name = nameDraft
+        sentName = name
+        let (presence, uiStore, writes) = (presence, uiStore, writes)
         renaming.replace(task: {
-            nameWrites.enqueue(counting: commandCount) {
+            writes.enqueue(counting: commandCount) {
                 do {
-                    let written = try await rename(changed)
+                    let written = try await rename(name)
                     try Task.checkCancellation()
                     switch written {
                     case .saved:
@@ -239,7 +238,7 @@ struct SavePresetEditor: View {
                             orAlertIn: uiStore
                         ) { _ in
                             sentName = nil
-                            refusedName = changed.name
+                            refusedName = name
                         }
                     }
                 }
@@ -247,7 +246,7 @@ struct SavePresetEditor: View {
                     return
                 }
                 catch {
-                    if sentName == changed.name { sentName = nil }
+                    if sentName == name { sentName = nil }
                     uiStore.showError(error)
                 }
             }

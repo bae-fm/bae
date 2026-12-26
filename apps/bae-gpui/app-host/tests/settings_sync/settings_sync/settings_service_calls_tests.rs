@@ -4,9 +4,10 @@ use bae_gpui_app_host::answer::answer_of;
 
 use bae_gpui_bae_kit::{
     path_bytes, strings::Strings, BridgeCloudProvider, BridgeDropboxLocation, BridgeError,
-    BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSaveFormat, BridgeSavePreset,
-    BridgeSavePresetWrite, BridgeSaveSyncConfig, BridgeServerStatus, BridgeStorageFolder,
-    BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView, RecordingBugReporter,
+    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePattern, BridgeSaveFolderPattern,
+    BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite, BridgeSaveQuality,
+    BridgeSaveSyncConfig, BridgeServerStatus, BridgeStorageFolder, BridgeStorageLocation,
+    BridgeSubsonicStatus, BridgeSubsonicView, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     Library, LibrarySessionHandle, LibrarySettings, PreparedLibrary, Sync,
@@ -385,14 +386,31 @@ fn add_new_save_preset_emits_the_added_preset(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn replace_save_preset_reaches_the_library(cx: &mut TestAppContext) {
+fn rename_save_preset_reaches_the_library(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
     let stored = stored_preset(&test, cx);
-    let renamed = preset(&stored.id, "Renamed", &stored);
-    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.replace_save_preset(renamed));
+    let call = test.outputs(cx).read_with(cx, |outputs, _| {
+        outputs.rename_save_preset(stored.id.clone(), "Renamed".into())
+    });
     assert_eq!(test.answered(call, cx).unwrap(), BridgeSavePresetWrite::Saved);
     assert_eq!(preset_names(&test, cx), ["Renamed"]);
-    test.finish("Replace a save preset");
+    test.finish("Rename a save preset");
+}
+
+#[gpui::test]
+fn change_save_preset_quality_reaches_the_library(cx: &mut TestAppContext) {
+    let test = ServiceTest::new(cx);
+    let stored = stored_preset(&test, cx);
+    let quality = BridgeSaveQuality::BitDepth { bit_depth: BridgeSaveBitDepth::Bits16 };
+    let call = test
+        .outputs(cx)
+        .read_with(cx, |outputs, _| outputs.change_save_preset_quality(stored.id.clone(), quality));
+    test.answered(call, cx).unwrap();
+    assert_eq!(
+        stored_preset(&test, cx).codec,
+        BridgeSaveCodec::Flac { bit_depth: BridgeSaveBitDepth::Bits16 }
+    );
+    test.finish("Change a save preset's quality");
 }
 
 #[gpui::test]

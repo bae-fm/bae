@@ -26,8 +26,8 @@ import uniffi.bae_bridge_settings.BridgeRecordedStorage
 import uniffi.bae_bridge_settings.BridgeRestoreCodeShare
 import uniffi.bae_bridge_settings.BridgeSaveFilenamePiece
 import uniffi.bae_bridge_settings.BridgeSaveFolderPiece
-import uniffi.bae_bridge_settings.BridgeSavePreset
 import uniffi.bae_bridge_settings.BridgeSavePresetWrite
+import uniffi.bae_bridge_settings.BridgeSaveQuality
 import uniffi.bae_bridge_settings.BridgeSaving
 import uniffi.bae_bridge_settings.BridgeSettings
 import uniffi.bae_bridge_settings.BridgeStoreKeyState
@@ -187,7 +187,17 @@ internal open class FakeSettings(
 
     override suspend fun addNewSavePreset(zeroDigit: String): String = unfaked("addNewSavePreset")
 
-    override suspend fun replaceSavePreset(preset: BridgeSavePreset): BridgeSavePresetWrite = unfaked("replaceSavePreset")
+    override suspend fun renameSavePreset(
+        id: String,
+        name: String,
+    ): BridgeSavePresetWrite = unfaked("renameSavePreset")
+
+    override suspend fun changeSavePresetQuality(
+        id: String,
+        quality: BridgeSaveQuality,
+    ) {
+        unfaked("changeSavePresetQuality")
+    }
 
     override suspend fun deleteSavePreset(id: String) {
         unfaked("deleteSavePreset")

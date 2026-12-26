@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -7,9 +9,13 @@ struct PresetBitDepthRow: View {
     @CountsBody(PresetBitDepthRow.self)
     private var countsBody
 
-    let preset: BridgeSavePreset
     let bitDepth: BridgeSaveBitDepth
-    let update: @MainActor (BridgeSavePreset) async throws -> Void
+    /// The format editor's queue of writes, which a choice here takes a turn
+    /// in.
+    let writes: SerialCommands
+    let changeQuality: @MainActor (BridgeSaveQuality) async throws -> Void
+    @Environment(\.commandCount)
+    private var commandCount
     /// What the pop-up writes with.
     @State
     private var action = PresetWrite<BridgeSaveBitDepth>()
@@ -36,9 +42,9 @@ struct PresetBitDepthRow: View {
                 value: bitDepth,
                 action: action,
                 write: { bitDepth in
-                    var changed = preset
-                    changed.codec = preset.codec.with(bitDepth: bitDepth)
-                    try await update(changed)
+                    try await writes.perform(counting: commandCount) {
+                        try await changeQuality(.bitDepth(bitDepth: bitDepth))
+                    }
                 }
             ) {
                 Self.options

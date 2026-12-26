@@ -9,11 +9,10 @@
         private let saving: Recorded<Saving>
         /// The format that core would make for the next add.
         public let newFormat = Recorded<BridgeSavePreset?>(nil)
-        /// The error a format's replacement answers with, when the test sets
-        /// one.
+        /// The error a format's rename answers with, when the test sets one.
         public let presetWriteError = Recorded<BridgeError?>(nil)
-        /// Whether another write puts each replaced format back, so that a
-        /// replacement answers saved and the stored format stays.
+        /// Whether another write puts each renamed format's name back, so
+        /// that a rename answers saved and the stored format stays.
         public let presetWriteUndone = Recorded(false)
 
         private struct Saving {
@@ -103,24 +102,44 @@
             }
         }
 
-        public override func replaceSavePreset(preset: BridgeSavePreset)
+        public override func renameSavePreset(id: String, name: String)
             async throws -> BridgeSavePresetWrite
         {
             try await line.cancellableWrite(
-                "replaceSavePreset",
-                presetArguments(preset)
+                "renameSavePreset",
+                "\(id), \(name)"
             ) {
                 if let error = presetWriteError.value { throw error }
                 return try updateSaving { value in
                     guard
                         !value.savePresets.contains(where: {
-                            $0.id != preset.id && $0.name == preset.name
+                            $0.id != id && $0.name == name
                         })
                     else { return .nameTaken }
                     if !presetWriteUndone.value {
+                        var preset =
+                            value.savePresets[try presetIndex(id, in: value)]
+                        preset.name = name
                         try put(preset, in: &value)
                     }
                     return .saved
+                }
+            }
+        }
+
+        public override func changeSavePresetQuality(
+            id: String,
+            quality: BridgeSaveQuality
+        ) async throws {
+            try await line.write(
+                "changeSavePresetQuality",
+                "\(id), \(quality)"
+            ) {
+                try updateSaving { value in
+                    var preset =
+                        value.savePresets[try presetIndex(id, in: value)]
+                    preset.codec = try codec(preset.codec, at: quality)
+                    try put(preset, in: &value)
                 }
             }
         }
@@ -171,8 +190,21 @@
             }
         }
 
-        private func presetArguments(_ preset: BridgeSavePreset) -> String {
-            "\(preset.id), \(preset.name), \(preset.codec)"
+        /// `codec` at `quality`, which must be a quality of its kind.
+        private func codec(
+            _ codec: BridgeSaveCodec,
+            at quality: BridgeSaveQuality
+        ) throws -> BridgeSaveCodec {
+            switch (codec, quality) {
+            case (.flac, .bitDepth(let depth)): .flac(bitDepth: depth)
+            case (.wav, .bitDepth(let depth)): .wav(bitDepth: depth)
+            case (.aiff, .bitDepth(let depth)): .aiff(bitDepth: depth)
+            case (.mp3, .bitrateKbps(let kbps)): .mp3(bitrateKbps: kbps)
+            case (.aac, .bitrateKbps(let kbps)): .aac(bitrateKbps: kbps)
+            case (.opusOgg, .bitrateKbps(let kbps)):
+                .opusOgg(bitrateKbps: kbps)
+            default: throw line.fail("\(codec) has no \(quality)")
+            }
         }
 
         public override func setFilenamePieces(
@@ -225,6 +257,11 @@
         /// Gives the save settings that later reads answer with.
         public func startWith(_ settings: BridgeSaving) {
             saving.change { $0.state = settings }
+        }
+
+        /// The stored preset with the id `id`.
+        public func storedPreset(_ id: String) -> BridgeSavePreset? {
+            saving.value.state?.savePresets.first { $0.id == id }
         }
 
         /// Store `preset` with no call of the app's, as core can for a

@@ -148,8 +148,9 @@ async fn a_rename_shows(_cx: &mut TestAppContext) {
     let mut saving = Saving::open(two(), "b", |_| {}).await;
     let picker = saving.add_picker();
     let outputs = saving.outputs.clone();
-    let write = outputs
-        .read_with(&saving.stage.app.cx, |outputs, _| outputs.replace_save_preset(mp3("b", "Car")));
+    let write = outputs.read_with(&saving.stage.app.cx, |outputs, _| {
+        outputs.rename_save_preset("b".into(), "Car".into())
+    });
     saving.run(write);
     assert_eq!(saving.chosen(&picker).0, "b");
     assert_eq!(painted(&mut saving), ["Car"]);

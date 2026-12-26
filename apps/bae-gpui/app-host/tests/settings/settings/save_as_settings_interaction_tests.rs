@@ -1,7 +1,7 @@
 use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePattern, BridgeSaveFormat,
-    BridgeSaveNameNote, BridgeSaveNamePreviewPart, BridgeSavePreset,
+    BridgeSaveNameNote, BridgeSaveNamePreviewPart, BridgeSavePreset, BridgeSaveQuality,
 };
 use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
 use bae_gpui_fixtures::settings::save_as::every_format;
@@ -70,8 +70,18 @@ pub(super) fn words_in(settings: &mut Settings, id: &'static str) -> Vec<String>
     inside.map(|(words, _)| words).collect()
 }
 
-pub(super) fn replaced(preset: BridgeSavePreset) -> String {
-    format!("{preset:?}")
+/// The arguments of the rename of the format `id` to `name`.
+pub(super) fn renaming(id: &str, name: &str) -> String {
+    format!("{id}, {name}")
+}
+
+/// The arguments of the write of the quality of the format `id`.
+pub(super) fn quality_change(id: &str, quality: BridgeSaveQuality) -> String {
+    format!("{id}, {quality:?}")
+}
+
+pub(super) fn sixteen_bits() -> BridgeSaveQuality {
+    BridgeSaveQuality::BitDepth { bit_depth: BridgeSaveBitDepth::Bits16 }
 }
 
 macro_rules! extra_switch_test {
@@ -168,7 +178,7 @@ async fn clicking_a_format_shows_its_settings(_cx: &mut TestAppContext) {
 }
 
 /// The FLAC format once it is changed to WAV, with `name`.
-fn wav(name: &str) -> BridgeSavePreset {
+pub(super) fn wav(name: &str) -> BridgeSavePreset {
     let codec = BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource };
     BridgeSavePreset { id: "flac".into(), name: name.into(), codec }
 }
@@ -226,11 +236,8 @@ async fn choosing_sixteen_bits_shows_the_new_depth(_cx: &mut TestAppContext) {
         .allow_draws(3, "the key, the chosen depth and core's answer");
     choose(&mut settings, "save-format-bit-depth", "down", budget).await;
 
-    let sixteen = BridgeSavePreset {
-        codec: BridgeSaveCodec::Flac { bit_depth: BridgeSaveBitDepth::Bits16 },
-        ..flac()
-    };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(sixteen)]);
+    let written = settings.writes("change_save_preset_quality");
+    assert_eq!(written, [quality_change("flac", sixteen_bits())]);
     assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "16-bit");
     settings.finish();
 }
@@ -242,8 +249,8 @@ async fn choosing_bitrate_shows_the_new_rate(_cx: &mut TestAppContext) {
         .allow_draws(3, "the key, the chosen rate and core's answer");
     choose(&mut settings, "save-format-bitrate", "up", budget).await;
 
-    let lower = BridgeSavePreset { codec: BridgeSaveCodec::Mp3 { bitrate_kbps: 256 }, ..mp3() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(lower)]);
+    let lower = BridgeSaveQuality::BitrateKbps { bitrate_kbps: 256 };
+    assert_eq!(settings.writes("change_save_preset_quality"), [quality_change("mp3", lower)]);
     assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "256 kbps");
     settings.finish();
 }
@@ -268,7 +275,7 @@ async fn choosing_the_chosen_rate_again_writes_nothing(_cx: &mut TestAppContext)
     settings.app.settle().expect("the menu opens");
     settings.interaction(budget, |window| window.shortcut("enter"));
 
-    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    assert_eq!(settings.writes("change_save_preset_quality"), Vec::<String>::new());
     settings.finish();
 }
 
@@ -281,8 +288,7 @@ async fn renaming_a_format_shows_the_new_name(_cx: &mut TestAppContext) {
         .allow_draws(3, "the key, core's answer and the new name");
     settings.interaction(budget, |window| window.shortcut("enter"));
 
-    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car FLAC")]);
     assert!(settings.texts().contains(&"Car FLAC".to_string()));
     settings.finish();
 }
@@ -296,8 +302,7 @@ async fn renaming_to_a_taken_name_shows_the_field_error(_cx: &mut TestAppContext
         .allow_draws(3, "the key and core's refusal");
     settings.interaction(budget, |window| window.shortcut("enter"));
 
-    let taken = BridgeSavePreset { name: "MP3".into(), ..flac() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(taken)]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "MP3")]);
     let field = settings.window.visual.debug_bounds("save-format-name").expect("the name field");
     let painted = settings.window.painted_texts();
     let error = painted.iter().find(|(text, _)| text == "Another format has this name.");
@@ -319,8 +324,7 @@ async fn leaving_the_name_field_writes_the_name(_cx: &mut TestAppContext) {
         .allow_draws(4, "the key, the moved focus, core's answer and the new name");
     settings.interaction(budget, |window| window.shortcut("tab"));
 
-    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car FLAC")]);
     settings.finish();
 }
 
@@ -330,7 +334,7 @@ async fn a_failed_rename_keeps_the_typed_name_and_can_be_sent_again(_cx: &mut Te
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
     let line = &settings.app.host.line;
-    line.refuse_next("replace_save_preset", BridgeError::config("The disk is full"));
+    line.refuse_next("rename_save_preset", BridgeError::config("The disk is full"));
 
     let budget = WorkBudget::discrete("a_failed_rename_keeps_the_typed_name_and_can_be_sent_again")
         .allow_draws(4, "the key, core's failure, the alert and the field's leaving");
@@ -339,14 +343,14 @@ async fn a_failed_rename_keeps_the_typed_name_and_can_be_sent_again(_cx: &mut Te
     assert!(settings.window.alert_message().is_some());
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
     // The alert takes the focus from the field, which sends nothing.
-    assert_eq!(settings.writes("replace_save_preset").len(), 1);
+    assert_eq!(settings.writes("rename_save_preset").len(), 1);
 
     settings.window.shortcut("enter");
     settings.app.settle().expect("the alert closes");
     settings.window.shortcut("enter");
     settings.app.settle().expect("the second write returns");
 
-    assert_eq!(settings.writes("replace_save_preset").len(), 2);
+    assert_eq!(settings.writes("rename_save_preset").len(), 2);
     assert_eq!(settings.window.alert_message(), None);
     assert!(settings.texts().contains(&"Car FLAC".to_string()));
     settings.finish();
@@ -372,9 +376,9 @@ async fn choosing_a_codec_stores_the_typed_name_first(_cx: &mut TestAppContext) 
     });
 
     let calls: Vec<_> = calls.iter().map(|call| (call.name.as_str(), &*call.arguments)).collect();
-    let renamed = replaced(BridgeSavePreset { name: "Car FLAC".into(), ..flac() });
+    let renamed = renaming("flac", "Car FLAC");
     let changed = ("change_save_preset_format", "flac, Wav, 0");
-    assert_eq!(calls, [("replace_save_preset", renamed.as_str()), changed]);
+    assert_eq!(calls, [("rename_save_preset", renamed.as_str()), changed]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
     settings.finish();
@@ -401,8 +405,7 @@ async fn a_refused_name_stays_as_the_codec_changes(_cx: &mut TestAppContext) {
         window.shortcut("enter");
     });
 
-    let taken = BridgeSavePreset { name: "MP3".into(), ..flac() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(taken)]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "MP3")]);
     assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "MP3");
@@ -416,7 +419,7 @@ async fn send_a_taken_name() -> Settings {
     let mut settings = open_format(two_formats(), "save-format-flac").await;
     type_name(&mut settings, "MP3");
     settings.read_aloud();
-    settings.app.host.line.hold("replace_save_preset");
+    settings.app.host.line.hold("rename_save_preset");
     settings.window.shortcut("enter");
     settings.app.cx.run_until_parked();
     settings
@@ -425,7 +428,7 @@ async fn send_a_taken_name() -> Settings {
 /// Hands on the refusal and checks that the window's alert says it.
 fn expect_refusal_in_an_alert(mut settings: Settings) {
     settings.app.settle().expect("the refused write returns");
-    assert_eq!(settings.writes("replace_save_preset").len(), 1);
+    assert_eq!(settings.writes("rename_save_preset").len(), 1);
     assert_eq!(settings.window.alert_message().as_deref(), Some("Another format has this name."));
     settings.finish();
 }
@@ -437,14 +440,14 @@ async fn a_name_refused_after_done_shows_on_an_alert(_cx: &mut TestAppContext) {
     settings.app.cx.run_until_parked();
     assert!(settings.window.visual.debug_bounds("save-format-done").is_none());
 
-    settings.app.host.line.release("replace_save_preset");
+    settings.app.host.line.release("rename_save_preset");
     expect_refusal_in_an_alert(settings);
 }
 
 #[gpui::test]
 async fn a_name_refused_as_the_editor_starts_to_close_shows_on_an_alert(_cx: &mut TestAppContext) {
     let mut settings = send_a_taken_name().await;
-    settings.app.host.line.release("replace_save_preset");
+    settings.app.host.line.release("rename_save_preset");
     settings.window.click("save-format-done");
 
     expect_refusal_in_an_alert(settings);
@@ -456,7 +459,7 @@ async fn a_name_refused_as_the_page_changes_shows_on_an_alert(_cx: &mut TestAppC
     settings.app.select_settings_page(SettingsPage::Library);
     settings.app.cx.run_until_parked();
 
-    settings.app.host.line.release("replace_save_preset");
+    settings.app.host.line.release("rename_save_preset");
     expect_refusal_in_an_alert(settings);
 }
 
@@ -468,7 +471,7 @@ async fn done_closes_the_editor(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| window.click("save-format-done"));
 
     assert!(!settings.texts().contains(&"Done".to_string()));
-    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    assert_eq!(settings.writes("rename_save_preset"), Vec::<String>::new());
     settings.finish();
 }
 

@@ -3,13 +3,15 @@
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
+    BridgeSaveQuality,
 };
 use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::save_as_settings_interaction_tests::{
-    answer_wav, flac, mp3, open_format, replaced, two_formats, type_name, words_in,
+    answer_wav, flac, mp3, open_format, quality_change, renaming, sixteen_bits, two_formats,
+    type_name, wav, words_in,
 };
 use super::Settings;
 
@@ -19,7 +21,7 @@ async fn a_name_typed_back_while_a_rename_runs_is_written(_cx: &mut TestAppConte
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
     let line = settings.app.host.line.clone();
-    line.hold("replace_save_preset");
+    line.hold("rename_save_preset");
     settings.window.shortcut("enter");
     settings.app.cx.run_until_parked();
     type_name(&mut settings, "FLAC");
@@ -30,12 +32,12 @@ async fn a_name_typed_back_while_a_rename_runs_is_written(_cx: &mut TestAppConte
         window.shortcut("enter");
         window.visual.run_until_parked();
         // The second name waits for core's answer to the first.
-        assert_eq!(line.call_count("replace_save_preset"), 1);
-        line.release("replace_save_preset");
+        assert_eq!(line.call_count("rename_save_preset"), 1);
+        line.release("rename_save_preset");
     });
 
-    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed), replaced(flac())]);
+    let renames = [renaming("flac", "Car FLAC"), renaming("flac", "FLAC")];
+    assert_eq!(settings.writes("rename_save_preset"), renames);
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
     let row = words_in(&mut settings, "save-format-flac");
     assert!(row.contains(&"FLAC".to_string()), "{row:?}");
@@ -48,7 +50,7 @@ async fn a_taken_name_typed_while_a_rename_runs_stays_in_its_field(_cx: &mut Tes
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
     let line = settings.app.host.line.clone();
-    line.hold("replace_save_preset");
+    line.hold("rename_save_preset");
     settings.window.shortcut("enter");
     settings.app.cx.run_until_parked();
     type_name(&mut settings, "MP3");
@@ -58,10 +60,10 @@ async fn a_taken_name_typed_while_a_rename_runs_stays_in_its_field(_cx: &mut Tes
     settings.interaction(budget, |window| {
         window.shortcut("enter");
         window.visual.run_until_parked();
-        line.release("replace_save_preset");
+        line.release("rename_save_preset");
     });
 
-    assert_eq!(settings.writes("replace_save_preset").len(), 2);
+    assert_eq!(settings.writes("rename_save_preset").len(), 2);
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "MP3");
     assert!(settings.texts().contains(&"Another format has this name.".to_string()));
     settings.finish();
@@ -72,7 +74,7 @@ async fn send_a_name_and_hold(library: FakeLibrary) -> Settings {
     let mut settings = open_format(library, "save-format-flac").await;
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
-    settings.app.host.line.hold("replace_save_preset");
+    settings.app.host.line.hold("rename_save_preset");
     settings.window.shortcut("enter");
     settings.app.cx.run_until_parked();
     settings
@@ -95,11 +97,11 @@ async fn a_name_sent_while_a_rename_runs_is_written_after_the_window_closes(
         assert!(window.visual.simulate_close(), "the window closes");
         window.visual.update(|window, _| window.remove_window());
         window.visual.run_until_parked();
-        line.release("replace_save_preset");
+        line.release("rename_save_preset");
     });
 
-    let named = |name: &str| replaced(BridgeSavePreset { name: name.into(), ..flac() });
-    assert_eq!(settings.writes("replace_save_preset"), [named("Car FLAC"), named("Car")]);
+    let renames = [renaming("flac", "Car FLAC"), renaming("flac", "Car")];
+    assert_eq!(settings.writes("rename_save_preset"), renames);
     settings.finish();
 }
 
@@ -120,19 +122,118 @@ async fn a_bit_depth_chosen_while_a_rename_waits_keeps_both(_cx: &mut TestAppCon
     settings.interaction(budget, |window| {
         window.shortcut("enter");
         window.visual.run_until_parked();
-        line.release("replace_save_preset");
+        line.release("rename_save_preset");
     });
 
-    let named = |name: &str| BridgeSavePreset { name: name.into(), ..flac() };
-    let both = BridgeSavePreset {
-        codec: BridgeSaveCodec::Flac { bit_depth: BridgeSaveBitDepth::Bits16 },
-        ..named("Car")
-    };
-    assert_eq!(
-        settings.writes("replace_save_preset"),
-        [replaced(named("Car FLAC")), replaced(named("Car")), replaced(both)]
-    );
+    let renames = [renaming("flac", "Car FLAC"), renaming("flac", "Car")];
+    assert_eq!(settings.writes("rename_save_preset"), renames);
+    let written = settings.writes("change_save_preset_quality");
+    assert_eq!(written, [quality_change("flac", sixteen_bits())]);
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car");
+    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "16-bit");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_name_typed_while_a_bit_depth_waits_keeps_both(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_quality");
+    settings.window.click("save-format-bit-depth");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks the line");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    type_name(&mut settings, "Car FLAC");
+
+    let budget = WorkBudget::discrete("a_name_typed_while_a_bit_depth_waits_keeps_both")
+        .allow_draws(7, "the key, and each write's new value and return");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        assert_eq!(line.call_count("rename_save_preset"), 0);
+        line.release("change_save_preset_quality");
+    });
+
+    let written = settings.writes("change_save_preset_quality");
+    assert_eq!(written, [quality_change("flac", sixteen_bits())]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car FLAC")]);
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "16-bit");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_name_typed_while_a_codec_waits_keeps_both(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored| answer_wav(stored, "WAV"));
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_format");
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    type_name(&mut settings, "Car");
+
+    let budget = WorkBudget::discrete("a_name_typed_while_a_codec_waits_keeps_both")
+        .allow_draws(7, "the key, and each write's new value and return");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        assert_eq!(line.call_count("rename_save_preset"), 0);
+        line.release("change_save_preset_format");
+    });
+
+    assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car")]);
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car");
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_codec_chosen_while_a_bit_depth_waits_keeps_both(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::Bits16 };
+        let changed = BridgeSavePreset { codec, ..wav("WAV") };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("flac".into(), BridgeSaveFormat::Wav), vec![Ok(changed)]);
+    });
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_quality");
+    settings.window.click("save-format-bit-depth");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks the line");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
+
+    let budget = WorkBudget::discrete("a_codec_chosen_while_a_bit_depth_waits_keeps_both")
+        .allow_draws(7, "the key, and each write's new value and return");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        assert_eq!(line.call_count("change_save_preset_format"), 0);
+        line.release("change_save_preset_quality");
+    });
+
+    let written = settings.writes("change_save_preset_quality");
+    assert_eq!(written, [quality_change("flac", sixteen_bits())]);
+    assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "16-bit");
     settings.finish();
 }
@@ -179,14 +280,13 @@ async fn a_quality_chosen_while_a_format_waits_keeps_the_format(_cx: &mut TestAp
     settings.app.settle().expect("the menu opens");
     settings.window.shortcut("up");
     settings.app.settle().expect("the menu marks the line");
-    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    assert_eq!(settings.writes("change_save_preset_quality"), Vec::<String>::new());
     let budget = WorkBudget::discrete("a_quality_chosen_while_a_format_waits_keeps_the_format")
         .allow_draws(3, "the key, the chosen rate and core's answer");
     settings.interaction(budget, |window| window.shortcut("enter"));
 
-    let codec = BridgeSaveCodec::Aac { bitrate_kbps: 256 };
-    let lower = BridgeSavePreset { name: "AAC".into(), codec, ..mp3() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(lower)]);
+    let lower = BridgeSaveQuality::BitrateKbps { bitrate_kbps: 256 };
+    assert_eq!(settings.writes("change_save_preset_quality"), [quality_change("mp3", lower)]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "AAC");
     assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "256 kbps");
     settings.finish();
@@ -229,7 +329,7 @@ async fn a_format_picked_back_while_it_waits_holds_the_quality(_cx: &mut TestApp
 
     let formats = settings.writes("change_save_preset_format");
     assert_eq!(formats, ["mp3, Aac, 0", "mp3, Mp3, 0"]);
-    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    assert_eq!(settings.writes("change_save_preset_quality"), Vec::<String>::new());
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "MP3");
     assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
     settings.finish();
@@ -254,8 +354,8 @@ async fn a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns(
         WorkBudget::discrete("a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns")
             .allow_draws(5, "each name's row, the write's return and the stored name in the field");
     settings.interaction(budget, |window| {
-        line.release("replace_save_preset");
-        line.hand_on("replace_save_preset");
+        line.release("rename_save_preset");
+        line.hand_on("rename_save_preset");
         window.visual.run_until_parked();
         // The other change reaches the sheet's read before core answers the rename.
         executor
@@ -295,7 +395,7 @@ async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContex
         window.shortcut("enter");
         window.visual.run_until_parked();
         assert_eq!(line.call_count("change_save_preset_format"), 0);
-        line.release("replace_save_preset");
+        line.release("rename_save_preset");
     });
 
     assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
@@ -316,15 +416,14 @@ async fn a_failed_name_stays_as_the_codec_changes(_cx: &mut TestAppContext) {
     settings.window.shortcut("enter");
     settings.app.cx.run_until_parked();
     let line = settings.app.host.line.clone();
-    line.refuse_next("replace_save_preset", BridgeError::config("The disk is full"));
+    line.refuse_next("rename_save_preset", BridgeError::config("The disk is full"));
 
     let budget = WorkBudget::discrete("a_failed_name_stays_as_the_codec_changes")
         .allow_draws(4, "the failure, its alert and the new codec");
-    settings.interaction(budget, |_| line.release("replace_save_preset"));
+    settings.interaction(budget, |_| line.release("rename_save_preset"));
 
     assert!(settings.window.alert_message().is_some());
-    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
-    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car FLAC")]);
     assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
@@ -339,7 +438,7 @@ async fn choosing_a_codec_sends_a_failed_name_again(_cx: &mut TestAppContext) {
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
     let line = &settings.app.host.line;
-    line.refuse_next("replace_save_preset", BridgeError::config("The disk is full"));
+    line.refuse_next("rename_save_preset", BridgeError::config("The disk is full"));
     // Tab leaves the field, which sends the name, and closing the failure's alert returns the
     // focus to the control after the field.
     settings.window.shortcut("tab");
@@ -358,9 +457,9 @@ async fn choosing_a_codec_sends_a_failed_name_again(_cx: &mut TestAppContext) {
     });
 
     let calls: Vec<_> = calls.iter().map(|call| (call.name.as_str(), &*call.arguments)).collect();
-    let renamed = replaced(BridgeSavePreset { name: "Car FLAC".into(), ..flac() });
+    let renamed = renaming("flac", "Car FLAC");
     let changed = ("change_save_preset_format", "flac, Wav, 0");
-    assert_eq!(calls, [("replace_save_preset", renamed.as_str()), changed]);
+    assert_eq!(calls, [("rename_save_preset", renamed.as_str()), changed]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
     settings.finish();

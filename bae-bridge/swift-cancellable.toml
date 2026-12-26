@@ -328,7 +328,7 @@ every_build = [
     "BridgeSettings.remove_member",
     "BridgeSettings.rename_library",
     "BridgeSettings.rename_profile",
-    "BridgeSettings.replace_save_preset",
+    "BridgeSettings.rename_save_preset",
     "BridgeSettings.set_album_head_detail",
     "BridgeSettings.set_ask_before_unpinning",
     "BridgeSettings.set_avatar",

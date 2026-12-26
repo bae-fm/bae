@@ -50,11 +50,15 @@ public final class Outputs: Sendable, Observable {
     public var addedSavePresets: AnyPublisher<String, Never> {
         addedSavePresetSubject.eraseToAnyPublisher()
     }
-    /// Replace the save preset with the preset's id. When another preset
-    /// already has the name, core returns taken and saves nothing.
-    public let replaceSavePreset:
-        @Sendable (_ preset: BridgeSavePreset) async throws ->
+    /// Rename the save preset with the id. When another preset already has
+    /// the name, core returns taken and saves nothing.
+    public let renameSavePreset:
+        @Sendable (_ id: String, _ name: String) async throws ->
             BridgeSavePresetWrite
+    /// Set the bit depth or the bitrate of the save preset with the id.
+    public let changeSavePresetQuality:
+        @Sendable (_ id: String, _ quality: BridgeSaveQuality) async throws ->
+            Void
     /// Switch the save preset with the id to the format. Core keeps the
     /// codec's setting that still applies and renames a name still as it was
     /// made, from the stored presets, in the same write.
@@ -110,9 +114,13 @@ public final class Outputs: Sendable, Observable {
         addNewSavePreset: @escaping @Sendable () async throws -> String = {
             throw CancellationError()
         },
-        replaceSavePreset:
-            @escaping @Sendable (BridgeSavePreset) async throws ->
-            BridgeSavePresetWrite = { _ in .saved },
+        renameSavePreset:
+            @escaping @Sendable (String, String) async throws ->
+            BridgeSavePresetWrite = { _, _ in .saved },
+        changeSavePresetQuality:
+            @escaping @Sendable (String, BridgeSaveQuality) async throws
+            -> Void = { _, _ in
+            },
         changeSavePresetFormat:
             @escaping @Sendable (String, BridgeSaveFormat) async throws -> Void =
             { _, _ in
@@ -145,7 +153,8 @@ public final class Outputs: Sendable, Observable {
         self.subscribeSavePreset = subscribeSavePreset
         self.subscribeSaveChoice = subscribeSaveChoice
         self.writeAddNewSavePreset = addNewSavePreset
-        self.replaceSavePreset = replaceSavePreset
+        self.renameSavePreset = renameSavePreset
+        self.changeSavePresetQuality = changeSavePresetQuality
         self.changeSavePresetFormat = changeSavePresetFormat
         self.deleteSavePreset = deleteSavePreset
         self.setFilenamePieces = setFilenamePieces
@@ -210,8 +219,12 @@ public final class Outputs: Sendable, Observable {
                 try await settings()
                     .addNewSavePreset(zeroDigit: Outputs.zeroDigit)
             },
-            replaceSavePreset: {
-                try await settings().replaceSavePreset(preset: $0)
+            renameSavePreset: {
+                try await settings().renameSavePreset(id: $0, name: $1)
+            },
+            changeSavePresetQuality: {
+                try await settings()
+                    .changeSavePresetQuality(id: $0, quality: $1)
             },
             changeSavePresetFormat: Outputs.formatChange(handle: handle),
             deleteSavePreset: { try await settings().deleteSavePreset(id: $0) },

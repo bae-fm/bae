@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::ThemeSpace,
     BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
-    BridgeSavePresetWrite, HeldWhileWriting,
+    BridgeSavePresetWrite, BridgeSaveQuality, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription};
 use bae_gpui_bae_kit_views::{
@@ -81,13 +81,6 @@ struct NameWrites {
     refused: Option<String>,
     /// Counts the names sent, so that an answer to an older one marks nothing.
     count: u64,
-}
-
-/// Why a write of the format's codec stored nothing.
-enum CodecNotStored {
-    /// Another format has the name of this one, given here.
-    NameTaken(String),
-    Failed(BridgeError),
 }
 
 /// A name that was sent to core.
@@ -302,10 +295,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let count = self.names.count;
         let typed = name.clone();
         let write = self.in_turn(
-            move |editor, cx| {
-                let changed = BridgeSavePreset { name: typed, ..editor.read_preset().clone() };
-                editor.outputs.read(cx).replace_save_preset(changed)
-            },
+            move |editor, cx| editor.outputs.read(cx).rename_save_preset(editor.id.clone(), typed),
             cx,
         );
         let mut sent = self.parts.command();
@@ -340,10 +330,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     }
 
     /// Sends the write that `write` builds once the sheet's writes before it have returned, so
-    /// that core ends with what the person did last. A write returns after the read has its
-    /// change, so `write`, which takes the format from this editor, changes the format that
-    /// core has then. The waiting write keeps the editor and its read, so it also runs once the
-    /// sheet or its window has closed.
+    /// that core ends with what the person did last. The waiting write keeps the editor, which
+    /// `write` takes the outputs from, so it also runs once the sheet or its window has closed.
     fn in_turn<T: 'static, E: 'static, W>(
         &self,
         write: impl FnOnce(&Self, &App) -> W + 'static,
@@ -434,7 +422,14 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         setting.save(self, chosen, "Change a save format", write, &parts, cx);
     }
 
-    fn choose_quality(&mut self, codec: BridgeSaveCodec, cx: &mut Context<Self>) {
+    /// Writes `quality`, and shows `codec`, the format's codec at that quality, while the write
+    /// runs.
+    fn choose_quality(
+        &mut self,
+        codec: BridgeSaveCodec,
+        quality: BridgeSaveQuality,
+        cx: &mut Context<Self>,
+    ) {
         let Some(preset) = &self.preset else { return };
         if codec == *self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value) {
             return;
@@ -443,42 +438,14 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             held: |editor: &mut Self| &mut editor.chosen_quality,
             stored: |editor: &Self, _| editor.read_preset().codec.clone(),
         };
-        let chosen = codec.clone();
         let write = self.in_turn(
             move |editor, cx| {
-                let changed = BridgeSavePreset { codec: chosen, ..editor.read_preset().clone() };
-                let name = changed.name.clone();
-                let write = editor.outputs.read(cx).replace_save_preset(changed);
-                async move {
-                    match write.await {
-                        Ok(BridgeSavePresetWrite::Saved) => Ok(()),
-                        Ok(BridgeSavePresetWrite::NameTaken) => {
-                            Err(CodecNotStored::NameTaken(name))
-                        }
-                        Err(error) => Err(CodecNotStored::Failed(error)),
-                    }
-                }
+                editor.outputs.read(cx).change_save_preset_quality(editor.id.clone(), quality)
             },
             cx,
         );
-        let sent = self.parts.command();
-        let (report, ui, strings) =
-            (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
-        let window = self.window.window_id();
-        setting.send(
-            self,
-            codec,
-            sent,
-            write,
-            move |error, cx| match error {
-                CodecNotStored::Failed(error) => report("Change a save format", error, cx),
-                CodecNotStored::NameTaken(name) => {
-                    let line = named_taken_line(strings.read(cx), name);
-                    show_refused_name(&ui, window, line, cx);
-                }
-            },
-            cx,
-        );
+        let parts = self.parts.clone();
+        setting.save(self, codec, "Change a save format", write, &parts, cx);
     }
 
     /// Writes a typed name and closes the sheet, as *Done* and Escape do and as leaving the pane
@@ -541,9 +508,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let codec = self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value);
         let waits = self.presented_format(preset).holds_quality;
         let target = editor.downgrade();
-        let choose = move |codec: BridgeSaveCodec, cx: &mut App| {
+        let choose = move |codec: BridgeSaveCodec, quality: BridgeSaveQuality, cx: &mut App| {
             // A closed sheet has no format to change.
-            target.update_unless_released(cx, |editor, cx| editor.choose_quality(codec, cx));
+            target
+                .update_unless_released(cx, |editor, cx| editor.choose_quality(codec, quality, cx));
         };
         let (label, control): (SharedString, _) = match Quality::of(codec) {
             Quality::BitDepth(depth, codec_at) => {
@@ -551,8 +519,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     text!(strings, Localizable, "Bit depth").into_owned().into();
                 let titles = [BridgeSaveBitDepth::SameAsSource, BridgeSaveBitDepth::Bits16]
                     .map(|depth| (depth, bit_depth_title(depth, strings)));
-                let choose: PopUpChoose<BridgeSaveBitDepth> =
-                    Rc::new(move |&depth, _, cx| choose(codec_at(depth), cx));
+                let choose: PopUpChoose<BridgeSaveBitDepth> = Rc::new(move |&bit_depth, _, cx| {
+                    let quality = BridgeSaveQuality::BitDepth { bit_depth };
+                    choose(codec_at(bit_depth), quality, cx)
+                });
                 let control = row_pop_up(
                     Control::new("save-format-bit-depth", label.clone(), &self.quality_focus)
                         .held(waits),
@@ -573,8 +543,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     .into_iter()
                     .map(|kbps| (kbps, bitrate_title(kbps, strings)))
                     .collect::<Vec<_>>();
-                let choose: PopUpChoose<u32> =
-                    Rc::new(move |&kbps, _, cx| choose(codec_at(kbps), cx));
+                let choose: PopUpChoose<u32> = Rc::new(move |&bitrate_kbps, _, cx| {
+                    let quality = BridgeSaveQuality::BitrateKbps { bitrate_kbps };
+                    choose(codec_at(bitrate_kbps), quality, cx)
+                });
                 let control = row_pop_up(
                     Control::new("save-format-bitrate", label.clone(), &self.quality_focus)
                         .held(waits),
@@ -738,9 +710,4 @@ fn name_taken_line(strings: &Strings) -> String {
 fn show_refused_name(ui: &Entity<UiStore>, window: WindowId, line: String, cx: &mut App) {
     let error = DisplayError::new(line);
     ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
-}
-
-/// Why a write that no field shows the refusal of was refused.
-fn named_taken_line(strings: &Strings, name: &str) -> String {
-    text!(strings, Localizable, "Another format is named %@.", name).into_owned()
 }

@@ -148,12 +148,7 @@ struct SaveAsSettingsInteractionTests {
                     "WAV",
                     in: "Format",
                     .saveFormat(.changeCodec),
-                    calls: [
-                        RecordedCall(
-                            "changeSavePresetFormat",
-                            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
-                        )
-                    ],
+                    calls: [wavCall],
                     window: sheet
                 ) {
                     try settings.expectText("WAV")
@@ -172,7 +167,6 @@ struct SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                let flac = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 answerWav(named: "Car FLAC", in: settings)
                 try settings.type("Car FLAC", into: field, in: sheet)
                 try await settings.settled()
@@ -180,16 +174,7 @@ struct SaveAsSettingsInteractionTests {
                     "WAV",
                     in: "Format",
                     .saveFormat(.changeCodecStoringName),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, Car FLAC, \(flac)"
-                        ),
-                        RecordedCall(
-                            "changeSavePresetFormat",
-                            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
-                        ),
-                    ],
+                    calls: [renameCall("Car FLAC"), wavCall],
                     window: sheet
                 ) {
                     _ = try settings.screen.textField(
@@ -215,12 +200,7 @@ struct SaveAsSettingsInteractionTests {
                     BridgeSaveBitDepth.bits16.label,
                     in: "Bit depth",
                     .saveFormat(.changeBitDepth),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, FLAC, \(codec)"
-                        )
-                    ],
+                    calls: [sixteenBitsCall],
                     window: sheet
                 )
             }
@@ -233,14 +213,11 @@ struct SaveAsSettingsInteractionTests {
             settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("MP3", in: settings)
-                let codec = BridgeSaveCodec.mp3(bitrateKbps: 192)
                 try await settings.choose(
                     "192 kbps",
                     in: "Bitrate",
                     .saveFormat(.changeBitrate),
-                    calls: [
-                        RecordedCall("replaceSavePreset", "mp3, MP3, \(codec)")
-                    ],
+                    calls: [bitrateCall("mp3", 192)],
                     window: sheet
                 )
             }
@@ -350,15 +327,9 @@ extension SaveAsSettingsInteractionTests {
                     role: kAXButtonRole,
                     in: sheet
                 )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
                     .saveFormat(.leaveName),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, Car FLAC, \(codec)"
-                        )
-                    ]
+                    calls: [renameCall("Car FLAC")]
                 ) {
                     try settings.click(done, in: sheet)
                 } check: {
@@ -387,11 +358,7 @@ extension SaveAsSettingsInteractionTests {
                 }
                 try settings.type("Car FLAC", into: field, in: sheet)
                 try await settings.settled()
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-                let write = RecordedCall(
-                    "replaceSavePreset",
-                    "flac, Car FLAC, \(codec)"
-                )
+                let write = renameCall("Car FLAC")
                 try await settings.interact(
                     .saveFormat(.failRename),
                     calls: [write]
@@ -418,7 +385,7 @@ extension SaveAsSettingsInteractionTests {
                 }
                 try HostedInput.keyDown(.return, in: sheet)
                 try await settings.settled("the name to be sent again") {
-                    settings.screen.calls("replaceSavePreset").count == 2
+                    settings.screen.calls("renameSavePreset").count == 2
                 }
                 #expect(sheet.attachedSheet == nil)
                 try settings.expectText("Car FLAC")
@@ -448,15 +415,9 @@ extension SaveAsSettingsInteractionTests {
                     role: kAXButtonRole,
                     in: sheet
                 )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
                     .saveFormat(.leaveName),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, Car FLAC, \(codec)"
-                        )
-                    ]
+                    calls: [renameCall("Car FLAC")]
                 ) {
                     try settings.click(done, in: sheet)
                 } check: {
@@ -469,7 +430,7 @@ extension SaveAsSettingsInteractionTests {
                     saying: "The disk is full"
                 )
                 try await settings.settled()
-                #expect(settings.screen.calls("replaceSavePreset").count == 1)
+                #expect(settings.screen.calls("renameSavePreset").count == 1)
                 #expect(settings.window.attachedSheet == nil)
             }
         }
@@ -484,15 +445,9 @@ extension SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
                     .saveFormat(.rename),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, Car FLAC, \(codec)"
-                        )
-                    ]
+                    calls: [renameCall("Car FLAC")]
                 ) {
                     try settings.type("Car FLAC", into: field, in: sheet)
                     try HostedInput.keyDown(.return, in: sheet)
@@ -513,12 +468,9 @@ extension SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 try await settings.interact(
                     .saveFormat(.refuseName),
-                    calls: [
-                        RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
-                    ]
+                    calls: [renameCall("MP3")]
                 ) {
                     try settings.type("MP3", into: field, in: sheet)
                     try HostedInput.keyDown(.return, in: sheet)
@@ -559,7 +511,6 @@ extension SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                let flac = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 answerWav(named: "WAV", in: settings)
                 try settings.type("MP3", into: field, in: sheet)
                 try await settings.settled()
@@ -567,16 +518,7 @@ extension SaveAsSettingsInteractionTests {
                     "WAV",
                     in: "Format",
                     .saveFormat(.changeCodecRefusingName),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, MP3, \(flac)"
-                        ),
-                        RecordedCall(
-                            "changeSavePresetFormat",
-                            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
-                        ),
-                    ],
+                    calls: [renameCall("MP3"), wavCall],
                     window: sheet
                 ) {
                     _ = try settings.screen.textField(
@@ -611,18 +553,15 @@ extension SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-                settings.app.line.hold(call: "replaceSavePreset")
+                settings.app.line.hold(call: "renameSavePreset")
                 try await settings.interact(
                     .leaving(.closeSaveFormatWhileRenaming),
-                    calls: [
-                        RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
-                    ]
+                    calls: [renameCall("MP3")]
                 ) {
                     try settings.type("MP3", into: field, in: sheet)
                     try HostedInput.keyDown(.return, in: sheet)
                     try await settings.settled("the name to be written") {
-                        !settings.screen.calls("replaceSavePreset").isEmpty
+                        !settings.screen.calls("renameSavePreset").isEmpty
                     }
                     try settings.click(
                         settings.control(
@@ -636,7 +575,7 @@ extension SaveAsSettingsInteractionTests {
                         settings.window.attachedSheet == nil
                     }
                     #expect(
-                        settings.app.line.handOnHeld(call: "replaceSavePreset"),
+                        settings.app.line.handOnHeld(call: "renameSavePreset"),
                         "Closing the editor ended the rename"
                     )
                 } check: {
@@ -798,7 +737,6 @@ extension SaveAsSettingsInteractionTests {
                         settings.nodes(in: sheet)
                             .first { $0.role == kAXTextFieldRole }
                     )
-                    let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                     // The sheet's environment has `answer`, so a strong
                     // capture would keep the sheet's window.
                     answer.beforeTheEditorTakesIt = { [weak sheet] in
@@ -808,12 +746,7 @@ extension SaveAsSettingsInteractionTests {
                     }
                     try await settings.interact(
                         .leaving(interaction),
-                        calls: [
-                            RecordedCall(
-                                "replaceSavePreset",
-                                "flac, MP3, \(codec)"
-                            )
-                        ]
+                        calls: [renameCall("MP3")]
                     ) {
                         try settings.type("MP3", into: field, in: sheet)
                         try HostedInput.keyDown(.return, in: sheet)
@@ -957,8 +890,8 @@ private final class RenameAnswer {
         )
         return Outputs(
             subscribeSavePreset: core.subscribeSavePreset,
-            replaceSavePreset: { @MainActor preset in
-                let written = try await core.replaceSavePreset(preset)
+            renameSavePreset: { @MainActor id, name in
+                let written = try await core.renameSavePreset(id, name)
                 try self.beforeTheEditorTakesIt?()
                 return written
             }

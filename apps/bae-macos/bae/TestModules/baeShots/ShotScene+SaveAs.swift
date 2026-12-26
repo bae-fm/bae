@@ -154,14 +154,15 @@ extension ShotScene {
     private static func formatEditor(
         _ preset: BridgeSavePreset,
         rename:
-            @escaping @MainActor (BridgeSavePreset) -> BridgeSavePresetWrite =
-            { _ in .saved }
+            @escaping @MainActor (String) -> BridgeSavePresetWrite = { _ in
+                .saved
+            }
     ) -> some View {
         SavePresetEditor(
             preset: preset,
             isPresented: { true },
             changeFormat: { _ in },
-            update: { _ in },
+            changeQuality: { _ in },
             rename: { rename($0) }
         )
         .environment(UiStore())

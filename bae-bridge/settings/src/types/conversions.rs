@@ -1,7 +1,7 @@
 use crate::types::{
     BridgeLookupCatalogSetting, BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec,
     BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece, BridgeSaveFolderValue,
-    BridgeSavePreset, BridgeSourceAvailability,
+    BridgeSavePreset, BridgeSaveQuality, BridgeSourceAvailability,
 };
 use bae_bridge_shared::BridgeLookupCatalog;
 
@@ -73,6 +73,19 @@ impl BridgeSaveCodec {
             }
             BridgeSaveCodec::Aiff { bit_depth } => {
                 bae_preferences::SaveCodec::Aiff { bit_depth: bit_depth.into_core() }
+            }
+        }
+    }
+}
+
+impl BridgeSaveQuality {
+    pub(crate) fn into_core(self) -> bae_preferences::SaveQuality {
+        match self {
+            Self::BitDepth { bit_depth } => {
+                bae_preferences::SaveQuality::BitDepth(bit_depth.into_core())
+            }
+            Self::BitrateKbps { bitrate_kbps } => {
+                bae_preferences::SaveQuality::BitrateKbps(bitrate_kbps)
             }
         }
     }

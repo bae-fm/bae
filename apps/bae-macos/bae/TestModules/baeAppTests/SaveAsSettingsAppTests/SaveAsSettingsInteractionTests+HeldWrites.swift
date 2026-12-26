@@ -48,23 +48,20 @@ extension SaveAsSettingsInteractionTests {
                     )
                 }
                 settings.app.line.hold(call: "changeSavePresetFormat")
-                for (name, format) in [
-                    ("WAV", BridgeSaveFormat.wav), ("FLAC", .flac),
-                ] {
+                // The second change waits for the first.
+                for (name, calls) in [("WAV", [wavCall]), ("FLAC", [])] {
                     try await settings.choose(
                         name,
                         in: "Format",
                         .saveFormat(.changeCodec),
-                        calls: [
-                            RecordedCall(
-                                "changeSavePresetFormat",
-                                "flac, \(format), \(Outputs.zeroDigit)"
-                            )
-                        ],
+                        calls: calls,
                         window: sheet
                     )
                 }
-                try await handOnInOrder("changeSavePresetFormat", in: settings)
+                try await handOnInOrder(
+                    ["changeSavePresetFormat", "changeSavePresetFormat"],
+                    in: settings
+                )
                 try settings.expectChoice("FLAC", in: "Format", of: sheet)
             }
         }
@@ -76,23 +73,23 @@ extension SaveAsSettingsInteractionTests {
             settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("MP3", in: settings)
-                settings.app.line.hold(call: "replaceSavePreset")
-                for kbps: UInt32 in [192, 320] {
-                    let codec = BridgeSaveCodec.mp3(bitrateKbps: kbps)
+                settings.app.line.hold(call: "changeSavePresetQuality")
+                // The second change waits for the first.
+                for (kbps, calls) in [
+                    (192, [bitrateCall("mp3", 192)]), (320, []),
+                ] {
                     try await settings.choose(
                         "\(kbps) kbps",
                         in: "Bitrate",
                         .saveFormat(.changeBitrate),
-                        calls: [
-                            RecordedCall(
-                                "replaceSavePreset",
-                                "mp3, MP3, \(codec)"
-                            )
-                        ],
+                        calls: calls,
                         window: sheet
                     )
                 }
-                try await handOnInOrder("replaceSavePreset", in: settings)
+                try await handOnInOrder(
+                    ["changeSavePresetQuality", "changeSavePresetQuality"],
+                    in: settings
+                )
                 try settings.expectChoice("320 kbps", in: "Bitrate", of: sheet)
             }
         }
@@ -146,11 +143,12 @@ extension SaveAsSettingsInteractionTests {
                         .first { $0.role == kAXTextFieldRole }
                 )
                 answerWav(named: "Car FLAC", in: settings)
-                settings.app.line.hold(call: "replaceSavePreset")
+                settings.app.line.hold(call: "renameSavePreset")
                 try settings.type("Car FLAC", into: field, in: sheet)
                 try await settings.settled()
                 try await pressReturn(
-                    sending: "Car FLAC",
+                    on: "Car FLAC",
+                    calls: [renameCall("Car FLAC")],
                     of: sheet,
                     in: settings
                 )
@@ -164,12 +162,12 @@ extension SaveAsSettingsInteractionTests {
                     settings.screen.calls("changeSavePresetFormat").isEmpty
                 )
                 #expect(
-                    settings.app.line.handOnHeld(call: "replaceSavePreset")
+                    settings.app.line.handOnHeld(call: "renameSavePreset")
                 )
                 try await settings.settled("the codec to change") {
                     settings.screen.calls("changeSavePresetFormat").count == 1
                 }
-                settings.app.line.release(call: "replaceSavePreset")
+                settings.app.line.release(call: "renameSavePreset")
                 try settings.expectChoice("WAV", in: "Format", of: sheet)
                 _ = try settings.screen.textField(
                     showing: "Car FLAC",
@@ -195,7 +193,8 @@ extension SaveAsSettingsInteractionTests {
                 for _ in 1...2 {
                     try await settings.settled()
                     try await pressReturn(
-                        sending: "Car FLAC",
+                        on: "Car FLAC",
+                        calls: [renameCall("Car FLAC")],
                         of: sheet,
                         in: settings
                     )
@@ -204,39 +203,250 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
-    /// Answers a change of the FLAC format to WAV, after which it has `name`.
-    func answerWav(named name: String, in settings: SettingsInteractionWindow) {
-        let wav = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
-        let fake = settings.app.handle.fakeSettings
-        fake.answerFormatChange(
+    @Test("A bit depth chosen while a rename waits keeps both")
+    func aBitDepthChosenWhileARenameWaitsKeepsBoth() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                answerPreview(of: .flac(bitDepth: .bits16), in: settings)
+                settings.app.line.hold(call: "renameSavePreset")
+                settings.app.line.hold(call: "changeSavePresetQuality")
+                try await type("Car FLAC", into: sheet, in: settings)
+                try await pressReturn(
+                    on: "Car FLAC",
+                    calls: [renameCall("Car FLAC")],
+                    of: sheet,
+                    in: settings
+                )
+                try await settings.choose(
+                    BridgeSaveBitDepth.bits16.label,
+                    in: "Bit depth",
+                    .saveFormat(.changeBitDepth),
+                    window: sheet
+                )
+                try await handOnInOrder(
+                    ["renameSavePreset", "changeSavePresetQuality"],
+                    in: settings
+                )
+                try expectStored(
+                    "Car FLAC",
+                    .flac(bitDepth: .bits16),
+                    of: sheet,
+                    in: settings
+                )
+            }
+        }
+    }
+
+    @Test("A name typed while a bit depth waits keeps both")
+    func aNameTypedWhileABitDepthWaitsKeepsBoth() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                answerPreview(of: .flac(bitDepth: .bits16), in: settings)
+                settings.app.line.hold(call: "renameSavePreset")
+                settings.app.line.hold(call: "changeSavePresetQuality")
+                try await settings.choose(
+                    BridgeSaveBitDepth.bits16.label,
+                    in: "Bit depth",
+                    .saveFormat(.changeBitDepth),
+                    calls: [sixteenBitsCall],
+                    window: sheet
+                )
+                try await type("Car FLAC", into: sheet, in: settings)
+                try await pressReturn(
+                    on: "Car FLAC",
+                    calls: [],
+                    of: sheet,
+                    in: settings
+                )
+                try await handOnInOrder(
+                    ["changeSavePresetQuality", "renameSavePreset"],
+                    in: settings
+                )
+                try expectStored(
+                    "Car FLAC",
+                    .flac(bitDepth: .bits16),
+                    of: sheet,
+                    in: settings
+                )
+            }
+        }
+    }
+
+    @Test("A name typed while a codec waits keeps both")
+    func aNameTypedWhileACodecWaitsKeepsBoth() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                answerWav(named: "WAV", in: settings)
+                settings.app.line.hold(call: "changeSavePresetFormat")
+                settings.app.line.hold(call: "renameSavePreset")
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodec),
+                    calls: [wavCall],
+                    window: sheet
+                )
+                try await type("Car", into: sheet, in: settings)
+                try await pressReturn(
+                    on: "Car",
+                    calls: [],
+                    of: sheet,
+                    in: settings
+                )
+                try await handOnInOrder(
+                    ["changeSavePresetFormat", "renameSavePreset"],
+                    in: settings
+                )
+                try expectStored(
+                    "Car",
+                    .wav(bitDepth: .sameAsSource),
+                    of: sheet,
+                    in: settings
+                )
+            }
+        }
+    }
+
+    @Test("A codec chosen while a bit depth waits keeps both")
+    func aCodecChosenWhileABitDepthWaitsKeepsBoth() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                answerPreview(of: .flac(bitDepth: .bits16), in: settings)
+                answerWav(named: "WAV", bitDepth: .bits16, in: settings)
+                settings.app.line.hold(call: "changeSavePresetQuality")
+                try await settings.choose(
+                    BridgeSaveBitDepth.bits16.label,
+                    in: "Bit depth",
+                    .saveFormat(.changeBitDepth),
+                    calls: [sixteenBitsCall],
+                    window: sheet
+                )
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodec),
+                    window: sheet
+                )
+                #expect(
+                    settings.screen.calls("changeSavePresetFormat").isEmpty
+                )
+                try await handOnInOrder(
+                    ["changeSavePresetQuality"],
+                    in: settings
+                )
+                try expectStored(
+                    "WAV",
+                    .wav(bitDepth: .bits16),
+                    of: sheet,
+                    in: settings
+                )
+            }
+        }
+    }
+
+    /// Answers a change of the FLAC format to WAV, after which it has `name`
+    /// and `bitDepth`.
+    func answerWav(
+        named name: String,
+        bitDepth: BridgeSaveBitDepth = .sameAsSource,
+        in settings: SettingsInteractionWindow
+    ) {
+        let wav = BridgeSaveCodec.wav(bitDepth: bitDepth)
+        settings.app.handle.fakeSettings.answerFormatChange(
             of: "flac",
             to: .wav,
             with: BridgeSavePreset(id: "flac", name: name, codec: wav)
         )
-        fake.answerFilenamePreview(
-            of: wav,
-            with: LibrarySessionSeed.fakeFilenamePattern(codec: wav)
+        answerPreview(of: wav, in: settings)
+    }
+
+    /// Answers the pane's file name preview for `codec`.
+    private func answerPreview(
+        of codec: BridgeSaveCodec,
+        in settings: SettingsInteractionWindow
+    ) {
+        settings.app.handle.fakeSettings.answerFilenamePreview(
+            of: codec,
+            with: LibrarySessionSeed.fakeFilenamePattern(codec: codec)
+        )
+    }
+
+    /// The call that sends `name` as the FLAC format's name.
+    func renameCall(_ name: String) -> RecordedCall {
+        RecordedCall("renameSavePreset", "flac, \(name)")
+    }
+
+    /// The call that sends 16 bits as the FLAC format's bit depth.
+    var sixteenBitsCall: RecordedCall {
+        let quality = BridgeSaveQuality.bitDepth(bitDepth: .bits16)
+        return RecordedCall("changeSavePresetQuality", "flac, \(quality)")
+    }
+
+    /// The call that sends `kbps` as the bitrate of the format `id`.
+    func bitrateCall(_ id: String, _ kbps: UInt32) -> RecordedCall {
+        let quality = BridgeSaveQuality.bitrateKbps(bitrateKbps: kbps)
+        return RecordedCall("changeSavePresetQuality", "\(id), \(quality)")
+    }
+
+    /// The call that switches the FLAC format to WAV.
+    var wavCall: RecordedCall {
+        RecordedCall(
+            "changeSavePresetFormat",
+            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
         )
     }
 
     /// Presses Return in the FLAC format's sheet, whose field has `name`,
-    /// which sends it.
+    /// which makes `calls`.
     private func pressReturn(
-        sending name: String,
+        on name: String,
+        calls: [RecordedCall],
         of sheet: NSWindow,
         in settings: SettingsInteractionWindow
     ) async throws {
-        let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-        try await settings.interact(
-            .saveFormat(.rename),
-            calls: [
-                RecordedCall("replaceSavePreset", "flac, \(name), \(codec)")
-            ]
-        ) {
+        try await settings.interact(.saveFormat(.rename), calls: calls) {
             try HostedInput.keyDown(.return, in: sheet)
         } check: {
             _ = try settings.screen.textField(showing: name, in: sheet)
         }
+    }
+
+    /// Types `name` over the name field of `sheet`.
+    private func type(
+        _ name: String,
+        into sheet: NSWindow,
+        in settings: SettingsInteractionWindow
+    ) async throws {
+        let field = try #require(
+            settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
+        )
+        try settings.type(name, into: field, in: sheet)
+        try await settings.settled()
+    }
+
+    /// Expects `sheet` and the stored FLAC format to have `name` and `codec`.
+    private func expectStored(
+        _ name: String,
+        _ codec: BridgeSaveCodec,
+        of sheet: NSWindow,
+        in settings: SettingsInteractionWindow
+    ) throws {
+        #expect(
+            settings.app.handle.fakeSettings.storedPreset("flac")
+                == BridgeSavePreset(id: "flac", name: name, codec: codec)
+        )
+        _ = try settings.screen.textField(showing: name, in: sheet)
+        try settings.expectChoice(codec.format.label, in: "Format", of: sheet)
+        try settings.expectChoice(
+            try #require(codec.bitDepth).label,
+            in: "Bit depth",
+            of: sheet
+        )
+        try settings.expectText(name)
     }
 
     /// Opens the FLAC format's sheet and, with its renames held, sends
@@ -248,11 +458,16 @@ extension SaveAsSettingsInteractionTests {
         let field = try #require(
             settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
         )
-        settings.app.line.hold(call: "replaceSavePreset")
+        settings.app.line.hold(call: "renameSavePreset")
         for name in ["Car FLAC", "FLAC"] {
             try settings.type(name, into: field, in: sheet)
             try await settings.settled()
-            try await pressReturn(sending: name, of: sheet, in: settings)
+            try await pressReturn(
+                on: name,
+                calls: [renameCall(name)],
+                of: sheet,
+                in: settings
+            )
         }
         return sheet
     }
@@ -263,24 +478,26 @@ extension SaveAsSettingsInteractionTests {
         of sheet: NSWindow,
         in settings: SettingsInteractionWindow
     ) async throws {
-        #expect(settings.app.line.handOnHeld(call: "replaceSavePreset"))
+        #expect(settings.app.line.handOnHeld(call: "renameSavePreset"))
         try await settings.settled()
-        #expect(!settings.app.line.handOnHeld(call: "replaceSavePreset"))
-        settings.app.line.release(call: "replaceSavePreset")
+        #expect(!settings.app.line.handOnHeld(call: "renameSavePreset"))
+        settings.app.line.release(call: "renameSavePreset")
         _ = try settings.screen.textField(showing: "FLAC", in: sheet)
         try settings.expectText("FLAC")
     }
 
-    /// Hands on the two held calls named `name` in the order the app made
-    /// them, as core takes them.
+    /// Hands on a held call of each of `names` in their order, as core takes
+    /// the writes.
     private func handOnInOrder(
-        _ name: String,
+        _ names: [String],
         in settings: SettingsInteractionWindow
     ) async throws {
-        for _ in 1...2 {
+        for name in names {
             #expect(settings.app.line.handOnHeld(call: name))
             try await settings.settled()
         }
-        settings.app.line.release(call: name)
+        for name in names {
+            settings.app.line.release(call: name)
+        }
     }
 }

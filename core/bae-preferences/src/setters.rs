@@ -5,7 +5,7 @@
 use crate::{
     validate_concurrency, AlbumHeadDetail, CastTranscodeFormat, ImportDestination, McpConfig,
     NamePattern, Numerals, PreferencesError, PreferencesRow, ReplayGainMode, SaveFilenamePattern,
-    SaveFolderPattern, SaveFormat, SavePreset, SidePauseCountdown, SubsonicNetwork,
+    SaveFolderPattern, SaveFormat, SaveQuality, SidePauseCountdown, SubsonicNetwork,
 };
 use bae_catalogs::catalog::LookupCatalog;
 
@@ -185,10 +185,23 @@ impl PreferencesRow {
         .await
     }
 
-    /// Replace the save preset with `preset`'s id by `preset`, as
-    /// [`crate::SaveSettings::replace_save_preset`] allows.
-    pub async fn replace_save_preset(&self, preset: SavePreset) -> Result<(), PreferencesError> {
-        self.edit_save_settings(move |saving| saving.replace_save_preset(preset)).await
+    /// Rename the save preset `id`, as [`crate::SaveSettings::rename_save_preset`] allows.
+    pub async fn rename_save_preset(
+        &self,
+        id: String,
+        name: String,
+    ) -> Result<(), PreferencesError> {
+        self.edit_save_settings(move |saving| saving.rename_save_preset(&id, name)).await
+    }
+
+    /// Set the bit depth or the bitrate of the save preset `id`, as
+    /// [`crate::SaveSettings::change_save_preset_quality`] allows.
+    pub async fn change_save_preset_quality(
+        &self,
+        id: String,
+        quality: SaveQuality,
+    ) -> Result<(), PreferencesError> {
+        self.edit_save_settings(move |saving| saving.change_save_preset_quality(&id, quality)).await
     }
 
     /// Switch the save preset `id` to `format`, renaming it from the stored

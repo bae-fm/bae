@@ -99,20 +99,31 @@ impl FakeStoredSettings {
         .await
     }
 
-    pub async fn replace_save_preset(
+    pub async fn rename_save_preset(
         &self,
-        changed: BridgeSavePreset,
+        id: String,
+        name: String,
     ) -> Result<BridgeSavePresetWrite, BridgeError> {
-        self.write("replace_save_preset", &format!("{changed:?}"), |saving| {
-            if saving
-                .save_presets
-                .iter()
-                .any(|old| old.id != changed.id && old.name == changed.name)
-            {
+        self.write("rename_save_preset", &format!("{id}, {name}"), |saving| {
+            if saving.save_presets.iter().any(|old| old.id != id && old.name == name) {
                 return Ok(BridgeSavePresetWrite::NameTaken);
             }
+            let changed = BridgeSavePreset { name, ..stored(saving, &id)? };
             replace(saving, changed)?;
             Ok(BridgeSavePresetWrite::Saved)
+        })
+        .await
+    }
+
+    pub async fn change_save_preset_quality(
+        &self,
+        id: String,
+        quality: BridgeSaveQuality,
+    ) -> Result<(), BridgeError> {
+        self.write("change_save_preset_quality", &format!("{id}, {quality:?}"), |saving| {
+            let preset = stored(saving, &id)?;
+            let codec = with_quality(preset.codec, quality)?;
+            replace(saving, BridgeSavePreset { codec, ..preset })
         })
         .await
     }
@@ -227,6 +238,30 @@ impl FakeStoredSettings {
             })
             .await
     }
+}
+
+fn stored(saving: &BridgeSaving, id: &str) -> Result<BridgeSavePreset, BridgeError> {
+    preset(saving, id).ok_or_else(|| BridgeError::config(format!("No save preset with id {id}")))
+}
+
+/// `codec` at `quality`, which must be a quality of its kind.
+fn with_quality(
+    codec: BridgeSaveCodec,
+    quality: BridgeSaveQuality,
+) -> Result<BridgeSaveCodec, BridgeError> {
+    use BridgeSaveCodec::{Aac, Aiff, Flac, Mp3, OpusOgg, Wav};
+    use BridgeSaveQuality::{BitDepth, BitrateKbps};
+    Ok(match (codec, quality) {
+        (Flac { .. }, BitDepth { bit_depth }) => Flac { bit_depth },
+        (Wav { .. }, BitDepth { bit_depth }) => Wav { bit_depth },
+        (Aiff { .. }, BitDepth { bit_depth }) => Aiff { bit_depth },
+        (Mp3 { .. }, BitrateKbps { bitrate_kbps }) => Mp3 { bitrate_kbps },
+        (Aac { .. }, BitrateKbps { bitrate_kbps }) => Aac { bitrate_kbps },
+        (OpusOgg { .. }, BitrateKbps { bitrate_kbps }) => OpusOgg { bitrate_kbps },
+        (codec, quality) => {
+            return Err(BridgeError::config(format!("{codec:?} has no {quality:?}")))
+        }
+    })
 }
 
 fn replace(saving: &mut BridgeSaving, changed: BridgeSavePreset) -> Result<(), BridgeError> {

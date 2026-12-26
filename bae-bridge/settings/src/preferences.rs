@@ -188,12 +188,18 @@ forward! { BridgeSettings: save this => {
         Ok(this.library.preferences().add_new_save_preset(ids, numerals).await?)
     }
 
-    /// Replace the save preset with `preset`'s id by `preset`. When another
-    /// preset has the name, the call returns taken and changes nothing.
-    fn replace_save_preset(preset: crate::types::BridgeSavePreset) -> crate::types::BridgeSavePresetWrite {
+    /// Rename the save preset `id`. When another preset has the name, the
+    /// call returns taken and changes nothing.
+    fn rename_save_preset(id: String, name: String) -> crate::types::BridgeSavePresetWrite {
         crate::types::BridgeSavePresetWrite::of(
-            this.library.preferences().replace_save_preset(preset.into_core()).await,
+            this.library.preferences().rename_save_preset(id, name).await,
         )
+    }
+
+    /// Set the bit depth or the bitrate of the save preset `id`, which must be
+    /// one that its codec has.
+    fn change_save_preset_quality(id: String, quality: crate::types::BridgeSaveQuality) -> () {
+        Ok(this.library.preferences().change_save_preset_quality(id, quality.into_core()).await?)
     }
 
     /// Switch the save preset `id` to `format`. Its codec keeps the setting

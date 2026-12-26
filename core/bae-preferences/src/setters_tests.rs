@@ -25,7 +25,10 @@ async fn set_last_save_preset_rejects_unknown_and_takes_any_format() {
     let ids = std::sync::Arc::new(coven::SequentialIds::new());
     let id = row.add_new_save_preset(ids, Numerals::LATIN).await.unwrap();
     let wav_16 = SavePreset { id: id.clone(), ..wav_16 };
-    row.replace_save_preset(wav_16.clone()).await.unwrap();
+    row.change_save_preset_format(id.clone(), SaveFormat::Wav, Numerals::LATIN).await.unwrap();
+    let bits_16 = SaveQuality::BitDepth(SaveBitDepth::Bits16);
+    row.change_save_preset_quality(id.clone(), bits_16).await.unwrap();
+    row.rename_save_preset(id.clone(), wav_16.name.clone()).await.unwrap();
 
     row.set_last_save_preset(wav_16).await.unwrap();
     assert_eq!(save_settings(&db).await.unwrap().last_save_preset.id, id);

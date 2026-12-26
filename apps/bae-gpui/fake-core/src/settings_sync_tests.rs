@@ -604,7 +604,7 @@ fn confirm_device_cut_off() {
 }
 
 #[test]
-fn replace_save_preset() {
+fn rename_save_preset() {
     let host = host();
     let handle = open(&host, "library-1");
     let settings = handle.settings();
@@ -612,13 +612,33 @@ fn replace_save_preset() {
     preset.name = "Changed preset".into();
     change(
         handle.answers(),
-        "replace_save_preset",
+        "rename_save_preset",
         settings.stored.subscribe_save_preset(preset.id.clone()),
-        || settings.stored.replace_save_preset(preset.clone()),
+        || settings.stored.rename_save_preset(preset.id.clone(), preset.name.clone()),
         |read, reply| {
             assert_eq!(read, Some(preset.clone()));
             assert_eq!(reply, BridgeSavePresetWrite::Saved);
         },
+    );
+}
+
+#[test]
+fn change_save_preset_quality() {
+    let host = host();
+    let handle = open(&host, "library-1");
+    let settings = handle.settings();
+    let mut preset = crate::fake_seed().saving.last_save_preset;
+    let bit_depth = BridgeSaveBitDepth::Bits16;
+    preset.codec = BridgeSaveCodec::Flac { bit_depth };
+    change(
+        handle.answers(),
+        "change_save_preset_quality",
+        settings.stored.subscribe_save_preset(preset.id.clone()),
+        || {
+            let quality = BridgeSaveQuality::BitDepth { bit_depth };
+            settings.stored.change_save_preset_quality(preset.id.clone(), quality)
+        },
+        |read, ()| assert_eq!(read, Some(preset.clone())),
     );
 }
 

@@ -331,21 +331,67 @@ fn the_only_format_left_is_never_deleted() {
 #[test]
 fn changing_a_format_refuses_a_name_another_format_has() {
     let mut saving = default_settings();
-    let mut mp3 = saving.presets[1].clone();
 
-    mp3.name = "FLAC".to_string();
-    let replaced = saving.replace_save_preset(mp3.clone());
+    let renamed = saving.rename_save_preset("mp3", "FLAC".to_string());
     assert!(
-        matches!(&replaced, Err(PreferencesError::NameTaken(name)) if name == "FLAC"),
-        "{replaced:?}"
+        matches!(&renamed, Err(PreferencesError::NameTaken(name)) if name == "FLAC"),
+        "{renamed:?}"
     );
     let names: Vec<_> = saving.presets.iter().map(|preset| preset.name.as_str()).collect();
     assert_eq!(names, ["FLAC", "MP3"], "the refused write changes no format");
 
-    mp3.name = "MP3".to_string();
-    mp3.codec = SaveCodec::Mp3 { bitrate_kbps: 192 };
-    saving.replace_save_preset(mp3.clone()).unwrap();
+    let mp3 = saving.presets[1].clone();
+    saving.rename_save_preset("mp3", "MP3".to_string()).unwrap();
     assert_eq!(saving.presets[1], mp3, "a format keeps its own name");
+}
+
+#[test]
+fn a_rename_keeps_the_codec() {
+    let mut saving = default_settings();
+    saving.last_save_preset = saving.presets[1].clone();
+    saving.change_save_preset_quality("mp3", SaveQuality::BitrateKbps(192)).unwrap();
+
+    saving.rename_save_preset("mp3", "Car".to_string()).unwrap();
+
+    assert_eq!(saving.presets[1].name, "Car");
+    assert_eq!(saving.presets[1].codec, SaveCodec::Mp3 { bitrate_kbps: 192 });
+    assert_eq!(saving.last_save_preset, saving.presets[1]);
+
+    let blank = saving.rename_save_preset("mp3", " ".to_string());
+    assert!(matches!(blank, Err(PreferencesError::Invalid(_))), "{blank:?}");
+    assert_eq!(saving.presets[1].name, "Car");
+}
+
+#[test]
+fn a_change_of_quality_keeps_the_name_and_format() {
+    let mut saving = default_settings();
+    saving.rename_save_preset("flac", "Car".to_string()).unwrap();
+    saving.last_save_preset = saving.presets[0].clone();
+
+    let bits_16 = SaveQuality::BitDepth(SaveBitDepth::Bits16);
+    saving.change_save_preset_quality("flac", bits_16).unwrap();
+
+    assert_eq!(saving.presets[0].name, "Car");
+    assert_eq!(saving.presets[0].codec, SaveCodec::Flac { bit_depth: SaveBitDepth::Bits16 });
+    assert_eq!(saving.last_save_preset, saving.presets[0]);
+}
+
+#[test]
+fn a_quality_the_codec_lacks_is_refused() {
+    let mut saving = default_settings();
+    let before = saving.presets.clone();
+
+    let refused = [
+        ("mp3", SaveQuality::BitDepth(SaveBitDepth::Bits16)),
+        ("flac", SaveQuality::BitrateKbps(192)),
+        ("mp3", SaveQuality::BitrateKbps(100)),
+    ]
+    .map(|(id, quality)| saving.change_save_preset_quality(id, quality));
+
+    for written in refused {
+        assert!(matches!(written, Err(PreferencesError::Invalid(_))), "{written:?}");
+    }
+    assert_eq!(saving.presets, before);
 }
 
 /// A new format takes its name from the formats stored before it, so two adds in a row never ask
@@ -374,9 +420,7 @@ fn changing_a_format_renames_it_from_the_stored_formats() {
     assert_eq!(saving.presets[0].name, "MP3 (2)");
     assert_eq!(saving.presets[0].codec, SaveFormat::Mp3.default_codec());
 
-    let mut named = saving.presets[1].clone();
-    named.name = "Car".to_string();
-    saving.replace_save_preset(named).unwrap();
+    saving.rename_save_preset("mp3", "Car".to_string()).unwrap();
     saving.change_save_preset_format("mp3", SaveFormat::Aac, Numerals::LATIN).unwrap();
     assert_eq!(saving.presets[1].name, "Car");
     assert_eq!(saving.presets[1].codec, SaveCodec::Aac { bitrate_kbps: 320 });

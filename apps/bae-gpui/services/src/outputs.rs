@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     path_bytes, strings::Strings, BridgeError, BridgeSaveChoiceRow, BridgeSaveFilenamePiece,
     BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite,
-    BridgeSettings, BridgeTransfers,
+    BridgeSaveQuality, BridgeSettings, BridgeTransfers,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use gpui::{Context, EventEmitter};
@@ -46,11 +46,18 @@ pub trait OutputCalls: Send + Sync + 'static {
         self: Arc<Self>,
         zero_digit: String,
     ) -> impl Future<Output = Result<String, BridgeError>> + Send + 'static;
-    /// Replace the save preset with the preset's id, unless another preset already has the name.
-    fn replace_save_preset(
+    /// Rename the save preset with the id, unless another preset already has the name.
+    fn rename_save_preset(
         self: Arc<Self>,
-        preset: BridgeSavePreset,
+        id: String,
+        name: String,
     ) -> impl Future<Output = Result<BridgeSavePresetWrite, BridgeError>> + Send + 'static;
+    /// Set the bit depth or the bitrate of the save preset with the id.
+    fn change_save_preset_quality(
+        self: Arc<Self>,
+        id: String,
+        quality: BridgeSaveQuality,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
     /// Switch the save preset with the id to the format.
     fn change_save_preset_format(
         self: Arc<Self>,
@@ -151,11 +158,20 @@ impl OutputCalls for AppHandleOutputs {
         self.settings.clone().add_new_save_preset(zero_digit).await
     }
 
-    async fn replace_save_preset(
+    async fn rename_save_preset(
         self: Arc<Self>,
-        preset: BridgeSavePreset,
+        id: String,
+        name: String,
     ) -> Result<BridgeSavePresetWrite, BridgeError> {
-        self.settings.clone().replace_save_preset(preset).await
+        self.settings.clone().rename_save_preset(id, name).await
+    }
+
+    async fn change_save_preset_quality(
+        self: Arc<Self>,
+        id: String,
+        quality: BridgeSaveQuality,
+    ) -> Result<(), BridgeError> {
+        self.settings.clone().change_save_preset_quality(id, quality).await
     }
 
     async fn change_save_preset_format(
@@ -279,11 +295,20 @@ impl<C: OutputCalls> Outputs<C> {
         }
     }
 
-    pub fn replace_save_preset(
+    pub fn rename_save_preset(
         &self,
-        preset: BridgeSavePreset,
+        id: String,
+        name: String,
     ) -> impl Future<Output = Result<BridgeSavePresetWrite, BridgeError>> + 'static + use<C> {
-        self.calls.clone().replace_save_preset(preset)
+        self.calls.clone().rename_save_preset(id, name)
+    }
+
+    pub fn change_save_preset_quality(
+        &self,
+        id: String,
+        quality: BridgeSaveQuality,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<C> {
+        self.calls.clone().change_save_preset_quality(id, quality)
     }
 
     pub fn change_save_preset_format(

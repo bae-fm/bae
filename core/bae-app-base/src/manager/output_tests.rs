@@ -349,21 +349,8 @@ async fn enqueue_release_save_captures_the_preset() {
     transfers.enqueue_release_save(&release_id, target, "flac").await.unwrap();
 
     // Rename the "flac" preset after enqueue; the queued save keeps the old one.
-    let edited: Vec<_> = manager
-        .save_presets()
-        .await
-        .unwrap()
-        .into_iter()
-        .map(|mut preset| {
-            if preset.id == "flac" {
-                preset.name = "FLAC EDITED".to_string();
-            }
-            preset
-        })
-        .collect();
-    for preset in edited {
-        test.library.preferences().replace_save_preset(preset).await.unwrap();
-    }
+    let preferences = test.library.preferences();
+    preferences.rename_save_preset("flac".into(), "FLAC EDITED".into()).await.unwrap();
 
     let snap = output_queue_now(manager).await;
     let bae_transfers::OutputKind::Save { preset, .. } = &snap.rows[0].op.payload.kind else {

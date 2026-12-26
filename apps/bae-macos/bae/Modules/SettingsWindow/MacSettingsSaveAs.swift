@@ -49,7 +49,6 @@ struct MacSettingsSaveAs: View {
                 SavePresetSheet(
                     presetId: editing.id,
                     isPresented: { editingPreset?.id == editing.id },
-                    update: replacePreset,
                     onEnded: { editingPreset = nil }
                 )
             }
@@ -103,13 +102,6 @@ struct MacSettingsSaveAs: View {
             isOn: isOn,
             set: { on in set { try await write(on) } }
         )
-    }
-
-    /// Write a change of a preset's codec or quality, which keeps its name.
-    private func replacePreset(_ preset: BridgeSavePreset) async throws {
-        if try await outputs.replaceSavePreset(preset) == .nameTaken {
-            throw SavePresetNameTaken(name: preset.name)
-        }
     }
 
     /// Adds the preset core makes for a new format and opens its editor once
@@ -171,16 +163,6 @@ private struct FormatsSection: View {
     }
 }
 
-/// Core refused a preset's write because another preset has its name, where
-/// the screen had no field to say so in.
-private struct SavePresetNameTaken: LocalizedError {
-    let name: String
-
-    var errorDescription: String? {
-        String(localized: "Another format is named \(name).")
-    }
-}
-
 /// The edit sheet of the preset `presetId`, drawn from the preset's own live
 /// read. The sheet closes when the read returns no preset for the id.
 private struct SavePresetSheet: View {
@@ -190,7 +172,6 @@ private struct SavePresetSheet: View {
     let presetId: String
     /// Whether the pane still presents this sheet.
     let isPresented: @MainActor () -> Bool
-    let update: @MainActor (BridgeSavePreset) async throws -> Void
     let onEnded: () -> Void
 
     @Environment(Outputs.self)
@@ -211,8 +192,12 @@ private struct SavePresetSheet: View {
                     changeFormat: {
                         try await outputs.changeSavePresetFormat(preset.id, $0)
                     },
-                    update: update,
-                    rename: { try await outputs.replaceSavePreset($0) }
+                    changeQuality: {
+                        try await outputs.changeSavePresetQuality(preset.id, $0)
+                    },
+                    rename: {
+                        try await outputs.renameSavePreset(preset.id, $0)
+                    }
                 )
             }
         }

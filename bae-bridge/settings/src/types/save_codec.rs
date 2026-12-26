@@ -6,6 +6,14 @@ pub enum BridgeSaveBitDepth {
     Bits16,
 }
 
+/// A lossless codec's bit depth or a lossy one's bitrate: core's
+/// `SaveQuality`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeSaveQuality {
+    BitDepth { bit_depth: BridgeSaveBitDepth },
+    BitrateKbps { bitrate_kbps: u32 },
+}
+
 /// A value a file name pattern fills in from the track being saved. Mirror of
 /// bae-preferences' `SaveFilenameValue`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

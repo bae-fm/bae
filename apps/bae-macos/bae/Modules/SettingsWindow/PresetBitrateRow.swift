@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -8,10 +10,14 @@ struct PresetBitrateRow: View {
     @CountsBody(PresetBitrateRow.self)
     private var countsBody
 
-    let preset: BridgeSavePreset
     let bitrate: UInt32
     let accepted: [UInt32]
-    let update: @MainActor (BridgeSavePreset) async throws -> Void
+    /// The format editor's queue of writes, which a choice here takes a turn
+    /// in.
+    let writes: SerialCommands
+    let changeQuality: @MainActor (BridgeSaveQuality) async throws -> Void
+    @Environment(\.commandCount)
+    private var commandCount
     /// What the pop-up writes with.
     @State
     private var action = PresetWrite<UInt32>()
@@ -36,9 +42,11 @@ struct PresetBitrateRow: View {
                 value: bitrate,
                 action: action,
                 write: { bitrate in
-                    var changed = preset
-                    changed.codec = preset.codec.with(bitrateKbps: bitrate)
-                    try await update(changed)
+                    try await writes.perform(counting: commandCount) {
+                        try await changeQuality(
+                            .bitrateKbps(bitrateKbps: bitrate)
+                        )
+                    }
                 }
             ) {
                 Self.options(accepted)

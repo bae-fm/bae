@@ -454,6 +454,14 @@ impl SaveCodec {
     }
 }
 
+/// The one setting of a codec's quality: a lossless codec's bit depth or a
+/// lossy one's bitrate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveQuality {
+    BitDepth(SaveBitDepth),
+    BitrateKbps(u32),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SavePreset {
     pub id: String,
@@ -565,22 +573,49 @@ impl super::SaveSettings {
         id
     }
 
-    /// Replace the save preset with `preset`'s id by `preset`, in its place.
-    /// This returns `NameTaken` when another preset has its name, and an
-    /// `Invalid` error when no preset has its id.
-    pub fn replace_save_preset(&mut self, preset: SavePreset) -> Result<(), PreferencesError> {
-        preset.validate()?;
-        self.refuse_taken_name(&preset)?;
-        let stored = self
-            .presets
-            .iter_mut()
-            .find(|stored| stored.id == preset.id)
-            .ok_or_else(|| no_save_preset(&preset.id))?;
-        *stored = preset.clone();
-        if self.last_save_preset.id == preset.id {
-            self.last_save_preset = preset;
-        }
-        Ok(())
+    /// Rename the save preset `id` to `name`. This returns `NameTaken` when
+    /// another preset has the name, and an `Invalid` error when the name is
+    /// blank or no preset has the id.
+    pub fn rename_save_preset(&mut self, id: &str, name: String) -> Result<(), PreferencesError> {
+        self.change_save_preset(id, |stored, presets| {
+            if SavePreset::name_taken(&name, id, presets) {
+                return Err(PreferencesError::NameTaken(name));
+            }
+            let renamed = SavePreset { name, ..stored.clone() };
+            renamed.validate()?;
+            Ok(renamed)
+        })
+    }
+
+    /// Set the bit depth or the bitrate of the save preset `id`. This returns
+    /// an `Invalid` error for a bit depth on a lossy codec, a bitrate on a
+    /// lossless one, a bitrate the codec's format does not list, and when no
+    /// preset has the id.
+    pub fn change_save_preset_quality(
+        &mut self,
+        id: &str,
+        quality: SaveQuality,
+    ) -> Result<(), PreferencesError> {
+        self.change_save_preset(id, |stored, _| {
+            let format = stored.codec.format();
+            let codec = match quality {
+                SaveQuality::BitDepth(bit_depth) if format.bitrates_kbps().is_none() => {
+                    stored.codec.clone().with_bit_depth(bit_depth)
+                }
+                SaveQuality::BitrateKbps(kbps) if format.bitrates_kbps().is_some() => {
+                    stored.codec.clone().with_bitrate_kbps(kbps)
+                }
+                SaveQuality::BitDepth(_) | SaveQuality::BitrateKbps(_) => {
+                    return Err(PreferencesError::Invalid(format!(
+                        "a {} export preset has no {quality:?}",
+                        format.name()
+                    )));
+                }
+            };
+            let changed = SavePreset { codec, ..stored.clone() };
+            changed.validate()?;
+            Ok(changed)
+        })
     }
 
     /// Switch the save preset `id` to `format`: its codec keeps the setting
@@ -594,31 +629,42 @@ impl super::SaveSettings {
         format: SaveFormat,
         numerals: Numerals,
     ) -> Result<(), PreferencesError> {
+        self.change_save_preset(id, |stored, presets| {
+            let taken: Vec<&str> = presets
+                .iter()
+                .filter(|other| other.id != id)
+                .map(|other| other.name.as_str())
+                .collect();
+            // The name is free among the others and the codec offers its
+            // setting, so the switched preset needs no check.
+            Ok(SavePreset {
+                id: stored.id.clone(),
+                name: SaveFormat::name_after_change(
+                    &stored.name,
+                    stored.codec.format(),
+                    format,
+                    &taken,
+                    numerals,
+                ),
+                codec: stored.codec.clone().switched_to(format),
+            })
+        })
+    }
+
+    /// Store what `change` makes of the save preset `id` and of the stored
+    /// presets, in its place and in the last-used copy of it. A `change` that
+    /// fails stores nothing.
+    fn change_save_preset(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&SavePreset, &[SavePreset]) -> Result<SavePreset, PreferencesError>,
+    ) -> Result<(), PreferencesError> {
         let place = self
             .presets
             .iter()
             .position(|stored| stored.id == id)
             .ok_or_else(|| no_save_preset(id))?;
-        let stored = &self.presets[place];
-        let taken: Vec<&str> = self
-            .presets
-            .iter()
-            .filter(|other| other.id != id)
-            .map(|other| other.name.as_str())
-            .collect();
-        // The name is free among the others and the codec offers its setting,
-        // so the switched preset needs no check before it is stored.
-        let changed = SavePreset {
-            id: stored.id.clone(),
-            name: SaveFormat::name_after_change(
-                &stored.name,
-                stored.codec.format(),
-                format,
-                &taken,
-                numerals,
-            ),
-            codec: stored.codec.clone().switched_to(format),
-        };
+        let changed = change(&self.presets[place], &self.presets)?;
         if self.last_save_preset.id == id {
             self.last_save_preset = changed.clone();
         }
@@ -643,14 +689,6 @@ impl super::SaveSettings {
         self.presets.remove(place);
         if self.last_save_preset.id == id {
             self.last_save_preset = self.presets[0].clone();
-        }
-        Ok(())
-    }
-
-    /// Refuse `preset` when another stored preset has its name.
-    fn refuse_taken_name(&self, preset: &SavePreset) -> Result<(), PreferencesError> {
-        if SavePreset::name_taken(&preset.name, &preset.id, &self.presets) {
-            return Err(PreferencesError::NameTaken(preset.name.clone()));
         }
         Ok(())
     }

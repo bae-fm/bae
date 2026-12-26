@@ -5758,24 +5758,28 @@ Two ways put a release back on disk, from desktop:
   format at a time. Choosing the codec, bit depth or bitrate that a format
   already has writes nothing. On the desktops, the edit sheet's codec, bit
   depth and bitrate menus show the person's choice until its write returns, and
-  the stored value chosen during that write is written again.
-  bae names a new format as it adds it, so two adds in a
-  row never ask for one name, and bae refuses a changed format whose name
-  another has. A click on a format's row, or *Edit…* in its menu, opens its edit
-  sheet, which closes when the format no longer exists, and *Delete…* asks
-  first. While bae writes a format chosen there, the sheet's bit depth or
-  bitrate row takes no choice. A format's name is written on Return, when its
-  field loses the focus, when the person chooses a codec and when its sheet
-  closes. The change of codec keeps the typed name. bae does not write a blank
-  name. On the desktops, the codec changes whatever becomes of the name, and a
-  name that bae refuses or cannot store stays in its field. A name whose write
-  fails stays in its field, and the next Return, loss of focus or choice of a
-  codec sends it again; the alert that reports the failure takes the focus
-  without sending it. The edit
-  sheet associates a refused name with the
-  name field. On the desktops, closing the sheet ends no write of a name, and a
-  refusal that arrives once the sheet has started to close, whether the person
-  closed it or another window changed the Settings page, shows in an alert.
+  the stored value chosen during that write is written again. Each choice
+  changes its own value alone, and bae stores the choices in the order the
+  person made them, so a name, codec, bit depth or bitrate chosen while another
+  is being written keeps the other.
+  bae names a new format as it adds it, so two adds in a row never ask for one
+  name, and bae refuses a changed format whose name another has. A click on a
+  format's row, or *Edit…* in its menu, opens its edit sheet, which closes
+  when the format no longer exists, and *Delete…* asks first. While bae writes
+  a format chosen there, the sheet's bit depth or bitrate row takes no choice,
+  and looks as it does otherwise. A format's name is written on Return, when
+  its field loses the focus, when the person chooses a codec and when its
+  sheet closes. The change of codec keeps the typed name. bae does not write a
+  blank name. On the desktops, the codec changes whatever becomes of the name,
+  and a name that bae refuses or cannot store stays in its field. A name whose
+  write fails stays in its field, and the next Return, loss of focus or choice
+  of a codec sends it again; the alert that reports the failure takes the
+  focus without sending it. The edit sheet associates a refused name with the
+  name field. On the desktops, closing the sheet ends no write of a name,
+  codec, bit depth or bitrate, those that wait for an earlier one included,
+  and a refusal that arrives once the sheet has started to close, whether the
+  person closed it or another window changed the Settings page, shows in an
+  alert.
   Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.

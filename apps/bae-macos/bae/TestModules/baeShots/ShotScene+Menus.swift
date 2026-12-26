@@ -93,7 +93,7 @@ extension ShotScene {
                 preset: PreviewData.savePresets[1],
                 isPresented: { true },
                 changeFormat: { _ in },
-                update: { _ in },
+                changeQuality: { _ in },
                 rename: { _ in .saved }
             )
             .environment(UiStore())
