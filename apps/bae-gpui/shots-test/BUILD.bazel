@@ -1,9 +1,10 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:launched_rust_test.bzl", "launched_rust_test")
 load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
-load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("@shots//shots:shots_test.bzl", "shots_test")
+load("//bazel:shots.bzl", "compared_shots_tags", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
-load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
+load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_args", "gpui_renderer_data", "gpui_renderer_test")
 
 check_srcs()
 
@@ -22,6 +23,9 @@ launched_rust_test(
     deps = ["//apps/bae-gpui/shots:bae-gpui-shots", "@crates//:gpui-0.3.0"],
 )
 
+# The parts a capture of many scenes runs in.
+_SHARDS = 4
+
 # A whole capture draws each GPUI scene on the CPU (lavapipe), in an app and a
 # window of its own. It runs in four shards, each a test of its own that takes
 # every fourth of the selected scenes in name order (CapturePlan in the shots
@@ -32,7 +36,20 @@ gpui_renderer_test(
     data = ["//:artwork"],
     env_inherit = shots_env_inherit("gpui"),
     exec_properties = shots_properties("gpui", {}),
-    shard_count = 4,
+    shard_count = _SHARDS,
     tags = shots_tags("gpui") + [kind_tag("shots-harness")],
+    target_compatible_with = LINUX_X86_64,
+)
+
+# Draws the selected GPUI scenes as `capture` does and compares each with its
+# board (@shots//shots:shots_test.bzl).
+shots_test(
+    name = "compared_shots",
+    args = gpui_renderer_args(":capture_binary"),
+    capture = ":capture",
+    data = gpui_renderer_data(":capture_binary"),
+    platform = "gpui",
+    shard_count = _SHARDS,
+    tags = compared_shots_tags("gpui") + [kind_tag("shots-harness")],
     target_compatible_with = LINUX_X86_64,
 )

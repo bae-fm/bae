@@ -12,6 +12,14 @@ def shots_tags(platform):
     """
     return ["shots-" + platform, "manual"]
 
+def compared_shots_tags(platform):
+    """The tags of the test that draws `platform`'s shots and compares them with
+    their boards (@shots//shots:shots_test.bzl).
+
+    The target is `manual`: only a run that selects scenes runs it.
+    """
+    return ["shots-compared-" + platform, "manual"]
+
 def shots_env_inherit(platform):
     """The variables that the shots test of `platform` takes from the client.
 

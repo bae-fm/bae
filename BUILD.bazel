@@ -336,9 +336,9 @@ py_test(
     main = "design/system/build_bundle_test.py",
 )
 
-# What a shots take draws its boards from and compares its shots with: the
-# design files, .shots and the declared shots of each app. The BUILD file that
-# `builds shots take` writes for each take (@shots_take) names it.
+# What the boards of the apps' shots are drawn from: the design files, .shots
+# and the declared shots of each app. The BUILD files of a shots take
+# (@shots_take) and of a shots selection (@shots_selection) name it.
 filegroup(
     name = "shots_inputs",
     srcs = glob(["design/**"]) + [
@@ -351,5 +351,8 @@ filegroup(
         "//design/mocks:files",
         "//design/system/components:files",
     ],
-    visibility = ["@shots_take//:__pkg__"],
+    visibility = [
+        "@shots_selection//:__pkg__",
+        "@shots_take//:__pkg__",
+    ],
 )

@@ -572,7 +572,7 @@ git_override(
 bazel_dep(name = "shots")
 git_override(
     module_name = "shots",
-    commit = "c49a6d0bac4e07bc20febada0d3ee45ee7e9b14b",
+    commit = "9911fa7ddc022cf07ef9502bf1fc6c757261c57d",
     remote = "https://github.com/bae-fm/shots.git",
 )
 
@@ -581,6 +581,13 @@ git_override(
 shots_take = use_repo_rule("@shots//shots:take.bzl", "shots_take")
 
 shots_take(name = "shots_take")
+
+# The drawings and parts of the selection that `shots-test select` writes and
+# --repo_env=SHOTS_SELECTION names (@shots//shots:selection.bzl), which each
+# app's compared_shots test takes.
+shots_selection = use_repo_rule("@shots//shots:selection.bzl", "shots_selection")
+
+shots_selection(name = "shots_selection")
 
 # The Android NDK's C toolchain, for the bridge's cc-built dependencies and its
 # link (bazel/deps/ndk.bzl).
