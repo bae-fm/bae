@@ -5,9 +5,6 @@ import BaeKitStore
 import Combine
 import Foundation
 import Observation
-import os.log
-
-private let importListSlotLogger = Logger.bae("ImportListSlot")
 
 /// Holds the import sidebar's `PaginatedList`, the reads around it and the
 /// view and folds it shows. A change to the view or the folds opens a new
@@ -21,8 +18,8 @@ private let importListSlotLogger = Logger.bae("ImportListSlot")
 /// both. Core decides what each change comes to from the request before and
 /// the request after: a new tab, filter or search opens at the first selected
 /// row it shows, or its top, and takes out the selected rows it doesn't show;
-/// a new order or fold opens at the row on top, and a fold takes out the
-/// selected rows it hid.
+/// a new order or fold opens at the release on top, where core answers the new
+/// list has it, and a fold takes out the selected rows it hid.
 ///
 /// `UiStore` keeps the tab and the filter text as session state, so every
 /// setter of them here writes both: the store the sidebar renders from, and
@@ -226,7 +223,12 @@ public final class ImportListSlot {
     /// Open the list at `position`: the person's place is its row, at its
     /// top, and the table shown scrolls there.
     private func open(at position: Int) {
-        place = ImportListPlace(row: .atPosition, position: position, offset: 0)
+        place = ImportListPlace(
+            row: .atPosition,
+            position: position,
+            offset: 0,
+            moved: 0
+        )
         opened.send(position)
     }
 
@@ -358,40 +360,43 @@ extension ImportListSlot {
         guard let current, current.request != next else { return }
         let handle = current.handle
         do {
-            let generation = selection.generation
-            let change = try await UnansweredCommand.run(counting: unanswered) {
-                // The command counts the call. Pending work counts again
-                // before the command ends and the new reads start.
-                unanswered.changePendingWork(by: -1)
-                defer { unanswered.changePendingWork(by: 1) }
-                return try await handle.viewChange(
-                    before: current.request,
-                    after: next,
-                    selected: selection.keys.inByteOrder
-                )
-            }
-            if selection.generation == generation {
-                selection.remove(change.left)
-            }
-            switch change.opening {
-            case .top:
-                try await show(next, at: 0, through: handle, opening: true)
-            case .at(let position):
-                try await show(
-                    next,
-                    at: Int(position),
-                    through: handle,
-                    opening: true
-                )
-            case .inPlace:
-                // The row on top stays on top: the new list opens where the
-                // list still on screen has it, and the table puts the release
-                // that was on top back on top.
-                try await show(
-                    next,
-                    at: current.list.topPosition,
+            // Core answers where the release on top sits in the new list.
+            // When the person puts another release on top while that list is
+            // read, core is asked about that one.
+            while true {
+                let top = place?.row.candidateKey
+                let change = try await viewChange(
+                    from: current.request,
+                    to: next,
+                    keeping: top,
                     through: handle
                 )
+                switch change.opening {
+                case .top:
+                    try await show(next, at: 0, through: handle, opening: true)
+                case .at(let position):
+                    try await show(
+                        next,
+                        at: Int(position),
+                        through: handle,
+                        opening: true
+                    )
+                case .inPlace(let answered):
+                    // A list the new one does not show the release in opens
+                    // at the position the person is at.
+                    let position =
+                        answered.map { Int($0) }
+                        ?? place?.position(in: current.list) ?? 0
+                    let shown = try await show(
+                        next,
+                        at: position,
+                        through: handle,
+                        keeping: answered.map { Int($0) },
+                        unless: { self.place?.row.candidateKey != top }
+                    )
+                    if !shown, !sourceFailed, !Task.isCancelled { continue }
+                }
+                return
             }
         }
         catch {
@@ -399,17 +404,51 @@ extension ImportListSlot {
         }
     }
 
+    /// Ask core what showing the list `after` in place of `before` comes to
+    /// for the release `top` on top, and take the selected rows it names out
+    /// of the selection.
+    private func viewChange(
+        from before: BridgeImportListRequest,
+        to after: BridgeImportListRequest,
+        keeping top: Data?,
+        through handle: ImportListHandle
+    ) async throws -> BridgeImportListViewChange {
+        let generation = selection.generation
+        let change = try await UnansweredCommand.run(counting: unanswered) {
+            // The command counts the call. Pending work counts again
+            // before the command ends and the new reads start.
+            unanswered.changePendingWork(by: -1)
+            defer { unanswered.changePendingWork(by: 1) }
+            return try await handle.viewChange(
+                before: before,
+                after: after,
+                selected: selection.keys.inByteOrder,
+                top: top
+            )
+        }
+        if selection.generation == generation {
+            selection.remove(change.left)
+        }
+        return change
+    }
+
     /// Read `request` through `handle` in a new list opened at `position`,
     /// and show it in place of the list on screen once it has its first rows
     /// and its count: until then the sidebar keeps drawing the list it has.
-    /// With `opening`, the table scrolls to `position`. Answers whether the
-    /// new list is on screen: a cancelled or failed read leaves the old one.
+    /// The person's place moves to the new list: to `keptAt`, where core says
+    /// the release on top sits there, or else to the position it has. With
+    /// `opening`, the table scrolls to `position`. With `unless` answering
+    /// true once the list is read, the list on screen stays. Answers whether
+    /// the new list is on screen: a cancelled or failed read leaves the old
+    /// one.
     @discardableResult
     private func show(
         _ request: BridgeImportListRequest,
         at position: Int,
         through handle: ImportListHandle,
-        opening: Bool = false
+        opening: Bool = false,
+        keeping keptAt: Int? = nil,
+        unless stale: () -> Bool = { false }
     ) async throws -> Bool {
         let next = makeList(request, through: handle)
         next.replace(current?.list)
@@ -426,7 +465,19 @@ extension ImportListSlot {
             uiStore.showError(failed)
             return false
         }
+        guard !stale() else {
+            next.cancel()
+            return false
+        }
         let previous = current?.list
+        if let place, let previous {
+            self.place = ImportListPlace(
+                row: place.row,
+                position: keptAt ?? place.position(in: previous),
+                offset: place.offset,
+                moved: 0
+            )
+        }
         current = ShownImportList(handle: handle, list: next, request: request)
         selection.show(request)
         previous?.cancel()
@@ -571,36 +622,6 @@ extension ImportListSlot {
         }
         guard current != nil else { return }
         enqueueReconcile()
-    }
-}
-
-// MARK: - Place
-
-extension ImportListSlot {
-    /// Where the candidate on top of `place` sits now in the list the view
-    /// shows, as core places it under the view's filters and folds: `nil`
-    /// when the place's row is not a candidate's, or the view does not show
-    /// the candidate. The slot reports a failed read and answers `nil`.
-    public func position(ofPlace place: ImportListPlace) async -> Int? {
-        guard case .candidate(let candidateKey) = place.row, let current
-        else { return nil }
-        do {
-            let position = try await current.handle.candidatePosition(
-                current.request,
-                candidateKey
-            )
-            guard let position else {
-                importListSlotLogger.debug(
-                    "the list shows no candidate \(bridgeCandidateKeyText(candidateKey: candidateKey)) to keep the place at"
-                )
-                return nil
-            }
-            return Int(position)
-        }
-        catch {
-            uiStore.showError(error)
-            return nil
-        }
     }
 }
 

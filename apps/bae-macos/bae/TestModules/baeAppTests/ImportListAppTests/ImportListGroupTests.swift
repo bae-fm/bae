@@ -78,7 +78,6 @@ struct ImportListGroupTests {
                 )
                 run.expectImportReads(requested)
                 run.expectViewChange(original, requested, after: before)
-                #expect(run.calls("importList.candidatePosition").isEmpty)
                 #expect(
                     run.handle.fakeImport.list.selectionWrites.all == selection
                 )
@@ -162,7 +161,9 @@ struct ImportListGroupTests {
                     )
                 )
             },
-            change: { _, _, _ in .init(opening: .inPlace, left: []) }
+            change: { _, _, _ in
+                .init(opening: .inPlace(position: nil), left: [])
+            }
         )
     }()
 

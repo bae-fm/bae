@@ -17,8 +17,19 @@ async fn change(
     after: &ImportListRequest,
     keys: &[CandidateKey],
 ) -> BridgeImportListViewChange {
+    change_keeping(lib, before, after, keys, None).await
+}
+
+/// [`change`] with the release `top` on top of the list `before` shows.
+async fn change_keeping(
+    lib: &Library,
+    before: &ImportListRequest,
+    after: &ImportListRequest,
+    keys: &[CandidateKey],
+    top: Option<CandidateKey>,
+) -> BridgeImportListViewChange {
     let (before, after, keys) = (before.clone(), after.clone(), keys.to_vec());
-    lib.db.read(move |sql| view_change(&sql, &before, &after, &keys)).await.unwrap()
+    lib.db.read(move |sql| view_change(&sql, &before, &after, &keys, top.as_ref())).await.unwrap()
 }
 
 /// The keys of the rows at `display_paths`, sorted, as the change gives them.
@@ -64,7 +75,11 @@ async fn folding_a_group_answers_the_selected_rows_it_hid() {
     let selected = [lib.key("Box/1"), lib.key("Box/2"), lib.key("Loose")];
     let folded = list.clone().folding(lib.group_key("Box"));
     let fold = change(&lib, &list, &folded, &selected).await;
-    assert!(matches!(fold.opening, BridgeImportListOpening::InPlace), "{:?}", fold.opening);
+    assert!(
+        matches!(fold.opening, BridgeImportListOpening::InPlace { position: None }),
+        "{:?}",
+        fold.opening
+    );
     assert_eq!(fold.left, left(&lib, &["Box/1"]), "Box/2 was hidden before the fold");
     assert!(change(&lib, &folded, &list, &selected).await.left.is_empty());
     let all_folded = list.clone().folding_all();
@@ -74,8 +89,54 @@ async fn folding_a_group_answers_the_selected_rows_it_hid() {
         ..list.clone()
     };
     let reorder = change(&lib, &list, &reordered, &selected).await;
-    assert!(matches!(reorder.opening, BridgeImportListOpening::InPlace), "{:?}", reorder.opening);
+    assert!(
+        matches!(reorder.opening, BridgeImportListOpening::InPlace { position: None }),
+        "{:?}",
+        reorder.opening
+    );
     assert!(reorder.left.is_empty(), "another order hides no row");
+}
+
+/// The position of the release at `top` in the list `after`, which keeps the person's place.
+async fn kept_position(
+    lib: &Library,
+    before: &ImportListRequest,
+    after: &ImportListRequest,
+    top: &str,
+) -> Option<u64> {
+    match change_keeping(lib, before, after, &[], Some(lib.key(top))).await.opening {
+        BridgeImportListOpening::InPlace { position } => position,
+        opening => panic!("another order or fold keeps the place: {opening:?}"),
+    }
+}
+
+#[tokio::test]
+async fn another_order_answers_where_the_top_release_sits() {
+    let lib = Library::over(bae_app_base::SCHEMA).await;
+    lib.write(lib.scan("Alpha") + lib.scan("Beta") + lib.scan("Delta")).await;
+    let ascending =
+        ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending));
+    let descending =
+        ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathDescending));
+    assert_eq!(kept_position(&lib, &ascending, &descending, "Alpha").await, Some(2));
+}
+
+/// A folded group shows its header alone, so a member has no position and a release below
+/// moves up past the members that leave.
+#[tokio::test]
+async fn a_fold_that_hides_the_top_release_answers_no_position() {
+    let lib = Library::over(bae_app_base::SCHEMA).await;
+    lib.write(
+        lib.scan("Earlier/Release 1")
+            + lib.scan("Earlier/Release 2")
+            + lib.scan("Target/Release 1"),
+    )
+    .await;
+    let list = ImportListRequest::of(view(TriageTab::Pending));
+    let folded = list.clone().folding(lib.group_key("Earlier"));
+    assert_eq!(kept_position(&lib, &list, &folded, "Earlier/Release 1").await, None);
+    assert_eq!(kept_position(&lib, &list, &folded, "Target/Release 1").await, Some(2));
+    assert_eq!(kept_position(&lib, &folded, &list, "Target/Release 1").await, Some(4));
 }
 
 /// Another view of Done opens at the first selected row it shows, past the

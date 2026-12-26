@@ -19,16 +19,13 @@ extension ImportListHandle {
             )? = nil,
         viewChange:
             @escaping @Sendable (
-                BridgeImportListRequest, BridgeImportListRequest, [Data]
-            ) async throws -> BridgeImportListViewChange = { _, _, _ in
+                BridgeImportListRequest, BridgeImportListRequest, [Data], Data?
+            ) async throws -> BridgeImportListViewChange = { _, _, _, _ in
                 BridgeImportListViewChange(opening: .top, left: [])
             },
         revealCandidate:
             @escaping @Sendable (BridgeImportListRequest, Data) async throws
             -> BridgeImportListReveal? = { _, _ in nil },
-        candidatePosition:
-            @escaping @Sendable (BridgeImportListRequest, Data) async throws
-            -> UInt64? = { _, _ in nil },
         firstIdentifyingCandidate:
             @escaping @Sendable (BridgeImportListOrder) async throws -> Data? =
             {
@@ -43,7 +40,6 @@ extension ImportListHandle {
             selection: fixed.selection,
             viewChange: viewChange,
             revealCandidate: revealCandidate,
-            candidatePosition: candidatePosition,
             firstIdentifyingCandidate: firstIdentifyingCandidate
         )
     }

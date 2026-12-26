@@ -322,7 +322,7 @@ fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
         fixtures.pages.set(next.clone(), vec![Ok(page())]);
         fixtures.change.set(
             (previous, next.clone(), Vec::new()),
-            vec![opening(BridgeImportListOpening::InPlace)],
+            vec![opening(BridgeImportListOpening::InPlace { position: None })],
         );
         previous = next;
     }
@@ -334,13 +334,14 @@ fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
     test.show(cx);
     test.settle(cx);
     test.scrolls.borrow_mut().clear();
+    let kept = ImportListScroll::Kept(test.list.slot.read_with(cx, |slot, _| slot.place().clone()));
     // One slot takes each order in turn, so each change starts from the order before it.
     for order in orders {
         test.list.slot.update(cx, |slot, cx| slot.set_order(order, cx));
         test.settle(cx);
         test.assert_request(&ordered(order), cx);
         assert_eq!(test.preferences.import_order().unwrap(), order);
-        assert_eq!(*test.scrolls.borrow(), []);
+        assert_eq!(test.scrolls.borrow_mut().split_off(0), std::slice::from_ref(&kept));
 
         let reopened =
             open_slot(&test.handle, &test.preferences, &test.count, &test.reports, cx).slot;
@@ -587,7 +588,7 @@ fn view_changes_and_folds_take_out_what_they_hide(cx: &mut TestAppContext) {
     fixtures.change.set(
         (done.clone(), folded.clone(), without_first.clone()),
         vec![Ok(BridgeImportListViewChange {
-            opening: BridgeImportListOpening::InPlace,
+            opening: BridgeImportListOpening::InPlace { position: None },
             left: vec![second],
         })],
     );
@@ -634,9 +635,10 @@ fn folding_reads_the_list_under_its_folds(cx: &mut TestAppContext) {
     for (before, after) in
         [(request(), one.clone()), (one.clone(), request()), (request(), all.clone())]
     {
-        fixtures
-            .change
-            .set((before, after, Vec::new()), vec![opening(BridgeImportListOpening::InPlace)]);
+        fixtures.change.set(
+            (before, after, Vec::new()),
+            vec![opening(BridgeImportListOpening::InPlace { position: None })],
+        );
     }
     let test = Test::new(fixtures, cx);
     test.show(cx);
@@ -662,7 +664,7 @@ fn another_order_opens_nothing(cx: &mut TestAppContext) {
     fixtures.pages.set(next.clone(), vec![Ok(page())]);
     fixtures.change.set(
         (request(), next.clone(), Vec::new()),
-        vec![opening(BridgeImportListOpening::InPlace)],
+        vec![opening(BridgeImportListOpening::InPlace { position: None })],
     );
     let test = Test::new(fixtures, cx);
     test.show(cx);
@@ -675,7 +677,7 @@ fn another_order_opens_nothing(cx: &mut TestAppContext) {
     test.settle(cx);
 
     test.assert_request(&next, cx);
-    assert_eq!(*test.scrolls.borrow(), []);
+    assert_eq!(*test.scrolls.borrow(), [ImportListScroll::Kept(place)]);
     let asked = test.line.arguments("subscribe_list_view");
     assert!(asked.iter().any(|arguments| {
         arguments.starts_with(&format!("{next:?}")) && arguments.ends_with(", 30, 39")

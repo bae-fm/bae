@@ -62,7 +62,7 @@ fn grouped_fixtures() -> FakeImportListFixtures {
         fixtures.pages.set(request.clone(), vec![Ok(page(rows(*open), (3, 0, 0)))]);
         for (after, _) in &folds {
             let change = BridgeImportListViewChange {
-                opening: BridgeImportListOpening::InPlace,
+                opening: BridgeImportListOpening::InPlace { position: None },
                 left: Vec::new(),
             };
             fixtures.change.set((request.clone(), after.clone(), Vec::new()), vec![Ok(change)]);
@@ -94,7 +94,6 @@ fn changed(
     let change = (before, after, Vec::<Vec<u8>>::new());
     assert_eq!(stage.calls("view_change")[asked..], [format!("{change:?}")]);
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
-    assert_eq!(stage.calls("candidate_position"), Vec::<String>::new());
     assert_eq!(stage.selected(), Vec::<String>::new());
 }
 
@@ -155,7 +154,7 @@ async fn folding_a_group_drops_the_shift_arrow_on_its_way(_cx: &mut TestAppConte
         selects(&mut fixtures, keys(selected), Vec::new());
     }
     let change = BridgeImportListViewChange {
-        opening: BridgeImportListOpening::InPlace,
+        opening: BridgeImportListOpening::InPlace { position: None },
         left: keys(&[2, 3]),
     };
     let fold = (folded(false, false), folded(false, true), keys(&[2, 3]));

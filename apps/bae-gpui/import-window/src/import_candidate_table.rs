@@ -19,7 +19,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
 use bae_gpui_bae_kit_views::{
     focus::{FocusNext, FocusPrevious},
-    key_read, resize_run,
+    keep_anchor, key_read, resize_run,
     ring::{focus_color, Ringed},
     view_work_counter::ViewWorkCounter,
     ArrowPress, KeyStep, VisiblePositions,
@@ -114,9 +114,6 @@ pub struct ImportCandidateTable<H> {
     /// Whether the person has scrolled since the table last reported, so that the slot's place
     /// is behind the list.
     scrolled: bool,
-    /// The read of where the release of the person's place sits, after rows moved under it.
-    /// Until it answers, the table reports that place and not the row now on top.
-    keeping: Option<Task<()>>,
     /// The arrow key's step on its way, one at a time: a held key moves as fast as core answers.
     stepping: Option<KeyStep<ArrowPress>>,
     /// What has the keys while no row on screen does.
@@ -144,7 +141,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         .detach();
         cx.observe(&environment.theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&environment.strings, |_, _, cx| cx.notify()).detach();
-        let list = ListState::new(rows.read(cx).position_count(), ListAlignment::Top, OVERDRAW);
+        let list =
+            ListState::new(rows.read(cx).stack_position_count(), ListAlignment::Top, OVERDRAW);
         // The list calls its handler for the person's scrolls alone.
         let scrolled = cx.weak_entity();
         list.set_scroll_handler(move |_, _, cx| {
@@ -163,7 +161,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             row_focus: HashMap::new(),
             reported: None,
             scrolled: false,
-            keeping: None,
             stepping: None,
             focus: cx.focus_handle().tab_stop(true),
         };
@@ -213,9 +210,10 @@ impl<H: ImageCore> ImportCandidateTable<H> {
 
     fn follow_scroll(&mut self, scroll: &ImportListScroll, cx: &mut Context<Self>) {
         match scroll {
-            ImportListScroll::Opening(place) => self.open_at(place, cx),
+            ImportListScroll::Opening(place) | ImportListScroll::Kept(place) => {
+                self.open_at(place, cx)
+            }
             ImportListScroll::Reveal(position) => {
-                self.keeping = None;
                 self.stepping = None;
                 self.count_items(cx);
                 self.centre(*position, cx);
@@ -224,9 +222,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         cx.notify();
     }
 
-    /// Put `place` on top, and then its release where core says it sits.
+    /// Put `place` on top, and then its release where core moved it since.
     fn open_at(&mut self, place: &ImportListPlace, cx: &mut Context<Self>) {
-        self.keeping = None;
         self.stepping = None;
         self.count_items(cx);
         self.list.scroll_to(ListOffset { item_ix: place.position, offset_in_item: place.offset });
@@ -308,44 +305,16 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         }
     }
 
-    /// Ask where the release of the person's place sits now, and put it back there. The count
-    /// and the rows are read apart, so the answer can be ahead of the rows the table has; the
-    /// place then stays kept until the delivery of those rows asks again.
-    fn keep_place(&mut self, cx: &mut Context<Self>) {
-        let Some(located) = self.slot.update(cx, ImportListSlot::position_of_place) else {
-            return;
-        };
-        let place = self.slot.read(cx).place().clone();
-        self.keeping = Some(cx.spawn(async move |table, cx| {
-            let position = located.await;
-            table.update_unless_released(cx, |table, cx| {
-                let ahead_of_rows = position
-                    .and_then(|position| table.rows.read(cx).row(position))
-                    .is_some_and(|row| candidate_key(row) != place.candidate_key.as_deref());
-                if ahead_of_rows {
-                    return;
-                }
-                table.keeping = None;
-                match position {
-                    Some(position) if position == table.list.logical_scroll_top().item_ix => {}
-                    Some(position) => {
-                        table.list.scroll_to(ListOffset {
-                            item_ix: position,
-                            offset_in_item: place.offset,
-                        });
-                        cx.notify();
-                    }
-                    // The list no longer shows the release, so the row on top is the place.
-                    None => cx.notify(),
-                }
-            });
-        }));
+    /// Put the release core follows back on top, where rows that came or went above it moved it.
+    fn keep_place(&mut self, cx: &App) {
+        if let Some(anchor) = self.rows.read(cx).anchor_position() {
+            keep_anchor(&self.list, 0, anchor);
+        }
     }
 
     /// The person scrolled: the list stays where they put it, and no reveal moves it.
     fn scrolled(&mut self, cx: &mut Context<Self>) {
         self.scrolled = true;
-        self.keeping = None;
         self.stepping = None;
         self.slot.update(cx, ImportListSlot::cancel_reveal);
     }
@@ -353,7 +322,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     /// Give the list one item for each position. Rows come and go at its end, so that the list
     /// keeps the position on top.
     fn count_items(&mut self, cx: &App) {
-        let count = self.rows.read(cx).position_count();
+        let count = self.rows.read(cx).stack_position_count();
         let was_empty = self.list.item_count() == 0;
         resize_run(&self.list, 0..self.list.item_count(), count);
         // GPUI moves a top item down with rows inserted at it, and an empty list's first rows
@@ -549,12 +518,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             | None => None,
         };
         let slot = self.slot.read(cx);
-        let place = match self.keeping {
-            Some(_) => slot.place().clone(),
-            None => {
-                ImportListPlace { candidate_key, position: top.item_ix, offset: top.offset_in_item }
-            }
-        };
+        let place =
+            ImportListPlace { candidate_key, position: top.item_ix, offset: top.offset_in_item };
         let report =
             Report { request: slot.request().cloned(), rows: top.item_ix..visible.end, place };
         if self.reported.as_ref() == Some(&report) {

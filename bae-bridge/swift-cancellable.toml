@@ -474,7 +474,6 @@ every_build = []
     "ImportFastValueStream.next",
     "ImportFilterEntriesSubscription.cancel",
     "ImportFilterEntriesSubscription.next",
-    "ImportList.candidate_position",
     "ImportList.combine_selection",
     "ImportList.extend_beside",
     "ImportList.first_identifying_candidate",

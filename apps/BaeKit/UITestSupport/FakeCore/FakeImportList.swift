@@ -15,6 +15,8 @@
             public let fixture = Recorded<Fixture?>(nil)
             public let countRequests = CallLog<BridgeImportListRequest>()
             public let selectionWrites = CallLog<[Data]>()
+            /// The release on top that each view change was asked about.
+            public let viewChangeTops = CallLog<Data?>()
             public let allKeys = Recorded<
                 (@Sendable (BridgeImportListRequest) throws -> [Data])?
             >(nil)
@@ -85,7 +87,7 @@
                     line: line,
                     arguments: .of(FakeImportList.recorded(request)),
                     rows: answer.rows,
-                    shown: rows.first...rows.last,
+                    shown: rows,
                     pages: fixture.value?.pages ?? false
                 )
                 rowReads.record((request, read))
@@ -115,9 +117,11 @@
             public override func viewChange(
                 before: BridgeImportListRequest,
                 after: BridgeImportListRequest,
-                selected: [Data]
+                selected: [Data],
+                top: Data?
             ) async throws -> BridgeImportListViewChange {
-                try await line.cancellableCall(
+                viewChangeTops.record(top)
+                return try await line.cancellableCall(
                     "importList.viewChange",
                     "\(FakeImportList.recorded(before)), \(FakeImportList.recorded(after)), \(selected.map { $0.base64EncodedString() })"
                 ) {
@@ -128,23 +132,18 @@
                                 "The fake import list has no view change fixture."
                         )
                     }
-                    return try fixture.change(before, after, selected)
-                }
-            }
-
-            public override func candidatePosition(
-                request: BridgeImportListRequest,
-                candidateKey: Data
-            ) async throws -> UInt64? {
-                try await line.cancellableCall(
-                    "importList.candidatePosition",
-                    "\(FakeImportList.recorded(request)), \(candidateKey.base64EncodedString())"
-                ) {
-                    ImportListHandle.position(
-                        of: candidateKey,
-                        in: try answer(request).rows
-                    )
-                    .map(UInt64.init)
+                    var change = try fixture.change(before, after, selected)
+                    if case .inPlace = change.opening {
+                        let rows = try answer(after).rows
+                        change.opening = .inPlace(
+                            position:
+                                top.flatMap {
+                                    ImportListHandle.position(of: $0, in: rows)
+                                }
+                                .map(UInt64.init)
+                        )
+                    }
+                    return change
                 }
             }
 

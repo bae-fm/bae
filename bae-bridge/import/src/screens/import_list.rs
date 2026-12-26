@@ -137,18 +137,21 @@ impl ImportSelectionSubscription {
 #[uniffi::export(async_runtime = "tokio")]
 impl ImportList {
     /// What showing the list `after` in place of the list `before` comes to
-    /// for `selected`, the rows the app keeps selected: where it opens and
+    /// for `selected`, the rows the app keeps selected, and `top`, the release
+    /// on top of the list: where it opens and
     /// which selected keys leave the selection. Core decides it from the two
     /// requests: another tab, filter or search opens at the first selected
     /// row it shows, or its top, and takes out the selected rows it doesn't
-    /// show; another order or fold keeps the person's place, and a fold takes
-    /// out the selected rows it hid. The app opens the list under `after`
-    /// there and takes the keys out of its selection.
+    /// show; another order or fold keeps the person's place, answering where
+    /// the new list shows `top`, and a fold takes out the selected rows it
+    /// hid. The app opens the list under `after` there and takes the keys out
+    /// of its selection.
     pub async fn view_change(
         self: std::sync::Arc<Self>,
         before: crate::types::BridgeImportListRequest,
         after: crate::types::BridgeImportListRequest,
         selected: Vec<Vec<u8>>,
+        top: Option<Vec<u8>>,
     ) -> Result<crate::types::BridgeImportListViewChange, BridgeError> {
         let runtime = self.runtime.clone();
         runtime
@@ -159,6 +162,7 @@ impl ImportList {
                         before.into_core()?,
                         after.into_core()?,
                         keys(selected),
+                        top.map(Into::into),
                     )
                     .await?)
             })
@@ -181,24 +185,6 @@ impl ImportList {
                 Ok(self
                     .services
                     .reveal_import_candidate(request.into_core()?, candidate_key.into())
-                    .await?)
-            })
-            .await
-    }
-
-    /// Where the candidate sits in what the list `request` shows; absent when
-    /// the list doesn't show it.
-    pub async fn candidate_position(
-        self: std::sync::Arc<Self>,
-        request: crate::types::BridgeImportListRequest,
-        candidate_key: Vec<u8>,
-    ) -> Result<Option<u64>, BridgeError> {
-        let runtime = self.runtime.clone();
-        runtime
-            .run("ImportList.candidate_position", move || async move {
-                Ok(self
-                    .services
-                    .import_candidate_position(request.into_core()?, candidate_key.into())
                     .await?)
             })
             .await

@@ -117,7 +117,7 @@ impl Followed<'_> {
         let request = ImportListRequest { view, ..self.request() };
         let change = self
             .services
-            .import_list_view_change(self.request(), request.clone(), selected)
+            .import_list_view_change(self.request(), request.clone(), selected, None)
             .await?;
         self.list = self.services.library.import().follow_list(request, ListWindow::top(50));
         Ok(change)

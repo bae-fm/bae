@@ -44,6 +44,22 @@ import BaeKitStore
         }
     }
 
+    extension ListViewDelivery where Row: Identifiable {
+        /// How many rows further down `rows` than in `before` the row at
+        /// position `first` of `before` is, as core moves the row a screen
+        /// keeps on top; 0 when `rows` lacks it.
+        public static func movedTopRow(
+            at first: Int,
+            from before: [Row],
+            to rows: [Row]
+        ) -> Int {
+            guard before.indices.contains(first),
+                let now = rows.firstIndex(where: { $0.id == before[first].id })
+            else { return 0 }
+            return now - first
+        }
+    }
+
     extension BridgeListQueries {
         /// The delivery a fixed list's view answers the rows from `first` to
         /// `last` on screen with: the rows of their `FixedWindow`, where the

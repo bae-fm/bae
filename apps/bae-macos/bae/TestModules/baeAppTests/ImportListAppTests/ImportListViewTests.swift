@@ -121,7 +121,6 @@ struct ImportListViewTests {
                 let request = ImportListFixture.request(order: next)
                 let previous = ImportListFixture.request(order: order)
                 let top = ImportListFixture.key(for: "Release 01")
-                    .base64EncodedString()
                 run.expectImportReads(request)
                 #expect(
                     run.calls("importList.viewChange") == [
@@ -129,10 +128,7 @@ struct ImportListViewTests {
                     ]
                 )
                 #expect(
-                    run.calls("importList.candidatePosition")
-                        .contains(
-                            "\(request), \(top)"
-                        )
+                    run.handle.fakeImport.list.viewChangeTops.all == [top]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }

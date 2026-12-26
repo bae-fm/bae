@@ -112,18 +112,25 @@ impl ImportServices {
     }
 
     /// What showing the list `after` in place of the list `before` comes to
-    /// for the keys of `selected`: where it opens, and which of them leave the
-    /// selection.
+    /// for the keys of `selected` and the release `top` on top of the list:
+    /// where it opens, and which of the keys leave the selection.
     pub async fn import_list_view_change(
         &self,
         before: ImportListRequest,
         after: ImportListRequest,
         selected: Vec<CandidateKey>,
+        top: Option<CandidateKey>,
     ) -> Result<crate::types::BridgeImportListViewChange, bae_store::DbError> {
         self.library
             .store()
             .read(move |sql| {
-                crate::reads::view_change::view_change(&sql, &before, &after, &selected)
+                crate::reads::view_change::view_change(
+                    &sql,
+                    &before,
+                    &after,
+                    &selected,
+                    top.as_ref(),
+                )
             })
             .await
     }
@@ -173,19 +180,6 @@ impl ImportServices {
         self.library
             .store()
             .read(move |sql| crate::reads::key_at::key_at(&sql, &request, position))
-            .await
-    }
-
-    /// Where the candidate at `key` sits in what the list `request` shows;
-    /// `None` when it does not show it.
-    pub(crate) async fn import_candidate_position(
-        &self,
-        request: ImportListRequest,
-        key: CandidateKey,
-    ) -> Result<Option<u64>, bae_store::DbError> {
-        self.library
-            .store()
-            .read(move |sql| crate::reads::shown_releases::position_of(&sql, &request, &key))
             .await
     }
 

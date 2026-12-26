@@ -119,7 +119,9 @@ where Row.ID: Sendable {
     /// How many rows further down the list core has moved the row the screen
     /// keeps on top, summed over the deliveries. A table that keeps its rows
     /// itself scrolls by as much as the sum changed since it last drew, so it
-    /// misses no move when two deliveries arrive before it draws.
+    /// misses no move when two deliveries arrive before it draws. A screen
+    /// that records a position with the sum it drew finds the row again as
+    /// far down as the sum grew since.
     public private(set) var topRowMovedBy = 0
 
     @ObservationIgnored
@@ -140,6 +142,11 @@ where Row.ID: Sendable {
     @ObservationIgnored
     private var sectionDeliveries:
         ScreenSubscription<PulledValues<[BridgeLibraryBrowseSection]>>?
+    /// The position of the row on top, for a screen that holds rows above it
+    /// too, from which the list reports the rows on screen; nil for a screen
+    /// whose first held row is on top.
+    @ObservationIgnored
+    private var topRow: Int?
     /// How many holds of rows on screen each position has.
     @ObservationIgnored
     private var shown: [Int: Int] = [:]
@@ -203,6 +210,18 @@ where Row.ID: Sendable {
         didSet {
             guard keepsTopRow != oldValue else { return }
             report()
+        }
+    }
+
+    /// Report the rows on screen from the row on top, `row`, and keep that
+    /// row where it is (`keepsTopRow`) when `kept`.
+    public func showTopRow(_ row: Int, kept: Bool) {
+        topRow = row
+        if keepsTopRow == kept {
+            report()
+        }
+        else {
+            keepsTopRow = kept
         }
     }
 
@@ -322,7 +341,9 @@ where Row.ID: Sendable {
         sectionDeliveries = nil
         resolveAllWaiters()
     }
+}
 
+extension PaginatedList {
     // MARK: - The view
 
     /// Open a new view of the list with `rows` on screen. The list keeps
@@ -393,7 +414,8 @@ where Row.ID: Sendable {
         max(1, screenRows ?? held?.count ?? 1)
     }
 
-    /// The rows on screen: a screen from the last reveal that waits, else the
+    /// The rows on screen: a screen from the last reveal that waits, else a
+    /// screen or more from the row on top the screen named, else the
     /// rows the screen holds, at least a screen of them from the first, else
     /// a screen from where the view opened. A screen that starts to draw a
     /// list holds its rows one by one, and until it holds them all, the rows
@@ -401,6 +423,9 @@ where Row.ID: Sendable {
     private var visible: ClosedRange<Int> {
         if let reveal = reveals.keys.max() {
             return reveal...(reveal + screen - 1)
+        }
+        if let topRow {
+            return topRow...max(held?.upperBound ?? 0, topRow + screen - 1)
         }
         guard let held else { return opening...(opening + screen - 1) }
         return held
@@ -509,6 +534,7 @@ extension PaginatedList {
         firstAnswered = true
         failures.answered(.view)
         reported?.keptPosition? += next.window.topRowMovedBy
+        topRow? += next.window.topRowMovedBy
         if next.window != delivered {
             delivered = next.window
             contentRevision += 1

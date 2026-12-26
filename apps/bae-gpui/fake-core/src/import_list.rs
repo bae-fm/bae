@@ -8,11 +8,11 @@ use std::{
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
     BridgeImportListCount, BridgeImportListExtension, BridgeImportListFolds, BridgeImportListItem,
-    BridgeImportListOrder, BridgeImportListRelease, BridgeImportListRequest,
-    BridgeImportListReveal, BridgeImportListView, BridgeImportListViewChange,
-    BridgeImportQueueSummary, BridgePendingFilter, BridgePendingFilterEntry,
-    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
-    BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
+    BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
+    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
+    BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
+    BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
@@ -184,7 +184,7 @@ impl FakeImportList {
         let filters = self.clone();
         let selection = self.clone();
         let progress = self.clone();
-        let positions = self.clone();
+        let changes = self.clone();
         let releases = self.clone();
         let extensions = self.clone();
         ImportListHandle {
@@ -204,11 +204,10 @@ impl FakeImportList {
                 PulledValues::map(source, std::convert::identity)
             }),
             selection: Box::new(move || selection.selection()),
-            view_change: command!(self.call, change, "view_change", (before, after, keys)),
-            reveal_candidate: command!(self.call, reveal, "reveal_candidate", (request, key)),
-            candidate_position: Box::new(move |request, key| {
-                positions.candidate_position(request, key)
+            view_change: Box::new(move |before, after, keys, top| {
+                changes.view_change(before, after, keys, top)
             }),
+            reveal_candidate: command!(self.call, reveal, "reveal_candidate", (request, key)),
             release_beside: Box::new(move |request, keys, top, upward| {
                 releases.release_beside(request, keys, top, upward)
             }),
@@ -311,21 +310,32 @@ impl FakeImportList {
         }
     }
 
-    /// Where `key`'s release sits in the page the list under `request` answers from.
-    fn candidate_position(
+    /// The view change the test gave, and for one that keeps the person's place, where the page
+    /// the list under `after` answers from has `top`'s release.
+    fn view_change(
         &self,
-        request: BridgeImportListRequest,
-        key: Vec<u8>,
-    ) -> ImportAnswer<Option<u64>> {
-        let page = self.page(&request);
-        let asked = (request, key);
-        let (line, arguments) = (self.line.clone(), format!("{asked:?}"));
+        before: BridgeImportListRequest,
+        after: BridgeImportListRequest,
+        keys: Vec<Vec<u8>>,
+        top: Option<Vec<u8>>,
+    ) -> ImportAnswer<BridgeImportListViewChange> {
+        let page = self.page(&after);
+        self.line.record_infallible_with("view_change.top", &format!("{top:?}"));
+        let asked = (before, after, keys);
+        let (line, arguments, answer) =
+            self.command_parts("view_change", &asked, &self.fixtures.change);
         Box::pin(async move {
-            let answer = page().map(|(rows, _)| {
-                let at = rows.iter().position(|row| candidate_key(row) == Some(asked.1.as_slice()));
-                at.map(|at| at as u64)
+            let answer = answer.and_then(|mut change| {
+                if let BridgeImportListOpening::InPlace { position } = &mut change.opening {
+                    let (rows, _) = page()?;
+                    *position = top.and_then(|top| {
+                        let at = rows.iter().position(|row| candidate_key(row) == Some(&top[..]));
+                        at.map(|at| at as u64)
+                    });
+                }
+                Ok(change)
             });
-            line.call("candidate_position", &arguments, || answer).await
+            line.call("view_change", &arguments, || answer).await
         })
     }
 
@@ -415,7 +425,7 @@ impl FakeImportList {
             move || counted().map(|(_, count)| count),
             None,
             None,
-            None,
+            Some(|a, b| candidate_key(a) == candidate_key(b)),
         )
     }
 }

@@ -145,7 +145,9 @@ struct ImportListPinnedHeaderAppTests {
                     )
                 )
             },
-            change: { _, _, _ in .init(opening: .inPlace, left: []) }
+            change: { _, _, _ in
+                .init(opening: .inPlace(position: nil), left: [])
+            }
         )
     }()
 

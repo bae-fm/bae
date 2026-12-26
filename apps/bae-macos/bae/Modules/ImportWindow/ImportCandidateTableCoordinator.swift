@@ -52,36 +52,15 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// Set while an update moves the rows and scrolls to keep the place, so
     /// the scrolling it does is not taken for the person's.
     private var updating = false
-    /// What the table does about the person's place.
-    private var placement = Placement.settled
+    /// The place a table mounted anew goes back to once it is laid out. It
+    /// records no place until then.
+    private var goingBackTo: ImportListPlace?
+    /// The list's `topRowMovedBy` for the rows the table draws.
+    private var drawnTopRowMoved = 0
+    /// Whether a reveal is on its way, during which core follows no row.
+    private var revealing = false
     /// Where the header of the group on top is pinned.
     let pinnedStrip = ImportListPinnedHeaderStrip()
-
-    /// What the table does about the person's place. It records the place
-    /// only while settled.
-    private enum Placement {
-        case settled
-        /// A table mounted anew goes back to `place`; `locating` waits for
-        /// core to say where its row is now, once the table is laid out.
-        case goingBack(
-            to: ImportListPlace,
-            locating: Task<Void, Never>?
-        )
-        /// The rows moved under a table that has not scrolled after them, and
-        /// the task waits for core to say where the place's row sits now.
-        /// When core answers ahead of the rows, the wait lasts until their
-        /// delivery asks again. A scroll by the person ends the wait.
-        case keeping(Task<Void, Never>)
-
-        /// End the wait for core, if there is one.
-        func cancel() {
-            switch self {
-            case .settled: break
-            case .goingBack(_, let locating): locating?.cancel()
-            case .keeping(let task): task.cancel()
-            }
-        }
-    }
 
     init(
         list: PaginatedList<BridgeImportListItem>,
@@ -123,9 +102,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
         tableView.onArrow = { [weak self] in self?.pressKey(.arrow($0)) }
         tableView.onBackingScaleChange = { [weak self] in self?.decodeCovers() }
-        placement =
-            listSlot.place.map { .goingBack(to: $0, locating: nil) }
-            ?? .settled
+        goingBackTo = listSlot.place
         scrollView.addSubview(
             pinnedStrip,
             positioned: .above,
@@ -174,13 +151,12 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         ]
     }
 
-    /// The table is going away: its holds, its wait for core and what it
-    /// listens to end.
+    /// The table is going away: its holds and what it listens to end.
     func detach() {
         keyStep.drop()
         releaseHolds()
         coverDecodes.cancel()
-        settle()
+        goingBackTo = nil
         subscriptions = []
     }
 
@@ -208,6 +184,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             shownRows = nil
             self.list = list
         }
+        self.revealing = revealing
         if revealing {
             endPendingPlace()
         }
@@ -230,6 +207,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// added below the view, or a value that changed a row off screen,
     /// draws no cell.
     private func load(_ rows: ImportCandidateTableRows) {
+        drawnTopRowMoved = list.topRowMovedBy
         guard rows != shownRows else { return }
         let previous = shownRows
         shownRows = rows
@@ -313,7 +291,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     func loadCurrentRows() {
         load(
             ImportCandidateTableRows(
-                count: list.positionCount,
+                count: list.stackPositionCount,
                 revision: list.contentRevision
             )
         )
@@ -325,7 +303,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// list for the opening, the sidebar replaces the table until the count
     /// query returns, and the new table goes to that place when it mounts.
     private func showOpening(_ row: Int) {
-        settle()
+        goingBackTo = nil
         loadCurrentRows()
         scroll(toTop: row, offset: 0)
     }
@@ -563,16 +541,9 @@ extension ImportCandidateTableCoordinator {
 // MARK: - Scrolling and place
 
 extension ImportCandidateTableCoordinator {
-    /// A scroll during an update comes from the rows moving under the table.
-    /// Any other scroll is the person's, or one the table makes after it
-    /// stops keeping the place, so the table stops keeping the place and
-    /// records where it is now.
     private func clipViewScrolled() {
         holdRowsInView()
         refreshPinnedHeader()
-        if !updating, case .keeping = placement {
-            settle()
-        }
         recordPlace()
     }
 
@@ -586,7 +557,7 @@ extension ImportCandidateTableCoordinator {
     private func clipViewResized() {
         holdRowsInView()
         refreshPinnedHeader()
-        if case .goingBack(let place, nil) = placement,
+        if let place = goingBackTo,
             let clipView = scrollView?.contentView, clipView.bounds.height > 0
         {
             goBack(to: place)
@@ -596,91 +567,58 @@ extension ImportCandidateTableCoordinator {
         }
     }
 
-    /// Keep the person's place while the rows move: core says where the
-    /// candidate that was on top sits now, and the table puts it back on
-    /// top. Nothing scrolls while a reveal does the scrolling, while the
-    /// table goes back to its place, or when the rows did not change. A
-    /// place at a position alone stays at that position.
+    /// Keep the person's place while the rows move: the row on top moves as
+    /// far as core moved the row it follows. Nothing scrolls while a reveal
+    /// does the scrolling, while the table waits to go back to its place, or
+    /// when the rows did not change.
     private func keepPlace(revealing: Bool, rowsChanged: Bool) {
-        if case .goingBack = placement { return }
-        guard !revealing, rowsChanged,
-            let place = listSlot.place, case .candidate = place.row
+        guard goingBackTo == nil, !revealing, rowsChanged,
+            let place = listSlot.place
         else { return }
-        placement.cancel()
-        placement = .keeping(locate(place))
+        scroll(to: place)
     }
 
-    /// Go back to `place` in a table mounted anew: to where the row was,
-    /// then, for a candidate's row, to where core says it is now.
+    /// Go back to `place` in a table mounted anew.
     private func goBack(to place: ImportListPlace) {
-        scroll(toTop: place.position, offset: place.offset)
-        guard case .candidate = place.row else {
-            endPendingPlace()
-            return
-        }
-        placement = .goingBack(to: place, locating: locate(place))
+        scroll(to: place)
+        endPendingPlace()
     }
 
-    /// Wait for core to say where `place`'s row sits now, and put it on top.
-    private func locate(_ place: ImportListPlace) -> Task<Void, Never> {
-        let listSlot = listSlot
-        return Task { [weak self] in
-            let located = await listSlot.position(ofPlace: place)
-            guard let self, !Task.isCancelled else { return }
-            // The count and the rows are read apart, so core's answer can be
-            // ahead of the rows the list holds: another row sits there still.
-            if let located, let row = list.row(at: located),
-                case .candidate(let candidateKey) = place.row,
-                row.selectionKey != candidateKey
-            {
-                logger.debug(
-                    "No scroll to row \(located) for candidate \(bridgeCandidateKeyText(candidateKey: candidateKey)): the list still holds another row there"
-                )
-                // A table mounted anew has gone back as far as it can.
-                if case .goingBack(_, let locating?) = placement {
-                    placement = .keeping(locating)
-                }
-                return
-            }
-            placement = .settled
-            if let located {
-                loadCurrentRows()
-                scroll(toTop: located, offset: place.offset)
-            }
-            recordPlace()
-        }
+    private func scroll(to place: ImportListPlace) {
+        scroll(toTop: place.position(in: list), offset: place.offset)
     }
 
-    /// Stop going back to the pending place and stop keeping the place, since
-    /// the table is there or the person or a reveal moved it, and take where
-    /// it is as the place.
+    /// Stop going back to the pending place, since the table is there or the
+    /// person or a reveal moved it, and take where it is as the place.
     func endPendingPlace() {
-        let wentBack =
-            if case .goingBack = placement { true }
-            else { false }
-        settle()
-        if wentBack {
-            recordPlace()
-        }
-    }
-
-    /// Stop waiting for core about the place.
-    private func settle() {
-        placement.cancel()
-        placement = .settled
+        guard goingBackTo != nil else { return }
+        goingBackTo = nil
+        recordPlace()
     }
 
     /// Take the row on top of the table, and how far into it the table is
-    /// scrolled, as the person's place.
+    /// scrolled, as the person's place, and report that row to the list, which
+    /// core follows when it is a release. A table that has yet to take the
+    /// slot's new list records nothing over the place the slot set for it.
     private func recordPlace() {
-        guard !updating, case .settled = placement, let tableView,
-            let clipView = scrollView?.contentView, let row = topRow
+        guard !updating, goingBackTo == nil, list === listSlot.list,
+            let tableView, let clipView = scrollView?.contentView,
+            let row = topRow
         else { return }
         let top = clipView.bounds.minY
+        // The list can have a delivery the table has yet to draw, which moved
+        // the row further down.
+        let listRow = row + list.topRowMovedBy - drawnTopRowMoved
+        let placeRow = placeRow(at: listRow)
         listSlot.place = ImportListPlace(
-            row: placeRow(at: row),
+            row: placeRow,
             position: row,
-            offset: top - tableView.rect(ofRow: row).minY
+            offset: top - tableView.rect(ofRow: row).minY,
+            moved: drawnTopRowMoved
+        )
+        list.showTopRow(
+            listRow,
+            kept: placeRow.candidateKey != nil && !revealing
         )
     }
 

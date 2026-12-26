@@ -102,9 +102,7 @@ async fn changes_order(_cx: &mut TestAppContext) {
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
     let change = (request(), reversed.clone(), Vec::<Vec<u8>>::new());
     assert_eq!(stage.calls("view_change"), [format!("{change:?}")]);
-    let asked = format!("{:?}", (reversed, release_key(1)));
-    let positions = stage.calls("candidate_position");
-    assert!(positions.contains(&asked), "{positions:?}");
+    assert_eq!(stage.calls("view_change.top"), [format!("{:?}", Some(release_key(1)))]);
     stage.finish();
 }
 

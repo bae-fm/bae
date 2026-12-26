@@ -42,13 +42,11 @@ import Foundation
         public let selection: @Sendable () -> ImportSelectionQuery
         private let change:
             @Sendable (
-                BridgeImportListRequest, BridgeImportListRequest, [Data]
+                BridgeImportListRequest, BridgeImportListRequest, [Data], Data?
             ) async throws -> BridgeImportListViewChange
         private let reveal:
             @Sendable (BridgeImportListRequest, Data) async throws
                 -> BridgeImportListReveal?
-        private let position:
-            @Sendable (BridgeImportListRequest, Data) async throws -> UInt64?
         private let firstIdentifying:
             @Sendable (BridgeImportListOrder) async throws -> Data?
 
@@ -65,14 +63,12 @@ import Foundation
             selection: @escaping @Sendable () -> ImportSelectionQuery,
             viewChange:
                 @escaping @Sendable (
-                    BridgeImportListRequest, BridgeImportListRequest, [Data]
+                    BridgeImportListRequest, BridgeImportListRequest, [Data],
+                    Data?
                 ) async throws -> BridgeImportListViewChange,
             revealCandidate:
                 @escaping @Sendable (BridgeImportListRequest, Data)
                 async throws -> BridgeImportListReveal?,
-            candidatePosition:
-                @escaping @Sendable (BridgeImportListRequest, Data) async throws
-                -> UInt64?,
             firstIdentifyingCandidate:
                 @escaping @Sendable (BridgeImportListOrder) async throws
                 -> Data?
@@ -83,7 +79,6 @@ import Foundation
             self.selection = selection
             change = viewChange
             reveal = revealCandidate
-            position = candidatePosition
             firstIdentifying = firstIdentifyingCandidate
         }
 
@@ -119,17 +114,12 @@ import Foundation
                     try await list.viewChange(
                         before: $0,
                         after: $1,
-                        selected: $2
+                        selected: $2,
+                        top: $3
                     )
                 },
                 revealCandidate: {
                     try await list.revealCandidate(
-                        request: $0,
-                        candidateKey: $1
-                    )
-                },
-                candidatePosition: {
-                    try await list.candidatePosition(
                         request: $0,
                         candidateKey: $1
                     )
@@ -142,13 +132,16 @@ import Foundation
 
         /// What showing the list `after` in place of the list `before`
         /// comes to for `selected`, as core decides it: where the list opens,
-        /// and which of `selected` leave the selection.
+        /// and which of `selected` leave the selection. When the list keeps
+        /// the person's place, the answer has where `after` shows the release
+        /// `top`, the one on top of `before`.
         public func viewChange(
             before: BridgeImportListRequest,
             after: BridgeImportListRequest,
-            selected: [Data]
+            selected: [Data],
+            top: Data?
         ) async throws -> BridgeImportListViewChange {
-            try await change(before, after, selected)
+            try await change(before, after, selected, top)
         }
 
         /// What revealing the candidate from the list `request` shows: the
@@ -160,15 +153,6 @@ import Foundation
             _ candidateKey: Data
         ) async throws -> BridgeImportListReveal? {
             try await reveal(request, candidateKey)
-        }
-
-        /// Where the list `request` shows the candidate. `nil` when it does
-        /// not show it.
-        public func candidatePosition(
-            _ request: BridgeImportListRequest,
-            _ candidateKey: Data
-        ) async throws -> UInt64? {
-            try await position(request, candidateKey)
         }
 
         /// The first candidate still being identified, in the order `order`.

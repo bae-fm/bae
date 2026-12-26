@@ -254,7 +254,7 @@ struct ImportListSlotTests {
             makeHandle: {
                 .stub(
                     items: (0..<5).map(candidateItem),
-                    viewChange: { before, after, selected in
+                    viewChange: { before, after, selected, _ in
                         sent.record(Set(selected))
                         return before.view.tab != after.view.tab
                             ? BridgeImportListViewChange(
@@ -262,7 +262,7 @@ struct ImportListSlotTests {
                                 left: [first]
                             )
                             : BridgeImportListViewChange(
-                                opening: .inPlace,
+                                opening: .inPlace(position: nil),
                                 left: [second]
                             )
                     }
@@ -293,10 +293,10 @@ struct ImportListSlotTests {
             defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
-                    viewChange: { _, after, _ in
+                    viewChange: { _, after, _, _ in
                         folds.record(described(after.folds))
                         return BridgeImportListViewChange(
-                            opening: .inPlace,
+                            opening: .inPlace(position: nil),
                             left: []
                         )
                     }
@@ -355,7 +355,7 @@ struct ImportListSlotViewChangeTests {
             makeHandle: {
                 .stub(
                     items: (0..<3).map(candidateItem),
-                    viewChange: { _, request, _ in
+                    viewChange: { _, request, _, _ in
                         await delivery.wait(for: request.view)
                         return BridgeImportListViewChange(
                             opening: .top,
@@ -393,7 +393,7 @@ struct ImportListSlotViewChangeTests {
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
-                    viewChange: { _, _, _ in
+                    viewChange: { _, _, _, _ in
                         BridgeImportListViewChange(
                             opening: .at(position: 60),
                             left: []
@@ -433,10 +433,10 @@ struct ImportListSlotViewChangeTests {
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
-                    viewChange: { before, after, _ in
+                    viewChange: { before, after, _, _ in
                         #expect(before.view.order != after.view.order)
                         return BridgeImportListViewChange(
-                            opening: .inPlace,
+                            opening: .inPlace(position: nil),
                             left: []
                         )
                     }
@@ -447,7 +447,12 @@ struct ImportListSlotViewChangeTests {
         let listening = slot.openings.sink { opened.record($0) }
         slot.startLoad()
         try await Wait.until { slot.list?.idAt(0) != nil }
-        let place = ImportListPlace(row: .atPosition, position: 30, offset: 4)
+        let place = ImportListPlace(
+            row: .atPosition,
+            position: 30,
+            offset: 4,
+            moved: 0
+        )
         slot.place = place
 
         slot.setSortOrder(.oldestFirst)
@@ -523,7 +528,7 @@ struct ImportListSlotViewChangeTests {
                             )
                             .queries(request)
                     },
-                    viewChange: { _, _, _ in
+                    viewChange: { _, _, _, _ in
                         let change = try await line.call("viewChange") {
                             BridgeImportListViewChange(opening: .top, left: [])
                         }

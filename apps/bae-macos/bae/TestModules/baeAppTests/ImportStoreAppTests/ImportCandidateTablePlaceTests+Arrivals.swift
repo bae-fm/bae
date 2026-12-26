@@ -39,10 +39,10 @@ extension ImportCandidateTablePlaceTests {
         }
     }
 
-    /// Core's count and where the row on top sits can arrive before the rows.
+    /// Core's count can arrive before the rows.
     @MainActor
-    @Test("a position answered before its rows keeps the row on top")
-    func aPositionAnsweredBeforeItsRowsKeepsTheRowOnTop() async throws {
+    @Test("a count answered before its rows keeps the row on top")
+    func aCountAnsweredBeforeItsRowsKeepsTheRowOnTop() async throws {
         try await Self.withPlacedList { list, table, window in
             Self.scroll(table, toRow: 30)
             try await list.settled(in: window)
@@ -53,10 +53,7 @@ extension ImportCandidateTablePlaceTests {
                 ImportListHosting.releases("New", 5) + list.rows.value
             )
             try await list.settled(in: window)
-            #expect(
-                list.app.line.calls.all.map(\.name)
-                    .contains("importList.candidatePosition")
-            )
+            #expect(table.numberOfRows == 85)
             try await Self.handOnRows(list, window)
 
             #expect(Self.topRow(of: table) == 35)
@@ -65,8 +62,90 @@ extension ImportCandidateTablePlaceTests {
         }
     }
 
+    /// The row above the view stays loaded beside the row on top, for the
+    /// arrow keys, and is not the row core follows.
+    @MainActor
+    @Test("a row that arrives just above the top one moves nothing")
+    func aRowThatArrivesJustAboveTheTopOneMovesNothing() async throws {
+        try await Self.withPlacedList { list, table, window in
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+            var rows = list.rows.value
+            rows.insert(ImportListHosting.releases("New", 1)[0], at: 30)
+
+            try list.deliver(rows)
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == 31)
+            #expect(list.slot.list?.idAt(31) == "Release 030")
+            #expect(Self.offset(of: 31, in: table) == offset)
+        }
+    }
+
+    @MainActor
+    @Test("a header on top keeps its position")
+    func aHeaderOnTopKeepsItsPosition() async throws {
+        try await Self.withPlacedList { list, table, window in
+            var rows = list.rows.value
+            rows[30] = .groupHeader(
+                header: PreviewData.groupHeader(
+                    key: BridgeFolderReleaseDecisionKey(
+                        watchedFolderPath: Data("/imports".utf8),
+                        relativeFolder: Data("Group".utf8)
+                    ),
+                    name: "Group",
+                    entryCount: 19
+                )
+            )
+            try list.deliver(rows)
+            try await list.settled(in: window)
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+
+            try list.deliver(ImportListHosting.releases("New", 1) + rows)
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == 30)
+            #expect(Self.offset(of: 30, in: table) == offset)
+            #expect(list.slot.place?.position == 30)
+        }
+    }
+
+    /// Rows that land while a table comes back move the row on top as far as
+    /// those that landed while it was away.
+    @MainActor
+    @Test("rows that land while the table comes back keep the row on top")
+    func rowsThatLandWhileTheTableComesBackKeepTheRowOnTop() async throws {
+        try await ImportListHosting.withApp { list in
+            try await list.hosting(size: Self.size) { table in
+                let window = try #require(table.window)
+                try await list.settled(in: window)
+                Self.scroll(table, toRow: 30)
+                try await list.settled(in: window)
+            }
+            list.app.line.hold(read: Self.rowsRead)
+            try list.deliver(
+                ImportListHosting.releases("New", 5) + list.rows.value
+            )
+
+            try await list.hosting(size: Self.size) { table in
+                let window = try #require(table.window)
+                try list.deliver(
+                    ImportListHosting.releases("Newer", 3) + list.rows.value
+                )
+                try await Self.handOnRows(list, window)
+
+                #expect(Self.topRow(of: table) == 38)
+                #expect(list.slot.list?.idAt(38) == "Release 030")
+            }
+        }
+    }
+
     /// A rescan can find that the folder on top no longer passes validation,
-    /// and its row stays the folder's.
+    /// and its row stays the folder's. To core's order the broken folder's row
+    /// is a new one, so the list keeps its position rather than following it.
     @MainActor
     @Test("a row on top that fails validation stays on top")
     func aRowOnTopThatFailsValidationStaysOnTop() async throws {
@@ -89,12 +168,12 @@ extension ImportCandidateTablePlaceTests {
                 )
             )
 
-            try list.deliver(ImportListHosting.releases("New", 5) + rows)
+            try list.deliver(rows)
             try await list.settled(in: window)
 
-            #expect(Self.topRow(of: table) == 35)
-            #expect(Self.offset(of: 35, in: table) == offset)
-            #expect(list.slot.place?.position == 35)
+            #expect(Self.topRow(of: table) == 30)
+            #expect(Self.offset(of: 30, in: table) == offset)
+            #expect(list.slot.place?.position == 30)
         }
     }
 
@@ -393,7 +472,9 @@ extension ImportCandidateTablePlaceTests {
                         for: request
                     )
                 },
-                change: { _, _, _ in .init(opening: .inPlace, left: []) }
+                change: { _, _, _ in
+                    .init(opening: .inPlace(position: nil), left: [])
+                }
             )
         }
     }

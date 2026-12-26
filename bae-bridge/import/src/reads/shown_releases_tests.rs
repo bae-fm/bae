@@ -120,34 +120,6 @@ async fn a_position_on_done_counts_the_releases_still_uploading_first() {
     assert_eq!(position(&lib, &list, "A").await, Some(3));
 }
 
-/// A candidate's position in the view counts only the rows the view shows: a
-/// folded group shows its header alone, and a candidate the filter hides has
-/// no position.
-#[tokio::test]
-async fn a_candidate_position_counts_what_the_view_shows() {
-    let lib = Library::over(bae_app_base::SCHEMA).await;
-    lib.write(
-        lib.scan("Earlier/Release 1")
-            + lib.scan("Earlier/Release 2")
-            + lib.scan("Target/Release 1"),
-    )
-    .await;
-    let list = ImportListRequest::of(view(TriageTab::Pending));
-    let open = position(&lib, &list, "Target/Release 1").await;
-    let list = list.folding(lib.group_key("Earlier"));
-    let folded = position(&lib, &list, "Target/Release 1").await;
-    assert_eq!(
-        (open, folded),
-        (Some(4), Some(2)),
-        "two members of the folded group above it leave the view"
-    );
-    assert_eq!(
-        position(&lib, &list, "Earlier/Release 1").await,
-        None,
-        "the view does not show a member of a folded group"
-    );
-}
-
 /// In the newest-first order a group sorts by its newest member, and a
 /// position counts its header and its members there.
 #[tokio::test]

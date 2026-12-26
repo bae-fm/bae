@@ -117,7 +117,7 @@ struct ImportCandidateTable: NSViewRepresentable {
         // Reading these `@Observable` fields here is what makes SwiftUI
         // update the table when the list delivers or the kept keys change.
         let rows = ImportCandidateTableRows(
-            count: list.positionCount,
+            count: list.stackPositionCount,
             revision: list.contentRevision
         )
         coordinator.update(

@@ -22,7 +22,14 @@ type ActionFeed =
     (LatestStream<BridgeSelectionActionProgress>, LatestFeed<BridgeSelectionActionProgress>);
 type Reveal =
     Box<dyn Fn(BridgeImportListRequest, Vec<u8>) -> ImportAnswer<Option<BridgeImportListReveal>>>;
-type Position = Box<dyn Fn(BridgeImportListRequest, Vec<u8>) -> ImportAnswer<Option<u64>>>;
+type ViewChange = Box<
+    dyn Fn(
+        BridgeImportListRequest,
+        BridgeImportListRequest,
+        ImportKeys,
+        Option<Vec<u8>>,
+    ) -> ImportAnswer<BridgeImportListViewChange>,
+>;
 type ReleaseBeside = Box<
     dyn Fn(
         BridgeImportListRequest,
@@ -55,15 +62,8 @@ pub struct ImportListHandle {
     pub summary: Open<BridgeImportQueueSummary>,
     pub filter_entries: Open<Vec<BridgePendingFilterEntry>>,
     pub selection: Box<dyn Fn() -> ImportSelectionQuery>,
-    pub view_change: Box<
-        dyn Fn(
-            BridgeImportListRequest,
-            BridgeImportListRequest,
-            ImportKeys,
-        ) -> ImportAnswer<BridgeImportListViewChange>,
-    >,
+    pub view_change: ViewChange,
     pub reveal_candidate: Reveal,
-    pub candidate_position: Position,
     pub release_beside: ReleaseBeside,
     pub extend_beside: ExtendBeside,
     pub first_identifying_candidate:
@@ -111,9 +111,8 @@ impl ImportListHandle {
                     values: pulled!(source),
                 }
             }),
-            view_change: command!(list, view_change(before, after, selected)),
+            view_change: command!(list, view_change(before, after, selected, top)),
             reveal_candidate: command!(list, reveal_candidate(request, key)),
-            candidate_position: command!(list, candidate_position(request, key)),
             release_beside: command!(list, release_beside(request, keys, top, upward)),
             extend_beside: command!(list, extend_beside(request, keys, anchor, top, upward)),
             first_identifying_candidate: command!(list, first_identifying_candidate(order)),

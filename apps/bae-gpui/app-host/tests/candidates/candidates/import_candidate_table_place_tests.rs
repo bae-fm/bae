@@ -72,10 +72,9 @@ async fn delivery_keeps_the_row_on_top(_cx: &mut TestAppContext) {
     table.finish();
 }
 
-/// The count of a delivery can arrive ahead of its rows, and core can say where the release on
-/// top sits now while the table still has the rows from before the delivery.
+/// The count of a delivery can arrive ahead of its rows.
 #[gpui::test]
-async fn a_position_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+async fn a_count_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut TestAppContext) {
     let mut table = TableStage::open(fixtures(releases(80))).await;
     table.scroll_to_release(30);
     let top = table.top_of("Release 30");
@@ -83,10 +82,8 @@ async fn a_position_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut Test
 
     table.list.deliver(&request(), page(rows));
     table.app.cx.run_until_parked();
-    for operation in ["subscribe_list_count", "candidate_position"] {
-        assert!(table.app.host.line.hand_on(operation), "{operation} owes no answer");
-        table.app.cx.run_until_parked();
-    }
+    assert!(table.app.host.line.hand_on("subscribe_list_count"), "the count owes no answer");
+    table.app.cx.run_until_parked();
     table.app.settle().unwrap();
 
     assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
@@ -95,8 +92,64 @@ async fn a_position_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut Test
     table.finish();
 }
 
+/// The list measures the rows above the view, and the row core follows is the one on top.
+#[gpui::test]
+async fn a_row_that_arrives_just_above_the_top_one_moves_nothing(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll(row_height() * 30. + px(10.));
+    let top = table.top_of("Release 30");
+    let mut rows = releases(80);
+    rows.insert(30, release(100));
+
+    table.deliver(rows);
+
+    assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
+    assert_eq!(table.place().position, 31);
+    assert_eq!(table.place().offset, px(10.));
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_header_on_top_keeps_its_position(_cx: &mut TestAppContext) {
+    let mut rows = releases(80);
+    rows[30] = header(30);
+    let mut table = TableStage::open(fixtures(rows.clone())).await;
+    table.scroll(row_height() * 30. + px(4.));
+
+    table.deliver(std::iter::once(release(100)).chain(rows).collect());
+
+    assert_eq!(table.place().position, 30);
+    assert_eq!(table.place().offset, px(4.));
+    table.finish();
+}
+
+/// Rows that land while a table comes back move the row on top as far as those that landed while
+/// it was away.
+#[gpui::test]
+async fn rows_that_land_while_the_table_comes_back_keep_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+    table.unmount();
+    let added = |first, count| (first..first + count).map(release).collect::<Vec<_>>();
+
+    table.app.host.line.hold("subscribe_list_view");
+    table.list.deliver(&request(), page([added(100, 5), releases(80)].concat()));
+    table.mount();
+    table.list.deliver(&request(), page([added(200, 3), added(100, 5), releases(80)].concat()));
+    table.app.host.line.release("subscribe_list_view");
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
+    assert_eq!(table.place().position, 38);
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
 /// A rescan can find that the folder on top no longer passes validation, and its row stays the
-/// folder's.
+/// folder's. To core's order the broken folder's row is a new one, so the list keeps its position
+/// rather than following it.
 #[gpui::test]
 async fn a_row_on_top_that_fails_validation_stays_on_top(_cx: &mut TestAppContext) {
     let mut table = TableStage::open(fixtures(releases(80))).await;
@@ -117,9 +170,9 @@ async fn a_row_on_top_that_fails_validation_stays_on_top(_cx: &mut TestAppContex
         },
     };
 
-    table.deliver((100..105).map(release).chain(rows).collect());
+    table.deliver(rows);
 
-    assert_eq!(table.place().position, 35);
+    assert_eq!(table.place().position, 30);
     assert_eq!(table.place().offset, px(0.));
     table.finish();
 }
@@ -423,7 +476,7 @@ fn reorderable() -> FakeImportListFixtures {
     fixtures.change.set(
         (request(), reordered, Vec::new()),
         vec![Ok(BridgeImportListViewChange {
-            opening: BridgeImportListOpening::InPlace,
+            opening: BridgeImportListOpening::InPlace { position: None },
             left: Vec::new(),
         })],
     );
@@ -459,11 +512,9 @@ async fn a_scroll_while_another_order_is_read_stays(_cx: &mut TestAppContext) {
     let top = table.top_of("Release 30");
     set_oldest_first(&mut table);
     table.app.cx.run_until_parked();
-    // Core answers the view change and where the list opens, and then the new order's rows wait.
-    for _ in 0..2 {
-        assert!(table.app.host.line.hand_on_next());
-        table.app.cx.run_until_parked();
-    }
+    // Core answers the view change, and then the new order's rows wait.
+    assert!(table.app.host.line.hand_on_next());
+    table.app.cx.run_until_parked();
 
     // `counted` settles before its action, which would land the rows ahead of the scroll.
     table.app.take_work();

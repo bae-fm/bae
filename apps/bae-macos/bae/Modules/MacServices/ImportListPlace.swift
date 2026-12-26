@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import CoreGraphics
 import Foundation
 
@@ -8,12 +9,16 @@ import Foundation
 public struct ImportListPlace: Equatable {
     /// The row on top, as far as the list had loaded it.
     public enum Row: Equatable {
-        /// A candidate's row, which core can say where it sits now.
+        /// A candidate's row, which core follows as rows come or go above it.
         case candidate(candidateKey: Data)
         /// A group header's row, a broken folder's, or a row whose page the
-        /// list had not loaded: core can't say where it sits now, so the
-        /// place is its position.
+        /// list had not loaded: the list keeps its position.
         case atPosition
+
+        public var candidateKey: Data? {
+            guard case .candidate(let candidateKey) = self else { return nil }
+            return candidateKey
+        }
     }
 
     public let row: Row
@@ -21,14 +26,27 @@ public struct ImportListPlace: Equatable {
     public let position: Int
     /// How far into the row the table was scrolled, in points.
     public let offset: CGFloat
+    /// The list's `topRowMovedBy` for the rows the table drew when the place was
+    /// taken.
+    public let moved: Int
 
     public init(
         row: Row,
         position: Int,
-        offset: CGFloat
+        offset: CGFloat,
+        moved: Int
     ) {
         self.row = row
         self.position = position
         self.offset = offset
+        self.moved = moved
+    }
+
+    /// Where the row is in the rows `list` has now.
+    @MainActor
+    public func position(
+        in list: PaginatedList<BridgeImportListItem>
+    ) -> Int {
+        position + list.topRowMovedBy - moved
     }
 }

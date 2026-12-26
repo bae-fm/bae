@@ -51,7 +51,7 @@ import Foundation
                                 )
                         )
                     },
-                    viewChange: { _, _, _ in
+                    viewChange: { _, _, _, _ in
                         BridgeImportListViewChange(opening: .top, left: [])
                     },
                     revealCandidate: { request, key in
@@ -63,9 +63,6 @@ import Foundation
                                     at: UInt64(position)
                                 )
                             }
-                    },
-                    candidatePosition: { _, key in
-                        position(of: key, in: items).map(UInt64.init)
                     },
                     firstIdentifyingCandidate: { _ in nil }
                 )

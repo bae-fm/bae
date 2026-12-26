@@ -18,7 +18,7 @@
     /// rows on screen makes a new window due.
     struct FakeListWindow {
         private let pages: Bool
-        private var shown: ClosedRange<Int>
+        private(set) var shown: ClosedRange<Int>
         /// The last window delivered.
         private var delivered: Delivered?
 
@@ -54,6 +54,13 @@
             // A window equal to the last one is not delivered again.
             return (wanted.start, wanted.limit)
                 != (delivered.start, delivered.limit)
+        }
+
+        /// Move the rows on screen `movedBy` rows further down the list, as
+        /// core does with the row a screen keeps on top.
+        mutating func follow(_ movedBy: Int) {
+            shown =
+                (shown.lowerBound + movedBy)...(shown.upperBound + movedBy)
         }
 
         /// The window of the rows on screen.

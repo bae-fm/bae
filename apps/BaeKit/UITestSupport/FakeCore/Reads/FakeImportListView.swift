@@ -15,13 +15,17 @@
             private struct WindowState {
                 var rows: [BridgeImportListItem]
                 var window: FakeListWindow
+                /// Whether the screen keeps its top row, as it last reported.
+                var keepsTopRow: Bool
+                /// How far the next window says core moved that row.
+                var topRowMovedBy = 0
             }
 
             init(
                 line: OwedAnswers,
                 arguments: ReadArguments,
                 rows: [BridgeImportListItem],
-                shown: ClosedRange<UInt64>,
+                shown: BridgeRowsOnScreen,
                 pages: Bool
             ) {
                 state = Recorded(
@@ -29,9 +33,10 @@
                         rows: rows,
                         window: FakeListWindow(
                             pages: pages,
-                            first: shown.lowerBound,
-                            last: shown.upperBound
-                        )
+                            first: shown.first,
+                            last: shown.last
+                        ),
+                        keepsTopRow: shown.keepsTopRow
                     )
                 )
                 values = PullQueue(
@@ -56,6 +61,7 @@
 
             public override func setVisible(rows: BridgeRowsOnScreen) {
                 state.change {
+                    $0.keepsTopRow = rows.keepsTopRow
                     guard $0.window.show(first: rows.first, last: rows.last)
                     else {
                         return
@@ -66,6 +72,16 @@
 
             func deliver(_ rows: [BridgeImportListItem]) {
                 state.change {
+                    if $0.keepsTopRow {
+                        let movedBy = ListViewDelivery<BridgeImportListItem>
+                            .movedTopRow(
+                                at: $0.window.shown.lowerBound,
+                                from: $0.rows,
+                                to: rows
+                            )
+                        $0.window.follow(movedBy)
+                        $0.topRowMovedBy = movedBy
+                    }
                     $0.rows = rows
                     owe(&$0)
                 }
@@ -77,9 +93,10 @@
                     .init(
                         start: UInt64(delivery.start),
                         rows: delivery.rows,
-                        topRowMovedBy: 0
+                        topRowMovedBy: Int64(state.topRowMovedBy)
                     )
                 )
+                state.topRowMovedBy = 0
             }
         }
     #endif

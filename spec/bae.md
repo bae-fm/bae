@@ -2825,7 +2825,9 @@ groups it folds, and each read of the list takes them: a group that leaves the
 list and comes back under the same folder comes back folded. Folding or opening
 every group is one change, and it holds for the groups Found gains later: once
 the person folds every group, Found shows each new group folded too, until the
-person opens that group. A header offers to read its
+person opens that group. Another sort order, and folding or opening groups,
+keep the release on top where it is; when a fold hides that release, the list
+keeps its position. A header offers to read its
 folder as one release (§3.1) when a stored reading of the folder keeps its
 releases apart, or, with nothing stored, when the folder is the nearest one
 above some release that holds two releases or more, counting the releases of
@@ -9863,8 +9865,8 @@ in range and its row has yet to arrive. The list keeps the top row's identity
 and offset when rows shift above it. If the row disappears, the list uses the
 current position. When a change gives the top row another place in the order, as
 a rename does in a list sorted by name, a list on Windows and Linux uses the
-current position, though the album grid and the import list still follow their
-top album or release there (§2.1, §3.2). Elsewhere the list follows the row if
+current position, though the album grid still follows its top album there
+(§2.1). Elsewhere the list follows the row if
 the rows it reads around the screen still include it, and otherwise uses the
 current position. When the iPhone's queue loses its top row in one of these
 ways, it keeps in place the next row on screen that it still reads, and uses the

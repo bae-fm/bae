@@ -164,8 +164,11 @@ pub enum BridgeImportListOpening {
     /// position the row sits at, where the list opens.
     At { position: u64 },
     /// Where the person is in the list: another order or another fold moves
-    /// rows within the same view, so the list keeps the row on top on top.
-    InPlace,
+    /// rows within the same view, so the list keeps the release on top on
+    /// top. `position` is where the new list shows that release, and none when
+    /// it does not show it or no release is on top, so the list keeps its
+    /// position.
+    InPlace { position: Option<u64> },
 }
 
 /// What showing a list under a new request comes to: where it opens, and the

@@ -156,7 +156,8 @@ enum ImportListFixture {
             },
             change: { before, after, _ in
                 let opening: BridgeImportListOpening =
-                    before.view.order == after.view.order ? .top : .inPlace
+                    before.view.order == after.view.order
+                    ? .top : .inPlace(position: nil)
                 return .init(opening: opening, left: [])
             }
         )

@@ -11,9 +11,13 @@ final class MutableImportList: @unchecked Sendable {
     private final class View: @unchecked Sendable {
         let feed = ImportFeed<ListViewDelivery<BridgeImportListItem>>()
         var shown: ClosedRange<Int>
+        var keepsTopRow: Bool
         var stopped = false
 
-        init(_ shown: ClosedRange<Int>) { self.shown = shown }
+        init(_ rows: BridgeRowsOnScreen) {
+            shown = rows.positions
+            keepsTopRow = rows.keepsTopRow
+        }
     }
 
     private let lock = NSLock()
@@ -27,16 +31,22 @@ final class MutableImportList: @unchecked Sendable {
         self.items = items
     }
 
-    private func delivery(of shown: ClosedRange<Int>)
-        -> ListViewDelivery<BridgeImportListItem>
-    {
+    private func delivery(
+        of shown: ClosedRange<Int>,
+        topRowMovedBy: Int = 0
+    ) -> ListViewDelivery<BridgeImportListItem> {
         lock.withLock {
-            BridgeListQueries<BridgeImportListItem>
+            let window = BridgeListQueries<BridgeImportListItem>
                 .fixedDelivery(
                     first: shown.lowerBound,
                     last: shown.upperBound,
                     rows: items
                 )
+            return ListViewDelivery(
+                start: window.start,
+                rows: window.rows,
+                topRowMovedBy: topRowMovedBy
+            )
         }
     }
 
@@ -58,15 +68,28 @@ final class MutableImportList: @unchecked Sendable {
 
     /// Replace the list's items and deliver the change to everything open.
     func replaceItems(_ next: [BridgeImportListItem]) async {
-        let views = lock.withLock {
+        let (before, views) = lock.withLock {
+            let before = items
             items = next
-            return self.views.filter { !$0.stopped }
+            return (before, self.views.filter { !$0.stopped })
         }
         for feed in lock.withLock({ counts }) {
             feed.emit(count)
         }
         for view in views {
-            view.feed.emit(delivery(of: view.shown))
+            var movedBy = 0
+            if view.keepsTopRow {
+                movedBy = ListViewDelivery<BridgeImportListItem>
+                    .movedTopRow(
+                        at: view.shown.lowerBound,
+                        from: before,
+                        to: next
+                    )
+                view.shown =
+                    (view.shown.lowerBound
+                        + movedBy)...(view.shown.upperBound + movedBy)
+            }
+            view.feed.emit(delivery(of: view.shown, topRowMovedBy: movedBy))
         }
     }
 
@@ -83,7 +106,7 @@ final class MutableImportList: @unchecked Sendable {
     }
 
     /// A handle over this list, whose view changes open at the top, and
-    /// which says where a candidate sits among the items as they are now.
+    /// which reveals a candidate where it sits among the items now.
     var handle: ImportListHandle {
         .stub(
             queries: { [self] _ in queries },
@@ -96,9 +119,6 @@ final class MutableImportList: @unchecked Sendable {
                             at: UInt64(position)
                         )
                     }
-            },
-            candidatePosition: { [self] _, key in
-                position(of: key).map(UInt64.init)
             }
         )
     }
@@ -120,12 +140,13 @@ final class MutableImportList: @unchecked Sendable {
     private var queries: BridgeListQueries<BridgeImportListItem> {
         BridgeListQueries(
             view: { [self] shown in
-                let view = View(shown.positions)
+                let view = View(shown)
                 lock.withLock { views.append(view) }
                 view.feed.emit(answer(view.shown))
                 return ListViewQuery(
                     setVisible: { [self] rows in
                         view.shown = rows.positions
+                        view.keepsTopRow = rows.keepsTopRow
                         view.feed.emit(answer(view.shown))
                     },
                     values: PulledValues(

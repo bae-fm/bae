@@ -1,7 +1,7 @@
 //! What showing the import list under a new request comes to: where it opens,
 //! and which selected rows another view or a fold takes out of it.
 
-use super::shown_releases::shown_params;
+use super::shown_releases::{position_of, shown_params};
 use crate::types::{BridgeImportListOpening, BridgeImportListViewChange};
 use bae_import::import_list::list_items::ListBinding;
 use bae_import::{CandidateKey, ImportListRequest};
@@ -75,23 +75,31 @@ coven::read!(
 /// the selected `keys`. Another tab, filter or search narrows the list anew:
 /// it opens at the first of `keys` it shows, or at its top, and the keys it
 /// doesn't show leave the selection. Another order or another fold shows the
-/// same view: the list keeps the person's place, and the keys a fold hid
-/// leave the selection.
+/// same view: the list keeps the person's place, at where it shows `top`, the
+/// release on top of the list before, and the keys a fold hid leave the
+/// selection.
 pub(crate) fn view_change(
     sql: &impl bae_store::ReadStatements,
     before: &ImportListRequest,
     after: &ImportListRequest,
     keys: &[CandidateKey],
+    top: Option<&CandidateKey>,
 ) -> Result<BridgeImportListViewChange, DbError> {
     let narrowed_anew = before.view.tab != after.view.tab
         || before.view.search != after.view.search
         || before.entry() != after.entry();
     match narrowed_anew {
         true => opening(sql, after, keys),
-        false => Ok(BridgeImportListViewChange {
-            opening: BridgeImportListOpening::InPlace,
-            left: hidden_by(sql, before, after, keys)?,
-        }),
+        false => {
+            let position = match top {
+                Some(top) => position_of(sql, after, top)?,
+                None => None,
+            };
+            Ok(BridgeImportListViewChange {
+                opening: BridgeImportListOpening::InPlace { position },
+                left: hidden_by(sql, before, after, keys)?,
+            })
+        }
     }
 }
 
