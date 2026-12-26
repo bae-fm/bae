@@ -84,6 +84,6 @@ struct FactListTests {
         #expect(
             area.text(reportingTo: BugReports(bugs)) == "Something went wrong."
         )
-        #expect(bugs.details == ["no name for the country code invalid"])
+        #expect(bugs.details == ["no name for a country code"])
     }
 }
