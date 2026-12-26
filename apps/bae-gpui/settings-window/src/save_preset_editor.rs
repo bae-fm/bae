@@ -271,7 +271,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             Some(SentName::Unanswered(sent)) => sent,
             Some(SentName::Failed(_)) | None => &preset.name,
         };
-        if name.trim().is_empty() || self.name_refused(cx) || name == *latest {
+        if !self.name_is_usable(cx) || name == *latest {
             return;
         }
         self.names.sent = Some(SentName::Unanswered(name.clone()));
@@ -467,7 +467,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         }
     }
 
-    /// Whether *Done* may close the sheet: the field holds a name core has not refused.
+    /// Whether the field has a name that core may be sent and *Done* may close the sheet on: not
+    /// blank, and not one core has refused.
     fn name_is_usable(&self, cx: &App) -> bool {
         let name = self.name.read(cx).text();
         !name.trim().is_empty() && !self.name_refused(cx)
