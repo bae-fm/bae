@@ -253,10 +253,12 @@ extension WelcomeWindow {
 
     /// Returns once the app's call `name`, which the test holds, has reached
     /// the fake: the app makes it after steps that no settle counts, such as
-    /// an alert's answer and the task that removes a library.
-    func held(_ name: String) async throws {
+    /// an alert's answer and the task that removes a library. `arguments`
+    /// says which call, where an earlier one of the same name already has
+    /// reached the fake.
+    func held(_ name: String, arguments: String? = nil) async throws {
         try await Wait.until("the app's \(name) call to reach the fake") {
-            !calls(name).isEmpty
+            calls(name).contains { arguments == nil || $0 == arguments }
         }
     }
 

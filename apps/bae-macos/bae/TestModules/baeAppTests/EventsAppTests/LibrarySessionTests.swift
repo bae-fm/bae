@@ -206,7 +206,10 @@ extension LibrarySessionTests {
             welcome.host.openGate.change { $0 = gate }
             welcome.host.openError.change { $0 = Self.locked }
             try welcome.app.chooseInOpenLibrary(Self.other.title)
-            try await welcome.held("openLibrary")
+            try await welcome.held(
+                "openLibrary",
+                arguments: "\(Self.other.id), true, progress"
+            )
 
             try await welcome.count(
                 .libraryOpening(.pickOpenLibrary),
@@ -214,8 +217,11 @@ extension LibrarySessionTests {
             ) {
                 try welcome.app.chooseInOpenLibrary(Self.home.title)
                 gate.signal()
-            } until: {
-                delegate.openProgress == nil
+                // The open given up ends off the main thread, with the
+                // library's screen already back, so no settle waits for it.
+                try await Wait.until("the open given up to end") {
+                    delegate.openProgress == nil
+                }
             }
             #expect(try welcome.shows("No albums"))
             #expect(try !welcome.shows("Library locked"))
