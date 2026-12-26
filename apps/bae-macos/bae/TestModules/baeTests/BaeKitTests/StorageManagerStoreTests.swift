@@ -36,12 +36,20 @@ private final class OpenedReads: @unchecked Sendable {
     private let lock = NSLock()
     private var lists: [List] = []
     private var selections: [[String]] = []
+    private var selectionReads = 0
+    private var holdsSelectionAnswers = false
     private var runs: [Run] = []
     private var everyAsks: [(filter: BridgeStorageFilter, search: String)] =
         []
 
     var opened: [List] { lock.withLock { lists } }
     var selected: [[String]] { lock.withLock { selections } }
+    var selectionReadsOpened: Int { lock.withLock { selectionReads } }
+
+    /// No selection read answers from now on.
+    func holdSelectionAnswers() {
+        lock.withLock { holdsSelectionAnswers = true }
+    }
     var runsAsked: [Run] { lock.withLock { runs } }
     var allAsked: [(filter: BridgeStorageFilter, search: String)] {
         lock.withLock { everyAsks }
@@ -62,6 +70,32 @@ private final class OpenedReads: @unchecked Sendable {
         )
     }
 
+    /// Count a selection read, and answer it with `answers` until the test
+    /// holds selection answers.
+    private func openSelection(
+        answers: [Set<String>: BridgeStorageSelection]
+    ) -> StorageSelectionQuery {
+        lock.withLock { selectionReads += 1 }
+        let fixed = StorageSelectionQuery.fixed(
+            answers: UnansweredCount()
+        ) { ids in
+            guard let selection = answers[ids] else {
+                preconditionFailure("no selection answer for \(ids)")
+            }
+            return selection
+        }
+        return StorageSelectionQuery(
+            setSelected: { [self] ids in
+                let held = lock.withLock {
+                    selections.append(ids.sorted())
+                    return holdsSelectionAnswers
+                }
+                if !held { try fixed.setSelected(ids) }
+            },
+            values: fixed.values
+        )
+    }
+
     /// A library over `rows` whose selection read answers each set of ids
     /// with its entry in `answers`.
     func library(
@@ -77,23 +111,7 @@ private final class OpenedReads: @unchecked Sendable {
                     )
                 },
                 storageSelection: { [self] _, _ in
-                    let fixed = StorageSelectionQuery.fixed(
-                        answers: UnansweredCount()
-                    ) { ids in
-                        guard let selection = answers[ids] else {
-                            preconditionFailure(
-                                "no selection answer for \(ids)"
-                            )
-                        }
-                        return selection
-                    }
-                    return StorageSelectionQuery(
-                        setSelected: { [self] ids in
-                            lock.withLock { selections.append(ids.sorted()) }
-                            try fixed.setSelected(ids)
-                        },
-                        values: fixed.values
-                    )
+                    openSelection(answers: answers)
                 },
                 storageIdsBetween: { [self] sort, filter, search, from, to in
                     lock.withLock {
@@ -269,6 +287,49 @@ struct StorageManagerStoreTests {
         try await Wait.until {
             store.answered(for: [rows[0].id, rows[1].id]) != nil
         }
+        #expect(store.soleRelease == nil)
+        store.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "a sort keeps the inspector's release, and a new search drops it until core answers"
+    )
+    func soleReleaseStaysThroughASortAndNotASearch() async throws {
+        let reads = OpenedReads()
+        let rows = Array(PreviewData.storageRows.prefix(3))
+        let store = StorageManagerStore(
+            library: reads.library(
+                rows: rows,
+                answers: [
+                    []: .nothing,
+                    [rows[0].id]: .of(
+                        [rows[0]],
+                        actions: rows[0].release.storageActions,
+                        sole: BridgeStorageSoleRelease(
+                            releaseId: rows[0].id,
+                            albumTitle: rows[0].album.title
+                        )
+                    ),
+                ]
+            ),
+            onError: { Issue.record("Read failed: \($0)") }
+        )
+        store.update(filter: .all, sort: byTitle, search: "")
+        store.select([rows[0].id])
+        try await Wait.until { store.soleRelease == rows[0].id }
+
+        let byTitleList = store.list
+        store.update(filter: .all, sort: bySize, search: "")
+        try await Wait.until { store.list !== byTitleList }
+        #expect(reads.selectionReadsOpened == 1)
+        #expect(store.soleRelease == rows[0].id)
+
+        reads.holdSelectionAnswers()
+        let unsearched = store.list
+        store.update(filter: .all, sort: bySize, search: "Album")
+        try await Wait.until { store.list !== unsearched }
+        #expect(reads.selectionReadsOpened == 2)
         #expect(store.soleRelease == nil)
         store.cancel()
     }

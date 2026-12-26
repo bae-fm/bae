@@ -37,18 +37,15 @@ public final class StorageManagerStore {
     /// offers.
     private var answer: BridgeStorageSelection? {
         didSet {
-            // No answer, while a new list's selection read opens, names no
-            // other release.
-            guard let answer else { return }
-            let sole = answer.held?.sole?.releaseId
+            let sole = answer?.held?.sole?.releaseId
             if sole != soleRelease { soleRelease = sole }
         }
     }
     /// The one release the list holds among the ones core last answered for,
-    /// when it holds exactly one; `nil` for none or several, and once the
-    /// store is cancelled. It changes only when that release does, so a new
-    /// answer for the same release, or none while a new list's selection read
-    /// opens, runs no view that shows it.
+    /// when it holds exactly one; `nil` for none or several, and until core
+    /// answers for a new filter or search, so nothing showing it shows a
+    /// release the list doesn't. It changes only when that release does, so
+    /// a new answer for the same release runs no view that shows it.
     public private(set) var soleRelease: String?
 
     @ObservationIgnored
@@ -61,7 +58,7 @@ public final class StorageManagerStore {
     @ObservationIgnored
     private var generation = 0
     /// Which of the selection the list holds, read live for the list
-    /// shown: each new list on screen opens another.
+    /// shown: a new filter or search opens another.
     @ObservationIgnored
     private var selectionQuery: StorageSelectionQuery?
     @ObservationIgnored
@@ -125,14 +122,20 @@ public final class StorageManagerStore {
     }
 
     /// Put `next` on screen in place of the list shown, and open the selection
-    /// read for it, so that the selection and each read about the releases
-    /// answer for the rows the person sees.
+    /// read for its filter and search, so that the selection and each read
+    /// about the releases answer for the rows the person sees. A sort changes
+    /// no release the list holds, so the selection read and its answer stay
+    /// through it.
     private func show(_ next: ShownList) {
         generation += 1
+        let sameReleases =
+            shown?.filter == next.filter && shown?.search == next.search
         let old = list
         shown = next
         old?.cancel()
-        openSelection(filter: next.filter, search: next.search)
+        if !sameReleases {
+            openSelection(filter: next.filter, search: next.search)
+        }
     }
 
     /// Ask which of `selection` the list holds.
@@ -302,7 +305,6 @@ public final class StorageManagerStore {
         generation += 1
         selection = []
         answer = nil
-        soleRelease = nil
         rebuildTask.cancel()
         list?.cancel()
         shown = nil
