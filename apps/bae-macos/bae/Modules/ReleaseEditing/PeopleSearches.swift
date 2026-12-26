@@ -96,6 +96,8 @@ final class PeopleSearches {
         catalogSearch.replace {
             do {
                 try await opened.clock.sleep(for: Self.catalogPause)
+                // A pause that ended before the cancel throws nothing.
+                try Task.checkCancellation()
             }
             catch {
                 return

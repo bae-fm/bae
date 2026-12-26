@@ -8,6 +8,8 @@ bae_swift_test_library(
         "ChoiceArrowKeysTests.swift",
         "MacCopyTextTests.swift",
         "MacDisclosureTests.swift",
+        "MacPeoplePickerFixture.swift",
+        "MacPeoplePickerSearchTests.swift",
         "MacPeoplePickerTests.swift",
         "MacPickListTests.swift",
         "MacRecordLinksTests.swift",

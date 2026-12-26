@@ -2078,7 +2078,13 @@ reason = "The Mac's picker tells an AppKit radio group where each disc is, and G
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/MacPeoplePickerTests.swift::eachLetterTypedAtOnceReachesBothSearches",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/MacPeoplePickerSearchTests.swift::aLetterTypedAsThePauseEndsAsksForItsNameAlone",
+]
+reason = "A cancelled Swift task runs on after a pause that has already ended, and GPUI drops the pause's task when the text changes, so the task never runs again."
+
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/MacPeoplePickerSearchTests.swift::eachLetterTypedAtOnceReachesBothSearches",
 ]
 reason = "SwiftUI drops a view's later changes within one display frame, and GPUI tells the dropdown of the field's last text after each update."
 
