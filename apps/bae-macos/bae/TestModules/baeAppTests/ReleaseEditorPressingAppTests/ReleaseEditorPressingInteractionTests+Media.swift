@@ -802,18 +802,11 @@ enum EditorMedia {
     {
         let pictures = [front, back]
             .map { image in
-                BridgeReleasePicture(
-                    key: image.key,
-                    image: .releaseImage(
-                        releaseId: releaseId,
-                        source: image.source
-                    ),
-                    name: .file(name: image.name),
-                    choice: image.key == front.key
-                        ? .cover
-                        : .offered(
-                            selection: .releaseImage(fileId: image.fileId)
-                        )
+                BridgeReleasePicture.releaseFile(
+                    id: image.fileId,
+                    name: image.name,
+                    releaseId: releaseId,
+                    isCover: image.key == front.key
                 )
             }
         return BridgeReleaseGallery(

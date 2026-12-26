@@ -44,7 +44,7 @@ extension BridgeReleaseGallery {
             pending: [],
             catalogLinked: true,
             waiting: false,
-            cover: nil,
+            cover: pictures.first { $0.choice == .cover }?.key,
             showsStrip: pictures.count > 1,
             shown: nil
         )
