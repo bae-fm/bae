@@ -290,20 +290,22 @@ private struct SwitchFixture: View {
     let setting: SwitchSetting
 
     @State
-    private var action = SwitchAction()
+    private var action = LatestActionSlot<@MainActor (Bool) -> Void>()
 
     var body: some View {
         MacSwitch(
             "Restore on launch",
             isOn: setting.isOn,
-            action: action
-        ) { isOn in
-            setting.turns.append(isOn)
-            setting.isOn = isOn
-        }
+            set: action.keep(turn)
+        )
         .frame(
             maxWidth: .infinity,
             maxHeight: .infinity
         )
+    }
+
+    private func turn(to isOn: Bool) {
+        setting.turns.append(isOn)
+        setting.isOn = isOn
     }
 }

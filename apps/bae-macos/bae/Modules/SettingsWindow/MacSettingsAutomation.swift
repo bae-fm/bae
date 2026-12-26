@@ -51,7 +51,8 @@ struct AutomationSettingsContent: View {
     @State
     private var heldEnabled: HeldToggle?
     @State
-    private var switchAction = SwitchAction()
+    private var switchAction =
+        LatestActionSlot<@MainActor (Bool) -> Void>()
     /// How many saves have started, which names each save.
     @State
     private var saves = 0
@@ -123,8 +124,7 @@ struct AutomationSettingsContent: View {
                     MacSwitch(
                         "Enable MCP server",
                         isOn: enabled,
-                        action: switchAction,
-                        set: setEnabled
+                        set: switchAction.keep(setEnabled)
                     )
                 }
                 MacFieldRow("Port") {

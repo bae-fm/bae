@@ -18,9 +18,14 @@ struct PresetBitrateRow: View {
     let changeQuality: @MainActor (BridgeSaveQuality) async throws -> Void
     @Environment(\.commandCount)
     private var commandCount
+    /// The line the pop-up writes.
+    @State
+    private var choice = PresetChoice<UInt32>()
     /// What the pop-up writes with.
     @State
-    private var action = PresetWrite<UInt32>()
+    private var write = LatestActionSlot<
+        @MainActor (UInt32) async throws -> Void
+    >()
 
     /// The bitrates of `accepted` as the pop-up offers them.
     @MacPopUpBuilder<UInt32>
@@ -40,8 +45,8 @@ struct PresetBitrateRow: View {
             PresetPopUpButton(
                 "Bitrate",
                 value: bitrate,
-                action: action,
-                write: { bitrate in
+                choice: choice,
+                write: write.keep { bitrate in
                     try await writes.perform(counting: commandCount) {
                         try await changeQuality(
                             .bitrateKbps(bitrateKbps: bitrate)

@@ -16,9 +16,14 @@ struct PresetBitDepthRow: View {
     let changeQuality: @MainActor (BridgeSaveQuality) async throws -> Void
     @Environment(\.commandCount)
     private var commandCount
+    /// The line the pop-up writes.
+    @State
+    private var choice = PresetChoice<BridgeSaveBitDepth>()
     /// What the pop-up writes with.
     @State
-    private var action = PresetWrite<BridgeSaveBitDepth>()
+    private var write = LatestActionSlot<
+        @MainActor (BridgeSaveBitDepth) async throws -> Void
+    >()
 
     /// The bit depths the pop-up offers.
     @MacPopUpBuilder<BridgeSaveBitDepth>
@@ -40,8 +45,8 @@ struct PresetBitDepthRow: View {
             PresetPopUpButton(
                 "Bit depth",
                 value: bitDepth,
-                action: action,
-                write: { bitDepth in
+                choice: choice,
+                write: write.keep { bitDepth in
                     try await writes.perform(counting: commandCount) {
                         try await changeQuality(.bitDepth(bitDepth: bitDepth))
                     }

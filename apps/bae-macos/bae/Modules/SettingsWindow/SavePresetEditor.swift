@@ -60,9 +60,14 @@ struct SavePresetEditor: View {
     /// was chosen.
     @State
     private var writes = SerialCommands()
+    /// The format the Format pop-up writes.
+    @State
+    private var formatChoice = PresetChoice<BridgeSaveFormat>()
     /// What the Format pop-up writes with.
     @State
-    private var formatAction = PresetWrite<BridgeSaveFormat>()
+    private var formatWrite = LatestActionSlot<
+        @MainActor (BridgeSaveFormat) async throws -> Void
+    >()
     @State
     private var presence = ScreenPresence()
 
@@ -90,7 +95,7 @@ struct SavePresetEditor: View {
                 nameRow
                 formatRow
                 qualityRow
-                    .modifier(ClosedWhileWriting(format: formatAction))
+                    .modifier(ClosedWhileWriting(format: formatChoice))
             }
         } footer: {
             MacSheetFooter {
@@ -200,8 +205,8 @@ struct SavePresetEditor: View {
         PresetPopUpButton(
             "Format",
             value: preset.codec.format,
-            action: formatAction,
-            write: changeFormatAfterName
+            choice: formatChoice,
+            write: formatWrite.keep(changeFormatAfterName)
         ) {
             Self.formatOptions
         }
@@ -260,7 +265,7 @@ struct SavePresetEditor: View {
 /// `format` itself, so the editor's body doesn't run as the write starts and
 /// ends.
 private struct ClosedWhileWriting: ViewModifier {
-    let format: PresetWrite<BridgeSaveFormat>
+    let format: PresetChoice<BridgeSaveFormat>
 
     func body(content: Content) -> some View {
         content.keepsPopUpMenusClosed(format.isWriting)

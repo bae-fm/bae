@@ -9,7 +9,7 @@ struct SettingToggleRow<Help: View>: View {
     private var countsBody
 
     @State
-    private var action = SwitchAction()
+    private var action = LatestActionSlot<@MainActor (Bool) -> Void>()
 
     let title: LocalizedStringKey
     let note: LocalizedStringKey?
@@ -41,7 +41,7 @@ struct SettingToggleRow<Help: View>: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacRow(title) {
-            MacSwitch(title, isOn: isOn, action: action, set: set)
+            MacSwitch(title, isOn: isOn, set: action.keep(set))
                 .disabled(!canChange)
         }
         .note(note.map { Text($0) })

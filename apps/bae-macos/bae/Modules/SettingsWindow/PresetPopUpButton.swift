@@ -3,21 +3,13 @@ import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
-import os.log
 
-private let logger = Logger.bae("PresetPopUpButton")
-
-/// What a `PresetPopUpButton` runs when the person chooses a line, and the
-/// line it writes while that write runs. The view that shows the pop-up keeps
-/// one in its state and hands the pop-up the same one on each run of its body,
-/// so SwiftUI, which can't compare closures, has none to count as a change to
-/// the pop-up.
+/// The line a `PresetPopUpButton` writes while that write runs. The view that
+/// shows the pop-up keeps one in its state, so a view around the pop-up can
+/// read whether a write runs.
 @MainActor
 @Observable
-final class PresetWrite<Value: Equatable> {
-    /// The closure of the pop-up that was built last.
-    @ObservationIgnored
-    fileprivate var send: (@MainActor (Value) async throws -> Void)?
+final class PresetChoice<Value: Equatable> {
     fileprivate var chosen: HeldWhileWriting<Value>?
 
     /// Whether a write of a chosen line runs.
@@ -33,34 +25,33 @@ struct PresetPopUpButton<Value: Hashable>: View {
     private let title: LocalizedStringKey
     /// What the preset's live read has.
     private let value: Value
-    private let action: PresetWrite<Value>
+    private let choice: PresetChoice<Value>
+    private let write: LatestAction<@MainActor (Value) async throws -> Void>
     private let options: () -> [MacPopUpEntry<Value>]
 
     @Environment(UiStore.self)
     private var uiStore
     @Environment(\.commandCount)
     private var commandCount
-    @Environment(BugReports.self)
-    private var bugReports
 
-    /// `write` writes the value the person chooses, and `action` keeps the
-    /// newest `write`.
+    /// `write` writes the value the person chooses, and `choice` keeps it
+    /// while the write runs.
     init(
         _ title: LocalizedStringKey,
         value: Value,
-        action: PresetWrite<Value>,
-        write: @escaping @MainActor (Value) async throws -> Void,
+        choice: PresetChoice<Value>,
+        write: LatestAction<@MainActor (Value) async throws -> Void>,
         @MacPopUpBuilder<Value> options:
             @escaping () -> [MacPopUpEntry<Value>]
     ) {
-        action.send = write
         self.title = title
         self.value = value
-        self.action = action
+        self.choice = choice
+        self.write = write
         self.options = options
     }
 
-    private var shown: Value { action.chosen?.value ?? value }
+    private var shown: Value { choice.chosen?.value ?? value }
 
     var body: some View {
         MacPopUpButton(
@@ -72,30 +63,21 @@ struct PresetPopUpButton<Value: Hashable>: View {
         .countsLayout(countsBody)
     }
 
-    private func choose(_ choice: Value) {
+    private func choose(_ line: Value) {
         // A pop-up also selects the line it already has chosen. That is no
         // change: core would name a format that has a default name anew.
-        guard choice != shown else { return }
-        guard let send = action.send else {
-            uiStore.showError(
-                logger.reportBug(
-                    operation: "write a line chosen in the format editor",
-                    detail: "the pop-up's action has no closure",
-                    to: bugReports
-                )
-            )
-            return
-        }
-        HeldWhileWriting.start(&action.chosen, holding: choice)
-        let (action, uiStore) = (action, uiStore)
+        guard line != shown else { return }
+        let send = write.run
+        HeldWhileWriting.start(&choice.chosen, holding: line)
+        let (choice, uiStore) = (choice, uiStore)
         UnansweredCommand.task(counting: commandCount) {
             do {
-                try await send(choice)
+                try await send(line)
             }
             catch {
                 uiStore.showError(error)
             }
-            HeldWhileWriting.end(&action.chosen)
+            HeldWhileWriting.end(&choice.chosen)
         }
     }
 }

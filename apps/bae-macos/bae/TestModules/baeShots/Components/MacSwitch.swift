@@ -13,24 +13,21 @@ extension ShotScene {
                 MacSwitch(
                     "Restore on launch",
                     isOn: true,
-                    action: SwitchAction(),
-                    set: { _ in }
+                    set: LatestAction { _ in }
                 )
             },
             component("mac.component.switch.off", height: 50) {
                 MacSwitch(
                     "Restore on launch",
                     isOn: false,
-                    action: SwitchAction(),
-                    set: { _ in }
+                    set: LatestAction { _ in }
                 )
             },
             component("mac.component.switch.disabled", height: 50) {
                 MacSwitch(
                     "Restore on launch",
                     isOn: true,
-                    action: SwitchAction(),
-                    set: { _ in }
+                    set: LatestAction { _ in }
                 )
                 .disabled(true)
             },

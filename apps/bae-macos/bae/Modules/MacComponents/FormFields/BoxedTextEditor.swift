@@ -197,10 +197,10 @@ public struct BoxedTextEditor: NSViewRepresentable {
     public final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: BoxedTextEditor
         /// What Return does; `nil` leaves Return to AppKit.
-        var onSubmit: FieldAction?
+        var onSubmit: LatestAction<@MainActor () -> Void>?
         /// What Escape does; `nil` leaves Escape to the views around the
         /// field.
-        var onEscape: FieldAction?
+        var onEscape: LatestAction<@MainActor () -> Void>?
 
         init(_ parent: BoxedTextEditor) {
             self.parent = parent
@@ -220,7 +220,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
             textView: NSTextView,
             doCommandBy selector: Selector
         ) -> Bool {
-            let action: FieldAction? =
+            let action: LatestAction<@MainActor () -> Void>? =
                 switch selector {
                 case #selector(NSResponder.insertNewline(_:)): onSubmit
                 case #selector(NSResponder.cancelOperation(_:)): onEscape

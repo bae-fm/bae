@@ -31,6 +31,7 @@ baekit_swift_library(
         "HostedWork.swift",
         "KeptListRows.swift",
         "KeptRows.swift",
+        "LatestAction.swift",
         "LaunchProblemNotices.swift",
         "LayerAnimations.swift",
         "LayoutDirection+Placed.swift",
