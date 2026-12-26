@@ -149,12 +149,12 @@ enum EditorFixture {
 
 extension EditorFixture {
     /// Presses the artist field that shows `shown`. Returns the field and the
-    /// open dropdown's Remove button of `credit`, which is `shown` when nil.
+    /// open dropdown's Remove button of `credit`.
     @MainActor
     static func openArtistDropdown(
         in run: HarnessWindow,
         showing shown: String = kept[0],
-        removing credit: String? = nil
+        removing credit: String
     ) async throws -> (field: LayerControl, remove: LayerControl) {
         let field = try await run.layerControl(
             containing: shown,
@@ -162,10 +162,20 @@ extension EditorFixture {
         )
         try run.press(field)
         let remove = try await run.layerControl(
-            named: "Remove \(credit ?? shown)",
+            named: "Remove \(credit)",
             "the open artist dropdown"
         )
         return (field, remove)
+    }
+
+    /// Opens the dropdown of the artist field that shows `shown`, for the
+    /// Remove button of `shown`.
+    @MainActor
+    static func openArtistDropdown(
+        in run: HarnessWindow,
+        showing shown: String = kept[0]
+    ) async throws -> (field: LayerControl, remove: LayerControl) {
+        try await openArtistDropdown(in: run, showing: shown, removing: shown)
     }
 
     /// A person MusicBrainz lists under `name`, whom the library doesn't
