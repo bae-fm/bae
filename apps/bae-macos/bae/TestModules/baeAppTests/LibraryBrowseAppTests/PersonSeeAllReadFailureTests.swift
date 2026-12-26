@@ -50,22 +50,22 @@ struct PersonSeeAllReadFailureTests {
         AppHost.foreground
     )
     func detailsShowWhyAWholeListFailed() async throws {
-        let answers = OwedAnswers()
+        let handle = PeopleWindow.handle()
+        handle.fakePeople.personSectionError.change {
+            $0 = BridgeError.Diagnostic(
+                category: .databaseBusy,
+                detail: "the read failed"
+            )
+        }
         let reads = PersonReads(
-            works: { _ in
-                .failing(
-                    BridgeError.Diagnostic(
-                        category: .databaseBusy,
-                        detail: "the read failed"
-                    ),
-                    answers: answers.unanswered
-                )
-            }
+            handle: handle,
+            unanswered: handle.line.unanswered,
+            bugReporter: RecordingBugReporter()
         )
         try await HostedComponent.hosting(
             Self.seeAll(reads: reads),
             size: Self.size,
-            answers: answers
+            answers: handle.line
         ) { component in
             try await component.settle("the failed read to show") {
                 try component.elements()
@@ -92,7 +92,10 @@ struct PersonSeeAllReadFailureTests {
     @MainActor
     private static func seeAll(reads: PersonReads) -> some View {
         MacPersonSeeAll(
-            seeAll: PersonSeeAll(personId: "composer-0", section: .works),
+            seeAll: PersonSeeAll(
+                personId: FakePeopleState.personId("Composer 01"),
+                section: .works
+            ),
             headReader: PersonHeadReader(),
             list: nil,
             columns: nil

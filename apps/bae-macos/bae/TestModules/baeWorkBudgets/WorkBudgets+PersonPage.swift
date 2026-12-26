@@ -31,7 +31,7 @@ extension WorkBudgets {
         of: .personPage(.showSeeAllFailureDetails),
         [
             (
-                "Details runs its body again as its alert opens over the window",
+                "the Details button redraws for its pressed state and release",
                 [
                     "MacBorderlessButtonStyle.Face": [.body: 2]
                 ]

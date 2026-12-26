@@ -48,6 +48,8 @@
         public let keepPictureError = Recorded<BridgeError?>(nil)
         /// What the read of a work's head fails with, when a test sets it.
         public let workHeadError = Recorded<BridgeError?>(nil)
+        /// What the read of a section's rows fails with, when a test sets it.
+        public let personSectionError = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -329,6 +331,10 @@
             -> Result<BridgePeopleListView, any Error>
         {
             if case .personMerge = list, let error = mergeFind.error.value {
+                return .failure(error)
+            }
+            if case .personSection = list, let error = personSectionError.value
+            {
                 return .failure(error)
             }
             return .success(
