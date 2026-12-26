@@ -213,6 +213,41 @@ struct AlbumDetailInteractionTests {
         }
     }
 
+    @Test("A card's options button opens its menu while a detail closes")
+    func theOptionsButtonOpensItsMenuWhileADetailCloses() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            let row = try #require(run.recording.cardRows().first)
+            try #require(row.count >= 2, "\(row.count) cards in a row")
+            let open = row[0].title
+            let id = try run.albumId(of: open)
+            try await run.click(card: open)
+            try await run.settled("the card's detail to open") {
+                run.showsDetail(of: id)
+            }
+            let button = try await run.optionsButton(ofCard: row[1].title)
+
+            // The menu takes the Mac's key focus for its life.
+            try await run.withKeyFocus {
+                try await run.holdingMotion { clock in
+                    try await run.click(card: open)
+                    try await run.handingOnAnswers {
+                        run.recording.passes().last?.motion == true
+                    }
+                    try await clock.startMotions()
+                    run.viewWork.startInteraction()
+                    try run.click(at: CGPoint(x: button.midX, y: button.midY))
+                    try await run.handingOnAnswers { OpenMenu.lines() != nil }
+                    WorkBudgets.expectWithin(
+                        .openCardOptionsMenu,
+                        counter: run.viewWork
+                    )
+                }
+            }
+
+            #expect(run.calls("albumHead.setId").last == id)
+        }
+    }
+
     @Test("The detail open before stays until the next one has read its album")
     func theDetailOpenBeforeStaysUntilTheNextHasRead() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in

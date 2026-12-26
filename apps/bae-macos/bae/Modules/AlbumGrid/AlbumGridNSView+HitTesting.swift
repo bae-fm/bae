@@ -10,6 +10,10 @@ extension AlbumGridNSView {
     /// take presses by their frames, so a press on one of them gets AppKit's
     /// answer, unless that is a card: the card is under what is drawn. So the
     /// detail that opens where another still closes takes the press.
+    ///
+    /// A card's ⋯ button is SwiftUI, which places a press by frames too. It
+    /// takes a press where it is drawn and its frame is. The grid's own view
+    /// takes a press on a button drawn away from its frame.
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard !document.springs.isEmpty else { return super.hitTest(point) }
         let here = convert(point, from: superview)
@@ -19,7 +23,13 @@ extension AlbumGridNSView {
         let inWindow = convert(here, to: nil)
         let onView = ([heading] + document.hostedViews)
             .contains { document.draws($0.layer, at: inWindow) }
-        guard onView else { return card(drawnAt: inWindow) ?? document }
+        guard onView else {
+            guard let card = card(drawnAt: inWindow) else { return document }
+            guard let button = card.optionsButton, button.superview === card,
+                document.draws(button.layer, at: inWindow)
+            else { return card }
+            return framed?.isDescendant(of: button) == true ? framed : self
+        }
         if let framed,
             sequence(first: framed, next: \.superview)
                 .contains(where: { $0 is MacAlbumTile })
@@ -27,6 +37,13 @@ extension AlbumGridNSView {
             return document
         }
         return framed
+    }
+
+    /// A press that the grid's own view takes while a motion runs does
+    /// nothing.
+    override func mouseDown(with event: NSEvent) {
+        guard document.springs.isEmpty else { return }
+        super.mouseDown(with: event)
     }
 
     /// The card drawn topmost at `point`, in the window's coordinates.

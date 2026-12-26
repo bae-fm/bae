@@ -1395,11 +1395,13 @@ stands, at the speed the motion gives them, and the clicked card stays where it
 stands on screen. During a motion, a click goes to what the screen draws under
 the pointer: a card takes it where the card is drawn, one the side pane has yet
 to cover included. A click on the part of a closing side pane still on screen
-does nothing, and no card under the pane takes it. Clicks on one card that come
-faster than the spring leave the grid as the same clicks a second apart leave
-it: the same scroll offset, the same detail and every card in the same place. A
-toggle of the side pane while the pane moves turns the pane from where it
-stands, at the speed it has.
+does nothing, and no card under the pane takes it. On a Mac, hover and a card's
+⋯ button follow the places the cards end at, so a click on the ⋯ button of a
+card still on its way there does nothing. Clicks on one card that come faster
+than the spring leave the grid as the same clicks a second apart leave it: the
+same scroll offset, the same detail and every card in the same place. A toggle
+of the side pane while the pane moves turns the pane from where it stands, at
+the speed it has.
 
 An animated change of the grid, including the side pane's toggle, begins its
 springs once its one layout has built and placed the views the motion moves, so

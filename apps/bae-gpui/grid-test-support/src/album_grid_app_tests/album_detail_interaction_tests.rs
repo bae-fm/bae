@@ -104,6 +104,22 @@ async fn a_moving_card_takes_a_click_where_it_is_drawn(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn the_options_button_opens_its_menu_while_a_detail_closes(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    let open = "album-card-album-1-";
+    fixture.click(open);
+    fixture.allow_motion();
+    fixture.click_to_first_draw(open);
+    fixture.point_at("album-card-album-2-");
+    fixture.within(press_budget("Press a card's options button"), |fixture| {
+        fixture.click("album-card-options-album-2-");
+    });
+    assert!(fixture.bounds("menu-line-0").is_some());
+    assert_eq!(fixture.open_album(), None);
+    fixture.finish();
+}
+
+#[gpui::test]
 async fn pressing_the_open_card_closes_its_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     let next_row = fixture.bounds("album-card-album-4-").expect("album 4 is in view").origin.y;
