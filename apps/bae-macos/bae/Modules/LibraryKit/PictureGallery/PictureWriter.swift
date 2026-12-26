@@ -13,13 +13,23 @@ import UniformTypeIdentifiers
 public final class PictureWriter {
     public init() {}
 
+    /// The person whose pictures a write changes, and the writes that change
+    /// them.
+    public struct Person {
+        let writes: PersonWrites
+        let id: String
+
+        public init(_ writes: PersonWrites, _ id: String) {
+            self.writes = writes
+            self.id = id
+        }
+    }
+
     private var tasks: [Task<Void, Never>] = []
 
-    /// Run `body` on the person `personId`, counted in `commandCount` from
-    /// now.
+    /// Run `body` on `person`, counted in `commandCount` from now.
     public func write(
-        _ writes: PersonWrites,
-        _ personId: String,
+        _ person: Person,
         _ uiStore: UiStore,
         counting commandCount: UnansweredCount?,
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
@@ -27,7 +37,7 @@ public final class PictureWriter {
         tasks.append(
             UnansweredCommand.task(counting: commandCount) {
                 do {
-                    try await body(writes, personId)
+                    try await body(person.writes, person.id)
                 }
                 catch is CancellationError {
                     return
@@ -41,7 +51,7 @@ public final class PictureWriter {
 
     /// The picture file the person chooses in the system's picker, or `nil`
     /// when they cancel.
-    public static func choosePicture(
+    private static func choosePicture(
         _ panels: any FilePanelPresenter,
         reportingTo bugReporter: any BridgeBugReporter
     ) throws -> URL? {
@@ -51,19 +61,24 @@ public final class PictureWriter {
         return try panels.runModal(panel, reportingTo: bugReporter)
     }
 
-    /// The file `choose` gives joins the kept pictures, and `onAdded` gets its
-    /// id.
+    /// The picture file the person chooses joins the kept pictures, and
+    /// `onAdded` gets its id.
     public func addPicture(
-        _ writes: PersonWrites,
-        _ personId: String,
+        _ person: Person,
         _ uiStore: UiStore,
         counting commandCount: UnansweredCount?,
-        choosing choose: () throws -> URL?,
+        choosingIn panels: any FilePanelPresenter,
+        reportingTo bugReporter: any BridgeBugReporter,
         onAdded: @escaping @MainActor (String) -> Void = { _ in }
     ) {
         do {
-            guard let url = try choose() else { return }
-            write(writes, personId, uiStore, counting: commandCount) {
+            guard
+                let url = try Self.choosePicture(
+                    panels,
+                    reportingTo: bugReporter
+                )
+            else { return }
+            write(person, uiStore, counting: commandCount) {
                 writes,
                 personId in
                 onAdded(

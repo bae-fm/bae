@@ -77,16 +77,11 @@ public struct MacPictureSections: View {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
                     writer.addPicture(
-                        writes,
-                        personId,
+                        PictureWriter.Person(writes, personId),
                         uiStore,
                         counting: commandCount,
-                        choosing: {
-                            try PictureWriter.choosePicture(
-                                filePanels,
-                                reportingTo: bugReports
-                            )
-                        }
+                        choosingIn: filePanels,
+                        reportingTo: bugReports
                     ) {
                         added = $0
                     }

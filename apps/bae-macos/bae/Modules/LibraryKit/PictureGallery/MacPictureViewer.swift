@@ -151,8 +151,7 @@ struct MacPictureViewer: View {
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
         writer.write(
-            writes,
-            personId,
+            PictureWriter.Person(writes, personId),
             uiStore,
             counting: commandCount,
             body
