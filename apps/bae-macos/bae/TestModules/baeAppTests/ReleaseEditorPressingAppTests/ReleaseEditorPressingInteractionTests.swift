@@ -228,14 +228,7 @@ extension ReleaseEditorPressingInteractionTests {
         try await EditorFixture.open(handle: EditorFixture.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let control = try await run.layerElement("Remove CD")
-            // The whole tree: a sheet's part of it keeps the parent indexes
-            // of the whole.
-            let nodes =
-                try AccessibilityTree.read(
-                    of: control.window.sheetRoot,
-                    subject: "the pressing's controls"
-                )
-                .nodes
+            let nodes = try AccessibilityTree.layerNodes(in: control.window)
             // Each element comes after the one that holds it, so the last
             // group that holds both ends of the list is the innermost.
             let group = try #require(

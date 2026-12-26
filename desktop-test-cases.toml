@@ -1873,9 +1873,10 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::movedWindowSettles",
     "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::windowLeavingItsDisplaySettles",
     "apps/bae-macos/bae/TestModules/baeAppTests/WindowListingTests.swift::lateWindowIsListed",
+    "apps/bae-macos/bae/TestModules/baeTests/AccessibilityTreeElementsTests.swift::theNodesUnderOneNameTheirParentsAmongThemselves",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ScratchDefaultsTests.swift::removedOnRelease",
 ]
-reason = "These check the Mac tests' harness, which drives AppKit windows, run loops and UserDefaults that the GPUI tests do not use."
+reason = "These check the Mac tests' harness, which drives AppKit windows, run loops and UserDefaults and reads AppKit's accessibility tree, none of which the GPUI tests use."
 
 [[one_app]]
 tests = [

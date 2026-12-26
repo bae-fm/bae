@@ -157,20 +157,50 @@ extension AccessibilityTree {
     }
 
     /// The elements of a tree's `nodes` that the one at `index` holds at any
-    /// depth, in the tree's order.
+    /// depth, in the tree's order. Each names its parent by its index among
+    /// them, and one that the element at `index` holds directly names none.
     static func nodes(under index: Int, in nodes: [Node]) -> [Node] {
+        // The index in `under` of each element there, by its index in `nodes`.
+        var indexUnder: [Int: Int] = [:]
+        var under: [Node] = []
         // Each element comes after the one that holds it.
-        var inside: Set<Int> = [index]
-        for later in nodes.indices {
-            if let parent = nodes[later].parent, inside.contains(parent) {
-                inside.insert(later)
-            }
+        for (later, node) in nodes.enumerated() {
+            guard let parent = node.parent,
+                parent == index || indexUnder[parent] != nil
+            else { continue }
+            indexUnder[later] = under.count
+            under.append(node.held(by: indexUnder[parent]))
         }
-        return inside.subtracting([index]).sorted().map { nodes[$0] }
+        return under
     }
 }
 
 extension AccessibilityTree.Node {
+    /// This element, held by the one at `parent`.
+    fileprivate func held(by parent: Int?) -> Self {
+        Self(
+            role: role,
+            subrole: subrole,
+            title: title,
+            description: description,
+            titleElementWords: titleElementWords,
+            placeholder: placeholder,
+            value: value,
+            x: x,
+            y: y,
+            width: width,
+            height: height,
+            enabled: enabled,
+            selected: selected,
+            focused: focused,
+            selection: selection,
+            style: style,
+            parent: parent,
+            wordsBox: wordsBox,
+            isPictureText: isPictureText
+        )
+    }
+
     /// The names different kinds of accessibility elements expose.
     var names: [String] {
         [title, description, titleElementWords].compactMap { $0 }
