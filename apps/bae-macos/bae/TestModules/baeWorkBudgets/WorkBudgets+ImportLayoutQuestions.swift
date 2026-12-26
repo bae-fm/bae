@@ -121,6 +121,9 @@ extension WorkBudgets {
         .importPane(.playFolderFile): 0,
         .importPane(.stopFolderFile): 0,
         .importPane(.openFolderDocument): 44,
+        // The lightbox, its caption and its spinner lay out, and the stage
+        // lays out again in a later turn, as its picture takes the spinner's
+        // place.
         .importPane(.openFolderPicture): 28,
         .importPane(.previewEdge): 0,
         .importPane(.doubleClickARowsFile): 0,
