@@ -252,7 +252,7 @@ extension ReleaseSelectionFailureTests {
         let pressing = try #require(
             Pressing(
                 bridge: offered,
-                reportingTo: BugReports(RecordingBugReporter())
+                reportingTo: .recording()
             )
         )
         let message = BridgeLookupFailure.timeout.unreadDocumentLine

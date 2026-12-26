@@ -100,7 +100,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -121,7 +121,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -151,7 +151,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
 
         store.start()
@@ -202,7 +202,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -234,7 +234,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -264,7 +264,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -292,7 +292,7 @@ struct InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -329,7 +329,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -356,7 +356,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         store.show()
@@ -387,7 +387,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         store.start()
         ShownInviteCode().open("11", in: store)
@@ -410,7 +410,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         let (menu, page) = (ShownInviteCode(), ShownInviteCode())
         var syncEnds: Int {
@@ -464,7 +464,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         let adminChanges = RecordedCall("AdminChangesSubscription", "members")
         store.show()
@@ -530,7 +530,7 @@ extension InvitesSubscriptionTests {
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         handle.fakeSettings.owePeople(
             .fakeAlone(

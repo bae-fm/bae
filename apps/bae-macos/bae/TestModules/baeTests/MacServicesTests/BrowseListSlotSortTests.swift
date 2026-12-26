@@ -5,6 +5,7 @@ import FakeCore
 import Foundation
 import ScratchDefaults
 import Testing
+import baeTestSupport
 
 @testable import MacServices
 
@@ -53,7 +54,7 @@ struct BrowseListSlotSortTests {
         try slot.replaceSortCriterion(
             .dateAdded,
             with: .artist,
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
         slot.addSortCriterion(.year)
 

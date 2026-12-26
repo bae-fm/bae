@@ -61,7 +61,7 @@ struct PersonSeeAllReadFailureTests {
         let reads = PersonReads(
             handle: handle,
             unanswered: handle.line.unanswered,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         try await HostedComponent.hosting(
             Self.seeAll(reads: reads),

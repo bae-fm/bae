@@ -245,7 +245,7 @@ struct CloudHomeSetupInteractionTests {
             .environment(
                 Sync(
                     handle: handle,
-                    bugReporter: BugReports(RecordingBugReporter())
+                    bugReporter: .recording()
                 )
             )
             .environment(CloudSyncSetup()),

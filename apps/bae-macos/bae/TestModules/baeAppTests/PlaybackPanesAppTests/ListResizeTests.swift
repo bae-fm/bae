@@ -79,7 +79,7 @@ struct ListResizeTests {
             library: Library(
                 handle: handle,
                 unanswered: nil,
-                bugReporter: BugReports(RecordingBugReporter())
+                bugReporter: .recording()
             ),
             onError: { Issue.record("History failed: \($0)") }
         )

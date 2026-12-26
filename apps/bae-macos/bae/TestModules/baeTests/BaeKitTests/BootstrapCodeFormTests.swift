@@ -190,7 +190,7 @@ struct BootstrapCodeFormTests {
         entry: BootstrapCodeForm.Entry = .code,
         unfinishedJoins: [BridgeUnfinishedJoin] = [],
         unfinishedRestores: [BridgeUnfinishedRestore] = [],
-        bugReporter: BugReports = BugReports(RecordingBugReporter())
+        bugReporter: BugReports = .recording()
     ) -> BootstrapCodeForm {
         let host = host
         return BootstrapCodeForm(
@@ -350,13 +350,13 @@ struct BootstrapCodeFormTests {
             makeBootstrap: {
                 host.bootstrap(
                     deviceName: "Test Mac",
-                    bugReporter: BugReports(RecordingBugReporter())
+                    bugReporter: .recording()
                 )
             },
             unfinishedJoins: { [] },
             unfinishedRestores: { [] },
             unfinishedJoinFor: { _ in nil },
-            bugReporter: BugReports(RecordingBugReporter()),
+            bugReporter: .recording(),
             onLibraryReady: { _, _ in }
         )
 

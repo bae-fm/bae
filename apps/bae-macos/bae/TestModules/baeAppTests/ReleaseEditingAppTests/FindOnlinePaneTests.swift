@@ -139,7 +139,7 @@ struct FindOnlinePressingPickTests {
         let pressing = try #require(
             Pressing(
                 bridge: bridge,
-                reportingTo: BugReports(RecordingBugReporter())
+                reportingTo: .recording()
             )
         )
 
@@ -159,7 +159,7 @@ struct FindOnlinePressingPickTests {
         let pressing = try #require(
             Pressing(
                 bridge: bridge,
-                reportingTo: BugReports(RecordingBugReporter())
+                reportingTo: .recording()
             )
         )
 
@@ -318,7 +318,7 @@ struct PressingTableWidthTests {
         let pressing = try #require(
             Pressing(
                 bridge: bridge,
-                reportingTo: BugReports(RecordingBugReporter())
+                reportingTo: .recording()
             )
         )
         let paneWidth: CGFloat = 480

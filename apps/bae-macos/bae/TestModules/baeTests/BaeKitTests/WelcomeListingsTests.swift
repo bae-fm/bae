@@ -56,7 +56,7 @@ struct WelcomeListingsTests {
             makeSetupSteps: {
                 preconditionFailure("the welcome's lists start no setup call")
             },
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
     }
 

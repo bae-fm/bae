@@ -1,6 +1,7 @@
 import BaeKit
 import FakeCore
 import SwiftUI
+import baeTestSupport
 
 @testable import Fixtures
 @testable import MacServices
@@ -137,7 +138,7 @@ extension ShotScene {
         }
         return ImportReleaseSummary(
             summary: summary,
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
     }
 

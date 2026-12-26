@@ -132,7 +132,7 @@ struct MacRestoreCodeTests {
         let reveal = RestoreCodeReveal()
         let sync = Sync(
             handle: handle,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         reveal.open(sync: sync, counting: answers.unanswered)
         let printed = Printed()

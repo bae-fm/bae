@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitStore
 import FakeCore
 import SwiftUI
+import baeTestSupport
 
 @testable import AlbumPage
 @testable import Fixtures
@@ -618,7 +619,7 @@ extension ShotScene {
                 ],
                 offersRows: !pressings.isEmpty
             ),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
     }
 

@@ -308,7 +308,7 @@ extension DesktopSubscriptionsTests {
                 subsonicStore: SubsonicStore(),
                 importListDefaults: ScratchDefaults(),
                 uiStore: UiStore(),
-                bugReporter: BugReports(RecordingBugReporter())
+                bugReporter: .recording()
             )
             subscriptions?.start()
             let list = try #require(subscriptions?.importList)

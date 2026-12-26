@@ -107,7 +107,7 @@ struct ReleaseSummaryTests {
         )
 
         #expect(
-            summary.mediaText(reportingTo: BugReports(RecordingBugReporter()))
+            summary.mediaText(reportingTo: .recording())
                 == nil
         )
     }
@@ -127,7 +127,7 @@ struct ReleaseDetailTests {
                     imageType: .cover
                 )
             ),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
 
         #expect(detail.displayName == "Deluxe Edition")
@@ -143,7 +143,7 @@ struct ReleaseDetailTests {
         )
         let detail = AlbumDetail(
             page: makeAlbumPage(rating: rating),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
 
         #expect(detail.rating == rating)
@@ -160,7 +160,7 @@ struct ReleaseDetailTests {
                 ],
                 shownReleaseIndex: 1
             ),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
 
         #expect(detail.album.id == "album-1")

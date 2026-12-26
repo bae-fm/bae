@@ -62,7 +62,7 @@ struct LightboxImageLoadTests {
                     displayScale: 2
                 ),
                 ask: images.ask(),
-                bugReporter: BugReports(RecordingBugReporter())
+                bugReporter: .recording()
             )
         }
 
@@ -105,7 +105,7 @@ struct LightboxImageLoadTests {
                     displayScale: 2
                 ),
                 ask: images.ask(),
-                bugReporter: BugReports(RecordingBugReporter())
+                bugReporter: .recording()
             )
         }
         try await line.answering { await show("front.png") }

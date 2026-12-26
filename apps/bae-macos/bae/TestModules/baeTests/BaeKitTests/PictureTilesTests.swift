@@ -126,7 +126,7 @@ struct PictureTilesTests {
                 )
             ),
             images: images,
-            bugReporter: BugReports(RecordingBugReporter()),
+            bugReporter: .recording(),
             levelsArrived: { _ in },
             tileArrived: { _ in },
             failed: { _ in }
@@ -164,7 +164,7 @@ struct PictureTilesTests {
                 )
             ),
             images: images,
-            bugReporter: BugReports(RecordingBugReporter()),
+            bugReporter: .recording(),
             levelsArrived: { _ in },
             tileArrived: { arrived.keys.append($0) },
             failed: { _ in }
@@ -201,7 +201,7 @@ struct PictureTilesTests {
                 )
             ),
             images: images,
-            bugReporter: BugReports(RecordingBugReporter()),
+            bugReporter: .recording(),
             levelsArrived: { _ in },
             tileArrived: { arrived.keys.append($0) },
             failed: { _ in },
@@ -254,7 +254,7 @@ struct PictureTilesTests {
                 )
             ),
             images: images,
-            bugReporter: BugReports(RecordingBugReporter()),
+            bugReporter: .recording(),
             levelsArrived: { _ in arrived.pendingWork.append(pendingWork()) },
             tileArrived: {
                 arrived.pendingWork.append(pendingWork())

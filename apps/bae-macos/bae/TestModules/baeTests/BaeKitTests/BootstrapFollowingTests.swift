@@ -113,7 +113,7 @@ struct BootstrapFollowingTests {
         let setup = SaidSetup()
         let following = BootstrapFollowing(
             setup: setup,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         #expect(following.state == nil)
 

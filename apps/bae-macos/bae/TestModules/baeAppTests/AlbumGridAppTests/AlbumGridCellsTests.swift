@@ -82,7 +82,7 @@ struct AlbumGridCellsTests {
         let library = Library(
             handle: handle,
             unanswered: nil,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         let albums = library.albumList([], true)
             .reading(AlbumCardMarks(), AlbumWindowGroups())

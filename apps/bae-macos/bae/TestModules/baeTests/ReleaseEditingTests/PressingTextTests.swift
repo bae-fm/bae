@@ -1,6 +1,7 @@
 import BaeKit
 import FakeCore
 import Testing
+import baeTestSupport
 
 @testable import MacServices
 
@@ -17,14 +18,14 @@ struct PressingTextTests {
         PressingText.line(
             bridgeEditionTerms(year: nil, labels: [], area: facts.area)
                 + bridgeMediaTerms(media: facts.media),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
     }
 
     private func details(_ facts: BridgePressingFacts) -> String {
         PressingText.line(
             bridgePressingDetails(facts: facts),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
     }
 
@@ -40,7 +41,7 @@ struct PressingTextTests {
         )
         #expect(
             release.metadataText(
-                reportingTo: BugReports(RecordingBugReporter())
+                reportingTo: .recording()
             )
                 == ["LP", "2014 reissue"].joined(separator: separator)
         )
@@ -69,7 +70,7 @@ struct PressingTextTests {
                 == [
                     PressingText.countryName(
                         "JP",
-                        reportingTo: BugReports(RecordingBugReporter())
+                        reportingTo: .recording()
                     ), "CD",
                 ]
                 .joined(separator: separator)
@@ -119,7 +120,7 @@ struct PressingTextTests {
         #expect(
             PressingText.line(
                 terms,
-                reportingTo: BugReports(RecordingBugReporter())
+                reportingTo: .recording()
             )
                 == ["2001", "Harbor Records HR-1\(within)HR-2\(within)TW-7"]
                 .joined(separator: separator)

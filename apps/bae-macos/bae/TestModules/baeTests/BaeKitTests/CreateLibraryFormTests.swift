@@ -36,7 +36,7 @@ struct CreateLibraryFormTests {
             makeSetupSteps: {
                 host.setupSteps()
             },
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         .createForm(onLibraryReady: { _ in })
     }

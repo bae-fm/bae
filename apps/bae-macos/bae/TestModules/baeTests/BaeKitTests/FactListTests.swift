@@ -2,6 +2,7 @@ import BaeKit
 import FakeCore
 import Foundation
 import Testing
+import baeTestSupport
 
 /// A line of facts is joined by the catalog's separator, and a missing fact
 /// leaves no empty slot.
@@ -45,7 +46,7 @@ struct FactListTests {
     func describedName() {
         let name = BridgeReleaseName.described(year: 1997, media: [])
         #expect(
-            name.text(reportingTo: BugReports(RecordingBugReporter())) == "1997"
+            name.text(reportingTo: .recording()) == "1997"
         )
     }
 

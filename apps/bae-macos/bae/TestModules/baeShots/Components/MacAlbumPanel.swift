@@ -4,6 +4,7 @@ import BaeKitStore
 import BaeKitViews
 import FakeCore
 import SwiftUI
+import baeTestSupport
 
 @testable import AlbumPage
 @testable import Fixtures
@@ -164,7 +165,7 @@ extension ShotScene {
                 release: page.release,
                 trackList: page.trackList
             ),
-            reportingTo: BugReports(RecordingBugReporter())
+            reportingTo: .recording()
         )
     }
 

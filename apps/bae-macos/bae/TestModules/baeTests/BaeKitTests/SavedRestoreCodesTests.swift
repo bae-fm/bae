@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import FakeCore
 import Testing
+import baeTestSupport
 
 /// The person's iCloud Keychain as the saved-code list reads and deletes it:
 /// codes bae can restore from, then entries it can't read.
@@ -77,7 +78,7 @@ struct SavedRestoreCodesTests {
             makeSetupSteps: {
                 preconditionFailure("the saved-code list starts no setup call")
             },
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
     }
 

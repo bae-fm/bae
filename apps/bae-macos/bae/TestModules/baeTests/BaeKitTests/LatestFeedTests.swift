@@ -6,6 +6,7 @@ import FakeCore
 import Foundation
 import Observation
 import Testing
+import baeTestSupport
 
 @testable import ShotsHarness
 
@@ -171,7 +172,7 @@ struct LatestFeedTests {
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
             .feedTransfers(
                 from: handle,
-                bugReporter: BugReports(RecordingBugReporter())
+                bugReporter: .recording()
             ) {
                 _ in failed.count += 1
             }
@@ -206,7 +207,7 @@ struct LatestFeedTests {
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
             .feedTransfers(
                 from: handle,
-                bugReporter: BugReports(RecordingBugReporter())
+                bugReporter: .recording()
             ) {
                 _ in
             }
@@ -328,7 +329,7 @@ struct LatestFeedTests {
         let store = SyncActivityStore()
         let feed = store.feedBars(
             from: handle,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         defer { feed.cancel() }
         let shown = ShownShare()
@@ -362,7 +363,7 @@ struct LatestFeedTests {
         let store = SyncActivityStore()
         let feed = store.feedBars(
             from: handle,
-            bugReporter: BugReports(RecordingBugReporter())
+            bugReporter: .recording()
         )
         defer { feed.cancel() }
         let uploads = BridgeError.Diagnostic(
