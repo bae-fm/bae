@@ -1,3 +1,5 @@
+/* The Windows and Linux app cuts a long text in its search and filter fields at the field's edge. */
+.bae-g.bae-m-sfield > .bae-m-bareinput { text-overflow: clip; }
 /* Reserve the Play glyph's width for a track that the save will add. */
 .bae-g.bae-m-itable-track .bae-m-isrc-noplay { width: calc(var(--icon-chip) * var(--icon-gpui-scale)); }
 
