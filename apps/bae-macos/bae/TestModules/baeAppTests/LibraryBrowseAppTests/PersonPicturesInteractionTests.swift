@@ -332,37 +332,52 @@ extension PersonPicturesInteractionTests {
         }
     }
 
-    @Test("A write the sheet started goes on after Done, and can fail")
+    @Test("Done ends the sheet's reads, while its write goes on and can fail")
     func aWriteTheSheetStartedGoesOnAfterDone() async throws {
         let refusal = BridgeError.Diagnostic(
             category: .config,
             detail: "Test refusal"
         )
         let keep = Self.keeping(source: Self.commons)
-        try await withPictures(
+        try await withArtist(
             sections: [Self.section(.commons, Self.commons)]
-        ) { run, pictures in
-            let editor = try #require(pictures.sheetParent)
+        ) { run in
+            // The sheet ends its reads once its window goes, so the test
+            // keeps that window only weakly.
+            weak let pictures = try await run.openPersonPictures()
+            let editor = try #require(run.window.attachedSheet)
             try await run.pick(
                 0,
                 of: "Wikimedia Commons",
-                in: pictures,
+                in: try #require(pictures),
                 offering: "Keep"
             )
             run.app.handle.fakePeople.keepPictureError.change { $0 = refusal }
             run.app.line.hold(call: keep.name)
-            try run.press(try run.listedControl(named: "Keep", in: pictures))
+            try autoreleasepool {
+                let sheet = try #require(pictures)
+                try run.press(try run.listedControl(named: "Keep", in: sheet))
+            }
             try await run.settled("the keep to reach core") {
                 run.app.line.waitingCalls == [keep]
             }
 
             try await run.interact(.personPictures(.closePersonPictures)) {
-                try run.press(
-                    try run.listedControl(named: "Done", in: pictures)
-                )
+                try autoreleasepool {
+                    let sheet = try #require(pictures)
+                    try run.press(
+                        try run.listedControl(named: "Done", in: sheet)
+                    )
+                }
             } check: {
                 #expect(editor.attachedSheet == nil)
                 #expect(run.app.line.waitingCalls == [keep])
+            }
+            try await run.settled("the closed sheet's reads to end") {
+                // The editor's read of the kept pictures stays.
+                run.app.line.openReads.map(\.subscription.name)
+                    .filter { $0.contains("Picture") }
+                    == ["PersonPicturesSubscription"]
             }
 
             #expect(run.app.line.handOnHeld(call: keep.name))
@@ -439,6 +454,18 @@ extension PersonPicturesInteractionTests {
         sections: [BridgePictureSection] = [],
         _ body: (HarnessWindow, NSWindow) async throws -> Void
     ) async throws {
+        try await withArtist(kept: kept, sections: sections) { run in
+            try await body(run, try await run.openPersonPictures())
+        }
+    }
+
+    /// Opens the artist's page and runs `body` in its window's key focus. The
+    /// artist keeps `kept`, and the linked sources answer `sections`.
+    private func withArtist(
+        kept: [BridgePersonPicture] = [],
+        sections: [BridgePictureSection],
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
         try await PeopleWindow.open(
             .artists,
             listing: "Artist",
@@ -452,7 +479,7 @@ extension PersonPicturesInteractionTests {
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
-                try await body(run, try await run.openPersonPictures())
+                try await body(run)
             }
         }
     }

@@ -1823,6 +1823,8 @@ its controls need more room.
 Linux editor, the inline control says **+ Add**. The picked file joins the kept
 pictures. On iOS, each photo the person picks joins them, one picked while an
 earlier one still loads included, and leaving the screen drops neither.
+On a Mac, a picture write that the person started in *Pictures* goes on after
+**Done**, and shows its error if it fails.
 If bae can't read the image, bae shows "Could not read that picture."
 A release's pictures never change.
 
