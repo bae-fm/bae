@@ -128,6 +128,11 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         scrollIntoTheRow(40)
         val top = topOf("Artist 0240")
         val artists = checkNotNull((compose.activity.application as ManyArtistsApp).artists)
+        val reported =
+            artists.views
+                .single()
+                .reported
+                .toList()
 
         perform(
             Interaction.SYNC_ROWS_ABOVE_THE_ARTISTS,
@@ -139,15 +144,8 @@ class ListTopRowInteractionTest : InteractionOnFake() {
                 compose.onNodeWithText("Artist 0240").assertIsDisplayed()
                 assertEquals(top, topOf("Artist 0240"))
                 compose.onNodeWithText("Artist 0040").assertDoesNotExist()
-                // The rows on screen are reported where they are now.
-                assertEquals(
-                    240,
-                    artists.views
-                        .single()
-                        .reported
-                        .last()
-                        .first,
-                )
+                // Core moved the rows on screen itself, so the list reports none where they were.
+                assertEquals(reported, artists.views.single().reported)
             },
         )
     }
@@ -203,5 +201,57 @@ class ListTopRowInteractionTest : InteractionOnFake() {
                 assertEquals(top, topOf("Queue track 041"))
             },
         )
+    }
+
+    /** Starts a context of three hundred numbered tracks and opens the queue's sheet. */
+    private fun openQueue(): FakePlayer {
+        openLibrary()
+        val player = handle.playback as FakePlayer
+        player.startPlaying(BridgePlaybackSourceKind.LIBRARY, (0..299).map(::numberedTrack), startIndex = 0, shuffled = false)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Queue").performClick()
+        compose.waitForIdle()
+        return player
+    }
+
+    /** The queue's list: the sheet is over the library, so it is the last that scrolls. */
+    private fun queueList() = compose.onAllNodes(hasScrollToIndexAction()).onLast()
+
+    private fun pixelsFromTop(row: String) =
+        compose
+            .onNodeWithText(row)
+            .fetchSemanticsNode()
+            .positionInRoot.y
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aScrollDuringADragStandsOnceTheDragEnds() {
+        val player = openQueue()
+        scrollIntoTheRow(42, queueList())
+        val rowHeight = pixelsFromTop("Queue track 042") - pixelsFromTop("Queue track 041")
+        var top = topOf("Queue track 041")
+
+        perform(
+            Interaction.SCROLL_THE_QUEUE_DURING_A_DRAG,
+            action = {
+                val held = compose.onNodeWithText("Queue track 046")
+                compose.lift(held)
+                // Far enough to start the drag, which closes the row's menu, and short of the next row.
+                compose.drag(held, rowHeight / 3)
+                player.syncAddsNext((300..499).map(::numberedTrack))
+                compose.waitForIdle()
+                queueList().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -3 * rowHeight) }
+                compose.waitForIdle()
+                top = topOf("Queue track 038")
+                compose.release(queueList())
+            },
+            shows = {
+                compose.onNodeWithText("Queue track 038").assertIsDisplayed()
+                assertEquals(top, topOf("Queue track 038"))
+                // The track 038 is 37th after the playing track 000, and 200 tracks came above it.
+                assertEquals(237uL, player.reportedUpcoming?.first)
+            },
+        )
+        assertEquals(emptyList<String>(), player.transportCalls)
     }
 }

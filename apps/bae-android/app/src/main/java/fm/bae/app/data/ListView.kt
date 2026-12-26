@@ -3,7 +3,6 @@ package fm.bae.app.data
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fm.bae.app.BaeLogger
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
@@ -15,8 +14,6 @@ import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgeTransfersListCount
-
-private val logger = BaeLogger("bae.ListView")
 
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
@@ -35,10 +32,25 @@ data class ListViewDelivery<Row>(
     fun rowAt(position: Int): Row? = rows.getOrNull(position - start)
 }
 
-/** A move core made of the row a list's screen keeps on top: [position] is where that row is now. */
-class TopRowMove(
-    val position: Int,
-)
+/**
+ * How many [rows] further down [list] core has moved the row the screen keeps on top since the list opened. The
+ * difference between two of one list is how far that row moved between them, so a screen that skips values finds every
+ * move in the next one it reads. Two lists' rows don't compare, as when another order replaces one.
+ */
+data class TopRowMovedBy(
+    val list: OpenList<*>,
+    val rows: Int,
+) {
+    /** How far the row moved from [earlier] to this; 0 when [earlier] is of another list, or there is none. */
+    fun since(earlier: TopRowMovedBy?): Int = if (earlier?.list === list) rows - earlier.rows else 0
+}
+
+/** The same rows [by] places further down the list, none before its first. */
+private fun BridgeRowsOnScreen.movedBy(by: Int): BridgeRowsOnScreen =
+    copy(
+        first = (first.toLong() + by).coerceAtLeast(0).toULong(),
+        last = (last.toLong() + by).coerceAtLeast(0).toULong(),
+    )
 
 /**
  * A live read of one list's view: core keeps one window of the list around the rows on screen, which [setVisible]
@@ -115,10 +127,10 @@ class OpenList<Row>(
         private set
 
     /**
-     * The latest move of the row the screen keeps on top; null until there is one. A value of its own, so that a screen
-     * that follows the row runs only when there is a row to follow.
+     * How far core has moved the row the screen keeps on top, as of [view]'s latest answer. A value of its own, so that
+     * a screen that follows the row runs only when the row moved.
      */
-    var topRowMove by mutableStateOf<TopRowMove?>(null)
+    var topRowMovedBy by mutableStateOf(TopRowMovedBy(this, 0))
         private set
 
     /**
@@ -187,16 +199,10 @@ class OpenList<Row>(
 
     /** Core moved the row the screen keeps on top [by] rows further down the list, and the rows on screen with it. */
     private fun follow(by: Int) {
-        val rows = shown?.takeIf { it.keepsTopRow }
-        if (rows == null) {
-            logger.warning("no kept row to move by $by: the rows on screen are $shown")
-            return
-        }
-        // A report that crossed the value can name a row nearer the top than the one core moved.
-        val first = (rows.first.toLong() + by).coerceAtLeast(0)
-        val last = (rows.last.toLong() + by).coerceAtLeast(0)
-        shown = rows.copy(first = first.toULong(), last = last.toULong())
-        topRowMove = TopRowMove(first.toInt())
+        topRowMovedBy = TopRowMovedBy(this, topRowMovedBy.rows + by)
+        // A report that the screen keeps no top row can cross a value that moved one: core takes such a report's
+        // positions as they are.
+        shown = shown?.let { if (it.keepsTopRow) it.movedBy(by) else it }
     }
 
     /** The row at [position], or null when the view's latest answer holds no row there. */
@@ -222,19 +228,32 @@ class ReportedRows(
     var rows: BridgeRowsOnScreen? = null
         private set
 
-    /** The screen shows the rows [rows] now. */
-    fun report(rows: BridgeRowsOnScreen) {
+    /** The [TopRowMovedBy] of the value the screen drew [rows] from. */
+    private var drawn: TopRowMovedBy? = null
+
+    /** The screen shows the rows [rows] now, drawn from the value [drawn]; null for a list that keeps no top row. */
+    fun report(
+        rows: BridgeRowsOnScreen,
+        drawn: TopRowMovedBy?,
+    ) {
         this.rows = rows
+        this.drawn = drawn
         tell()
     }
 
-    /** Tell the current list the rows, as after it opens. */
+    /**
+     * Tell the current list the rows, as after it opens, at their places in the value it delivered last, which core
+     * takes a report to name. A screen that has yet to draw that value names them where they were.
+     */
     fun tell() {
-        rows?.let { current()?.show(it) }
+        val rows = rows ?: return
+        val list = current() ?: return
+        list.show(rows.movedBy(list.topRowMovedBy.since(drawn)))
     }
 
     fun forget() {
         rows = null
+        drawn = null
     }
 }
 

@@ -10,6 +10,20 @@ internal object PlayerBudgets {
             WorkBudgets.Exception("AndroidMenu", Interaction.DRAG_QUEUE_ENTRY, Work.COMPOSITIONS, 2, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.DRAG_QUEUE_ENTRY, Work.COMPOSITIONS, 17, DRAG_HANDLE_READS_DRAG_STATE),
             WorkBudgets.Exception("QueueEntryRow", Interaction.DRAG_QUEUE_ENTRY, Work.COMPOSITIONS, 4, DRAG_HANDLE_READS_DRAG_STATE),
+            WorkBudgets.Exception(
+                "AndroidMenu",
+                Interaction.SCROLL_THE_QUEUE_DURING_A_DRAG,
+                Work.COMPOSITIONS,
+                15,
+                EACH_ROW_THAT_RUNS_RUNS_ITS_MENU,
+            ),
+            WorkBudgets.Exception(
+                "AndroidTrackRow",
+                Interaction.SCROLL_THE_QUEUE_DURING_A_DRAG,
+                Work.COMPOSITIONS,
+                24,
+                DRAG_HANDLE_READS_DRAG_STATE,
+            ),
             WorkBudgets.Exception("AndroidMenu", Interaction.REMOVE_FROM_QUEUE, Work.COMPOSITIONS, 3, ROW_MENU_AND_QUEUE_ROW_MENU),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.REMOVE_FROM_QUEUE, Work.COMPOSITIONS, 22, DRAG_HANDLE_READS_DRAG_STATE),
             WorkBudgets.Exception("QueueEntryRow", Interaction.REMOVE_FROM_QUEUE, Work.COMPOSITIONS, 9, DRAG_HANDLE_READS_DRAG_STATE),
@@ -26,6 +40,7 @@ internal object PlayerBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_FULL_PLAYER, 40, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_QUEUE, 40, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.REMOVE_FROM_QUEUE, 29, MEASURED),
+            WorkBudgets.FrameException(Interaction.SCROLL_THE_QUEUE_DURING_A_DRAG, 25, DRAG_AND_SCROLL_STEP_BY_FRAME),
             WorkBudgets.FrameException(Interaction.SKIP_TO_QUEUE_ENTRY, 27, MEASURED),
         )
 }

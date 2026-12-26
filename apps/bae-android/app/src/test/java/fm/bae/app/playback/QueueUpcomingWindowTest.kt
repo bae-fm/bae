@@ -99,7 +99,11 @@ class QueueUpcomingWindowTest {
             shadowOf(Looper.getMainLooper()).idle()
             val rows = (0 until 500).map { upcomingEntry("e$it") }
             player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true))
-            feed.show(rows, topRowMovedBy = 100)
+            val order = QueueOrder()
+            order.apply(emptyList(), player.queue.value.context)
+            val drawn = order.context.topRowMovedBy
+
+            feed.show(rows, topRowMovedBy = 200)
             shadowOf(Looper.getMainLooper()).idle()
             feed.show(rows, topRowMovedBy = 5)
             shadowOf(Looper.getMainLooper()).idle()
@@ -107,10 +111,9 @@ class QueueUpcomingWindowTest {
             shadowOf(Looper.getMainLooper()).idle()
 
             // The lanes take only the latest value, as when a drag ends.
-            val order = QueueOrder()
             order.apply(emptyList(), player.queue.value.context)
 
-            assertEquals(205, order.context.topRowMove?.position)
+            assertEquals(205, order.context.topRowMovedBy?.since(drawn))
         }
     }
 
@@ -120,12 +123,32 @@ class QueueUpcomingWindowTest {
         val player = playing(feed, total = 500)
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
-            // The screen scrolled near the top before it took the value that says five rows went above the kept row.
             player.upcoming.show(BridgeRowsOnScreen(2uL, 11uL, keepsTopRow = true))
+            val drawn = player.upcoming.topRowMovedBy
             feed.show((0 until 495).map { upcomingEntry("e$it") }, topRowMovedBy = -5)
             shadowOf(Looper.getMainLooper()).idle()
 
-            assertEquals(0, player.upcoming.topRowMove?.position)
+            // The screen scrolled near the top before it drew the value that says five rows went above the kept row.
+            player.upcoming.show(BridgeRowsOnScreen(3uL, 12uL, keepsTopRow = true), drawn)
+
+            assertEquals(BridgeRowsOnScreen(0uL, 7uL, keepsTopRow = true), feed.told.last())
+        }
+    }
+
+    @Test
+    fun rowsDrawnFromAnOlderValueAreToldAtTheirPlacesInTheNewest() {
+        val feed = UpcomingFeed()
+        val player = playing(feed, total = 500)
+        player.showUpcoming().use {
+            shadowOf(Looper.getMainLooper()).idle()
+            player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true))
+            val drawn = player.upcoming.topRowMovedBy
+            feed.show((0 until 700).map { upcomingEntry("e$it") }, topRowMovedBy = 200)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            player.upcoming.show(BridgeRowsOnScreen(90uL, 99uL, keepsTopRow = true), drawn)
+
+            assertEquals(BridgeRowsOnScreen(290uL, 299uL, keepsTopRow = true), feed.told.last())
         }
     }
 

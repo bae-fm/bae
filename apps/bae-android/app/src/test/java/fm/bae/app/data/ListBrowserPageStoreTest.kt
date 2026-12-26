@@ -168,6 +168,21 @@ class ListBrowserPageStoreTest {
     }
 
     @Test
+    fun twoEqualMovesAddUp() {
+        val fixture = open(albums(ids(0..29)))
+        val view = fixture.list.views.single()
+        val drawn = fixture.store.topRowMovedBy
+        val moved = BridgeAlbumsListView(0uL, BridgeAlbumsListRows.Albums(emptyList()), emptyList(), emptyList(), 5L)
+
+        repeat(2) {
+            view.deliver(moved)
+            fixture.idle()
+        }
+
+        assertEquals(10, fixture.store.topRowMovedBy?.since(drawn))
+    }
+
+    @Test
     fun theRowsOfTheViewAreItsLastValueOnly() {
         val fixture = open(albums(ids(0..29)))
         assertEquals(ids(0..29), fixture.ids(0..29))

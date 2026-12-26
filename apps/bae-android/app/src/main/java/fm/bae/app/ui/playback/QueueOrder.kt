@@ -4,10 +4,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
-import fm.bae.app.data.TopRowMove
+import fm.bae.app.data.TopRowMovedBy
 import fm.bae.app.playback.QueueContext
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_playback.BridgeQueueEntry
@@ -204,10 +203,8 @@ class ContextLaneOrder {
         moves.clear()
     }
 
-    /** The latest move of the tail's top row, as of the context the lane shows. */
-    val topRowMove: TopRowMove? by derivedStateOf(referentialEqualityPolicy()) {
-        source?.topRowMove
-    }
+    /** How far the tail's top row has moved, as of the context the lane shows. */
+    val topRowMovedBy: TopRowMovedBy? by derivedStateOf { source?.topRowMovedBy }
 
     /** The row shown at [index], or null while it is not read. */
     fun itemAt(index: Int): BridgeQueueEntry? = source?.itemAt(readIndexAt(index))

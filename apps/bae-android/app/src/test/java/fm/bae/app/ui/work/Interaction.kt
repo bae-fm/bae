@@ -89,6 +89,9 @@ enum class Interaction(
     /** A sync adds tracks above the upcoming tracks on screen, and the queue keeps its top track where it is. */
     SYNC_ROWS_ABOVE_THE_QUEUE,
 
+    /** A scroll of the queue while a finger holds a row lifted, past which a sync added tracks, stays once it lifts. */
+    SCROLL_THE_QUEUE_DURING_A_DRAG,
+
     /** A sync adds a release above the releases on screen, and the list keeps its top release where it is. */
     SYNC_ROW_ABOVE_THE_RELEASES,
 

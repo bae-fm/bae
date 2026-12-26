@@ -549,7 +549,7 @@ class BaeCorePlayer(
                             kind = lane.kind,
                             upcomingTotal = upcoming.total,
                             upcoming = upcoming.delivery,
-                            topRowMove = upcoming.topRowMove,
+                            topRowMovedBy = upcoming.topRowMovedBy,
                         )
                     },
                 shuffled = shuffled,

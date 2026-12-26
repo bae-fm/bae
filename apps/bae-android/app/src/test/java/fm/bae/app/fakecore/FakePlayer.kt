@@ -85,6 +85,9 @@ internal class FakePlayer(
             }
         }
 
+    /** The rows on screen the app last told the upcoming view; null until it tells them. */
+    val reportedUpcoming: BridgeRowsOnScreen? get() = synchronized(lock) { viewReads.last().reported }
+
     /** A sync adds [tracks] to the context, right after the playing one. */
     fun syncAddsNext(tracks: List<BridgeListedTrack>) {
         synchronized(lock) {
@@ -400,6 +403,10 @@ internal class FakeUpcomingViewSubscription(
     /** The rows on screen, which move with the row the screen keeps. */
     private val onScreen = FakeRowsOnScreen(shown)
 
+    /** The rows on screen the app last reported; null until it reports. */
+    var reported: BridgeRowsOnScreen? = null
+        private set
+
     /** Deliver the window over [tail] when it differs from the one last delivered. */
     fun deliver(tail: List<BridgeQueueEntry>) {
         this.tail = tail
@@ -409,6 +416,7 @@ internal class FakeUpcomingViewSubscription(
     }
 
     override fun setVisible(rows: BridgeRowsOnScreen) {
+        reported = rows
         onScreen.report(rows) { tail.getOrNull(it)?.entryId }
         deliver(tail)
     }

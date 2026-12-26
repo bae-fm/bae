@@ -19,7 +19,7 @@ internal fun FollowUpcomingRows(
 ) {
     FollowRowsOnScreen(
         listState = listState,
-        topRowMove = { queue.order.context.topRowMove },
+        topRowMovedBy = { queue.order.context.topRowMovedBy },
         position = { item -> (item.key as? String)?.let(queue::upcomingIndex) },
         item = { index -> queue.itemsAboveUpcoming(hasNowPlaying) + index },
         report = session.playback.upcoming::show,

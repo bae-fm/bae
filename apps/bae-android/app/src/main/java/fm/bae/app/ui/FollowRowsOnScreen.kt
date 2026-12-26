@@ -10,7 +10,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.Ref
 import fm.bae.app.data.ListBrowserPageStore
-import fm.bae.app.data.TopRowMove
+import fm.bae.app.data.TopRowMovedBy
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
@@ -28,7 +28,7 @@ fun FollowPageRows(
 ) {
     FollowRowsOnScreen(
         listState = listState,
-        topRowMove = { page.topRowMove },
+        topRowMovedBy = { page.topRowMovedBy },
         position = { item -> (item.index - itemsAbove).takeIf { it >= 0 } },
         item = { position -> position + itemsAbove },
         staysAtTop = staysAtTop,
@@ -42,46 +42,49 @@ fun FollowPageRows(
  * [position] gives the place in the list of the row an item draws, or null for an item that draws none, and [item]
  * gives the item that draws the row at a place. The list keeps its top row while the first item on screen draws a row,
  * except that a list that [staysAtTop] keeps none while it is at its top, so a row that arrives above the first one
- * shows. For each [topRowMove], which says where the kept row is now, the list scrolls to that row's item, at the
- * offset it has, in the frame that first draws the move's delivery.
+ * shows. [topRowMovedBy] is that of the value the list draws. When the next value says the kept row moved, the list
+ * scrolls as far, from the row it has on top, at the offset it has, in the frame that first draws that value.
  */
 @Composable
 fun FollowRowsOnScreen(
     listState: LazyListState,
-    topRowMove: () -> TopRowMove?,
+    topRowMovedBy: () -> TopRowMovedBy?,
     position: (LazyListItemInfo) -> Int?,
     item: (Int) -> Int,
     staysAtTop: Boolean = false,
-    report: (BridgeRowsOnScreen) -> Unit,
+    report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
-    LaunchedEffect(listState, report) {
-        // Only the layout is read, so that no report names the rows of one delivery at the places of another.
-        snapshotFlow {
-            val items = listState.layoutInfo.visibleItemsInfo
-            val rows = items.mapNotNull(position)
-            if (rows.isEmpty()) {
-                null
-            } else {
-                BridgeRowsOnScreen(
-                    first = rows.first().toULong(),
-                    last = rows.last().toULong(),
-                    keepsTopRow = position(items.first()) != null && !(staysAtTop && !listState.canScrollBackward),
-                )
-            }
-        }.filterNotNull()
-            .distinctUntilChanged()
-            .collect { report(it) }
+    val current = topRowMovedBy()
+    val drawn = remember(listState) { Ref<TopRowMovedBy>().apply { value = current } }
+
+    fun rowsOnScreen(): BridgeRowsOnScreen? {
+        val items = listState.layoutInfo.visibleItemsInfo
+        val rows = items.mapNotNull(position)
+        if (rows.isEmpty()) return null
+        return BridgeRowsOnScreen(
+            first = rows.first().toULong(),
+            last = rows.last().toULong(),
+            keepsTopRow = position(items.first()) != null && !(staysAtTop && !listState.canScrollBackward),
+        )
     }
-    val current = topRowMove()
-    val drawn = remember(listState) { Ref<TopRowMove>().apply { value = current } }
+    LaunchedEffect(listState, report) {
+        // Of the list's values, only the layout is read, so that no report names the rows of one delivery at the places
+        // of another. The layout is that of the value [drawn] names.
+        snapshotFlow { rowsOnScreen()?.let { it to drawn.value } }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .collect { (rows, value) -> report(rows, value) }
+    }
     // Before the frame's measure, so no frame draws the delivery's rows where the kept row was.
     SideEffect {
-        if (drawn.value !== current) {
-            drawn.value = current
-            current?.let { move ->
-                // Unobserved, so that no scroll runs this again.
-                Snapshot.withoutReadObservation {
-                    listState.requestScrollToItem(item(move.position), listState.firstVisibleItemScrollOffset)
+        val by = current?.since(drawn.value) ?: 0
+        drawn.value = current
+        if (by != 0) {
+            // Unobserved, so that no scroll runs this again.
+            Snapshot.withoutReadObservation {
+                rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
+                    val row = (rows.first.toInt() + by).coerceAtLeast(0)
+                    listState.requestScrollToItem(item(row), listState.firstVisibleItemScrollOffset)
                 }
             }
         }

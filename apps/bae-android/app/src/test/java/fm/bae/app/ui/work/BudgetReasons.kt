@@ -261,6 +261,14 @@ internal const val DRAG_OPENS_AND_CLOSES_THE_ROW_MENU =
     "the long press that lifts the row opens its menu, the finger's first move closes it, and the row follows the " +
         "finger a frame at a time"
 
+/** Why a queue row's menu runs in a drag beyond the row whose menu lays out. */
+internal const val EACH_ROW_THAT_RUNS_RUNS_ITS_MENU =
+    "each row that runs runs its menu, and only the lifted row's menu, which the long press opened, lays out"
+
+/** Why a scroll of the queue during a drag takes frames beyond the default. */
+internal const val DRAG_AND_SCROLL_STEP_BY_FRAME =
+    "the dragged row follows the finger a frame at a time, and then the scroll moves the list a frame at a time"
+
 /** Why a dragged playlist entry runs again. */
 internal const val DRAGGED_ENTRY_LIFTS_AND_LANDS =
     "holding the entry lifts it, the drag changes its place and so its move buttons, and letting go sets it down"

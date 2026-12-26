@@ -8,7 +8,7 @@ import fm.bae.app.data.ListReads
 import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.OpenList
 import fm.bae.app.data.ReportedRows
-import fm.bae.app.data.TopRowMove
+import fm.bae.app.data.TopRowMovedBy
 import fm.bae.app.data.answer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,8 +54,8 @@ class UpcomingTail(
     /** The shown view's latest delivery, at indexes in the tail; null until it delivers and after it fails. */
     val delivery: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.view?.answer
 
-    /** The shown list's latest move of its top row, at indexes in the tail. */
-    val topRowMove: TopRowMove? get() = shown?.list?.topRowMove
+    /** How far the shown list has moved its top row, as of [delivery]; null while there is no list. */
+    val topRowMovedBy: TopRowMovedBy? get() = shown?.list?.topRowMovedBy
 
     private val onScreen = ReportedRows { reads.current?.list }
 
@@ -77,8 +77,11 @@ class UpcomingTail(
         start(shuffled)
     }
 
-    /** The screen shows the tail's rows [rows] now. */
-    fun show(rows: BridgeRowsOnScreen) = onScreen.report(rows)
+    /** The screen shows the tail's rows [rows] now, drawn from the value [drawn]; null before it drew one. */
+    fun show(
+        rows: BridgeRowsOnScreen,
+        drawn: TopRowMovedBy? = null,
+    ) = onScreen.report(rows, drawn)
 
     /** Open the list again after a failure stopped it. */
     fun retry() {

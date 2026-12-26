@@ -54,8 +54,8 @@ abstract class ListBrowserPageStore<Parameter, Row>(
                 ?.rows
                 ?.toInt() ?: 0
 
-    /** The latest delivery of the list on screen that moved its top row. */
-    val topRowMove: TopRowMove? get() = shown?.list?.topRowMove
+    /** How far the list on screen has moved its top row; null while there is no list. */
+    val topRowMovedBy: TopRowMovedBy? get() = shown?.list?.topRowMovedBy
 
     /** How many positions a screen lays out, as [OpenList.positionCount] says. */
     val positionCount: Int by derivedStateOf { shown?.list?.positionCount ?: 0 }
@@ -139,8 +139,11 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         pages.close()
     }
 
-    /** The screen shows the rows [rows] now. */
-    fun reportRowsOnScreen(rows: BridgeRowsOnScreen) = onScreen.report(rows)
+    /** The screen shows the rows [rows] now, drawn from the value [drawn]; null for a list that keeps no top row. */
+    fun reportRowsOnScreen(
+        rows: BridgeRowsOnScreen,
+        drawn: TopRowMovedBy? = null,
+    ) = onScreen.report(rows, drawn)
 
     fun retry() {
         pages.current?.let { start(it.parameter) }
