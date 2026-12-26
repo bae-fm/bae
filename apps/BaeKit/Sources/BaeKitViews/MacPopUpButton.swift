@@ -79,10 +79,31 @@ import BaeKit
     }
 
     extension EnvironmentValues {
-        /// Whether the pop-ups inside open no menu, set by
+        /// What the pop-ups inside ask at a press, set by
         /// `keepsPopUpMenusClosed(_:)`.
         @Entry
-        fileprivate var popUpMenusStayClosed = false
+        fileprivate var popUpMenuHold: PopUpMenuHold?
+    }
+
+    /// Whether pop-ups keep their menus closed. The environment passes the
+    /// same object on as the answer changes, so no pop-up's body runs for a
+    /// change that it doesn't show.
+    @MainActor
+    private final class PopUpMenuHold {
+        var closed = false
+    }
+
+    /// Passes the pop-ups inside a hold that answers `closed`.
+    private struct KeepsPopUpMenusClosed: ViewModifier {
+        let closed: Bool
+        @State
+        private var hold = PopUpMenuHold()
+
+        func body(content: Content) -> some View {
+            content
+                .environment(\.popUpMenuHold, hold)
+                .onChange(of: closed, initial: true) { hold.closed = closed }
+        }
     }
 
     extension View {
@@ -90,7 +111,7 @@ import BaeKit
         /// view, from the pointer, the keys or a screen reader. Each pop-up
         /// looks and reads as it does otherwise.
         public func keepsPopUpMenusClosed(_ closed: Bool) -> some View {
-            environment(\.popUpMenusStayClosed, closed)
+            modifier(KeepsPopUpMenusClosed(closed: closed))
         }
 
         /// Opens the menu of each pop-up inside the view under the view,
@@ -218,8 +239,8 @@ import BaeKit
         private var presentation = MacMenuPresentation()
         @Environment(\.popUpMenuAnchor)
         private var openUnder
-        @Environment(\.popUpMenusStayClosed)
-        private var staysClosed
+        @Environment(\.popUpMenuHold)
+        private var hold
         @Environment(\.layoutDirection)
         private var layoutDirection
         @Environment(\.debounceClock)
@@ -342,10 +363,7 @@ import BaeKit
         }
 
         private var button: some View {
-            // Read in the body, so a change gives the button and VoiceOver a
-            // new press.
-            let staysClosed = staysClosed
-            let press = { if !staysClosed { open() } }
+            let press = { if hold?.closed != true { open() } }
             return Button(action: press) {
                 HStack(spacing: ThemeSpace.related) {
                     Text(verbatim: chosenTitle)
