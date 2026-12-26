@@ -665,6 +665,140 @@ extension QueueTableTests {
         }
     }
 
+    /// The row that a drop kept is the last one on screen while the move is
+    /// out, and the list still reads a screen of rows from it.
+    @MainActor
+    @Test(
+        "a kept row at the screen's end reports a screen of rows",
+        AppHost.foreground
+    )
+    func aKeptRowAtTheScreensEndReportsAScreenOfRows() async throws {
+        let entries = Self.numberedEntries(60)
+        // The entry 43 above the entry 40, which is on top.
+        try await Self.withHeldMove(
+            entries,
+            scrolledTo: 41,
+            dragging: 44,
+            above: 41
+        ) { table, playback, run in
+            var order = entries
+            order.insert(order.remove(at: 43), at: 40)
+            playback.oweUpcomingWindow(
+                0..<order.count,
+                of: order,
+                topRowMovedBy: 1
+            )
+            try await run.settled()
+
+            // The entry 40, which the drop kept, is the table's row 42.
+            try Self.scroll(
+                table,
+                toRow: 42,
+                offset: table.rect(ofRow: 42).height - table.visibleRect.height
+            )
+            try await run.settled()
+            let shown = try Self.placedEntries(of: table)
+            #expect(shown.last?.id == "entry-40")
+
+            let report = try Self.reportedRows(in: run)
+            #expect(report.first == 41)
+            #expect(report.last - report.first + 1 >= shown.count)
+        }
+    }
+
+    /// Tracks come above while a move is out, and the person removes the row
+    /// that the drop kept, the one row under the dragged one: core is told
+    /// where it has the dragged row by now.
+    @MainActor
+    @Test(
+        "a removed kept row reports its place with the tracks added above",
+        AppHost.foreground
+    )
+    func aRemovedKeptRowReportsItsPlaceWithTheTracksAddedAbove() async throws {
+        let entries = Self.numberedEntries(2)
+        // The entry 1 above the entry 0, which the drop keeps.
+        try await Self.withHeldMove(entries, dragging: 2, above: 1) {
+            table,
+            playback,
+            run in
+            let more = Self.numberedEntries(200, prefix: "added") + entries
+            playback.oweUpcomingWindow(
+                0..<more.count,
+                of: more,
+                topRowMovedBy: 200
+            )
+            playback.oweUpcomingCount(more.count)
+            try await run.settled()
+
+            try removeFromQueue(
+                row: 2,
+                of: table,
+                in: try #require(run.window.contentView)
+            )
+            try await run.settled()
+            #expect(
+                try Self.placedEntries(of: table).map(\.id) == ["entry-1"]
+            )
+            // The entry 1 was at place 1 at the drop.
+            #expect(try Self.reportedRows(in: run).first == 201)
+        }
+    }
+
+    /// Shows the queue with `upcoming` as what's playing from, over the app's
+    /// own store, its row `top` on top when one is given. Drops its row `row`
+    /// above its row `above` with the move's write held, checks that the table
+    /// moves the row with no row's body running again, and runs `body` while
+    /// the write is out.
+    @MainActor
+    private static func withHeldMove(
+        _ upcoming: [BridgeQueueEntry],
+        scrolledTo top: Int? = nil,
+        dragging row: Int,
+        above: Int,
+        _ body:
+            @MainActor (
+                QueueNSTableView, FakePlayback, HarnessWindow
+            ) async throws -> Void
+    ) async throws {
+        try await PlaybackInteractionWindow.open(
+            upcoming: upcoming,
+            pane: .queue
+        ) { playback, run, line in
+            // A drag starts in the window that the person works in.
+            try await run.withKeyFocus {
+                let table = try #require(
+                    run.window.contentView?
+                        .firstDescendant(ofType: QueueNSTableView.self)
+                )
+                if let top {
+                    try scroll(table, toRow: top, offset: 0)
+                    try await run.settled()
+                }
+                line.hold(call: "reorderEntry")
+                let payload = try #require(try startDrag(of: table, row: row))
+                let before = try bodies(run.viewWork)
+                drop(payload, on: table, at: table.rect(ofRow: above).minY + 2)
+                try await run.settled("core to receive the move") {
+                    !run.calls("reorderEntry").isEmpty
+                }
+                try await run.settled()
+                #expect(try bodies(run.viewWork) == before)
+
+                try await body(table, playback, run)
+                #expect(line.handOnHeld(call: "reorderEntry"))
+            }
+        }
+    }
+
+    /// The last rows of what's playing from that core was told are on screen.
+    @MainActor
+    private static func reportedRows(
+        in run: HarnessWindow
+    ) throws -> BridgeRowsOnScreen {
+        let call = try #require(run.calls("upcomingView.setVisible").last)
+        return try #require(BridgeRowsOnScreen(recorded: call))
+    }
+
     /// Shows the queue with `context` as its only lane with entries, settled,
     /// and runs `body` with its table.
     @MainActor

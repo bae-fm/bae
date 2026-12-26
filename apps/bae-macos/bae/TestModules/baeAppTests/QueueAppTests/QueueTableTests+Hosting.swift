@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
+import BaeKitViews
 import FakeCore
 import SwiftUI
 import Testing
@@ -45,7 +46,13 @@ extension QueueTableTests {
     /// How many times each counted view has run its body.
     @MainActor
     static func bodies(_ recorder: MotionRecorder) throws -> [Int] {
-        try counted.map { try recorder.viewWork.bodies(of: $0) }
+        try bodies(recorder.viewWork)
+    }
+
+    /// The same, as the counter `work` of a window has them.
+    @MainActor
+    static func bodies(_ work: ViewWorkCounter) throws -> [Int] {
+        try counted.map { try work.bodies(of: $0) }
     }
 
     @MainActor
