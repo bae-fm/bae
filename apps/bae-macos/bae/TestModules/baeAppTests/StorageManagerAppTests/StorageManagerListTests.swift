@@ -193,7 +193,11 @@ extension StorageManagerListTests {
                     - scroll.contentView.contentInsets.top
             )
             try await run.settled()
-            let top = try run.textFrame("Album 041")
+            // The test reads the row from the table. A read of the window's
+            // accessibility tree makes the table build a view for each of its
+            // rows, and the arrival then takes seconds of the main thread.
+            let top = try Self.shownRow(40, of: table)
+            #expect(top.id == "rel-row-41")
             // Titles that sort above the first release.
             let added = (1...5)
                 .map { index in
@@ -220,12 +224,33 @@ extension StorageManagerListTests {
                 table.numberOfRows == 205
             }
 
-            #expect(try run.textFrame("Album 041") == top)
+            let moved = try Self.shownRow(45, of: table)
+            #expect(moved.id == top.id)
+            #expect(moved.frame == top.frame)
             // The list follows the release on top, which its report starts at.
             let report = try #require(run.calls("transfers.setVisible").last)
             #expect(report.hasPrefix("45, "), "\(report)")
             #expect(report.hasSuffix(", keeps"), "\(report)")
         }
+    }
+
+    /// The id of the release at `row`, which the table has a view for, and the
+    /// row's frame in the window.
+    private static func shownRow(_ row: Int, of table: StorageTable) throws
+        -> (id: String?, frame: NSRect)
+    {
+        _ = try #require(
+            table.rowView(atRow: row, makeIfNecessary: false),
+            "the table shows no row \(row)"
+        )
+        let coordinator = try #require(
+            table.menus,
+            "the table has no coordinator"
+        )
+        return (
+            coordinator.list.idAt(row),
+            table.convert(table.rect(ofRow: row), to: nil)
+        )
     }
 
     /// Performs `interaction` with `perform` while the list's count reads
