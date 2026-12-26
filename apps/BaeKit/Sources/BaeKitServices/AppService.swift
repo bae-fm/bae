@@ -359,6 +359,14 @@ open class AppService: @unchecked Sendable, Observable {
             syncActivityStore
         }
 
+        public var uploadsPausedForTesting: Bool {
+            outboxStore.uploadsPaused
+        }
+
+        public var downloadsPausedForTesting: Bool? {
+            downloadStore.downloadsPaused
+        }
+
         public var libraryProjectionStoreForTesting: LibraryProjectionStore {
             libraryProjectionStore
         }

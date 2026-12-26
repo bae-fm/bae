@@ -138,6 +138,14 @@
             }
         }
 
+        /// Hands each open read of the queue counts `value`, once it asks.
+        public func deliverDownloadCounts(_ value: BridgeDownloadCounts) {
+            downloads.change { state in
+                state.counts = value
+                for read in state.countsReaders { read.values.deliver(value) }
+            }
+        }
+
         /// The queue's new rows, from the test, and the new list count if its size changed.
         public func oweDownloadRows(_ rows: [BridgeDownloadOp]) {
             downloads.change { state in

@@ -37,6 +37,23 @@ enum SyncPageInteraction: Hashable, Sendable {
     case leaveSyncPage
     /// A countdown under the status counts down as time passes.
     case countDown
+    /// Cancel on the S3 key sheet closes it.
+    case closeS3KeySheet
+    /// Dismiss on the notice of a setup that ended undone takes it away.
+    case dismissUndoneSetup
+    /// A sign-in that fails once core stopped offering its fix says why.
+    case signInRefused
+    /// A countdown's line counts down a second.
+    case countDownASecond
+    /// Enter restore code… closes the library and asks for the code in the
+    /// library's window.
+    case enterRestoreCode
+    /// Back on the screen that asks for the restore code opens the library
+    /// again.
+    case leaveRestoreScreen
+    /// Reset on the question of Reset from cloud closes the library, resets
+    /// it and opens it again.
+    case resetFromCloud
 }
 
 /// Actions the person can take on the Library pane's People and devices page.
@@ -153,6 +170,115 @@ extension WorkBudgets {
                     ["MacBorderlessButtonStyle.Face": [.body: 2]]
                 )
             ]
+        ),
+        exceptions(
+            of: .syncPage(.dismissUndoneSetup),
+            [
+                (
+                    "Dismiss turns off while its call runs, and the section's rows run again as the notice leaves",
+                    [
+                        "MacBoxRows": [.body: 6],
+                        "SettingsFormSection": [.body: 6],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .syncPage(.enterRestoreCode),
+            [
+                (
+                    "The main window shows the closing screen and then the screen that asks for the code, and the Settings window shows that no library is open and then takes the app's new UI store.",
+                    [
+                        "MainWindowRoot": [.body: 2],
+                        "SettingsWindowRoot": [.body: 2],
+                    ]
+                ),
+                (
+                    "The Settings window builds its alerts again with its content, and each window's alerts take the app's new UI store as the session ends.",
+                    [
+                        "CutOffQuestionAlert": [.body: 3],
+                        "ErrorAlert": [.body: 3],
+                    ]
+                ),
+                (
+                    "the code field draws again as it takes the keyboard and shows it has it",
+                    ["CodeField": [.body: 2]]
+                ),
+            ]
+        ),
+        exceptions(
+            of: .syncPage(.leaveRestoreScreen),
+            [
+                (
+                    "The main window shows the opening screen and then the library.",
+                    ["MainWindowRoot": [.body: 2]]
+                ),
+                (
+                    "the albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers",
+                    ["MacLibraryAlbums": [.body: 2]]
+                ),
+                (
+                    "The Settings window opens on Appearance, whose Detail picker runs again once its sketches report where they are, which places the radio buttons that assistive technology reads.",
+                    ["MacPictureChoice": [.body: 2]]
+                ),
+            ]
+        ),
+        exceptions(
+            of: .syncPage(.resetFromCloud),
+            [
+                (
+                    "The main window shows the closing screen, then the resetting screen, then the opening screen, then the library.",
+                    [
+                        "MainWindowRoot": [.body: 4],
+                        "WelcomeListingsScope": [.body: 2],
+                        "MacWelcomeWindow": [.body: 2],
+                        "MacWelcomeOpeningContainer": [.body: 3],
+                        "MacWelcomeOpening": [.body: 3],
+                        "MacProgressContainer": [.body: 6],
+                        "MacSpinner": [.body: 3],
+                    ]
+                ),
+                (
+                    "The Settings window shows that no library is open, then takes the app's new UI store, then shows the library that opens.",
+                    ["SettingsWindowRoot": [.body: 3]]
+                ),
+                (
+                    "The Settings window builds its alerts again with its content, and each window's alerts take the app's new UI store as the session ends.",
+                    [
+                        "CutOffQuestionAlert": [.body: 4],
+                        "ErrorAlert": [.body: 4],
+                    ]
+                ),
+                (
+                    "the albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers",
+                    ["MacLibraryAlbums": [.body: 2]]
+                ),
+                (
+                    "The Settings window opens on Appearance, whose Detail picker runs again once its sketches report where they are, which places the radio buttons that assistive technology reads.",
+                    ["MacPictureChoice": [.body: 2]]
+                ),
+            ]
+        ),
+    ]
+
+    static let syncPageTurnExceptions: [TurnException] = [
+        TurnException(
+            interaction: .syncPage(.enterRestoreCode),
+            turns: 3,
+            reason:
+                "the window shows the closing screen, then the screen that asks for the code, and fits its size"
+        ),
+        TurnException(
+            interaction: .syncPage(.leaveRestoreScreen),
+            turns: 4,
+            reason:
+                "the window shows the opening screen, then lays out the library as its reads answer"
+        ),
+        TurnException(
+            interaction: .syncPage(.resetFromCloud),
+            turns: 7,
+            reason:
+                "the window shows the closing screen, then the resetting screen, then the opening screen, then lays out the library as its reads answer"
         ),
     ]
 
@@ -614,7 +740,8 @@ extension WorkBudgets {
         ),
     ]
 
-    static let syncAndPeopleTurnExceptions = peoplePageTurnExceptions
+    static let syncAndPeopleTurnExceptions =
+        syncPageTurnExceptions + peoplePageTurnExceptions
 
     static let syncAndPeopleExceptions =
         syncPageExceptions + peoplePageExceptions

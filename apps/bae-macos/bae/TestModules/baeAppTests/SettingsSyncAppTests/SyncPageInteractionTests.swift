@@ -21,7 +21,7 @@ import Testing
 @MainActor
 @Suite("Sync page interactions", .serialized)
 struct SyncPageInteractionTests {
-    private static let keyId = "AKIAFAKEKEY"
+    static let keyId = "AKIAFAKEKEY"
 
     @Test("Clicking Sync opens the page with the library's status")
     func syncOpensThePage() async throws {
@@ -467,6 +467,224 @@ extension SyncPageInteractionTests {
 }
 
 extension SyncPageInteractionTests {
+    @Test("Cancel closes the S3 key sheet and sends nothing")
+    func cancelClosesTheKeySheet() async throws {
+        try await Self.open { settings in
+            try await settings.withKeyFocus {
+                try settings.click(
+                    settings.control("Replace key…", role: kAXButtonRole)
+                )
+                try await settings.settled("the S3 key sheet to open") {
+                    settings.window.attachedSheet != nil
+                }
+                let sheet = try #require(settings.window.attachedSheet)
+                let cancel = try settings.control(
+                    "Cancel",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(.syncPage(.closeS3KeySheet)) {
+                    try settings.click(cancel, in: sheet)
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    _ = try settings.control(
+                        "Replace key…",
+                        role: kAXButtonRole
+                    )
+                }
+            }
+        }
+    }
+
+    @Test(
+        "Dismiss on the notice of a setup that ended undone names the setup and takes the notice away"
+    )
+    func dismissRemovesTheUndoneSetupNotice() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .storageSetupUndone,
+            detail: "Fixture failure"
+        )
+        let line = try #require(DisplayError(failure)).line
+        try await Self.open { settings in
+            var undone = Self.status(.fixtureSynced)
+            undone.undoneSetup = BridgeUndoneStorageSetup(
+                operation: 1,
+                error: failure
+            )
+            settings.app.handle.deliverSyncStatus(undone)
+            try await settings.settled("the notice to show") {
+                try Self.words(settings).contains(line)
+            }
+            let dismiss = try settings.control(
+                "Dismiss",
+                role: kAXButtonRole
+            )
+            try await settings.interact(
+                .syncPage(.dismissUndoneSetup),
+                calls: [RecordedCall("dismissUndoneStorageSetup", "1")]
+            ) {
+                try settings.click(dismiss)
+            } check: {
+                let words = try Self.words(settings)
+                #expect(!words.contains(line))
+                #expect(!words.contains("Dismiss"))
+            }
+        }
+    }
+
+    /// Core offers no fix while the setup that a sign-in runs is under way,
+    /// so the fix's button is gone when the sign-in fails.
+    @Test("A sign-in that fails after its fix left the page says why")
+    func aSignInThatFailsAfterItsFixLeavesSaysWhy() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .network,
+            detail: "Fixture failure"
+        )
+        let why = try #require(DisplayError(failure)).line
+        let signedOut = Self.offline(fix: .signIn(provider: .dropbox))
+        try await Self.open(shown: signedOut) { settings in
+            let line = settings.app.line
+            settings.app.handle.fakeSync.signInError.change { $0 = failure }
+            line.hold(call: "signInAgain")
+            try settings.click(
+                settings.control(
+                    "Sign in to Dropbox…",
+                    role: kAXButtonRole
+                )
+            )
+            try await settings.settled("the sign-in to reach core") {
+                line.calls.all.contains(RecordedCall("signInAgain"))
+            }
+            var settingUp = BridgeSyncShown.fixtureSynced
+            settingUp.statusKey = "core.sync.setting_up_storage"
+            settingUp.tone = .neutral
+            settings.app.handle.deliverSyncStatus(Self.status(settingUp))
+            try await settings.settled("the fix to leave") {
+                try !Self.words(settings).contains("Sign in to Dropbox…")
+            }
+            try await settings.interact(.syncPage(.signInRefused)) {
+                #expect(line.handOnHeld(call: "signInAgain"))
+                try await settings.settled("the failure to show") {
+                    try Self.words(settings).contains(why)
+                }
+            } check: {
+                try settings.expectText(why)
+            }
+        }
+    }
+
+    @Test("Each second of a countdown draws its line and no other view")
+    func aSecondOfTheCountdownRendersOneLeaf() async throws {
+        try await Self.open { settings in
+            var waiting = BridgeSyncShown.fixtureOffline
+            waiting.statusKey = "core.sync.status.waiting_to_sync"
+            waiting.shortStatusKey = "core.sync.status.waiting_to_sync"
+            waiting.cause = .message(
+                message: BridgeMessage(
+                    key: "core.sync.cause.provider_wait",
+                    args: [
+                        BridgeMessageArg(name: "provider", value: "Dropbox")
+                    ]
+                ),
+                countdown: BridgeCountdown(
+                    key: "core.sync.cause.provider_wait.countdown",
+                    until: Date.now.addingTimeInterval(42)
+                )
+            )
+            settings.app.handle.deliverSyncStatus(Self.status(waiting))
+            try await settings.settled("the countdown to show") {
+                try Self.secondsLeft(settings) != nil
+            }
+            // The count starts at the second that the line shows as the
+            // count begins, and ends as a line draws again: SwiftUI's own
+            // timer draws it, which no answer of the fake core does.
+            var from = 0
+            try await settings.interact(.syncPage(.countDownASecond)) {
+                from = try #require(try Self.secondsLeft(settings))
+                try await SnapshotTestSupport.untilWindows {
+                    settings.screen.viewWork.bodyRuns["SyncCauseText"] != nil
+                }
+            } check: {
+                let left = try Self.secondsLeft(settings)
+                #expect(left == from - 1)
+                #expect(
+                    settings.screen.viewWork.bodyRuns == ["SyncCauseText": 1]
+                )
+            }
+        }
+    }
+
+    /// The seconds in the countdown's line, none while the page shows no
+    /// countdown.
+    private static func secondsLeft(_ settings: SettingsInteractionWindow)
+        throws -> Int?
+    {
+        try words(settings)
+            .compactMap { words in
+                words.wholeMatch(of: /Resuming in (\d+) seconds\./)
+                    .flatMap { Int($0.1) }
+            }
+            .first
+    }
+
+    /// A setup that bae finishes on its own, whose status arrives before the
+    /// recorded storage.
+    @Test(
+        "A page open while a setup runs shows the storage and the restore code once core records the storage"
+    )
+    func thePageFollowsARunningSetupToItsStorage() async throws {
+        var running = BridgeSyncShown.fixtureSynced
+        running.statusKey = "core.sync.setting_up_storage"
+        running.tone = .neutral
+        try await SettingsInteractionWindow.open(
+            .library,
+            seed: .withStorage(nil),
+            restoreCode: .fake,
+            prepare: { app in
+                app.handle.deliverSyncStatus(
+                    BridgeSyncStatusSnapshot(
+                        shown: running,
+                        setupRunning: true,
+                        cloudHome: .settingUp,
+                        undoneSetup: nil
+                    )
+                )
+            },
+            body: { settings in
+                try await settings.settled("the Sync row to show") {
+                    try Self.syncRow(settings) != nil
+                }
+                try settings.click(#require(try Self.syncRow(settings)))
+                try await settings.settled("the Sync page to open") {
+                    try settings.nodes().contains { $0.textWords == "Status" }
+                }
+                try settings.expectText("Setting up your cloud home…")
+                let line = settings.app.line
+                let asked = RecordedCall("generateRestoreCode")
+                #expect(!line.calls.all.contains(asked))
+
+                settings.app.handle.deliverSyncStatus(
+                    Self.status(.fixtureSynced)
+                )
+                try await settings.settled("the setup to end") {
+                    try Self.words(settings).contains("Synced")
+                }
+                settings.app.handle.fakeSettings.deliverRecordedStorage(
+                    .fakeS3(keyId: Self.keyId)
+                )
+                try await settings.settled("the storage to show") {
+                    try Self.words(settings).contains("Show")
+                }
+                #expect(line.calls.all.filter { $0 == asked } == [asked])
+                try settings.expectText(Self.keyId)
+            }
+        )
+    }
+}
+
+extension SyncPageInteractionTests {
     /// Saves a key that replaces `oldKey`, reads the page's line under
     /// Replace key…, and dismisses it.
     private static func expectSavedKeyLine(
@@ -528,7 +746,7 @@ extension SyncPageInteractionTests {
     }
 
     /// The page's words in order.
-    private static func words(_ settings: SettingsInteractionWindow) throws
+    static func words(_ settings: SettingsInteractionWindow) throws
         -> [String]
     {
         try settings.nodes().compactMap { $0.textWords ?? $0.controlName }
@@ -554,14 +772,14 @@ extension SyncPageInteractionTests {
     }
 
     /// A status that says sync is offline and offers `fix`.
-    private static func offline(fix: BridgeSyncFix) -> BridgeSyncShown {
+    static func offline(fix: BridgeSyncFix) -> BridgeSyncShown {
         var shown = BridgeSyncShown.fixtureOffline
         shown.fix = fix
         return shown
     }
 
     /// The status of a library with cloud storage that shows `shown`.
-    private static func status(_ shown: BridgeSyncShown)
+    static func status(_ shown: BridgeSyncShown)
         -> BridgeSyncStatusSnapshot
     {
         BridgeSyncStatusSnapshot(
@@ -574,7 +792,7 @@ extension SyncPageInteractionTests {
 
     /// The Library pane of a library with `storage`, on S3 by default,
     /// whose sync status shows `shown`, once it shows the Sync row.
-    private static func openLibrary(
+    static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
         storage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
         accessKeyOutcome: BridgeAccessKeyOutcome = .saved(replaced: nil),
@@ -607,7 +825,7 @@ extension SyncPageInteractionTests {
 
     /// The Library pane's Sync page of a library with `storage`, on S3 by
     /// default, showing `shown`.
-    private static func open(
+    static func open(
         shown: BridgeSyncShown = .fixtureSynced,
         storage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
         accessKeyOutcome: BridgeAccessKeyOutcome = .saved(replaced: nil),
@@ -635,7 +853,7 @@ extension SyncPageInteractionTests {
     }
 
     /// The Library pane's Sync row, which names the sync status.
-    private static func syncRow(_ settings: SettingsInteractionWindow) throws
+    static func syncRow(_ settings: SettingsInteractionWindow) throws
         -> AccessibilityTree.Node?
     {
         try settings.screen.element(startingWith: "Sync, ", as: .button)

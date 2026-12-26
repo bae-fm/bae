@@ -36,6 +36,8 @@
         private let searchResults: [String: BridgeSearchResults]
         /// What the live search of a query fails with, when a test sets it.
         public let searchFailure = Recorded<BridgeError?>(nil)
+        /// The stream of the Activity lines' bars that the app opened last.
+        public let activityBars = Recorded<FakeFastValueStream?>(nil)
         public let fakePeople: FakePeople
         private let pictures: FakeImages
         /// What the read of the tracks of a choice answers or fails with.
@@ -323,7 +325,9 @@
         }
 
         public override func feedActivityBars() -> FastValueStream {
-            FakeFastValueStream(line: line)
+            let stream = FakeFastValueStream(line: line)
+            activityBars.change { $0 = stream }
+            return stream
         }
 
     }

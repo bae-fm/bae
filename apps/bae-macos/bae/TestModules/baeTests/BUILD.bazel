@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AccessibilityTreeElementsTests.swift",
         "AppServiceSubscriptionTests.swift",
         "CastStoreTests.swift",
+        "CommonSubscriptionsTests.swift",
         "LibrarySessionOpeningTests.swift",
         "LibraryShutdownCoordinatorTests.swift",
         "MacLibraryAvatarMenuTests.swift",

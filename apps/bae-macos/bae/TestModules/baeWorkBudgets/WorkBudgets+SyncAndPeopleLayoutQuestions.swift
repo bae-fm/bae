@@ -18,6 +18,15 @@ extension WorkBudgets {
         .syncPage(.openKeyFailureDetails): 8,
         .syncPage(.leaveSyncPage): 0,
         .syncPage(.countDown): 0,
+        .syncPage(.closeS3KeySheet): 0,
+        .syncPage(.dismissUndoneSetup): 0,
+        // The failure's notice takes its place in the status's box.
+        .syncPage(.signInRefused): 61,
+        // The closing screen and then the restore screen take the window.
+        .syncPage(.enterRestoreCode): 177,
+        // Back and Reset lay out the library that opens, and its Settings.
+        .syncPage(.leaveRestoreScreen): 970,
+        .syncPage(.resetFromCloud): 1046,
         .peoplePage(.openPeopleAndDevices): 193,
         // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 323,

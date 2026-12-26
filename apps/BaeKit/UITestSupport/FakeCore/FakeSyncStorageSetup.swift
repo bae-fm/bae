@@ -88,7 +88,8 @@
             async throws -> BridgeStorageSetup
         {
             try await line.cancellableWrite("signInAgain") {
-                BridgeStorageSetup(
+                if let error = signInError.value { throw error }
+                return BridgeStorageSetup(
                     location: .dropbox(
                         location: .appFolder,
                         accountLabel: nil,
@@ -99,7 +100,8 @@
             }
         }
 
-        /// What a provider's sign-in fails with, when a test sets it.
+        /// What a sign-in fails with, a provider's or the one to the recorded
+        /// storage, when a test sets it.
         public let signInError = Recorded<BridgeError?>(nil)
 
         /// A provider's sign-in, which the app may cancel as it cancels

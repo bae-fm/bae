@@ -24,6 +24,8 @@
         /// sets it.
         public let copyResetError = Recorded<BridgeError?>(nil)
         private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
+        /// The sync status that `deliverStatus` handed the app last.
+        private let currentStatus = Recorded<BridgeSyncStatusSnapshot?>(nil)
         private let unmeteredState = Recorded<Bool>(false)
         private let unmeteredReads = CallLog<FakeUnmeteredOnly>()
 
@@ -113,6 +115,30 @@
             line.record("triggerSync")
         }
 
+        /// Hands the app `status`, which a later dismissal changes.
+        func deliverStatus(_ status: BridgeSyncStatusSnapshot) {
+            currentStatus.change { $0 = status }
+            syncStatus.values.deliver(status)
+        }
+
+        /// Forgets the undone setup `operation` names, as core does, and owes
+        /// the status without it.
+        public override func dismissUndoneStorageSetup(operation: Int64)
+            async throws
+        {
+            try await line.write(
+                "dismissUndoneStorageSetup",
+                "\(operation)"
+            ) {
+                guard var status = currentStatus.value,
+                    status.undoneSetup?.operation == operation
+                else { return }
+                status.undoneSetup = nil
+                currentStatus.change { $0 = status }
+                syncStatus.values.owe(status)
+            }
+        }
+
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
             try await line.write("retryNow") { .synced }
         }
@@ -159,6 +185,14 @@
                 if let error = setSyncPausedError.value { throw error }
                 uploadsPaused.value?.values.owe(paused)
             }
+        }
+
+        /// Hands the app's read of the uploads' pause `paused`.
+        func deliverUploadsPaused(_ paused: Bool) {
+            guard let read = uploadsPaused.value else {
+                preconditionFailure("the app reads no uploads pause")
+            }
+            read.values.deliver(paused)
         }
 
         public override func subscribeUploadsPaused()

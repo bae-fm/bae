@@ -11,11 +11,15 @@
         }
 
         public func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
-            fakeSync.syncStatus.values.deliver(status)
+            fakeSync.deliverStatus(status)
         }
 
         public func failSyncStatusRead(_ error: BridgeError) {
             fakeSync.syncStatus.values.fail(error)
+        }
+
+        public func deliverUploadsPaused(_ paused: Bool) {
+            fakeSync.deliverUploadsPaused(paused)
         }
 
         public func deliverPlayback(_ value: BridgePlaybackValues) {

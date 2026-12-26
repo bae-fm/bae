@@ -7724,6 +7724,8 @@ storage* where the line names the place the library is kept.
     saved key shows the same line about deleting the old one.
   - For Dropbox, OneDrive and S3, a sign-in that expired reads the same as none
     saved.
+  - A sign-in started from the Sync page that fails says why on the page, also
+    when the sync state stopped offering the sign-in while it ran.
 - **Failures.**
   - Removed from the library, when an admin removed this device: *An admin
     removed this Mac from the library, so it no longer syncs.* / *To reconnect,
@@ -7892,7 +7894,9 @@ offers nothing.
   ([coven §12.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#123-replacing-a-members-keys)).
   So the state says, before the scan, that the restore discards them.
   *Enter restore code…* opens the restore screen, where the person pastes or scans
-  the new code, on the Mac, on Android and on iOS. Before any
+  the new code, on the Mac, on Android and on iOS. On macOS, Windows and Linux,
+  bae closes the library before it shows that screen, Settings says *No library
+  loaded*, and going back from the screen opens the library again. Before any
   sign-in, coven checks that the code restores this library; another library's
   code, or an invite, changes nothing. coven then restores this device with the code: a new device
   loads the library beside this device's copy, takes its place once it has
@@ -8027,7 +8031,9 @@ and Linux, the screen that a failed open's *Reset from cloud…* opens is
 titled "Could not open" and says "Something is wrong with this library’s
 data." Either way, *Reset from cloud…* opens an alert (a dialog on Android, a
 confirmation dialog on iOS), titled "Reset from cloud?", which gives the
-warning, with *Reset* and *Cancel*. Leaving the screen without resetting, by
+warning, with *Reset* and *Cancel*. On macOS, Windows and Linux, *Reset*
+closes the open library before it resets it, and the library shows again once
+the reset finishes. Leaving the screen without resetting, by
 *Cancel* on a Mac, Back on Android or a swipe from the screen's leading edge
 on iOS, returns to the open library, to the Mac's library list, or on a phone
 with no library open, to onboarding. A reset that fails shows the reset

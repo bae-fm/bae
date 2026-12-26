@@ -9,6 +9,7 @@ bae_swift_test_library(
         "MacCloudHomeTests.swift",
         "MacFolderPickerAccessibilityTests.swift",
         "SyncPageInteractionTests.swift",
+        "SyncPageInteractionTests+ClosingLibrary.swift",
     ],
     module_name = "SettingsSyncAppTests",
     deps = [
