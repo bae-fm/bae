@@ -73,6 +73,13 @@ pub struct ReleaseSave {
     pub save: WindowAction,
 }
 
+impl ReleaseSave {
+    /// Whether *Cancel* is on, where `takes_input` says whether the form takes input now.
+    pub(crate) fn offers_cancel(&self, takes_input: bool) -> bool {
+        self.changed && takes_input
+    }
+}
+
 /// The group at the bar's end.
 pub enum IdentifyBarEnd {
     Import(ImportCommit),
@@ -218,7 +225,7 @@ impl GpuiIdentifyBar {
                         name: "cancel",
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
-                        enabled: save.changed && idle && enabled,
+                        enabled: save.offers_cancel(idle && enabled),
                         press: save.cancel,
                     },
                     window,

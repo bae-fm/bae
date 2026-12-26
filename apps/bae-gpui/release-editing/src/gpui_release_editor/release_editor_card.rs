@@ -257,12 +257,11 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 (None, IdentifyBarEnd::Import(commit))
             }
             ReleaseEditorActionRow::Saving(row) => {
-                let (reading, busy) = match &row.command {
-                    ReleaseFormCommand::Idle => (None, false),
-                    ReleaseFormCommand::Running { reading } => (reading.clone(), true),
-                    ReleaseFormCommand::Applying(_) => (None, true),
+                let reading = match &row.command {
+                    ReleaseFormCommand::Running { reading } => reading.clone(),
+                    ReleaseFormCommand::Idle | ReleaseFormCommand::Applying(_) => None,
                 };
-                let enabled = self.editable && !busy;
+                let enabled = self.editable && row.command.is_idle();
                 (reading, IdentifyBarEnd::Save { save: row.save.clone(), enabled })
             }
         };

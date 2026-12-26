@@ -86,7 +86,8 @@ impl ReleaseEditorActionRow {
             (Self::Saving(row), Self::Saving(next)) => {
                 row.command == next.command
                     && row.notice == next.notice
-                    && row.offers_cancel() == next.offers_cancel()
+                    && row.save.offers_cancel(row.command.is_idle())
+                        == next.save.offers_cancel(next.command.is_idle())
             }
             (Self::Importing(_) | Self::Saving(_), _) => false,
         }
@@ -122,14 +123,6 @@ pub struct ReleaseSaveRow {
     pub notice: Option<DisplayError>,
 }
 
-impl ReleaseSaveRow {
-    /// Whether *Cancel* is on while the editor takes changes: the form differs from the saved
-    /// release and no command runs.
-    fn offers_cancel(&self) -> bool {
-        self.save.changed && matches!(self.command, ReleaseFormCommand::Idle)
-    }
-}
-
 /// What runs on a saved release's form. *Cancel* and *Save* are off unless it is idle.
 #[derive(PartialEq)]
 pub enum ReleaseFormCommand {
@@ -140,4 +133,10 @@ pub enum ReleaseFormCommand {
     },
     /// A catalog apply, at its current step.
     Applying(BridgeCatalogApplyStep),
+}
+
+impl ReleaseFormCommand {
+    pub(crate) fn is_idle(&self) -> bool {
+        matches!(self, Self::Idle)
+    }
 }
