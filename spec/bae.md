@@ -3098,7 +3098,9 @@ selection.
 On macOS, Windows and Linux, until the newly selected candidate's reads have
 answered, the previous candidate's draft takes no change, while its folder's
 line, picture tiles and catalog links still work. *Keep as separate releases*
-above the pane turns off with the draft.
+above the pane turns off with the draft. On macOS an imported folder's release
+editor turns off as a whole, while the folder's line and *View in library* still
+work.
 
 On Windows and Linux, the pane keeps those reads open when the person moves
 between candidates. A read that answers with no row still counts toward the

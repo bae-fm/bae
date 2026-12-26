@@ -219,6 +219,12 @@ enum ImportPaneInteraction: Hashable {
     /// The last read of the newly selected folder answers after a release
     /// read from two folders, and the pane shows that folder.
     case showTheFolderAfterACombinedOne
+    /// A click on another folder's row from an imported folder's editor,
+    /// while core has yet to answer one of that folder's reads.
+    case leaveAnImportedFolderForOneBeingRead
+    /// The last read of the newly selected folder answers after an imported
+    /// one, and the pane shows that folder.
+    case showTheFolderAfterAnImportedOne
     /// A click on another folder on Find online while core has yet to
     /// answer one of that folder's identification reads, which keeps the
     /// results shown.

@@ -91,6 +91,7 @@ extension MacImportWindow {
             ScrollView {
                 MacImportFolderImported(
                     candidate: candidate,
+                    isSelected: isSelected,
                     releaseId: release.releaseId,
                     albumId: release.albumId,
                     editCommands: releaseEditor.editCommands(),

@@ -114,6 +114,8 @@ extension WorkBudgets {
         .importPane(.returnToFindOnlineFromADraft): 134,
         .importPane(.pressPreviousFoldersControls): 0,
         .importPane(.showTheFolderAfterACombinedOne): 785,
+        .importPane(.leaveAnImportedFolderForOneBeingRead): 0,
+        .importPane(.showTheFolderAfterAnImportedOne): 785,
         .importPane(.revealFolders): 0,
         .importPane(.playFolderFile): 0,
         .importPane(.stopFolderFile): 0,
