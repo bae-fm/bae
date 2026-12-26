@@ -183,7 +183,7 @@ enum StorageManagerFixture {
             albumRows: [],
             transfers: FakeTransfers.Fixture(storage: storage)
         )
-        handle.fakeTransfers.storage.failListCount(listCountFailure)
+        handle.fakeTransfers.storage.list.failListCount(listCountFailure)
         let columnLayout = ScratchDefaults()
         try await HarnessWindow.open(
             handle: handle,

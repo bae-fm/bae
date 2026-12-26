@@ -162,17 +162,17 @@ extension StorageManagerListTests {
                 try await Self.expectReported(
                     run,
                     by: .storageManager(.reportFailedListRead),
-                    run.app.handle.fakeTransfers.storage.changeList
+                    run.app.handle.fakeTransfers.storage.list.changeList
                 )
-                run.app.handle.fakeTransfers.storage.failListCount(nil)
-                run.app.handle.fakeTransfers.storage.changeList()
+                run.app.handle.fakeTransfers.storage.list.failListCount(nil)
+                run.app.handle.fakeTransfers.storage.list.changeList()
                 try await run.settled()
                 #expect(run.window.attachedSheet == nil)
 
                 try await Self.expectReported(
                     run,
                     by: .storageManager(.reportFailedListRead),
-                    run.app.handle.fakeTransfers.storage.changeList
+                    run.app.handle.fakeTransfers.storage.list.changeList
                 )
                 #expect(table.numberOfRows == 4)
             }
@@ -186,7 +186,7 @@ extension StorageManagerListTests {
         by interaction: baeWorkBudgets.Interaction,
         _ perform: @MainActor () async throws -> Void
     ) async throws {
-        run.app.handle.fakeTransfers.storage.failListCount(
+        run.app.handle.fakeTransfers.storage.list.failListCount(
             StorageManagerFixture.busy
         )
         let over = try await run.overBudget(
@@ -208,7 +208,7 @@ extension StorageManagerListTests {
             try await run.settled("the list to say its read failed") {
                 try run.lists(StorageManagerFixture.busyWords)
             }
-            run.app.handle.fakeTransfers.storage.failListCount(nil)
+            run.app.handle.fakeTransfers.storage.list.failListCount(nil)
             let over = try await run.overBudget(
                 .storageManager(.retryFailedList),
                 settling: "the list to show the releases",

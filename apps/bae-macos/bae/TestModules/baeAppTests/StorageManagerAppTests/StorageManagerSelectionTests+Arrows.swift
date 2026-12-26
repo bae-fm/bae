@@ -379,7 +379,7 @@ extension StorageManagerSelectionTests {
             // The release the press picks leaves the list before core answers.
             var rows = StorageManagerFixture.rows
             rows.remove(at: 2)
-            run.app.handle.fakeTransfers.storage.deliverRows(rows)
+            run.app.handle.fakeTransfers.storage.list.deliverRows(rows)
             try await run.settled("the release to leave the list") {
                 table.numberOfRows == 3
             }
@@ -438,7 +438,7 @@ extension StorageManagerSelectionTests {
             // Core answers the key after the table has drawn the arrival,
             // whose work is no part of the key's.
             run.app.line.hold(call: Self.beside)
-            run.app.handle.fakeTransfers.storage.deliverRows(
+            run.app.handle.fakeTransfers.storage.list.deliverRows(
                 [Self.rowOnTop] + StorageManagerFixture.rows
             )
             try run.key(.downArrow)
@@ -463,7 +463,7 @@ extension StorageManagerSelectionTests {
         try await Self.picking(1) { run, table in
             var rows = StorageManagerFixture.rows
             rows.remove(at: 1)
-            run.app.handle.fakeTransfers.storage.deliverRows(rows)
+            run.app.handle.fakeTransfers.storage.list.deliverRows(rows)
             try await run.settled("the picked release to leave the list") {
                 table.numberOfRows == 3 && table.selectedRowIndexes.isEmpty
             }

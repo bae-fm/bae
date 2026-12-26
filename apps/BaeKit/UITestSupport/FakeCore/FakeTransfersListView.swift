@@ -134,7 +134,7 @@
                 )
             case .storage:
                 preconditionFailure(
-                    "the Storage Manager's count carries its search, which FakeStorageManager gives"
+                    "the Storage Manager's count carries its search, which FakeStorageList gives"
                 )
             }
             return BridgeTransfersListCount(

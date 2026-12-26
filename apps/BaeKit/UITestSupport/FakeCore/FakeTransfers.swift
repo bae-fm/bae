@@ -191,7 +191,7 @@
                     last: last
                 )
             case .storage(let sort, let filter, let search):
-                return storage.listView(
+                return storage.list.listView(
                     sort: sort,
                     filter: filter,
                     search: search,
@@ -226,7 +226,7 @@
                     answer: .success(releaseRows(filter).countValue)
                 )
             case .storage(_, let filter, let search):
-                return storage.listCount(filter: filter, search: search)
+                return storage.list.listCount(filter: filter, search: search)
             }
         }
 
@@ -238,7 +238,7 @@
                 "transfers.subscribeStorageSelection",
                 "\(filter), \(search)"
             )
-            return storage.selection(filter: filter, search: search)
+            return storage.list.selection(filter: filter, search: search)
         }
 
         public override func subscribeStorageUploadQueue()
@@ -267,7 +267,7 @@
             search: String
         ) async throws -> [String] {
             try await line.call("storageIds", "\(filter), \(search)") {
-                storage.ids(filter: filter, search: search)
+                storage.list.ids(filter: filter, search: search)
             }
         }
 
@@ -282,7 +282,7 @@
                 "storageIdsBetween",
                 "\(sort), \(filter), \(search), \(from), \(to)"
             ) {
-                try storage.ids(
+                try storage.list.ids(
                     sort: sort,
                     filter: filter,
                     search: search,
@@ -301,7 +301,7 @@
                 top: UInt64,
                 upward: Bool
             ) async throws -> BridgeStorageListRelease? {
-                let ids = storage.ids(
+                let ids = storage.list.ids(
                     sort: sort,
                     filter: filter,
                     search: search
@@ -310,7 +310,7 @@
                     "storageReleaseBeside",
                     "\(sort), \(filter), \(search), \(releaseIds), \(top), \(upward)"
                 ) {
-                    storage.releaseBeside(
+                    storage.list.releaseBeside(
                         releaseIds,
                         in: ids,
                         top: top,
@@ -328,7 +328,7 @@
                 top: UInt64,
                 upward: Bool
             ) async throws -> BridgeStorageListExtension? {
-                let ids = storage.ids(
+                let ids = storage.list.ids(
                     sort: sort,
                     filter: filter,
                     search: search
@@ -337,7 +337,7 @@
                     "storageExtendBeside",
                     "\(sort), \(filter), \(search), \(releaseIds), \(anchor ?? "no anchor"), \(top), \(upward)"
                 ) {
-                    storage.extendBeside(
+                    storage.list.extendBeside(
                         releaseIds,
                         in: ids,
                         anchor: anchor,
