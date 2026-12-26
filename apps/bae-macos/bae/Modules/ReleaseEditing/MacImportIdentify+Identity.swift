@@ -6,6 +6,17 @@ import os.log
 
 private let logger = Logger.bae("MacImportIdentify")
 
+/// What one metadata application makes the draft from: a picked release,
+/// which the candidate is then linked to; the files' own tags, which leave the
+/// link as it is; the folder's own draft, kept over what its lookup offered;
+/// or the album that the offered pressings share, the pressing unknown.
+enum MetadataApplication: Sendable {
+    case pick(BridgePressingLink)
+    case fileTags
+    case keepOwnDraft
+    case linkSharedAlbum
+}
+
 extension MacImportIdentify {
     // MARK: - Applying metadata
 
@@ -21,16 +32,19 @@ extension MacImportIdentify {
         key: Data,
         application: MetadataApplication
     ) {
-        let apply: (any CatalogApplySource)? =
+        let pick: LoadingPick? =
             switch application {
-            case .pick: importer.catalogApply()
+            case .pick(let link):
+                LoadingPick(
+                    pressing: link.record,
+                    apply: importer.catalogApply()
+                )
             case .fileTags, .keepOwnDraft, .linkSharedAlbum: nil
             }
         guard
             let session = importStore.beginMetadataApplication(
                 key: key,
-                application: application,
-                apply: apply
+                pick: pick
             )
         else {
             logger.debug(
@@ -43,7 +57,7 @@ extension MacImportIdentify {
         let call = coreCall(
             application,
             key: key,
-            apply: apply?.bridgeApply,
+            apply: pick?.apply?.bridgeApply,
             importer: importer
         )
         let task = importer.draftChangeTasks(of: key)

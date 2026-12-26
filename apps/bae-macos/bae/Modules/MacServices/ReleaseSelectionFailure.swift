@@ -26,13 +26,7 @@ enum CandidateMetadataApplication: Equatable {
     /// that picks no release.
     var shownOnARow: Self? {
         switch self {
-        case .applying(let session):
-            if case .pick = session.application {
-                self
-            }
-            else {
-                nil
-            }
+        case .applying(let session): session.pick == nil ? nil : self
         case .failed: self
         }
     }

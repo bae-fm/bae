@@ -24,8 +24,7 @@ struct ReleaseSelectionFailureTests {
         let session = try #require(
             store.beginMetadataApplication(
                 key: key,
-                application: .pick(MappingFixtures.link),
-                apply: nil
+                pick: MappingFixtures.loadingPick
             )
         )
         store.metadataApplicationFailed(
@@ -71,8 +70,7 @@ struct ReleaseSelectionFailureTests {
         let first = try #require(
             store.beginMetadataApplication(
                 key: key,
-                application: .pick(MappingFixtures.link),
-                apply: nil
+                pick: MappingFixtures.loadingPick
             )
         )
         store.metadataApplicationFailed(
@@ -91,8 +89,7 @@ struct ReleaseSelectionFailureTests {
         let retry = try #require(
             store.beginMetadataApplication(
                 key: key,
-                application: .pick(MappingFixtures.link),
-                apply: nil
+                pick: MappingFixtures.loadingPick
             )
         )
         #expect(store.releaseSelectionFailure(forKey: key) == nil)

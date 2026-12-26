@@ -315,10 +315,9 @@ public class ImportStore {
     /// The pick this candidate is waiting on, for the row it was made on to
     /// name what the read waits on.
     public func loadingPick(forKey key: Data) -> LoadingPick? {
-        guard case .applying(let session) = rowPicks[key],
-            case .pick(let link) = session.application
+        guard case .applying(let session) = rowPicks[key]
         else { return nil }
-        return LoadingPick(pressing: link.record, apply: session.apply)
+        return session.pick
     }
 
     /// How this candidate's last pick failed, on the pressing it was about.
@@ -335,16 +334,14 @@ public class ImportStore {
     /// read it had running.
     public func beginMetadataApplication(
         key: Data,
-        application: MetadataApplication,
-        apply: (any CatalogApplySource)?
+        pick: LoadingPick?
     ) -> CandidateMetadataApplicationSession? {
         guard let candidate = candidate(forKey: key) else { return nil }
         // A change of the audio drops the pick, so one that is still here was
         // made of this audio.
         let waits = picks[key]?.waits ?? AudioPickWaits()
         let session = CandidateMetadataApplicationSession(
-            application: application,
-            apply: apply,
+            pick: pick,
             waits: waits
         )
         picks[key] = Pick(
@@ -383,12 +380,10 @@ public class ImportStore {
         guard metadataApplicationSession(forKey: key) === session else {
             return
         }
-        if let error,
-            case .pick(let link) = session.application
-        {
+        if let error, let pick = session.pick {
             picks[key]?.state = .failed(
                 ReleaseSelectionFailure(
-                    release: link.record,
+                    release: pick.pressing,
                     error: error
                 )
             )

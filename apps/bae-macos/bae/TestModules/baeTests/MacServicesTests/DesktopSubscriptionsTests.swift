@@ -158,8 +158,7 @@ struct DesktopSubscriptionsTests {
         _ = try #require(
             reads.store.beginMetadataApplication(
                 key: key,
-                application: .pick(MappingFixtures.link),
-                apply: nil
+                pick: MappingFixtures.loadingPick
             )
         )
 

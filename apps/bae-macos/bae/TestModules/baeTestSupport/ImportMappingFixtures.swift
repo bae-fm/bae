@@ -25,6 +25,7 @@ enum MappingFixtures {
         partners: []
     )
     static let releaseLink = BridgeReleaseLink.pressing(link: link)
+    static let loadingPick = LoadingPick(pressing: link.record, apply: nil)
 
     static let audioFormat = BridgeAudioFormat(
         codec: "FLAC",
