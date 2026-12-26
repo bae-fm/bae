@@ -105,7 +105,12 @@ struct PersonMergeInteractionTests {
 
     @Test("Typing in the sheet's field lists the people it finds")
     func typingListsThePeopleFound() async throws {
-        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let sheet = try await run.openMergeSheet()
@@ -118,11 +123,13 @@ struct PersonMergeInteractionTests {
                     until: { true }
                 ) {
                     typing.insertText(
-                        "Composer 0",
+                        "01",
                         replacementRange: typing.selectedRange()
                     )
+                    await clock.untilSleeps(begun: 1)
+                    clock.advance(by: .milliseconds(200))
                     try await run.settled("the people found to list") {
-                        try run.layerWords(in: sheet)
+                        try !run.layerWords(in: sheet)
                             .contains { $0.hasPrefix("Composer 02") }
                     }
                 }
@@ -147,11 +154,6 @@ struct PersonMergeInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let sheet = try await run.openMergeSheet()
-                try await run.type(
-                    "Composer 0",
-                    intoFieldOf: sheet,
-                    named: "Name"
-                )
                 let found = try await run.layerControl(
                     containing: "Composer 01",
                     "the found Composer 01"
@@ -176,7 +178,12 @@ struct PersonMergeInteractionTests {
 
     @Test("A new text in the field drops the picked person")
     func aNewTextDropsThePickedPerson() async throws {
-        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let sheet = try await run.openMergeSheet()
@@ -213,6 +220,12 @@ struct PersonMergeInteractionTests {
                         "Composer",
                         replacementRange: typing.selectedRange()
                     )
+                    await clock.untilSleeps(begun: 2)
+                    clock.advance(by: .milliseconds(200))
+                    try await run.settled("the new text's search") {
+                        run.calls("people.subscribeListView")
+                            .contains { $0.contains("text: \"Composer\"") }
+                    }
                 }
 
                 #expect(try await run.foundSelected() == [false, false])
@@ -227,11 +240,6 @@ struct PersonMergeInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let sheet = try await run.openMergeSheet()
-                try await run.type(
-                    "Composer 0",
-                    intoFieldOf: sheet,
-                    named: "Name"
-                )
                 try run.press(
                     try await run.layerControl(
                         containing: "Composer 01",

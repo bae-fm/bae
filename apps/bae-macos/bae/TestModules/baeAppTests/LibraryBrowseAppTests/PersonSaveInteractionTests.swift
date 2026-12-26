@@ -158,11 +158,6 @@ struct PersonSaveInteractionTests {
             try await run.withKeyFocus {
                 try await run.chooseFromPageMenu("Merge…")
                 let sheet = try await run.openSheet()
-                try await run.type(
-                    "Composer 01",
-                    intoFieldOf: sheet,
-                    named: "Name"
-                )
                 try run.press(
                     try await run.layerControl(
                         containing: "Composer 01",

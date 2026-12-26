@@ -956,7 +956,9 @@ extension WorkBudgets {
         // catalog's artists answer.
         .openLinkCatalogSheet: 857,
         .openMergeSheet: 279,
-        .findMergePerson: 0,
+        // The found list shrinks to the one person the text finds, so the
+        // sheet lays out again.
+        .findMergePerson: 101,
         // The found people's list takes the failure's place and lays out.
         .retryMergeFind: 92,
         // The pick changes no view's size or place.
