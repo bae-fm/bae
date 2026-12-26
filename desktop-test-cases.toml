@@ -2425,6 +2425,12 @@ reason = "The Swift apps copy each bridge track into a Track value of their own,
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/CommittedTextTests.swift::takingAValueDrawsAsTheFieldThatTookIt",
+]
+reason = "SwiftUI draws the Mac's field before the field takes a new stored value, so the Mac's value also says what it draws with that value, and the GPUI field takes the value before it draws."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/LightboxImageLoadTests.swift::aNewImagesPhaseChangesOnlyWithTheStoresAnswer",
 ]
 reason = "SwiftUI runs a view again at each write of an observed property that the view reads, and GPUI draws a view when the app notifies it."
@@ -2513,10 +2519,6 @@ reason = "The Windows and Linux app downloads its own updates, and the Mac app u
 [[one_app_folder]]
 path = "apps/bae-macos/bae/TestModules/baeShots/ShotRendererTests.swift"
 reason = "These check how the Mac's shots render AppKit windows on a display of the Mac, and the GPUI shots render their scenes without a window on a display."
-
-[[one_app_folder]]
-path = "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/CommittedTextTests.swift"
-reason = "These check the Mac field's own value type, which the GPUI field does not have."
 
 [[pair]]
 mac = [

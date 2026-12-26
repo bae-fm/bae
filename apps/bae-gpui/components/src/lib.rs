@@ -10,6 +10,7 @@ mod back_button;
 mod balanced_text;
 mod clock_label;
 mod close_button;
+mod committed_text;
 mod committed_text_field;
 mod content_unavailable;
 mod copy_text;

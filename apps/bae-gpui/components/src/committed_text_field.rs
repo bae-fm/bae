@@ -5,13 +5,11 @@ use bae_gpui_bae_kit::{
     diagnostics::debug_answered_field_gone, strings::Strings, theme::GpuiWindowTheme,
 };
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
-use bae_gpui_services::{
-    commit_fields::{FieldNotStored, Stored},
-    serial_commands::SerialCommands,
-};
+use bae_gpui_services::{commit_fields::Stored, serial_commands::SerialCommands};
 use futures_util::future::{FutureExt, Shared};
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
 
+use crate::committed_text::{CommittedText, TextWrite};
 use crate::EditingCommitCommands;
 
 type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>>;
@@ -19,24 +17,24 @@ type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>>;
 /// The latest write a field sent.
 struct SentWrite {
     answer: Shared<Task<Stored>>,
-    /// Shows the stored value once the write has answered.
-    _shows_stored: Task<()>,
+    /// Tells the field's text core's answer.
+    _tells_text: Task<()>,
 }
 
-/// The editable draft and the writes that have been sent for it.
+/// A text field for a value stored elsewhere, whose typed text is sent on blur, Return, or,
+/// unless it saves only when finished, a pause in typing.
 pub struct CommittedTextField {
     editor: Entity<TextEditor>,
     /// Whether the field takes digits alone, so that its text writes a number.
     digits: bool,
-    stored: String,
-    sent: String,
-    edited: bool,
+    /// The stored value, the person's draft over it and the write that sends the draft.
+    text: CommittedText,
     /// Whether a pause in typing sends what was typed.
     saves_after_pause: bool,
     timer: Option<Task<()>>,
     write: Option<SentWrite>,
     save: Rc<Save>,
-    _edits: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 impl CommittedTextField {
@@ -82,24 +80,25 @@ impl CommittedTextField {
         let digits = matches!(options.input, InputKind::Digits(_));
         let editor = BoxedField::editor(options, stored.clone(), strings, theme, window, cx);
         editor.update(cx, |editor, _| editor.set_submit_handler());
-        let edits = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
-            EditorEvent::Edited { .. } => field.schedule(window, cx),
-            EditorEvent::Submitted => field.commit(window, cx),
-            EditorEvent::Blurred => field.on_blur(window, cx),
+        let events = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
+            EditorEvent::Edited { .. } => field.edited(window, cx),
+            EditorEvent::Submitted => field.commit(CommittedText::send, window, cx),
+            EditorEvent::Blurred => field.commit(CommittedText::leave, window, cx),
             EditorEvent::Escaped => {}
         });
-        let sent = editor.read(cx).text().to_owned();
+        let focus = editor.read(cx).focus_handle(cx);
+        let focused = cx.on_focus(&focus, window, |field, _, _| field.text.edit());
+        let mut text = CommittedText::default();
+        text.take(stored);
         Self {
             editor,
             digits,
-            stored,
-            sent,
-            edited: false,
+            text,
             saves_after_pause: true,
             timer: None,
             write: None,
             save: Rc::new(save),
-            _edits: edits,
+            _subscriptions: [events, focused],
         }
     }
 
@@ -115,11 +114,8 @@ impl CommittedTextField {
 
     /// Empties the field if it still has the `saved` text, for a value that is not read back.
     pub fn empty_if_still(&mut self, saved: &str, window: &Window, cx: &mut Context<Self>) {
-        if self.editor.read(cx).text() == saved {
-            self.edited = false;
-            self.sent.clear();
-            self.editor.update(cx, |editor, cx| editor.set_text(String::new(), window, cx));
-        }
+        self.text.empty_if_still(saved);
+        self.show(window, cx);
     }
 
     /// Has the field commit when `commands` asks the fields of its form to.
@@ -133,9 +129,9 @@ impl CommittedTextField {
             // A request for the texts alone waits for no write made after it, which may be in
             // line behind the command that asks.
             let answer = if request.is_for_texts() {
-                field.send_typed(window, cx)
+                field.finish(window, cx)
             } else {
-                field.send_unanswered(window, cx).map(FutureExt::shared)
+                field.finish_unanswered(window, cx).map(FutureExt::shared)
             };
             if let Some(answer) = answer {
                 request.add(answer);
@@ -147,23 +143,26 @@ impl CommittedTextField {
     /// Takes the stored value, which the field shows once it is left and core has stored what
     /// it sent.
     pub fn update_stored(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
-        self.stored = text;
-        self.show_stored(window, cx);
+        self.text.take(text);
+        self.show(window, cx);
     }
 
-    /// Sends what was typed, and again a refused text that the field still shows, takes the
-    /// focus, and answers the latest write if core has not answered it.
-    fn send_typed(
+    /// Sends what was typed that no write has sent, for a field whose row leaves its list.
+    pub fn send_unsent(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.commit(CommittedText::send_unsent, window, cx);
+    }
+
+    /// Ends the edit, sends what was typed and again a refused text that the field still shows,
+    /// blurs the field if it has the focus, and answers the latest write if core has not
+    /// answered it.
+    fn finish(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Shared<Task<Stored>>> {
-        self.commit(window, cx);
-        if self.shows_refused_text(cx) {
-            self.send(window, cx);
-        }
-        let answer = self.write.as_ref().map(|write| write.answer.clone());
-        let answer = answer.filter(|answer| answer.peek().is_none());
+        self.commit(CommittedText::finish, window, cx);
+        let waiting = self.write.as_ref().filter(|_| self.text.waits());
+        let answer = waiting.map(|write| write.answer.clone());
         if self.editor.read(cx).focus_handle(cx).is_focused(window) {
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
@@ -171,16 +170,16 @@ impl CommittedTextField {
         answer
     }
 
-    /// Does what [`Self::send_typed`] does, and answers whether core stored the write that the
+    /// Does what [`Self::finish`] does, and answers whether core stored the write that the
     /// field waits on, or the latest write that replaced it during the wait, so that what
     /// follows the answer acts on the text the person reads. It answers `None` when the field
     /// waits on no write.
-    fn send_unanswered(
+    fn finish_unanswered(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Task<Stored>> {
-        let mut awaited = self.send_typed(window, cx)?;
+        let mut awaited = self.finish(window, cx)?;
         let field = cx.entity();
         Some(cx.spawn(async move |_, cx| loop {
             let stored = awaited.clone().await;
@@ -193,52 +192,24 @@ impl CommittedTextField {
         }))
     }
 
-    /// The field's text as it is stored: the text, or for digits the number it writes, with
-    /// no zeros in front, one zero for a text of zeros, and an empty text as it is.
-    fn text_to_store(&self, cx: &App) -> String {
-        let text = self.editor.read(cx).text();
-        let significant = text.trim_start_matches('0');
+    /// What a write of `typed` sends: the text, or for digits the number it writes, with no
+    /// zeros in front, one zero for a text of zeros, and an empty text as it is.
+    fn sent_text(&self, typed: &str) -> String {
+        let significant = typed.trim_start_matches('0');
         if !self.digits {
-            text.to_owned()
+            typed.to_owned()
         } else if significant.is_empty() {
-            text.chars().take(1).collect()
+            typed.chars().take(1).collect()
         } else {
             significant.to_owned()
         }
     }
 
-    fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // A field that was left shows its text as it is stored.
-        let text = self.text_to_store(cx);
-        self.editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
-        self.commit(window, cx);
-        self.show_stored(window, cx);
-    }
-
-    /// Shows the stored value once nothing is in its way. Text that differs from what was last
-    /// sent is still to be sent: the focus moves before the field is told that it was left, which
-    /// sends that text. An answer that arrives while a later write waits is older than what the
-    /// field shows. A text that core refused stays. A save returns once the screen reads have
-    /// delivered what it changed, so the field keeps no copy of a stored text, also when another
-    /// write set the old value back and no read delivered a new one.
-    fn show_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let editor = self.editor.read(cx);
-        if !editor.focus_handle(cx).is_focused(window)
-            && self.text_to_store(cx) == self.sent
-            && self.write.as_ref().is_none_or(|write| matches!(write.answer.peek(), Some(Ok(()))))
-        {
-            self.restore_stored(window, cx);
-        }
-    }
-
-    fn restore_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.edited = false;
-        self.editor.update(cx, |editor, cx| editor.set_text(self.stored.clone(), window, cx));
-        self.sent = self.editor.read(cx).text().to_owned();
-    }
-
-    fn schedule(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.edited = true;
+    /// Takes the editor's text as the draft, and waits for the person to stop typing.
+    fn edited(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let typed = self.editor.read(cx).text().to_owned();
+        let writing = self.sent_text(&typed);
+        self.text.r#type(typed, writing);
         if !self.saves_after_pause {
             return;
         }
@@ -251,51 +222,49 @@ impl CommittedTextField {
                     if let Some(timer) = field.timer.take() {
                         timer.detach();
                     }
-                    field.commit(window, cx);
+                    field.commit(CommittedText::send, window, cx);
                 });
             });
         }));
     }
 
-    /// Whether the person typed text that no write has sent.
-    fn has_unsent_text(&self, cx: &App) -> bool {
-        self.edited && self.text_to_store(cx) != self.sent
-    }
-
-    /// Sends what was typed, unless a write has sent it.
-    pub fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Ends the pause's wait, tells the text an event that can send, and starts the write that
+    /// the event makes.
+    fn commit(
+        &mut self,
+        event: impl FnOnce(&mut CommittedText) -> Option<TextWrite>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.timer = None;
-        let unsent = self.has_unsent_text(cx);
-        self.edited = false;
-        if unsent {
-            self.send(window, cx);
+        let write = event(&mut self.text);
+        self.show(window, cx);
+        if let Some(write) = write {
+            self.send(write, window, cx);
         }
     }
 
-    /// Whether core refused the latest write and the field shows another text than the stored
-    /// one.
-    fn shows_refused_text(&self, cx: &App) -> bool {
-        let answer = self.write.as_ref().and_then(|write| write.answer.peek());
-        matches!(answer, Some(Err(FieldNotStored))) && self.text_to_store(cx) != self.stored
+    /// Has the editor draw the text that the field shows.
+    fn show(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let shown = self.text.shown().to_owned();
+        self.editor.update(cx, |editor, cx| editor.set_text(shown, window, cx));
     }
 
-    fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let next = self.text_to_store(cx);
-        self.sent.clone_from(&next);
+    fn send(&mut self, write: TextWrite, window: &mut Window, cx: &mut Context<Self>) {
+        let TextWrite { id, text, .. } = write;
         let save = self.save.clone();
-        let answer = save(next, window, cx);
+        let answer = save(text, window, cx);
         let answered = answer.clone();
-        let shows_stored = cx.spawn_in(window, async move |field, cx| {
-            // Once the text is stored, the field can show the stored value.
-            if answered.await.is_ok() {
-                if let Err(error) =
-                    field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
-                {
-                    debug_answered_field_gone(&error);
-                }
+        let tells_text = cx.spawn_in(window, async move |field, cx| {
+            let stored = answered.await;
+            if let Err(error) = field.update_in(cx, |field, window, cx| {
+                field.text.answered(id, stored);
+                field.show(window, cx);
+            }) {
+                debug_answered_field_gone(&error);
             }
         });
-        self.write = Some(SentWrite { answer, _shows_stored: shows_stored });
+        self.write = Some(SentWrite { answer, _tells_text: tells_text });
     }
 }
 

@@ -179,7 +179,7 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
     /// so that the person hears that the text is not saved.
     pub(crate) fn leave(&self, window: &mut Window, cx: &mut App) {
         let field = self.title.read(cx).field().clone();
-        field.update(cx, |field, cx| field.commit(window, cx));
+        field.update(cx, |field, cx| field.send_unsent(window, cx));
     }
 
     /// The file or the CUE slice that supplies the track's audio, after the button that plays

@@ -276,8 +276,9 @@ screens with the same layout, colours and controls, with these differences:
   person typed and bae has stored it. Once bae has stored the text and the
   person has left the field, the field shows the stored value, also when that
   value is the one from before the edit. A field keeps a text that bae could not
-  store, also when the stored value changes. An empty field keeps its
-  hint. An empty-value mark disappears while the field has focus. The field
+  store, also when the stored value changes, and sends it again on Enter, when
+  focus leaves the field and when a screen awaits its edit. An empty field keeps
+  its hint. An empty-value mark disappears while the field has focus. The field
   sends a changed draft, including an intentional clear, after 400 ms without
   an accepted edit, on Enter or when focus leaves. The Subsonic password field
   differs (§8.1). A screen can finish and

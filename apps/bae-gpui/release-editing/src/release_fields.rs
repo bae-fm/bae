@@ -125,7 +125,7 @@ fn send_typed_text<'a>(
 ) {
     for field in fields {
         let field = field.read(cx).field().clone();
-        field.update(cx, |field, cx| field.commit(window, cx));
+        field.update(cx, |field, cx| field.send_unsent(window, cx));
     }
 }
 
