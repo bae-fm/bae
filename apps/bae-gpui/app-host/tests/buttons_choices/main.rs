@@ -2,4 +2,4 @@
 
 mod buttons_choices;
 
-use bae_gpui_app_host::{painted_scene, test_strings, FakeApp};
+use bae_gpui_app_host::{component_window, painted_scene, test_strings, FakeApp};

@@ -1,4 +1,5 @@
 use super::*;
+use crate::component_window::ComponentWindow;
 
 struct TabbedControls {
     root: FocusHandle,
@@ -47,68 +48,48 @@ impl Render for TabbedControls {
     }
 }
 
+fn acted(window: &ComponentWindow<TabbedControls>) -> (usize, usize, bool) {
+    window.app.cx.read(|cx| {
+        let view = window.window.read(cx).unwrap();
+        (view.presses, view.changes, view.checked)
+    })
+}
+
 #[gpui::test]
 async fn space_acts_once_on_the_control_that_tab_reaches(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), move |window, cx| {
-            cx.new(|cx| {
-                let root = cx.focus_handle();
-                root.focus(window, cx);
-                TabbedControls {
-                    root,
-                    button: cx.focus_handle(),
-                    checkbox: cx.focus_handle(),
-                    presses: 0,
-                    checked: false,
-                    changes: 0,
-                    theme,
-                }
-            })
-        });
-        (counter, opening)
-    });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
-    let button = input.visual.debug_bounds("press").unwrap();
-    let checkbox = input.visual.debug_bounds("check").unwrap();
-    let acted = || {
-        app.cx.read(|cx| {
-            let view = window.read(cx).unwrap();
-            (view.presses, view.changes, view.checked)
-        })
-    };
-    assert!(quads_around(&mut input, button).is_empty());
-    assert!(quads_around(&mut input, checkbox).is_empty());
+    let mut window = ComponentWindow::open(move |window, cx| {
+        let root = cx.focus_handle();
+        root.focus(window, cx);
+        TabbedControls {
+            root,
+            button: cx.focus_handle(),
+            checkbox: cx.focus_handle(),
+            presses: 0,
+            checked: false,
+            changes: 0,
+            theme,
+        }
+    })
+    .await;
+    let button = window.input.visual.debug_bounds("press").unwrap();
+    let checkbox = window.input.visual.debug_bounds("check").unwrap();
+    assert!(quads_around(&mut window.input, button).is_empty());
+    assert!(quads_around(&mut window.input, checkbox).is_empty());
 
-    counter.take();
-    input.shortcut("tab");
-    app.settle().unwrap();
-    WorkBudget::discrete("Tab to the button").check(&counter.take()).unwrap();
-    assert!(!quads_around(&mut input, button).is_empty());
-    assert!(quads_around(&mut input, checkbox).is_empty());
+    window.input("Tab to the button", |input| input.shortcut("tab"));
+    assert!(!quads_around(&mut window.input, button).is_empty());
+    assert!(quads_around(&mut window.input, checkbox).is_empty());
 
-    input.press_space();
-    app.settle().unwrap();
-    WorkBudget::discrete("Press Space on the button").check(&counter.take()).unwrap();
-    assert_eq!(acted(), (1, 0, false));
+    window.input("Press Space on the button", |input| input.press_space());
+    assert_eq!(acted(&window), (1, 0, false));
 
-    input.shortcut("tab");
-    app.settle().unwrap();
-    WorkBudget::discrete("Tab to the checkbox").check(&counter.take()).unwrap();
-    assert!(quads_around(&mut input, button).is_empty());
-    assert!(!quads_around(&mut input, checkbox).is_empty());
+    window.input("Tab to the checkbox", |input| input.shortcut("tab"));
+    assert!(quads_around(&mut window.input, button).is_empty());
+    assert!(!quads_around(&mut window.input, checkbox).is_empty());
 
-    input.press_space();
-    app.settle().unwrap();
-    WorkBudget::discrete("Press Space on the checkbox").check(&counter.take()).unwrap();
-    assert_eq!(acted(), (1, 1, true));
+    window.input("Press Space on the checkbox", |input| input.press_space());
+    assert_eq!(acted(&window), (1, 1, true));
 
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.finish();
 }
