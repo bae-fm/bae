@@ -74,14 +74,19 @@ final class KeptRows {
     /// nil at the top of a list that `staysAtTop`, so that rows that come above
     /// the first one show. The first row that starts on screen is the one put
     /// back, so the row above it ends where it did even as its height changes,
-    /// as when a row that arrives takes its day's heading.
+    /// as when a row that arrives takes its day's heading. Of two that start
+    /// together, the one of less height is kept: a mark of no height stays
+    /// where it is as another row takes the place under it.
     func keepingTopRow(staysAtTop: Bool) -> (
         (inout ScrollPosition) -> Void
     )? {
         guard !(staysAtTop && atTop),
             let top = rows.values
                 .filter({ $0.frame.minY >= 0 && $0.frame.minY < viewport })
-                .min(by: { $0.frame.minY < $1.frame.minY })
+                .min(by: {
+                    ($0.frame.minY, $0.frame.height)
+                        < ($1.frame.minY, $1.frame.height)
+                })
         else { return nil }
         // `scrollTo` lines up the point `anchor.y` of the row with the point
         // `anchor.y` of the view, so the row's top lands at `anchor.y` times

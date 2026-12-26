@@ -151,6 +151,47 @@ extension PersonPageInteractionTests {
         }
     }
 
+    @Test(
+        "A row that arrives first in the section at the top shows under its heading"
+    )
+    func aRowThatArrivesFirstShowsUnderTheHeadingAtTheTop() async throws {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = Self.sections(memberOf: 2)
+            people.persons[0].members = [
+                .memberOf: Self.members(2, named: "Group"),
+                .members: Self.members(30, named: "Member"),
+            ]
+            people.persons[0].works = Self.works(8)
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Member of")
+            let scroll = try Self.pageScroll(in: run)
+            // The Works heading is at the top of the page, over its first row.
+            try await scroll.wheel(to: 300)
+            try await run.settled()
+            let first = try run.window.elementFrame("Work 01")
+            let person = FakePeopleState.personId("Artist")
+
+            run.handle.fakePeople.publishSections(
+                [
+                    Self.section(.memberOf, rows: 2),
+                    Self.section(.works, rows: 9),
+                    Self.section(.members, rows: 30),
+                ],
+                for: person
+            )
+            run.handle.fakePeople.publishPersonWorks(
+                [Self.work(9, title: "Added Work")] + Self.works(8),
+                personId: person
+            )
+            try await run.settled("the work to show under the heading") {
+                try run.window.elementFrame("Added Work") == first
+            }
+
+            #expect(scroll.contentView.bounds.minY == 300)
+        }
+    }
+
     /// Member of with `memberOf` rows, over eight works, over thirty members.
     private static func sections(memberOf: UInt32) -> [BridgePersonSection] {
         [
