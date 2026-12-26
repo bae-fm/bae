@@ -317,7 +317,8 @@ extension BridgeListQueries where Row: Identifiable {
     ) -> BridgeListQueries<Row> {
         let list = BridgeListQueries<Row>.fixed(rows, answers: UnansweredCount())
         return BridgeListQueries<Row>(
-            view: { _ in
+            view: { shown in
+                let asked = shown.positions
                 let reads = LockedCount()
                 return ListViewQuery(
                     setVisible: { _ in },
@@ -326,8 +327,8 @@ extension BridgeListQueries where Row: Identifiable {
                             if reads.increment() == 1 {
                                 return ListViewAnswer(
                                     window: Self.fixedDelivery(
-                                        first: Int(first),
-                                        last: Int(last),
+                                        first: asked.lowerBound,
+                                        last: asked.upperBound,
                                         rows: rows
                                     )
                                 )
