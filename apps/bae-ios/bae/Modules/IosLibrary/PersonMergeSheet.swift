@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import IosComponents
@@ -16,6 +17,9 @@ struct PersonMergeSheet: View {
 
     let personId: String
     let name: String
+
+    @Environment(PersonEditorReads.self)
+    private var reads
 
     /// Where the person has got to: finding the other person, or confirming
     /// the merge with the person picked.
@@ -38,7 +42,10 @@ struct PersonMergeSheet: View {
                 PersonMergeConfirmation(personId: personId, otherId: picked) { self.picked = nil }
             }
             else {
-                PersonMergeFinder(personId: personId, name: name, text: initialText) { picked = $0 }
+                PersonMergeFinder(
+                    name: name,
+                    search: MergeSearch(text: initialText, personId: personId, reads: reads)
+                ) { picked = $0 }
             }
         }
         .countsLayout(countsBody)
@@ -53,23 +60,17 @@ private struct PersonMergeFinder: View {
     @CountsBody(PersonMergeFinder.self)
     private var countsBody
 
-    let personId: String
     let name: String
     let onPick: (String) -> Void
 
     @State
-    private var text: String
-    @Environment(PersonEditorReads.self)
-    private var reads
-    @Environment(SessionMessages.self)
-    private var messages
+    private var search: MergeSearch
     @FocusState
     private var isFieldFocused: Bool
 
-    init(personId: String, name: String, text: String, onPick: @escaping (String) -> Void) {
-        self.personId = personId
+    init(name: String, search: MergeSearch, onPick: @escaping (String) -> Void) {
         self.name = name
-        self._text = State(initialValue: text)
+        self._search = State(initialValue: search)
         self.onPick = onPick
     }
 
@@ -83,23 +84,75 @@ private struct PersonMergeFinder: View {
                 IosSection {
                     IosList {
                         IosTextField(
-                            text: $text,
+                            text: $search.text,
                             placeholder: Text(verbatim: ""),
                             title: Text("Name")
                         )
                         .focused($isFieldFocused)
                     }
                 }
-                PaginatedListContainer(key: text) {
-                    PaginatedList(
-                        queries: reads.mergeFinder(personId, text),
-                        onError: { [messages] in messages.show($0) }
-                    )
-                } content: { list in
-                    MergeCandidateRows(list: list, onPick: onPick)
-                }
+                MergeSearchResults(search: search, onPick: onPick)
             }
             .onAppear { isFieldFocused = true }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The text of the finder's field and the live search of the people it finds.
+///
+/// Each new text searches as it is set. SwiftUI runs a view's `task(id:)` only
+/// a few times in one display frame and drops the later changes, so of letters
+/// that arrive together the last would not reach the search.
+@MainActor
+@Observable
+final class MergeSearch {
+    var text: String {
+        didSet {
+            if text != oldValue { results.show(text) }
+        }
+    }
+    /// The people the text finds, among everyone but the person `personId`
+    /// names.
+    let results: LiveSearchResults<BridgeMergeCandidate>
+
+    init(text: String, personId: String, reads: PersonEditorReads) {
+        self.text = text
+        results = LiveSearchResults(open: { [reads] text in
+            reads.mergeFinder(personId, text)
+        })
+    }
+}
+
+/// The people the finder's search finds, or a message that says why it failed.
+struct MergeSearchResults: View {
+    @CountsBody(MergeSearchResults.self)
+    private var countsBody
+
+    let search: MergeSearch
+    let onPick: (String) -> Void
+
+    @Environment(SessionMessages.self)
+    private var messages
+
+    var body: some View {
+        // A view that is always there carries the task: SwiftUI runs no task
+        // on a view that draws nothing.
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
+            if let list = search.results.list {
+                MergeCandidateRows(list: list, onPick: onPick)
+            }
+        }
+        // A finder that shows again reads through the search it had, which
+        // keeps the people it found while it reads.
+        .readTask {
+            search.results.show(search.text)
+            await Task.untilCancelled()
+            search.results.close()
+        }
+        .onChange(of: search.results.error?.line) {
+            if let error = search.results.error { messages.show(error) }
         }
         .countsLayout(countsBody)
     }

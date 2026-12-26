@@ -5,6 +5,7 @@ import SwiftUI
 import XCTest
 
 @testable import IosLibrary
+@testable import IosServices
 @testable import baeAppTestSupport
 
 /// The merge finder builds the rows near the screen, however many people it
@@ -52,6 +53,47 @@ final class PersonMergeFinderTests: HostedTestCase {
             sheet.convert(sheet.bounds, to: screen.window).minY,
             screen.window.safeAreaInsets.top,
             accuracy: 0.5
+        )
+    }
+
+    /// SwiftUI restarts a view's `task(id:)` a few times in one display frame
+    /// and drops the later changes. The field's work on each letter takes long
+    /// enough that few share a frame, so the test sets the search's text.
+    @MainActor
+    func testEachLetterTypedAtOnceReachesTheMergeSearch() async throws {
+        let text = String(repeating: "abcdefghijklmnopqrstuvwxyz", count: 2)
+        let library = FakeLibrary(
+            handle: FakeAppHandle(
+                albumRows: [],
+                people: FakePeopleState(persons: [], mergeCandidates: Self.candidates(2))
+            )
+        )
+        let search = MergeSearch(
+            text: "",
+            personId: "kept",
+            reads: library.service.personEditorReads
+        )
+        let screen = try await HostedScreen.fakeSheet(
+            MergeSearchResults(search: search) { _ in },
+            in: library,
+            for: self
+        )
+        try await screen.untilSettled()
+
+        for letter in text {
+            search.text.append(letter)
+            screen.turnRunLoop()
+            // Lets a task that the change started run.
+            await Task.yield()
+        }
+        try await screen.untilSettled()
+
+        XCTAssertEqual(
+            library.line.calls.all.last { $0.name == "people.subscribeListCount" },
+            RecordedCall(
+                "people.subscribeListCount",
+                "\(BridgePeopleList.personMerge(personId: "kept", text: text))"
+            )
         )
     }
 

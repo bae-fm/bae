@@ -28,11 +28,11 @@ public typealias ArtistSearchResults = LiveSearchResults<
 /// One picker's search while it is open: the list of the rows that match the
 /// text typed last.
 ///
-/// Once typing pauses, the search opens the new text's list, and
-/// keeps showing the previous text's list until the new list's query returns
-/// its first rows, so the results never blank between keystrokes. When the
-/// new text's first read fails, the picker shows that failure in place of the
-/// list.
+/// The search opens the new text's list, once typing pauses (`search`) or at
+/// once (`show`), and keeps showing the previous text's list until the new
+/// list's rows and count answer, so the results never blank between
+/// keystrokes. When the new text's first read fails, the picker shows that
+/// failure in place of the list.
 @MainActor
 @Observable
 public final class LiveSearchResults<Row: Identifiable & Sendable & Equatable>
@@ -70,8 +70,8 @@ where Row.ID: Sendable {
         start(text, after: .milliseconds(200))
     }
 
-    /// Show `text`'s list as soon as its query answers: the picker opened
-    /// with `text`, which nobody is typing.
+    /// Show `text`'s list as soon as its query answers, with no wait for
+    /// typing to pause.
     public func show(_ text: String) {
         start(text, after: .zero)
     }
@@ -102,6 +102,9 @@ where Row.ID: Sendable {
         )
         next.replace(list)
         await next.loadInitial()
+        // The count too: a view that shows its rows under their count would
+        // blank them if the list replaced the last one before the count came.
+        await next.waitForAnswers()
         guard generation == current else {
             next.cancel()
             return

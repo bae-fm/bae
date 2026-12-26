@@ -7,8 +7,8 @@ extension WorkBudgets {
                 ["MergeCandidateRows": [.body: 2]]
             ),
             (
-                "The list runs before its task opens the read and again when the list becomes available.",
-                ["PaginatedListContainer": [.body: 2]]
+                "The finder's results run before their task opens the search and again when the list answers.",
+                ["MergeSearchResults": [.body: 2]]
             ),
         ]
     )

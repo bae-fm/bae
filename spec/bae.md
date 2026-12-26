@@ -1944,8 +1944,8 @@ keeps showing the people it found last until the new ones arrive. On a Mac,
 Windows and Linux a new text in the field drops the picked person, the sheet's
 title follows the person's name, and a failed search says why in the list's
 place, with **Details** and, when another read can help, **Retry**, until the
-read answers again. On a Mac a screen reader reads the picked person as
-selected. Picking one shows, before anything merges, both people, each with
+read answers again. On iOS a failed search says why in a message. On a Mac a
+screen reader reads the picked person as selected. Picking one shows, before anything merges, both people, each with
 the sections their page has and how many tiles or rows each lists, the one page
 they become with its main picture (the survivor's, else the other's) and the
 sections of both, each counted once for what both list, and asks which of the
