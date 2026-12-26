@@ -497,12 +497,12 @@ impl OwedAnswers {
 
     /// [`Self::call`] for a suspending call that core answers once the app has taken what the
     /// read `id` shows: the line owes its answer once the reader has caught up with the read.
-    pub(super) async fn call_once_caught_up<T>(
+    pub(super) async fn call_once_caught_up(
         &self,
         id: usize,
         name: &str,
-        answer: impl FnOnce() -> Result<T, BridgeError>,
-    ) -> Result<T, BridgeError> {
+        answer: impl FnOnce() -> Result<(), BridgeError>,
+    ) -> Result<(), BridgeError> {
         let request = RecordedCall::new(name, "");
         let _ticket = self.wait_for_answer(request, CallKind::OnceCaughtUp(id)).await?;
         answer()
