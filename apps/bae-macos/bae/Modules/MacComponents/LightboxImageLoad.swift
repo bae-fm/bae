@@ -63,13 +63,12 @@ public final class LightboxImageLoad {
     /// Load `image` from `images`, decoded for `slot`, then read it for Live
     /// Text. Replaces any load before it; a picture of the same image stays
     /// until the store answers this one. A failure that is a bug goes to
-    /// `bugReporter`. The store's request counts through `ask`; without one,
-    /// it makes its own.
+    /// `bugReporter`. The store's request counts through `ask`.
     func load(
         _ image: ImageContent,
         from images: ImageStore,
         slot: ImageSlot,
-        ask: ImageAsk? = nil,
+        ask: ImageAsk,
         bugReporter: any BridgeBugReporter
     ) async {
         let current = restart(showing: image)

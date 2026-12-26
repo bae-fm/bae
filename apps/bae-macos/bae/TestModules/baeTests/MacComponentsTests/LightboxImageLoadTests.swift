@@ -31,6 +31,7 @@ struct LightboxImageLoadTests {
             image,
             from: images,
             slot: ImageSlot(pointSize: 400, fit: .contain, displayScale: 2),
+            ask: images.ask(),
             bugReporter: reporter
         )
         guard case .failed(let failure) = load.phase else { return nil }
@@ -60,6 +61,7 @@ struct LightboxImageLoadTests {
                     fit: .contain,
                     displayScale: 2
                 ),
+                ask: images.ask(),
                 bugReporter: RecordingBugReporter()
             )
         }
@@ -102,6 +104,7 @@ struct LightboxImageLoadTests {
                     fit: .contain,
                     displayScale: 2
                 ),
+                ask: images.ask(),
                 bugReporter: RecordingBugReporter()
             )
         }
