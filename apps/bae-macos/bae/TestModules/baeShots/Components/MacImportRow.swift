@@ -248,7 +248,9 @@ extension ShotScene {
                 onShowInLibrary: { _ in },
                 onPerform: { _ in },
                 onShowError: { _ in },
-                menuOffers: { _ in .empty }
+                menuOffers: { _ in
+                    CandidateActionMenu(offers: [], isSelection: false)
+                }
             ),
             reveals: Empty().eraseToAnyPublisher(),
             revealInProgress: .constant(false),
