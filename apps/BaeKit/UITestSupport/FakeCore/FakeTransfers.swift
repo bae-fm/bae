@@ -167,14 +167,13 @@
         /// The queue's new rows, from the test, and the new list count if its size changed.
         public func oweDownloadRows(_ rows: [BridgeDownloadOp]) {
             downloads.change { state in
-                let list = BridgeTransfersListRows.downloads(rows: rows)
-                if rows.count != state.rows.count {
-                    for read in state.listCountReaders {
-                        read.owe(list.countValue)
-                    }
-                }
+                let sizeChanged = rows.count != state.rows.count
                 state.rows = rows
-                for read in state.windowReaders { read.oweRows(list) }
+                Self.owe(
+                    .downloads(rows: rows),
+                    counts: sizeChanged ? state.listCountReaders : [],
+                    windows: state.windowReaders
+                )
             }
         }
 
@@ -187,17 +186,27 @@
             releases.change { state in
                 let sizeChanged = rows.count != state.rows[filter]?.count
                 state.rows[filter] = rows
-                let list = state.list(filter)
-                if sizeChanged {
-                    for (read, reader) in state.listCountReaders
-                    where read == filter {
-                        reader.owe(list.countValue)
-                    }
-                }
-                for (read, reader) in state.windowReaders where read == filter {
-                    reader.oweRows(list)
-                }
+                Self.owe(
+                    state.list(filter),
+                    counts: sizeChanged
+                        ? state.listCountReaders.filter { $0.0 == filter }
+                            .map(\.1)
+                        : [],
+                    windows: state.windowReaders.filter { $0.0 == filter }
+                        .map(\.1)
+                )
             }
+        }
+
+        /// Owes the new rows of `list` to the reads of its window, and its
+        /// count to the reads in `counts`.
+        private static func owe(
+            _ list: BridgeTransfersListRows,
+            counts: [FakeTransfersListCount],
+            windows: [FakeTransfersListView]
+        ) {
+            for read in counts { read.owe(list.countValue) }
+            for read in windows { read.oweRows(list) }
         }
 
         public override func subscribeListView(
