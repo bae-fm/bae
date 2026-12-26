@@ -754,6 +754,11 @@ enum Interaction: Hashable, Sendable {
     case previewMerge
     /// A click on Merge in the merge sheet merges the two people.
     case mergePerson
+    /// A click on the other person's name under the merge sheet's question
+    /// gives the merged page that name.
+    case pickKeptName
+    /// A click on Cancel under the merge sheet's question closes the sheet.
+    case cancelMergeQuestion
     /// A click on a work in the Works section of a composer's page opens the
     /// work's page.
     case openWorkFromComposerPage

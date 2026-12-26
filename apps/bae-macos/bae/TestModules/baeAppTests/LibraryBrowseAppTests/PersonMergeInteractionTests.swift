@@ -329,6 +329,115 @@ extension PersonMergeInteractionTests {
         }
     }
 
+    @Test("A late answer for the text typed first changes no found person")
+    func aLateAnswerForAnEarlierTextChangesNoRow() async throws {
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
+            for (text, number) in [("a", 11), ("ab", 12)] {
+                run.handle.fakePeople.publishMergeCandidates(
+                    [Self.candidate(number)],
+                    personId: FakePeopleState.personId("Artist"),
+                    for: text
+                )
+            }
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                try await run.focusField(of: sheet, named: "Name")
+                let typing = try #require(sheet.firstResponder as? NSTextView)
+                let reads = [
+                    "PeopleListViewSubscription",
+                    "PeopleListCountSubscription",
+                ]
+                for read in reads {
+                    run.app.line.hold(read: read)
+                }
+
+                for (typed, text) in ["a", "ab"].enumerated() {
+                    typing.insertText(
+                        String(text.suffix(1)),
+                        replacementRange: typing.selectedRange()
+                    )
+                    await clock.untilSleeps(begun: typed + 1)
+                    clock.advance(by: .milliseconds(200))
+                    try await run.settled("the search for \(text)") {
+                        run.calls("people.subscribeListView")
+                            .contains { $0.contains("text: \"\(text)\"") }
+                    }
+                }
+                for read in reads {
+                    run.app.line.release(call: read)
+                }
+                try await run.settled("the later text's people to list") {
+                    try run.layerWords(in: sheet)
+                        .contains { $0.hasPrefix("Composer 12") }
+                }
+
+                let words = try run.layerWords(in: sheet)
+                #expect(
+                    !words.contains { $0.hasPrefix("Composer 11") },
+                    "the sheet shows \(words)"
+                )
+            }
+        }
+    }
+
+    @Test(
+        "A search after one that found one person asks for as many rows as the first did"
+    )
+    func aSearchAfterOnePersonReadsTheRowsListed() async throws {
+        let found = (10..<22).map { Self.candidate($0) }
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
+            for (text, rows) in [
+                ("", found), ("x", [found[0]]), ("xy", found),
+            ] {
+                run.handle.fakePeople.publishMergeCandidates(
+                    rows,
+                    personId: FakePeopleState.personId("Artist"),
+                    for: text
+                )
+            }
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                _ = try await run.layerControl(
+                    containing: "Composer 13",
+                    "the listed Composer 13"
+                )
+                let first = try #require(
+                    run.calls("peopleList.setVisible").last
+                )
+                try await run.type("x", intoFieldOf: sheet, named: "Name")
+                await clock.untilSleeps(begun: 1)
+                clock.advance(by: .milliseconds(200))
+                _ = try await run.layerControl(
+                    containing: "Composer 10",
+                    "the found Composer 10"
+                )
+                let typing = try #require(sheet.firstResponder as? NSTextView)
+
+                typing.insertText("y", replacementRange: typing.selectedRange())
+                await clock.untilSleeps(begun: 2)
+                clock.advance(by: .milliseconds(200))
+
+                _ = try await run.layerControl(
+                    containing: "Composer 13",
+                    "the found Composer 13"
+                )
+                #expect(run.calls("peopleList.setVisible").last == first)
+            }
+        }
+    }
+
     private static func candidate(_ number: Int) -> BridgeMergeCandidate {
         let name = String(format: "Composer %02d", number)
         return BridgeMergeCandidate(
@@ -417,9 +526,66 @@ extension PersonMergeInteractionTests {
     }
 }
 
+extension PersonMergeInteractionTests {
+    @Test("A new text takes away a failed search's error and Retry")
+    func aNewTextTakesTheFailedSearchesWordsAway() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "locked"
+        )
+        let line = try #require(DisplayError(failure)).line
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                try await run.typeFailingSearch(
+                    failure,
+                    into: sheet,
+                    clock: clock
+                )
+                _ = try await run.layerControl(
+                    named: "Retry",
+                    "the failed search's Retry"
+                )
+                run.handle.fakePeople.mergeFind.error.change { $0 = nil }
+                let typing = try #require(sheet.firstResponder as? NSTextView)
+
+                let over = try await run.overBudget(
+                    .findMergePerson,
+                    settling: "the people found to list",
+                    until: { true }
+                ) {
+                    typing.insertText(
+                        "1",
+                        replacementRange: typing.selectedRange()
+                    )
+                    await clock.untilSleeps(begun: 2)
+                    clock.advance(by: .milliseconds(200))
+                    try await run.settled("the people found to list") {
+                        try run.layerWords(in: sheet)
+                            .contains { $0.hasPrefix("Composer 01") }
+                    }
+                }
+
+                let words = try run.layerWords(in: sheet)
+                #expect(
+                    !words.contains(line) && !words.contains("Retry"),
+                    "the sheet shows \(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
 extension HarnessWindow {
     /// Opens the merge sheet of the picked artist's page, as setup.
-    fileprivate func openMergeSheet() async throws -> NSWindow {
+    func openMergeSheet() async throws -> NSWindow {
         try await chooseFromPageMenu("Merge…")
         let sheet = try await openSheet()
         try await settled("the merge sheet to list its field") {
@@ -443,7 +609,7 @@ extension HarnessWindow {
 
     /// Whether the merge sheet's rows of Composer 01, whom the test picks,
     /// and Composer 02 read as selected.
-    fileprivate func foundSelected() async throws -> [Bool] {
+    func foundSelected() async throws -> [Bool] {
         [
             try await layerControl(
                 containing: "Composer 01",

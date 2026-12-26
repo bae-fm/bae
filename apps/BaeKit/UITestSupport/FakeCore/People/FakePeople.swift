@@ -23,6 +23,9 @@
         public let mergeFind: FakeMergeFind
         private let editor: FakePersonEditor?
         private let heads = Recorded<[String: BridgePersonHead?]>([:])
+        /// The previews a test changed, by the pair of ids.
+        private let previews = Recorded<[[String]: BridgeMergePreview?]>([:])
+        private let previewReads = CallLog<FakeMergePreviewRead>()
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
@@ -33,6 +36,10 @@
         private let pictures: FakePersonPictures
         /// What a save of a person's editor fails with, when a test sets it.
         public let editPersonError = Recorded<BridgeError?>(nil)
+        /// What a merge of two people fails with, when a test sets it.
+        public let mergePeopleError = Recorded<BridgeError?>(nil)
+        /// What the read of a merge preview fails with, when a test sets it.
+        public let mergePreviewError = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -174,13 +181,7 @@
             secondId: String
         ) -> MergePreviewSubscription {
             line.record("subscribeMergePreview", "\(firstId), \(secondId)")
-            return FakeMergePreviewRead(
-                line: line,
-                arguments: .of("\(firstId), \(secondId)"),
-                result: Result {
-                    try mergePreview(firstId: firstId, secondId: secondId)
-                }
-            )
+            return mergePreviewRead(firstId: firstId, secondId: secondId)
         }
 
         public override func subscribeCatalogArtistSearch(
@@ -269,6 +270,7 @@
                 _ = try fixture(
                     for: "mergePeople(\(personId), \(otherPersonId))"
                 )
+                if let error = mergePeopleError.value { throw error }
                 if let editor { publishHead(editor.mergedHead, for: personId) }
             }
         }
@@ -315,6 +317,20 @@
                 arguments: .of("\(personId), \(tilesPerRow)"),
                 result: Result { try sections(for: personId) }
             )
+        }
+
+        private func mergePreviewRead(firstId: String, secondId: String)
+            -> FakeMergePreviewRead
+        {
+            let read = FakeMergePreviewRead(
+                line: line,
+                pair: [firstId, secondId],
+                result: Result {
+                    try mergePreview(firstId: firstId, secondId: secondId)
+                }
+            )
+            previewReads.record(read)
+            return read
         }
 
         private func shownTextRead(
@@ -507,6 +523,10 @@
             firstId: String,
             secondId: String
         ) throws -> BridgeMergePreview? {
+            if let error = mergePreviewError.value { throw error }
+            if let changed = previews.value[[firstId, secondId]] {
+                return changed
+            }
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId
@@ -578,6 +598,20 @@
         public func publishHead(_ head: BridgePersonHead?, for id: String) {
             heads.change { $0.updateValue(head, forKey: id) }
             for read in headReads.all { read.changed(id: id) }
+        }
+
+        /// Makes the merge of the people `firstId` and `secondId` name read as
+        /// `preview`, or as `nil` once the library no longer has one of them.
+        public func publishMergePreview(
+            _ preview: BridgeMergePreview?,
+            firstId: String,
+            secondId: String
+        ) {
+            let pair = [firstId, secondId]
+            previews.change { $0.updateValue(preview, forKey: pair) }
+            for read in previewReads.all where read.pair == pair {
+                read.owe(preview)
+            }
         }
 
         /// Takes the work `workId` from the library, as a change on any device

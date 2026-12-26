@@ -970,6 +970,8 @@ extension WorkBudgets {
         // own views.
         .previewMerge: 214,
         .mergePerson: 0,
+        .pickKeptName: 0,
+        .cancelMergeQuestion: 0,
         .openWorkFromComposerPage: 641,
         .openPartFromComposerPage: 641,
         .openPartFromWorkPage: 194,
