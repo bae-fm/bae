@@ -96,7 +96,8 @@ struct ImportListControlsTests {
     }
 
     /// Tab follows the order the buttons stand in while macOS's Keyboard
-    /// navigation setting is on, which a test cannot turn on.
+    /// navigation setting is on, which a test can turn on only in a hosted
+    /// window.
     @Test("The buttons are named and reached in order")
     func theButtonsAreNamedAndReachedInOrder() async throws {
         try await ImportListFixture.open { run in
