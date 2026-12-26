@@ -364,42 +364,75 @@ async fn a_failed_keep_my_info_is_told_and_keeps_the_pane(_cx: &mut TestAppConte
     stage.finish();
 }
 
-#[gpui::test]
-async fn a_change_of_the_audio_cancels_the_pending_answer(_cx: &mut TestAppContext) {
-    for (id, call) in [
-        ("find-online-keep-own-draft", "keep_candidate_draft"),
-        ("find-online-link-shared-album", "link_candidate_shared_album"),
-    ] {
-        for refusing in [false, true] {
-            let mut stage = waiting_browser().await;
-            if refusing {
-                let error = diagnostic(BridgeErrorCategory::Database, "The answer is refused");
-                stage.importer.outcomes.lock().unwrap().push_back(Err(error));
-            }
-            let line = stage.window.app.host.line.clone();
-            line.hold(call);
-            stage.press("Answer", id);
-            assert_eq!(stage.calls(call).len(), 1, "{call}");
-            assert!(stage.applying(), "{call}");
+/// Press `id`, which sends `call`, change the folder's audio while core holds the call, and let core
+/// answer, refusing when `refusing`: the answer is cancelled, so Find online stays and no error shows.
+async fn changed_audio_cancels_the_answer(id: &'static str, call: &'static str, refusing: bool) {
+    let mut stage = waiting_browser().await;
+    if refusing {
+        let error = diagnostic(BridgeErrorCategory::Database, "The answer is refused");
+        stage.importer.outcomes.lock().unwrap().push_back(Err(error));
+    }
+    let line = stage.window.app.host.line.clone();
+    line.hold(call);
+    stage.press("Answer", id);
+    assert_eq!(stage.calls(call).len(), 1);
+    assert!(stage.applying());
 
-            let mut head =
-                candidate_head(KEY, "other-audio", BridgeMetadataPresentation::FindOnline);
-            head.live.needs_you = Some(BridgeNeedsYouReason::Matches { count: 2 });
-            stage.window.app.counted(pressing_answer("The folder's audio changes"), |_| {
-                stage.candidates.head.answer(KEY.to_vec(), Some(head));
-            });
-            assert!(!stage.applying(), "{call}");
-            stage.window.app.counted(cancelled_answer("Core answers"), |_| line.release(call));
+    let mut head = candidate_head(KEY, "other-audio", BridgeMetadataPresentation::FindOnline);
+    head.live.needs_you = Some(BridgeNeedsYouReason::Matches { count: 2 });
+    stage.window.app.counted(pressing_answer("The folder's audio changes"), |_| {
+        stage.candidates.head.answer(KEY.to_vec(), Some(head));
+    });
+    assert!(!stage.applying());
+    stage.window.app.counted(cancelled_answer("Core answers"), |_| line.release(call));
 
-            assert_eq!(
-                stage.presentation(),
-                BridgeMetadataPresentation::FindOnline,
-                "{call}, refusing: {refusing}"
-            );
-            assert!(stage.window.shows(id), "{call}, refusing: {refusing}");
-            assert!(stage.errors.borrow().is_empty(), "{:?}", stage.errors.borrow());
-            stage.finish();
-        }
+    assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
+    assert!(stage.window.shows(id));
+    assert!(stage.errors.borrow().is_empty(), "{:?}", stage.errors.borrow());
+    stage.finish();
+}
+
+mod a_change_of_the_audio_cancels_the_pending_answer {
+    use super::*;
+
+    #[gpui::test]
+    async fn keep_my_info_answered(_cx: &mut TestAppContext) {
+        changed_audio_cancels_the_answer(
+            "find-online-keep-own-draft",
+            "keep_candidate_draft",
+            false,
+        )
+        .await;
+    }
+
+    #[gpui::test]
+    async fn keep_my_info_refused(_cx: &mut TestAppContext) {
+        changed_audio_cancels_the_answer(
+            "find-online-keep-own-draft",
+            "keep_candidate_draft",
+            true,
+        )
+        .await;
+    }
+
+    #[gpui::test]
+    async fn not_sure_answered(_cx: &mut TestAppContext) {
+        changed_audio_cancels_the_answer(
+            "find-online-link-shared-album",
+            "link_candidate_shared_album",
+            false,
+        )
+        .await;
+    }
+
+    #[gpui::test]
+    async fn not_sure_refused(_cx: &mut TestAppContext) {
+        changed_audio_cancels_the_answer(
+            "find-online-link-shared-album",
+            "link_candidate_shared_album",
+            true,
+        )
+        .await;
     }
 }
 
