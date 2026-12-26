@@ -52,6 +52,12 @@ struct MacReleaseDetails: View {
                         cornerRadius: ThemeRadius.cover
                     )
                     .frame(width: Self.sideWidth, height: Self.sideWidth)
+                    // VoiceOver reads the cover by name, and a failed load's
+                    // Retry inside it.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(Text("Cover"))
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityHidden(details.cover == nil)
                     MacSiteLinks(
                         links: (details.head.catalogs ?? [])
                             .map { record in
