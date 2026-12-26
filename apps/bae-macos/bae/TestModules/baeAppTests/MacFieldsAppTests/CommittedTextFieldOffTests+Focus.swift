@@ -192,6 +192,52 @@ extension CommittedTextFieldOffTests {
         }
     }
 
+    /// Core answers for the sent text once the field has lost the focus, and
+    /// before the blur sends what was typed after it.
+    @Test
+    func textTypedOverASentOneIsSentWhenTheAnswerComesAsTheFieldIsLeft()
+        async throws
+    {
+        var sent: [String] = []
+        var leave = {}
+        let (release, released) = AsyncStream.makeStream(of: Void.self)
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "old",
+                onCommit: {
+                    sent.append($0)
+                    guard sent.count == 1 else { return .stored }
+                    for await _ in release { break }
+                    leave()
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.type("typed again", in: window)
+            try await SnapshotTestSupport.settle(host)
+            let typedAgain = editor.stringValue
+
+            leave = { HostedInput.focus(nil, in: window) }
+            released.finish()
+            try await SnapshotTestSupport.untilWindows { sent.count == 2 }
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent.last == typedAgain)
+            #expect(editor.stringValue == typedAgain)
+            // Lets go of the window, which the field's closure would keep.
+            leave = {}
+        }
+    }
+
     @Test
     func anUnfocusedFieldShowsEachNewValue() async throws {
         func field(value: String) -> some View {

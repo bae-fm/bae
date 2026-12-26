@@ -687,7 +687,9 @@ extension CommittedTextField {
         }
     }
 
-    /// Has the kept text give way to `stored`, unless it is that text.
+    /// Has the kept text give way to `stored`, unless it is that text. A text
+    /// typed over one core has just stored stays until the stored value
+    /// reaches the field, so that leaving the field still sends it.
     private func giveWay(to stored: String) {
         guard let kept else { return }
         if !kept.stands(over: writes.reached) {
@@ -698,7 +700,7 @@ extension CommittedTextField {
         else if kept.text == stored {
             kept.standing = .over(writes.reached)
         }
-        else {
+        else if stored == writes.reached {
             self.kept = nil
         }
     }
