@@ -102,8 +102,7 @@ impl<I: Importer> ImportCombinedSourceView<I> {
     fn follow(&mut self, cx: &mut Context<Self>) {
         let observation = self.observation.read(cx);
         let shown = observation.shown(cx);
-        let selected =
-            shown.is_some_and(|reads| observation.selected() == Some(reads.key.as_slice()));
+        let selected = shown.is_some_and(|reads| observation.is_selected(&reads.key));
         let head = shown.map(|reads| reads.head.clone());
         self.head.follow(head.as_ref(), |head| cx.observe(head, |view, _, cx| view.follow(cx)));
         self.show(head.and_then(|head| combined(head.read(cx).as_ref(), selected)), cx);

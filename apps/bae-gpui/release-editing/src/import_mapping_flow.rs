@@ -118,7 +118,7 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
 
     /// Whether the candidate at `key` is the one selected.
     pub(crate) fn is_selected(&self, key: &[u8], cx: &App) -> bool {
-        self.pane.read(cx).selected() == Some(key)
+        self.pane.read(cx).is_selected(key)
     }
 
     /// Whether a pick for the candidate at `key` waits for its answer.

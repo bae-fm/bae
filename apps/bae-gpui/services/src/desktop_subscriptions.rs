@@ -91,6 +91,8 @@ macro_rules! candidate_pane {
 
         pub struct $pane {
             queries: Arc<dyn $reads>,
+            /// The key of the selected folder, whose rows `shown` holds once each of its
+            /// reads has answered and the previous folder's until then.
             selected: Option<Vec<u8>>,
             first: Option<$first>,
             shown: Option<$candidate>,
@@ -121,12 +123,6 @@ macro_rules! candidate_pane {
                     head: KeyedDetailReader::default(),
                     $($part: KeyedDetailReader::default(),)+
                 }
-            }
-
-            /// The key of the selected folder, whose rows `shown` holds once each of its
-            /// reads has answered and the previous folder's until then.
-            pub fn selected(&self) -> Option<&[u8]> {
-                self.selected.as_deref()
             }
 
             pub fn shown(&self, cx: &App) -> Option<&$candidate> {
@@ -239,7 +235,7 @@ macro_rules! candidate_pane {
 
 candidate_pane! {
     ImportSelectionObservation, Candidate, FirstCandidate, ImportCandidateQueries;
-    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)> };
+    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)>, deselected: bool };
     head: subscribe_import_candidate_head => BridgeImportCandidateHead;
     summary: subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
     album_artists: subscribe_import_candidate_album_artists => BridgeArtistField,
@@ -259,6 +255,23 @@ candidate_pane! {
 }
 
 impl ImportSelectionObservation {
+    /// Whether the pane's controls act on the candidate at `key`: the pane reads it, and the
+    /// person still has it selected.
+    pub fn is_selected(&self, key: &[u8]) -> bool {
+        self.selected.as_deref() == Some(key) && !self.deselected
+    }
+
+    /// Takes the keys the person has selected. They change at the person's press, and the folder
+    /// the pane reads changes once core answers what they are.
+    fn keys_changed(&mut self, selection: &Entity<ImportSelection>, cx: &mut Context<Self>) {
+        let keys = selection.read(cx).keys();
+        let deselected = self.selected.as_ref().is_some_and(|key| !keys.contains(key));
+        if self.deselected != deselected {
+            self.deselected = deselected;
+            cx.notify();
+        }
+    }
+
     /// What the pane holds of the candidate it shows: where the person moved it and what they
     /// typed. None while it shows none.
     pub fn state(&self) -> Option<&Entity<CandidatePaneState>> {
@@ -364,8 +377,8 @@ struct Feeds {
     _move_file_shares: LatestFeed<f64>,
 }
 
-/// Keeps the observations on the one row `selection`'s read says is selected, until the
-/// subscription drops.
+/// Keeps the observations on the one row `selection`'s read says is selected, and tells the
+/// candidate's which keys are selected, until the subscription drops.
 pub fn follow_selected_row(
     selection: &Entity<ImportSelection>,
     candidate: Entity<ImportSelectionObservation>,
@@ -379,7 +392,10 @@ pub fn follow_selected_row(
             Some(BridgeSingleSelection::InvalidCandidate { key }) => (None, Some(key)),
             None => (None, None),
         };
-        candidate.update(cx, |observation, cx| observation.selection_changed(folder, cx));
+        candidate.update(cx, |observation, cx| {
+            observation.selection_changed(folder, cx);
+            observation.keys_changed(&selection, cx);
+        });
         invalid.update(cx, |observation, cx| observation.selection_changed(failed, cx));
     })
 }

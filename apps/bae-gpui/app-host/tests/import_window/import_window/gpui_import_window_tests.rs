@@ -303,8 +303,8 @@ mod separate_does_nothing_once_another_folder_is_picked {
         stage.select(&[FIRST]);
         stage.answer(combined_draft());
 
-        // The press lands while core still owes its answer for the pick, so the pane shows the
-        // first folder with its button on.
+        // The press lands while core still owes its answer for the pick: the pane shows the
+        // first folder, and its button is off already.
         stage.counted(import_pane_separate_unpicked(), |stage| {
             stage.pick(&[SECOND]);
             stage.window.click("import-combined-separate");
@@ -314,6 +314,39 @@ mod separate_does_nothing_once_another_folder_is_picked {
         assert!(!stage.shows("bulk-card"), "the press selects nothing");
         stage.finish();
     }
+}
+
+#[gpui::test]
+async fn a_previous_folders_controls_are_off_until_the_next_ones_reads_answer(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+    let press = |stage: &mut SectionStage| {
+        stage.window.click("release-editor-identify-import");
+        stage.window.click("album-title");
+        stage.window.type_text("T");
+        stage.window.visual.simulate_keystrokes("enter");
+    };
+
+    // core owes its answer for the pick until the stage settles, after the presses.
+    let picking = WorkBudget::discrete("Press the folder before the pick's answer")
+        .allow_draws(7, "GPUI draws the pick, both presses and releases, the key and the answer");
+    stage.counted(picking, |stage| {
+        stage.pick(&[SECOND]);
+        press(stage);
+    });
+    // Then the picked folder's reads are out.
+    let again = WorkBudget::discrete("Press the previous folder")
+        .allow_draws(5, "GPUI draws both presses and releases and the key");
+    stage.counted(again, press);
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    assert_eq!(stage.calls("set_candidate_edit_field"), Vec::<String>::new());
+    assert!(stage.fills("Northern Sound"));
+
+    stage.answer(draft(SECOND, "Southern Sound"));
+    stage.click("Press Import", "release-editor-identify-import", 1);
+    assert_eq!(stage.calls("start_import").len(), 1);
+    stage.finish();
 }
 
 /// The folder at [`FIRST`] imported as the release, which the library files under `album`.

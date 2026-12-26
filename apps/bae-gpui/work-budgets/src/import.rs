@@ -273,7 +273,7 @@ pub fn import_section_drag_away() -> WorkBudget {
 /// ahead of core's answer for the pick.
 pub fn import_pane_separate_unpicked() -> WorkBudget {
     WorkBudget::discrete("press keep as separate releases on a folder no longer picked")
-        .allow_draws(3, "GPUI draws the press, the release and the pick's answer")
+        .allow_draws(4, "GPUI draws the button turning off, the press, the release and the answer")
 }
 
 /// The *Skipped* link of a broken folder's pane, which has core reveal the folder under Skipped.

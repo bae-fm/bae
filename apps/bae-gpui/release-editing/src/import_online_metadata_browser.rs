@@ -204,7 +204,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             }
             return;
         };
-        let previous = self.parts.selection.read(cx).selected() != Some(drawn.key.as_slice());
+        let previous = !self.parts.selection.read(cx).is_selected(&drawn.key);
         let head = drawn.candidate.head.read(cx).clone();
         let state = drawn.candidate.state.entity_id();
         let step = match &self.drawn {
@@ -309,7 +309,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     /// Whether `key` is the candidate the window has selected, which alone the pane's controls
     /// act on.
     fn selected(&self, key: &[u8], cx: &App) -> bool {
-        self.parts.selection.read(cx).selected() == Some(key)
+        self.parts.selection.read(cx).is_selected(key)
     }
 
     fn send(&mut self, key: &[u8], call: SearchCall, cx: &mut Context<Self>) {
