@@ -38,6 +38,11 @@ struct MacTrackColumns: View {
     var playlists = TrackPlaylistChoices.none
     var picking: TrackPicking?
 
+    @Environment(UiStore.self)
+    private var uiStore: UiStore?
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
+
     @ScaledMetric(relativeTo: .body)
     private var rowHeight: CGFloat = 40
     @ScaledMetric(relativeTo: .body)
@@ -99,16 +104,48 @@ struct MacTrackColumns: View {
                 }
             }
         }
+        .onChange(of: placeOfNoRow, initial: true) { _, place in
+            if let place { report(placeOfNoRow: place) }
+        }
         .countsLayout(countsBody)
     }
 
     /// The row of the column `column` of the group `group` that core places
     /// the request's track at, if it places it there.
     private func revealedRow(group: Int, column: Int) -> Int? {
-        guard let place = revealedPlace, place.group == group,
-            place.column == column
+        guard placeOfNoRow == nil, let place = revealedPlace,
+            place.group == group, place.column == column
         else { return nil }
         return Int(place.row)
+    }
+
+    /// The place core gave for the request's track when no row of `groups` is
+    /// there. Core answers the place with the tracks in one read, so such a
+    /// place is a bug in core's answer, which the list reports and builds no
+    /// row for.
+    private var placeOfNoRow: BridgeRevealedTrackPlace? {
+        guard let place = revealedPlace else { return nil }
+        let number = Int(place.group)
+        guard groups.indices.contains(number) else { return place }
+        let group = groups[number]
+        let tracks = group.tracks.count
+        let columns =
+            group.secondColumnStart.map { [$0, tracks - $0] } ?? [tracks]
+        let column = Int(place.column)
+        guard columns.indices.contains(column), place.row < columns[column]
+        else { return place }
+        return nil
+    }
+
+    private func report(placeOfNoRow place: BridgeRevealedTrackPlace) {
+        let error = logger.reportBug(
+            operation: "reveal a track",
+            detail: "core places the revealed track at group \(place.group), "
+                + "column \(place.column), row \(place.row), where the list "
+                + "has no row",
+            to: bugReports
+        )
+        uiStore?.showError(error)
     }
 
     private func trackColumn(
@@ -207,7 +244,7 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
     let rowHeight: CGFloat
     /// The row of the track the page's request named, which the column
     /// builds whether or not it is in view.
-    let reveal: ColumnReveal
+    let revealedRow: Int?
     let row: (Track) -> Row
 
     init(
@@ -218,7 +255,7 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
     ) {
         self.tracks = tracks
         self.rowHeight = rowHeight
-        reveal = ColumnReveal(row: revealedRow, count: tracks.count)
+        self.revealedRow = revealedRow
         self.row = row
     }
 
@@ -226,7 +263,7 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
         TrackColumnLayout(rowHeight: rowHeight, count: tracks.count) {
             // A row hosted apart from this tree reports nothing to the grid,
             // so a clear marker at the row's place reports it.
-            if case .row(let revealedRow) = reveal {
+            if let revealedRow {
                 Color.clear
                     .revealsAsTrackRow(tracks[revealedRow].id)
                     .accessibilityHidden(true)
@@ -237,29 +274,11 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
             TrackRowsColumn(
                 count: tracks.count,
                 rowHeight: rowHeight,
-                reveal: reveal,
+                revealedRow: revealedRow,
                 row: { row(tracks[$0]) }
             )
         )
         .countsLayout(countsBody)
-    }
-}
-
-/// The row of a column that core places the page's request's track at.
-/// Core answers the row with the column's tracks in one read, so a row
-/// outside them is a bug in core's answer, which the column reports and
-/// builds no row for.
-private enum ColumnReveal: Equatable {
-    case none
-    case row(Int)
-    case outside(row: Int, count: Int)
-
-    init(row: Int?, count: Int) {
-        switch row {
-        case nil: self = .none
-        case let row? where (0..<count).contains(row): self = .row(row)
-        case let row?: self = .outside(row: row, count: count)
-        }
     }
 }
 
@@ -269,7 +288,7 @@ private enum ColumnReveal: Equatable {
 private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
     let count: Int
     let rowHeight: CGFloat
-    let reveal: ColumnReveal
+    let revealedRow: Int?
     let row: @MainActor (Int) -> Row
 
     @Environment(UiStore.self)
@@ -304,7 +323,7 @@ private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
         view.update(
             count: count,
             rowHeight: rowHeight,
-            reveal: reveal,
+            revealedRow: revealedRow,
             surroundings: Surroundings(hosted: hosted, stores: stores),
             rows: HostedRows(make: row) { row in
                 work.install(
@@ -381,7 +400,7 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
 
     private var count = 0
     private var rowHeight: CGFloat = 1
-    private var reveal = ColumnReveal.none
+    private var revealedRow: Int?
     private var rows: HostedRows<Row>?
     private var surroundings: Surroundings?
     /// The rows in view, in blocks, as the scroll last showed them.
@@ -402,12 +421,11 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
 
     /// Takes the column's rows: each built row whose row or surroundings
     /// changed draws again, and the rows built change to the ones the scroll
-    /// and the reveal call for. A reveal outside the column is reported once,
-    /// as it arrives.
+    /// and the reveal call for.
     func update(
         count: Int,
         rowHeight: CGFloat,
-        reveal: ColumnReveal,
+        revealedRow: Int?,
         surroundings: Surroundings,
         rows: HostedRows<Row>
     ) {
@@ -415,19 +433,10 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
             rowHeight > 0,
             "a track column's row height is not positive"
         )
-        if reveal != self.reveal, case .outside(let row, let count) = reveal {
-            let error = logger.reportBug(
-                operation: "reveal a track",
-                detail: "core places the revealed track at row \(row) of a "
-                    + "column of \(count) tracks",
-                to: surroundings.stores.bugReports
-            )
-            surroundings.stores.uiStore?.showError(error)
-        }
         let moved = rowHeight != self.rowHeight
         self.count = count
         self.rowHeight = rowHeight
-        self.reveal = reveal
+        self.revealedRow = revealedRow
         self.rows = rows
         let moves = surroundings != self.surroundings
         self.surroundings = surroundings
@@ -512,7 +521,7 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
     /// a scroll back, builds no row again.
     private func buildRows() {
         var wanted = Set((0..<count).clamped(to: span))
-        if case .row(let revealedRow) = reveal { wanted.insert(revealedRow) }
+        if let revealedRow { wanted.insert(revealedRow) }
         for (index, host) in hosts where index >= count {
             host.view.removeFromSuperview()
             hosts[index] = nil
