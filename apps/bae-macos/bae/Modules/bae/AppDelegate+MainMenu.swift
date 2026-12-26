@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import WelcomeScreen
 
 /// The main menu's commands that act on the app rather than on the library
 /// the primary window shows. The delegate is at the end of every responder
@@ -71,5 +72,33 @@ extension UserDefaults {
     var restoresPlaybackOnLaunch: Bool {
         get { bool(forKey: "persistPlayback") }
         set { set(newValue, forKey: "persistPlayback") }
+    }
+}
+
+extension AppDelegate {
+    // MARK: - Adding a library
+
+    /// Whether the welcome that shows is at a step that adds a library.
+    var showsAddLibraryStep: Bool {
+        switch (hasShell ? addLibrarySheet : firstScreenStep)?.mode {
+        case nil, .choose?: false
+        default: true
+        }
+    }
+
+    /// Shows the welcome at `mode`, in the primary window, which opens if the
+    /// person closed it.
+    func presentWelcome(mode: WelcomeView.Mode) {
+        if !hasShell {
+            firstScreenStep.mode = mode
+            screen = .home
+        }
+        else if let addLibrarySheet {
+            addLibrarySheet.mode = mode
+        }
+        else {
+            addLibrarySheet = WelcomeStep(mode: mode)
+        }
+        showMainWindow()
     }
 }

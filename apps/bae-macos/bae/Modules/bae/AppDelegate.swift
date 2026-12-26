@@ -81,13 +81,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The step of the welcome in the Add library sheet, while the sheet shows
     /// over an open library.
     var addLibrarySheet: WelcomeStep?
-    /// Whether the welcome that shows is at a step that adds a library.
-    var showsAddLibraryStep: Bool {
-        switch (hasShell ? addLibrarySheet : firstScreenStep)?.mode {
-        case nil, .choose?: false
-        default: true
-        }
-    }
     /// This device's libraries as last listed, for the File → Open Library
     /// submenu and the Previous Library and Next Library commands.
     private(set) var libraryListing = BridgeLibraryListing(
@@ -199,22 +192,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension AppDelegate {
     // MARK: - Library lifecycle
-
-    /// Shows the welcome at `mode`, in the primary window, which opens if the
-    /// person closed it.
-    func presentWelcome(mode: WelcomeView.Mode) {
-        if !hasShell {
-            firstScreenStep.mode = mode
-            screen = .home
-        }
-        else if let addLibrarySheet {
-            addLibrarySheet.mode = mode
-        }
-        else {
-            addLibrarySheet = WelcomeStep(mode: mode)
-        }
-        showMainWindow()
-    }
 
     /// Open Rename Library on the library's name as it stands now.
     func presentRenameLibrary() {
