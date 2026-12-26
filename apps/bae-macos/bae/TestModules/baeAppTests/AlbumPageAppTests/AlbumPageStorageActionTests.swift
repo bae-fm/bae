@@ -134,10 +134,7 @@ struct AlbumPageStorageActionTests {
         ) { run, sheet in
             let unpin = try await run.layerControl(named: "Unpin", "Unpin")
             try run.press(unpin)
-            try await run.settled("the question to show") {
-                sheet.attachedSheet != nil
-            }
-            let question = try #require(sheet.attachedSheet)
+            let question = try await run.openSheet(over: sheet)
             let confirm = try run.button("Unpin", of: question)
             let over = try await run.overBudget(
                 .storageAction(.confirmUnpinRelease),
@@ -169,10 +166,7 @@ struct AlbumPageStorageActionTests {
                 "Move to cloud"
             )
             try run.press(move)
-            try await run.settled("the question to show") {
-                sheet.attachedSheet != nil
-            }
-            let question = try #require(sheet.attachedSheet)
+            let question = try await run.openSheet(over: sheet)
             let confirm = try run.button("Move to cloud", of: question)
             let over = try await run.overBudget(
                 .storageAction(.confirmMoveReleaseToCloud),

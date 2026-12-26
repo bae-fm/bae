@@ -59,10 +59,7 @@ extension ReleaseEditorPressingInteractionTests {
                     "the editor's Save button"
                 )
             )
-            try await run.settled("the editor to ask about the track data") {
-                sheet.attachedSheet != nil
-            }
-            let alert = try #require(sheet.attachedSheet)
+            let alert = try await run.openSheet(over: sheet)
             let accept = try run.button("Save", of: alert)
             let over = try await run.overBudget(
                 .releaseEditor(.refuseSaveDroppingTrackData)

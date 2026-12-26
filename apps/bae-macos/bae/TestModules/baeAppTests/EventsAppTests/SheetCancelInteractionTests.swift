@@ -213,10 +213,7 @@ extension GridWindow {
     /// once core holds the rename, with the sheet's Cancel off.
     fileprivate func renameLibraryHeld(to name: String) async throws {
         try choose("Rename Library…", in: "File")
-        try await settled("the sheet to open") {
-            window.attachedSheet != nil
-        }
-        let sheet = try #require(window.attachedSheet)
+        let sheet = try await openSheet()
         try await type(name, intoFieldOf: sheet, named: "New name")
         app.line.hold(call: "renameLibrary")
         let rename = try await layerControl(
@@ -241,10 +238,7 @@ extension GridWindow {
     fileprivate func editAndCancelNameSheet(
         _ interaction: baeWorkBudgets.Interaction
     ) async throws {
-        try await settled("the sheet to open") {
-            window.attachedSheet != nil
-        }
-        let sheet = try #require(window.attachedSheet)
+        let sheet = try await openSheet()
         try await focus(sheet)
         try await settled("the sheet's name field to take the keys") {
             (sheet.firstResponder as? NSTextView)?.isFieldEditor == true

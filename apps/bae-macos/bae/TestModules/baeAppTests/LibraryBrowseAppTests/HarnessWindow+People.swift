@@ -59,10 +59,7 @@ extension HarnessWindow {
                 "the editor's Browse sources…"
             )
         )
-        try await settled("the pictures to open") {
-            editor.attachedSheet != nil
-        }
-        return try #require(editor.attachedSheet)
+        return try await openSheet(over: editor)
     }
 
     /// The tiles of the pictures sheet `sheet` that are named `name`, in the

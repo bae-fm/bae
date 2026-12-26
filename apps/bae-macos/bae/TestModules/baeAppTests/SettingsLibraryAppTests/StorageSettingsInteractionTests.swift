@@ -191,10 +191,7 @@ struct StorageSettingsInteractionTests {
     {
         let button = try settings.control("Delete…", role: kAXButtonRole)
         try settings.click(button)
-        try await settings.settled("the question to show") {
-            settings.window.attachedSheet != nil
-        }
-        return try #require(settings.window.attachedSheet)
+        return try await settings.screen.openSheet()
     }
 
     /// The Storage pane over a device that keeps the usual storage, with the

@@ -193,14 +193,8 @@ struct MacPlaybackCastPinTests {
             try await run.withKeyFocus {
                 try run.click(at: try run.middle(of: "Play on…"))
                 try run.press(try await run.layerElement("Kitchen, AirPlay"))
-                try await run.settled("the receiver to ask for its code") {
-                    run.window.attachedSheet != nil
-                }
-                try await body(
-                    run,
-                    line,
-                    try #require(run.window.attachedSheet)
-                )
+                let sheet = try await run.openSheet()
+                try await body(run, line, sheet)
             }
         }
     }

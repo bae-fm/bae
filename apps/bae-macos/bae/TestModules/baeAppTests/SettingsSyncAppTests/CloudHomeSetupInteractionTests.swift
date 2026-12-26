@@ -415,10 +415,7 @@ extension CloudHomeSetupInteractionTests {
                         role: kAXButtonRole
                     )
                 )
-                try await settings.settled("the setup sheet to open") {
-                    settings.window.attachedSheet != nil
-                }
-                let sheet = try #require(settings.window.attachedSheet)
+                let sheet = try await settings.screen.openSheet()
                 try await body(settings, sheet)
             }
         }

@@ -85,10 +85,7 @@ struct PeoplePageLeavingTests {
                 try settings.click(
                     settings.control("Invite…", role: kAXButtonRole)
                 )
-                try await settings.settled("the form to open") {
-                    settings.window.attachedSheet != nil
-                }
-                let sheet = try #require(settings.window.attachedSheet)
+                let sheet = try await settings.screen.openSheet()
                 try settings.click(
                     settings.control(
                         "Use my key instead",
@@ -149,10 +146,7 @@ struct PeoplePageLeavingTests {
                 try settings.click(
                     settings.control("Change…", role: kAXButtonRole)
                 )
-                try await settings.settled("the sheet to open") {
-                    settings.window.attachedSheet != nil
-                }
-                let sheet = try #require(settings.window.attachedSheet)
+                let sheet = try await settings.screen.openSheet()
                 try settings.type(
                     "Ana Lee",
                     into: settings.control(

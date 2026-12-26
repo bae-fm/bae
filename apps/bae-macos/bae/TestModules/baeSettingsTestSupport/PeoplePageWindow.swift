@@ -182,10 +182,7 @@ enum PeoplePageWindow {
             ),
             in: sheet
         )
-        try await settings.settled("the question to show") {
-            sheet.attachedSheet != nil
-        }
-        let question = try #require(sheet.attachedSheet)
+        let question = try await settings.screen.openSheet(over: sheet)
         return try settings.screen.button("Cancel invite", of: question)
     }
 
@@ -211,10 +208,7 @@ enum PeoplePageWindow {
         try settings.click(
             settings.control("Invite…", role: kAXButtonRole)
         )
-        try await settings.settled("the form to open") {
-            settings.window.attachedSheet != nil
-        }
-        return try #require(settings.window.attachedSheet)
+        return try await settings.screen.openSheet()
     }
 
     /// Ben's page, which an admin opens from the people.
@@ -247,10 +241,7 @@ enum PeoplePageWindow {
             settings.control("More", role: kAXPopUpButtonRole)
         )
         try OpenMenu.press("Remove…")
-        try await settings.settled("the question to show") {
-            settings.window.attachedSheet != nil
-        }
-        let question = try #require(settings.window.attachedSheet)
+        let question = try await settings.screen.openSheet()
         return try settings.screen.button("Remove", of: question)
     }
 

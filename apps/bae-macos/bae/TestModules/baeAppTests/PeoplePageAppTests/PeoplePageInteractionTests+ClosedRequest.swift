@@ -58,10 +58,7 @@ extension PeoplePageInteractionTests {
                         != nil
                 }
                 fake.waitingRequestReads.last?.read.values.deliver(invite)
-                try await settings.settled("the request to show") {
-                    settings.window.attachedSheet != nil
-                }
-                let first = try #require(settings.window.attachedSheet)
+                let first = try await settings.screen.openSheet()
                 try settings.expectText("Dan wants to join", in: first)
                 try settings.click(
                     settings.control("Close", role: kAXButtonRole, in: first),

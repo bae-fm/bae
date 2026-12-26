@@ -255,11 +255,8 @@ extension PeoplePageInteractionTests {
         try settings.click(
             settings.control("Add device…", role: kAXButtonRole)
         )
-        try await settings.settled("the sheet to open") {
-            settings.window.attachedSheet != nil
-        }
+        let sheet = try await settings.screen.openSheet()
         try await settings.settled()
-        let sheet = try #require(settings.window.attachedSheet)
         try settings.expectText(scanInstruction, in: sheet)
         return sheet
     }

@@ -104,10 +104,7 @@ struct PeoplePageChangeTests {
         try await PeoplePageWindow.openBen { settings in
             try await settings.withKeyFocus {
                 try settings.click(PeoplePageWindow.removeFromLibrary(settings))
-                try await settings.settled("the question to show") {
-                    settings.window.attachedSheet != nil
-                }
-                let question = try #require(settings.window.attachedSheet)
+                let question = try await settings.screen.openSheet()
                 let remove = try settings.screen.button("Remove", of: question)
                 try await settings.interact(
                     .peoplePage(.removePerson),
@@ -234,10 +231,7 @@ struct PeoplePageChangeTests {
         try settings.click(
             settings.control("Change…", role: kAXButtonRole)
         )
-        try await settings.settled("the sheet to open") {
-            settings.window.attachedSheet != nil
-        }
-        let sheet = try #require(settings.window.attachedSheet)
+        let sheet = try await settings.screen.openSheet()
         try settings.type(
             name,
             into: settings.control("Name", role: kAXTextFieldRole, in: sheet),

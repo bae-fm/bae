@@ -733,10 +733,7 @@ extension ReleaseEditorInteractionTests {
         try await run.settled()
         try run.press(save)
         try await EditorFixture.waitForSaveRequest(1, in: run)
-        try await run.settled("the track-data warning to attach") {
-            editor.attachedSheet != nil
-        }
-        return try #require(editor.attachedSheet)
+        return try await run.openSheet(over: editor)
     }
 
 }

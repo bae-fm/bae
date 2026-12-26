@@ -504,10 +504,7 @@ extension SyncPageInteractionTests {
         try settings.click(
             settings.control("Replace key…", role: kAXButtonRole)
         )
-        try await settings.settled("the S3 key sheet to open") {
-            settings.window.attachedSheet != nil
-        }
-        let sheet = try #require(settings.window.attachedSheet)
+        let sheet = try await settings.screen.openSheet()
         for (name, text) in [
             ("Access key ID", "AKIA4EXAMPLENEW"),
             ("Secret access key", "secret"),

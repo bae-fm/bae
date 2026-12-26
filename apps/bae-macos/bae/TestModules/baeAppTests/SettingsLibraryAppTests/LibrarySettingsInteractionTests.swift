@@ -95,13 +95,8 @@ struct LibrarySettingsInteractionTests {
                         role: kAXButtonRole
                     )
                     try settings.click(rename)
-                    try await Wait.untilSettled(
-                        "the Rename library sheet to open",
-                        window: main,
-                        fake: settings.app.line
-                    ) { main.attachedSheet != nil }
+                    let sheet = try await settings.screen.openSheet(over: main)
                     try await settings.settled()
-                    let sheet = try #require(main.attachedSheet)
                     let field = try settings.control(
                         "New name",
                         role: kAXTextFieldRole,

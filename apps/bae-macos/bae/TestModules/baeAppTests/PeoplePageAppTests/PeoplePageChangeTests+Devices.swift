@@ -41,10 +41,7 @@ extension PeoplePageChangeTests {
             try await settings.withKeyFocus {
                 try settings.click(Self.moreMenu(settings))
                 try OpenMenu.press("Remove…")
-                try await settings.settled("the question to show") {
-                    settings.window.attachedSheet != nil
-                }
-                let question = try #require(settings.window.attachedSheet)
+                let question = try await settings.screen.openSheet()
                 let remove = try settings.screen.button("Remove", of: question)
                 try await settings.interact(
                     .peoplePage(.removeDevice),
