@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import BaeKitViews
 import Combine
@@ -31,7 +32,7 @@ public struct QueueAddBadge: View {
     private var displayedCount: Int?
     /// The wait that the last add started, at whose end the badge goes.
     @State
-    private var hiding: Task<Void, Never>?
+    private var hiding = CancellableTaskSlot()
 
     public init(
         events: AnyPublisher<Int, Never>,
@@ -49,29 +50,34 @@ public struct QueueAddBadge: View {
             .allowsHitTesting(false)
             .onReceive(events) { count in show(count) }
             .onDisappear {
-                hiding?.cancel()
+                hiding.cancel()
                 displayedCount = nil
             }
     }
 
     private func show(_ count: Int) {
-        hiding?.cancel()
         displayedCount = count
-        // Apart, so that the wait is no part of the command that reported the
-        // add, which would otherwise count as running until the wait ends.
-        hiding = UnansweredCommand.apart {
-            Task {
-                do {
-                    try await clock.sleep(for: .milliseconds(1400))
+        hiding.replace(task: {
+            // Apart, so that the wait is no part of the command that reported
+            // the add, which would otherwise count as running until the wait
+            // ends.
+            UnansweredCommand.apart {
+                Task {
+                    do {
+                        try await clock.sleep(for: .milliseconds(1400))
+                    }
+                    catch {
+                        // A newer add, or the badge leaving the window, ended
+                        // the wait.
+                        return
+                    }
+                    // A newer add can arrive after the sleep ends and before
+                    // this task runs again.
+                    guard !Task.isCancelled else { return }
+                    displayedCount = nil
                 }
-                catch {
-                    // A newer add, or the badge leaving the window, ended the
-                    // wait.
-                    return
-                }
-                displayedCount = nil
             }
-        }
+        })
     }
 }
 

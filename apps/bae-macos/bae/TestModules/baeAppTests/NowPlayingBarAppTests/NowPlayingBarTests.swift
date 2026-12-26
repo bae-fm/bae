@@ -361,6 +361,22 @@ extension NowPlayingBarTests {
         }
     }
 
+    @Test("An add as the badge's time ends keeps its own number")
+    func anAddAsTheTimeEndsKeepsItsNumber() async throws {
+        try await withBadge { badge in
+            try await badge.add(3)
+            await badge.clock.untilSleeps(begun: 1)
+            // No await between the two, so the first wait has ended and its
+            // task has not run again when the second add arrives.
+            badge.clock.advance(by: .milliseconds(1_400))
+            badge.adds.send(2)
+
+            await badge.clock.untilSleeps(begun: 2)
+            try await badge.component.settle()
+            #expect(try badge.read() == ["2"])
+        }
+    }
+
     @Test("In Hebrew the badge is at the Queue button's top left corner")
     func theQueuesBadgeIsAtItsLeftCornerInHebrew() async throws {
         let frames = try await queueAndBadge(.rightToLeft)
