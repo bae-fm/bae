@@ -141,6 +141,32 @@ async fn a_scroll_down_during_a_move_keeps_the_rows_in_place_at_its_return(
     scrolls_after_the_moves_answer(-PITCH, 4, 44, ["Track 44", "Track 45", "Track 46"]).await;
 }
 
+#[gpui::test]
+async fn a_scroll_past_the_kept_rows_during_a_move_leaves_the_rows_in_place_at_its_return(
+    _cx: &mut TestAppContext,
+) {
+    let mut queue = on_track_40(Some(43)).await;
+    let screen = queue.titles().len();
+    let end = drop_43_on_top(&mut queue);
+    queue.upcoming.give(moved_43(0));
+    queue.settle();
+    // The drop kept a screen of rows above the screen, so the three rows above
+    // those are placeholders.
+    for _ in 0..screen + 3 {
+        scroll_row(&mut queue, end, PITCH);
+    }
+    let shown = queue.window.input.placed_texts("Track ");
+    assert_eq!(queue.titles()[0], format!("Track {}", 40 - screen));
+    // Core is told the place of the placeholder on top, above the move.
+    assert_eq!(queue.asked("upcoming.set_visible").0, 37 - screen);
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    let after = queue.window.input.placed_texts("Track ");
+    assert!(shown.iter().all(|row| after.contains(row)), "{shown:?} moved to {after:?}");
+    queue.finish();
+}
+
 /// Scroll `by`, `times` over, once core's read has the move and before the write
 /// returns. The rows on screen then start with `titles`, core is told that the
 /// first of them is at `place`, and the return leaves them where they are.

@@ -84,23 +84,38 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// The place in core's read of the row that `held`'s lane shows at `place`,
-    /// which is where the read has its entry. The search is a screen's rows each
-    /// side of the row's place at the drop moved as far as core has moved its
-    /// kept rows since. A move shifts the rows between its ends alone, so that
-    /// sum is not every row's. A row whose entry is not read there, or was not
-    /// read at the drop, is at the summed place.
+    /// counted up from the first row from there down that has an entry the
+    /// person did not drag, since a placeholder has no entry to search for. The
+    /// search for that entry is a screen's rows each side of its row's place at
+    /// the drop moved as far as core has moved its kept rows since. A move
+    /// shifts the rows between its ends alone, so that sum is not every row's.
+    /// With no such row within a screen, or with its entry not read there, the
+    /// row at `place` is at its own summed place.
     pub(super) fn core_place(&self, held: &Held, place: usize, cx: &App) -> usize {
-        let summed =
-            held.place_at_drop(place).saturating_add_signed(self.moved_since_drop(held, cx));
+        let moved = self.moved_since_drop(held, cx);
+        let summed = |place| held.place_at_drop(place).saturating_add_signed(moved);
         let screen = self.painted.len();
-        held.entry(place)
-            .and_then(|entry| {
-                (summed.saturating_sub(screen)..=summed + screen).find(|at| {
-                    self.entry_at(held.lane(), *at, cx)
-                        .is_some_and(|read| read.entry_id == entry.entry_id)
-                })
+        // That row's place in the table, how many drawn rows are from `place`
+        // down to it, and its entry.
+        let under = (place..place + screen)
+            .map(|at| (at, self.shown(held.lane(), at, cx)))
+            .filter(|(_, shown)| !matches!(shown, Shown::Nothing))
+            .enumerate()
+            .find_map(|(between, (at, shown))| match shown {
+                Shown::Entry(entry) if at != held.place => Some((at, between, entry)),
+                _ => None,
+            });
+        under
+            .and_then(|(at, between, entry)| {
+                let near = summed(at);
+                (near.saturating_sub(screen)..=near + screen)
+                    .find(|read| {
+                        self.entry_at(held.lane(), *read, cx)
+                            .is_some_and(|read| read.entry_id == entry.entry_id)
+                    })
+                    .map(|read| read.saturating_sub(between))
             })
-            .unwrap_or(summed)
+            .unwrap_or_else(|| summed(place))
     }
 
     /// How many drawn items the item `to` is under the item `from`, negative
