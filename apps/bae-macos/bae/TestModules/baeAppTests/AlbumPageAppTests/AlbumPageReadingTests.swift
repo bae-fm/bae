@@ -179,6 +179,26 @@ struct AlbumPageReadingTests {
         }
     }
 
+    @Test("VoiceOver reads each column from its first track to its last")
+    func aScreenReaderReadsEachColumnFromItsFirstTrack() async throws {
+        // Nine tracks split five and four, and the first track's position is
+        // one that no count of the rows gives.
+        let pages = PageAlbum.releases {
+            $0.listTracks(9)
+            $0.trackList.trackGroups[0].tracks[0].positionText = "A1"
+        }
+        try await PageAlbum.open(pages: pages) { run in
+            let words = try run.nodes().compactMap(\.textWords)
+            let titles = (1...9).map { "Track Title \($0)" }
+            #expect(words.filter(titles.contains) == titles)
+            let first = try #require(words.firstIndex(of: "A1"), "\(words)")
+            #expect(
+                Array(words[first...].prefix(3))
+                    == ["A1", "Track Title 1", "3:00"]
+            )
+        }
+    }
+
     @Test(
         "Edit… chosen again, or a closed page, cancels the task that opens the editor"
     )

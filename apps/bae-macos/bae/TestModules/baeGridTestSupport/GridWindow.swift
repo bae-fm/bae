@@ -357,6 +357,7 @@ extension GridWindow {
         on fake: FakeApp,
         layoutDirection: LayoutDirection = .leftToRight,
         minimumCardRows: Int = 2,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
@@ -366,6 +367,7 @@ extension GridWindow {
                 session: .fake(fake, content),
                 layoutDirection: layoutDirection,
                 minimumCardRows: minimumCardRows,
+                debounceClock: debounceClock,
                 pictures: pictures,
                 body
             )

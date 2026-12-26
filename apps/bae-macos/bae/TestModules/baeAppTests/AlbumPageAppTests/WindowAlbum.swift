@@ -31,12 +31,15 @@ enum WindowAlbum {
         playAnswer: BridgePlaybackValues? = nil,
         prepare: (FakePlayback) -> Void = { _ in },
         rowPlaylistTracks: [Int] = [],
+        edit: (inout PageAlbum.Answers) -> Void = { _ in },
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow, FakeApp) async throws -> Void
     ) async throws {
         let pages = PageAlbum.releases(
             order: [PageAlbum.releaseId, PageAlbum.otherReleaseId],
             rating: rating,
-            trackRating: trackRating
+            trackRating: trackRating,
+            edit: edit
         )
         let albums = grid.map {
             $0.album.id == PageAlbum.albumId ? pages[0] : $0
@@ -78,7 +81,11 @@ enum WindowAlbum {
             playAnswer: playAnswer,
             prepare: seed
         ) { app in
-            try await GridWindow.open(.landscape, on: app) { run in
+            try await GridWindow.open(
+                .landscape,
+                on: app,
+                debounceClock: debounceClock
+            ) { run in
                 try await body(run, app)
             }
         }

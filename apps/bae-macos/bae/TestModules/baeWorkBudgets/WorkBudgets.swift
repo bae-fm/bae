@@ -521,6 +521,25 @@ enum Interaction: Hashable, Sendable {
     case openArtistFromAlbum
     /// A click on the cover opens the release's pictures.
     case browseImages
+    /// A click on an album page's ⋯ opens the album's menu.
+    case openAlbumPageMenu
+    /// The pointer comes onto a track's row and leaves it before the row
+    /// fills.
+    case passOverTrackRow
+    /// The pointer rests on a track's row until the row fills.
+    case restOnTrackRow
+    /// The button in the playing row's lead pauses the track.
+    case pauseFromTrackLead
+    /// The button in the paused row's lead resumes the track.
+    case resumeFromTrackLead
+    /// A shorter track list arrives, in which the revealed place names no row.
+    case shortenTrackList
+    /// The window over an album's page gets narrower or wider.
+    case resizeAlbumPage
+    /// A turn of the wheel scrolls an album's page down or up a long side.
+    case scrollAlbumPage
+    /// A track's row flashes.
+    case flashTrackRow
     /// A click on History in the person's menu opens the side pane on its History tab.
     case openHistory
     /// A person's name in the History pane's choice shows that person's plays.

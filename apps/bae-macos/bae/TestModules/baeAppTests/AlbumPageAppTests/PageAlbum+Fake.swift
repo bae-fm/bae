@@ -45,6 +45,8 @@ extension PageAlbum {
         change: FakeAlbumChange? = nil,
         shown: AlbumPageScreen.Shown = AlbumPageScreen.Shown(),
         playlists: FakePlaylistState = FakePlaylistState(),
+        pages: [FakeAlbumPage]? = nil,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await AlbumPageScreen.open(
@@ -52,8 +54,10 @@ extension PageAlbum {
             handle: fake(
                 storage: storage,
                 change: change,
-                playlists: playlists
+                playlists: playlists,
+                pages: pages
             ),
+            debounceClock: debounceClock,
             shown: shown,
             body
         )
@@ -64,12 +68,10 @@ extension PageAlbum {
     static func fake(
         storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
         change: FakeAlbumChange? = nil,
-        playlists: FakePlaylistState = FakePlaylistState()
+        playlists: FakePlaylistState = FakePlaylistState(),
+        pages: [FakeAlbumPage]? = nil
     ) -> FakeAppHandle {
-        let pages = releases(
-            order: [releaseId, otherReleaseId],
-            storage: storage
-        )
+        let pages = pages ?? releases(storage: storage)
         return FakeAppHandle(
             albumRows: [pages[0].appearance],
             albumPages: pages,
@@ -82,14 +84,24 @@ extension PageAlbum {
         )
     }
 
+    /// What the reads of the page answer for one release, which a test
+    /// edits to give the page another state.
+    struct Answers {
+        var album: BridgeAlbum
+        var release: BridgeRelease
+        var trackList: BridgeAlbumTrackList
+        var details: BridgeReleaseDetails
+    }
+
     /// The album's page as its reads answer it while it shows each release,
-    /// in `order`, whose first is the primary release.
+    /// in `order`, whose first is the primary release, after `edit`.
     @MainActor
     static func releases(
-        order: [String],
+        order: [String] = [releaseId, otherReleaseId],
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
         trackRating: BridgeTrackRating = .stars(mine: nil),
-        storage: BridgeReleaseStorageBand = .fakeOnOneDevice
+        storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
+        edit: (inout Answers) -> Void = { _ in }
     ) -> [FakeAlbumPage] {
         let base = FakeAlbumPage.album(number: 30, tracks: tracks.count)
         var album = base.album
@@ -122,25 +134,32 @@ extension PageAlbum {
                             "\(title) Other \(row + 1)"
                     }
                 }
+                var answers = Answers(
+                    album: album,
+                    release: release,
+                    trackList: list,
+                    details: details(of: album)
+                )
+                edit(&answers)
+                let firstTrack = answers.trackList.trackGroups[0].tracks[0]
                 return FakeAlbumPage(
                     page: AlbumPageValue(
-                        head: BridgeAlbumHead(album: album, rating: rating),
+                        head: BridgeAlbumHead(
+                            album: answers.album,
+                            rating: rating
+                        ),
                         choices: BridgeAlbumReleaseChoices(
                             releases: choices,
                             shownReleaseIndex: UInt32(index),
                             shownReleaseCanBecomePrimary: index != 0,
                             showsReleaseChoices: choices.count > 1
                         ),
-                        release: release,
-                        trackList: list
+                        release: answers.release,
+                        trackList: answers.trackList
                     ),
                     storage: storage,
-                    details: details(of: album),
-                    credits: [
-                        list.trackGroups[0].tracks[0].id: credits(
-                            of: list.trackGroups[0].tracks[0]
-                        )
-                    ],
+                    details: answers.details,
+                    credits: [firstTrack.id: credits(of: firstTrack)],
                     files: PreviewData.previewReleaseFiles
                 )
             }
@@ -193,5 +212,26 @@ extension PageAlbum {
             positionText: track.positionText,
             sections: [.works(heading: .work, works: [workCredit])]
         )
+    }
+}
+
+extension PageAlbum.Answers {
+    /// Lists `count` tracks of three minutes on one side, "Track Title 1" and
+    /// on, in place of the release's tracks. A long side splits into two
+    /// columns.
+    mutating func listTracks(_ count: Int) {
+        let first = trackList.trackGroups[0].tracks[0]
+        let tracks = (1...count)
+            .map { number in
+                var track = first
+                track.id = "\(release.id)-track-\(number)"
+                track.title = "Track Title \(number)"
+                track.positionText = "\(number)"
+                track.durationClock = .length(ms: 180_000)
+                return track
+            }
+        trackList.trackGroups[0].tracks = tracks
+        trackList.trackGroups[0].secondColumnStart =
+            PreviewData.secondColumnStart(tracks)
     }
 }

@@ -541,6 +541,28 @@ extension HostedInput {
         in view: NSView,
         of window: NSWindow
     ) throws {
+        try crossTrackingAreas(.mouseEntered, at: point, in: view, of: window)
+    }
+
+    /// The pointer left `view`, which it had entered (`hover`), for a point
+    /// outside `window`.
+    static func leave(_ view: NSView, of window: NSWindow) throws {
+        try crossTrackingAreas(
+            .mouseExited,
+            at: NSPoint(x: -1, y: -1),
+            in: view,
+            of: window
+        )
+    }
+
+    /// Puts the pointer at `point` and sends `view` the enter or exit event of
+    /// each of its tracking areas that hears them.
+    private static func crossTrackingAreas(
+        _ type: NSEvent.EventType,
+        at point: NSPoint,
+        in view: NSView,
+        of window: NSWindow
+    ) throws {
         let pointed = try #require(window as? any PointerAnsweringWindow)
         pointed.pointer = point
         let areas = view.trackingAreas.filter {
@@ -550,7 +572,7 @@ extension HostedInput {
         try autoreleasepool {
             for area in areas {
                 // SwiftUI reads the event's tracking area. AppKit documents
-                // no way to make an enter event of a tracking area:
+                // no way to make an enter or exit event of a tracking area:
                 // `enterExitEvent` takes only a tracking number. AppKit finds
                 // the area when the number is the area's address, which is
                 // undocumented, and moving the system pointer instead would
@@ -558,9 +580,9 @@ extension HostedInput {
                 let number = Int(
                     bitPattern: Unmanaged.passUnretained(area).toOpaque()
                 )
-                let entered = try #require(
+                let crossing = try #require(
                     NSEvent.enterExitEvent(
-                        with: .mouseEntered,
+                        with: type,
                         location: point,
                         modifierFlags: [],
                         timestamp: ProcessInfo.processInfo.systemUptime,
@@ -572,10 +594,15 @@ extension HostedInput {
                     )
                 )
                 try #require(
-                    entered.trackingArea === area,
+                    crossing.trackingArea === area,
                     "AppKit no longer finds a tracking area by its address"
                 )
-                view.mouseEntered(with: entered)
+                if type == .mouseEntered {
+                    view.mouseEntered(with: crossing)
+                }
+                else {
+                    view.mouseExited(with: crossing)
+                }
             }
         }
     }

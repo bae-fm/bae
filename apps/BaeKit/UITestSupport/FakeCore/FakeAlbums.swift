@@ -761,7 +761,9 @@
             }
         }
 
-        private func replacePages(
+        /// The reads of `albumId` answer from `updated` from now on, as
+        /// after a write that changed the album's releases or their tracks.
+        public func replacePages(
             of albumId: String,
             with updated: [FakeAlbumPage]
         ) {

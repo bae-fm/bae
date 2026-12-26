@@ -831,6 +831,15 @@ extension WorkBudgets {
         // Repeats count from 404 to 456.
         .cancelNewPlaylist: 456,
         // the picked release lists four tracks
+        .openAlbumPageMenu: 69,
+        .passOverTrackRow: 0,
+        .restOnTrackRow: 0,
+        .pauseFromTrackLead: 0,
+        .resumeFromTrackLead: 0,
+        .shortenTrackList: 112,
+        .resizeAlbumPage: 1241,
+        .scrollAlbumPage: 1440,
+        .flashTrackRow: 0,
         .chooseRelease: 170,
         .chooseReleaseThatFails: 53,
         .retryAlbumPageRead: 182,
