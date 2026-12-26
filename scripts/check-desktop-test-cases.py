@@ -622,18 +622,31 @@ def compare(names: list[dict], text: str) -> tuple[list[str], str]:
 
     # The files of each app that have each name, in tests that no row names.
     free: dict[str, dict[str, set[str]]] = {app: defaultdict(set) for app in FOLDERS}
-    # The names of each app's tests in rows that a namesake can end.
-    waiting: dict[str, set[str]] = {app: set() for app in FOLDERS}
     for test, (app, path, case) in tests.items():
         if test not in named:
             free[app][case].add(path)
-    for test, rows in sorted(named.items()):
-        table = rows[0]
-        if test in machinery or table == "pair":
-            continue
+    # The `[[one_app]]` and `[[owed]]` tests, each with its row's table. A namesake
+    # in the other app, in one of these rows or in none, can end such a row.
+    in_rows = [
+        (test, rows[0])
+        for test, rows in sorted(named.items())
+        if test not in machinery and rows[0] != "pair"
+    ]
+    # The files of each app that have each case's name, in the tests of `in_rows`.
+    waiting: dict[str, dict[str, set[str]]] = {app: defaultdict(set) for app in FOLDERS}
+    for test, _ in in_rows:
+        app, path, case = tests[test]
+        waiting[app][case].add(path)
+    for test, table in in_rows:
         app, _, case = tests[test]
-        waiting[app].add(case)
-        if len(free[OTHER[app]].get(case, ())) > len(free[app].get(case, ())):
+        namesakes = waiting[OTHER[app]].get(case)
+        if namesakes:
+            failures.append(
+                f"{LISTS}: a row names the `[[{table}]]` test {test}, and a row names its "
+                f"{APPS[OTHER[app]]} namesake in {', '.join(sorted(namesakes))}. Delete both "
+                "from their rows."
+            )
+        elif len(free[OTHER[app]].get(case, ())) > len(free[app].get(case, ())):
             failures.append(
                 f"{LISTS}: the `[[{table}]]` test {test} has a namesake in the "
                 f"{APPS[OTHER[app]]} app now. Delete it from the row."

@@ -84,6 +84,20 @@ class Namesakes(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assert_fails(found, "has a namesake in the GPUI app now")
 
+    def assert_both_rows_fail(self, mac_table, **keys):
+        lists = row("owed", tests=[f"{GPUI_FILE}::the_mark_shows"])
+        lists += row(mac_table, tests=[f"{MAC_FILE}::theMarkShows"], **keys)
+        found = failures(mac("theMarkShows"), gpui("the_mark_shows"), lists)
+        self.assertEqual(len(found), 2, found)
+        self.assert_fails(found, "::theMarkShows", GPUI_FILE, "Delete both")
+        self.assert_fails(found, "::the_mark_shows", MAC_FILE, "Delete both")
+
+    def test_two_owed_tests_of_one_case(self):
+        self.assert_both_rows_fail("owed")
+
+    def test_an_owed_and_a_one_app_test_of_one_case(self):
+        self.assert_both_rows_fail("one_app", reason="A fact.")
+
     def test_a_pair_whose_names_are_the_same(self):
         lists = row(
             "pair",
