@@ -67,10 +67,6 @@ pub(super) struct Read {
 }
 
 impl Read {
-    fn owed(&self) -> bool {
-        self.ready && matches!(self.pull, Pull::Waiting(_))
-    }
-
     fn in_flight(&self) -> bool {
         matches!(self.pull, Pull::Offered | Pull::Taken)
     }
@@ -133,10 +129,18 @@ impl State {
         self.log_request(request, session).then_some(self.log.len()).ok_or(BridgeError::Cancelled)
     }
 
-    fn eligible(&self, call: &Call) -> bool {
+    fn holds(&self, request: &RecordedCall) -> bool {
+        self.held.contains(&request.name)
+    }
+
+    fn owes_read(&self, read: &Read) -> bool {
+        read.ready && matches!(read.pull, Pull::Waiting(_)) && !self.holds(&read.subscription)
+    }
+
+    fn owes_call(&self, call: &Call) -> bool {
         call.waiting.is_some()
             && call.kind != CallKind::UnansweredPicture
-            && !self.held.contains(&call.request.name)
+            && !self.holds(&call.request)
     }
 
     fn snapshot(&self) -> FakeSettling {
@@ -150,7 +154,7 @@ impl State {
                 awaiting_first_answer,
             });
             snapshot.first_answers_awaited += usize::from(awaiting_first_answer);
-            snapshot.owed += usize::from(read.owed());
+            snapshot.owed += usize::from(self.owes_read(read));
             snapshot.in_flight += usize::from(read.in_flight());
         }
         for call in self.calls.values() {
@@ -161,7 +165,7 @@ impl State {
             } else {
                 snapshot.in_flight += 1;
             }
-            if self.eligible(call) {
+            if self.owes_call(call) {
                 snapshot.owed += 1;
                 snapshot.images_owed += usize::from(call.kind == CallKind::Picture);
             }
@@ -188,10 +192,9 @@ impl State {
     /// Offer its answer to the owed read that opened first among those `of`
     /// picks.
     fn take_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
-        let read = self.reads.values_mut().find(|read| read.owed() && of(read))?;
-        let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
-            unreachable!()
-        };
+        let (&id, _) = self.reads.iter().find(|(_, read)| self.owes_read(read) && of(read))?;
+        let pull = &mut self.reads.get_mut(&id)?.pull;
+        let Pull::Waiting(waker) = std::mem::replace(pull, Pull::Offered) else { unreachable!() };
         Some(waker)
     }
 
@@ -201,7 +204,7 @@ impl State {
         let (&id, _) = self
             .calls
             .iter()
-            .filter(|(_, call)| self.eligible(call) && of(call))
+            .filter(|(_, call)| self.owes_call(call) && of(call))
             .min_by_key(|(_, call)| &call.request)?;
         self.calls.get_mut(&id)?.waiting.take()
     }
@@ -273,6 +276,8 @@ impl OwedAnswers {
         self.state.lock().unwrap().changes.insert(name.into(), Box::new(change));
     }
 
+    /// Keeps the answers of the calls and reads named `name` from the app until
+    /// [`Self::release`].
     pub fn hold(&self, name: &str) {
         self.state.lock().unwrap().held.insert(name.into());
     }
@@ -458,7 +463,7 @@ impl OwedAnswers {
         let mut queued = false;
         await_answer(poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
-            let reads_waiting = state.reads.values().any(Read::owed);
+            let reads_waiting = state.reads.values().any(|read| state.owes_read(read));
             let Some(call) = state.calls.get_mut(&ticket.id) else {
                 return Poll::Ready(Err(BridgeError::Cancelled));
             };

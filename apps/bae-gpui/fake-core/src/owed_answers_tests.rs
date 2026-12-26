@@ -62,6 +62,59 @@ fn a_value_is_owed_once_a_reader_asks_for_it() {
 }
 
 #[test]
+fn a_held_read_is_answered_once_released() {
+    let line = OwedAnswers::default();
+    let (read, mut next) = answered_read(&line);
+    line.hold("read");
+    read.owe(Ok(2));
+
+    assert!(!line.hand_on("read"));
+    assert!(!line.hand_on_next());
+    assert_eq!(line.settle_step(false, 0), Ok(SettleStep::Settled));
+    assert_eq!(line.snapshot().owed, 0);
+    assert!(poll(&mut next).is_pending());
+
+    line.release("read");
+    assert_eq!(line.snapshot().owed, 1);
+    assert!(line.hand_on("read"));
+    assert_eq!(poll(&mut next), Poll::Ready(Ok(2)));
+}
+
+#[test]
+fn a_held_first_answer_keeps_the_app_unsettled() {
+    let line = OwedAnswers::default();
+    let read = PullQueue::new(&line, "read");
+    line.hold("read");
+    read.owe(Ok(1));
+    let mut first = Box::pin(read.clone().next());
+    assert!(poll(&mut first).is_pending());
+
+    assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Waiting));
+    assert_eq!(line.snapshot().first_answers_awaited, 1);
+    assert!(poll(&mut first).is_pending());
+
+    line.release("read");
+    assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Delivered));
+    assert_eq!(poll(&mut first), Poll::Ready(Ok(1)));
+}
+
+#[test]
+fn a_write_waits_for_no_held_read() {
+    let line = OwedAnswers::default();
+    let (read, mut next) = answered_read(&line);
+    line.hold("read");
+    let mut write = Box::pin(line.write("write", "", || {
+        read.owe(Ok(2));
+        Ok(())
+    }));
+    assert!(poll(&mut write).is_pending());
+
+    assert!(line.hand_on_next());
+    assert_eq!(poll(&mut write), Poll::Ready(Ok(())));
+    assert!(poll(&mut next).is_pending());
+}
+
+#[test]
 fn a_read_nobody_made_owes_nothing() {
     let host = FakeBridgeHost::device_with_a_library();
     host.libraries[0].set_members(Err(BridgeError::config("The fixture has no members")));

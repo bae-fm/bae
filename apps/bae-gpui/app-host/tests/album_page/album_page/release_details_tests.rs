@@ -29,7 +29,6 @@ async fn open_sheet_naming(musician: &str) -> Stage {
 async fn details_closes_when_its_release_leaves_the_library(_cx: &mut TestAppContext) {
     let answers = answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale")), None]);
     let mut stage = Stage::open(Album::default(), "release-1", answers).await;
-    stage.window.app.host.line.hold("subscribe_release_details");
     stage.window.input.click("album-header-details");
     stage.window.app.cx.run_until_parked();
     assert!(stage.shows("sheet"));
@@ -41,7 +40,6 @@ async fn details_closes_when_its_release_leaves_the_library(_cx: &mut TestAppCon
     assert!(stage.window.app.host.line.hand_on("subscribe_release_details"));
     stage.window.app.cx.run_until_parked();
     assert!(!stage.shows("sheet"));
-    stage.window.app.host.line.release("subscribe_release_details");
     stage.finish();
 }
 
