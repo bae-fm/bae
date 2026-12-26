@@ -23,8 +23,8 @@ use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, ListAnchor, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
-    keep_anchor, next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter,
-    AnchorBounds, GpuiNotice, MovedDown, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
+    next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter, AnchorBounds,
+    GpuiNotice, MovedDown, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
     VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
@@ -262,8 +262,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         // reads, so the scroll stays until its write returns.
         if track_at_top && self.held_move(BridgeQueueLane::Context).is_none() {
             let anchor = self.store.read(cx).upcoming_anchor_position(cx);
-            if let (Some(anchor), Some((start, _))) = (anchor, self.rows.layout().context) {
-                keep_anchor(&self.list, start, anchor);
+            if let (Some((position, offset)), Some((start, _))) =
+                (anchor, self.rows.layout().context)
+            {
+                self.scroll_row_to(start + position, offset, cx);
             }
         }
     }
@@ -329,14 +331,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if first < end {
             let kept = self.kept_row(BridgeQueueLane::Context, cx);
             let held = self.held_move(BridgeQueueLane::Context);
-            let moved = held.map_or(0, |held| self.moved_since_drop(held, cx));
-            let core = |place: usize| {
-                held.map_or(place, |held| held.core_place(place)).saturating_add_signed(moved)
-            };
-            let top = kept.as_ref().map_or(first - start, |kept| kept.place);
-            let positions = core(top)..core(end - start);
-            let anchor =
-                kept.map(|kept| ListAnchor { position: positions.start, offset: kept.offset });
+            let top = kept.map_or(first - start, |kept| kept.position);
+            let position = held.map_or(top, |held| self.core_place(held, top, cx));
+            let at_drop = |place| held.map_or(place, |held| held.place_at_drop(place));
+            let positions = position..position + at_drop(end - start).saturating_sub(at_drop(top));
+            let anchor = kept.map(|kept| ListAnchor { position, ..kept });
             self.store.update(cx, |store, cx| {
                 store.hold_upcoming(positions, anchor, cx);
             });

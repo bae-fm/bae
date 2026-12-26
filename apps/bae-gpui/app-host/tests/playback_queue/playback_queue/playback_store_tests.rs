@@ -340,7 +340,7 @@ impl QueueFixture {
     }
 
     fn list_id(&self, cx: &TestAppContext) -> Option<EntityId> {
-        self.store.read_with(cx, |store, _| store.upcoming_epoch())
+        self.store.read_with(cx, |store, cx| store.upcoming_moves(cx).map(|(list, _)| list))
     }
 
     fn total(&self, cx: &TestAppContext) -> usize {

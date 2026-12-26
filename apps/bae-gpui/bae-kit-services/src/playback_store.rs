@@ -370,12 +370,6 @@ impl PlaybackStore {
         self.upcoming.as_ref()?.list.read(cx).row(index)
     }
 
-    /// Names the open upcoming list, which changes when a new one replaces it and so restarts the
-    /// rows' holds; `None` while none is open.
-    pub fn upcoming_epoch(&self) -> Option<EntityId> {
-        self.upcoming.as_ref().map(|upcoming| upcoming.list.entity_id())
-    }
-
     /// The upcoming rows `visible` are on screen: read the window around them.
     /// `anchor` is the row that stays where it is as rows come or go above it.
     pub fn hold_upcoming(
@@ -395,10 +389,11 @@ impl PlaybackStore {
         self.upcoming.as_ref()?.list.read(cx).anchor_position()
     }
 
-    /// How far down core has moved the rows that the open upcoming list kept, summed since it
-    /// opened.
-    pub fn upcoming_top_row_moved_by(&self, cx: &App) -> i64 {
-        self.upcoming.as_ref().map_or(0, |upcoming| upcoming.list.read(cx).top_row_moved_by())
+    /// The open upcoming list's name, which changes when a new list replaces it, and how far down
+    /// core has moved the rows that list kept, summed since it opened. `None` while none is open.
+    pub fn upcoming_moves(&self, cx: &App) -> Option<(EntityId, i64)> {
+        let list = &self.upcoming.as_ref()?.list;
+        Some((list.entity_id(), list.read(cx).top_row_moved_by()))
     }
 
     /// Why the store could not read the upcoming list: its first read failed, or a later one did.

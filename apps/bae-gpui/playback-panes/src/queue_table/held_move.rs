@@ -4,7 +4,7 @@
 use std::{cmp::Ordering, collections::BTreeSet, ops::Range};
 
 use bae_gpui_bae_kit::{BridgeQueueEntry, BridgeQueueGap, BridgeQueueLane};
-use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, ListAnchor};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{px, App, Context, EntityId, ListOffset, Pixels, Window};
 
@@ -39,7 +39,7 @@ enum HeldLane {
     Manual,
     /// What's playing from, with its open list at the drop and how far down
     /// core had moved the rows that list kept.
-    Context { list: Option<EntityId>, moved: i64 },
+    Context { list: EntityId, moved: i64 },
 }
 
 impl Held {
@@ -56,18 +56,9 @@ impl Held {
 
     /// How many of the rows that core had at the drop are above `place`, which
     /// counts the drop's own place.
-    pub(super) fn core_place(&self, place: usize) -> usize {
+    pub(super) fn place_at_drop(&self, place: usize) -> usize {
         place - usize::from(place > self.place)
     }
-}
-
-/// The first row of a lane on screen that the person did not drag, which the
-/// scroll keeps where it is.
-pub(super) struct KeptRow {
-    /// Its place among the lane's rows in the table.
-    pub(super) place: usize,
-    /// How far under the top of the screen it is.
-    pub(super) offset: Pixels,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore>
@@ -80,16 +71,36 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// How many places down core has moved the rows of `held`'s lane since the
     /// drop.
-    pub(super) fn moved_since_drop(&self, held: &Held, cx: &App) -> isize {
+    fn moved_since_drop(&self, held: &Held, cx: &App) -> isize {
         let HeldLane::Context { list, moved } = held.lane else { return 0 };
-        let store = self.store.read(cx);
-        // A list that has replaced the drop's one has the tracks in an order of
-        // its own, so each row is at the place it had.
-        if store.upcoming_epoch() != list {
-            return 0;
+        match self.store.read(cx).upcoming_moves(cx) {
+            Some((open, now)) if open == list => {
+                isize::try_from(now - moved).expect("a move within a list fits an isize")
+            }
+            // A list that has replaced the drop's one has the tracks in an order
+            // of its own, so each row is at the place it had.
+            _ => 0,
         }
-        let moved = store.upcoming_top_row_moved_by(cx) - moved;
-        isize::try_from(moved).expect("a move within a list fits an isize")
+    }
+
+    /// The place in core's read of the row that `held`'s lane shows at `place`,
+    /// which is where the read has its entry. The search is a screen's rows each
+    /// side of the row's place at the drop moved as far as core has moved its
+    /// kept rows since. A move shifts the rows between its ends alone, so that
+    /// sum is not every row's. A row whose entry is not read there, or was not
+    /// read at the drop, is at the summed place.
+    pub(super) fn core_place(&self, held: &Held, place: usize, cx: &App) -> usize {
+        let summed =
+            held.place_at_drop(place).saturating_add_signed(self.moved_since_drop(held, cx));
+        let screen = self.painted.len();
+        held.entry(place)
+            .and_then(|entry| {
+                (summed.saturating_sub(screen)..=summed + screen).find(|at| {
+                    self.entry_at(held.lane(), *at, cx)
+                        .is_some_and(|read| read.entry_id == entry.entry_id)
+                })
+            })
+            .unwrap_or(summed)
     }
 
     /// How many drawn items the item `to` is under the item `from`, negative
@@ -117,8 +128,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// The first row of `lane` from the top of the screen that draws and that
-    /// the person did not drag. None while the top item is no row of the lane.
-    pub(super) fn kept_row(&self, lane: BridgeQueueLane, cx: &App) -> Option<KeptRow> {
+    /// the person did not drag, which the scroll keeps where it is: its place
+    /// among the lane's rows in the table, and how far under the top it is. None
+    /// while the top item is no row of the lane.
+    pub(super) fn kept_row(&self, lane: BridgeQueueLane, cx: &App) -> Option<ListAnchor> {
         let (start, count) = self.rows.layout().lane(lane)?;
         let top = self.list.logical_scroll_top();
         let dragged = self.held_move(lane).map(|held| held.place);
@@ -128,7 +141,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 continue;
             }
             if dragged != Some(place) {
-                return Some(KeptRow { place, offset });
+                return Some(ListAnchor { position: place, offset });
             }
             offset += PITCH;
         }
@@ -137,7 +150,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// Scroll so that the entry's row at the list's item `item` is `offset`
     /// under the top of the screen, at most a row under it.
-    fn scroll_row_to(&self, item: usize, offset: Pixels, cx: &App) {
+    pub(super) fn scroll_row_to(&self, item: usize, offset: Pixels, cx: &App) {
         if offset <= px(0.) {
             self.list.scroll_to(ListOffset { item_ix: item, offset_in_item: -offset });
             return;
@@ -239,21 +252,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .iter()
             .position(|held| held.lane() == lane)
             .expect("a move that returns is held");
-        let moved = self.moved_since_drop(&self.held[index], cx);
         let kept = self.kept_row(lane, cx);
         let kept_item =
             |rows: &QueueRows, place| rows.layout().lane(lane).map(|(start, _)| start + place);
         let from = kept
-            .as_ref()
-            .and_then(|kept| kept_item(&self.rows, kept.place))
+            .and_then(|kept| kept_item(&self.rows, kept.position))
             .unwrap_or_else(|| self.list.logical_scroll_top().item_ix);
         let hover = self.hover_row(cx).map(|row| self.drawn_between(from, row, cx));
-        let held = self.held.remove(index);
-        self.sync(cx);
-        let kept = kept.and_then(|kept| {
-            let place = held.core_place(kept.place).saturating_add_signed(moved);
-            Some((kept_item(&self.rows, place)?, kept.offset))
+        let kept = kept.map(|kept| {
+            let position = self.core_place(&self.held[index], kept.position, cx);
+            ListAnchor { position, ..kept }
         });
+        self.held.remove(index);
+        self.sync(cx);
+        let kept = kept.and_then(|kept| Some((kept_item(&self.rows, kept.position)?, kept.offset)));
         if let Some((item, offset)) = kept {
             self.scroll_row_to(item, offset, cx);
         }
@@ -288,9 +300,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let lane = match lane {
             BridgeQueueLane::Manual => HeldLane::Manual,
             BridgeQueueLane::Context => {
-                let store = self.store.read(cx);
-                let moved = store.upcoming_top_row_moved_by(cx);
-                HeldLane::Context { list: store.upcoming_epoch(), moved }
+                let (list, moved) =
+                    self.store.read(cx).upcoming_moves(cx).expect(
+                        "a dropped row of what's playing from is of the open upcoming list",
+                    );
+                HeldLane::Context { list, moved }
             }
         };
         Held { lane, entry_id, place, count, first, rows, removed: BTreeSet::new() }

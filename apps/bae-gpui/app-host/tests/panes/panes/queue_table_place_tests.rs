@@ -2,6 +2,7 @@
 //! it returns.
 
 use bae_gpui_bae_kit::BridgeQueueEntry;
+use bae_gpui_bae_kit_services::ListAnchor;
 use gpui::{px, Modifiers, Pixels, Point, TestAppContext};
 
 use super::queue_table_tests::{scroll_down_rows, scroll_row, PITCH};
@@ -122,6 +123,47 @@ async fn a_scroll_during_a_move_reports_the_rows_where_core_has_them(_cx: &mut T
     assert_eq!(queue.asked("upcoming.set_visible").0, 46);
 
     queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_scroll_up_after_a_moves_answer_keeps_the_rows_in_place(_cx: &mut TestAppContext) {
+    let mut queue = on_track_40(Some(43)).await;
+    let end = drop_43_on_top(&mut queue);
+    // Core's read has the move before the write returns.
+    queue.upcoming.give(moved_43(0));
+    queue.settle();
+    scroll_row(&mut queue, end, PITCH);
+    // The move left Track 39 where it was, above the two that it moved.
+    assert_eq!(queue.asked("upcoming.set_visible").0, 39);
+    let shown = queue.window.input.placed_texts("Track ");
+    assert_eq!(queue.titles()[..3], ["Track 39", "Track 43", "Track 40"]);
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.window.input.placed_texts("Track "), shown);
+    queue.finish();
+}
+
+/// A move reports its kept row a row under the top while the dragged track is
+/// on top. Tracks can come above it before the next frame reports another, and
+/// core's answer with the rows can be ahead of its count.
+#[gpui::test]
+async fn a_kept_row_under_the_top_stays_there_as_tracks_come_above(_cx: &mut TestAppContext) {
+    let mut queue = on_track_40(None).await;
+    let store = queue.store.clone();
+    let anchor = ListAnchor { position: 40, offset: PITCH };
+    queue.window.app.host.line.hold("subscribe_list_count");
+    queue.window.app.cx.update(|cx| {
+        store.update(cx, |store, cx| store.hold_upcoming(40..50, Some(anchor), cx));
+    });
+    let new = (0..200).map(|number| format!("new {number}"));
+    queue.upcoming.give(new.chain(sixty()).map(|id| entry(&id)).collect());
+    queue.settle();
+    queue.window.app.host.line.release("subscribe_list_count");
+    queue.settle();
+    assert_eq!(queue.titles()[..2], ["Track 39", "Track 40"]);
+    assert_eq!(queue.row(241).top(), PITCH);
     queue.finish();
 }
 

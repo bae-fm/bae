@@ -13,6 +13,7 @@ use crate::waiting::Waiting;
 use crate::{BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery};
 
 /// The top row's position and its offset from the clip's top edge.
+#[derive(Clone, Copy)]
 pub struct ListAnchor {
     pub position: usize,
     pub offset: Pixels,
