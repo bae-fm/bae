@@ -1,7 +1,9 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import FakeCore
 import SettingsWindow
+import Testing
 
 @testable import bae
 @testable import baeAppTestSupport
@@ -32,5 +34,22 @@ extension FakeApp {
         delegate.screen = .home
         delegate.followLibraryName(of: service)
         return delegate
+    }
+}
+
+extension AppDelegate {
+    /// Chooses the library titled `title` in File ▸ Open Library.
+    func chooseFromOpenLibrary(_ title: String) throws {
+        let menu = openLibraryMenu.menu
+        let item = try #require(
+            menu.item(withTitle: title),
+            "Open Library lists \(menu.items.map(\.title))"
+        )
+        // The item's action goes to NSApp's delegate, which in a test is the
+        // test host's own, so it goes to the delegate under test instead.
+        item.target = self
+        menu.update()
+        try #require(item.isEnabled, "\(title) is not enabled")
+        menu.performActionForItem(at: menu.index(of: item))
     }
 }

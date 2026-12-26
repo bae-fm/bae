@@ -124,19 +124,12 @@ struct CompanionWindowTests {
                     .contains(OpenApp.firstRelease)
             )
 
-            try await asApplicationDelegate(open.delegate) {
-                let menu = open.delegate.openLibraryMenu.menu
-                let item = try #require(
-                    menu.item(withTitle: "Second Home"),
-                    "Open Library lists \(menu.items.map(\.title))"
-                )
-                try await open.count(
-                    .appLifecycle(.switchLibraryBesideSideWindows)
-                ) {
-                    menu.performActionForItem(at: menu.index(of: item))
-                } until: {
-                    open.delegate.appService?.libraryId == OpenApp.secondId
-                }
+            try await open.count(
+                .appLifecycle(.switchLibraryBesideSideWindows)
+            ) {
+                try open.delegate.chooseFromOpenLibrary("Second Home")
+            } until: {
+                open.delegate.appService?.libraryId == OpenApp.secondId
             }
 
             let storageWords = try open.words(of: storage.window)

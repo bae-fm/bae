@@ -163,9 +163,8 @@ struct CopyResetTests {
     private static func expectNotice(
         in welcome: baeWelcomeTestSupport.WelcomeWindow
     ) throws {
-        let alert = try #require(welcome.window.attachedSheet)
-        let words = try AccessibilityTree.layerNodes(in: alert)
-            .flatMap(\.namesAndValueWords)
+        try #require(welcome.window.attachedSheet != nil)
+        let words = try welcome.reachableWords()
             .joined(separator: " ")
             .replacingOccurrences(of: "\u{00a0}", with: " ")
         for sentence in [

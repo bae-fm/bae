@@ -190,13 +190,7 @@ final class WelcomeWindow {
     func settle(_ condition: @MainActor () throws -> Bool = { true })
         async throws
     {
-        let app = app
-        try await Wait.untilSettled(
-            window: window,
-            fake: host.line,
-            condition,
-            libraryChange: { app.libraryChange }
-        )
+        try await app.settle(condition)
     }
 
     /// Runs `body` with the welcome window, or its sheet, as the active
@@ -262,14 +256,10 @@ extension WelcomeWindow {
         }
     }
 
-    /// `settle` while the app's loading screen stays up, as it does while a
-    /// call the test holds runs: `settle` itself waits for that screen to go.
+    /// `settle` while the app's loading screen stays up
+    /// (`FakeWelcomeApp.settleLoading`).
     func settleLoading(_ condition: @MainActor () throws -> Bool) async throws {
-        try await Wait.untilSettled(
-            window: window,
-            fake: host.line,
-            condition
-        )
+        try await app.settleLoading(condition)
     }
 
     func expectChooserReads() {

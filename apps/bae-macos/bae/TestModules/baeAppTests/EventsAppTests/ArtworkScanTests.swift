@@ -31,45 +31,25 @@ struct ArtworkScanTests {
             openLocalHandle: wiring.openHandle,
             launch: { $0.loadInitialState() },
             { app in
-                try await Self.settle(app, over: host) { app.libraryIsOpen }
+                try await app.settle { app.libraryIsOpen }
                 let first = try #require(host.openedHandle.value)
                 #expect(first.artworkAnalyzers.value.count == 1)
 
-                try await asApplicationDelegate(app.delegate) {
-                    let menu = app.delegate.openLibraryMenu.menu
-                    let item = try #require(
-                        menu.item(withTitle: Self.second),
-                        "Open Library lists \(menu.items.map(\.title))"
-                    )
-                    app.counter.startInteraction()
-                    menu.performActionForItem(at: menu.index(of: item))
-                    try await Self.settle(app, over: host) {
-                        app.delegate.appService?.libraryId == "second"
-                    }
-                    WorkBudgets.expectWithin(
-                        .switchToListedLibrary,
-                        counter: app.counter
-                    )
+                app.counter.startInteraction()
+                try app.delegate.chooseFromOpenLibrary(Self.second)
+                try await app.settle {
+                    app.delegate.appService?.libraryId == "second"
                 }
+                WorkBudgets.expectWithin(
+                    .switchToListedLibrary,
+                    counter: app.counter
+                )
 
                 let opened = try #require(host.openedHandle.value)
                 #expect(opened !== first)
                 #expect(opened.artworkAnalyzers.value.count == 1)
                 #expect(first.artworkAnalyzers.value.count == 1)
             }
-        )
-    }
-
-    private static func settle(
-        _ app: FakeWelcomeApp,
-        over host: FakeBridgeHost,
-        until condition: @MainActor () throws -> Bool
-    ) async throws {
-        try await Wait.untilSettled(
-            window: app.window,
-            fake: host.line,
-            condition,
-            libraryChange: { app.libraryChange }
         )
     }
 }

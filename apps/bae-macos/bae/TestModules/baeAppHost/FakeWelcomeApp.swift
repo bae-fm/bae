@@ -7,6 +7,7 @@ import MacComponents
 import SettingsWindow
 import Testing
 
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -21,6 +22,7 @@ struct FakeWelcomeApp {
     let window: NSWindow
     let counter: ViewWorkCounter
     let delegate: AppDelegate
+    let host: FakeBridgeHost
 
     var libraryIsOpen: Bool { delegate.hasShell }
     var libraryChange: String? { delegate.libraryChange }
@@ -32,6 +34,29 @@ struct FakeWelcomeApp {
     /// replaced their keys.
     func restoreOver(libraryId: String) {
         delegate.presentDeviceRestore(libraryId: libraryId)
+    }
+
+    /// Returns once the app has settled, the open, close or reset of a
+    /// library included, and `condition` holds.
+    func settle(_ condition: @MainActor () throws -> Bool = { true })
+        async throws
+    {
+        try await Wait.untilSettled(
+            window: window,
+            fake: host.line,
+            condition,
+            libraryChange: { libraryChange }
+        )
+    }
+
+    /// `settle` while the app's loading screen stays up, as it does while a
+    /// call the test holds runs: `settle` itself waits for that screen to go.
+    func settleLoading(_ condition: @MainActor () throws -> Bool) async throws {
+        try await Wait.untilSettled(
+            window: window,
+            fake: host.line,
+            condition
+        )
     }
 
     /// Runs `body` over the app after `launch` has started it, which shows
@@ -61,7 +86,12 @@ struct FakeWelcomeApp {
                 }
             ) { window, counter in
                 try await body(
-                    Self(window: window, counter: counter, delegate: delegate)
+                    Self(
+                        window: window,
+                        counter: counter,
+                        delegate: delegate,
+                        host: host
+                    )
                 )
             }
         }

@@ -27,14 +27,14 @@
             ])
             host.line.hold(call: "devReset")
             try await Self.launch(over: host) { app in
-                try await Self.settle(app, over: host) {
+                try await app.settleLoading {
                     try Self.words(of: app)
                         .contains("Setting up the library…")
                 }
                 #expect(host.openedHandle.value == nil)
 
                 try #require(host.line.handOnHeld(call: "devReset"))
-                try await Self.settle(app, over: host) { app.libraryIsOpen }
+                try await app.settle { app.libraryIsOpen }
                 #expect(
                     host.line.calls.all.filter { $0.name == "devReset" }
                         == [RecordedCall("devReset", "dev, Test Mac")]
@@ -57,7 +57,7 @@
                 )
             }
             try await Self.launch(over: host) { app in
-                try await Self.settle(app, over: host) {
+                try await app.settle {
                     try Self.words(of: app).contains("Kept library")
                 }
                 let words = try Self.words(of: app)
@@ -123,18 +123,6 @@
             [discogs]
             token = "discogs-token"
             """
-
-        private static func settle(
-            _ app: FakeWelcomeApp,
-            over host: FakeBridgeHost,
-            until condition: @MainActor () throws -> Bool
-        ) async throws {
-            try await Wait.untilSettled(
-                window: app.window,
-                fake: host.line,
-                condition
-            )
-        }
 
         private static func words(of app: FakeWelcomeApp) throws -> [String] {
             try AccessibilityTree.read(
