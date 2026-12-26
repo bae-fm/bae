@@ -57,6 +57,17 @@ extension GridWindow {
         try enabledElement(named: name, among: pageNodes())
     }
 
+    /// Deletes through `item` of the menu that the open page's `options`
+    /// button opens, and confirms the delete.
+    func deleteFromPage(
+        _ item: String,
+        options: AccessibilityTree.Node
+    ) async throws {
+        try click(centerOf: options)
+        try await chooseInMenu(item)
+        try await pressInQuestion("Delete")
+    }
+
     /// The words the open page shows: its texts and the names of its
     /// elements.
     func pageWords() throws -> [String] {

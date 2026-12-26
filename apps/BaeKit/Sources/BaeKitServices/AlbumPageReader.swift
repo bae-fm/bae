@@ -35,10 +35,14 @@ public final class AlbumPageReader {
     /// keeps the last page until the new one is read.
     public private(set) var state = LibraryProjectionState<AlbumPageValue>()
 
-    /// Whether the reads' answers say that the shown album is gone, which a
-    /// reader with `onMissing` does not show in `state`.
+    /// Whether the shown album is gone: a delete that the page asked for took
+    /// it, or the reads' answers say so, which a reader with `onMissing` does
+    /// not show in `state`.
     public var isMissing: Bool {
-        if case .some(.none) = answeredPage() {
+        if deleteTookAlbum {
+            true
+        }
+        else if case .some(.none) = answeredPage() {
             true
         }
         else {
@@ -77,6 +81,10 @@ public final class AlbumPageReader {
     /// worked out from all four answers, so the reader shows it as one read.
     @ObservationIgnored
     private let deletes = PageDeletes<PageRead>()
+    /// Whether a delete that the page asked for took the shown album from the
+    /// library, from that delete until the reader shows an album again.
+    @ObservationIgnored
+    private var deleteTookAlbum = false
     @ObservationIgnored
     private var headReader: DetailReader<BridgeAlbumHead>?
     @ObservationIgnored
@@ -107,6 +115,7 @@ public final class AlbumPageReader {
     /// use. Another album or release moves each read in place.
     public func show(_ request: BridgeAlbumDetailRequest) {
         guard self.request != request || headReader?.id == nil else { return }
+        deleteTookAlbum = false
         // An assignment tells the page's view to draw again, so an empty
         // state, such as the one before the first show, stays.
         if self.request?.albumId != request.albumId,
@@ -165,14 +174,16 @@ public final class AlbumPageReader {
     }
 
     /// Runs `write`, which deletes the album or the release that the page
-    /// shows. A delete that succeeds ends the reads and calls `closePage`,
-    /// which closes the page if it is still open. One that fails throws, and
-    /// the page shows what the reads answered once no delete is unanswered.
+    /// shows, and answers whether the album went with it. A delete that
+    /// succeeds ends the reads and calls `closePage`, which closes the page if
+    /// it is still open. One that fails throws, and the page shows what the
+    /// reads answered once no delete is unanswered.
     public func delete(
-        _ write: @Sendable () async throws -> Void,
+        _ write: @Sendable () async throws -> Bool,
         closingPage closePage: () -> Void
     ) async throws {
-        try await deletes.delete(write) {
+        try await deletes.delete(write) { tookAlbum in
+            deleteTookAlbum = tookAlbum
             close()
             closePage()
         }

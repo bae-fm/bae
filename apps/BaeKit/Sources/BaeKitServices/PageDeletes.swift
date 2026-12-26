@@ -22,16 +22,17 @@ public final class PageDeletes<Read: Hashable> {
     }
 
     /// Runs `write`, which deletes what the page shows. A delete that succeeds
-    /// calls `closePage`, which closes the page if it is still open. One that
-    /// fails throws, and the page shows what the reads answered once no delete
-    /// is unanswered.
-    public func delete(
-        _ write: @Sendable () async throws -> Void,
-        closingPage closePage: () -> Void
+    /// calls `closePage` with what `write` answered, which closes the page if
+    /// it is still open. One that fails throws, and the page shows what the
+    /// reads answered once no delete is unanswered.
+    public func delete<Answer: Sendable>(
+        _ write: @Sendable () async throws -> Answer,
+        closingPage closePage: (Answer) -> Void
     ) async throws {
         unanswered += 1
+        let answer: Answer
         do {
-            try await write()
+            answer = try await write()
         }
         catch {
             unanswered -= 1
@@ -46,6 +47,6 @@ public final class PageDeletes<Read: Hashable> {
         }
         unanswered -= 1
         held = [:]
-        closePage()
+        closePage(answer)
     }
 }

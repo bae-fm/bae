@@ -51,7 +51,7 @@ extension LibraryProjectionStore {
         let delete = library.playlistWrites.delete
         try await playlistDeletes.delete(
             { try await delete(id) },
-            closingPage: closePage
+            closingPage: { _ in closePage() }
         )
     }
 

@@ -1146,7 +1146,9 @@ width then changes again, the grid goes back to that album, where the list has
 it now, unless the person has scrolled, opened or closed an album, picked
 another order, turned grouping by artist on or off, or gone to another list
 since. A new order or grouping ends the way back also when the width changed
-while the grid still drew the old one.
+while the grid still drew the old one. An open album that leaves the library,
+also because the person deleted it or its last release, does not end the way
+back.
 
 On Windows and Linux a change of the column count moves every card, artist
 heading and the open album's detail on screen from where it stood to where the

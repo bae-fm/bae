@@ -768,7 +768,10 @@
             public override func deleteRelease(releaseId: String) async throws
                 -> Bool
             {
-                try await line.cancellableWrite("deleteRelease", releaseId) {
+                try await line.cancellableWriteOnMainActor(
+                    "deleteRelease",
+                    releaseId
+                ) {
                     try takeAway(release: releaseId)
                 }
             }
@@ -817,20 +820,30 @@
         #if os(macOS)
             /// Makes the test's change for a delete of the release
             /// `releaseId`, and returns whether its album went with it.
+            @MainActor
             private func takeAway(release releaseId: String) throws -> Bool {
                 if case .refuseDelete(let error) = change { throw error }
-                guard case .deleteRelease(let updated) = change,
+                guard
                     let albumId = pages.value.first(where: {
                         $0.release.id == releaseId
                     })?
                     .album.id
                 else {
+                    preconditionFailure("no page has release \(releaseId)")
+                }
+                switch change {
+                case .deleteRelease(let updated) where !updated.isEmpty:
+                    replacePages(of: albumId, with: updated)
+                    return false
+                case .delete
+                where pages.value.count(where: { $0.album.id == albumId }) == 1:
+                    removeFromLibrary(albumId)
+                    return true
+                default:
                     preconditionFailure(
                         "the test gave no delete answer for \(releaseId)"
                     )
                 }
-                replacePages(of: albumId, with: updated)
-                return updated.isEmpty
             }
         #endif
 

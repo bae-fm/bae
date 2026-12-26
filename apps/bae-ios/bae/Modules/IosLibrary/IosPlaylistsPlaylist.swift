@@ -313,7 +313,7 @@ final class PlaylistOptions {
         let deletePlaylist = writes.delete
         UnansweredCommand.task(counting: commandCount) { [self] in
             do {
-                try await deletes.delete({ try await deletePlaylist(playlistId) }) {
+                try await deletes.delete({ try await deletePlaylist(playlistId) }) { _ in
                     closeDeletedPage { $0 == .playlist(id: playlistId) }
                 }
             }

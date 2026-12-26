@@ -817,7 +817,8 @@ extension MacAlbumGrid {
     /// does when the person clicks the card. An album that left the list has
     /// no card to keep: the slot on top stays, with the way back to what a
     /// change of the width stopped short of. Core places such an album
-    /// nowhere, and its page's reads find it gone, in either order.
+    /// nowhere, and its page finds it gone, by its reads or by its own
+    /// delete, in either order.
     private func keepOpenCardInPlace() {
         guard let detail = held.placedDetail,
             !detail.page.reader.isMissing,

@@ -46,8 +46,9 @@ public final class ReleaseEditor: Observable {
     /// below `folder`.
     public let moveReleasesToThisDevice:
         @Sendable (_ releaseIds: [String], _ folder: URL) async throws -> Void
+    /// Delete the release, and answer whether its album went with it.
     public let deleteRelease:
-        @Sendable (_ releaseId: String) async throws -> Void
+        @Sendable (_ releaseId: String) async throws -> Bool
     /// Open a form of the caller's own on a release: the release's values
     /// as the library holds them, the draft read that follows the form, and
     /// the form's commands.
@@ -91,8 +92,8 @@ public final class ReleaseEditor: Observable {
                 _,
                 _ in
             },
-        deleteRelease: @escaping @Sendable (String) async throws -> Void = {
-            _ in
+        deleteRelease: @escaping @Sendable (String) async throws -> Bool = {
+            _ in false
         },
         openReleaseEdit:
             @escaping @Sendable (String) async throws -> OpenedReleaseEdit =
@@ -158,7 +159,7 @@ public final class ReleaseEditor: Observable {
                     )
             },
             deleteRelease: {
-                _ = try await handle.albums().deleteRelease(releaseId: $0)
+                try await handle.albums().deleteRelease(releaseId: $0)
             },
             openReleaseEdit: {
                 try await Self.openEdit(

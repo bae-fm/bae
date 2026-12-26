@@ -3,6 +3,7 @@ import BaeKit
 import FakeCore
 import Testing
 
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -82,6 +83,22 @@ struct AlbumGridStoppedShortWindowTests {
         }
     }
 
+    @Test("deleting the open album's only release keeps the way back")
+    func deletingTheOpenAlbumsOnlyReleaseKeepsTheWayBack() async throws {
+        try await Self.keepsTheWayBack(
+            deleting: "Delete release",
+            call: "deleteRelease"
+        )
+    }
+
+    @Test("deleting the open album keeps the way back")
+    func deletingTheOpenAlbumKeepsTheWayBack() async throws {
+        try await Self.keepsTheWayBack(
+            deleting: "Delete album…",
+            call: "deleteAlbum"
+        )
+    }
+
     @Test("the open album leaving keeps the way back")
     func theOpenAlbumLeavingKeepsTheWayBack() async throws {
         try await Self.open { run in
@@ -146,6 +163,41 @@ struct AlbumGridStoppedShortWindowTests {
         let onTop: String
         /// How far below the top of the grid that card stood.
         let left: CGFloat
+    }
+
+    /// The person deletes the open album of a grid stopped short, through
+    /// `item` of its page's menu, and core answers the delete, which calls
+    /// `call`, before it says where the cards stand.
+    private static func keepsTheWayBack(
+        deleting item: String,
+        call: String
+    ) async throws {
+        try await open { run in
+            let short = try await stopShortUnderAnOpenAlbum(run)
+            let line = try #require(run.fake).line
+            let places = "AlbumPlaceSubscription"
+            line.hold(read: places)
+            let options = try run.pageControl("Album options")
+            try await run.withKeyFocus {
+                try await run.deleteFromPage(item, options: options)
+                try await run.settled("the delete to make its change")
+            }
+            try #require(line.handOnWritten(call: call))
+            // The grid draws the close once core says where the cards
+            // stand.
+            try await run.settled("the page to close") {
+                run.target.uiStore.selectedAlbumId == nil
+            }
+            try await run.handOn(read: places)
+            _ = try await run.change(
+                settling: "the deleted album to leave the grid",
+                until: { run.recording.card(short.opened) == nil }
+            ) {}
+
+            try await resize(run, to: home)
+            let stands = try screenTop(of: short.onTop, in: run)
+            #expect(abs(stands - short.left) < 0.5)
+        }
     }
 
     /// Opens an album of the row above the end of the list in the home

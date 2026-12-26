@@ -221,18 +221,22 @@ public struct AlbumDetailView: View, Equatable {
         }
         .deleteAlbumConfirmation(albumId: $albumIdPendingDelete) { albumId in
             let deleteAlbum = library.albumWrites.deleteAlbum
-            delete { try await deleteAlbum(albumId) }
+            delete {
+                try await deleteAlbum(albumId)
+                return true
+            }
         }
         .countsLayout(countsBody)
     }
 
     // MARK: - Data helpers
 
-    /// Delete the album or its shown release through `write`. The detail
-    /// closes once the delete succeeds, unless the person opened another
-    /// album by then. A failed delete keeps it open and says why.
+    /// Delete the album or its shown release through `write`, which answers
+    /// whether the album went with it. The detail closes once the delete
+    /// succeeds, unless the person opened another album by then. A failed
+    /// delete keeps it open and says why.
     private func delete(
-        _ write: @escaping @Sendable () async throws -> Void
+        _ write: @escaping @Sendable () async throws -> Bool
     ) {
         let pageReader = pageReader
         let albumId = albumId

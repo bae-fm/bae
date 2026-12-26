@@ -254,17 +254,6 @@ struct AlbumPageChangeTests {
 }
 
 extension GridWindow {
-    /// Deletes through `item` of the menu that the open page's `options`
-    /// button opens, and confirms the delete.
-    fileprivate func deleteFromPage(
-        _ item: String,
-        options: AccessibilityTree.Node
-    ) async throws {
-        try click(centerOf: options)
-        try await chooseInMenu(item)
-        try await pressInQuestion("Delete")
-    }
-
     /// Whether the side pane, at the window's right, lists `words`.
     fileprivate func sidePaneLists(_ words: String) throws -> Bool {
         let page = try #require(recording.passes().last).visible.maxX

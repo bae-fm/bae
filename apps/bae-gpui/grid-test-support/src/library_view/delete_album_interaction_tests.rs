@@ -210,6 +210,48 @@ async fn an_album_the_page_finds_gone_keeps_the_way_back(cx: &mut TestAppContext
 #[gpui::test]
 async fn deleting_the_open_albums_only_release_keeps_the_way_back(cx: &mut TestAppContext) {
     let fixture = Fixture { release_takes_album: true, ..Fixture::default() };
+    let delete = DeleteFromPage {
+        item: "Delete release",
+        call: "delete_release",
+        asked: "release-of-album-8",
+        press: "Delete the open album's only release",
+        open_after_answer: None,
+    };
+    deleting_from_the_page_keeps_the_way_back(cx, fixture, delete).await;
+}
+
+/// As `deleting_the_open_albums_only_release_keeps_the_way_back`, where the person deletes the
+/// album, whose page closes as the album leaves the grid's list.
+#[gpui::test]
+async fn deleting_the_open_album_keeps_the_way_back(cx: &mut TestAppContext) {
+    let delete = DeleteFromPage {
+        item: "Delete album…",
+        call: "delete_album",
+        asked: "album-8",
+        press: "Delete the open album from its page",
+        open_after_answer: Some("album-8"),
+    };
+    deleting_from_the_page_keeps_the_way_back(cx, Fixture::default(), delete).await;
+}
+
+/// A delete that the person asks for from the open album's page.
+struct DeleteFromPage {
+    /// The line of the page's menu.
+    item: &'static str,
+    /// The write it asks core for, and what it asks to delete.
+    call: &'static str,
+    asked: &'static str,
+    /// What the press on the question's button is called in the work budgets.
+    press: &'static str,
+    /// The album that the window still has open once the delete answers.
+    open_after_answer: Option<&'static str>,
+}
+
+async fn deleting_from_the_page_keeps_the_way_back(
+    cx: &mut TestAppContext,
+    fixture: Fixture,
+    delete: DeleteFromPage,
+) {
     let mut stage = LibraryStage::open(fixture, cx).await;
     let ui = stage.browse.ui.clone();
     stage.window.visual.update(|_, cx| {
@@ -226,24 +268,25 @@ async fn deleting_the_open_albums_only_release_keeps_the_way_back(cx: &mut TestA
     assert_ne!(top_of(&mut stage, on_top), left, "the larger window reached the card on top");
 
     stage.click("album-header-options");
-    stage.click_named("Delete release");
+    stage.click_named(delete.item);
     stage.browse.line.hold("subscribe_album_place");
     let leaves = stage.album_leaves(8);
-    stage.browse.line.change_on_next_write("delete_release", leaves);
-    stage.within(library_press("Delete the open album's only release", 7), |stage| {
+    stage.browse.line.change_on_next_write(delete.call, leaves);
+    stage.within(library_press(delete.press, 7), |stage| {
         stage.window.click("alert-answer-0");
         stage.window.visual.run_until_parked();
         // The delete makes its change, and answers after the page's reads.
-        assert!(stage.browse.line.hand_on("delete_release"), "the delete was not asked for");
+        assert!(stage.browse.line.hand_on(delete.call), "the delete was not asked for");
         stage.window.visual.run_until_parked();
         hand_on_page_answers(stage, |stage| stage.window.visual.run_until_parked());
-        assert!(stage.browse.line.hand_on("delete_release"), "the delete owes no answer");
+        assert!(stage.browse.line.hand_on(delete.call), "the delete owes no answer");
         stage.window.visual.run_until_parked();
-        assert_eq!(stage.open_album(), None);
+        assert_eq!(stage.open_album().as_deref(), delete.open_after_answer);
         stage.browse.line.release("subscribe_album_place");
         stage.settle();
     });
-    assert_eq!(stage.calls("delete_release"), ["release-of-album-8"]);
+    assert_eq!(stage.open_album(), None);
+    assert_eq!(stage.calls(delete.call), [delete.asked]);
     assert!(!stage.shows("album-card-album-8-"));
 
     stage.within(columns_budget(), |stage| resize(stage, 1200., 900.));

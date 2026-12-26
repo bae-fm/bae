@@ -318,16 +318,31 @@
             }
         }
 
+        /// Hands on the answer of the first write named `name` that made its
+        /// change and waits for the app to take the reads' values, ahead of
+        /// those values, as core can answer a write before a live query reruns.
+        /// Returns whether there was one.
+        @discardableResult
+        public func handOnWritten(call name: String) -> Bool {
+            handOnParked { $0.name == name && $0.untaken != nil }
+        }
+
         /// Hands on the answer of the first held call named `name` that arrived,
         /// and returns whether there was one.
         @discardableResult
         public func handOnHeld(call name: String) -> Bool {
+            handOnParked {
+                $0.name == name && $0.untaken == nil && held.contains(name)
+            }
+        }
+
+        /// Hands on the answer of the first parked call that `matches`, and
+        /// returns whether there was one. `matches` runs under the lock.
+        private func handOnParked(
+            where matches: (ParkedCall) -> Bool
+        ) -> Bool {
             let handed: (() -> Void)? = locking {
-                guard
-                    let index = parked.firstIndex(where: {
-                        $0.name == name && $0.untaken == nil
-                            && held.contains(name)
-                    })
+                guard let index = parked.firstIndex(where: matches)
                 else { return nil }
                 onTheirWayNow += 1
                 let call = parked.remove(at: index)

@@ -370,7 +370,10 @@ private struct AlbumScreen: View {
         }
         UnansweredCommand.task(counting: commandCount) {
             do {
-                try await reader.delete({ try await deleteAlbum(albumId) }) {
+                try await reader.delete({
+                    try await deleteAlbum(albumId)
+                    return true
+                }) {
                     closeDeletedPage { $0.isPage(ofAlbum: albumId) }
                 }
             }
