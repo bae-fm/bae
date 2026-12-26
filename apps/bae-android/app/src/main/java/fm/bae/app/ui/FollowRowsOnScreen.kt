@@ -75,7 +75,7 @@ fun FollowRowsOnScreen(
         state = listState,
         topRowMovedBy = topRowMovedBy,
         arrangement = movesTakenOff(),
-        rowsOnScreen = ::rowsOnScreen,
+        rowsOnScreen = { rowsOnScreen() },
         keep = {
             rowsOnScreen()?.takeIf { it.keepsTopRow }?.let { rows ->
                 val item = listState.layoutInfo.visibleItemsInfo.first { !moved(it) && position(it) != null }
@@ -122,15 +122,11 @@ fun FollowGridRowsOnScreen(
     isRow: (LazyGridItemInfo) -> Boolean,
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
-    // The places the grid composed last, which the reads of its layout take without observing them.
-    val composed = remember(gridState) { Ref<GridRows>().apply { value = rows } }
-    SideEffect { composed.value = rows }
     FollowRows(
         state = gridState,
         topRowMovedBy = topRowMovedBy,
         arrangement = rows,
-        rowsOnScreen = {
-            val places = checkNotNull(composed.value)
+        rowsOnScreen = { places ->
             val shown =
                 gridState.layoutInfo.visibleItemsInfo
                     .filter(isRow)
@@ -145,16 +141,13 @@ fun FollowGridRowsOnScreen(
                 )
             }
         },
-        keep = {
+        keep = { places ->
             // A heading can be the first item, so the kept row's own offset places it, and a layout that shows
             // headings alone has no line to keep. At its top the grid keeps no row and stays there.
             gridState.layoutInfo.visibleItemsInfo
                 .firstOrNull(isRow)
                 ?.takeIf { gridState.canScrollBackward }
-                ?.let {
-                    val position = checkNotNull(composed.value).position(it.index)
-                    KeptRow(position = position, item = it.index, offset = it.offset.y)
-                }
+                ?.let { KeptRow(position = places.position(it.index), item = it.index, offset = it.offset.y) }
         },
         follow = { kept, by, _ ->
             val item = rows.item((kept.position + by).coerceAtLeast(0))
@@ -171,33 +164,35 @@ fun FollowGridRowsOnScreen(
 /**
  * Reports what [rowsOnScreen] reads from the layout of [state] as it changes, with the [topRowMovedBy] of the value
  * that layout draws, and runs [follow] in the frame that first draws a value whose kept row moved, or a new
- * [arrangement] of the items. [keep] reads the row that the layout on screen keeps, if it keeps one. [follow] takes
- * that row, how many rows further down it moved, 0 when only the arrangement changed, and whether the value is of the
- * list the layout draws.
+ * [arrangement] of the items. [keep] reads the row that the layout on screen keeps, if it keeps one. [rowsOnScreen]
+ * and [keep] take the arrangement of the items that layout draws. [follow] takes that row, how many rows further down
+ * it moved, 0 when only the arrangement changed, and whether the value is of the list the layout draws.
  */
 @Composable
-private fun FollowRows(
+private fun <A : Any> FollowRows(
     state: ScrollableState,
     topRowMovedBy: () -> TopRowMovedBy?,
-    arrangement: Any,
-    rowsOnScreen: () -> BridgeRowsOnScreen?,
-    keep: () -> KeptRow?,
+    arrangement: A,
+    rowsOnScreen: (A) -> BridgeRowsOnScreen?,
+    keep: (A) -> KeptRow?,
     follow: (kept: KeptRow, by: Int, sameList: Boolean) -> Unit,
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
     val current = topRowMovedBy()
-    val drawn = remember(state) { Ref<Pair<TopRowMovedBy?, Any>>().apply { value = current to arrangement } }
+    val drawn = remember(state) { Ref<Pair<TopRowMovedBy?, A>>().apply { value = current to arrangement } }
     LaunchedEffect(state, report) {
         // Of the list's values, only the layout is read, so that no report names the rows of one delivery at the places
         // of another. The layout is that of the value [drawn] names.
-        snapshotFlow { rowsOnScreen()?.let { rows -> rows to checkNotNull(drawn.value).first } }
-            .filterNotNull()
+        snapshotFlow {
+            val (value, drawnArrangement) = checkNotNull(drawn.value)
+            rowsOnScreen(drawnArrangement)?.let { rows -> rows to value }
+        }.filterNotNull()
             .distinctUntilChanged()
             .collect { (rows, value) -> report(rows, value) }
     }
     // Read while this composes, before any item's effect records what the next layout draws. Unobserved, so that no
     // scroll composes this again.
-    val kept = Snapshot.withoutReadObservation { keep() }
+    val kept = Snapshot.withoutReadObservation { keep(checkNotNull(drawn.value).second) }
     // Before the frame's measure, so no frame draws the delivery's rows where the kept row was.
     SideEffect {
         val (drawnMovedBy, drawnArrangement) = checkNotNull(drawn.value)
