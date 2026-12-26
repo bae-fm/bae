@@ -729,6 +729,41 @@ async fn a_failed_name_stays_as_the_codec_changes(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
+#[gpui::test]
+async fn choosing_a_codec_sends_a_failed_name_again(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored| answer_wav(stored, "Car FLAC"));
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+    let line = &settings.app.host.line;
+    line.refuse_next("replace_save_preset", BridgeError::config("The disk is full"));
+    // Tab leaves the field, which sends the name, and closing the failure's alert returns the
+    // focus to the control after the field.
+    settings.window.shortcut("tab");
+    settings.app.settle().expect("the failed write returns");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the alert closes");
+
+    let budget = WorkBudget::discrete("choosing_a_codec_sends_a_failed_name_again")
+        .allow_draws(12, "the press, its release, the menu, its mark, and each write's answers");
+    let calls = settings.calls_of(budget, |window| {
+        window.click("save-format-format");
+        window.visual.run_until_parked();
+        window.shortcut("down");
+        window.visual.run_until_parked();
+        window.shortcut("enter");
+    });
+
+    let calls: Vec<_> = calls.iter().map(|call| (call.name.as_str(), &*call.arguments)).collect();
+    let renamed = replaced(BridgeSavePreset { name: "Car FLAC".into(), ..flac() });
+    let changed = ("change_save_preset_format", "flac, Wav, 0");
+    assert_eq!(calls, [("replace_save_preset", renamed.as_str()), changed]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    settings.finish();
+}
+
 /// Sends a taken name from the FLAC sheet and holds core's refusal.
 async fn send_a_taken_name() -> Settings {
     let mut settings = open_format(two_formats(), "save-format-flac").await;

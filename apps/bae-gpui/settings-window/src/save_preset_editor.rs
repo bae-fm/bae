@@ -94,7 +94,8 @@ enum CodecNotStored {
 enum SentName {
     /// Its write has not returned, so it is not sent again.
     Unanswered(String),
-    /// Its write failed, so Return, leaving the field and *Done* send it again.
+    /// Its write failed, so Return, leaving the field, choosing a format and *Done* send it
+    /// again.
     Failed(String),
 }
 
@@ -400,12 +401,19 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         self.preset.as_ref().expect("the format is written once it has been read")
     }
 
-    fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
+    fn choose_format(
+        &mut self,
+        format: BridgeSaveFormat,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(preset) = &self.preset else { return };
         // Picking the chosen line changes nothing, and core would reset the quality.
         if format == self.presented_format(preset).format {
             return;
         }
+        // A name whose write failed is sent again, ahead of the change of codec.
+        self.commit_name(window, cx);
         let setting = SettingWrite {
             held: |editor: &mut Self| &mut editor.chosen_format,
             stored: |editor: &Self, _| PresentedFormat::read(&editor.read_preset().codec),
@@ -506,9 +514,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let theme = self.parts.theme.read(cx).theme();
         let format = self.presented_format(preset).format;
         let target = editor.downgrade();
-        let choose: PopUpChoose<BridgeSaveFormat> = Rc::new(move |&format, _, cx| {
+        let choose: PopUpChoose<BridgeSaveFormat> = Rc::new(move |&format, window, cx| {
             // A closed sheet has no format to change.
-            target.update_unless_released(cx, |editor, cx| editor.choose_format(format, cx));
+            target
+                .update_unless_released(cx, |editor, cx| editor.choose_format(format, window, cx));
         });
         let label: SharedString = text!(strings, Localizable, "Format").into_owned().into();
         let mut row = GpuiRow::new(label.clone());

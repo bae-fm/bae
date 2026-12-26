@@ -4815,6 +4815,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_name_sent_while_a_rename_runs_is_written_after_the_window_closes",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_quality_chosen_while_a_format_waits_keeps_the_format",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_a_codec_sends_a_failed_name_again",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
