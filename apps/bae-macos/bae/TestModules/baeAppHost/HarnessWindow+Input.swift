@@ -8,7 +8,8 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The accessibility roles of the controls the tests press.
+/// The accessibility roles of the controls the tests press and of the texts
+/// they read.
 enum WindowControlRole: String {
     case button = "AXButton"
     case popUpButton = "AXPopUpButton"
@@ -17,12 +18,21 @@ enum WindowControlRole: String {
     case textField = "AXTextField"
     case link = "AXLink"
     case slider = "AXSlider"
+    case staticText = "AXStaticText"
 }
 
 /// An element of the window as the app's own process lists it.
 struct ProcessElement {
     let object: NSObject
     let names: [String]
+
+    /// The element's value, when it is words, as a text's is.
+    @MainActor
+    var value: String? {
+        guard object.responds(to: NSSelectorFromString("accessibilityValue"))
+        else { return nil }
+        return object.value(forKey: "accessibilityValue") as? String
+    }
 
     /// Whether the element is turned on now.
     @MainActor
@@ -205,6 +215,14 @@ extension HarnessWindow {
     /// those the accessibility API lists, and those of a view that has faded
     /// out, such as a detail that is closing, which the API leaves out.
     func processElements(of role: Role) -> [ProcessElement] {
+        window.contentView.map { processElements(of: role, under: $0) } ?? []
+    }
+
+    /// The elements of `role` that `view` and the views under it give, as the
+    /// app's own process lists them. The walk asks no other view of the window.
+    func processElements(of role: Role, under view: NSView)
+        -> [ProcessElement]
+    {
         func walk(_ element: Any) -> [ProcessElement] {
             guard let element = element as? NSObject else { return [] }
             func read(_ key: String) -> Any? {
@@ -223,7 +241,7 @@ extension HarnessWindow {
             let children = read("accessibilityChildren") as? [Any] ?? []
             return own + children.flatMap(walk)
         }
-        return window.contentView.map(walk) ?? []
+        return walk(view)
     }
 
     /// A double click at `point`, in points from the window's top left,
