@@ -17,8 +17,7 @@ extension View {
             LibraryRemovalAlertsInstall(
                 removal: removal,
                 removals: removals,
-                relist: relist,
-                onFilesRemain: onFilesRemain
+                followUp: RemovalFollowUp(relist: relist, onFilesRemain: onFilesRemain)
             )
         )
     }
@@ -33,18 +32,15 @@ private struct RemovalFollowUp {
 private struct LibraryRemovalAlertsInstall: ViewModifier {
     let removal: ClosedLibraryRemoval
     let removals: LibraryRemovals
-    let relist: () async -> Void
-    let onFilesRemain: (DisplayError?) -> Void
+    let followUp: RemovalFollowUp
 
     @State
-    private var followUp = LatestActionSlot<RemovalFollowUp>()
+    private var latest = LatestActionSlot<RemovalFollowUp>()
 
     func body(content: Content) -> some View {
-        let latest = followUp.keep(
-            RemovalFollowUp(relist: relist, onFilesRemain: onFilesRemain)
-        )
+        let kept = latest.keep(followUp)
         return content.overlay {
-            IosWelcomeRemove(removal: removal, removals: removals, followUp: latest)
+            IosWelcomeRemove(removal: removal, removals: removals, followUp: kept)
         }
     }
 }
