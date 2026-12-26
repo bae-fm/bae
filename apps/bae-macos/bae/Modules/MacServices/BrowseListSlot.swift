@@ -54,8 +54,7 @@ public final class BrowseListSlot<
 
     private let reloadTask = CancellableTaskSlot()
 
-    private let defaults: UserDefaults
-    private let defaultsKey: String
+    private let persist: ([Criterion]) -> Void
     private let makeList: ([Criterion]) -> List
 
     public init(
@@ -64,8 +63,7 @@ public final class BrowseListSlot<
         defaultCriterion: Criterion,
         makeList: @escaping ([Criterion]) -> List
     ) {
-        self.defaults = defaults
-        self.defaultsKey = defaultsKey
+        persist = { defaults.setEncoded($0, forKey: defaultsKey) }
         self.makeList = makeList
         sortCriteria = Self.loadCriteria(
             defaults: defaults,
@@ -75,13 +73,12 @@ public final class BrowseListSlot<
     }
 
     #if DEBUG
-        /// A slot that shows `shown` from the start, for a preview or a test
-        /// that changes no sort.
+        /// A slot that shows `shown` from the start, for a preview or a test.
+        /// It saves no sort to any preferences.
         public init(showing shown: Shown) {
             self.shown = shown
             sortCriteria = shown.sortCriteria
-            defaults = .standard
-            defaultsKey = "previewSortCriteria"
+            persist = { _ in }
             makeList = { _ in shown.list }
         }
     #endif
@@ -89,7 +86,7 @@ public final class BrowseListSlot<
     /// Replace the sort criteria, persist them, and rebuild the list.
     private func setSortCriteria(_ criteria: [Criterion]) {
         sortCriteria = criteria
-        defaults.setEncoded(criteria, forKey: defaultsKey)
+        persist(criteria)
         startLoad()
     }
 
