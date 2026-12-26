@@ -6,27 +6,27 @@ import SwiftUI
 
 /// Draws the library's next list in the album grid once the grid can place
 /// it: core has placed the kept card and the open album's card in it, the
-/// list's reads have answered at the kept card, and the crate carries the
-/// anchor into its rows. Until then the grid draws the list before it.
+/// list's reads have answered at the kept card, the list places the open
+/// album's detail, and the crate carries the anchor into its rows. Until then
+/// the grid draws the list before it.
 struct AlbumGridListSwitch: ViewModifier {
     @Environment(UiStore.self)
     private var uiStore
     @Environment(Library.self)
     private var library
 
-    let lists: AlbumGridLists
+    /// What the grid keeps, whose slot on top the next list keeps.
+    let held: AlbumGridState
     /// The list the library shows.
     let source: AlbumGridSource
     /// The open album's card, while an album is open.
     let open: BridgeAlbumCard?
-    /// The grid's viewport, whose slot on top the next list keeps.
-    let viewport: AlbumGridViewport
-    /// The model of the next list's rows.
-    let models: AlbumGridModels
     /// Where the next list's reads have answered.
     @State
     private var opened: AlbumGridOpening?
 
+    private var lists: AlbumGridLists { held.lists }
+    private var viewport: AlbumGridViewport { held.viewport }
     private var change: AlbumGridListChange? { lists.change(to: source) }
 
     /// The card the next list keeps on top: the one the grid keeps, and
@@ -53,17 +53,12 @@ struct AlbumGridListSwitch: ViewModifier {
     /// where it opens.
     private var carried: AlbumGridListCarry? {
         guard let change, let opening, opening == opened else { return nil }
-        return lists.carried(
-            change,
-            open: open,
-            in: viewport,
-            models: models
-        )
+        return lists.carried(change, open: open, in: held)
     }
 
     private func draw() {
         guard let change else { return }
-        lists.draw(change, open: open, in: viewport, models: models)
+        lists.draw(change, open: open, in: held)
     }
 
     func body(content: Content) -> some View {

@@ -77,24 +77,7 @@ struct AlbumGridDetails {
             return .draws(open: nil, closing: nil, places: [])
         }
         let drawn = held.placedDetail
-        var open = Placement.unplaced
-        if held.readyPage != nil, let page = held.page(for: openCard.albumId) {
-            // The detail that stands for this album keeps its slot's name.
-            let standing =
-                drawn?.card.albumId == openCard.albumId ? drawn : nil
-            open = placement(
-                of: openCard,
-                drawnIn: standing?.listing.sectionId,
-                key: standing?.card.key,
-                page: page
-            ) { sectionId in
-                AlbumGridState.Listing(
-                    asked: openCard,
-                    epoch: source.list.loadEpoch,
-                    sectionId: sectionId
-                )
-            }
-        }
+        let open = placement(open: openCard)
         var closing = Placement.unplaced
         if let drawn, drawn.card.albumId != open.detail?.card.albumId {
             closing = placement(
@@ -112,6 +95,35 @@ struct AlbumGridDetails {
             closing: closing.detail,
             places: open.places + closing.places
         )
+    }
+
+    /// Whether the rows about to be drawn have yet to place the open album's
+    /// detail: an answer that places it is on its way.
+    var openWaits: Bool {
+        openCard.map { placement(open: $0).waits } ?? false
+    }
+
+    /// The open album's detail, showing its page, in the rows about to be
+    /// drawn; unplaced until the page has answered.
+    private func placement(open openCard: BridgeAlbumCard) -> Placement {
+        guard held.readyPage != nil,
+            let page = held.page(for: openCard.albumId)
+        else { return .unplaced }
+        let drawn = held.placedDetail
+        // The detail that stands for this album keeps its slot's name.
+        let standing = drawn?.card.albumId == openCard.albumId ? drawn : nil
+        return placement(
+            of: openCard,
+            drawnIn: standing?.listing.sectionId,
+            key: standing?.card.key,
+            page: page
+        ) { sectionId in
+            AlbumGridState.Listing(
+                asked: openCard,
+                epoch: source.list.loadEpoch,
+                sectionId: sectionId
+            )
+        }
     }
 
     /// The detail of the card opened as `asked`, showing `page` in the slot

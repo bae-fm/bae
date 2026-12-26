@@ -316,11 +316,9 @@ extension MacAlbumGrid {
             content
                 .modifier(
                     AlbumGridListSwitch(
-                        lists: grid.lists,
+                        held: grid.held,
                         source: grid.source,
-                        open: grid.openAlbumCard,
-                        viewport: grid.viewport,
-                        models: grid.held.models
+                        open: grid.openAlbumCard
                     )
                 )
                 .readTask(id: grid.lists.keptRequest(in: grid.drawn)) {

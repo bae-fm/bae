@@ -195,10 +195,11 @@ struct AlbumGridOpening: Equatable {
 /// replaces it.
 ///
 /// The grid keeps drawing a list until it can draw the library's next one
-/// with the kept card, if any, where it stands on screen: core has placed the
-/// kept and open cards in the new list, or could not, the new list's reads
-/// have answered where it opens, and its window marks the kept card there.
-/// Then it draws the new list in one step.
+/// with the kept card, if any, where it stands on screen, and with the open
+/// album's detail: core has placed the kept and open cards in the new list, or
+/// could not, the new list's reads have answered where it opens, and its
+/// window marks the kept card there and places the open album's detail. Then
+/// it draws the new list in one step.
 @MainActor
 @Observable
 final class AlbumGridLists {
@@ -319,15 +320,26 @@ final class AlbumGridLists {
         await incoming.list.waitForAnswers()
     }
 
-    /// Where `viewport`'s anchor goes in the rows of `change`'s next list,
-    /// as the list has them now. The next list's rows have the detail of
-    /// `open` under its card when the drawn rows have it.
+    /// Where `held`'s anchor goes in the rows of `change`'s next list, as the
+    /// list has them now. The next list's rows have the detail of `open` under
+    /// its card when the drawn rows have it. The grid waits while a read of
+    /// the next list has failed, and until that list can place `open`'s
+    /// detail.
     func carried(
         _ change: AlbumGridListChange,
         open: BridgeAlbumCard?,
-        in viewport: AlbumGridViewport,
-        models: AlbumGridModels
+        in held: AlbumGridState
     ) -> AlbumGridListCarry {
+        let viewport = held.viewport
+        let models = held.models
+        let details = AlbumGridDetails(
+            held: held,
+            source: change.next,
+            openCard: open
+        )
+        if change.next.list.readFailed || details.openWaits {
+            return .waits
+        }
         if let drawn = viewport.drawn,
             awaitsGroups(
                 of: change.next,
@@ -337,8 +349,8 @@ final class AlbumGridLists {
         {
             return .waits
         }
-        guard let held = viewport.held else { return .keeps }
-        switch held.shows {
+        guard let anchor = viewport.held else { return .keeps }
+        switch anchor.shows {
         // A slot whose row had not loaded has no card for core to place.
         case .placeholder:
             return .releases
@@ -354,7 +366,7 @@ final class AlbumGridLists {
                         sectionId: sectionId
                     ),
                     position: position,
-                    delta: held.delta,
+                    delta: anchor.delta,
                     drawn: drawn,
                     open: open
                 ),
@@ -418,19 +430,19 @@ final class AlbumGridLists {
         )
     }
 
-    /// Draws `change`'s next list in place of the drawn list, with
-    /// `viewport`'s anchor where core's crate carries it into that list's
-    /// rows. Nothing changes while the crate says to wait, or once the grid
-    /// draws another list than the one `change` replaces.
+    /// Draws `change`'s next list in place of the drawn list, with `held`'s
+    /// anchor where core's crate carries it into that list's rows. Nothing
+    /// changes while `carried` says to wait, or once the grid draws another
+    /// list than the one `change` replaces.
     func draw(
         _ change: AlbumGridListChange,
         open: BridgeAlbumCard?,
-        in viewport: AlbumGridViewport,
-        models: AlbumGridModels
+        in held: AlbumGridState
     ) {
         guard drawn?.list === change.drawn.list else { return }
-        let carry = carried(change, open: open, in: viewport, models: models)
+        let carry = carried(change, open: open, in: held)
         if carry == .waits { return }
+        let viewport = held.viewport
         viewport.leavesList()
         withMutation(keyPath: \.drawn) { drawnSource = change.next }
         switch carry {
