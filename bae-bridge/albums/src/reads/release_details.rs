@@ -121,8 +121,15 @@ pub(crate) fn release_head(
     pressing: ReleasePressing,
     album_year: Option<i32>,
 ) -> Result<BridgeReleaseHead, DbError> {
-    let DbReleasePressing { year, labels, facts, duration_ms, audio, catalogs } =
-        pressing.decoded()?;
+    let DbReleasePressing {
+        year,
+        labels,
+        facts,
+        duration_ms,
+        audio,
+        catalogs,
+        discogs_notice_page,
+    } = pressing.decoded()?;
     let labels = edition_labels(&labels);
     let area = facts.area.map(area_term);
     let phone_edition =
@@ -140,6 +147,7 @@ pub(crate) fn release_head(
         audio: audio.map(BridgeSourceAudioSummary::from_core),
         catalogs: (!catalogs.is_empty())
             .then(|| catalogs.into_iter().map(BridgeReleaseRecord::from_core).collect()),
+        discogs_page: discogs_notice_page,
     })
 }
 

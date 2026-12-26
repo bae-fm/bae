@@ -3,8 +3,8 @@ import BaeKitViews
 import MacComponents
 import SwiftUI
 
-/// What the Details sheet draws: the release's cover and its catalogs' links
-/// at the left, the album's head with the release's lines over the credits at
+/// What the Details sheet draws: the release's cover, its catalogs' links and
+/// its Discogs data notice at the left, the album's head with the release's lines over the credits at
 /// the right, and Done in the top right corner. The sheet lists no files.
 struct MacReleaseDetails: View {
     @CountsBody(MacReleaseDetails.self)
@@ -66,6 +66,9 @@ struct MacReleaseDetails: View {
                                 )
                             }
                     )
+                    if let page = details.head.discogsPage {
+                        MacDiscogsDataNotice(page: page)
+                    }
                 }
                 .frame(width: Self.sideWidth, alignment: .leading)
                 // The board lists the cover and the links before the head.

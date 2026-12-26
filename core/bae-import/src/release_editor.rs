@@ -282,7 +282,10 @@ impl ReleaseEditor {
         let track_ids: Vec<String> =
             form.edit.tracks.iter().map(|track| track.id.clone()).collect();
         let applied = AppliedCatalog {
-            draft: reading_draft::library_draft(values, track_ids),
+            values: AppliedValues {
+                draft: reading_draft::library_draft(values, track_ids),
+                discogs_page: release.discogs_page.clone(),
+            },
             records: service::records_for_commit(&release, &partners),
         };
         Ok(form.applying(applied))
@@ -484,7 +487,7 @@ impl ReleaseEditor {
         };
         let write = match &form.applied {
             Some(applied) => {
-                let mut draft = applied.clone();
+                let mut draft = applied.draft.clone();
                 draft.album_title = edit.album_title.clone();
                 draft.album_person_assignments = edit.album_person_assignments.clone();
                 draft.album_year = edit.album_year.clone();
@@ -498,8 +501,9 @@ impl ReleaseEditor {
                     release_id: release_id.to_string(),
                     track_id: &|track: &LibraryTrack| track.0.clone(),
                 };
-                let assembled =
+                let mut assembled =
                     assemble::assemble_rows(&draft, &keys, self.clock.as_ref(), self.ids.as_ref())?;
+                assembled.parsed.release.discogs_page = applied.discogs_page.clone();
                 bae_records::ReleaseEditWrite::Applied {
                     rows: assembled.parsed,
                     picked: assembled.picked.into_iter().collect(),

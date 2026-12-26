@@ -377,6 +377,9 @@ CREATE TABLE IF NOT EXISTS releases (
     -- `coven::path_text` shows it: the folder an export recreates. One name,
     -- never empty (a path of no names is no folder), `/` included.
     source_folder_name TEXT CHECK (source_folder_name <> ''),
+    -- The page on Discogs that has the values the release took from Discogs.
+    -- NULL when Discogs gave none.
+    discogs_page TEXT CHECK (discogs_page <> ''),
     -- EBU R128 integrated loudness over all tracks, in LUFS, measured at import;
     -- NULL when measuring failed. Playback derives the gain from it.
     album_loudness_lufs REAL,

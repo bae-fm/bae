@@ -15,6 +15,7 @@ fn stored(release: &DiscogsRelease) -> SourceRelease {
         release: LookupRef::new(LookupCatalog::Discogs, &release.id),
         source_group_id: release.master_id.clone(),
         metadata: metadata(release),
+        discogs_page: None,
         other_records: Vec::new(),
         covers: crate::source_release::ReleaseCovers { release: Vec::new(), album: Vec::new() },
         archive_release: None,

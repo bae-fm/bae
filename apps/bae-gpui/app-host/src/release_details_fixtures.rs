@@ -25,6 +25,7 @@ pub fn details(title: &str, person: &str) -> BridgeReleaseDetails {
             copy: None,
             audio: None,
             catalogs: None,
+            discogs_page: None,
         },
         credit_sections: vec![
             BridgeCreditsSection::Musicians {

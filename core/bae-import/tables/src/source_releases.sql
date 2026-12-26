@@ -53,7 +53,13 @@ CREATE TABLE IF NOT EXISTS source_release (
     -- release group.
     archive_release_id TEXT,
     archive_group_id   TEXT,
+    -- The page on Discogs that has the values read from Discogs: a Discogs
+    -- release's own, or for a MusicBrainz release the page of the Discogs
+    -- release or master that gave its album a title, artists, a year or a
+    -- first year. NULL when Discogs gave none.
+    discogs_page       TEXT CHECK (discogs_page <> ''),
     PRIMARY KEY (catalog, release_id),
+    CHECK (catalog <> 'discogs' OR discogs_page IS NOT NULL),
     CHECK (archive_release_id IS NOT NULL OR archive_group_id IS NULL),
     CHECK (country IS NULL OR region IS NULL),
     CHECK ((catalog = 'musicbrainz') = (album_links IS NOT NULL))

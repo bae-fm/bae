@@ -38,6 +38,7 @@ struct AlbumPageReleaseTests {
             let words = try run.windowWords()
             #expect(words.contains(PageAlbum.otherTrack))
             #expect(!words.contains(PageAlbum.track))
+            #expect(!words.contains(bridgeDiscogsDataNotice()))
             #expect(
                 run.calls("albumTrackList.setId")
                     == [
@@ -46,6 +47,27 @@ struct AlbumPageReleaseTests {
                     ]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("The page's Discogs data notice opens the page with the data")
+    func theDiscogsNoticeOpensThePageWithTheData() async throws {
+        let page = "https://www.discogs.com/release/1"
+        let url = try #require(URL(string: page))
+        let pages = PageAlbum.releases { $0.release.discogsPage = url }
+        try await PageAlbum.open(pages: pages) { run in
+            let notice = try run.enabledElement(
+                named: bridgeDiscogsDataNotice()
+            )
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.openDiscogsNotice) {
+                    try run.clickWords(of: notice)
+                }
+                #expect(
+                    run.openedLinks.addresses.map(\.absoluteString) == [page]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 

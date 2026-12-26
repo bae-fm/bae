@@ -22,6 +22,7 @@ extension ShotScene {
         var details = boardDetails()
         details.head.edition = nil
         details.head.catalogs = nil
+        details.head.discogsPage = nil
         details.creditSections = [
             .musicians(credits: [credit("Piano", ["Juno Vale"])]),
             .production(credits: [credit("Producer", ["Ines Varga"])]),
@@ -105,7 +106,8 @@ extension ShotScene {
                     length: .minutesOnly(minutes: 52)
                 ),
                 audio: audio,
-                catalogs: catalogs
+                catalogs: catalogs,
+                discogsPage: boardDiscogsPage
             ),
             creditSections: []
         )

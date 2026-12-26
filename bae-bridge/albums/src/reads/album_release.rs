@@ -14,7 +14,8 @@ use bae_store::{DbError, Store};
 // that holds the track `track`, else `chosen`, else the primary release;
 // `track` and `chosen` name nothing when empty): its name, the lines about
 // its pressing, how many pictures its gallery opens on, whether this device
-// can play it and why not, how long it plays and its cover. Its album's year
+// can play it and why not, how long it plays, its cover and the page its
+// Discogs data notice opens. Its album's year
 // decides whether its edition line names its own; no row for an album the
 // library does not hold or that has no releases. Each field decodes the
 // release's row for itself, which the row's few small documents make cheap.
@@ -36,6 +37,7 @@ coven::read!(
         total_duration: Option<bae_bridge_shared::BridgeDurationUnits> =
             crate::reads::album_release::total_duration(release)?,
         cover: Option<bae_bridge_shared::BridgeImageRef> = crate::reads::album_release::cover(release)?,
+        discogs_page: Option<url::Url> = crate::reads::album_release::discogs_page(release)?,
     },
     r#"
     SELECT release.*, facts.*, storage.*
@@ -145,6 +147,11 @@ pub(crate) fn cover(release: AlbumPageRelease) -> Result<Option<BridgeImageRef>,
     let shown = decoded(release)?;
     let version = shown.cover.map(|cover| cover.version);
     Ok(bae_records::cover_ref(&shown.release.id, version))
+}
+
+/// The page the release's Discogs data notice opens; `None` shows no notice.
+pub(crate) fn discogs_page(release: AlbumPageRelease) -> Result<Option<url::Url>, DbError> {
+    Ok(decoded(release)?.discogs_notice_page)
 }
 
 fn params(request: &BridgeAlbumDetailRequest) -> AlbumReleaseOfParams {

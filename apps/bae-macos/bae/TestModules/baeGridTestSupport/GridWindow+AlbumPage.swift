@@ -98,11 +98,4 @@ extension GridWindow {
         Issue.record("the text \(words) did not scroll into view")
         return try #require(try found())
     }
-
-    /// Clicks a link's element where its words begin: the element is as wide
-    /// as the room its words stand in.
-    func clickWords(of node: AccessibilityTree.Node) throws {
-        let box = frame(of: node)
-        try click(at: CGPoint(x: box.minX + 8, y: box.midY))
-    }
 }

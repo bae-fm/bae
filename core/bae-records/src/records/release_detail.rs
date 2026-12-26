@@ -6,6 +6,7 @@
 
 use super::read::*;
 use super::*;
+use bae_catalogs::catalog::Catalog;
 use bae_store::OtherDevice;
 
 // One release's detail, a row for each release: its row's columns, then its
@@ -99,7 +100,7 @@ impl ReleaseDetail {
 
 // What a release's Details state of the release itself, a row for each
 // release: its pressing facts, how long its tracks play, the audio of its
-// files, its records and its cover.
+// files, its records, its cover, and what decides its Discogs data notice.
 coven::fragment!(
     ReleasePressing complete {
         year: Option<i32>,
@@ -109,11 +110,14 @@ coven::fragment!(
         audio_summary: Option<String>,
         records: String,
         cover_version: Option<String>,
+        discogs_page: Option<String>,
+        cover_original_catalog: Option<String>,
     },
     r#"
     SELECT rel.id AS pressing_release_id, held.album_id, held.year, held.country,
            held.region, held.status, held.packaging, held.labels, held.media,
-           held.discogs_details,
+           held.discogs_details, held.discogs_page,
+           picture.original_catalog AS cover_original_catalog,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
                AS total_duration,
            (SELECT summed.files_audio
@@ -130,9 +134,30 @@ coven::fragment!(
     JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
     JOIN @crate::records::fragments::ReleaseRecords AS described
       ON described.records_release_id = rel.id
+    LEFT JOIN covers AS picture ON picture.id = rel.id
     LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = rel.id
 "#
 );
+
+/// The page on Discogs that a release's data notice opens, or `None` when the
+/// release shows no notice: the page the release's values came from, else, for
+/// a cover from Discogs (`cover_catalog`, the cover's `original_catalog`), the
+/// page of the release's Discogs record. A Discogs record alone shows none.
+fn discogs_notice_page(
+    values_page: Option<url::Url>,
+    cover_catalog: Option<&str>,
+    records: &[bae_catalogs::records::ReleaseRecord],
+) -> Option<url::Url> {
+    values_page.or_else(|| {
+        if cover_catalog != Some(Catalog::Discogs.as_str()) {
+            return None;
+        }
+        records
+            .iter()
+            .find(|record| record.catalog() == Catalog::Discogs)
+            .map(bae_catalogs::records::ReleaseRecord::page)
+    })
+}
 
 /// The release facts needed to word a Details header.
 pub struct DbReleasePressing {
@@ -142,6 +167,8 @@ pub struct DbReleasePressing {
     pub duration_ms: u64,
     pub audio: Option<crate::source_audio::SourceAudioSummary>,
     pub catalogs: Vec<bae_catalogs::records::ReleaseRecord>,
+    /// The page the release's Discogs data notice opens, when it shows one.
+    pub discogs_notice_page: Option<url::Url>,
 }
 
 impl ReleasePressing {
@@ -161,23 +188,35 @@ impl ReleasePressing {
             .map(crate::source_audio::SourceAudioSummary::of_stored_json)
             .transpose()
             .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
+        let catalogs = super::read::records_of_json(&self.records)?;
+        let discogs_notice_page = discogs_notice_page(
+            super::read::discogs_page_of(self.discogs_page.as_deref())?,
+            self.cover_original_catalog.as_deref(),
+            &catalogs,
+        );
         Ok(DbReleasePressing {
             year: self.year,
             labels: super::pressing_columns::labels_of_json(&self.labels)?,
             facts,
             duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
             audio,
-            catalogs: super::read::records_of_json(&self.records)?,
+            catalogs,
+            discogs_notice_page,
         })
     }
 }
 
 // What the album page shows of the release it shows, a row for each release:
 // its row's columns, how long its tracks play, its number in its album, how
-// many of its files are images bae can show, and its cover. Where its audio
-// is comes from its storage.
+// many of its files are images bae can show, its cover, and what decides its
+// Discogs data notice. Where its audio is comes from its storage.
 coven::fragment!(
-    AlbumPageRelease complete { release_number: Option<i64>, image_count: i64 },
+    AlbumPageRelease complete {
+        release_number: Option<i64>,
+        image_count: i64,
+        records: String,
+        cover_original_catalog: Option<String>,
+    },
     r#"
     SELECT rel.id AS page_release_id, held.*,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
@@ -192,9 +231,13 @@ coven::fragment!(
                AS image_count,
            picture.source_file AS cover_source_file,
            picture.embedded_picture AS cover_embedded_picture,
+           picture.original_catalog AS cover_original_catalog,
+           described.records,
            cover.*
     FROM releases AS rel
     JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
+    JOIN @crate::records::fragments::ReleaseRecords AS described
+      ON described.records_release_id = rel.id
     LEFT JOIN covers AS picture ON picture.id = rel.id
     LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = picture.id
 "#
@@ -211,6 +254,8 @@ pub struct DbAlbumPageRelease {
     /// How many of the release's files are images bae can show.
     pub image_count: u32,
     pub cover: Option<DbReleaseCover>,
+    /// The page the release's Discogs data notice opens, when it shows one.
+    pub discogs_notice_page: Option<url::Url>,
 }
 
 impl AlbumPageRelease {
@@ -224,7 +269,13 @@ impl AlbumPageRelease {
             self.cover_source_file,
             self.cover_embedded_picture,
         );
+        let discogs_notice_page = discogs_notice_page(
+            release.discogs_page.clone(),
+            self.cover_original_catalog.as_deref(),
+            &super::read::records_of_json(&self.records)?,
+        );
         Ok(DbAlbumPageRelease {
+            discogs_notice_page,
             total_duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
             release_number,
             image_count: u32::try_from(self.image_count).map_err(|_error| {

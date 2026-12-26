@@ -55,7 +55,8 @@
                 playability: .playable,
                 offersPlayback: true,
                 totalDuration: .hoursAndMinutes(hours: 8, minutes: 12),
-                cover: nil
+                cover: nil,
+                discogsPage: nil
             )
             let groups = twelveDiscTrackCounts.enumerated()
                 .map { index, count in

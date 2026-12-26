@@ -189,7 +189,8 @@ enum BoardAlbum {
             playability: .playable,
             offersPlayback: true,
             totalDuration: .minutesOnly(minutes: 52),
-            cover: album.cover
+            cover: album.cover,
+            discogsPage: nil
         )
         return BoardAlbumDetail(
             album: album,

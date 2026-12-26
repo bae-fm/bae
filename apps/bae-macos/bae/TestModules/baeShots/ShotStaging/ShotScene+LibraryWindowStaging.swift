@@ -127,6 +127,18 @@ extension ShotScene {
 
     }
 
+    /// The Discogs page the boards' open album took its values from, where a
+    /// board draws the Discogs data notice.
+    static let boardDiscogsPage = PreviewData.record(.discogs, "discogs-1").url
+
+    /// `boardAlbumDetail` with its release's values read from Discogs, so the
+    /// page draws the Discogs data notice.
+    static func discogsBoardAlbumDetail() -> PreviewAlbum {
+        var detail = boardAlbumDetail()
+        detail.shownRelease.discogsPage = boardDiscogsPage
+        return detail
+    }
+
     /// The board's open album, "Low Tide Hours", with the cover its tile
     /// and its page draw.
     static func boardAlbumDetail() -> PreviewAlbum {

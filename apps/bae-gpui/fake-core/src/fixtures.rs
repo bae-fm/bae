@@ -247,6 +247,7 @@ pub fn fake_album_page(album_id: &str, release: &str) -> bae_gpui_bae_kit_store:
             offers_playback: true,
             total_duration: None,
             cover: None,
+            discogs_page: None,
         },
         track_list: BridgeAlbumTrackList { track_groups: Vec::new(), revealed_place: None },
     }

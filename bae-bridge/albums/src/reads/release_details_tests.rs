@@ -141,6 +141,20 @@ fn credit_section_names(sections: &[BridgeCreditsSection]) -> Vec<(&'static str,
 /// left out; the rows of a section keep the order of their first credit; a
 /// row names the tracks it covers only when fewer than every track, as runs
 /// of consecutive tracks.
+/// The head carries the page the release's values came from, which its Discogs
+/// data notice opens.
+#[tokio::test]
+async fn the_head_carries_the_page_the_release_s_values_came_from() {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    let page = url::Url::parse("https://www.discogs.com/master/9").unwrap();
+    fixture()
+        .edit(|rows| rows.releases[0].discogs_page = Some(page.clone()))
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+
+    assert_eq!(details_of(&db).await.head.discogs_page, Some(page));
+}
+
 #[tokio::test]
 async fn credits_sort_into_the_sections_that_have_rows_and_name_the_tracks_they_cover() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;

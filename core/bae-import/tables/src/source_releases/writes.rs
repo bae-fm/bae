@@ -64,6 +64,7 @@ pub(super) fn replace_source_release_on(
             .as_ref()
             .and_then(|archive| archive.group_id.as_deref()),
         album_links,
+        discogs_page: release.discogs_page.as_ref().map(url::Url::as_str),
     })?;
     delete_child_rows(sql, catalog, key)?;
     for (position, label) in pressing.typed.labels.iter().enumerate() {
@@ -265,16 +266,17 @@ coven::write!(
         archive_release_id: Option<&'p str>,
         archive_group_id: Option<&'p str>,
         album_links: Option<&'static str>,
+        discogs_page: Option<&'p str>,
     ),
     r#"
     INSERT INTO source_release (
         catalog, release_id, source_group_id, album_title, album_first_year, year, country,
         region, status, packaging, discogs_details, notes, archive_release_id, archive_group_id,
-        album_links)
+        album_links, discogs_page)
     VALUES (
         :catalog, :key, :source_group_id, :album_title, :album_first_year, :year, :country,
         :region, :status, :packaging, :discogs_details, :notes, :archive_release_id,
-        :archive_group_id, :album_links)
+        :archive_group_id, :album_links, :discogs_page)
     ON CONFLICT (catalog, release_id) DO UPDATE SET
         source_group_id = excluded.source_group_id,
         album_title = excluded.album_title,
@@ -285,7 +287,8 @@ coven::write!(
         discogs_details = excluded.discogs_details, notes = excluded.notes,
         archive_release_id = excluded.archive_release_id,
         archive_group_id = excluded.archive_group_id,
-        album_links = excluded.album_links
+        album_links = excluded.album_links,
+        discogs_page = excluded.discogs_page
 "#
 );
 

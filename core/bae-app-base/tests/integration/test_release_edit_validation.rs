@@ -35,6 +35,7 @@ async fn seed(records: &bae_records::Records) -> (String, String) {
         pressing: bae_types::pressing::Pressing::blank(),
 
         source_folder_name: None,
+        discogs_page: None,
         album_loudness_lufs: None,
         album_peak_linear: None,
         created_at: UtcDateTime::now(),

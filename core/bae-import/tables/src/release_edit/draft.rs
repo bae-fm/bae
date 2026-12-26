@@ -72,9 +72,9 @@ impl FormParams {
             })
             .collect();
         let basis = match &form.applied {
-            Some(draft) => LayoutBasis::Applied {
-                mediums: mediums_json(draft, "a release editor's applied mediums")?,
-                places: places_json(draft, "a release editor's applied track places")?,
+            Some(applied) => LayoutBasis::Applied {
+                mediums: mediums_json(&applied.draft, "a release editor's applied mediums")?,
+                places: places_json(&applied.draft, "a release editor's applied track places")?,
             },
             None => LayoutBasis::Stored,
         };

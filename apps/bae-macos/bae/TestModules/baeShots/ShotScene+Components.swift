@@ -170,6 +170,7 @@ extension ShotScene {
             macSeekBarScenes,
             macSegmentedControlScenes,
             macSiteLinksScenes,
+            macDiscogsDataNoticeScenes,
             siteMarkScenes,
             macSettingsSidebarScenes,
             macSettingsWindowScenes,

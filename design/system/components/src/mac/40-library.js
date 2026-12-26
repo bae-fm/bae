@@ -251,14 +251,19 @@
     function HelpTag(props) {
       return h('span', { className: 'bae-m-helptag-anchor' }, props.children, props.text ? h('span', { role: 'tooltip', className: 'bae-m-helptag' }, props.text) : null);
     }
-    // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks as children.
+    // The notice Discogs' terms require next to data from Discogs: the words the terms give, as one link to the page that has the data, in the detail style and the secondary colour, underlined under the pointer (`hover`). It wraps where its width is short.
+    function DiscogsDataNotice(props) {
+      return h('a', { className: cx('bae-m-discogsnotice', props.hover && 'bae-m-discogsnotice-hover'), role: 'link', tabIndex: 0 }, 'Data provided by Discogs.');
+    }
+    // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks as children, and under them the Discogs data notice when the release has one (`discogsNotice`).
     function AlbumPanel(props) {
       return h('section', { className: 'bae-m-albumpanel' },
         h('span', { className: 'bae-m-albumpanel-close' }, h(P.CloseButton)),
         h(Artwork, { title: props.title, size: 340, radius: 'radius-cover', missing: props.noCover, className: 'bae-m-albumpanel-cover' }),
         h('div', { className: 'bae-m-albumpanel-body' },
           h(P.AlbumHeader, { title: props.title, artist: props.artist, year: props.year, lines: props.lines, releases: props.releases, release: props.release, currentRelease: props.currentRelease, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
-          h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children)));
+          h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children),
+          props.discogsNotice ? h('div', { className: 'bae-m-albumpanel-notice' }, h(DiscogsDataNotice)) : null));
     }
     // A side's tracks in two columns once it has more than eight.
     // `heading`: the side's name ("Side A"), an eyebrow over its tracks.
@@ -369,7 +374,8 @@
         h('div', { className: 'bae-m-rd-body' },
           h('div', { className: 'bae-m-rd-col' },
             h(Artwork, { title: props.title, size: 300, radius: 'radius-cover', label: 'Cover' }),
-            h(P.SiteLinks, { links: props.catalogs })),
+            h(P.SiteLinks, { links: props.catalogs }),
+            props.discogsNotice ? h(DiscogsDataNotice) : null),
           h('div', { className: 'bae-m-rd-main' },
             h(P.AlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, hover: props.hover }),
             tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
@@ -396,14 +402,14 @@
       return h('div', { className: 'bae-m-artistgrid' }, props.children);
     }
     return { BrowseSplit: BrowseSplit, LibraryPage: LibraryPage, ArtistAlbumTile: ArtistAlbumTile, ArtistAlbumGrid: ArtistAlbumGrid,
-      ReleaseDetails: ReleaseDetails, PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
+      ReleaseDetails: ReleaseDetails, DiscogsDataNotice: DiscogsDataNotice, PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
       TrackCredits: TrackCredits,
       AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
   }
   desktopParts(MAC, desktopLibrary(MAC));
   var MacSeekBar = MAC.SeekBar, MacIconButton = MAC.IconButton, MacMoreMenu = MAC.MoreMenu, MacPlayPause = MAC.PlayPause, MacTransport = MAC.Transport, MacVolumeSlider = MAC.VolumeSlider, MacNowPlayingBar = MAC.NowPlayingBar, MacSectionTabs = MAC.SectionTabs, MacActivityButton = MAC.ActivityButton, MacAvatarButton = MAC.AvatarButton, MacTitleBar = MAC.TitleBar, MacMainWindow = MAC.MainWindow, MacLibraryHeading = MAC.LibraryHeading, MacAlbumGrid = MAC.AlbumGrid, MacAlbumTile = MAC.AlbumTile, MacTrackLead = MAC.TrackLead, MacTrackRow = MAC.TrackRow, MacEyebrow = MAC.Eyebrow, MacCloseButton = MAC.CloseButton, MacReleasePicker = MAC.ReleasePicker, MacAlbumHeader = MAC.AlbumHeader, MacHelpTag = MAC.HelpTag, MacAlbumPanel = MAC.AlbumPanel, MacTrackColumns = MAC.TrackColumns, MacSortPill = MAC.SortPill, MacSortCriteria = MAC.SortCriteria, MacCheckbox = MAC.Checkbox, MacArtistGroupHeading = MAC.ArtistGroupHeading;
   var MacPlaylistHeader = MAC.PlaylistHeader, MacPlaylistPage = MAC.PlaylistPage;
-  var MacAlbumSketch = MAC.AlbumSketch, MacReleaseDetails = MAC.ReleaseDetails;
+  var MacAlbumSketch = MAC.AlbumSketch, MacReleaseDetails = MAC.ReleaseDetails, MacDiscogsDataNotice = MAC.DiscogsDataNotice;
   var MacTrackCredits = MAC.TrackCredits;
   var MacBrowseSplit = MAC.BrowseSplit, MacLibraryPage = MAC.LibraryPage;
   var MacArtistAlbumTile = MAC.ArtistAlbumTile, MacArtistAlbumGrid = MAC.ArtistAlbumGrid;

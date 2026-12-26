@@ -370,6 +370,10 @@ pub struct DbRelease {
     /// Name of the source folder this release was imported from (just the final
     /// path component, not the full path).
     pub source_folder_name: Option<String>,
+    /// The page on Discogs that has the values the release took from Discogs;
+    /// `None` when Discogs gave none. An import and a save of the editor that
+    /// applied a catalog, the files' tags or the cleared values write it.
+    pub discogs_page: Option<url::Url>,
     /// Album-level integrated loudness (EBU R128) in LUFS, measured at import
     /// over all tracks combined. `None` = not measured. Playback derives a gain
     /// from this against a constant target; the raw measurement is stored, never
@@ -781,6 +785,7 @@ impl DbRelease {
             release_name: None,
             pressing: bae_types::pressing::Pressing::blank(),
             source_folder_name: None,
+            discogs_page: None,
             album_loudness_lufs: None,
             album_peak_linear: None,
             created_at: now,

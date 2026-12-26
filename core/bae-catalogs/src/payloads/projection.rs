@@ -1,5 +1,6 @@
 use super::*;
 use crate::release_metadata::{AlbumMetadata, ReleaseMetadata};
+use url::Url;
 
 impl ReleasePayloads {
     pub(super) fn counterpart(&self) -> Result<Option<LookupRef>, CatalogError> {
@@ -60,12 +61,22 @@ impl ReleasePayloads {
         Ok(documents)
     }
 
-    pub(super) fn projected_metadata(&self) -> Result<ReleaseMetadata, CatalogError> {
+    /// The release's album and pressing facts, with the page on Discogs that
+    /// has the ones taken from Discogs (see [`SourceRelease::discogs_page`]).
+    pub(super) fn projected_metadata(
+        &self,
+    ) -> Result<(ReleaseMetadata, Option<Url>), CatalogError> {
         let mut metadata = match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
                 crate::musicbrainz_mapper::metadata(&self.musicbrainz_anchor()?)?
             }
             LookupCatalog::Discogs => crate::discogs_mapper::metadata(&self.discogs_anchor()?),
+        };
+        // A Discogs release's own page has its values. A MusicBrainz release
+        // takes none from Discogs until a Discogs document fills one below.
+        let mut discogs_page = match self.release.catalog() {
+            LookupCatalog::MusicBrainz => None,
+            LookupCatalog::Discogs => Some(MetadataRef::from(self.release.clone()).release_page()),
         };
         let selected_pressing_year = metadata.pressing.typed.year;
         // A release's own album date, when present, precedes parent documents.
@@ -92,7 +103,11 @@ impl ReleasePayloads {
             // with parent precedence below.
             counterpart.album.year = None;
             counterpart.album.first_year = None;
-            metadata.album.fill_missing(counterpart.album);
+            // A MusicBrainz release's linked record is its Discogs release.
+            if metadata.album.fill_missing(counterpart.album) && discogs_page.is_none() {
+                discogs_page =
+                    self.counterpart()?.map(|release| MetadataRef::from(release).release_page());
+            }
         }
         metadata.album.year = selected_album_year;
         for (catalog, key, json) in self.album_documents()? {
@@ -118,7 +133,10 @@ impl ReleasePayloads {
                     }
                 }
             };
-            metadata.album.fill_missing(album);
+            if metadata.album.fill_missing(album) && catalog == LookupCatalog::Discogs {
+                discogs_page
+                    .get_or_insert_with(|| MetadataRef::of_lookup(catalog, key).album_page());
+            }
         }
         metadata.album.year = metadata
             .album
@@ -127,7 +145,7 @@ impl ReleasePayloads {
             .or(selected_pressing_year)
             .or(metadata.pressing.typed.year);
         metadata.album.first_year = metadata.album.first_year.or(linked_first_year);
-        Ok(metadata)
+        Ok((metadata, discogs_page))
     }
 
     pub(super) fn projected_records(&self) -> Result<Vec<ReleaseRecord>, CatalogError> {

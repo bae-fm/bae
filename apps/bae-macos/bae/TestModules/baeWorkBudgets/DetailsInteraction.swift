@@ -7,6 +7,8 @@ enum DetailsInteraction: Hashable, Sendable {
     case close
     /// A click on a catalog's link in Details opens the catalog's page.
     case openCatalog
+    /// A click on Details' Discogs data notice opens the page with the data.
+    case openDiscogsNotice
     /// A click on Details opens the sheet, whose read of the release fails.
     case openWhoseReadFails
     /// Details on a Details sheet whose read failed shows the causes.

@@ -118,4 +118,7 @@ pub struct BridgeReleaseHead {
     pub copy: Option<BridgeCopyLine>,
     pub audio: Option<bae_bridge_shared::BridgeSourceAudioSummary>,
     pub catalogs: Option<Vec<BridgeReleaseRecord>>,
+    /// The page on Discogs with the data the release shows, which its Discogs
+    /// data notice opens; `None` shows no notice.
+    pub discogs_page: Option<url::Url>,
 }

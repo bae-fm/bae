@@ -8,6 +8,11 @@ pub mod models;
 /// API, in the words the terms give. Each app shows it in English.
 pub const API_NOTICE: &str = "This application uses Discogs’ API but is not affiliated with, \
     sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.";
+
+/// The notice that Discogs' API terms require next to data taken from the API,
+/// with a link to the page that has the data, in the words the terms give.
+/// Each app shows it in English.
+pub const DATA_NOTICE: &str = "Data provided by Discogs.";
 use crate::catalog::Catalog;
 use crate::remote_image::{CoverLabel, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet};
 pub use models::*;

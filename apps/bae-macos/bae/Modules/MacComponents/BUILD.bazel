@@ -51,6 +51,7 @@ bae_swift_library(
         "MacContentUnavailable.swift",
         "MacCopyText.swift",
         "MacDisclosure.swift",
+        "MacDiscogsDataNotice.swift",
         "MacFactsGrid.swift",
         "MacFormField.swift",
         "MacHeadingCount.swift",

@@ -67,6 +67,7 @@ fn test_release(id: &str, album_id: &str, now: time::UtcDateTime) -> DbRelease {
         },
 
         source_folder_name: None,
+        discogs_page: None,
         album_loudness_lufs: None,
         album_peak_linear: None,
         created_at: now,

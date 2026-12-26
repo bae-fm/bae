@@ -87,6 +87,8 @@ extension WorkBudgets {
         .exportRelease: 78,
         .details(.open): 164,
         .details(.openCatalog): 0,
+        .details(.openDiscogsNotice): 0,
+        .openDiscogsNotice: 0,
         .details(.openWhoseReadFails): 84,
         .details(.showFailureCauses): 8,
         .details(.releaseLeft): 0,

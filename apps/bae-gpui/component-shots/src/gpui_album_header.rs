@@ -287,5 +287,6 @@ pub(super) fn release_head() -> BridgeReleaseHead {
             },
         }),
         catalogs: None,
+        discogs_page: None,
     }
 }

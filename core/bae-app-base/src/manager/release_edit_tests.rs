@@ -195,6 +195,87 @@ async fn a_saved_reidentify_writes_the_picked_release_s_records_and_values() {
     );
 }
 
+/// The page on Discogs the library holds for the release `release_id`.
+async fn discogs_page(manager: &LibraryManager, release_id: &str) -> Option<String> {
+    let release = manager.records.find_release_by_id(release_id).await.unwrap().unwrap();
+    release.discogs_page.map(String::from)
+}
+
+/// A save that applied a Discogs release stores its page. A later save that
+/// edits a field, or unlinks the release, keeps it, and one that applied the
+/// cleared values empties it.
+#[tokio::test]
+async fn a_release_keeps_its_discogs_page_until_its_values_are_replaced() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    test.library
+        .catalogs()
+        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
+        .await
+        .unwrap();
+    let editor = test.library.release_editor();
+    let album = create_test_album();
+    let release = create_test_release(&album.id);
+    manager.records.insert_album(&album).await.unwrap();
+    insert_release(manager, &release).await;
+    insert_editable_tracks(manager, &release.id, 1).await;
+    let discogs_release_id = "80000301";
+    test.fakes.seed_discogs_release(
+        discogs_release_id,
+        serde_json::json!({
+            "id": 80000301u64,
+            "title": "Album Title",
+            "artists": [{ "id": 11, "name": "Artist Name" }],
+            "formats": [{ "name": "CD" }],
+            "tracklist": [{ "position": "1", "title": "Track 1", "type_": "track" }]
+        })
+        .to_string(),
+    );
+    test.fakes.seed_discogs_artist_image("11", None);
+    test.fakes.seed_discogs_page_lookup(&[(
+        bae_catalogs::musicbrainz::DiscogsPage::Release(discogs_release_id.to_string()),
+        None,
+    )]);
+    let page = format!("https://www.discogs.com/release/{discogs_release_id}");
+
+    reidentify(
+        &editor,
+        &release.id,
+        bae_identify::PressingLink {
+            record: LookupRef::new(LookupCatalog::Discogs, discogs_release_id),
+            partners: vec![],
+        },
+    )
+    .await;
+    assert_eq!(discogs_page(manager, &release.id).await.as_deref(), Some(page.as_str()));
+
+    let save = |form| {
+        editor.save_release_edit(
+            form,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+        )
+    };
+    let mut form = editor.open_release_edit(&release.id).await.unwrap();
+    form.edit.album_title = "Edited Title".to_string();
+    save(form).await.unwrap();
+    assert_eq!(discogs_page(manager, &release.id).await.as_deref(), Some(page.as_str()));
+
+    let form = editor.open_release_edit(&release.id).await.unwrap().unlinked();
+    save(form).await.unwrap();
+    assert!(manager.records.get_release_records(&release.id).await.unwrap().is_empty());
+    assert_eq!(discogs_page(manager, &release.id).await.as_deref(), Some(page.as_str()));
+
+    let form = editor.open_release_edit(&release.id).await.unwrap();
+    let mut cleared = editor.clear_release_edit(form).await.unwrap();
+    cleared.edit.album_title = "Typed Title".to_string();
+    cleared.edit.set_album_people(vec![bae_import::Credited::plain(
+        bae_import::PersonAssignment::named("Artist Name"),
+    )]);
+    save(cleared).await.unwrap();
+    assert_eq!(discogs_page(manager, &release.id).await, None);
+}
+
 /// The draft lists the records the library holds for the release, and the
 /// applied catalog's records once the form holds one.
 #[tokio::test]

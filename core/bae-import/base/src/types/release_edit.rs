@@ -189,12 +189,22 @@ pub struct ReleaseEditSeed {
     pub album_line: AlbumLine,
 }
 
+/// The values a person applied over a release's own, and the page on Discogs
+/// that has the ones taken from Discogs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppliedValues {
+    pub draft: crate::LibraryDraft,
+    /// `None` when Discogs gave none: a catalog release that took nothing
+    /// from it, the files' tags or the cleared values.
+    pub discogs_page: Option<url::Url>,
+}
+
 /// What applying a catalog release in a release editor read: every value,
 /// which the apply lays onto the release's tracks in order, and the records
 /// the pick names, the applied one first, which link the release to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedCatalog {
-    pub draft: crate::LibraryDraft,
+    pub values: AppliedValues,
     pub records: Vec<bae_catalogs::records::ReleaseRecord>,
 }
 
@@ -229,7 +239,7 @@ pub struct ReleaseEditForm {
     /// release's, the files' tags, or the cleared values. A save writes each
     /// one, so nothing the release held before survives. `None` while the
     /// form holds the release's own values.
-    pub applied: Option<crate::LibraryDraft>,
+    pub applied: Option<AppliedValues>,
     /// The records a save links the release to in place of its own: an
     /// applied catalog's, the applied one first, or none once the person
     /// unlinked the release. `None` keeps the release's own.
@@ -297,8 +307,8 @@ impl ReleaseEditForm {
     pub fn applying(mut self, applied: AppliedCatalog) -> Self {
         self.sheet_places.retain(|_, place| *place == crate::folder_scanner::SheetPlace::Ignored);
         Self {
-            edit: applied.draft.release_edit(),
-            applied: Some(applied.draft),
+            edit: applied.values.draft.release_edit(),
+            applied: Some(applied.values),
             records: Some(applied.records),
             ..self
         }
@@ -308,7 +318,11 @@ impl ReleaseEditForm {
     /// applied before: the files' tags, or the cleared values. The records,
     /// the sides picked for CUE sheets and the album pick stay as they are.
     pub fn applying_values(self, values: crate::LibraryDraft) -> Self {
-        Self { edit: values.release_edit(), applied: Some(values), ..self }
+        Self {
+            edit: values.release_edit(),
+            applied: Some(AppliedValues { draft: values, discogs_page: None }),
+            ..self
+        }
     }
 
     /// The form linked to no record: a save drops the release's records and keeps every value.

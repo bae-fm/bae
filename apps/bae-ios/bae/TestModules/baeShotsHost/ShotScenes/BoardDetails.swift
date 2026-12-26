@@ -53,7 +53,8 @@ enum BoardDetails {
                         catalog: .discogs,
                         url: url("https://example.com/discogs/low-tide-hours")
                     ),
-                ]
+                ],
+                discogsPage: nil
             ),
             creditSections: credits ? creditSections : []
         )

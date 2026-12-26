@@ -1070,6 +1070,7 @@ dependencies = [
  "time",
  "tokio",
  "uniffi",
+ "url",
 ]
 
 [[package]]
@@ -2394,6 +2395,7 @@ dependencies = [
  "tokio-util",
  "tracing",
  "unicode-normalization",
+ "url",
  "uuid",
  "windows-sys 0.61.2",
 ]
@@ -2652,6 +2654,7 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+ "url",
  "uuid",
 ]
 

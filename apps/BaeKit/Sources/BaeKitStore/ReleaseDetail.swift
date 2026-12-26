@@ -23,6 +23,9 @@ public struct ReleaseDetail: Identifiable, Sendable {
     public var unplayableLine: String?
     /// The release's own cover, or nil when it has none.
     public let cover: BridgeImageRef?
+    /// The Discogs page the release's data notice opens, or nil when the page
+    /// shows no notice.
+    public let discogsPage: URL?
 
     public init(
         bridge: BridgeRelease,
@@ -41,6 +44,7 @@ public struct ReleaseDetail: Identifiable, Sendable {
             reportingTo: bugReporter
         )
         cover = bridge.cover
+        discogsPage = bridge.discogsPage
         unplayableLine =
             bridgeReleasePlayabilityLine(
                 playability: bridge.playability

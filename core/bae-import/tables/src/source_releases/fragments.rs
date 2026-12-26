@@ -310,6 +310,7 @@ coven::fragment!(
            release.album_first_year, release.year, release.country, release.region,
            release.status, release.packaging, release.discogs_details, release.notes,
            release.album_links, release.archive_release_id, release.archive_group_id,
+           release.discogs_page,
            @crate::source_releases::fragments::Labels(parent: release) AS labels,
            @crate::source_releases::fragments::Barcodes(parent: release) AS barcodes,
            @crate::source_releases::fragments::AlbumPeople(parent: release)

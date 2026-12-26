@@ -237,7 +237,7 @@ impl ReleasePayloads {
     /// release's resolved album and pressing facts, the records its documents
     /// state, its cover options, and its full tracklist.
     pub fn extract(&self) -> Result<SourceRelease, CatalogError> {
-        let metadata = self.projected_metadata()?;
+        let (metadata, discogs_page) = self.projected_metadata()?;
         let mut other_records = self.projected_records()?;
         other_records.retain(|record| record.catalog() != self.release.catalog().catalog());
         let covers = ReleaseCovers { release: self.release_covers()?, album: self.album_covers()? };
@@ -286,6 +286,7 @@ impl ReleasePayloads {
             release: self.release.clone(),
             source_group_id,
             metadata,
+            discogs_page,
             other_records,
             covers,
             archive_release,

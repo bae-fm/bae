@@ -2162,7 +2162,10 @@ the title, the artist and the year (*Artist · 1979*), then Play, then the
 tracks. On a desktop Details and the album's menu follow Play, and the page shows
 no audio line, no credits, no works and no files. A desktop's page shows the
 release's edition line and copy line only when Appearance's Detail is More,
-under *Artist · year*, as Details shows them.
+under *Artist · year*, as Details shows them. When the shown release shows
+values or a cover that came from Discogs, a desktop's page has Discogs' data
+notice under the last track, on the track numbers' left edge (§2.5, *Discogs'
+data notice*).
 On a desktop each artist the page names is a link in the accent, which opens the
 person's page in the Library in place of the album, with Back returning to it
 (§2.1, *Browsing*). A desktop app draws the words between artists' names in
@@ -2193,8 +2196,8 @@ the release that holds the track the page opened at, else the release the
 person chose, else the primary release, and the choices query reruns when the
 person picks another release. The shown release's own query, named by the
 same album, chosen release and opening track, returns the release's name,
-cover, edition and copy lines, whether this device can play it and how many
-pictures its gallery has, with none of its tracks, files, credits, records or
+cover, edition and copy lines, whether this device can play it, how many
+pictures its gallery has and the page its Discogs data notice opens, with none of its tracks, files, credits, records or
 storage. On Android the release choices, shown release and track list name
 the request they answer, even when the library has no matching album. The
 page uses only answers to the current request when it assembles a new page
@@ -2244,6 +2247,10 @@ error in the sheet.
   its name in the accent, with no label over the rows, as a person page's
   links are on a phone. On Android, when no app on the device opens a
   link, a notice under its row says so.
+- *Discogs' notice*: when the release shows values or a cover that came from
+  Discogs, Details has Discogs' data notice (§2.5, *Discogs' data notice*), and
+  none otherwise. On a desktop the notice is the last line of the sheet's left
+  column, under the *Catalogs*.
 - *Musicians*: performer credits, whether of an instrument, a voice or
   neither.
 - *Works*: each work the tracks perform, with its composers, and a work's parts
@@ -2376,6 +2383,35 @@ A release's list of records names the applied one first: the record its
 draft was read from, or the pressing its import linked. Nothing reads a
 record's catalog again after the import: the library holds every value, and
 editing a release changes those values (§3.8).
+
+**The Discogs page a release's values came from.** A Discogs record on a
+release does not show that any value came from Discogs: MusicBrainz' own
+documents name Discogs records, also on a device with no Discogs key. So each
+release also stores the address of the Discogs page that gave it values: a
+Discogs release's own page, or for a MusicBrainz release, the page of the
+Discogs release or master that gave the album a title, artists, a year or a
+first year. It is empty where Discogs gave nothing. It syncs with the release.
+An import writes it from the catalog release its draft was read from, and none
+for a draft read from the files' tags or typed by hand. A save of the release
+editor that applied a catalog release writes that release's page, or none where
+Discogs gave nothing, and a save that applied the files' tags or *Clear* writes
+none. A save of typed values alone, a save that links other records and keeps
+the values, and *Unlink* leave it, since the values still came from that page.
+
+**Discogs' data notice.** Discogs' API terms require the words "Data provided
+by Discogs." next to data taken from the API, as a link to the Discogs page that
+has the data. bae shows them as one link, in the detail style and the secondary
+colour, wrapping where the width is short, in English in each language: they are
+text that the spec says stays in English (*Strings are translated*, §11.2). The
+link opens at once, as a Discogs link does, and a screen reader reads it as a
+link. bae shows the notice once in each part of a page that shows Discogs data,
+beside that part and not beside each value, and the *Discogs* link stays among
+the page's catalog links. A release shows values or a cover that came from
+Discogs when it stores a Discogs page, or when its cover is a Discogs picture
+and it has a Discogs record. The notice opens the stored page, else the
+record's page, and there is no notice for a Discogs record alone. Library grids
+and lists, search, the queue, history and Now Playing show none, since no one
+Discogs page has their data and each row opens a page that has the notice.
 
 A record's page address is its catalog's address with the record's key
 appended. Every catalog but Bandcamp fixes the host of its address, so any key
@@ -4950,7 +4986,8 @@ it stands to the library as for a name the person typed, and a save writes that
 credit as it writes a typed name. The cover is not part of the form: the editor
 writes a cover the person picks at once, and the form keeps what the person
 applied and picked. Cancelling discards the form's changes; bae reads no source
-again, since the library holds no pointer back into one. Each command for
+again. A release also keeps the address of the Discogs page its values came from
+(§2.5), which its data notice opens and bae never fetches. Each command for
 starting over changes the form and writes nothing until a save. A release with
 nothing applied saves its edited fields alone, its mediums, roles and works as
 stored. A save decides each label as an import does (§2.3), and a label the
@@ -12346,7 +12383,7 @@ All sync.
 | `works` | MusicBrainz work |
 | `work_people` | work's credited artist, in order, with the role it holds (a key of bae's list, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
 | `work_parts` | work inside a larger work, in order |
-| `releases` | pressing: its album and place in the album's order (§2.1), name, year, country or region, status, packaging, source folder name (its text, escaped as a file's name is, §3.1; never empty), album loudness and peak |
+| `releases` | pressing: its album and place in the album's order (§2.1), name, year, country or region, status, packaging, source folder name (its text, escaped as a file's name is, §3.1; never empty), the Discogs page its values came from (§2.5), album loudness and peak |
 | `release_labels` | a release's labels: each at its position in the list, the library label it names and the catalog number it gives the pressing, either or both (§2.1) |
 | `release_barcodes` | a release's barcodes: each at its position in the list (§2.1) |
 | `release_media` | a release's media: each carrier with its count, at its position in the list (§2.1) |

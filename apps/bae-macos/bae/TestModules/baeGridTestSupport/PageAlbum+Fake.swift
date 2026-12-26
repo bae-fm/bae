@@ -198,7 +198,8 @@ extension PageAlbum {
                         format: PreviewData.previewReleaseAudioFormat
                     )
                 ),
-                catalogs: []
+                catalogs: [],
+                discogsPage: nil
             ),
             creditSections: [.works(heading: .works, works: [workCredit])]
         )

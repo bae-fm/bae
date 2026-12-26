@@ -158,7 +158,8 @@ enum WorkPageFixture {
                     phoneEdition: nil,
                     copy: nil,
                     audio: nil,
-                    catalogs: nil
+                    catalogs: nil,
+                    discogsPage: nil
                 ),
                 creditSections: [performed]
             ),

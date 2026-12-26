@@ -18,13 +18,25 @@ pub struct AlbumMetadata {
 }
 
 impl AlbumMetadata {
-    pub(crate) fn fill_missing(&mut self, other: Self) {
-        if self.title.trim().is_empty() {
+    /// Returns whether it took a title, an artist list, a year or a first year
+    /// from `other`. A catalog's id added to an artist it already names does
+    /// not count.
+    pub(crate) fn fill_missing(&mut self, other: Self) -> bool {
+        let mut filled = false;
+        if self.title.trim().is_empty() && !other.title.trim().is_empty() {
             self.title = other.title;
+            filled = true;
         }
-        self.year = self.year.or(other.year);
-        self.first_year = self.first_year.or(other.first_year);
+        if self.year.is_none() && other.year.is_some() {
+            self.year = other.year;
+            filled = true;
+        }
+        if self.first_year.is_none() && other.first_year.is_some() {
+            self.first_year = other.first_year;
+            filled = true;
+        }
         if self.artists.is_empty() {
+            filled |= !other.artists.is_empty();
             self.artists = other.artists;
         } else {
             for SourceCredit { credit: artist, .. } in &mut self.artists {
@@ -44,6 +56,7 @@ impl AlbumMetadata {
                 }
             }
         }
+        filled
     }
 
     /// `Ok` when the release credits its album to an artist: a catalog

@@ -118,6 +118,7 @@ object BridgeFixtures {
             offersPlayback = true,
             totalDuration = null,
             cover = null,
+            discogsPage = null,
         )
 
     /** A release on this phone with nothing under way. */

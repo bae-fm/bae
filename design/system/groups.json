@@ -450,6 +450,7 @@
             "about": "The release's Details sheet, a track's credits, and the format an album saves its tracks in.",
             "components": [
               "MacReleaseDetails",
+              "MacDiscogsDataNotice",
               "MacTrackCredits",
               "MacSavePanelFormat"
             ]

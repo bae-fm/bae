@@ -40,8 +40,8 @@ pub use release_edit::{
     AlbumLine, AlbumPick, DraftAlbum, ReleaseMetadataEdit, ReleaseUserEdit, TrackUserEdit,
 };
 pub use release_edit::{
-    AppliedCatalog, CoverKey, FormTrackRefusal, ReleaseEditForm, ReleaseEditHead, ReleaseEditSeed,
-    ReleaseImage,
+    AppliedCatalog, AppliedValues, CoverKey, FormTrackRefusal, ReleaseEditForm, ReleaseEditHead,
+    ReleaseEditSeed, ReleaseImage,
 };
 mod candidate_draft;
 pub use candidate_draft::CandidateMetadataDraft;

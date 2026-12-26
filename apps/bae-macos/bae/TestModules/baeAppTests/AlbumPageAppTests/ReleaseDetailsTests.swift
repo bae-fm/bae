@@ -43,6 +43,38 @@ struct ReleaseDetailsTests {
                         == [Self.catalogPage]
                 )
                 #expect(run.window.attachedSheet != nil)
+                let sheet = try #require(run.window.attachedSheet)
+                #expect(
+                    try !run.layerWords(in: sheet)
+                        .contains(bridgeDiscogsDataNotice())
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Details' Discogs data notice opens the page with the data")
+    func theDiscogsNoticeOpensThePageWithTheData() async throws {
+        let page = "https://www.discogs.com/release/1"
+        let url = try #require(URL(string: page))
+        let pages = PageAlbum.releases {
+            $0.details.head.discogsPage = url
+        }
+        try await PageAlbum.open(pages: pages) { run in
+            try await run.withKeyFocus {
+                try await Self.openDetails(run)
+                let link = try await run.layerElement(
+                    bridgeDiscogsDataNotice()
+                )
+                let over = try await run.overBudget(
+                    .details(.openDiscogsNotice)
+                ) {
+                    try run.press(link)
+                }
+                #expect(
+                    run.openedLinks.addresses.map(\.absoluteString) == [page]
+                )
+                #expect(run.window.attachedSheet != nil)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

@@ -121,6 +121,66 @@ fn linked_release_album_date_survives_an_unavailable_parent_document() {
     assert_eq!(parsed.pressing.typed.year, Some(2005));
 }
 
+fn discogs_page_of(payloads: ReleasePayloads) -> Option<String> {
+    payloads.extract().unwrap().discogs_page.map(String::from)
+}
+
+#[test]
+fn a_discogs_release_takes_its_values_from_its_own_page() {
+    assert_eq!(
+        discogs_page_of(selected_release()).as_deref(),
+        Some("https://www.discogs.com/release/7811")
+    );
+}
+
+/// The MusicBrainz release linked to the Discogs release 7811, in a release
+/// group dated `first_release_date`, with `supporting` beside that group.
+fn musicbrainz_selected(
+    first_release_date: Option<&str>,
+    mut supporting: Vec<SourcePayload>,
+) -> ReleasePayloads {
+    let mut anchor: serde_json::Value =
+        serde_json::from_str(&linked_musicbrainz_release()).unwrap();
+    anchor["release-group"] = json!({
+        "id": "album-group", "first-release-date": first_release_date,
+    });
+    supporting.push(SourcePayload::new(PayloadSource::Discogs, "7811", linked_discogs_release()));
+    ReleasePayloads::for_test(
+        LookupRef::new(LookupCatalog::MusicBrainz, "linked-release"),
+        anchor.to_string(),
+        supporting,
+    )
+}
+
+#[test]
+fn a_musicbrainz_release_that_states_its_own_year_takes_nothing_from_discogs() {
+    assert_eq!(discogs_page_of(musicbrainz_selected(Some("1979"), vec![])), None);
+}
+
+#[test]
+fn a_year_from_a_discogs_master_is_on_the_master_s_page() {
+    let payloads = musicbrainz_selected(
+        None,
+        vec![SourcePayload::new(PayloadSource::DiscogsMaster, "7822", linked_discogs_master())],
+    );
+    assert_eq!(payloads.extract().unwrap().metadata.album.first_year, Some(1980));
+    assert_eq!(discogs_page_of(payloads).as_deref(), Some("https://www.discogs.com/master/7822"));
+}
+
+#[test]
+fn a_title_from_the_linked_discogs_release_is_on_the_release_s_page() {
+    let mut anchor: serde_json::Value =
+        serde_json::from_str(&linked_musicbrainz_release()).unwrap();
+    anchor["title"] = json!("");
+    let payloads = ReleasePayloads::for_test(
+        LookupRef::new(LookupCatalog::MusicBrainz, "linked-release"),
+        anchor.to_string(),
+        vec![SourcePayload::new(PayloadSource::Discogs, "7811", linked_discogs_release())],
+    );
+    assert_eq!(payloads.extract().unwrap().metadata.album.title, "Selected Album");
+    assert_eq!(discogs_page_of(payloads).as_deref(), Some("https://www.discogs.com/release/7811"));
+}
+
 #[test]
 fn selected_album_credits_keep_every_artist_in_detail_and_import() {
     let mut anchor: serde_json::Value = serde_json::from_str(&linked_discogs_release()).unwrap();

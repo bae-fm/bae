@@ -132,6 +132,10 @@ struct MacAlbumPanel: View {
                     )
                     .stoppingAlignmentQuestions()
                     .padding(.top, ThemeSpace.edge)
+                    if let page = selectedRelease.discogsPage {
+                        MacDiscogsDataNotice(page: page)
+                            .padding(.top, ThemeSpace.related)
+                    }
                 }
             }
         }

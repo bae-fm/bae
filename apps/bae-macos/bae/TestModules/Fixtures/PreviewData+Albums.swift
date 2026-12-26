@@ -188,6 +188,7 @@ extension PreviewData {
             offersPlayback: true,
             totalDuration: groupDuration(tracks),
             cover: nil,
+            discogsPage: nil
         )
         return (release, groups)
     }

@@ -90,7 +90,8 @@
                 playability: .playable,
                 offersPlayback: true,
                 totalDuration: .hoursAndMinutes(hours: 0, minutes: 12),
-                cover: nil
+                cover: nil,
+                discogsPage: nil
             )
             let group = BridgeTrackGroup(
                 heading: .disc(disc: 1),

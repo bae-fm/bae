@@ -31,7 +31,8 @@ func makeBridgeRelease(
         minutes: 45
     ),
     cover: BridgeImageRef? = nil,
-    distinctYear: Int32? = nil
+    distinctYear: Int32? = nil,
+    discogsPage: URL? = nil
 ) -> BridgeRelease {
     let facts = PreviewData.pressingFacts(media: media)
     return BridgeRelease(
@@ -49,6 +50,7 @@ func makeBridgeRelease(
         playability: .playable,
         offersPlayback: true,
         totalDuration: totalDuration,
-        cover: cover
+        cover: cover,
+        discogsPage: discogsPage
     )
 }

@@ -305,6 +305,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -324,6 +325,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -343,6 +345,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:gpui_windows": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -362,6 +365,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -381,6 +385,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -400,6 +405,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:windows": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -419,6 +425,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:windows_baeium": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -438,6 +445,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_release": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -457,6 +465,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -476,6 +485,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_motion_linux": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -495,6 +505,7 @@ rust_library(
             "@crates_motion//:serde_json-1.0.157",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:uniffi-0.32.2",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:gpui_motion_windows": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -514,6 +525,7 @@ rust_library(
             "@crates_motion//:serde_json-1.0.157",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:uniffi-0.32.2",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:macos": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -533,6 +545,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_opt": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -552,6 +565,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_release": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -571,6 +585,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_baeium_release": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -590,6 +605,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_release_exports": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -609,6 +625,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_baeium_release_exports": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -628,6 +645,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:ios": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -647,6 +665,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:ios_opt": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -666,6 +685,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:android": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -685,6 +705,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:android_opt": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -704,6 +725,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:android_baeium_opt": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -723,6 +745,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:phone_host": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -742,6 +765,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:phone_host_linux": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -761,6 +785,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
             "//bae-bridge/album-grid:bae-bridge-album-grid",
@@ -780,6 +805,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],
     }) + [

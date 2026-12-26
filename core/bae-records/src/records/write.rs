@@ -159,6 +159,7 @@ coven::write!(
         status: Option<&'static str>,
         packaging: Option<&'static str>,
         source_folder_name: Option<&'p str>,
+        discogs_page: Option<&'p str>,
         album_loudness_lufs: Option<f64>,
         album_peak_linear: Option<f64>,
         created_at: String,
@@ -167,13 +168,13 @@ coven::write!(
     INSERT INTO releases (
         id, album_id, release_name, year,
         country, region, status, packaging,
-        source_folder_name,
+        source_folder_name, discogs_page,
         album_loudness_lufs, album_peak_linear,
         created_at, album_order
     ) VALUES (
         :id, :album_id, :release_name, :year,
         :country, :region, :status, :packaging,
-        :source_folder_name,
+        :source_folder_name, :discogs_page,
         :album_loudness_lufs, :album_peak_linear,
         :created_at, @crate::records::write::NextAlbumOrder(album: :album_id)
     )
@@ -199,6 +200,7 @@ pub fn insert_release_row(
         status: facts.status,
         packaging: facts.packaging,
         source_folder_name: release.source_folder_name.as_deref(),
+        discogs_page: release.discogs_page.as_ref().map(url::Url::as_str),
         album_loudness_lufs: release.album_loudness_lufs,
         album_peak_linear: release.album_peak_linear,
         created_at: release.created_at.to_rfc3339(),
@@ -558,10 +560,10 @@ coven::write!(
 "#
 );
 
-/// Write `records` as `release_id`'s records, replacing any it had, and set the
-/// catalog its draft was read from. Shared by an import's commit, a records
-/// change (`set_records_atomic`) and the test seam `insert_release_records`. Each row's id is its
-/// `(release, catalog)`: one catalog's record of a release is one row.
+/// Write `records` as `release_id`'s records, replacing any it had. Shared by
+/// an import's commit, a records change (`set_records_atomic`) and the test seam
+/// `insert_release_records`. Each row's id is its `(release, catalog)`: one
+/// catalog's record of a release is one row.
 #[cfg(any(test, feature = "test-utils", desktop))]
 pub fn write_release_records(
     conn: &WriteContext<'_>,

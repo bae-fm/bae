@@ -194,6 +194,25 @@ impl ImportService {
             .into());
         }
         let release_link = preparation.link;
+        // The page on Discogs the draft's values came from, read before the
+        // link's releases are read again below, which can replace what is
+        // stored for the draft's release with a fuller reading.
+        let discogs_page = match &preparation.metadata.provenance {
+            Some(crate::MetadataProvenance::ExternalRelease { record }) => {
+                self.tables
+                    .load_source_releases(&[record])
+                    .await?
+                    .pop()
+                    .flatten()
+                    .ok_or_else(|| crate::ImportError::Internal {
+                        detail: format!(
+                            "{candidate_key}'s draft names a release that is not stored"
+                        ),
+                    })?
+                    .discogs_page
+            }
+            Some(crate::MetadataProvenance::FileMetadata) | None => None,
+        };
 
         let file_tag_snapshot = &expectation.file_tag_snapshot;
         if !file_tag_snapshot
@@ -236,6 +255,7 @@ impl ImportService {
             .await?;
 
         prepared.db_release.source_folder_name = Some(source_name);
+        prepared.db_release.discogs_page = discogs_page;
 
         // The data of the people this import creates who link a catalog
         // record is fetched now, before any file is read or row written: what

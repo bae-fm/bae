@@ -547,6 +547,9 @@ enum Interaction: Hashable, Sendable {
     case openArtistFromAlbum
     /// A click on the cover opens the release's pictures.
     case browseImages
+    /// A click on an album page's Discogs data notice opens the page with the
+    /// data.
+    case openDiscogsNotice
     /// A click on an album page's ⋯ opens the album's menu.
     case openAlbumPageMenu
     /// The pointer comes onto a track's row and leaves it before the row

@@ -213,11 +213,11 @@ pub(super) fn set_records_on(
         }
     }
 
-    // 2. Replace the records and the catalog the draft was read from.
+    // 2. Replace the records.
     write_release_records(tx, release_id, records)?;
 
-    // 3. Update release: album and where its draft was read. A release
-    //    joining another album goes after that album's others.
+    // 3. Set the release's album. A release joining another album goes after
+    //    that album's others.
     if target_album_id != current_album_id {
         tx.run(&OrderReleaseLastParams { release_id, album_id: target_album_id.clone() })?;
     }

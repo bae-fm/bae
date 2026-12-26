@@ -143,6 +143,7 @@ object PreviewData {
             offersPlayback = true,
             totalDuration = null,
             cover = cover,
+            discogsPage = null,
         )
 
     fun workSummary(

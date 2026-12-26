@@ -83,8 +83,12 @@ async fn clearing_empties_the_metadata_and_keeps_the_places() {
             .collect::<Vec<_>>()
     };
     let applied = cleared.applied.as_ref().expect("the cleared values are applied");
-    assert_eq!(applied.tracks.len(), form.edit.tracks.len());
-    assert!(applied.tracks.iter().all(|track| track.roles.is_empty() && track.works.is_empty()));
+    assert_eq!(applied.draft.tracks.len(), form.edit.tracks.len());
+    assert!(applied
+        .draft
+        .tracks
+        .iter()
+        .all(|track| track.roles.is_empty() && track.works.is_empty()));
     assert!(cleared.changed());
 
     let error = editor

@@ -73,7 +73,8 @@ enum AlbumPageFixture {
             playability: playability,
             offersPlayback: playability == .playable,
             totalDuration: .minutesOnly(minutes: 6),
-            cover: cover
+            cover: cover,
+            discogsPage: nil
         )
         let primary = BridgeReleaseChoice(
             id: album.primaryReleaseId,
@@ -156,7 +157,8 @@ enum AlbumPageFixture {
             phoneEdition: edition,
             copy: nil,
             audio: nil,
-            catalogs: nil
+            catalogs: nil,
+            discogsPage: nil
         ),
         creditSections: [
             .musicians(credits: [credit]),

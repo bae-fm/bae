@@ -169,6 +169,13 @@ extension HarnessWindow {
         try click(at: CGPoint(x: middle.midX, y: middle.midY))
     }
 
+    /// Clicks a link's element where its words begin: the element is as wide
+    /// as the room its words stand in.
+    func clickWords(of node: AccessibilityTree.Node) throws {
+        let box = frame(of: node)
+        try click(at: CGPoint(x: box.minX + 8, y: box.midY))
+    }
+
     /// The middle of the control of `role` named `name`, in points from the
     /// window's top left.
     func middle(of name: String, as role: Role = .button) throws -> CGPoint {

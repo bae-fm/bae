@@ -90,6 +90,16 @@ pub fn bridge_discogs_api_notice() -> String {
     bae_catalogs::discogs::API_NOTICE.to_string()
 }
 
+/// The notice that each app shows next to data from Discogs, as a link to the
+/// Discogs page that has it.
+///
+/// Discogs' terms give its words, so the apps show it in English in each
+/// language and it needs no catalog key.
+#[uniffi::export]
+pub fn bridge_discogs_data_notice() -> String {
+    bae_catalogs::discogs::DATA_NOTICE.to_string()
+}
+
 mirror_enum! {
     BridgeCatalog = bae_catalogs::catalog::Catalog,
     from_core: pub fn,

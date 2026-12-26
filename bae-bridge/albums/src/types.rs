@@ -4,6 +4,7 @@ pub(crate) use bae_bridge_shared::{
     BridgeListedTrack, BridgeReleaseName, BridgeReleaseStorageAction, BridgeSortCriterion,
     BridgeSortField, BridgeTrackRating,
 };
+use url::Url;
 
 uniffi::use_remote_type!(bae_bridge_shared::BridgeAlbumAppearance);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeArtistSummary);
@@ -17,6 +18,7 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeListedTrack);
 uniffi::use_remote_type!(bae_bridge_shared::BridgePersonLink);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeReleaseName);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeTermLabel);
+uniffi::use_remote_type!(bae_bridge_shared::Url);
 
 bae_bridge_albums_records!(remote_records);
 

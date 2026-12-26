@@ -189,6 +189,38 @@ mod gallery_item_count {
     }
 }
 
+/// A cover from Discogs on a release with a Discogs record, and no value from
+/// Discogs, gives the page and the head that record's page.
+#[tokio::test]
+async fn a_discogs_cover_carries_the_page_of_the_release_s_discogs_record() {
+    use bae_catalogs::catalog::{Catalog, LookupCatalog};
+    let (db, _tmp) = year_db(1992).await;
+    let records = test_records(&db);
+    let discogs = bae_catalogs::records::ReleaseRecord::of_lookup(
+        &bae_catalogs::records::LookupRef::new(LookupCatalog::Discogs, "7"),
+        None,
+    );
+    records.insert_release_records(RELEASE, &[discogs]).await.unwrap();
+    records
+        .write_cover(bae_records::NewCover {
+            picture: bae_records::NewCoverPicture::Original {
+                bytes: b"copy".to_vec(),
+                catalog: Catalog::Discogs,
+                url: "https://i.discogs.com/cover.jpg".to_string(),
+            },
+            ..bae_records::test_fixtures::test_cover(RELEASE, b"copy")
+        })
+        .await
+        .unwrap();
+    let page = Some(url::Url::parse("https://www.discogs.com/release/7").unwrap());
+
+    assert_eq!(shown_in(&db).await.discogs_page, page);
+    let mut details = crate::reads::release_details::subscribe_release_details(&db);
+    details.requests().set(Some(RELEASE.to_string())).unwrap();
+    let details = details.next_inline().await.unwrap().result.unwrap().unwrap();
+    assert_eq!(details.head.discogs_page, page);
+}
+
 /// The page offers playback exactly for a release this device can play: one
 /// whose audio only another device holds offers none and names that device.
 #[test]

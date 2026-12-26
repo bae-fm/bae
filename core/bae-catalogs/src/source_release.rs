@@ -32,6 +32,12 @@ pub struct SourceRelease {
     /// cross-referenced release and album documents supplied where it stated
     /// nothing.
     pub metadata: ReleaseMetadata,
+    /// The page on Discogs that has the values this reading took from Discogs:
+    /// a Discogs release's own page, or for a MusicBrainz release the page of
+    /// the Discogs release or master that gave the album a title, an artist
+    /// list, a year or a first year the reading keeps. `None` when Discogs
+    /// gave none.
+    pub discogs_page: Option<url::Url>,
     /// What the other catalogs say this release, or its album, is — never the
     /// release's own catalog, whose record [`Self::records`] derives. Its
     /// documents' statements, and, once stored, what reading its album's
@@ -319,6 +325,10 @@ impl SourceRelease {
             },
             LookupCatalog::Discogs => CatalogFacts::Discogs { media: StatedMedia::Undescribed },
         };
+        let discogs_page = match release.catalog() {
+            LookupCatalog::MusicBrainz => None,
+            LookupCatalog::Discogs => Some(MetadataRef::from(release.clone()).release_page()),
+        };
         Self {
             release,
             source_group_id: None,
@@ -331,6 +341,7 @@ impl SourceRelease {
                 },
                 pressing: Pressing::blank(),
             },
+            discogs_page,
             other_records: Vec::new(),
             covers: ReleaseCovers { release: Vec::new(), album: Vec::new() },
             archive_release: None,

@@ -234,6 +234,13 @@ fn stored_release_of(
     Ok(SourceRelease {
         release: release.clone(),
         source_group_id: stored.source_group_id,
+        discogs_page: stored
+            .discogs_page
+            .map(|page| {
+                url::Url::parse(&page)
+                    .map_err(|_unparsed| DbError::unreadable("source_release.discogs_page", page))
+            })
+            .transpose()?,
         metadata: ReleaseMetadata {
             album: AlbumMetadata {
                 title: stored.album_title,

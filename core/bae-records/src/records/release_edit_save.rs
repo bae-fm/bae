@@ -333,6 +333,12 @@ impl Records {
 
 #[cfg(desktop)]
 coven::write!(
+    SetReleaseDiscogsPage(release_id: &'p str, discogs_page: Option<&'p str>),
+    "UPDATE releases SET discogs_page = :discogs_page WHERE id = :release_id"
+);
+
+#[cfg(desktop)]
+coven::write!(
     SetTrackRow(
         id: &'p str,
         release_id: &'p str,
@@ -406,6 +412,10 @@ fn write_applied_rows_on(
         replace_album_people(tx, &album.id, &album_people, now)?;
     }
     super::release::update_release_pressing_on(tx, &rows.release, pressing)?;
+    tx.run(&SetReleaseDiscogsPageParams {
+        release_id: &rows.release.id,
+        discogs_page: rows.release.discogs_page.as_ref().map(url::Url::as_str),
+    })?;
 
     // A medium the release holds at a position keeps its row, rewritten in
     // place, and a position it did not hold gets the new row; tracks move

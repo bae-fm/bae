@@ -44,6 +44,8 @@ tracing = { workspace = true }
 # Row ids, and the ids derived from catalog ids.
 uuid = { workspace = true, features = ["v4", "v5"] }
 time = { workspace = true }
+# A catalog page's address.
+url = { workspace = true }
 # Stored paths are hex-encoded bytes.
 hex = { workspace = true }
 

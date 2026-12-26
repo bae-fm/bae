@@ -168,7 +168,8 @@ coven::fragment!(
     r#"
     SELECT release.album_id, release.release_name, release.year,
            release.country, release.region, release.status, release.packaging,
-           release.source_folder_name, release.album_loudness_lufs, release.album_peak_linear,
+           release.source_folder_name, release.discogs_page,
+           release.album_loudness_lufs, release.album_peak_linear,
            release.created_at AS release_created_at,
            @crate::records::pressing_columns::ReleaseLabels(parent: release) AS labels,
            @crate::records::pressing_columns::ReleaseBarcodes(parent: release) AS barcodes,
@@ -179,6 +180,16 @@ coven::fragment!(
     FROM releases AS release
 "#
 );
+
+/// The page a release's `discogs_page` column holds.
+pub(super) fn discogs_page_of(column: Option<&str>) -> Result<Option<url::Url>, DbError> {
+    column
+        .map(|page| {
+            url::Url::parse(page)
+                .map_err(|_unparsed| DbError::unreadable("releases.discogs_page", page))
+        })
+        .transpose()
+}
 
 impl ReleaseColumns {
     /// The release these columns hold.
@@ -204,6 +215,7 @@ impl ReleaseColumns {
                 facts,
             },
             source_folder_name: self.source_folder_name.clone(),
+            discogs_page: discogs_page_of(self.discogs_page.as_deref())?,
             album_loudness_lufs: self.album_loudness_lufs,
             album_peak_linear: self.album_peak_linear,
             created_at: bae_util::timestamp::parse_rfc3339(&self.release_created_at).map_err(

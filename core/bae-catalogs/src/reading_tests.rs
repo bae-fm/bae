@@ -36,6 +36,7 @@ fn release(catalog: LookupCatalog, mediums: Vec<SourceMedium>) -> SourceRelease 
     SourceRelease {
         release: LookupRef::new(catalog, "release-1"),
         source_group_id: None,
+        discogs_page: None,
         metadata: ReleaseMetadata {
             album: AlbumMetadata {
                 title: "Album Title".to_string(),
