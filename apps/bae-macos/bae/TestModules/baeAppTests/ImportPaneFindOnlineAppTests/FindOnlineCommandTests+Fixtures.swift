@@ -73,13 +73,14 @@ extension FindOnlineCommandTests {
     /// Identification finds two pressings of one album for the folder.
     static func showMatches(
         in run: HarnessWindow,
+        group: BridgeReleaseGroup = PreviewData.searchGroupExactBridge,
         offersSharedAlbum: Bool = false
     ) async throws {
         try await run.settled("Find online to open") {
             run.calls("import.subscribeCandidateRuntime").count == 1
         }
         oweMatches(
-            [PreviewData.searchGroupExactBridge],
+            [group],
             of: ImportPaneFixture.key,
             on: run.app.handle.fakeImport,
             offersSharedAlbum: offersSharedAlbum
@@ -119,17 +120,17 @@ extension FindOnlineCommandTests {
     }
 
     /// Core's answer to a pick, which leaves the draft as it is and refuses
-    /// the release whose id is `refused`.
+    /// the releases whose ids are in `refused`.
     static func answerPicks(
         on fake: FakeImport,
-        refusing refused: String? = nil
+        refusing refused: Set<String> = []
     ) {
         fake.candidates.write.change {
             $0 = { command, candidate in
                 guard case .selectRelease(let link) = command else {
                     throw ImportPaneFixture.unexpected(command)
                 }
-                if link.record.key == refused {
+                if refused.contains(link.record.key) {
                     throw BridgeError.Diagnostic(
                         category: .import,
                         detail: "the release could not be read"

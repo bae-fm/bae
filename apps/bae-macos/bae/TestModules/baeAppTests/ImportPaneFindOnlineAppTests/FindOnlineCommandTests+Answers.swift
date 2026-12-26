@@ -216,7 +216,7 @@ extension FindOnlineCommandTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: Self.onFindOnline()
         ) { fake in
-            Self.answerPicks(on: fake, refusing: "rel-123")
+            Self.answerPicks(on: fake, refusing: ["rel-123"])
         } _: { run in
             try await run.withKeyFocus {
                 try await Self.showMatches(in: run)

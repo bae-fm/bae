@@ -8,6 +8,8 @@ enum ImportPaneInteraction: Hashable {
     case searchCatalog
     /// A pressing in the search's results applies its release to the draft.
     case pickPressing
+    /// A pick of a pressing that core refuses, which its row says.
+    case refusePickPressing
     /// Return commits the typed album title to the draft.
     case editAlbumTitle
     /// Change cover opens the cover picker over the pane.

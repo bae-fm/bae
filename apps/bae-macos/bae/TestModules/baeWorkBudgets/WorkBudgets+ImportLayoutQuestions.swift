@@ -148,6 +148,8 @@ extension WorkBudgets {
         // In two of three runs SwiftUI lays out the window's root once more, 8
         // questions.
         .importPane(.pickPressing): 1241,
+        // The row takes the refusal's line and its Retry.
+        .importPane(.refusePickPressing): 111,
         .importPane(.editAlbumTitle): 25,
         .importPane(.removeTwoAlbumArtists): 300,
         .importPane(.pickTrackArtistWhileTitleStored): 244,

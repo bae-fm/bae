@@ -79,6 +79,7 @@ extension WorkBudgets {
         pickTrackArtistWhileTitleStoredExceptions,
         refuseSelectionImportOverPendingUnlinkExceptions,
         pickOverPendingRetryExceptions,
+        refusePickPressingExceptions,
         openFindOnlineSearchExceptions,
         openFolderExceptions,
         openImportedFolderExceptions,
@@ -301,6 +302,32 @@ extension WorkBudgets {
             (
                 "Each of the two rows' step line reads an apply that the newer pick changes: the failed row's retry ends, and the picked row's apply starts and its read begins.",
                 ["SubscriptionReader": [.body: 4]]
+            )
+        ]
+    )
+
+    static let refusePickPressingExceptions = exceptions(
+        of: .importPane(.refusePickPressing),
+        [
+            (
+                "The pane draws as the pick starts, with the read it waits on, and as core's refusal of it arrives. A refusal that another row says goes as the pick starts, so both rows draw twice.",
+                [
+                    "CandidateRuntimeReader": [.body: 2],
+                    "CatalogApplyStepLine": [.body: 2],
+                    "FindOnlineAutomaticSection": [.body: 2],
+                    "MacFindOnline": [.body: 2],
+                    "MacFindOnlineContainer": [.body: 2],
+                    "MacImportFolder": [.body: 2],
+                    "MacPressingRow": [.body: 4],
+                    "MacPressingTable": [.body: 2],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseGroup": [.body: 2],
+                    "PressingCell": [.body: 28],
+                    "PressingTableRow": [.body: 4],
+                    "ReleaseGroupListContent": [.body: 2],
+                    "SplitPart": [.body: 2],
+                    "SubscriptionReader": [.body: 4],
+                ]
             )
         ]
     )
