@@ -62,7 +62,7 @@ struct SavePresetEditor: View {
     private var nameWrites = SerialCommands()
     /// What the Format pop-up writes with.
     @State
-    private var formatWrite = PresetWrite<BridgeSaveFormat>()
+    private var formatAction = PresetWrite<BridgeSaveFormat>()
     @State
     private var presence = ScreenPresence()
 
@@ -196,11 +196,11 @@ struct SavePresetEditor: View {
     }
 
     private var formatPicker: some View {
-        formatWrite.send = changeFormatAfterName
-        return PresetPopUpButton(
+        PresetPopUpButton(
             "Format",
             value: preset.codec.format,
-            write: formatWrite
+            action: formatAction,
+            write: changeFormatAfterName
         ) {
             Self.formatOptions
         }

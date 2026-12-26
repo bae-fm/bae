@@ -12,6 +12,9 @@ struct PresetBitrateRow: View {
     let bitrate: UInt32
     let accepted: [UInt32]
     let update: @MainActor (BridgeSavePreset) async throws -> Void
+    /// What the pop-up writes with.
+    @State
+    private var action = PresetWrite<UInt32>()
 
     /// The bitrates of `accepted` as the pop-up offers them.
     @MacPopUpBuilder<UInt32>
@@ -31,7 +34,8 @@ struct PresetBitrateRow: View {
             PresetPopUpButton(
                 "Bitrate",
                 value: bitrate,
-                write: PresetWrite { bitrate in
+                action: action,
+                write: { bitrate in
                     var changed = preset
                     changed.codec = preset.codec.with(bitrateKbps: bitrate)
                     try await update(changed)

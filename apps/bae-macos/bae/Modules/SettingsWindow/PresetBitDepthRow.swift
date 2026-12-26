@@ -10,6 +10,9 @@ struct PresetBitDepthRow: View {
     let preset: BridgeSavePreset
     let bitDepth: BridgeSaveBitDepth
     let update: @MainActor (BridgeSavePreset) async throws -> Void
+    /// What the pop-up writes with.
+    @State
+    private var action = PresetWrite<BridgeSaveBitDepth>()
 
     /// The bit depths the pop-up offers.
     @MacPopUpBuilder<BridgeSaveBitDepth>
@@ -31,7 +34,8 @@ struct PresetBitDepthRow: View {
             PresetPopUpButton(
                 "Bit depth",
                 value: bitDepth,
-                write: PresetWrite { bitDepth in
+                action: action,
+                write: { bitDepth in
                     var changed = preset
                     changed.codec = preset.codec.with(bitDepth: bitDepth)
                     try await update(changed)

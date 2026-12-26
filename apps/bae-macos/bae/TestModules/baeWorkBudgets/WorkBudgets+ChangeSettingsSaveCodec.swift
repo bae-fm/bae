@@ -72,8 +72,8 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The pop-up that was chosen from draws the choice at once and again as its write returns, and the Bit depth pop-up redraws with its row for each read.",
-                ["PresetPopUpButton": [.body: 5]]
+                "The pop-up that was chosen from draws the choice at once, and again as its write returns.",
+                ["PresetPopUpButton": [.body: 4]]
             ),
         ]
     )

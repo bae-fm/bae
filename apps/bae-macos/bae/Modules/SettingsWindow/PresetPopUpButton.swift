@@ -3,19 +3,18 @@ import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
+import os.log
 
-/// What a `PresetPopUpButton` writes the chosen line with. SwiftUI can't
-/// compare closures, so a view whose body runs more often than its pop-up
-/// changes keeps one in its state and hands the pop-up the same one on each
-/// run.
+private let logger = Logger.bae("PresetPopUpButton")
+
+/// What a `PresetPopUpButton` runs when the person chooses a line. The view
+/// that shows the pop-up keeps one in its state and hands the pop-up the same
+/// one on each run of its body, so SwiftUI, which can't compare closures, has
+/// none to count as a change to the pop-up.
 @MainActor
 final class PresetWrite<Value> {
-    /// The closure that the view's latest run gave.
-    var send: (@MainActor (Value) async throws -> Void)?
-
-    init(_ send: (@MainActor (Value) async throws -> Void)? = nil) {
-        self.send = send
-    }
+    /// The closure of the pop-up that was built last.
+    fileprivate var send: (@MainActor (Value) async throws -> Void)?
 }
 
 /// A pop-up of the format editor: it writes the chosen line, and draws it
@@ -27,26 +26,32 @@ struct PresetPopUpButton<Value: Hashable>: View {
     private let title: LocalizedStringKey
     /// What the preset's live read has.
     private let value: Value
-    private let write: PresetWrite<Value>
+    private let action: PresetWrite<Value>
     private let options: () -> [MacPopUpEntry<Value>]
 
     @Environment(UiStore.self)
     private var uiStore
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(BugReports.self)
+    private var bugReports
     @State
     private var chosen: HeldWhileWriting<Value>?
 
+    /// `write` writes the value the person chooses, and `action` keeps the
+    /// newest `write`.
     init(
         _ title: LocalizedStringKey,
         value: Value,
-        write: PresetWrite<Value>,
+        action: PresetWrite<Value>,
+        write: @escaping @MainActor (Value) async throws -> Void,
         @MacPopUpBuilder<Value> options:
             @escaping () -> [MacPopUpEntry<Value>]
     ) {
+        action.send = write
         self.title = title
         self.value = value
-        self.write = write
+        self.action = action
         self.options = options
     }
 
@@ -66,10 +71,17 @@ struct PresetPopUpButton<Value: Hashable>: View {
         // A pop-up also selects the line it already has chosen. That is no
         // change: core would name a format that has a default name anew.
         guard choice != shown else { return }
-        HeldWhileWriting.start(&chosen, holding: choice)
-        guard let send = write.send else {
-            preconditionFailure("The pop-up's view gives its write a closure")
+        guard let send = action.send else {
+            uiStore.showError(
+                logger.reportBug(
+                    operation: "write a line chosen in the format editor",
+                    detail: "the pop-up's action has no closure",
+                    to: bugReports
+                )
+            )
+            return
         }
+        HeldWhileWriting.start(&chosen, holding: choice)
         let uiStore = uiStore
         UnansweredCommand.task(counting: commandCount) {
             do {
