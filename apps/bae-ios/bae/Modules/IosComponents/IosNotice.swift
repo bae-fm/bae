@@ -266,3 +266,19 @@ public struct IosNotice: View {
         subtitle == nil ? .body : .strong
     }
 }
+
+extension IosNotice {
+    /// Why something failed, with no fill, and Details when the error says
+    /// more than its line. Details sets `details`, which the screen shows in
+    /// its `failureAlert`.
+    public init(failure: DisplayError, details: Binding<DisplayError?>) {
+        self.init(
+            Text(verbatim: failure.line),
+            tone: .danger,
+            look: .quiet,
+            secondary: failure.detail.map { _ in
+                IosNoticeButton(label: Text("Details")) { details.wrappedValue = failure }
+            }
+        )
+    }
+}

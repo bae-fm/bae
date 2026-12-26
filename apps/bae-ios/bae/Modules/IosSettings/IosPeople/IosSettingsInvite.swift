@@ -113,16 +113,9 @@ struct IosSettingsInvite: View {
                     }
                 }
                 if let failure {
-                    IosNotice(
-                        Text(verbatim: failure.line),
-                        tone: .danger,
-                        look: .quiet,
-                        secondary: IosNoticeButton(label: Text("Details")) {
-                            details = failure
-                        }
-                    )
-                    .padding(.horizontal, ThemeSpace.edge)
-                    .padding(.bottom, ThemeSpace.section)
+                    IosNotice(failure: failure, details: $details)
+                        .padding(.horizontal, ThemeSpace.edge)
+                        .padding(.bottom, ThemeSpace.section)
                 }
             }
         }

@@ -155,14 +155,7 @@ extension IosSettingsAddDevice {
 
     /// Why the sheet has no code to show, or can't follow it.
     private func failure(_ error: DisplayError) -> some View {
-        IosNotice(
-            Text(verbatim: error.line),
-            tone: .danger,
-            look: .quiet,
-            secondary: error.detail.map { _ in
-                IosNoticeButton(label: Text("Details")) { details = error }
-            }
-        )
-        .padding(ThemeSpace.edge)
+        IosNotice(failure: error, details: $details)
+            .padding(ThemeSpace.edge)
     }
 }

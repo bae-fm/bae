@@ -50,7 +50,9 @@ struct IosSettingsInviteCode: View {
         IosSheet(Text("Invite"), end: .done) {
             ScrollView {
                 if let unread = shownCode.failure {
-                    unreadNotice(unread)
+                    IosNotice(failure: unread, details: $failure)
+                        .padding(.horizontal, ThemeSpace.edge)
+                        .padding(.top, ThemeSpace.section)
                 }
                 else if let invite, let storage = configStore.storage {
                     IosInvite(stage: stage(invite, storage), onCancel: { onCancelInvite(invite) }) {
@@ -84,19 +86,6 @@ struct IosSettingsInviteCode: View {
         .onAppear { shownCode.open(inviteId, in: membership) }
         .onDisappear { shownCode.close() }
         .countsLayout(countsBody)
-    }
-
-    private func unreadNotice(_ unread: DisplayError) -> some View {
-        IosNotice(
-            Text(verbatim: unread.line),
-            tone: .danger,
-            look: .quiet,
-            secondary: unread.detail.map { _ in
-                IosNoticeButton(label: Text("Details")) { failure = unread }
-            }
-        )
-        .padding(.horizontal, ThemeSpace.edge)
-        .padding(.top, ThemeSpace.section)
     }
 
     private func stage(_ invite: BridgeInvite, _ storage: BridgeStorageLocation) -> IosInviteStage {
