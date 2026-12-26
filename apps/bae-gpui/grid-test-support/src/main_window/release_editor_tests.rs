@@ -65,7 +65,10 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
         });
         library.release_edit_save = Some(Arc::new(move |form, _| {
             given.lock().unwrap().clone_from(&form.album_artists);
-            Ok(("album-1".into(), form.clone()))
+            // Core answers the form opened on what the save wrote, which has no change.
+            let mut saved = form.clone();
+            saved.changed = false;
+            Ok(("album-1".into(), saved))
         }));
         let people = Arc::get_mut(&mut library.people).expect("no session reads the people");
         library_finds(people, added, &[]);
@@ -82,9 +85,9 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     press(&mut app, "pick-list-add", settle);
 
     let budget = WorkBudget::discrete("Save").allow_draws(
-        5,
-        "GPUI draws the press, the release, the save's answer, the saved form's parts as the \
-         editor closes and the album card that the editor leaves under the pointer",
+        4,
+        "GPUI draws the press, the release, the saved form's parts as the editor closes and the \
+         album card that the editor leaves under the pointer",
     );
     app.interaction(budget, |window| window.click("release-editor-identify-save"));
     let changes = app.host.line.arguments("release_edit.change");

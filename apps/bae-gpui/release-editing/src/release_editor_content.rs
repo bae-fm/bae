@@ -78,6 +78,19 @@ impl ReleaseEditorActionRow {
     pub(crate) fn importing(&self) -> bool {
         matches!(self, Self::Importing(_))
     }
+
+    /// Whether the card draws `next` as it draws this row. It draws an import's row again each
+    /// time.
+    pub(crate) fn draws_as(&self, next: &Self) -> bool {
+        match (self, next) {
+            (Self::Saving(row), Self::Saving(next)) => {
+                row.command == next.command
+                    && row.notice == next.notice
+                    && row.offers_cancel() == next.offers_cancel()
+            }
+            (Self::Importing(_) | Self::Saving(_), _) => false,
+        }
+    }
 }
 
 /// An import's commit: how many rows nobody has named, the folder's check, where the import goes
@@ -109,7 +122,16 @@ pub struct ReleaseSaveRow {
     pub notice: Option<DisplayError>,
 }
 
+impl ReleaseSaveRow {
+    /// Whether *Cancel* is on while the editor takes changes: the form differs from the saved
+    /// release and no command runs.
+    fn offers_cancel(&self) -> bool {
+        self.save.changed && matches!(self.command, ReleaseFormCommand::Idle)
+    }
+}
+
 /// What runs on a saved release's form. *Cancel* and *Save* are off unless it is idle.
+#[derive(PartialEq)]
 pub enum ReleaseFormCommand {
     Idle,
     /// A save, a reset or a clear, with the line a save shows while it reads audio files.

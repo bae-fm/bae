@@ -197,9 +197,12 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
     }
 
     pub(crate) fn set_actions(&mut self, actions: ReleaseEditorActionRow, cx: &mut Context<Self>) {
+        let drawn = self.actions.draws_as(&actions);
         self.actions = actions;
-        self.show_step(FastValueArrival::Pushed, cx);
-        cx.notify();
+        if !drawn {
+            self.show_step(FastValueArrival::Pushed, cx);
+            cx.notify();
+        }
     }
 
     pub(crate) fn set_editable(
