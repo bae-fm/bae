@@ -77,6 +77,8 @@ extension WorkBudgets {
         .cancelSearch: 73,
         .openAlbumFromSearch: 205,
         .showAlbums: 77,
+        // Each of the two unread rows' places the list draws before its rows
+        // arrive is a counted view, asked three questions.
         .showArtists: 59,
         .showComposers: 59,
         .groupAlbumsByArtist: 44,
@@ -148,8 +150,12 @@ extension WorkBudgets {
         .galleryStrip(.newWidth): 159,
         .zoomAlbumPicture: 0,
         .closeAlbumGallery: 0,
+        // The total includes three questions for each of the page's two unread
+        // rows' places.
         .openListedArtist: 202,
         .openListedComposer: 121,
+        // The total includes three questions for each of the list's three
+        // unread rows' places.
         .seeAllPersonAlbums: 100,
         .closePersonSection: 0,
         .openAlbumFromPerson: 215,
@@ -172,6 +178,8 @@ extension WorkBudgets {
         .openPersonWebsite: 0,
         .cancelPersonWebsite: 0,
         .openPersonOptions: 0,
+        // The longer bio moves the list, which asks each of three unread
+        // rows' places one question.
         .expandPersonBio: 48,
         .openPersonBioSources: 17,
         .pickPersonBioSource: 23,
