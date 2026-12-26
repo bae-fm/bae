@@ -85,8 +85,10 @@ pub(crate) struct ReleaseEditorCatalogSearch<I: Importer, H: ImageCore> {
     _reads: Subscription,
 }
 
-/// What the search's controls do to the editor that opened it.
+/// What the editor that opens the search gives it.
 pub(crate) struct CatalogSearchHost {
+    /// Whether the editor takes changes now, which the search's controls start with.
+    pub enabled: bool,
     /// Leaves the search for the card.
     pub back: WindowAction,
     /// Applies the pressing the link names to the form.
@@ -140,7 +142,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
                     find_online,
                     parts_window,
                     config,
-                    Self::shown(None, true),
+                    Self::shown(None, host.enabled),
                     window,
                     cx,
                 )
@@ -156,7 +158,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
             reader,
             state: pane_state,
             pane,
-            enabled: true,
+            enabled: host.enabled,
             window: window_id,
             _reads: reads,
         };

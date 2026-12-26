@@ -6,14 +6,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use bae_gpui_app_host::component_window::{enabled, takes_clicks};
 use bae_gpui_app_host::editor_fixtures::owe_search_reads;
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
+use bae_gpui_app_host::release_gallery;
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImportStatus,
-    BridgeError, BridgeErrorCategory, BridgeImportStep, BridgeImportedRelease,
-    BridgeMetadataPresentation, BridgePrepareStep, BridgeReleasePart, BridgeSelectionOffer,
-    BridgeTriageTab,
+    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImportStatus, BridgeCoverKey, BridgeError, BridgeErrorCategory, BridgeImportStep, BridgeImportedRelease, BridgeMetadataPresentation, BridgePrepareStep, BridgeReleaseGalleryRequest, BridgeReleasePart, BridgeSelectionOffer, BridgeTriageTab,
 };
 use bae_gpui_work_budgets::{
     import_pane_follow_skipped, import_pane_retry_imported, import_pane_separate_unpicked,
@@ -360,6 +359,10 @@ async fn a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_ans
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
     stage.answer(imported_release(ALBUM));
+    let controls = |stage: &mut SectionStage| {
+        ["Save", "Change cover", "Unlink"].map(|label| enabled(&mut stage.window, label))
+    };
+    assert_eq!(controls(&mut stage), [true, true, true]);
     let press = |stage: &mut SectionStage| {
         stage.window.click("release-editor-identify-save");
         stage.window.click("release-editor-cover");
@@ -378,6 +381,7 @@ async fn a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_ans
     let again = WorkBudget::discrete("Press the previous folder's editor")
         .allow_draws(6, "GPUI draws the presses and releases");
     stage.counted(again, press);
+    assert_eq!(controls(&mut stage), [false, false, false]);
     assert_eq!(stage.calls("save_release_edit"), Vec::<String>::new());
     assert_eq!(stage.calls("subscribe_release_gallery"), Vec::<String>::new());
     assert_eq!(stage.calls("release_edit.change"), Vec::<String>::new());
@@ -385,6 +389,7 @@ async fn a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_ans
     // The folder selected again takes changes.
     stage.select(&[FIRST]);
     stage.answer(imported_release(ALBUM));
+    assert_eq!(controls(&mut stage), [true, true, true]);
     stage.click("Unlink", "release-editor-unlink", 1);
     assert_eq!(stage.calls("release_edit.change").len(), 1);
     stage.finish();
@@ -404,6 +409,8 @@ async fn a_previous_imported_folders_search_takes_no_pick(_cx: &mut TestAppConte
     let press = |stage: &mut SectionStage| {
         stage.window.visual.simulate_click(row, Modifiers::none());
     };
+    stage.window.activate_accessibility();
+    assert!(row_takes_clicks(&mut stage));
 
     let picking = WorkBudget::discrete("Pick before the pick's answer")
         .allow_draws(3, "GPUI draws the search turning off, the press and the answer");
@@ -415,6 +422,40 @@ async fn a_previous_imported_folders_search_takes_no_pick(_cx: &mut TestAppConte
     let again = WorkBudget::discrete("Pick in the previous folder's search")
         .allow_draws(2, "GPUI draws the press and the release");
     stage.counted(again, press);
+    assert!(!row_takes_clicks(&mut stage));
+    assert_eq!(stage.calls("apply_release_edit_catalog"), Vec::<String>::new());
+    stage.finish();
+}
+
+/// Whether the row that a search lists for [`PRESSING`] takes a click.
+fn row_takes_clicks(stage: &mut SectionStage) -> bool {
+    takes_clicks(&stage.window.node_of_element(&PRESSING.into()))
+}
+
+#[gpui::test]
+async fn a_search_opened_from_a_previous_folders_cover_is_off(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(imported_release(ALBUM));
+    stage.click("Open the cover", "release-editor-cover", 1);
+    let front = BridgeCoverKey::File { file_id: "front".into() };
+    let mut pictureless = release_gallery::gallery(&[], &front);
+    pictureless.catalog_linked = false;
+    let request = BridgeReleaseGalleryRequest { release_id: RELEASE.into(), focus: None };
+    stage.galleries.answer(request, Some(pictureless));
+    stage.settle();
+    // Core selects another folder while the sheet is open, as it does once it has combined
+    // folders.
+    stage.select(&[SECOND]);
+    stage.click("Find a release", "cover-find-release", 1);
+    owe_search_reads(&stage.release_search);
+    stage.settle();
+
+    let row = stage.window.visual.debug_bounds(PRESSING).expect("the search's row").center();
+    stage.window.activate_accessibility();
+    assert!(!row_takes_clicks(&mut stage));
+    stage.window.visual.simulate_click(row, Modifiers::none());
+    stage.settle();
     assert_eq!(stage.calls("apply_release_edit_catalog"), Vec::<String>::new());
     stage.finish();
 }

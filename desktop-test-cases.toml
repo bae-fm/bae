@@ -4717,6 +4717,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_folders_controls_are_off_until_the_next_ones_reads_answer",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_answer",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_search_takes_no_pick",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_search_opened_from_a_previous_folders_cover_is_off",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_list_row",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_pane",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::keep_as_separate_releases",

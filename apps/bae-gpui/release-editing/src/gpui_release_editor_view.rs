@@ -627,7 +627,7 @@ where
         });
         let (parts, services) = (self.parts.search.clone(), self.services.clone());
         let release = self.session.read(cx).release_id().to_owned();
-        let host = CatalogSearchHost { back, pick };
+        let host = CatalogSearchHost { enabled: self.enabled, back, pick };
         let search = cx.new(|cx| {
             ReleaseEditorCatalogSearch::new(parts, services, release, section, host, window, cx)
         });

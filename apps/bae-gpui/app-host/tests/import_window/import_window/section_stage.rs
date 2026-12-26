@@ -4,7 +4,7 @@ use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::{
     component_window,
-    editor_fixtures::{album_services, opening, people_services, saved_release_parts},
+    editor_fixtures::{album_services, opening, people_services, saved_release_parts, Galleries},
     folder_fixtures::{picture_of, Reads, FIRST, SECOND},
     import_fixtures::{folder_row, live, request},
     list_parts::{self, ListParts},
@@ -91,6 +91,8 @@ pub(super) struct SectionStage {
     pub(super) editing: Rc<FakeReleaseEditing>,
     /// The catalog search of the imported release's editor.
     pub(super) release_search: Rc<FakeCandidateSearch>,
+    /// The galleries of the imported release's cover sheet.
+    pub(super) galleries: Galleries,
     alert: Entity<AppErrorAlert>,
     menus: Entity<Presentations>,
     strings: Entity<Strings>,
@@ -244,6 +246,7 @@ impl SectionStage {
             FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, |form, _| Ok(form.clone()));
         let opened = editing.clone();
         let release_search = Rc::new(FakeCandidateSearch::new(line.clone()));
+        let galleries = Galleries::default();
 
         let (section_parts, following) = app.cx.update(|cx| {
             let observation = cx.new(|_| {
@@ -334,7 +337,7 @@ impl SectionStage {
                 line.clone(),
                 opened,
                 release_search.clone(),
-                Default::default(),
+                galleries.clone(),
                 images.clone(),
                 FakePeopleFixtures::default(),
                 ui.clone(),
@@ -417,6 +420,7 @@ impl SectionStage {
             selection,
             editing,
             release_search,
+            galleries,
             alert,
             menus: drawn_menus,
             strings: drawn_strings,
