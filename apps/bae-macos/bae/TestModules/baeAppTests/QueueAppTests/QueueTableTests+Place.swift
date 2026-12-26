@@ -45,22 +45,7 @@ extension QueueTableTests {
     @MainActor
     @Test("the queue has its list keep the top row while the table keeps one")
     func theQueueKeepsItsListsTopRowOnlyWhileItIsOnTop() async throws {
-        let kept = CallLog<Bool>()
-        try await AppHostedWindow.with(
-            Self.table(
-                Self.numberedEntries(5, prefix: "u"),
-                context: Self.lane(.context, Self.numberedEntries(60)),
-                calls: Calls(),
-                recorder: MotionRecorder(),
-                keep: { kept.record($0) }
-            ),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
+        try await Self.withKeptAnswers { table, host, kept in
             #expect(kept.all.last == false)
 
             // A heading, five Up Next entries, the heading of what's playing
@@ -69,12 +54,6 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             #expect(kept.all.last == true)
 
-            for row in [2, 6] {
-                try Self.scroll(table, toRow: row, offset: 0)
-                try await SnapshotTestSupport.settle(host)
-                #expect(kept.all.last == false, "row \(row) on top")
-            }
-
             try Self.scroll(table, toRow: 7, offset: 0)
             try await SnapshotTestSupport.settle(host)
             #expect(kept.all.last == true)
@@ -82,6 +61,56 @@ extension QueueTableTests {
             try Self.scroll(table, toRow: 0, offset: -table.rect(ofRow: 0).minY)
             try await SnapshotTestSupport.settle(host)
             #expect(kept.all.last == false)
+        }
+    }
+
+    /// Row 2 is an Up Next entry, and row 6 the heading of what's playing
+    /// from: neither is an entry of that list.
+    @MainActor
+    @Test(
+        "the queue has its list keep no top row under another row",
+        arguments: [2, 6]
+    )
+    func theQueueHasItsListKeepNoTopRowUnderAnotherRow(
+        row: Int
+    ) async throws {
+        try await Self.withKeptAnswers { table, host, kept in
+            try Self.scroll(table, toRow: 20, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            #expect(kept.all.last == true)
+
+            try Self.scroll(table, toRow: row, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            #expect(kept.all.last == false)
+        }
+    }
+
+    /// Five Up Next entries above sixty of what's playing from, settled, with
+    /// each answer the table gives that list of whether to keep its top row.
+    @MainActor
+    private static func withKeptAnswers(
+        _ body:
+            @MainActor (
+                QueueNSTableView, HostedView<AnyView>, CallLog<Bool>
+            ) async throws -> Void
+    ) async throws {
+        let kept = CallLog<Bool>()
+        try await AppHostedWindow.with(
+            table(
+                numberedEntries(5, prefix: "u"),
+                context: lane(.context, numberedEntries(60)),
+                calls: Calls(),
+                recorder: MotionRecorder(),
+                keep: { kept.record($0) }
+            ),
+            in: .stores,
+            size: size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            try await body(table, host, kept)
         }
     }
 

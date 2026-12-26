@@ -109,7 +109,10 @@ async fn the_queue_keeps_its_lists_top_row_only_while_it_is_on_top(_cx: &mut Tes
     // An Up next entry on top.
     scroll_up(&mut queue, at, 10);
     assert!(!keeps(&queue));
-    scroll_down_rows(&mut queue, at, 10);
+    // The heading of what's playing from on top.
+    scroll_down_rows(&mut queue, at, 4);
+    assert!(!keeps(&queue));
+    scroll_down_rows(&mut queue, at, 6);
     assert!(keeps(&queue));
     scroll_up(&mut queue, at, 20);
     assert!(!keeps(&queue));
