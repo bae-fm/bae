@@ -273,7 +273,9 @@ screens with the same layout, colours and controls, with these differences:
   Linux a password field keeps no earlier text, so Undo does nothing there.
 - A field for a stored setting keeps its accepted draft while focused.
   Outside focus, the field follows stored updates once it has sent what the
-  person typed and bae has stored it. A field keeps a text that bae could not
+  person typed and bae has stored it. Once bae has stored the text and the
+  person has left the field, the field shows the stored value, also when that
+  value is the one from before the edit. A field keeps a text that bae could not
   store, also when the stored value changes. An empty field keeps its
   hint. An empty-value mark disappears while the field has focus. The field
   sends a changed draft, including an intentional clear, after 400 ms without

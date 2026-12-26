@@ -207,8 +207,9 @@ pub fn import_pane_commit_field() -> WorkBudget {
 /// Another write removes the label above the one being typed in, which the person then leaves.
 pub fn import_pane_leave_moved_label() -> WorkBudget {
     WorkBudget::discrete("leave a label after the one above it is removed").allow_draws(
-        4,
-        "GPUI draws the other write's draft, the press, the release and core's answer",
+        5,
+        "GPUI draws the other write's draft, the press, the release, the draft core stores and \
+         core's answer",
     )
 }
 

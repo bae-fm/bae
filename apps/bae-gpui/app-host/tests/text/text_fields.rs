@@ -226,10 +226,25 @@ async fn clearing_a_field_is_an_edit(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_commit_request_sends_a_pending_edit_once_before_blur(_cx: &mut TestAppContext) {
-    let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture = Fixture::open_saving(
+        "Home music".into(),
+        None,
+        AccentChoice::Mint,
+        InputKind::Text,
+        Some(held),
+    )
+    .await;
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.input("Edit the name", |window| window.type_text("A"));
-    fixture.commit_edits().await.expect("the name is stored");
+    let commit = fixture.commit_edits();
+    let committed = answer_of(commit, &fixture.app.cx);
+    // A save returns once the screen's read has delivered what it stored.
+    let sent = fixture.commits.borrow()[0].clone();
+    fixture.update_stored(&sent);
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert!(matches!(committed.get(), Some(Ok(()))));
     fixture.blur();
     fixture.advance(400);
     assert_eq!(&*fixture.commits.borrow(), &[fixture.text()]);
@@ -456,6 +471,34 @@ async fn a_stored_update_shows_after_a_commit_request_once_the_sent_text_is_answ
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
     assert_eq!(fixture.text(), "Library name");
+    assert_eq!(&*fixture.commits.borrow(), &["typed"]);
+    fixture.finish();
+}
+
+/// Another write can set the old value back before the screen's read runs again, so the read
+/// delivers no new value, and the write of the field answers that core stored its text.
+#[gpui::test]
+async fn a_stored_text_that_another_write_replaced_shows_the_stored_value(
+    _cx: &mut TestAppContext,
+) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture = Fixture::open_saving(
+        "Home music".into(),
+        None,
+        AccentChoice::Mint,
+        InputKind::Text,
+        Some(held),
+    )
+    .await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
+    fixture.type_keys("Type another name", "typed");
+    fixture.blur();
+    assert_eq!(fixture.text(), "typed");
+
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert_eq!(fixture.text(), "Home music");
     assert_eq!(&*fixture.commits.borrow(), &["typed"]);
     fixture.finish();
 }

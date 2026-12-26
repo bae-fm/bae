@@ -48,7 +48,7 @@ fn place(index: usize, count: usize) -> BridgeListPlace {
 }
 
 /// What a change to the labels or barcodes makes of the form, as core makes it.
-fn change_rows(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
+pub(super) fn change_rows(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     match change {
         ReleaseFormChange::Labels(changes) => {
             let rows = form.values.pressing.labels.iter().map(|row| row.label.clone()).collect();

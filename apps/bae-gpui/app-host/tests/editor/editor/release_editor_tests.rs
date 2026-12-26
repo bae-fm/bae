@@ -15,6 +15,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
     FakeImages, FakeImporter, FakePeople, FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditing,
+    ReleaseEditPart,
 };
 use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
@@ -392,6 +393,7 @@ async fn refuses_to_save_over_refused_track_title(_cx: &mut TestAppContext) {
             FakeReleaseEdit::Change(change @ ReleaseFormChange::Track { .. }) => {
                 let mut after = changed(before, edit)?;
                 change_track(&mut after, change);
+                after.changed_parts = [ReleaseEditPart::Tracks].into();
                 Ok(after)
             }
             _ => changed(before, edit),

@@ -1,6 +1,8 @@
 //! The lookups a person makes in a folder's pane, through the whole section: *Automatic*, the
 //! typed search, a pressing, a field and *Import*.
 
+use std::{collections::VecDeque, sync::Arc};
+
 use bae_gpui_app_host::{
     folder_fixtures::{owe_identify, Reads, FIRST},
     import_fixtures::{candidate_head, candidate_summary},
@@ -13,6 +15,7 @@ use bae_gpui_bae_kit::{
     BridgeTypedSearchHead,
 };
 use bae_gpui_components::CommittedTextField;
+use bae_gpui_fake_core::{FakeImportCandidateQueries, OwedAnswers};
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
     import_command_answer, import_pane_commit_field, import_pane_identify,
@@ -334,6 +337,7 @@ async fn the_text_being_typed_in_a_removed_label_is_refused(_cx: &mut TestAppCon
 async fn a_typed_name_stays_with_its_label(_cx: &mut TestAppContext) {
     let mut stage = types_over_the_second_label().await;
 
+    core_stores_next(&stage, &[label(2, "Label New")]);
     stage.counted(import_pane_leave_moved_label(), |stage| {
         another_write_leaves(stage, &[label(2, "Label B")]);
         stage.window.click("album-title");
@@ -451,10 +455,26 @@ async fn an_added_label_joins_the_labels_another_write_left(_cx: &mut TestAppCon
 
 /// Has core store `labels` as it makes the next change of the labels.
 fn core_stores_next(stage: &SectionStage, labels: &[BridgeRawLabelEdit]) {
-    let candidates = stage.candidates.clone();
-    let summary = labelled_draft(label_rows(labels));
-    stage.app.host.line.change_on_next_write("change_candidate_labels", move || {
+    core_stores_in_turn(stage, &[labels]);
+}
+
+/// Has core store the next changes of the labels, each leaving the draft with the next of
+/// `drafts`.
+fn core_stores_in_turn(stage: &SectionStage, drafts: &[&[BridgeRawLabelEdit]]) {
+    let drafts = drafts.iter().map(|labels| labelled_draft(label_rows(labels))).collect();
+    store_in_turn(stage.app.host.line.clone(), stage.candidates.clone(), drafts);
+}
+
+fn store_in_turn(
+    line: OwedAnswers,
+    candidates: Arc<FakeImportCandidateQueries>,
+    mut drafts: VecDeque<BridgeCandidateDraftSummary>,
+) {
+    let Some(summary) = drafts.pop_front() else { return };
+    let next = line.clone();
+    line.change_on_next_write("change_candidate_labels", move || {
         candidates.summary.answer(FIRST.to_vec(), Some(summary));
+        store_in_turn(next, candidates, drafts);
     });
 }
 
@@ -486,6 +506,8 @@ async fn an_import_stores_each_text_of_a_label_row(_cx: &mut TestAppContext) {
     stage.window.type_text("CAT-NEW");
     stage.settle();
 
+    let stored = BridgeRawLabelEdit { catalog_number: "CAT-NEW".into(), ..label(1, "Label New") };
+    core_stores_next(&stage, &[stored]);
     stage.click("Import", "release-editor-identify-import", 2);
 
     // Import sends the focused number, and the refused name again, in either order.
@@ -524,11 +546,13 @@ async fn removing_a_label_takes_its_refused_text(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn removing_a_label_during_a_pause_keeps_it_removed(_cx: &mut TestAppContext) {
     let [first, second] = [label(1, "Label A"), label(2, "Label B")];
-    let mut stage = showing_labels(&[first, second.clone()]).await;
+    let mut stage = showing_labels(&[first.clone(), second]).await;
     type_over_label(&mut stage, "label-name-1");
-    core_stores_next(&stage, &[second]);
+    let renamed = label(2, "Label New");
+    core_stores_in_turn(&stage, &[&[first, renamed.clone()], &[renamed]]);
 
-    stage.click("Remove a label", "remove-label-0", 2);
+    // The two writes' answers and the draft that core stores with them.
+    stage.click("Remove a label", "remove-label-0", 3);
     stage.counted(import_command_answer("the pause in typing ends"), |stage| {
         stage.app.cx.executor().advance_clock(CommittedTextField::DELAY);
         stage.settle();
@@ -583,6 +607,10 @@ async fn a_name_sent_after_a_refused_removal_keeps_both_rows(_cx: &mut TestAppCo
     refuse_next_label_change(&stage);
     stage.counted(import_command_answer("core refuses the removal"), |stage| {
         stage.app.host.line.release("change_candidate_labels");
+        // The removal takes its refusal before core is told what the name's write stores.
+        assert!(stage.app.host.line.hand_on("change_candidate_labels"));
+        stage.app.cx.run_until_parked();
+        core_stores_next(stage, &[label(1, "Label A"), label(2, "Label Newer")]);
         stage.settle();
     });
 

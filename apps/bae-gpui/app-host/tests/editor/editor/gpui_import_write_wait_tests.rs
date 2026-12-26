@@ -18,7 +18,7 @@ use super::{
     import_folder_stage::{FolderStage, Reads, FIRST, SECOND},
     release_table_fixtures::{one_side, track_row},
 };
-use crate::test_strings::strings_in;
+use crate::{import_fixtures::candidate_summary, test_strings::strings_in};
 
 #[gpui::test]
 async fn an_import_waits_for_the_field_to_be_stored(_cx: &mut TestAppContext) {
@@ -43,9 +43,13 @@ async fn an_import_waits_for_the_field_to_be_stored(_cx: &mut TestAppContext) {
     assert!(stage.imported.borrow().is_empty());
     assert_eq!(*stage.errors.borrow(), [refused.clone(), refused]);
 
-    stage
-        .window
-        .input("Import once core stores it", |input| input.click("release-editor-identify-import"));
+    stage.core_stores_next(FIELD, candidate_summary("Northern Sound Two", "1987"));
+    let budget = WorkBudget::discrete("Import once core stores it").allow_draws(
+        4,
+        "GPUI draws the press, the release, and two frames for the new title of the draft core \
+         stores",
+    );
+    stage.window.counted(budget, |input| input.click("release-editor-identify-import"));
     assert_eq!(stage.calls("set_candidate_edit_field").len(), 3);
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
     stage.finish();

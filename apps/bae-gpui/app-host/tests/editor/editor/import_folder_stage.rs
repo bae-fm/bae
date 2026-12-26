@@ -5,8 +5,8 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverImageSource,
-    BridgeError, BridgeMetadataPresentation, BridgePictureFit,
+    BridgeCandidateDraftSummary, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
+    BridgeCoverImageSource, BridgeError, BridgeMetadataPresentation, BridgePictureFit,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -340,6 +340,15 @@ impl FolderStage {
             "GPUI draws the press, the release, the row's spinner and core's answer to the pick",
         );
         self.window.counted(budget, |input| input.click("pressing:MusicBrainz:hr-1042-mb"));
+    }
+
+    /// Has core store `summary` as it makes the next write named `name`, so that the draft's
+    /// read delivers it before the write answers, as a save does.
+    pub(super) fn core_stores_next(&self, name: &str, summary: BridgeCandidateDraftSummary) {
+        let candidates = self.candidates.clone();
+        self.window.app.host.line.change_on_next_write(name, move || {
+            candidates.summary.answer(FIRST.to_vec(), Some(summary));
+        });
     }
 
     /// Types `text` into the field with the focus, each character its own input.

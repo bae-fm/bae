@@ -6,8 +6,8 @@ pub(super) use bae_gpui_app_host::editor_fixtures::{saved, Galleries};
 use bae_gpui_app_host::{editor_fixtures::saved_release_parts, release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
     bridge_validation_reason_key, bridge_words::LocalizedFailure, theme::GpuiWindowTheme,
-    BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeMessage, BridgePictureFit,
-    BridgeValidationReason,
+    BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeLabelChange,
+    BridgeMessage, BridgePictureFit, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -23,7 +23,7 @@ use gpui::{
     Render, Styled, Task, Window,
 };
 
-use super::release_editor_interaction_tests_pressing::field_values;
+use super::release_editor_interaction_tests_pressing::{change_rows, field_values};
 use crate::{component_window::ComponentWindow, pictures::png, test_strings::english, FakeApp};
 
 pub(super) use release_gallery::RELEASE;
@@ -47,18 +47,36 @@ pub(super) fn error_line(error: &BridgeError) -> String {
     error.localized_line(&english()).expect("a failure the editor states has a line")
 }
 
-/// What a change makes of a form that a test gives no rule for: it differs from the saved one.
+/// What a change makes of a form that a test gives no rule for: it differs from the saved one,
+/// with the text that fields send as core holds it. Its rows stay, so that a test finds the same
+/// card after each press.
 pub(super) fn changed(
     before: &FakeReleaseEditSnapshot,
     edit: &FakeReleaseEdit,
 ) -> Result<FakeReleaseEditSnapshot, BridgeError> {
     let mut after = before.clone();
     after.changed = true;
-    let title = BridgeCandidateEditField::AlbumTitle;
-    if let FakeReleaseEdit::Change(ReleaseFormChange::Field { field, value }) = edit {
-        if *field == title {
-            after.values.album_title = value.clone();
+    match edit {
+        FakeReleaseEdit::Change(ReleaseFormChange::Field { field, value }) => {
+            let values = &mut after.values;
+            let stored = match field {
+                BridgeCandidateEditField::AlbumTitle => &mut values.album_title,
+                BridgeCandidateEditField::AlbumYear => &mut values.album_year,
+                BridgeCandidateEditField::PressingYear => &mut values.pressing.year,
+            };
+            stored.clone_from(value);
         }
+        FakeReleaseEdit::Change(change @ ReleaseFormChange::Labels(rows))
+            if rows.iter().all(|row| {
+                matches!(
+                    row,
+                    BridgeLabelChange::Name { .. } | BridgeLabelChange::CatalogNumber { .. }
+                )
+            }) =>
+        {
+            change_rows(&mut after, change)
+        }
+        _ => {}
     }
     Ok(after)
 }

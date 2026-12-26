@@ -447,12 +447,21 @@ async fn files_and_containers_give_track_rows(_cx: &mut TestAppContext) {
 async fn leaving_release_fields_writes_each_distinct_year(_cx: &mut TestAppContext) {
     let mut stage = over(one_side(vec![track_row(1)])).await;
 
-    for (field, year) in [("album-year", "2001"), ("release-year", "2011")] {
-        stage.window.input("Focus a year", |input| input.click(field));
-        stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
-        stage.type_text(year);
-    }
-    stage.window.input("Leave the field", |input| input.click("track-title-track-1"));
+    stage.window.input("Focus the album's year", |input| input.click("album-year"));
+    stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+    stage.type_text("2001");
+    let mut draft = candidate_summary("Northern Sound", "2001");
+    stage.core_stores_next("set_candidate_edit_field", draft.clone());
+    let budget = WorkBudget::discrete("Focus the release's year")
+        .allow_draws(3, "GPUI draws the press, the release and the draft core stores");
+    stage.window.counted(budget, |input| input.click("release-year"));
+    stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+    stage.type_text("2011");
+    draft.metadata_draft.pressing.year = "2011".into();
+    stage.core_stores_next("set_candidate_edit_field", draft);
+    let budget = WorkBudget::discrete("Leave the field")
+        .allow_draws(3, "GPUI draws the press, the release and the draft core stores");
+    stage.window.counted(budget, |input| input.click("track-title-track-1"));
 
     let written: Vec<_> =
         stage.calls("set_candidate_edit_field").into_iter().map(|call| call.arguments).collect();
@@ -465,7 +474,7 @@ async fn leaving_release_fields_writes_each_distinct_year(_cx: &mut TestAppConte
     stage.window.app.cx.update(|cx| {
         let shown = pane.read(cx).shown(cx).expect("the folder shows");
         let summary = shown.summary.read(cx).clone().expect("the draft has a summary");
-        assert_eq!(summary.metadata_draft.album_year, "1987");
+        assert_eq!(summary.metadata_draft.album_year, "2001");
     });
     stage.finish();
 }

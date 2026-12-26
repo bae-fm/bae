@@ -33,9 +33,6 @@ pub struct CommittedTextField {
     edited: bool,
     /// Whether a pause in typing sends what was typed.
     saves_after_pause: bool,
-    /// The stored value changed while the field could not show it: it had the focus or unsent
-    /// text, or its latest write had not answered.
-    stored_unshown: bool,
     timer: Option<Task<()>>,
     write: Option<SentWrite>,
     save: Rc<Save>,
@@ -99,7 +96,6 @@ impl CommittedTextField {
             sent,
             edited: false,
             saves_after_pause: true,
-            stored_unshown: false,
             timer: None,
             write: None,
             save: Rc::new(save),
@@ -151,11 +147,7 @@ impl CommittedTextField {
     /// Takes the stored value, which the field shows once it is left and core has stored what
     /// it sent.
     pub fn update_stored(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
-        if self.stored == text {
-            return;
-        }
         self.stored = text;
-        self.stored_unshown = true;
         self.show_stored(window, cx);
     }
 
@@ -223,14 +215,15 @@ impl CommittedTextField {
         self.show_stored(window, cx);
     }
 
-    /// Shows a stored value that the field held back, once nothing is in its way. Text that
-    /// differs from what was last sent is still to be sent: the focus moves before the field is
-    /// told that it was left, which sends that text. An answer that arrives while a later write
-    /// waits is older than what the field shows. A text that core refused stays.
+    /// Shows the stored value once nothing is in its way. Text that differs from what was last
+    /// sent is still to be sent: the focus moves before the field is told that it was left, which
+    /// sends that text. An answer that arrives while a later write waits is older than what the
+    /// field shows. A text that core refused stays. A save returns once the screen reads have
+    /// delivered what it changed, so the field keeps no copy of a stored text, also when another
+    /// write set the old value back and no read delivered a new one.
     fn show_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
         let editor = self.editor.read(cx);
-        if self.stored_unshown
-            && !editor.focus_handle(cx).is_focused(window)
+        if !editor.focus_handle(cx).is_focused(window)
             && self.text_to_store(cx) == self.sent
             && self.write.as_ref().is_none_or(|write| matches!(write.answer.peek(), Some(Ok(()))))
         {
@@ -239,7 +232,6 @@ impl CommittedTextField {
     }
 
     fn restore_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.stored_unshown = false;
         self.edited = false;
         self.editor.update(cx, |editor, cx| editor.set_text(self.stored.clone(), window, cx));
         self.sent = self.editor.read(cx).text().to_owned();
@@ -290,13 +282,11 @@ impl CommittedTextField {
     fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let next = self.text_to_store(cx);
         self.sent.clone_from(&next);
-        // What this write sends replaces a value stored before it.
-        self.stored_unshown = false;
         let save = self.save.clone();
         let answer = save(next, window, cx);
         let answered = answer.clone();
         let shows_stored = cx.spawn_in(window, async move |field, cx| {
-            // Once the text is stored, a value that the field held back can show.
+            // Once the text is stored, the field can show the stored value.
             if answered.await.is_ok() {
                 if let Err(error) =
                     field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
