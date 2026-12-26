@@ -169,7 +169,6 @@ struct StorageManagerRestoreTests {
         waitingFor missing: String?,
         step: BridgeUploadStep? = nil
     ) -> BridgeStorageInspector {
-        let release = StorageManagerFixture.local
         let upload = missing.map { missing in
             BridgeStorageInspectorTransfer.upload(
                 release: StorageManagerFixture.inspectedLocal,
