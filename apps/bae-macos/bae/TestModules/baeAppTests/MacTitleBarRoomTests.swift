@@ -51,14 +51,14 @@ struct MacTitleBarRoomTests {
                 localizedCoreString("core.activity.title")
             )
             #expect(
-                bar.field.trailingInset
+                bar.fieldTrailingInset
                     == room + menu.width + activity.width + 2
                     * ThemeSpace.group
             )
             // The field ends short of the tabs, whose end is this far from
             // the window's trailing edge.
             #expect(
-                bar.field.trailingInset + bar.field.width
+                bar.fieldTrailingInset + bar.fieldWidth
                     <= (bar.width - tabs.width) / 2
             )
         }
@@ -73,7 +73,7 @@ struct MacTitleBarRoomTests {
                 layout: .leftToRight,
                 moving: moving
             ) { bar in
-                widths.append(bar.field.width)
+                widths.append(bar.fieldWidth)
             }
         }
         #expect(widths[0] == widths[1])
@@ -82,8 +82,10 @@ struct MacTitleBarRoomTests {
     /// What a test reads of a hosted title bar.
     private struct HostedBar {
         let width: CGFloat
-        /// Where the bar says its search field is.
-        let field: TrailingRegion
+        /// Where the bar says its search field ends, from the window's
+        /// trailing edge, and how wide it says the field is.
+        let fieldTrailingInset: CGFloat
+        let fieldWidth: CGFloat
         let nodes: [AccessibilityTree.Node]
 
         func element(_ name: String) throws -> CGRect {
@@ -135,10 +137,12 @@ struct MacTitleBarRoomTests {
                     subject: "the title bar"
                 )
                 .nodes
+            let place = try #require(measurements.searchFieldPlace)
             try body(
                 HostedBar(
                     width: size.width,
-                    field: try #require(measurements.searchFieldPlace).field,
+                    fieldTrailingInset: place.trailingInset,
+                    fieldWidth: measurements.searchFieldWidth,
                     nodes: nodes
                 )
             )

@@ -2141,6 +2141,12 @@ reason = "AppKit's text view selects separate parts of its text at once, and a G
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SearchAppTests/SearchInteractionTests+Card.swift::aNarrowingFieldLeavesTheCardsBodyAlone",
+]
+reason = "A resize that narrows the search field also moves the card, and GPUI draws a view again when a resize moves it, where the Mac runs no view's body."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SeekBarAppTests/PlaybackProgressViewTests.swift::PlaybackOpensNoAnimationGroup",
 ]
 reason = "An NSAnimationContext group makes SwiftUI apply its updates, and the GPUI app has neither."

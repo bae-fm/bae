@@ -13,9 +13,9 @@ import SwiftUI
 /// inside the view's bounds is inside the card, at the card's size as it is
 /// when the event comes.
 struct SearchDismissMonitor: NSViewRepresentable {
-    /// The search field's region in the view's top-left space, outside its
-    /// bounds.
-    let searchField: TrailingRegion
+    /// Gives the search field's region in the view's top-left space, outside
+    /// its bounds, as it is when an event comes.
+    let searchField: () -> TrailingRegion
     /// An outside click: the dropdown closes and the field gives up focus.
     let onClickAway: () -> Void
     /// An outside scroll: the dropdown closes; the field keeps focus.
@@ -34,8 +34,8 @@ struct SearchDismissMonitor: NSViewRepresentable {
     }
 
     final class MonitorView: NSView {
-        /// The field's region and what an outside event calls, as the view's
-        /// latest update gave them.
+        /// What gives the field's region and what an outside event calls, as
+        /// the view's latest update gave them.
         var dismissal: SearchDismissMonitor
         /// The direction the field's region is placed in.
         var layoutDirection: LayoutDirection
@@ -93,7 +93,7 @@ struct SearchDismissMonitor: NSViewRepresentable {
             }
             let point = convert(event.locationInWindow, from: nil)
             if bounds.contains(point)
-                || dismissal.searchField
+                || dismissal.searchField()
                     .rect(
                         inWidth: bounds.width,
                         direction: layoutDirection

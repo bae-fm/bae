@@ -46,7 +46,11 @@ struct MacSearchCardContainer: View {
             .accessibilitySortPriority(-1)
             .background(
                 SearchDismissMonitor(
-                    searchField: place.fieldFromCard,
+                    searchField: {
+                        place.fieldFromCard(
+                            width: measurements.searchFieldWidth
+                        )
+                    },
                     onClickAway: {
                         uiStore.showSearchPopover = false
                         NSApp.keyWindow?.makeFirstResponder(nil)
@@ -56,7 +60,7 @@ struct MacSearchCardContainer: View {
                     }
                 )
             )
-            .padding(.trailing, place.field.trailingInset)
+            .padding(.trailing, place.trailingInset)
             .padding(.top, place.cardTop)
             .frame(
                 maxWidth: .infinity,

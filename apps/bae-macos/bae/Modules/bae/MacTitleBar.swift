@@ -106,20 +106,20 @@ struct MacTitleBar: View {
                 // height, which proposes no width, also measures the field at
                 // a width that the bar never shows.
                 .frame(idealWidth: 300, maxWidth: 300)
-                .onGeometryChange(for: CGRect.self) { geometry in
-                    // The field's top and size, not its left: the left
-                    // follows the window's width.
+                // The field's top and bottom and its width apart: a resize
+                // can change the width on each frame, and leaves the rest.
+                .onGeometryChange(for: ClosedRange<CGFloat>.self) { geometry in
                     let frame = geometry.frame(
                         in: .named(SearchOverlaySpace.name)
                     )
-                    return CGRect(
-                        x: 0,
-                        y: frame.minY,
-                        width: frame.width,
-                        height: frame.height
-                    )
+                    return frame.minY...frame.maxY
                 } action: {
-                    measurements.measureSearchField($0)
+                    measurements.measureSearchField(span: $0)
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    measurements.measureSearchField(width: $0)
                 }
 
                 HStack(spacing: ThemeSpace.group) {

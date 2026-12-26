@@ -401,6 +401,49 @@ extension SearchInteractionTests {
         }
     }
 
+    @Test("A resize that narrows the search field leaves the card's body alone")
+    func aNarrowingFieldLeavesTheCardsBodyAlone() async throws {
+        let query = SearchFixture.farAlbum
+        try await SearchFixture.open(query: query) { run, line, clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                // The field narrows only where the bar is short of room, as
+                // it is from this width down to the window's narrowest.
+                try await HostedResize.narrow(
+                    run.window,
+                    steps: 1,
+                    stride: 400
+                )
+                let wider = try searchFieldWidth(in: run)
+                let bodies = try run.recorder.viewWork
+                    .bodies(of: "MacSearchCardContainer")
+
+                try await HostedResize.narrow(
+                    run.window,
+                    steps: 10,
+                    stride: 10
+                )
+
+                #expect(try searchFieldWidth(in: run) < wider)
+                #expect(showsResults(for: query, in: run))
+                #expect(
+                    try run.recorder.viewWork
+                        .bodies(of: "MacSearchCardContainer") == bodies
+                )
+            }
+        }
+    }
+
+    private func searchFieldWidth(in run: GridWindow) throws -> CGFloat {
+        run.frame(of: try #require(try run.elements(of: .textField).first))
+            .width
+    }
+
     @Test(
         "The card ends where the search field does",
         arguments: [LayoutDirection.leftToRight, .rightToLeft]
