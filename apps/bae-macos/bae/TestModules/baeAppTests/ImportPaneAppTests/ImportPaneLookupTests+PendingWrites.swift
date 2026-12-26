@@ -116,10 +116,7 @@ extension ImportPaneLookupTests {
                 )
             case .pickedPressing:
                 try await ImportPaneFixture.listReleases(in: run)
-                try HostedInput.click(
-                    try ImportPaneFixture.pressing("6006-2", in: run),
-                    in: run.window
-                )
+                try ImportPaneFixture.pick("6006-2", in: run)
                 try await goBack(in: run)
             case .keptOwnDraft:
                 try HostedInput.click(
@@ -429,10 +426,7 @@ extension ImportPaneLookupTests {
         try await run.settled("the search to list its releases") {
             (try? ImportPaneFixture.pressing("AL-1234", in: run)) != nil
         }
-        try HostedInput.click(
-            try ImportPaneFixture.pressing("AL-1234", in: run),
-            in: run.window
-        )
+        try ImportPaneFixture.pick("AL-1234", in: run)
         try await run.settled()
         try run.press("Back")
         try await run.settled()
@@ -572,17 +566,11 @@ extension ImportPaneLookupTests {
             try await run.withKeyFocus {
                 try await ImportPaneFixture.listReleases(in: run)
                 run.app.line.hold(call: call)
-                try HostedInput.click(
-                    try ImportPaneFixture.pressing("6006-2", in: run),
-                    in: run.window
-                )
+                try ImportPaneFixture.pick("6006-2", in: run)
                 try await run.settled("the first pick to be sent") {
                     run.calls(call).count == 1
                 }
-                try HostedInput.click(
-                    try ImportPaneFixture.pressing("AL-1234", in: run),
-                    in: run.window
-                )
+                try ImportPaneFixture.pick("AL-1234", in: run)
                 try await run.settled()
                 try run.press("Back")
                 try await run.settled()
