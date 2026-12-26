@@ -35,7 +35,7 @@ extension StorageInspectorTests {
         let stopped = Self.listed("two", problem: .originalChanged)
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
-                run.app.handle.fakeTransfers.deliverStorageInspector(
+                run.app.handle.fakeTransfers.storage.deliverInspector(
                     Self.inspector(files: [waiting, stopped]),
                     of: StorageManagerFixture.local.id
                 )
@@ -71,7 +71,7 @@ extension StorageInspectorTests {
         let files = sent + [Self.listed("three")]
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
-                run.app.handle.fakeTransfers.deliverStorageInspector(
+                run.app.handle.fakeTransfers.storage.deliverInspector(
                     Self.inspector(files: files),
                     of: StorageManagerFixture.local.id
                 )

@@ -64,7 +64,7 @@ extension StorageManagerActionTests {
                     try await run.settled("the cancel to reach core") {
                         !run.calls("cancelOutput").isEmpty
                     }
-                    run.app.handle.fakeTransfers.deliverStorageInspector(
+                    run.app.handle.fakeTransfers.storage.deliverInspector(
                         BridgeStorageInspector(
                             transfers: [],
                             waitingFile: nil,
@@ -97,7 +97,7 @@ extension StorageManagerActionTests {
         try #require(HostedInput.focus(table, in: run.window))
         try HostedInput.click(row: 0, in: table)
         try await run.settled()
-        run.app.handle.fakeTransfers.deliverStorageInspector(
+        run.app.handle.fakeTransfers.storage.deliverInspector(
             BridgeStorageInspector(
                 transfers: [
                     StorageManagerFixture.failedExport(error: exportError)

@@ -120,7 +120,7 @@ extension StorageInspectorTests {
                 try #require(HostedInput.focus(table, in: run.window))
                 try HostedInput.click(row: 0, in: table)
                 try await run.settled()
-                run.app.handle.fakeTransfers.deliverStorageInspector(
+                run.app.handle.fakeTransfers.storage.deliverInspector(
                     inspector(transfers: [transfer]),
                     of: release.id
                 )
@@ -140,7 +140,7 @@ extension StorageInspectorTests {
                     try await run.settled("core to be sent \(call)") {
                         !run.calls(call).isEmpty
                     }
-                    run.app.handle.fakeTransfers.deliverStorageInspector(
+                    run.app.handle.fakeTransfers.storage.deliverInspector(
                         inspector(transfers: leaving),
                         of: release.id
                     )

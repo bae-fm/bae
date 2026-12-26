@@ -32,6 +32,20 @@
             }
         }
 
+        /// The two streams of one `feedOutboxTransfers`: each release's
+        /// upload, and all the files being sent together.
+        public struct OutboxStreams: Sendable {
+            public let releases: FakeTransfersFastValueStream
+            public let total: FakeTransfersFastValueStream
+        }
+
+        /// The two streams of one `feedMoveToThisDeviceTransfers`: each
+        /// release and each file moving to this device.
+        public struct MoveToThisDeviceStreams: Sendable {
+            public let releases: FakeTransfersFastValueStream
+            public let files: FakeTransfersFastValueStream
+        }
+
         private struct DownloadReads {
             var counts: BridgeDownloadCounts?
             var rows: [BridgeDownloadOp]
@@ -46,17 +60,15 @@
         /// test sets it; the others move.
         public let uploadFailure = Recorded<BridgeUploadBatchFailure?>(nil)
         /// The streams the app last opened of the values of each file it
-        /// uploads or downloads to keep, and of each release and file moving to
-        /// this device, which a test feeds.
+        /// uploads or downloads to keep, and of what moves to this device,
+        /// which a test feeds.
         public let uploadFileShares =
             Recorded<FakeTransfersFastValueStream?>(nil)
         public let pinFileShares = Recorded<FakeTransfersFastValueStream?>(nil)
-        public let movingReleases = Recorded<FakeTransfersFastValueStream?>(nil)
-        /// The streams the app last opened of each release's upload and of all
-        /// the files being sent together, which a test feeds.
-        public let outboxReleases = Recorded<FakeTransfersFastValueStream?>(nil)
-        public let outboxTotal = Recorded<FakeTransfersFastValueStream?>(nil)
-        public let movingFiles = Recorded<FakeTransfersFastValueStream?>(nil)
+        public let movingToThisDevice =
+            Recorded<MoveToThisDeviceStreams?>(nil)
+        /// The streams the app last opened of the uploads, which a test feeds.
+        public let outbox = Recorded<OutboxStreams?>(nil)
         #if os(macOS)
             /// What saving a track fails with, when a test sets it.
             public let saveTrackError = Recorded<BridgeError?>(nil)
@@ -74,8 +86,8 @@
             [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
         private let downloads: Recorded<DownloadReads>
         private let suggestedNames: [String: String]
-        /// The desktop Storage Manager's reads.
-        private let storage: FakeStorageManager
+        /// The desktop Storage Manager's reads, whose values a test changes.
+        public let storage: FakeStorageManager
 
         public init(
             line: OwedAnswers,
@@ -409,10 +421,12 @@
         public override func feedMoveToThisDeviceTransfers()
             -> BridgeMoveToThisDeviceFeeds
         {
-            .streams(
-                releases: stream(into: movingReleases),
-                files: stream(into: movingFiles)
+            let streams = MoveToThisDeviceStreams(
+                releases: FakeTransfersFastValueStream(line: line),
+                files: FakeTransfersFastValueStream(line: line)
             )
+            movingToThisDevice.change { $0 = streams }
+            return .streams(releases: streams.releases, files: streams.files)
         }
 
         private func stream(
@@ -429,42 +443,6 @@
             {
                 line.record("transfers.subscribeStorageInspector")
                 return storage.inspector()
-            }
-
-            /// Core's Storage inspector of the release `id` names changes to
-            /// `inspector`.
-            public func deliverStorageInspector(
-                _ inspector: BridgeStorageInspector,
-                of id: String
-            ) {
-                storage.deliverInspector(inspector, of: id)
-            }
-
-            /// Core's Storage upload queue changes to `queue`.
-            public func deliverStorageUploadQueue(
-                _ queue: BridgeUploadQueueRun?
-            ) {
-                storage.deliverUploadQueue(queue)
-            }
-
-            /// Core's Storage download queue changes to `queue`.
-            public func deliverStorageDownloadQueue(
-                _ queue: BridgeReleaseQueueRun?
-            ) {
-                storage.deliverDownloadQueue(queue)
-            }
-
-            /// Fails the Storage list's count reads with `failure`, or has
-            /// them answer again where it is nil. An open read answers so only
-            /// from the next `changeStorageList`.
-            public func failStorageListCount(_ failure: BridgeError?) {
-                storage.failListCount(failure)
-            }
-
-            /// A write to the library: each count read of the Storage list
-            /// answers again.
-            public func changeStorageList() {
-                storage.changeList()
             }
 
             public override func subscribeStorageFile()
@@ -559,10 +537,12 @@
         #endif
 
         public override func feedOutboxTransfers() -> BridgeOutboxFeeds {
-            .streams(
-                releases: stream(into: outboxReleases),
-                total: stream(into: outboxTotal)
+            let streams = OutboxStreams(
+                releases: FakeTransfersFastValueStream(line: line),
+                total: FakeTransfersFastValueStream(line: line)
             )
+            outbox.change { $0 = streams }
+            return .streams(releases: streams.releases, total: streams.total)
         }
     }
 // swiftlint:enable type_body_length

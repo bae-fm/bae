@@ -40,7 +40,7 @@
     /// keeps the releases whose album title or artist contains it, ignoring
     /// case. The list sorts by album title, file count, size and when it was
     /// added; a sort by another column fails the test.
-    final class FakeStorageManager: Sendable {
+    public final class FakeStorageManager: Sendable {
         private let line: OwedAnswers
         private let fixture: FakeStorageFixture
         private let uploadQueueReads = CallLog<FakeStorageUploadQueueRead>()
@@ -104,12 +104,12 @@
         /// The list's count reads fail with `failure`, or answer the count
         /// again where it is nil. An open read answers so only from the next
         /// `changeList`.
-        func failListCount(_ failure: BridgeError?) {
+        public func failListCount(_ failure: BridgeError?) {
             countFailure.change { $0 = failure }
         }
 
         /// A write to the library: each count read of the list answers again.
-        func changeList() {
+        public func changeList() {
             for counted in countReads.all {
                 counted.read.owe(countAnswer(counted.filter, counted.search))
             }
@@ -309,7 +309,7 @@
 
         #if os(macOS)
             /// Core's upload queue changes to `queue`.
-            func deliverUploadQueue(_ queue: BridgeUploadQueueRun?) {
+            public func deliverUploadQueue(_ queue: BridgeUploadQueueRun?) {
                 currentUploadQueue.change { $0 = queue }
                 for read in uploadQueueReads.all { read.changed(to: queue) }
             }
@@ -326,7 +326,7 @@
 
         #if os(macOS)
             /// Core's download queue changes to `queue`.
-            func deliverDownloadQueue(_ queue: BridgeReleaseQueueRun?) {
+            public func deliverDownloadQueue(_ queue: BridgeReleaseQueueRun?) {
                 currentDownloadQueue.change { $0 = queue }
                 for read in downloadQueueReads.all { read.changed(to: queue) }
             }
@@ -350,7 +350,7 @@
 
             /// Core's inspector of the release `id` names changes to
             /// `inspector`.
-            func deliverInspector(
+            public func deliverInspector(
                 _ inspector: BridgeStorageInspector,
                 of id: String
             ) {

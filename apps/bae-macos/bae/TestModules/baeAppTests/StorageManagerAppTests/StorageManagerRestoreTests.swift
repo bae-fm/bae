@@ -56,7 +56,7 @@ struct StorageManagerRestoreTests {
                                 run.names($0).contains("Cancel") && !$0.enabled
                             }
                     )
-                    run.app.handle.fakeTransfers.deliverStorageInspector(
+                    run.app.handle.fakeTransfers.storage.deliverInspector(
                         Self.inspector(waitingFor: nil),
                         of: release.id
                     )
@@ -91,7 +91,7 @@ struct StorageManagerRestoreTests {
                 try await Self.selectRelease(in: run, table: table)
                 // The upload's step names no file, so only the read's own
                 // field does.
-                run.app.handle.fakeTransfers.deliverStorageInspector(
+                run.app.handle.fakeTransfers.storage.deliverInspector(
                     Self.inspector(waitingFor: "Track.flac", step: .queued),
                     of: StorageManagerFixture.local.id
                 )
@@ -120,7 +120,7 @@ struct StorageManagerRestoreTests {
         table: StorageTable
     ) async throws {
         try await selectRelease(in: run, table: table)
-        run.app.handle.fakeTransfers.deliverStorageInspector(
+        run.app.handle.fakeTransfers.storage.deliverInspector(
             inspector(waitingFor: "Track.flac"),
             of: StorageManagerFixture.local.id
         )

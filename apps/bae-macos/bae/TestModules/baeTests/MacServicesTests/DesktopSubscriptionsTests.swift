@@ -386,10 +386,10 @@ extension DesktopSubscriptionsTests {
             .owe(change("file", .fileShare(fraction: 0.5)))
         try #require(transfers.pinFileShares.value)
             .owe(change("file", .fileShare(fraction: 0.75)))
-        try #require(transfers.movingReleases.value)
+        let moving = try #require(transfers.movingToThisDevice.value)
+        moving.releases
             .owe(change("release", .moveToThisDevice(progress: progress)))
-        try #require(transfers.movingFiles.value)
-            .owe(change("file", .fileShare(fraction: 0.125)))
+        moving.files.owe(change("file", .fileShare(fraction: 0.125)))
         try await test.settle()
 
         #expect(

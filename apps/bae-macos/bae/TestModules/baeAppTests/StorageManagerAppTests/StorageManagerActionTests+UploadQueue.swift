@@ -29,7 +29,7 @@ extension StorageManagerActionTests {
                 try await run.settled("the pause to reach core") {
                     !run.calls("setSyncPaused").isEmpty
                 }
-                run.app.handle.fakeTransfers.deliverStorageUploadQueue(
+                run.app.handle.fakeTransfers.storage.deliverUploadQueue(
                     BridgeUploadQueueRun(wait: .paused, paused: true)
                 )
             }
@@ -59,7 +59,7 @@ extension StorageManagerActionTests {
                 try await run.settled("the resume to reach core") {
                     !run.calls("setSyncPaused").isEmpty
                 }
-                run.app.handle.fakeTransfers.deliverStorageUploadQueue(
+                run.app.handle.fakeTransfers.storage.deliverUploadQueue(
                     BridgeUploadQueueRun(wait: nil, paused: false)
                 )
             }
@@ -82,13 +82,14 @@ extension StorageManagerActionTests {
         try await StorageManagerFixture.open(uploadQueue: Self.running) {
             run,
             _ in
-            run.app.handle.fakeTransfers.deliverStorageDownloadQueue(
+            run.app.handle.fakeTransfers.storage.deliverDownloadQueue(
                 BridgeReleaseQueueRun(wait: nil, paused: false, active: nil)
             )
             try await run.settled()
             let total = try #require(
-                run.app.handle.fakeTransfers.outboxTotal.value
+                run.app.handle.fakeTransfers.outbox.value
             )
+            .total
             let content = try #require(run.window.contentView)
             let rates = {
                 SnapshotTestSupport.descendants(of: content)
@@ -114,7 +115,7 @@ extension StorageManagerActionTests {
                 settling: "the footer to take the held queue",
                 until: { true }
             ) {
-                run.app.handle.fakeTransfers.deliverStorageUploadQueue(
+                run.app.handle.fakeTransfers.storage.deliverUploadQueue(
                     BridgeUploadQueueRun(wait: .offline, paused: false)
                 )
             }
@@ -181,7 +182,7 @@ extension StorageManagerActionTests {
         try await StorageManagerFixture.open(uploadQueue: Self.running) {
             run,
             _ in
-            run.app.handle.fakeTransfers.deliverStorageDownloadQueue(
+            run.app.handle.fakeTransfers.storage.deliverDownloadQueue(
                 BridgeReleaseQueueRun(wait: nil, paused: false, active: nil)
             )
             try await run.settled("the footer to show the download queue") {
