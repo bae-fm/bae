@@ -26,9 +26,10 @@ use gpui::{
     div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Quad, Render, SharedString, Styled,
-    TestAppContext, Window, WindowAppearance, WindowHandle,
+    TestAppContext, Window, WindowAppearance,
 };
 
+use crate::component_window::ComponentWindow;
 use crate::painted_scene::{Painted, Painter};
 use crate::{test_strings::strings_in, FakeApp};
 
@@ -59,35 +60,23 @@ impl Render for BoxedButtonFixture {
 
 #[gpui::test]
 async fn boxed_icon_button_mixes_primary_text_into_its_fill_on_hover(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), move |_, cx| {
-            cx.new(|cx| BoxedButtonFixture { focus: cx.focus_handle(), theme })
-        });
-        (counter, opening)
-    });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
+    let mut window =
+        ComponentWindow::open(move |_, cx| BoxedButtonFixture { focus: cx.focus_handle(), theme })
+            .await;
 
-    let bounds = input.visual.debug_bounds("shuffle").unwrap();
-    counter.take();
-    input.visual.simulate_mouse_move(bounds.center(), None, Modifiers::none());
-    app.settle().unwrap();
-    WorkBudget::discrete("Hover over the boxed icon button").check(&counter.take()).unwrap();
+    let bounds = window.input.visual.debug_bounds("shuffle").unwrap();
+    window.input("Hover over the boxed icon button", |input| {
+        input.visual.simulate_mouse_move(bounds.center(), None, Modifiers::none())
+    });
 
     let expected: gpui::Background = theme
         .surfaces()
         .control
         .blend(theme.color(GpuiThemeColor::TEXT_PRIMARY).opacity(0.15))
         .into();
-    assert!(input.paints_fill(bounds, expected));
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    assert!(window.input.paints_fill(bounds, expected));
+    window.finish();
 }
 
 struct OverlayButtonFixture {
@@ -115,34 +104,20 @@ impl Render for OverlayButtonFixture {
 
 #[gpui::test]
 async fn keyboard_focus_rings_a_round_button_with_an_outline(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), move |window, cx| {
-            cx.new(|cx| {
-                let root = cx.focus_handle();
-                root.focus(window, cx);
-                OverlayButtonFixture { root, focus: cx.focus_handle(), theme }
-            })
-        });
-        (counter, opening)
-    });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
+    let mut window = ComponentWindow::open(move |window, cx| {
+        let root = cx.focus_handle();
+        root.focus(window, cx);
+        OverlayButtonFixture { root, focus: cx.focus_handle(), theme }
+    })
+    .await;
 
-    let bounds = input.visual.debug_bounds("options").unwrap();
-    counter.take();
-    input.shortcut("tab");
-    app.settle().unwrap();
-    WorkBudget::discrete("Tab to the overlay button").check(&counter.take()).unwrap();
+    let bounds = window.input.visual.debug_bounds("options").unwrap();
+    window.input("Tab to the overlay button", |input| input.shortcut("tab"));
 
-    let outlines = quads_around(&mut input, bounds);
+    let outlines = quads_around(&mut window.input, bounds);
     assert!(!outlines.is_empty(), "a ring 3 points outside the button");
-    input.visual.update(|window, _| {
+    window.input.visual.update(|window, _| {
         let scale = window.scale_factor();
         let radius = (bounds.dilate(px(3.)).size.width / 2.).scale(scale);
         for outline in outlines {
@@ -150,9 +125,8 @@ async fn keyboard_focus_rings_a_round_button_with_an_outline(_cx: &mut TestAppCo
             assert_eq!(outline.border_widths, gpui::Edges::all(px(3.).scale(scale)));
             assert_eq!(outline.corner_radii, gpui::Corners::all(radius), "the ring is a circle");
         }
-        window.remove_window();
     });
-    app.finish();
+    window.finish();
 }
 
 /// The quads the window paints 3 points outside `control`, where its focus ring goes. GPUI paints
@@ -197,75 +171,53 @@ impl Render for CheckboxFixture {
 
 #[gpui::test]
 async fn checkbox_changes_once_per_enabled_release(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    app.settle().unwrap();
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), |_, cx| {
-            cx.new(|cx| CheckboxFixture {
-                focus: cx.focus_handle(),
-                enabled: true,
-                checked: false,
-                activations: 0,
-                theme: GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
-            })
+    let mut window = ComponentWindow::open(|_, cx| CheckboxFixture {
+        focus: cx.focus_handle(),
+        enabled: true,
+        checked: false,
+        activations: 0,
+        theme: GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+    })
+    .await;
+    let view = window.window;
+    window.input("Check the checkbox", |input| input.click("group-by-artist"));
+    assert!(window.app.cx.read(|cx| view.read(cx).unwrap().checked));
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().activations), 1);
+    let position = window.input.visual.debug_bounds("group-by-artist").unwrap().center();
+    let release = WorkBudget::discrete("Release outside the checkbox")
+        .allow_draws(3, "The pointer crosses the checkbox boundary during the drag");
+    window.counted(release, |input| {
+        input.visual.simulate_event(MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+            first_mouse: false,
         });
-        (counter, opening)
+        let outside = point(px(790.), px(590.));
+        input.visual.simulate_event(MouseMoveEvent {
+            position: outside,
+            pressed_button: Some(MouseButton::Left),
+            modifiers: Modifiers::none(),
+        });
+        input.visual.simulate_event(MouseUpEvent {
+            button: MouseButton::Left,
+            position: outside,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+        });
     });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
-    counter.take();
-    input.click("group-by-artist");
-    app.settle().unwrap();
-    WorkBudget::discrete("Check the checkbox").check(&counter.take()).unwrap();
-    assert!(app.cx.read(|cx| window.read(cx).unwrap().checked));
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().activations), 1);
-    counter.take();
-    let position = input.visual.debug_bounds("group-by-artist").unwrap().center();
-    input.visual.simulate_event(MouseDownEvent {
-        button: MouseButton::Left,
-        position,
-        modifiers: Modifiers::none(),
-        click_count: 1,
-        first_mouse: false,
-    });
-    let outside = point(px(790.), px(590.));
-    input.visual.simulate_event(MouseMoveEvent {
-        position: outside,
-        pressed_button: Some(MouseButton::Left),
-        modifiers: Modifiers::none(),
-    });
-    input.visual.simulate_event(MouseUpEvent {
-        button: MouseButton::Left,
-        position: outside,
-        modifiers: Modifiers::none(),
-        click_count: 1,
-    });
-    app.settle().unwrap();
-    WorkBudget::discrete("Release outside the checkbox")
-        .allow_draws(3, "The pointer crosses the checkbox boundary during the drag")
-        .check(&counter.take())
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().activations), 1);
+    window.app.cx.update(|cx| {
+        view.update(cx, |view, _, cx| {
+            view.enabled = false;
+            cx.notify();
+        })
         .unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().activations), 1);
-    app.cx.update(|cx| {
-        window
-            .update(cx, |view, _, cx| {
-                view.enabled = false;
-                cx.notify();
-            })
-            .unwrap();
     });
-    app.settle().unwrap();
-    counter.take();
-    input.click("group-by-artist");
-    app.settle().unwrap();
-    WorkBudget::discrete("Press a disabled checkbox").check(&counter.take()).unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().activations), 1);
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.input("Press a disabled checkbox", |input| input.click("group-by-artist"));
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().activations), 1);
+    window.finish();
 }
 
 /// Draws one control, turned on or off.
@@ -491,39 +443,25 @@ impl Render for ChoicesFixture {
     }
 }
 
-async fn open_choices(
-    app: &FakeApp,
-    direction: TextDirection,
-) -> (ViewWorkCounter, WindowHandle<ChoicesFixture>, HarnessWindow) {
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), move |window, cx| {
-            cx.new(|cx| {
-                let root = cx.focus_handle();
-                window.focus(&root, cx);
-                ChoicesFixture {
-                    root,
-                    stepper: cx.focus_handle(),
-                    switch: cx.focus_handle(),
-                    direction,
-                    selected: "one".into(),
-                    reversed: false,
-                    value: 1,
-                    on: false,
-                    changes: 0,
-                    steps: 0,
-                    toggles: 0,
-                }
-            })
-        });
-        (counter, opening)
-    });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
-    (counter, window, input)
+async fn open_choices(app: FakeApp, direction: TextDirection) -> ComponentWindow<ChoicesFixture> {
+    ComponentWindow::open_in(app, move |window, cx| {
+        let root = cx.focus_handle();
+        window.focus(&root, cx);
+        ChoicesFixture {
+            root,
+            stepper: cx.focus_handle(),
+            switch: cx.focus_handle(),
+            direction,
+            selected: "one".into(),
+            reversed: false,
+            value: 1,
+            on: false,
+            changes: 0,
+            steps: 0,
+            toggles: 0,
+        }
+    })
+    .await
 }
 
 /// Two choices in a column wider than they are.
@@ -575,39 +513,28 @@ async fn choices_that_do_not_fill_keep_their_width_in_a_column(_cx: &mut TestApp
 #[gpui::test]
 async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (counter, window, mut input) = open_choices(&app, TextDirection::LeftToRight).await;
-    counter.take();
-    input.shortcut("tab right");
-    app.settle().unwrap();
-    WorkBudget::discrete("Move focus into choices and select the next enabled option")
-        .allow_draws(4, "Tab and Right are separate inputs")
-        .check(&counter.take())
-        .unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().selected.clone()).as_ref(), "three");
-    input.press_space();
-    app.settle().unwrap();
-    WorkBudget::discrete("Press Space on the selected option").check(&counter.take()).unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().changes), 1);
+    let mut window = open_choices(app, TextDirection::LeftToRight).await;
+    let view = window.window;
+    let focus = WorkBudget::discrete("Move focus into choices and select the next enabled option")
+        .allow_draws(4, "Tab and Right are separate inputs");
+    window.counted(focus, |input| input.shortcut("tab right"));
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().selected.clone()).as_ref(), "three");
+    window.input("Press Space on the selected option", |input| input.press_space());
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().changes), 1);
 
-    app.cx.update(|cx| {
-        window
-            .update(cx, |view, _, cx| {
-                view.reversed = true;
-                cx.notify();
-            })
-            .unwrap();
-    });
-    app.settle().unwrap();
-    counter.take();
-    input.activate_accessibility();
-    app.settle().unwrap();
-    WorkBudget::discrete("Activate the reader")
-        .allow_draws(1, "GPUI draws its active accessibility tree")
-        .check(&counter.take())
+    window.app.cx.update(|cx| {
+        view.update(cx, |view, _, cx| {
+            view.reversed = true;
+            cx.notify();
+        })
         .unwrap();
-    let tree = input.tree();
+    });
+    let reader = WorkBudget::discrete("Activate the reader")
+        .allow_draws(1, "GPUI draws its active accessibility tree");
+    window.counted(reader, |input| input.activate_accessibility());
+    let tree = window.input.tree();
     let nodes = tree["nodes"].as_object().unwrap();
-    let selected = input.focused_aria();
+    let selected = window.input.focused_aria();
     assert_eq!(selected["label"], "Three");
     assert_eq!(selected["role"], "RadioButton");
     assert_eq!(selected["toggled"], "True");
@@ -623,42 +550,30 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     let disabled =
         radios.iter().find(|id| nodes[id.as_str().unwrap()]["aria"]["label"] == "Two").unwrap();
     assert!(nodes[disabled.as_str().unwrap()]["aria"]["on_action"].is_null());
-    assert!(input.visual.debug_bounds("three").is_some());
+    assert!(window.input.visual.debug_bounds("three").is_some());
 
-    input.shortcut("tab");
-    app.settle().unwrap();
-    assert_eq!(input.focused_aria()["label"], "Count");
-    counter.take();
-    input.shortcut("down");
-    app.settle().unwrap();
-    WorkBudget::discrete("Step down at the lower limit").check(&counter.take()).unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().value), 1);
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().steps), 0);
-    app.cx.update(|cx| {
-        window
-            .update(cx, |view, _, cx| {
-                view.value = 99;
-                cx.notify();
-            })
-            .unwrap();
+    window.input.shortcut("tab");
+    window.app.settle().unwrap();
+    assert_eq!(window.input.focused_aria()["label"], "Count");
+    window.input("Step down at the lower limit", |input| input.shortcut("down"));
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().value), 1);
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().steps), 0);
+    window.app.cx.update(|cx| {
+        view.update(cx, |view, _, cx| {
+            view.value = 99;
+            cx.notify();
+        })
+        .unwrap();
     });
-    app.settle().unwrap();
-    counter.take();
-    input.shortcut("up");
-    app.settle().unwrap();
-    WorkBudget::discrete("Step up at the upper limit").check(&counter.take()).unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().value), 99);
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().steps), 0);
+    window.input("Step up at the upper limit", |input| input.shortcut("up"));
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().value), 99);
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().steps), 0);
 
-    counter.take();
-    input.shortcut("down");
-    app.settle().unwrap();
-    WorkBudget::discrete("Step down from the upper limit").check(&counter.take()).unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().value), 98);
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().steps), 1);
+    window.input("Step down from the upper limit", |input| input.shortcut("down"));
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().value), 98);
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().steps), 1);
 
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.finish();
 }
 
 struct NamedGroupsFixture;
@@ -720,26 +635,12 @@ impl Render for NamedGroupsFixture {
 
 #[gpui::test]
 async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), |_, cx| cx.new(|_| NamedGroupsFixture));
-        (counter, opening)
-    });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
-    counter.take();
-    input.activate_accessibility();
-    app.settle().unwrap();
-    WorkBudget::discrete("Activate the reader for the choice groups")
-        .allow_draws(1, "GPUI draws its active accessibility tree")
-        .check(&counter.take())
-        .unwrap();
+    let mut window = ComponentWindow::open(|_, _| NamedGroupsFixture).await;
+    let reader = WorkBudget::discrete("Activate the reader for the choice groups")
+        .allow_draws(1, "GPUI draws its active accessibility tree");
+    window.counted(reader, |input| input.activate_accessibility());
 
-    let tree = input.tree();
+    let tree = window.input.tree();
     let nodes = tree["nodes"].as_object().unwrap();
     for (name, label, id) in [
         ("Grouping", "Albums", "albums"),
@@ -761,10 +662,9 @@ async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext)
         assert_eq!(child["aria"]["role"], "RadioButton");
         assert_eq!(child["aria"]["label"], label);
         assert_eq!(child["element_id"], format!("{:?}", gpui::ElementId::from(id)));
-        assert!(input.visual.debug_bounds(id).is_some());
+        assert!(window.input.visual.debug_bounds(id).is_some());
     }
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.finish();
 }
 
 #[gpui::test]
@@ -772,32 +672,24 @@ async fn horizontal_arrows_follow_right_to_left_choices(_cx: &mut TestAppContext
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let strings = strings_in("ar");
     app.cx.update(|cx| strings.set_layout_direction(cx));
-    let direction = TextDirection::translated(&strings);
-    let (counter, window, mut input) = open_choices(&app, direction).await;
-    let start = input.visual.debug_bounds("one").unwrap().center();
-    let next = input.visual.debug_bounds("three").unwrap().center();
-    let end = input.visual.debug_bounds("four").unwrap().center();
+    let mut window = open_choices(app, TextDirection::translated(&strings)).await;
+    let start = window.input.visual.debug_bounds("one").unwrap().center();
+    let next = window.input.visual.debug_bounds("three").unwrap().center();
+    let end = window.input.visual.debug_bounds("four").unwrap().center();
     assert!(start.x > next.x && next.x > end.x);
 
-    input.shortcut("tab");
-    app.settle().unwrap();
+    window.input.shortcut("tab");
     for (index, (key, expected)) in
         [("right", "four"), ("left", "one"), ("left", "three")].into_iter().enumerate()
     {
-        counter.take();
-        input.shortcut(key);
-        app.settle().unwrap();
-        WorkBudget::discrete("Select a choice with a horizontal arrow")
-            .check(&counter.take())
-            .unwrap();
-        app.cx.read(|cx| {
-            let view = window.read(cx).unwrap();
+        window.input("Select a choice with a horizontal arrow", |input| input.shortcut(key));
+        window.app.cx.read(|cx| {
+            let view = window.window.read(cx).unwrap();
             assert_eq!(view.selected.as_ref(), expected);
             assert_eq!(view.changes, index + 1);
         });
     }
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.finish();
 }
 
 fn painted_switch_knob(input: &mut HarnessWindow) -> gpui::Point<gpui::Pixels> {
@@ -820,49 +712,46 @@ fn painted_switch_knob(input: &mut HarnessWindow) -> gpui::Point<gpui::Pixels> {
 #[gpui::test]
 async fn switch_moves_once_per_activation_and_stops_requesting_frames(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (counter, window, mut input) = open_choices(&app, TextDirection::LeftToRight).await;
-    let track = input.visual.debug_bounds("restore").unwrap();
-    let off = painted_switch_knob(&mut input);
+    let mut window = open_choices(app, TextDirection::LeftToRight).await;
+    let view = window.window;
+    let track = window.input.visual.debug_bounds("restore").unwrap();
+    let off = painted_switch_knob(&mut window.input);
     assert!(off.x < track.center().x);
-    counter.take();
-    input.visual.simulate_mouse_down(track.center(), MouseButton::Left, Modifiers::none());
-    assert_eq!(painted_switch_knob(&mut input), off);
-    input.visual.simulate_mouse_up(track.center(), MouseButton::Left, Modifiers::none());
-    let on = painted_switch_knob(&mut input);
+    let mut on = off;
+    window.input("Change the switch", |input| {
+        input.visual.simulate_mouse_down(track.center(), MouseButton::Left, Modifiers::none());
+        assert_eq!(painted_switch_knob(input), off);
+        input.visual.simulate_mouse_up(track.center(), MouseButton::Left, Modifiers::none());
+        on = painted_switch_knob(input);
+    });
     assert!(on.x > track.center().x);
-    app.settle().unwrap();
-    WorkBudget::discrete("Change the switch").check(&counter.take()).unwrap();
-    assert_eq!(painted_switch_knob(&mut input), on);
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 1);
+    assert_eq!(painted_switch_knob(&mut window.input), on);
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().toggles), 1);
 
-    input.press_space();
-    assert_eq!(painted_switch_knob(&mut input), off);
-    app.settle().unwrap();
-    WorkBudget::discrete("Change the switch with Space").check(&counter.take()).unwrap();
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 2);
+    window.input("Change the switch with Space", |input| {
+        input.press_space();
+        assert_eq!(painted_switch_knob(input), off);
+    });
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().toggles), 2);
 
-    app.settle().unwrap();
-    input.visual.update(|window, cx| assert_eq!(window.simulate_next_frame(cx), 0));
+    window.app.settle().unwrap();
+    window.input.visual.update(|window, cx| assert_eq!(window.simulate_next_frame(cx), 0));
     WorkBudget::discrete("Leave the switch at rest")
         .allow_draws(0, "The switch has no motion to finish")
-        .check(&counter.take())
+        .check(&window.app.take_work())
         .unwrap();
-    assert_eq!(painted_switch_knob(&mut input), off);
+    assert_eq!(painted_switch_knob(&mut window.input), off);
 
-    input.activate_accessibility();
-    app.settle().unwrap();
-    WorkBudget::discrete("Activate the reader for the switch")
-        .allow_draws(1, "GPUI draws its active accessibility tree")
-        .check(&counter.take())
-        .unwrap();
-    input.click_accessible("Switch", "Restore on launch", "restore");
-    app.settle().unwrap();
-    WorkBudget::discrete("Click the named switch").check(&counter.take()).unwrap();
-    assert_eq!(painted_switch_knob(&mut input), on);
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 3);
+    let reader = WorkBudget::discrete("Activate the reader for the switch")
+        .allow_draws(1, "GPUI draws its active accessibility tree");
+    window.counted(reader, |input| input.activate_accessibility());
+    window.input("Click the named switch", |input| {
+        input.click_accessible("Switch", "Restore on launch", "restore")
+    });
+    assert_eq!(painted_switch_knob(&mut window.input), on);
+    assert_eq!(window.app.cx.read(|cx| view.read(cx).unwrap().toggles), 3);
 
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.finish();
 }
 
 /// A section header beside its surface's default button.
@@ -914,42 +803,26 @@ impl Render for HeaderBesideDefault {
 
 #[gpui::test]
 async fn return_on_a_section_header_leaves_the_default_button_alone(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
-    let (counter, opening) = app.cx.update(|cx| {
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), move |window, cx| {
-            cx.new(|cx| {
-                let root = cx.focus_handle();
-                window.focus(&root, cx);
-                HeaderBesideDefault {
-                    root,
-                    header: cx.focus_handle(),
-                    group: cx.focus_handle(),
-                    done: cx.focus_handle(),
-                    strings: strings_in("en-US"),
-                    theme,
-                    expanded: false,
-                    presses: 0,
-                }
-            })
-        });
-        (counter, opening)
-    });
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
-    let mut input = HarnessWindow::new(window.into(), &app.cx);
-    input.set_viewport();
-    app.settle().unwrap();
-    input.shortcut("tab");
-    app.settle().unwrap();
-    counter.take();
+    let mut window = ComponentWindow::open(move |window, cx| {
+        let root = cx.focus_handle();
+        window.focus(&root, cx);
+        HeaderBesideDefault {
+            root,
+            header: cx.focus_handle(),
+            group: cx.focus_handle(),
+            done: cx.focus_handle(),
+            strings: strings_in("en-US"),
+            theme,
+            expanded: false,
+            presses: 0,
+        }
+    })
+    .await;
+    window.input.shortcut("tab");
 
-    input.shortcut("enter");
-    app.settle().unwrap();
-    WorkBudget::discrete("Press Return on a section header").check(&counter.take()).unwrap();
-    assert!(input.visual.debug_bounds("advanced-row").is_some());
-    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().presses), 0);
-    input.visual.update(|window, _| window.remove_window());
-    app.finish();
+    window.input("Press Return on a section header", |input| input.shortcut("enter"));
+    assert!(window.input.visual.debug_bounds("advanced-row").is_some());
+    assert_eq!(window.app.cx.read(|cx| window.window.read(cx).unwrap().presses), 0);
+    window.finish();
 }
