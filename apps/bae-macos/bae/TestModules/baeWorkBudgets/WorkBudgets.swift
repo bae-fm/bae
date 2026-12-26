@@ -540,6 +540,9 @@ enum Interaction: Hashable, Sendable {
     case scrollAlbumPage
     /// A track's row flashes.
     case flashTrackRow
+    /// The pointer comes onto a linked name, or goes from one of its lines to
+    /// the other.
+    case hoverLinkedName
     /// A click on History in the person's menu opens the side pane on its History tab.
     case openHistory
     /// A person's name in the History pane's choice shows that person's plays.

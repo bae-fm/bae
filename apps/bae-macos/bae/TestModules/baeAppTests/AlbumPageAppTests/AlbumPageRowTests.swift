@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The rows of an album page's track list over a fake core: the pointer
@@ -186,7 +187,7 @@ struct AlbumPageRowTests {
     {
         let row = try run.trackRow(title).view
         let fill = try #require(
-            TrackRows.views(under: row)
+            SnapshotTestSupport.descendants(of: row)
                 .first { TrackRows.typeName($0) == "FlashFillNSView" }
         )
         return try #require(fill.layer?.sublayers?.first)

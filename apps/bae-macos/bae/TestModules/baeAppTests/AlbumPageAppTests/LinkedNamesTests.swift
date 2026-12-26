@@ -8,6 +8,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The names an album page and its Details sheet link, over a fake core: a
@@ -27,8 +28,11 @@ struct LinkedNamesTests {
         "Greta Winterbourne", "Hollis Quarrington",
     ]
 
-    @Test("A credit's name on two lines opens its person from each")
-    func aCreditNameThatWrapsOpensFromEachLine() async throws {
+    @Test(
+        "A credit's name on two lines opens its person from each",
+        arguments: 0..<2
+    )
+    func aCreditNameThatWrapsOpensFromEachLine(line: Int) async throws {
         let pages = PageAlbum.releases {
             $0.details.creditSections = [
                 .production(
@@ -45,33 +49,25 @@ struct LinkedNamesTests {
         }
         try await PageAlbum.open(pages: pages) { run in
             try await run.withKeyFocus {
-                var over: [String] = []
-                var opened: [String] = []
-                for line in 0..<2 {
-                    try await run.openDetails(
-                        from: run.enabledElement(named: "Details"),
-                        showing: Self.producers[0]
-                    )
-                    let sheet = try #require(run.window.attachedSheet)
-                    let text = try Self.sentence(
-                        saying: Self.producers[0],
-                        in: sheet
-                    )
-                    let wrapped = try Self.wrappedName(in: text)
-                    let point = wrapped.lines[line].center
-                    over += try await run.overBudget(
-                        .openArtistFromDetails
-                    ) {
-                        try HostedInput.click(at: point, in: sheet)
-                    }
-                    #expect(run.window.attachedSheet == nil)
-                    let page = LibraryPage.person("person-\(wrapped.index)")
-                    #expect(run.target.uiStore.libraryPages == [page])
-                    opened.append(Self.producers[wrapped.index])
-                    run.target.uiStore.closeLibraryPage(page)
-                    try await run.settled()
+                try await run.openDetails(
+                    from: run.enabledElement(named: "Details"),
+                    showing: Self.producers[0]
+                )
+                let sheet = try #require(run.window.attachedSheet)
+                let text = try Self.sentence(
+                    saying: Self.producers[0],
+                    in: sheet
+                )
+                let wrapped = try Self.wrappedName(in: text)
+                let point = wrapped.lines[line].center
+                let over = try await run.overBudget(.openArtistFromDetails) {
+                    try HostedInput.click(at: point, in: sheet)
                 }
-                #expect(opened[0] == opened[1])
+                #expect(run.window.attachedSheet == nil)
+                #expect(
+                    run.target.uiStore.libraryPages
+                        == [.person("person-\(wrapped.index)")]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -108,21 +104,28 @@ struct LinkedNamesTests {
                 in: component.window
             )
             let wrapped = try Self.wrappedName(in: text)
-            let points = wrapped.lines.map(\.center)
-            try HostedInput.hover(
-                at: points[0],
-                in: text,
-                of: component.window
-            )
-            for point in points {
-                try HostedInput.move(
-                    to: point,
+            let first = wrapped.lines[0].center
+            try await component.interact(.hoverLinkedName) {
+                try HostedInput.hover(
+                    at: first,
                     in: text,
                     of: component.window
                 )
-                try await component.settle()
-                #expect(Self.isUnderlined(wrapped.range, in: text))
+                try HostedInput.move(
+                    to: first,
+                    in: text,
+                    of: component.window
+                )
             }
+            #expect(Self.isUnderlined(wrapped.range, in: text))
+            try await component.interact(.hoverLinkedName) {
+                try HostedInput.move(
+                    to: wrapped.lines[1].center,
+                    in: text,
+                    of: component.window
+                )
+            }
+            #expect(Self.isUnderlined(wrapped.range, in: text))
         }
     }
 
@@ -186,7 +189,7 @@ struct LinkedNamesTests {
     {
         let content = try #require(window.contentView)
         return try #require(
-            TrackRows.views(under: content)
+            SnapshotTestSupport.descendants(of: content)
                 .compactMap { $0 as? NSTextView }
                 .first { $0.string.contains(name) },
             "the window draws no sentence with \(name)"

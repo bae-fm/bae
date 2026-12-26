@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import baeAppHost
+@testable import baeTestSupport
 
 /// The track rows that an album's page has built, each in a hosting view of
 /// its own.
@@ -10,14 +11,9 @@ enum TrackRows {
     /// The views that host the rows the page in `window` has built.
     static func built(in window: NSWindow) throws -> [NSView] {
         let content = try #require(window.contentView)
-        return views(under: content)
+        return SnapshotTestSupport.descendants(of: content)
             .filter { typeName($0).hasPrefix("TrackRowsView<") }
             .flatMap(\.subviews)
-    }
-
-    /// `view` and every view inside it.
-    static func views(under view: NSView) -> [NSView] {
-        [view] + view.subviews.flatMap(views)
     }
 
     static func typeName(_ view: NSView) -> String {
