@@ -415,6 +415,9 @@ extension MacThumbnailStripTests {
                 host.firstDescendant(ofType: NSScrollView.self)
             )
             .contentView
+            // AppKit gives the clip view its layer when the window first
+            // takes its views' layers, which can come after the layout.
+            try await Wait.untilLaidOut(host) { clip.layer != nil }
             let layer = try #require(clip.layer)
             #expect(layer.animation(forKey: "glide") == nil)
             let before = clip.bounds.origin.x
