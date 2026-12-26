@@ -80,6 +80,27 @@ internal object PlayerBudgets {
             ),
             WorkBudgets.Exception(
                 "AndroidMenu",
+                QueueInteraction.DRAG_A_QUEUE_TRACK_TOUCHED_BEFORE_A_SYNC,
+                Work.COMPOSITIONS,
+                2,
+                DRAG_OPENS_AND_CLOSES_THE_ROW_MENU,
+            ),
+            WorkBudgets.Exception(
+                "AndroidTrackRow",
+                QueueInteraction.DRAG_A_QUEUE_TRACK_TOUCHED_BEFORE_A_SYNC,
+                Work.COMPOSITIONS,
+                21,
+                DRAG_HANDLE_READS_DRAG_STATE,
+            ),
+            WorkBudgets.Exception(
+                "QueueEntryRow",
+                QueueInteraction.DRAG_A_QUEUE_TRACK_TOUCHED_BEFORE_A_SYNC,
+                Work.COMPOSITIONS,
+                2,
+                DRAG_HANDLE_READS_DRAG_STATE,
+            ),
+            WorkBudgets.Exception(
+                "AndroidMenu",
                 QueueInteraction.DROP_A_QUEUE_TRACK_AT_THE_TOP,
                 Work.COMPOSITIONS,
                 2,
@@ -153,6 +174,11 @@ internal object PlayerBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.COLLAPSE_FULL_PLAYER, 16, MEASURED),
             WorkBudgets.FrameException(QueueInteraction.DRAG_A_QUEUE_TRACK_AS_TRACKS_COME_ABOVE, 36, DRAG_OPENS_AND_CLOSES_THE_ROW_MENU),
+            WorkBudgets.FrameException(
+                QueueInteraction.DRAG_A_QUEUE_TRACK_TOUCHED_BEFORE_A_SYNC,
+                30,
+                DRAG_OPENS_AND_CLOSES_THE_ROW_MENU,
+            ),
             WorkBudgets.FrameException(QueueInteraction.DRAG_QUEUE_ENTRY, 32, DRAG_REPORTS_THE_KEPT_ROW),
             WorkBudgets.FrameException(QueueInteraction.DRAG_THE_TOP_QUEUE_TRACK_DOWN, 83, CORE_MOVES_THE_KEPT_ROW),
             WorkBudgets.FrameException(QueueInteraction.DROP_A_QUEUE_TRACK_AT_THE_TOP, 27, CORE_MOVES_THE_KEPT_ROW),

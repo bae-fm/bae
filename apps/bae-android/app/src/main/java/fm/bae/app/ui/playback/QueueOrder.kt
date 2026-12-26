@@ -67,16 +67,24 @@ class QueueOrder(
     }
 
     /**
-     * The person lifted the row [entryId], drawn at [place], to drag it: the lanes take no value until
+     * The person lifted the row [entryId] to drag it from where the sheet draws it now: the lanes take no value until
      * [released]. [topRow] is asked at a lift of a row of what's playing from: the tail index in core's read of the
      * first of its rows on screen, which the lane keeps from now ([ContextLaneOrder.lift]). A lift of a row of
      * Up next keeps none, since the screen then has no row of what's playing from on top.
      */
     fun lifted(
         entryId: String,
-        place: RowPlace,
         topRow: () -> Int,
     ) {
+        val place = placeOf(entryId)
+        if (place == null) {
+            // The person can lift only a row that the sheet draws, so a lift of another is a bug here.
+            reportBug(
+                "lift a row of the queue",
+                IllegalStateException("QueueOrder draws no row of the lifted entry"),
+            )
+            return
+        }
         drag = QueueDrag(DraggedRow(entryId, place))
         if (place.lane == BridgeQueueLane.CONTEXT) context.lift(place.position, topRow())
     }

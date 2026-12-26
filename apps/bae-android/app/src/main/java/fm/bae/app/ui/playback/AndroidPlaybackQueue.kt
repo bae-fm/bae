@@ -115,7 +115,7 @@ fun AndroidPlaybackQueue(
 /** What the drag handle of a queue row calls. */
 internal class QueueDragHandle(
     /** The person lifted a row to drag it. */
-    val onLifted: (entryId: String, place: RowPlace) -> Unit,
+    val onLifted: (entryId: String) -> Unit,
     /** A drag ended: sends core the one reorder its steps made. */
     val onDropped: () -> Unit,
 )
@@ -166,8 +166,8 @@ internal fun rememberReorderableQueue(
                 logger.debug("reorder: nothing moved (from=${from.key}, to=${to.key})")
             }
         }
-    val onLifted: (String, RowPlace) -> Unit = { entryId, place ->
-        order.lifted(entryId, place) { order.topUpcomingRow(listState) }
+    val onLifted: (String) -> Unit = { entryId ->
+        order.lifted(entryId) { order.topUpcomingRow(listState) }
     }
     // QueueOrder keeps the dragged order over its lane until the reorder returns; then the lane shows core's
     // read of the order the queue's tables hold, whether the reorder moved the row, moved nothing or failed

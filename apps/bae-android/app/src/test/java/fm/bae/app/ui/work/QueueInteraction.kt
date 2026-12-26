@@ -17,6 +17,9 @@ enum class QueueInteraction : BudgetedInteraction {
     /** A held queue row let go with no drag, after a sync added tracks above, leaves the playing track on top. */
     LET_GO_OF_A_LIFTED_QUEUE_TRACK,
 
+    /** A queue row that a finger touched before a sync added tracks above is the row a later drag moves. */
+    DRAG_A_QUEUE_TRACK_TOUCHED_BEFORE_A_SYNC,
+
     /** A sync adds tracks above the upcoming tracks on screen, and the queue keeps its top track where it is. */
     SYNC_ROWS_ABOVE_THE_QUEUE,
 

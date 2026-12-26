@@ -51,7 +51,6 @@ internal fun LazyListScope.queueRows(
                 QueueEntryRow(
                     sheet.session,
                     queue,
-                    RowPlace(laneKind, index),
                     item,
                     sheet.track,
                     isDragging,
@@ -67,7 +66,6 @@ internal fun LazyListScope.queueRows(
 private fun ReorderableCollectionItemScope.QueueEntryRow(
     session: OpenLibrary,
     queue: ReorderableQueue,
-    place: RowPlace,
     item: BridgeQueueEntry,
     track: TrackActions,
     isDragging: Boolean,
@@ -76,12 +74,13 @@ private fun ReorderableCollectionItemScope.QueueEntryRow(
     val failures = queue.failures
     val scope = rememberCoroutineScope()
     // The list gives each run of this item a new scope, so the row takes the modifier the scope makes, which the
-    // item keeps for the row's place, and the row skips when its own values are the same.
+    // item keeps for the entry, and the row skips when its own values are the same. The handle's gesture keeps the
+    // callbacks it started with, so they take nothing that changes as the rows shift.
     val entryId = item.entryId
     val handle =
-        remember(entryId, place, queue) {
+        remember(entryId, queue) {
             Modifier.longPressDraggableHandle(
-                onDragStarted = { queue.dragHandle.onLifted(entryId, place) },
+                onDragStarted = { queue.dragHandle.onLifted(entryId) },
                 onDragStopped = queue.dragHandle.onDropped,
             )
         }

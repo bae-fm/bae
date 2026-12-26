@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
@@ -638,5 +639,36 @@ class ListTopRowInteractionTest : InteractionOnFake() {
         compose.waitForIdle()
         assertEquals("entry-310", player.followedUpcoming)
         assertEquals(emptyList<String>(), player.transportCalls)
+    }
+
+    @Test
+    @Config(application = FakeCoreTestApp::class)
+    fun aRowTouchedBeforeASyncIsTheRowTheDragMoves() {
+        val player = openQueue()
+        // The track 041 is the first item on screen.
+        queueList().performScrollToIndex(42)
+        compose.waitForIdle()
+        val rowHeight = pixelsFromTop("Queue track 042") - pixelsFromTop("Queue track 041")
+        // A finger on the row 046 scrolls the queue by a row, and two tracks come above.
+        compose.onNodeWithText("Queue track 046").performTouchInput { swipeUp(startY = centerY, endY = centerY - rowHeight) }
+        compose.waitForIdle()
+        player.syncAddsNext((300..301).map(::numberedTrack))
+        compose.waitForIdle()
+
+        perform(
+            QueueInteraction.DRAG_A_QUEUE_TRACK_TOUCHED_BEFORE_A_SYNC,
+            action = {
+                val held = compose.onNodeWithText("Queue track 046")
+                compose.lift(held)
+                compose.drag(held, -rowHeight)
+                compose.release(queueList())
+            },
+            shows = {
+                val order = listOf("Queue track 044", "Queue track 046", "Queue track 045", "Queue track 047")
+                assertEquals(order, order.sortedBy(::pixelsFromTop))
+            },
+        )
+        // The track 046 is entry 47: entry 1 is the playing track 000.
+        assertEquals(listOf("reorderEntry entry-47"), player.transportCalls)
     }
 }
