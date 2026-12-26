@@ -266,7 +266,8 @@
             filter: BridgeStorageFilter,
             search: String
         ) async throws -> [String] {
-            try await line.cancellableCall("storageIds", "\(filter), \(search)") {
+            try await line.cancellableCall("storageIds", "\(filter), \(search)")
+            {
                 storage.list.ids(filter: filter, search: search)
             }
         }

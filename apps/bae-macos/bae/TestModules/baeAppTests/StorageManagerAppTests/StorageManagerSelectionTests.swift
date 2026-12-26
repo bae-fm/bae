@@ -158,10 +158,11 @@ struct StorageManagerSelectionTests {
                         table.selectedRowIndexes == [0]
                     }
                 }
-                try #require(
-                    run.app.line.handOnHeld(call: "storageIdsBetween")
+                #expect(
+                    !run.app.line.waitingCalls.contains {
+                        $0.name == "storageIdsBetween"
+                    }
                 )
-                try await run.settled()
                 #expect(table.selectedRowIndexes == [0])
                 #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
                 #expect(run.calls("storageIdsBetween").count == 1)

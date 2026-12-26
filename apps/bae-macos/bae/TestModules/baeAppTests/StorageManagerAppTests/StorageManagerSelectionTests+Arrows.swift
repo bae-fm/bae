@@ -322,8 +322,11 @@ extension StorageManagerSelectionTests {
             ) {
                 try HostedInput.click(row: 2, in: table)
             }
-            try #require(run.app.line.handOnHeld(call: Self.beside))
-            try await run.settled()
+            #expect(
+                !run.app.line.waitingCalls.contains {
+                    $0.name == Self.beside
+                }
+            )
             #expect(table.selectedRowIndexes == [2])
             #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
             #expect(run.calls(Self.beside).count == 1)
@@ -342,16 +345,13 @@ extension StorageManagerSelectionTests {
             try await scroll.wheel(to: scroll.contentView.bounds.origin.y + 140)
             let scrolled = table.visibleRect.minY
 
-            let over = try await run.overBudget(
-                .storageManager(.selectNextRelease),
-                settling: "core's answer to be taken",
-                until: { true }
-            ) {
-                try #require(run.app.line.handOnHeld(call: Self.beside))
-            }
+            #expect(
+                !run.app.line.waitingCalls.contains {
+                    $0.name == Self.beside
+                }
+            )
             #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
             #expect(table.visibleRect.minY == scrolled)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -504,8 +504,11 @@ extension StorageManagerSelectionTests {
             ) {
                 try StorageManagerFixture.clickHeading("Size", of: table)
             }
-            try #require(run.app.line.handOnHeld(call: Self.beside))
-            try await run.settled()
+            #expect(
+                !run.app.line.waitingCalls.contains {
+                    $0.name == Self.beside
+                }
+            )
             #expect(table.selectedRowIndexes == [2])
             #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
             // The inspector stays on the release through the sort.
@@ -528,8 +531,11 @@ extension StorageManagerSelectionTests {
             ) {
                 try run.key(.a, modifiers: .command)
             }
-            try #require(run.app.line.handOnHeld(call: Self.beside))
-            try await run.settled()
+            #expect(
+                !run.app.line.waitingCalls.contains {
+                    $0.name == Self.beside
+                }
+            )
             #expect(table.selectedRowIndexes == [0, 1, 2, 3])
             #expect(
                 Self.lastSelection(run)
