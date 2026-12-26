@@ -58,10 +58,9 @@ impl AlbumWrites for FakeAlbumCommands {
         &self,
         id: String,
     ) -> impl Future<Output = Result<bool, BridgeError>> + 'static {
-        let line = self.line.clone();
         let takes_album = self.release_takes_album;
-        let result = self.write.clone().map(|written| written.map(|()| takes_album));
-        async move { line.write_answer("delete_release", &id, &result).await }
+        let written = self.write("delete_release", id);
+        async move { written.await.map(|()| takes_album) }
     }
 
     fn set_primary_release(
