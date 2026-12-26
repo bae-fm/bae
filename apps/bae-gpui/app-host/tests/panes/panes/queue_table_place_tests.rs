@@ -165,6 +165,27 @@ async fn a_scroll_past_a_screen_during_a_move_keeps_the_rows_in_place(_cx: &mut 
     queue.finish();
 }
 
+#[gpui::test]
+async fn a_kept_row_at_the_screens_end_reports_a_screen_of_rows(_cx: &mut TestAppContext) {
+    let mut queue = on_track_40(Some(43)).await;
+    let screen = queue.titles().len();
+    let end = drop_43_on_top(&mut queue);
+    queue.upcoming.give(moved_43(0));
+    queue.settle();
+    // Track 40 starts one row under the top.
+    for _ in 0..screen - 2 {
+        scroll_row(&mut queue, end, PITCH);
+    }
+    assert_eq!(queue.titles().last().map(String::as_str), Some("Track 40"));
+    // Core sizes its window by the rows reported, from Track 40.
+    let (first, last) = queue.asked("upcoming.set_visible");
+    assert_eq!(first, 41);
+    assert!(last - first + 1 >= screen, "{first} to {last} on a screen of {screen}");
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
 /// Scroll `by`, `times` over, once core's read has the move and before the write
 /// returns. The rows on screen then start with `titles`, core is told where it
 /// has Track 40, which the drop kept, and the return leaves the rows where they
@@ -308,7 +329,7 @@ async fn a_refused_drop_above_the_first_upcoming_track_leaves_it_in_place(
     queue.window.app.host.line.hold("reorder_entry");
     // The entry 3, to the gap above the entry 0.
     let end = queue.drag(6, 3);
-    queue.drop_counted("move_a_row_above_the_first_upcoming_track", 0, end);
+    queue.drop_counted("move_a_row_above_the_first_upcoming_track", 1, end);
     assert_eq!(queue.row(4).top(), PITCH);
 
     queue.window.app.host.line.release("reorder_entry");

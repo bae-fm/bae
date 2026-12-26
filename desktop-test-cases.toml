@@ -4938,6 +4938,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_at_the_screens_end_reports_a_screen_of_rows",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_placeholder_on_top_keeps_its_place_as_a_row_is_dropped_under_it",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_above_the_first_upcoming_track_leaves_it_in_place",

@@ -25,8 +25,9 @@ pub(super) enum QueueTopTrack {
     /// The first one the table reports from, on screen.
     OnScreen {
         place: DrawnListPlace,
-        /// How many of the list's rows there are from that one to the screen's
-        /// end.
+        /// How many rows the table reports from that one: a screen for the row
+        /// kept from a drop, which can be anywhere on screen, else the rows
+        /// from that one to the screen's end.
         rows: usize,
         /// How far under the top of the screen the table keeps it; None while
         /// the table keeps none.
@@ -142,7 +143,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let held = self.held_move(BridgeQueueLane::Context);
         let at_drop = |place| held.map_or(place, |held| held.place_at_drop(place));
         let end = visible.end.min(start + count).saturating_sub(start);
-        let rows_from = |row| at_drop(end).saturating_sub(at_drop(row));
         let kept = held.and_then(|held| {
             let HeldLane::Context { drawn, kept } = held.lane else { return None };
             // The rows of a list replaced since the drop say nothing of the new
@@ -154,7 +154,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if let Some((place, row)) = kept {
             return Some(if visible.contains(&(start + row)) {
                 let offset = Some(self.under_top(start + row, cx));
-                QueueTopTrack::OnScreen { place, rows: rows_from(row), offset }
+                QueueTopTrack::OnScreen { place, rows: visible.len(), offset }
             } else {
                 QueueTopTrack::OffScreen(place)
             });
@@ -167,7 +167,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let row = unmoved.unwrap_or(first);
         Some(QueueTopTrack::OnScreen {
             place: DrawnListPlace { row: at_drop(row), moved_since: moved },
-            rows: rows_from(row),
+            rows: at_drop(end).saturating_sub(at_drop(row)),
             offset: unmoved.map(|row| self.under_top(start + row, cx)),
         })
     }

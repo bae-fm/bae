@@ -9894,7 +9894,11 @@ once the new rows fill the screen and no frame shows placeholder rows. §2.1
 (*How the album grid moves*) states how the album grid on macOS keeps its place
 as its rows change. On Windows and Linux the laid-out rows set the window's
 visible range, including partially visible rows: the album grid's range is the
-positions of its cards in view, and counts no artist heading or open album. A
+positions of its cards in view, and counts no artist heading or open album.
+The queue's range differs while a move in what's playing from is out: on a Mac,
+on Windows and on Linux it starts at the track of what's playing from that the
+queue kept at the drop and counts a screen of rows or more, wherever that track
+is, on screen or off it. A
 jump requests the target's page and keeps that request while the target is still
 in range and its row has yet to arrive. The list keeps the top row's identity
 and offset when rows shift above it. If the row disappears, the list uses the
