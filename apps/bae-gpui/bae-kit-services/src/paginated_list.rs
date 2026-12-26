@@ -620,8 +620,8 @@ where
     }
 
     /// Whether the anchor stays through the report of `top`, the view's top row. While the
-    /// anchor's row is past the rows counted, the view can't have it on top: it stands where
-    /// the answers put it until the person scrolls it elsewhere.
+    /// anchor's row is past the rows counted, the list may have too few rows below it to put it
+    /// on top, so the anchor stays until the person scrolls from where the answers put the view.
     fn keeps_anchor(&mut self, top: Option<&ListAnchor<Id>>) -> bool {
         let past_count =
             self.anchored_row().is_some_and(|(position, _)| position >= self.position_count());
@@ -648,11 +648,11 @@ where
     }
 
     /// Where the row last reported at the top stands now, and its offset from the top of the
-    /// view, when rows that came or went above it moved it. None while the row is past the rows
-    /// counted: the rows and the count answer apart, so one can be newer than the other.
+    /// view, when rows that came or went above it moved it. None while
+    /// [`Self::stack_position_count`] lays out no row there.
     pub fn anchor_position(&self) -> Option<(usize, Pixels)> {
         let (position, anchor) = self.anchored_row()?;
-        (position != anchor.position && position < self.position_count())
+        (position != anchor.position && position < self.stack_position_count())
             .then_some((position, anchor.offset))
     }
 

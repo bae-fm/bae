@@ -415,7 +415,7 @@ async fn rows_that_answer_first_keep_the_last_person_on_top(_cx: &mut TestAppCon
     assert_eq!(picker.row_top("people-found-person-2"), top);
 
     a_person_arrives_and_the_rows_answer(&mut picker);
-    assert_eq!(picker.row_top("people-found-person-1"), top, "a library person is on top");
+    assert_eq!(picker.row_top("people-found-person-2"), top);
 
     picker.people.answer_count(&search_list("Person"), Ok(FOUR_PEOPLE));
     picker.window.app.settle().unwrap();
@@ -459,12 +459,12 @@ async fn a_scroll_before_the_count_answers_keeps_the_row_scrolled_to(_cx: &mut T
         with_the_last_person_on_top(&["Person 0", "Person 1", "Person 2"]).await;
     a_person_arrives_and_the_rows_answer(&mut picker);
 
-    picker.scroll("people-found-person-1", -GpuiLibraryRow::height());
-    assert_eq!(picker.row_top("people-found-person-0"), top);
+    picker.scroll("people-found-person-2", -GpuiLibraryRow::height());
+    assert_eq!(picker.row_top("people-found-person-1"), top);
 
     picker.people.answer_count(&search_list("Person"), Ok(FOUR_PEOPLE));
     picker.window.app.settle().unwrap();
-    assert_eq!(picker.row_top("people-found-person-0"), top);
+    assert_eq!(picker.row_top("people-found-person-1"), top);
     picker.finish();
 }
 
