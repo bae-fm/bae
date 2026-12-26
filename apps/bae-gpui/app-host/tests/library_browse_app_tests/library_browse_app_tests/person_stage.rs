@@ -11,8 +11,8 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
-    BridgeError, BridgePeopleListRows, BridgePersonShownText, BridgeTrackCredits,
-    RecordingBugReporter,
+    BridgeError, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
+    BridgePersonSectionKind, BridgePersonShownText, BridgeTrackCredits, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -37,12 +37,12 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, App, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window,
+    div, point, px, size, App, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Pixels, Point, Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, Window,
 };
 
 pub(super) use bae_gpui_app_host::people_fixtures::{
-    add_person, cover, fixtures, head, list_key, section, works, PERSON,
+    add_person, cover, fixtures, head, list_key, section, works, works_from, PERSON,
 };
 
 use crate::{
@@ -417,6 +417,64 @@ impl PersonStage {
         budget.check(&self.work.take()).unwrap();
     }
 
+    /// Turn the wheel until the page is `by` further down, and answer what follows. The page's
+    /// list scrolls no further than the rows it has measured, so the wheel turns in steps.
+    pub(super) fn scroll_down(&mut self, mut by: Pixels, cx: &TestAppContext) {
+        while by > px(0.) {
+            let step = by.min(px(150.));
+            self.window.visual.simulate_event(ScrollEvent {
+                position: point(px(400.), px(400.)),
+                delta: ScrollDelta::Pixels(point(px(0.), -step)),
+                ..Default::default()
+            });
+            self.settle(cx);
+            by -= step;
+        }
+    }
+
+    /// The top of each text that starts with `prefix`, from the highest.
+    pub(super) fn tops(&mut self, prefix: &str) -> Vec<(String, Pixels)> {
+        self.window.placed_texts(prefix)
+    }
+
+    /// The first position of the last report of the rows on screen of the section `kind`, and
+    /// whether that report says the screen keeps its top row.
+    pub(super) fn reported(&self, kind: BridgePersonSectionKind) -> (usize, bool) {
+        let list = format!("({:?}, ", list_key(kind));
+        let report = self
+            .calls("people_list_view.set_visible")
+            .into_iter()
+            .rev()
+            .find_map(|report| report.strip_prefix(&list).map(str::to_owned))
+            .unwrap_or_else(|| panic!("no report of {list}"));
+        let first = report.split(", ").next().expect("a report names its first row");
+        (first.parse().expect("a position"), report.ends_with(", keeps"))
+    }
+
+    /// The section `kind` now has `rows`, and core says it moved the top row of the screen to
+    /// `moved_to`, if it did.
+    pub(super) fn list_changed(
+        &mut self,
+        kind: BridgePersonSectionKind,
+        rows: BridgePeopleListRows,
+        moved_to: Option<usize>,
+        cx: &TestAppContext,
+    ) {
+        let key = list_key(kind);
+        let count = match &rows {
+            BridgePeopleListRows::Albums { rows } => rows.len(),
+            BridgePeopleListRows::PersonWorks { rows } => rows.len(),
+            BridgePeopleListRows::PersonMembers { rows } => rows.len(),
+            other => panic!("not a section's rows: {other:?}"),
+        } as u64;
+        self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
+        self.people.answer_count(&key, Ok(BridgePeopleListCount { rows: count, items: count }));
+        let top_row_moved_to = moved_to.map(|position| position as u64);
+        let view = BridgePeopleListView { start: 0, rows, top_row_moved_to };
+        self.people.answer_window(&key, Ok(view));
+        self.settle(cx);
+    }
+
     /// Add the box that shows each of the window's errors in an alert, as the app's windows
     /// have. Only the alert's buttons take such an alert down.
     pub(super) fn show_errors(&mut self) {
@@ -461,8 +519,36 @@ pub(super) fn box_of(window: &mut HarnessWindow, role: Role, name: &str) -> Boun
     *bounds
 }
 
+/// `rows` with the rows of `arrived` above them.
+pub(super) fn below(
+    arrived: BridgePeopleListRows,
+    rows: BridgePeopleListRows,
+) -> BridgePeopleListRows {
+    use BridgePeopleListRows::{Albums, PersonMembers, PersonWorks};
+    match (arrived, rows) {
+        (Albums { rows: mut above }, Albums { rows }) => {
+            above.extend(rows);
+            Albums { rows: above }
+        }
+        (PersonWorks { rows: mut above }, PersonWorks { rows }) => {
+            above.extend(rows);
+            PersonWorks { rows: above }
+        }
+        (PersonMembers { rows: mut above }, PersonMembers { rows }) => {
+            above.extend(rows);
+            PersonMembers { rows: above }
+        }
+        (arrived, rows) => panic!("rows of two sections: {arrived:?} {rows:?}"),
+    }
+}
+
 pub(super) fn albums(count: usize) -> BridgePeopleListRows {
-    let rows = (0..count)
+    albums_from(0, count)
+}
+
+/// `count` albums numbered from `first` on.
+pub(super) fn albums_from(first: usize, count: usize) -> BridgePeopleListRows {
+    let rows = (first..first + count)
         .map(|number| BridgeAlbumAppearance {
             album: BridgeAlbum {
                 id: format!("album-{number}"),

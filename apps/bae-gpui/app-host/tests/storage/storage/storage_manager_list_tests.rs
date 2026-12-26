@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
-use gpui::{point, px, TestAppContext};
+use gpui::{point, px, ScrollDelta, ScrollEvent, TestAppContext};
 
 use super::window_stage::{answered, hand_on, id, rows, WindowStage};
 
@@ -153,6 +153,28 @@ async fn a_release_that_arrives_above_after_a_sort_moves_no_row(_cx: &mut TestAp
     stage.window.app.settle().unwrap();
 
     assert_eq!(stage.bounds_of("Album 01"), top);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn releases_that_arrive_above_leave_the_top_row_in_place(_cx: &mut TestAppContext) {
+    let (mut stage, listed) = WindowStage::listing((1..=40).map(numbered).collect()).await;
+    let pitch = stage.bounds_of("Album 02").top() - stage.bounds_of("Album 01").top();
+    let over = stage.point_of("Date added") + point(px(0.), px(100.));
+    stage.window.input.visual.simulate_event(ScrollEvent {
+        position: over,
+        delta: ScrollDelta::Pixels(point(px(0.), -(pitch * 10.5))),
+        ..Default::default()
+    });
+    stage.window.app.settle().unwrap();
+    let before = stage.window.input.placed_texts("Album ");
+    assert_eq!(before[0].0, "Album 11", "{before:?}");
+
+    listed.lock().unwrap().splice(0..0, (101..=105).map(numbered));
+    stage.storage.list_changed();
+    stage.window.app.settle().unwrap();
+
+    assert_eq!(stage.window.input.placed_texts("Album "), before);
     stage.finish();
 }
 

@@ -118,6 +118,15 @@ pub fn person_merge_commit() -> WorkBudget {
         .allow_draws(4, "GPUI draws the press, the release, the closed sheet and the merged person")
 }
 
+/// Rows arrive above the top row of a section of a person's page, or of its whole list: the page
+/// keeps the top row in the draw that shows them.
+pub fn person_rows_arrive() -> WorkBudget {
+    WorkBudget::discrete("person-rows-arrive").allow_draws(
+        3,
+        "GPUI draws the count, the rows, and the rows answered for the moved positions",
+    )
+}
+
 /// One turn of the wheel over a person's page, which brings no new section into view, and after
 /// which each of `sections` sections asks for a window of its rows.
 pub fn person_scroll(sections: usize) -> WorkBudget {

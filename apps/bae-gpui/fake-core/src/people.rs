@@ -352,8 +352,7 @@ impl FakePeople {
         let positions = Mutex::new((first, last));
         let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
             let (first, last) = (shown.first, shown.last);
-            let range = format!("{:?}", (first, last));
-            if line.record(&RecordedCall::new("people_list_view.set_visible", &range)).is_ok() {
+            if line.record(&report(&list, shown)).is_ok() {
                 // Core sends no value for a report of the positions it has.
                 if std::mem::replace(&mut *positions.lock().unwrap(), (first, last))
                     == (first, last)
@@ -368,6 +367,14 @@ impl FakePeople {
         });
         Ok(PeopleWindow { set_visible, values: PulledValues::map(read, std::convert::identity) })
     }
+}
+
+/// The record of a report of the rows on screen of the list of key `list`, which says whether the
+/// screen keeps its top row.
+fn report(list: &str, shown: BridgeRowsOnScreen) -> RecordedCall {
+    let keeps = if shown.keeps_top_row { ", keeps" } else { "" };
+    let range = format!("{:?}{keeps}", (list, shown.first, shown.last));
+    RecordedCall::new("people_list_view.set_visible", &range)
 }
 
 /// The positions `first` through `last` of a section's rows.
@@ -430,12 +437,9 @@ impl PeopleLists for FakePeople {
         let fixtures = self.fixtures.clone();
         let visible = read.clone();
         let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
-            let (first, last) = (shown.first, shown.last);
-            let name = "people_list_view.set_visible";
-            let range = (key.clone(), first, last);
-            let request = RecordedCall::new(name, &format!("{range:?}"));
-            if line.record(&request).is_ok() {
-                match fixtures.windows.get(name, &range) {
+            let range = (key.clone(), shown.first, shown.last);
+            if line.record(&report(&key, shown)).is_ok() {
+                match fixtures.windows.get("people_list_view.set_visible", &range) {
                     Ok(answers) => {
                         for answer in answers {
                             visible.owe(answer);

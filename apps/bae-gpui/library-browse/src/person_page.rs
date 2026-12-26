@@ -6,8 +6,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, ThemeSpace},
     BridgeError, BridgePersonSectionKind,
 };
-use bae_gpui_bae_kit_services::ImageCore;
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions};
+use bae_gpui_bae_kit_services::{ImageCore, ListAnchor};
+use bae_gpui_bae_kit_views::{
+    keep_anchor, top_anchor, view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions,
+};
 use bae_gpui_library_kit::PersonSeeAll;
 use bae_gpui_page_heading::PageScroll;
 use gpui::{
@@ -113,9 +115,14 @@ impl<S: PersonPageCore, H: ImageCore> ShownPerson<S, H> {
         }
     }
 
-    /// The list that fills the card: See all's, else the preview's.
+    /// The rows that fill the card: See all's, else the preview's.
+    fn shown_rows(&self) -> &VirtualRows<Row> {
+        self.see_all.as_ref().map_or(&self.page, |see_all| &see_all.rows)
+    }
+
+    /// The list of those rows.
     fn shown_list(&self) -> &ListState {
-        self.see_all.as_ref().map_or(self.page.list(), |see_all| see_all.rows.list())
+        self.shown_rows().list()
     }
 }
 
@@ -238,6 +245,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             &self.shown.person_id,
             kind,
             cx,
+            Self::follow_rows,
             Self::list_failed,
         );
         self.shown.lists.push((kind.clone(), list));
@@ -270,8 +278,73 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         if self.list_index(&kind).is_none() {
             self.start_list(&kind, cx);
         }
-        let index = self.list_index(&kind).expect("the section's list was just opened");
-        self.shown.lists[index].1.set_visible(positions, cx);
+        self.report_visible(&kind, positions, cx);
+    }
+
+    /// Tell the list of `kind` the positions the view shows, and the top row if it is one of
+    /// that section's.
+    fn report_visible(
+        &self,
+        kind: &BridgePersonSectionKind,
+        positions: std::ops::Range<usize>,
+        cx: &mut App,
+    ) {
+        let index = self.list_index(kind).expect("a section whose rows show has its list");
+        let anchor = self.top_section().filter(|(top, _)| top == kind).and_then(|(_, first)| {
+            let row = top_anchor(self.shown.shown_list(), first)?;
+            Some(ListAnchor { position: row.position * self.positions_per_row(kind), ..row })
+        });
+        self.shown.lists[index].1.set_visible(positions, anchor, cx);
+    }
+
+    /// The section whose row is on top of the list that shows, and the item of its first row.
+    /// None while a heading, the bio or the header is on top.
+    fn top_section(&self) -> Option<(BridgePersonSectionKind, usize)> {
+        let shown = self.shown.shown_rows();
+        let top = shown.list().logical_scroll_top().item_ix;
+        match shown.rows().get(top)? {
+            Row::Item { kind, index } => Some((kind.clone(), top - index)),
+            _ => None,
+        }
+    }
+
+    /// Give the list that shows its rows as the reads have them.
+    fn lay_out_rows(&mut self, cx: &mut Context<Self>) {
+        let whole = self.shown.see_all.is_some().then(|| self.see_all_rows(cx));
+        if let Some((see_all, rows)) = self.shown.see_all.as_mut().zip(whole) {
+            see_all.rows.lay_out(rows);
+        } else if self.shown.head.read(cx).value().is_some() {
+            let rows = self.preview_rows(cx);
+            self.shown.page.lay_out(rows);
+        }
+    }
+
+    /// A list or the sections changed: lay the rows out, and keep the top row where it was when
+    /// core moved it.
+    fn follow_rows(&mut self, cx: &mut Context<Self>) {
+        let top = self.top_section();
+        self.lay_out_rows(cx);
+        if let Some((kind, _)) = top {
+            self.keep_top_row(&kind, cx);
+        }
+        cx.notify();
+    }
+
+    /// Scroll to the row of the section `kind` that was on top, if core moved it to a row the
+    /// page still shows.
+    fn keep_top_row(&mut self, kind: &BridgePersonSectionKind, cx: &mut Context<Self>) {
+        let Some(index) = self.list_index(kind) else { return };
+        let Some((position, offset)) = self.shown.lists[index].1.anchor_position(cx) else {
+            return;
+        };
+        let moved_to = position / self.positions_per_row(kind);
+        let shown = self.shown.shown_rows();
+        let item = shown.rows().iter().position(
+            |row| matches!(row, Row::Item { kind: other, index } if other == kind && *index == moved_to),
+        );
+        let Some(item) = item else { return };
+        keep_anchor(shown.list(), item - moved_to, (moved_to, offset));
+        self.scrolled(cx);
     }
 
     /// Whether the list of `kind` is open and core counts no rows in it.
@@ -290,7 +363,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                     .retain(|(kind, _)| sections.iter().any(|section| section.kind == *kind));
             }
         }
-        cx.notify();
+        self.follow_rows(cx);
     }
 
     /// A list's read failed after its rows arrived.
@@ -401,13 +474,13 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let kind = self.shown.see_all.as_ref().expect("See all is open").kind.clone();
         let index = self.list_index(&kind).expect("See all has its list");
         let page = cx.weak_entity();
-        let count = self.shown.lists[index].1.position_count(cx);
+        let count = self.shown.lists[index].1.stack_position_count(cx);
         let read = kind.clone();
         let positions = VisiblePositions::new(count, move |data, cx| {
             // A released page, or one that left the whole list, has nothing to read.
             page.update_unless_released(cx, |page, cx| {
-                if let Some(index) = page.list_index(&read) {
-                    page.shown.lists[index].1.set_visible(data.positions, cx);
+                if page.list_index(&read).is_some() {
+                    page.report_visible(&read, data.positions, cx);
                 }
             });
         });
@@ -509,15 +582,12 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonPage<S, H> {
             .relative()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(self.measure(cx));
-        let whole = self.shown.see_all.is_some().then(|| self.see_all_rows(cx));
-        let card = if let Some((see_all, rows)) = self.shown.see_all.as_mut().zip(whole) {
-            see_all.rows.lay_out(rows);
+        self.lay_out_rows(cx);
+        let card = if let Some(see_all) = &self.shown.see_all {
             let state = see_all.rows.list().clone();
             let reporter = self.see_all_reporter(cx);
             card.child(self.list_element(&state, Rc::new(vec![reporter]), cx))
         } else if self.shown.head.read(cx).value().is_some() {
-            let rows = self.preview_rows(cx);
-            self.shown.page.lay_out(rows);
             let state = self.shown.page.list().clone();
             let reporters = self.reporters(cx);
             let rows = self.list_element(&state, reporters, cx);

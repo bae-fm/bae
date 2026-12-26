@@ -81,7 +81,16 @@ pub fn work_summary(id: &str, title: &str) -> BridgeWorkSummary {
 
 /// `count` works, each with a cover of its own when `covered`.
 pub fn works(count: usize, covered: bool) -> BridgePeopleListRows {
-    let rows = (0..count)
+    numbered_works(0..count, covered)
+}
+
+/// `count` works with no covers, numbered from `first` on.
+pub fn works_from(first: usize, count: usize) -> BridgePeopleListRows {
+    numbered_works(first..first + count, false)
+}
+
+fn numbered_works(numbers: std::ops::Range<usize>, covered: bool) -> BridgePeopleListRows {
+    let rows = numbers
         .map(|number| BridgePersonWork {
             id: number as i64,
             work: BridgeWorkSummary {

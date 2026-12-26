@@ -103,6 +103,19 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         rows
     }
 
+    /// How many positions a row of the section `kind` has in the list that shows.
+    pub(crate) fn positions_per_row(&self, kind: &BridgePersonSectionKind) -> usize {
+        if !lists_tiles(kind) {
+            return 1;
+        }
+        let columns = self.columns.expect("a section's rows are built once the card has columns");
+        if self.shown.see_all.is_some() {
+            columns.full
+        } else {
+            columns.preview
+        }
+    }
+
     /// The rows of the whole list of the open section.
     pub(crate) fn see_all_rows(&self, cx: &Context<Self>) -> Vec<Row> {
         let see_all = self.shown.see_all.as_ref().expect("See all is open");
@@ -112,7 +125,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             rows.push(Row::Failure(kind.clone()));
         } else if let Some(columns) = self.columns {
             let index = self.list_index(kind).expect("See all has its list");
-            let positions = self.shown.lists[index].1.position_count(cx);
+            let positions = self.shown.lists[index].1.stack_position_count(cx);
             let count = if lists_tiles(kind) {
                 GpuiArtistAlbumGrid::with_columns(columns.full).rows(positions)
             } else {
@@ -133,7 +146,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     ) -> AnyElement {
         let theme = self.services.pictures.theme().read(cx).theme();
         let see_all = self.shown.see_all.as_ref();
-        let rows = see_all.map_or(&self.shown.page, |see_all| &see_all.rows).rows();
+        let rows = self.shown.shown_rows().rows();
         let row = rows[index].clone();
         let last = index + 1 == rows.len();
         let direction = TextDirection::translated(self.services.pictures.strings().read(cx));
@@ -462,8 +475,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let whole = self.shown.see_all.is_some();
-        let columns = self.columns.expect("a section's rows are built once the card has columns");
-        let columns = if whole { columns.full } else { columns.preview };
+        let per_row = self.positions_per_row(kind);
         let shown = if whole {
             None
         } else {
@@ -472,10 +484,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             let section = sections.iter().find(|section| section.kind == *kind);
             Some(section.expect("a row is built from the sections").shown as usize)
         };
-        let grid = GpuiArtistAlbumGrid::with_columns(columns);
+        let grid = GpuiArtistAlbumGrid::with_columns(per_row);
         let list = self.list_index(kind).map(|index| &self.shown.lists[index].1);
-        let shown = shown
-            .unwrap_or_else(|| list.expect("the whole list has its own list").position_count(cx));
+        let shown = shown.unwrap_or_else(|| {
+            list.expect("the whole list has its own list").stack_position_count(cx)
+        });
         let positions = if lists_tiles(kind) {
             grid.positions(index..index + 1, shown)
         } else {
@@ -494,12 +507,14 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             }
             None => self.loading_row(kind, index, window, cx),
         };
-        let gap = match (index, lists_tiles(kind)) {
-            (0, _) => px(0.),
-            (_, true) => ThemeSpace::GROUP,
-            (_, false) => ThemeSpace::HAIRLINE,
+        // The space between two rows is under the upper one, so a row's item starts where the
+        // row does, and keeping a row's offset keeps the row in place whatever its index.
+        let gap = match (index + 1 < shown.div_ceil(per_row), lists_tiles(kind)) {
+            (false, _) => px(0.),
+            (true, true) => ThemeSpace::GROUP,
+            (true, false) => ThemeSpace::HAIRLINE,
         };
-        div().relative().pt(gap).child(content).children(marker).into_any_element()
+        div().relative().pb(gap).child(content).children(marker).into_any_element()
     }
 
     fn tiles(

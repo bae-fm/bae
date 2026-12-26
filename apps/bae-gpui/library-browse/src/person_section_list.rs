@@ -7,8 +7,10 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeError, BridgePersonMember, BridgePersonSectionKind,
     BridgePersonWork,
 };
-use bae_gpui_bae_kit_services::{BridgeListQueries, ListReadFailed, PaginatedList, PersonReads};
-use gpui::{App, AppContext, Context, Entity, Subscription};
+use bae_gpui_bae_kit_services::{
+    BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads,
+};
+use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
 
 use crate::LibraryPageServices;
 
@@ -26,8 +28,8 @@ pub(crate) enum SectionContent {
     Work(Option<BridgePersonWork>),
 }
 
-/// One section's live list, which redraws the view that reads it on each change and tells it of
-/// each failure after its rows arrived.
+/// One section's live list, which tells the view that reads it of each change and of each
+/// failure after its rows arrived.
 pub(crate) struct PersonSectionList {
     rows: PersonSectionRows,
     _changes: Subscription,
@@ -52,6 +54,7 @@ impl PersonSectionList {
         person_id: &str,
         kind: &BridgePersonSectionKind,
         cx: &mut Context<V>,
+        changed: fn(&mut V, &mut Context<V>),
         failed: fn(&mut V, &BridgeError, &mut Context<V>),
     ) -> Self {
         let people = services.pictures.people().clone();
@@ -60,15 +63,15 @@ impl PersonSectionList {
         match kind {
             BridgePersonSectionKind::Works => {
                 let queries = people.person_works(person, reporter);
-                Self::follow(PersonSectionRows::Works, queries, services, cx, failed)
+                Self::follow(PersonSectionRows::Works, queries, services, cx, changed, failed)
             }
             BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => {
                 let queries = people.person_members(person, kind.clone(), reporter);
-                Self::follow(PersonSectionRows::Members, queries, services, cx, failed)
+                Self::follow(PersonSectionRows::Members, queries, services, cx, changed, failed)
             }
             BridgePersonSectionKind::Albums | BridgePersonSectionKind::Role { .. } => {
                 let queries = people.person_albums(person, kind.clone(), reporter);
-                Self::follow(PersonSectionRows::Albums, queries, services, cx, failed)
+                Self::follow(PersonSectionRows::Albums, queries, services, cx, changed, failed)
             }
         }
     }
@@ -77,8 +80,9 @@ impl PersonSectionList {
         each!(&self.rows, list => list.read(cx).count().is_some())
     }
 
-    pub(crate) fn position_count(&self, cx: &App) -> usize {
-        each!(&self.rows, list => list.read(cx).position_count())
+    /// How many positions the whole list lays out.
+    pub(crate) fn stack_position_count(&self, cx: &App) -> usize {
+        each!(&self.rows, list => list.read(cx).stack_position_count())
     }
 
     /// The failure of the first read, which shows beside the section's rows.
@@ -112,9 +116,20 @@ impl PersonSectionList {
         }
     }
 
-    /// Have the window hold the rows at `positions`, which the view shows.
-    pub(crate) fn set_visible(&self, positions: Range<usize>, cx: &mut App) {
-        each!(&self.rows, list => list.update(cx, |list, _| list.set_visible(positions, None)))
+    /// Have the window hold the rows at `positions`, which the view shows. `anchor` is the
+    /// view's top row, when it is one of this section's.
+    pub(crate) fn set_visible(
+        &self,
+        positions: Range<usize>,
+        anchor: Option<ListAnchor>,
+        cx: &mut App,
+    ) {
+        each!(&self.rows, list => list.update(cx, |list, _| list.set_visible(positions, anchor)))
+    }
+
+    /// Where core moved the row last reported as the top row, and the offset it had.
+    pub(crate) fn anchor_position(&self, cx: &App) -> Option<(usize, Pixels)> {
+        each!(&self.rows, list => list.read(cx).anchor_position())
     }
 
     fn follow<V: 'static, S, H: 'static, Row: 'static>(
@@ -122,6 +137,7 @@ impl PersonSectionList {
         queries: BridgeListQueries<Row>,
         services: &LibraryPageServices<S, H>,
         cx: &mut Context<V>,
+        changed: fn(&mut V, &mut Context<V>),
         failed: fn(&mut V, &BridgeError, &mut Context<V>),
     ) -> Self {
         let cancel_failed = services.pictures.cancel_failed();
@@ -131,7 +147,7 @@ impl PersonSectionList {
             list.open(cx);
             list
         });
-        let _changes = cx.observe(&list, |_, _, cx| cx.notify());
+        let _changes = cx.observe(&list, move |view, _, cx| changed(view, cx));
         let _failures = cx.subscribe(&list, move |view, _, failure: &ListReadFailed, cx| {
             failed(view, &failure.0, cx)
         });
