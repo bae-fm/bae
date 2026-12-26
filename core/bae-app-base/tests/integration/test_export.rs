@@ -5,8 +5,8 @@
 //! item key — the same verified read pin and unmanage use.
 
 use bae_preferences::{
-    NamePattern, NamePiece, Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern,
-    SaveFilenameValue, SaveFolderPattern, SavePreset, SaveQuality,
+    Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern, SaveFolderPattern,
+    SavePreset, SaveQuality,
 };
 use bae_transfers::OutputKind;
 use bae_util::test_files::TestFolder;
@@ -425,6 +425,7 @@ async fn two_names_written_as_one_fail_the_export() {
 
 /// Whether `dir`'s drive holds names that differ only in case as one, as the
 /// default macOS and Windows volumes do.
+#[cfg(not(target_os = "linux"))]
 fn folds_case(folder: &bae_util::test_files::TestFolder) -> bool {
     folder.write("case-probe", b"");
     let folds = folder.exists("CASE-PROBE");
@@ -684,18 +685,16 @@ async fn a_cue_image_saves_one_file_per_track_with_each_gap_before_its_track() {
 
 /// Tracks titled `Track Title` and `track title` save as two names, which a
 /// drive that folds case holds as one: the release save fails rather than
-/// write one track over the other, and leaves nothing behind.
+/// write one track over the other, and leaves nothing behind. Linux's usual
+/// drives tell case apart, so the test compiles for the other systems.
+#[cfg(not(target_os = "linux"))]
 #[tokio::test]
 async fn a_release_save_of_two_names_one_drive_holds_as_one_fails() {
+    use bae_preferences::{NamePattern, NamePiece, SaveFilenameValue};
+
     bae_util::test_logs::install();
     let f = ExportFixture::new().await;
-    // Only a drive that folds case can hold the two names as one; on a
-    // case-sensitive one (Linux's usual drives) both files are written and
-    // there is nothing to refuse.
-    if !folds_case(&f.temp) {
-        eprintln!("skipped: the temporary directory's drive tells case apart");
-        return;
-    }
+    assert!(folds_case(&f.temp), "the temporary directory's drive folds case");
     let album_dir = f.temp.path().join("album");
     f.temp.create_folder(&album_dir);
     f.temp.write(

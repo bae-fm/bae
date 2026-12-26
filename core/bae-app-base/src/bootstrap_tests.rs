@@ -89,13 +89,9 @@ async fn a_library_s_connections_keep_bae_s_page_cache_size() {
     )
     .await
     .unwrap();
-    #[cfg(desktop)]
-    let mebibytes = 64;
-    #[cfg(not(desktop))]
-    let mebibytes = 16;
     assert_eq!(
         handle.sqlite_settings().await.unwrap().cache_size,
-        coven::CacheSize::Kibibytes(mebibytes * 1024)
+        coven::CacheSize::Kibibytes(64 * 1024)
     );
     handle.close().await.unwrap();
 }

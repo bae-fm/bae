@@ -448,6 +448,7 @@ mac_only_test(
 
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {
+    "bae-app-base": _mac_only_tests(":test_integration_binary"),
     "bae-import-base": _mac_only_tests(":unit_tests_binary"),
     "bae-playback": _mac_only_tests(":unit_tests"),
     # What bazel/bridge generates the shared crate's bindings with.

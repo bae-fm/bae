@@ -131,7 +131,6 @@ async fn the_parts_hold_what_coven_and_the_image_cache_measure() {
     let played_ref = manager.release_file_ref(&played_file.id).await.unwrap();
     manager.store.read_file(&played_ref, &bae_util::test_files::lease()).await.unwrap();
     assert!(!release_files(manager, &pinned).await.is_empty());
-    #[cfg(desktop)]
     test.library
         .remote_images()
         .put_for_test("https://example.test/cover.jpg", b"image-bytes")
@@ -144,11 +143,7 @@ async fn the_parts_hold_what_coven_and_the_image_cache_measure() {
 
     let mut live = manager.subscribe_device_storage();
     let storage = next_until(&mut live, |_| true).await;
-    #[cfg(desktop)]
     let images = image_bytes(manager).await;
-    #[cfg(not(desktop))]
-    let images = 0;
-    #[cfg(desktop)]
     assert!(images > 0, "the catalog image cache holds the image");
     // The library's own files change with every write, so they are only
     // checked to be there.
