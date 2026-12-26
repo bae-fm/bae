@@ -379,7 +379,7 @@ mirror_enum! {
 /// `labels` and `barcodes` are the rows the editor draws: one per label or
 /// barcode, none when there is none. `facts` is what the person
 /// chose with the form's pickers.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRawPressingEdit {
     pub year: String,
     pub labels: Vec<BridgeLabelRow>,

@@ -193,7 +193,7 @@ impl GpuiReleaseFields {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let changed = !same_pressing(self.shown.read(cx), &pressing) || self.offers != offers;
+        let changed = *self.shown.read(cx) != pressing || self.offers != offers;
         self.year.update(cx, |field, cx| field.set_value(pressing.year.clone(), window, cx));
         self.shown.update(cx, |shown, _| *shown = pressing);
         self.offers = offers;
@@ -655,24 +655,6 @@ impl Grid {
             .child(name)
             .child(div().flex_1().min_w_0().min_h(ROW_HEIGHT).flex().items_center().child(value))
     }
-}
-
-/// Whether two forms hold the same pressing, which the bridge's record has no equality for.
-fn same_pressing(one: &BridgeRawPressingEdit, other: &BridgeRawPressingEdit) -> bool {
-    let BridgeRawPressingEdit {
-        year,
-        labels,
-        barcodes,
-        facts,
-        media_is_empty,
-        discogs_details_are_empty,
-    } = one;
-    *year == other.year
-        && *labels == other.labels
-        && *barcodes == other.barcodes
-        && *facts == other.facts
-        && *media_is_empty == other.media_is_empty
-        && *discogs_details_are_empty == other.discogs_details_are_empty
 }
 
 fn labels(pressing: &BridgeRawPressingEdit) -> Vec<BridgeRawLabelEdit> {
