@@ -10720,8 +10720,10 @@ the editor shows the read's error.
 ### 11.2 Languages, telemetry and failures
 
 - **bae is lowercase** in everything a person reads.
-- **Every string is translated.** Every string a person reads is translated
-  into every shipped locale in the change that adds it.
+- **Strings are translated.** A string a person reads is translated into every
+  shipped locale in the change that adds it, unless this spec says that bae
+  shows the text in English in each language, as it says of Discogs' notice on
+  each About page (Appendix C).
 - **Locales.** bae is written in English and ships 27 other locales: German,
   French, Spanish, Italian, Dutch, Polish, Czech, Slovak, Hungarian, Romanian,
   Greek, Bulgarian, Croatian, Ukrainian, Turkish, Hebrew, Arabic, Brazilian
