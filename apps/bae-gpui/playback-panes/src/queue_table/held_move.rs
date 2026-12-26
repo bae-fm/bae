@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::{DrawnListPlace, ImageCore, LibraryCalls, Library
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{px, App, Context, EntityId, ListOffset, Pixels, Window};
 
-use super::{GpuiQueueTable, QueueEntryDrag, QueueRow, QueueRows, Shown, PITCH};
+use super::{bridge_place, GpuiQueueTable, QueueEntryDrag, QueueRow, QueueRows, Shown, PITCH};
 
 /// The list that the table's rows of what's playing from were read from.
 #[derive(Clone, Copy)]
@@ -116,11 +116,6 @@ impl HeldRows {
     }
 }
 
-/// A place in a lane as the bridge takes it.
-fn bridge_place(place: usize) -> u32 {
-    u32::try_from(place).expect("a place in a lane fits a u32")
-}
-
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore>
     GpuiQueueTable<H, C, E, I>
 {
@@ -138,7 +133,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         places: Range<usize>,
         cx: &App,
     ) -> Option<BridgeQueueLaneAtDrop> {
-        let (_, count) = self.rows.layout().lane(lane)?;
+        let (_, count) = self.rows.lane(lane)?;
         let held = self.held_move(lane);
         // The drop's own place is one more than the lane had. A lane that core
         // counts as empty has no places.
@@ -156,14 +151,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// The place among the lane's rows of the top item, while it is a row of
     /// `lane`.
     fn place_on_top(&self, lane: BridgeQueueLane) -> Option<usize> {
-        let (start, count) = self.rows.layout().lane(lane)?;
+        let (start, count) = self.rows.lane(lane)?;
         let place = self.list.logical_scroll_top().item_ix.checked_sub(start)?;
         (place < count).then_some(place)
     }
 
     /// The place at the drop to keep as `held`'s move goes out.
     fn row_to_keep(&self, held: &HeldRows, cx: &App) -> Option<u32> {
-        let (start, _) = self.rows.layout().lane(held.lane())?;
+        let (start, _) = self.rows.lane(held.lane())?;
         let lane = self.lane_at_drop(held.lane(), held.places_around(), cx)?;
         let top = self.list.logical_scroll_top().item_ix.saturating_sub(start);
         bridge_queue_row_to_keep(lane, bridge_place(held.place_at_drop(top)))
@@ -174,7 +169,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// it says none.
     pub(super) fn top_track(&self, visible: &Range<usize>, cx: &App) -> Option<QueueTopTrack> {
         let lane = BridgeQueueLane::Context;
-        let (start, count) = self.rows.layout().lane(lane)?;
+        let (start, count) = self.rows.lane(lane)?;
         let (list, moved) = self.store.read(cx).upcoming_moves(cx)?;
         let held = self.held_move(lane);
         // The list that the drop's rows were read from, and the place kept from
@@ -306,7 +301,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) {
         let lane = drag.lane;
         let (start, count) =
-            self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
+            self.rows.lane(lane).expect("a drop moves a row of a lane the table has");
         let place = line - start;
         let held = self.keep(&drag.entry, lane, (start, count), place, cx);
         self.held.push(held);
@@ -381,8 +376,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .position(|held| held.lane() == lane)
             .expect("a move that returns is held");
         let kept = self.row_kept_at_return(&self.held[index], cx);
-        let kept_item =
-            |rows: &QueueRows, place| rows.layout().lane(lane).map(|(start, _)| start + place);
+        let kept_item = |rows: &QueueRows, place| rows.lane(lane).map(|(start, _)| start + place);
         let kept = kept.and_then(|(now, after)| Some((kept_item(&self.rows, now)?, after)));
         let from = kept.map_or_else(|| self.list.logical_scroll_top().item_ix, |kept| kept.0);
         let hover = self.hover_row(cx).map(|row| self.drawn_between(from, row, cx));

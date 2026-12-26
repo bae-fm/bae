@@ -11,13 +11,13 @@ use std::{
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_queue_gap,
+    bridge_queue_drop, bridge_queue_move_gap,
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
     text,
     theme::ThemeSpace,
-    BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry, BridgeQueueGap,
-    BridgeQueueLane,
+    BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueDrop, BridgeQueueEntry,
+    BridgeQueueGap, BridgeQueueLane, BridgeQueuePayload, BridgeQueueRowUnderPointer,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
@@ -40,7 +40,7 @@ use gpui::{
 use crate::{
     queue_entry_row::{drag_source, entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_rows_shift::RowsShift,
-    queue_table_layout::{ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows},
+    queue_table_layout::{bridge_place, ContextRows, QueueRow, QueueRows},
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
 
@@ -243,8 +243,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let top = self.list.logical_scroll_top();
         let track_at_top = self
             .rows
-            .layout()
-            .context
+            .lane(BridgeQueueLane::Context)
             .is_some_and(|(start, count)| (start..start + count).contains(&top.item_ix));
         let mut start = 0;
         for (old, new) in self.rows.parts().into_iter().zip(rows.parts()) {
@@ -263,7 +262,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if track_at_top && self.held_move(BridgeQueueLane::Context).is_none() {
             let anchor = self.store.read(cx).upcoming_anchor_position(cx);
             if let (Some((position, offset)), Some((start, _))) =
-                (anchor, self.rows.layout().context)
+                (anchor, self.rows.lane(BridgeQueueLane::Context))
             {
                 self.scroll_row_to(start + position, offset, cx);
             }
@@ -422,8 +421,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// Up next's gap `gap`, a place among its rows, as core's insert takes it:
     /// the number of entries above it. A removed entry's row draws nothing and
     /// counts as none.
-    fn up_next_position(&self, gap: usize, cx: &App) -> u32 {
-        let entries = (0..gap)
+    fn up_next_position(&self, gap: u32, cx: &App) -> u32 {
+        let entries = (0..gap as usize)
             .filter(|place| {
                 !matches!(self.shown(BridgeQueueLane::Manual, *place, cx), Shown::Nothing)
             })
@@ -431,47 +430,56 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         u32::try_from(entries).expect("Up next's length is a u32")
     }
 
-    /// The item before whose gap a pointer at `y` is.
-    fn gap_at(&self, y: Pixels) -> usize {
+    /// The item under a pointer at `y` and the share of it that is above the
+    /// pointer; `None` below the last item.
+    fn row_under(&self, y: Pixels) -> Option<BridgeQueueRowUnderPointer> {
         let mut index = self.list.logical_scroll_top().item_ix;
         while let Some(bounds) = self.list.bounds_for_item(index) {
-            if y < bounds.center().y {
-                break;
+            if y < bounds.bottom() {
+                return Some(BridgeQueueRowUnderPointer {
+                    row: bridge_place(index),
+                    share_above: f64::from((y - bounds.top()) / bounds.size.height),
+                });
             }
             index += 1;
         }
-        index
+        // An item that the list has not laid out since it was put in has no
+        // bounds, and the drop goes above it.
+        (index < self.list.item_count())
+            .then(|| BridgeQueueRowUnderPointer { row: bridge_place(index), share_above: 0. })
     }
 
-    /// What `payload` does dropped over the gap before item `gap`, and the item
-    /// that the drop line is drawn above. While a move of an Up next row is out,
-    /// Up next takes no tracks: its rows may not be the stored ones, so a place
-    /// among them names no place in Up next.
-    fn drop_at(&self, payload: QueuePayload, gap: usize) -> Option<(QueueDrop, usize)> {
-        let moving = self.held_move(BridgeQueueLane::Manual).is_some();
-        self.rows
-            .layout()
-            .drop(payload, gap)
-            .filter(|(drop, _)| !(moving && matches!(drop, QueueDrop::Insert { .. })))
+    /// What `payload` does dropped with the pointer at `y`.
+    fn drop_at(&self, payload: BridgeQueuePayload, y: Pixels) -> Option<BridgeQueueDrop> {
+        bridge_queue_drop(
+            self.rows.layout(),
+            payload,
+            self.row_under(y),
+            self.held_move(BridgeQueueLane::Manual).is_some(),
+        )
     }
 
-    /// The gap between the rows of `drag`'s lane around the lane's place
-    /// `place`, as the table draws them, which a drop of the dragged entry
-    /// there names. None when the drop moves nothing: a row beside the gap is
-    /// the dragged entry's own, or neither row beside it has been read.
-    fn gap_between(&self, drag: &QueueEntryDrag, place: usize, cx: &App) -> Option<BridgeQueueGap> {
-        let (_, count) = self.rows.layout().lane(drag.lane)?;
-        let entry_id = |place| match self.shown(drag.lane, place, cx) {
+    /// The gap between the rows of `lane` around the lane's place `place`, as
+    /// the table draws them, which a drop of the dragged entry there names; none
+    /// when the drop moves nothing.
+    fn gap_between(
+        &self,
+        drag: &QueueEntryDrag,
+        lane: BridgeQueueLane,
+        place: u32,
+        cx: &App,
+    ) -> Option<BridgeQueueGap> {
+        let (_, count) = self.rows.lane(lane)?;
+        let place = place as usize;
+        let entry_id = |place| match self.shown(lane, place, cx) {
             Shown::Entry(entry) => Some(entry.entry_id),
             Shown::Placeholder | Shown::Nothing => None,
         };
-        let above = place.checked_sub(1).and_then(entry_id);
-        let below = (place < count).then(|| entry_id(place)).flatten();
-        let dragged = Some(&drag.entry.entry_id);
-        if above.as_ref() == dragged || below.as_ref() == dragged {
-            return None;
-        }
-        bridge_queue_gap(above, below)
+        bridge_queue_move_gap(
+            drag.entry.entry_id.clone(),
+            place.checked_sub(1).and_then(entry_id),
+            (place < count).then(|| entry_id(place)).flatten(),
+        )
     }
 
     /// Draw the drop line where a drop of `drag`, or of tracks from elsewhere
@@ -483,19 +491,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         bounds: Bounds<Pixels>,
         cx: &mut Context<Self>,
     ) {
-        let payload =
-            drag.map_or(QueuePayload::Tracks, |drag| QueuePayload::Entry { lane: drag.lane });
-        let line = bounds
-            .contains(&pointer)
-            .then(|| self.drop_at(payload, self.gap_at(pointer.y)))
-            .flatten()
-            .filter(|(drop, _)| match (drop, drag) {
-                (QueueDrop::Reorder { gap }, Some(drag)) => {
-                    self.gap_between(drag, *gap, cx).is_some()
-                }
-                _ => true,
-            })
-            .map(|(_, line)| line);
+        let payload = drag.map_or(BridgeQueuePayload::Tracks, |drag| BridgeQueuePayload::Entry {
+            lane: drag.lane,
+        });
+        let line =
+            bounds.contains(&pointer).then(|| self.drop_at(payload, pointer.y)).flatten().and_then(
+                |drop| match drop {
+                    BridgeQueueDrop::Reorder { lane, gap, line } => drag
+                        .filter(|drag| self.gap_between(drag, lane, gap, cx).is_some())
+                        .map(|_| line as usize),
+                    BridgeQueueDrop::Insert { line, .. } => Some(line as usize),
+                },
+            );
         if self.line != line {
             self.line = line;
             cx.notify();
@@ -512,15 +519,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             );
             return;
         }
-        let payload = QueuePayload::Entry { lane: drag.lane };
-        let gap = self.gap_at(window.mouse_position().y);
-        match self.drop_at(payload, gap) {
-            Some((QueueDrop::Reorder { gap }, line)) => {
-                if let Some(gap) = self.gap_between(drag, gap, cx) {
-                    self.reorder(drag, gap, line, window, cx);
+        let payload = BridgeQueuePayload::Entry { lane: drag.lane };
+        match self.drop_at(payload, window.mouse_position().y) {
+            Some(BridgeQueueDrop::Reorder { lane, gap, line }) => {
+                if let Some(gap) = self.gap_between(drag, lane, gap, cx) {
+                    self.reorder(drag, gap, line as usize, window, cx);
                 }
             }
-            Some((QueueDrop::Insert { gap }, _)) => {
+            Some(BridgeQueueDrop::Insert { gap, .. }) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
                 self.queue.insert_tracks(tracks, self.up_next_position(gap, cx), window, cx);
             }
@@ -536,8 +542,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) {
         self.line = None;
         cx.notify();
-        let gap = self.gap_at(window.mouse_position().y);
-        if let Some((QueueDrop::Insert { gap }, _)) = self.drop_at(QueuePayload::Tracks, gap) {
+        let y = window.mouse_position().y;
+        if let Some(BridgeQueueDrop::Insert { gap, .. }) =
+            self.drop_at(BridgeQueuePayload::Tracks, y)
+        {
             self.queue.insert_dropped(&dropped, self.up_next_position(gap, cx), window, cx);
         }
     }

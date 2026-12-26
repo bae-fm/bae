@@ -1,7 +1,6 @@
-//! What the queue table's rows are and what a drag over them does: the Mac's
-//! `QueueTableRow` and `QueueTableLayout`.
+//! What the queue table's rows are: the Mac's `QueueTableRow`.
 
-use bae_gpui_bae_kit::BridgeQueueLane;
+use bae_gpui_bae_kit::{BridgeQueueLane, BridgeQueueLaneRows, BridgeQueueLayout};
 
 /// One row of the table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,75 +72,40 @@ impl QueueRows {
         within(failure).map(|_| QueueRow::Failure)
     }
 
-    /// Where each lane's entries start and how many there are.
-    pub(crate) fn layout(&self) -> QueueTableLayout {
-        let [manual_header, manual, context_header, context, _] = self.parts();
-        QueueTableLayout {
-            manual_start: manual_header,
-            manual_count: manual,
-            context: self
-                .context
-                .is_some()
-                .then_some((manual_header + manual + context_header, context)),
-        }
-    }
-}
-
-/// What a drag over the queue carries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum QueuePayload {
-    /// A row of a lane.
-    Entry { lane: BridgeQueueLane },
-    /// Tracks, or albums that core orders, dragged from elsewhere in bae.
-    Tracks,
-}
-
-/// What the person's drag over the queue would do if dropped at a row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum QueueDrop {
-    /// Move a row of its lane to the gap before the lane's place `gap`.
-    Reorder { gap: usize },
-    /// Put tracks in Up next before its row `gap`.
-    Insert { gap: usize },
-}
-
-/// What the table's rows are made of: where each lane's entries start.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct QueueTableLayout {
-    /// The first Up next row, and how many there are.
-    pub manual_start: usize,
-    pub manual_count: usize,
-    /// The first context row, and how many there are; `None` without a context
+    /// Where `lane`'s entries start and how many there are; `None` without the
     /// lane.
-    pub context: Option<(usize, usize)>,
-}
-
-impl QueueTableLayout {
-    /// The first row of `lane`, and how many it has; `None` without the lane.
     pub(crate) fn lane(&self, lane: BridgeQueueLane) -> Option<(usize, usize)> {
         match lane {
-            BridgeQueueLane::Manual => Some((self.manual_start, self.manual_count)),
-            BridgeQueueLane::Context => self.context,
+            BridgeQueueLane::Manual => Some(self.manual_lane()),
+            BridgeQueueLane::Context => self.context_lane(),
         }
     }
 
-    /// What `payload` dropped over the gap before table row `proposed` does,
-    /// and the table row the drop line is drawn before; `None` when the drop
-    /// goes nowhere.
-    pub fn drop(&self, payload: QueuePayload, proposed: usize) -> Option<(QueueDrop, usize)> {
-        let manual_end = self.manual_start + self.manual_count;
-        let manual_gap = proposed.saturating_sub(self.manual_start).min(self.manual_count);
-        let insert = (QueueDrop::Insert { gap: manual_gap }, self.manual_start + manual_gap);
-        match payload {
-            QueuePayload::Tracks => (proposed <= manual_end).then_some(insert),
-            QueuePayload::Entry { lane } => {
-                if lane == BridgeQueueLane::Context && proposed <= manual_end {
-                    return Some(insert);
-                }
-                let (start, count) = self.lane(lane)?;
-                let gap = proposed.saturating_sub(start).min(count);
-                Some((QueueDrop::Reorder { gap }, start + gap))
-            }
+    fn manual_lane(&self) -> (usize, usize) {
+        let [manual_header, manual, ..] = self.parts();
+        (manual_header, manual)
+    }
+
+    fn context_lane(&self) -> Option<(usize, usize)> {
+        let [manual_header, manual, context_header, context, _] = self.parts();
+        self.context.is_some().then_some((manual_header + manual + context_header, context))
+    }
+
+    /// Where each lane's entries are, as the bridge takes it to answer a drop.
+    pub(crate) fn layout(&self) -> BridgeQueueLayout {
+        let lane_rows = |(start, count)| BridgeQueueLaneRows {
+            start: bridge_place(start),
+            count: bridge_place(count),
+        };
+        BridgeQueueLayout {
+            manual: lane_rows(self.manual_lane()),
+            context: self.context_lane().map(lane_rows),
         }
     }
+}
+
+/// A place among the rows of the table or of a lane, or a count of them, as the
+/// bridge takes it.
+pub(crate) fn bridge_place(place: usize) -> u32 {
+    u32::try_from(place).expect("a place among the queue's rows fits a u32")
 }

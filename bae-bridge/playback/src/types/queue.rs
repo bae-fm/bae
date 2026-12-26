@@ -84,3 +84,116 @@ impl BridgePlaybackSourceKind {
         }
     }
 }
+
+/// Where one lane's entries are among the rows of the queue's table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeQueueLaneRows {
+    /// The row of the lane's first entry.
+    pub start: u32,
+    /// How many entries the lane has.
+    pub count: u32,
+}
+
+/// Where each lane's entries are among the rows of the queue's table: Up
+/// Next's heading and entries, then the context lane's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeQueueLayout {
+    pub manual: BridgeQueueLaneRows,
+    /// `None` without a context lane.
+    pub context: Option<BridgeQueueLaneRows>,
+}
+
+/// What a drag over the queue carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeQueuePayload {
+    /// A row of a lane.
+    Entry { lane: BridgeQueueLane },
+    /// Tracks, or albums that core orders, dragged from elsewhere in bae.
+    Tracks,
+}
+
+/// The row of the queue's table under the pointer.
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct BridgeQueueRowUnderPointer {
+    pub row: u32,
+    /// The share of the row's height that is above the pointer.
+    pub share_above: f64,
+}
+
+/// What a drag over the queue does if it is dropped where the pointer is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeQueueDrop {
+    /// Move a row of `lane` to the gap before the lane's place `gap`.
+    Reorder {
+        lane: BridgeQueueLane,
+        gap: u32,
+        /// The table row that the drop line goes above.
+        line: u32,
+    },
+    /// Put tracks in Up Next before its place `gap`.
+    Insert {
+        gap: u32,
+        /// The table row that the drop line goes above.
+        line: u32,
+    },
+}
+
+/// What `payload` does dropped with the pointer on `under_pointer`, or below
+/// the last row without one; `None` when the drop goes nowhere.
+///
+/// The gap is above the row while the pointer is above the row's middle, and
+/// below the row from the middle on. While a move of an Up Next row is out, Up
+/// Next takes no tracks: its rows may not be the stored ones, so a place among
+/// them names no place in Up Next.
+#[uniffi::export]
+pub fn bridge_queue_drop(
+    layout: BridgeQueueLayout,
+    payload: BridgeQueuePayload,
+    under_pointer: Option<BridgeQueueRowUnderPointer>,
+    up_next_move_out: bool,
+) -> Option<BridgeQueueDrop> {
+    let manual = layout.manual;
+    let manual_end = manual.start + manual.count;
+    // The table row before whose gap the pointer is. Below the last row that is
+    // the row after the last lane's entries.
+    let proposed = match under_pointer {
+        Some(under) => under.row + u32::from(under.share_above >= 0.5),
+        None => layout.context.map_or(manual_end, |context| context.start + context.count),
+    };
+    let insert = || {
+        let gap = proposed.saturating_sub(manual.start).min(manual.count);
+        (!up_next_move_out).then_some(BridgeQueueDrop::Insert { gap, line: manual.start + gap })
+    };
+    match payload {
+        BridgeQueuePayload::Tracks if proposed <= manual_end => insert(),
+        BridgeQueuePayload::Tracks => None,
+        BridgeQueuePayload::Entry { lane: BridgeQueueLane::Context } if proposed <= manual_end => {
+            insert()
+        }
+        BridgeQueuePayload::Entry { lane } => {
+            let rows = match lane {
+                BridgeQueueLane::Manual => Some(manual),
+                BridgeQueueLane::Context => layout.context,
+            }?;
+            let gap = proposed.saturating_sub(rows.start).min(rows.count);
+            Some(BridgeQueueDrop::Reorder { lane, gap, line: rows.start + gap })
+        }
+    }
+}
+
+/// The gap that a drop of the entry `entry_id` names between the row of the
+/// entry `above` and the row of the entry `below`, as `bridge_queue_gap` takes
+/// them. `None` when the drop moves nothing: a side is the dragged entry's own,
+/// or neither side is read.
+#[uniffi::export]
+pub fn bridge_queue_move_gap(
+    entry_id: String,
+    above: Option<String>,
+    below: Option<String>,
+) -> Option<BridgeQueueGap> {
+    let dragged = Some(&entry_id);
+    if above.as_ref() == dragged || below.as_ref() == dragged {
+        return None;
+    }
+    bridge_queue_gap(above, below)
+}

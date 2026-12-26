@@ -2511,6 +2511,16 @@ reason = "The Mac's queue is two tables, and the Windows and Linux app shows one
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::clampsToTheLane",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::contextRowIntoManual",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::externalTracks",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::manualReorder",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::manualRowStaysInItsLane",
+]
+reason = "The Windows and Linux queue asks the bridge for a drop, where the bridge's tests check it."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/AlbumDetailWriteTests.swift::cancelledWriteIsABug",
 ]
 reason = "Swift code throws errors of its own and cancels a task by throwing, and a dropped GPUI task ends with no error."

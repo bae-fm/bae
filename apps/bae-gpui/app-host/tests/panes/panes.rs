@@ -6,7 +6,6 @@ mod list_resize_tests;
 mod playback_progress_view_tests;
 mod progress_track_tests;
 mod queue_card_tests;
-mod queue_drop_tests;
 mod queue_interaction_tests;
 mod queue_motion_tests;
 mod queue_section_tests;
