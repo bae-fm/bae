@@ -21,8 +21,9 @@ extension WorkBudgets {
         }
 
     /// The totals of the interactions of screens other than Import's and the
-    /// Play on popover, and other than library search's, opening a library's
-    /// and those of the Sync and People pages.
+    /// Play on popover, and other than library search's and those of the Sync
+    /// and People pages.
+    /// The totals of opening a library are in a file of their own too.
     private static let otherLayoutQuestionTotals: [Interaction: Int] = [
         // The menu's panel answers as it opens: its face, content and shadow.
         .notice(.openChoices): 29,
