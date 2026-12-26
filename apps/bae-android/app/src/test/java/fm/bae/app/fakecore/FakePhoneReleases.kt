@@ -35,7 +35,7 @@ internal class FakePhoneReleases(
     fun openView(filter: BridgePhoneReleaseFilter): TransfersListViewSubscription {
         views += filter
         val pulls = PullChannel<BridgeTransfersListView>(line)
-        val deliver = { pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter)), null)) }
+        val deliver = { pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter)), 0L)) }
         deliveries += deliver
         deliver()
         return object : TransfersListViewSubscription(NoHandle) {

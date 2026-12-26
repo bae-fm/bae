@@ -520,10 +520,10 @@ async fn rows_added_far_above_keep_the_top_row_in_the_window() {
 
     let next = next_value(&view).await;
     assert_eq!((next.before.row, names(&next)), (65, named(40..70)));
-    assert_eq!(next.top_row_moved_to, Some(75));
-    // A later value that leaves the row where it is says nothing of it.
+    assert_eq!(next.top_row_moved_by, 25);
+    // A later value leaves the row where it is.
     write_person(&db, "fe", "Artist Name 060a").await;
-    assert_eq!(next_value(&view).await.top_row_moved_to, None);
+    assert_eq!(next_value(&view).await.top_row_moved_by, 0);
     closed(view, task).await;
 }
 
@@ -617,7 +617,9 @@ async fn a_report_of_an_older_value_follows_the_rows_it_names() {
     // The screen scrolls one row down before it takes the value.
     view.set_visible(kept(51, 60));
     let top = "Artist Name 051".to_string();
-    assert!(names(&next_value(&view).await).contains(&top));
+    let taken = next_value(&view).await;
+    assert!(names(&taken).contains(&top));
+    assert_eq!(taken.top_row_moved_by, 25);
 
     let written = "Artist Name 060a".to_string();
     write_person(&db, "fe", &written).await;

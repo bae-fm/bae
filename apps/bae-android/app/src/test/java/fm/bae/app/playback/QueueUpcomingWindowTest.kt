@@ -98,7 +98,10 @@ class QueueUpcomingWindowTest {
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
             val rows = (0 until 500).map { upcomingEntry("e$it") }
-            feed.show(rows, topRowMovedTo = 200)
+            player.upcoming.show(BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true))
+            feed.show(rows, topRowMovedBy = 100)
+            shadowOf(Looper.getMainLooper()).idle()
+            feed.show(rows, topRowMovedBy = 5)
             shadowOf(Looper.getMainLooper()).idle()
             feed.show(rows)
             shadowOf(Looper.getMainLooper()).idle()
@@ -107,7 +110,7 @@ class QueueUpcomingWindowTest {
             val order = QueueOrder()
             order.apply(emptyList(), player.queue.value.context)
 
-            assertEquals(200, order.context.topRowMove?.topRowMovedTo)
+            assertEquals(205, order.context.topRowMove?.position)
         }
     }
 

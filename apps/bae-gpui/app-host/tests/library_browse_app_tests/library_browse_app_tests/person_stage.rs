@@ -452,18 +452,17 @@ impl PersonStage {
     }
 
     /// The list of key `key` now has `rows`, which its live count and window hear, and core
-    /// says it moved the top row of the screen to `moved_to`, if it did.
+    /// says it moved the top row of the screen `moved_by` rows further down.
     pub(super) fn list_changed(
         &mut self,
         key: String,
         rows: BridgePeopleListRows,
-        moved_to: Option<usize>,
+        moved_by: i64,
         cx: &TestAppContext,
     ) {
         self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
         self.people.answer_count(&key, Ok(FakePeople::count_of(&rows)));
-        let top_row_moved_to = moved_to.map(|position| position as u64);
-        let view = BridgePeopleListView { start: 0, rows, top_row_moved_to };
+        let view = BridgePeopleListView { start: 0, rows, top_row_moved_by: moved_by };
         self.people.answer_window(&key, Ok(view));
         self.settle(cx);
     }

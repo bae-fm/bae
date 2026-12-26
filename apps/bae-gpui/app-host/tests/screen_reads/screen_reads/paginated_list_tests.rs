@@ -81,7 +81,7 @@ impl Probe {
         self.rows().owe(Ok(ListViewDelivery {
             start: 0,
             rows,
-            top_row_moved_to: None,
+            top_row_moved_by: 0,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -123,7 +123,7 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
     probe.rows().owe(Ok(ListViewDelivery {
         start: 71,
         rows: vec!["target"],
-        top_row_moved_to: None,
+        top_row_moved_by: 0,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -157,16 +157,16 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     // Seven rows arrive above. The window's rows lack the row kept on top, and core says
     // where it went.
     probe.count().owe(Ok(LibraryListCount { rows: 10, items: 10, extra: () }));
-    let show = |top_row_moved_to| {
+    let show = |top_row_moved_by| {
         probe.rows().owe(Ok(ListViewDelivery {
             start: 0,
             rows: vec!["new-1", "new-2", "new-3"],
-            top_row_moved_to,
+            top_row_moved_by,
             marked: Vec::new(),
             groups: Vec::new(),
         }))
     };
-    show(Some(8));
+    show(7);
     settled.wait(cx, |_| count.value()).unwrap();
     list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((8, px(-3.)))));
 
@@ -176,8 +176,8 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     settled.wait(cx, |_| count.value()).unwrap();
     assert_eq!(*probe.reads.borrow(), [(0, 0), (1, 2), (8, 9)]);
 
-    // Core says where the row went in one answer: a later one that says nothing leaves it there.
-    show(None);
+    // A later answer that moves the row no further leaves it there.
+    show(0);
     settled.wait(cx, |_| count.value()).unwrap();
     list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((8, px(-3.)))));
 
@@ -188,6 +188,43 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
         assert_eq!(list.anchor_position(), None);
     });
     assert_eq!(*probe.reads.borrow(), [(0, 0), (1, 2), (8, 9), (1, 2)]);
+}
+
+#[gpui::test]
+fn a_second_sync_before_the_stack_settles_keeps_the_top_row(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let settled = cx.update(|cx| Settling::install(cx, line.clone()));
+    let (probe, queries) = Probe::new(&line);
+    let count = UnansweredCount::default();
+    let list = cx.new(|_| {
+        List::new(queries, count.clone(), |error| {
+            panic!("The list cancellation failed with {error}")
+        })
+    });
+    list.update(cx, |list, cx| list.open(cx));
+    probe.deliver(vec!["first", "second", "third"], 200);
+    settled.wait(cx, |_| count.value()).unwrap();
+    list.update(cx, |list, _| {
+        list.set_visible(16..31, Some(ListAnchor { position: 16, offset: px(0.) }));
+    });
+
+    // A sync adds 75 rows above, and a second one changes a row before the view lays out again.
+    for (rows, top_row_moved_by) in [(vec!["kept"], 75), (vec!["changed"], 0)] {
+        probe.rows().owe(Ok(ListViewDelivery {
+            start: 91,
+            rows,
+            top_row_moved_by,
+            marked: Vec::new(),
+            groups: Vec::new(),
+        }));
+    }
+    settled.wait(cx, |_| count.value()).unwrap();
+
+    // The count answers last, and the report it brings names where core has the positions.
+    probe.count().owe(Ok(LibraryListCount { rows: 275, items: 275, extra: () }));
+    settled.wait(cx, |_| count.value()).unwrap();
+    list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((91, px(0.)))));
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (16, 30), (91, 105)]);
 }
 
 struct TestList {
@@ -241,7 +278,7 @@ impl TestList {
         self.probe.rows().owe(Ok(ListViewDelivery {
             start,
             rows,
-            top_row_moved_to: None,
+            top_row_moved_by: 0,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -418,7 +455,7 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
     replacement.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec!["new"],
-        top_row_moved_to: None,
+        top_row_moved_by: 0,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -458,7 +495,7 @@ fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
     replacement.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec!["new"],
-        top_row_moved_to: None,
+        top_row_moved_by: 0,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -482,7 +519,7 @@ fn replacement_outlasts_a_count_failure(cx: &mut TestAppContext) {
     replacement.rows().owe(Ok(ListViewDelivery {
         start: 0,
         rows: vec!["new"],
-        top_row_moved_to: None,
+        top_row_moved_by: 0,
         marked: Vec::new(),
         groups: Vec::new(),
     }));

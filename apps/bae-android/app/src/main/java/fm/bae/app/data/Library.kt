@@ -135,7 +135,7 @@ class Library(
                     subscribe = { shown -> handle.playbackArea.subscribeUpcomingView(shuffled, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, it.rows, it.topRowMovedTo) },
+                    delivery = { viewDelivery(it.start, it.rows, it.topRowMovedBy) },
                 ),
             count = {
                 handle.playbackArea.subscribeUpcomingCount(shuffled).let {
@@ -156,7 +156,7 @@ class Library(
                     subscribe = { shown -> handle.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
                 ),
             count = {
                 handle.subscribeListCount(list).let {
@@ -178,7 +178,7 @@ class Library(
                     subscribe = { shown -> handle.albumsArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
                 ),
             count = {
                 handle.albumsArea.subscribeListCount(list).let {
@@ -199,7 +199,7 @@ class Library(
                     subscribe = { shown -> handle.transfersArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
                 ),
             count = {
                 handle.transfersArea.subscribeListCount(list).let {
@@ -219,7 +219,7 @@ class Library(
                     subscribe = { shown -> handle.peopleArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedTo) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
                 ),
             count = {
                 handle.peopleArea.subscribeListCount(list).let {
@@ -247,8 +247,8 @@ class Library(
     private fun <Row> viewDelivery(
         start: ULong,
         rows: List<Row>,
-        topRowMovedTo: ULong?,
-    ) = ListViewDelivery(start.toInt(), rows, topRowMovedTo?.toInt())
+        topRowMovedBy: Long,
+    ) = ListViewDelivery(start.toInt(), rows, topRowMovedBy.toInt())
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it

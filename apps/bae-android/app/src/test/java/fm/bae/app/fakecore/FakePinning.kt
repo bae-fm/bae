@@ -299,7 +299,7 @@ internal class FakeDownloadWindow(
 ) : TransfersListViewSubscription(TransfersNoHandle) {
     private val pulls = PullChannel<BridgeTransfersListView>(line)
     private val owed =
-        OweOnChange<List<BridgeDownloadOp>> { pulls.deliver(BridgeTransfersListView(0UL, BridgeTransfersListRows.Downloads(it), null)) }
+        OweOnChange<List<BridgeDownloadOp>> { pulls.deliver(BridgeTransfersListView(0UL, BridgeTransfersListRows.Downloads(it), 0L)) }
 
     /** Owe the rows, unless they are the ones the window last owed. */
     fun deliver(rows: List<BridgeDownloadOp>) = owed.owe(rows)

@@ -55,9 +55,10 @@ macro_rules! list_view_subscription {
         pub struct $view {
             pub start: u64,
             $(pub $field: $field_ty,)+
-            /// Where the row the screen keeps on top is now, when core moved
-            /// it since the value the screen has: the screen scrolls there.
-            pub top_row_moved_to: Option<u64>,
+            /// How many rows further down the list the row the screen keeps
+            /// on top is than in the value the screen has: the screen scrolls
+            /// that far with it.
+            pub top_row_moved_by: i64,
         }
 
         $crate::pulled_read! {
@@ -68,7 +69,7 @@ macro_rules! list_view_subscription {
                 $view {
                     start: $window.before.row,
                     $($field: $value,)+
-                    top_row_moved_to: $window.top_row_moved_to,
+                    top_row_moved_by: $window.top_row_moved_by,
                 }
             },
             built by list_view

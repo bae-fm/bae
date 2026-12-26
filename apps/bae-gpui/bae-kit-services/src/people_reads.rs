@@ -201,7 +201,7 @@ pub(crate) fn people_list<Row: 'static>(
             let reporter = reporter.clone();
             Ok(unmarked_query(window, move |value: BridgePeopleListView| {
                 let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
-                Ok((value.start, rows, value.top_row_moved_to))
+                Ok((value.start, rows, value.top_row_moved_by))
             }))
         }),
         count: Box::new(move || {

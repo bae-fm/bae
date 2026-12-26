@@ -77,7 +77,7 @@
                     .init(
                         start: UInt64(delivery.start),
                         rows: delivery.rows,
-                        topRowMovedTo: nil
+                        topRowMovedBy: 0
                     )
                 )
             }

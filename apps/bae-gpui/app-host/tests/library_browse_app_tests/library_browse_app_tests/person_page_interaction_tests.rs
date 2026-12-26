@@ -544,7 +544,7 @@ fn a_row_in_a_section_above_leaves_the_top_row_in_place(cx: &mut TestAppContext)
     let before = stage.tops("Work Title ");
     let sections = vec![section(bands.clone(), 3, 3), section(works_kind, 30, 20)];
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
-    stage.list_changed(list_key(bands), members(0, 3), None, cx);
+    stage.list_changed(list_key(bands), members(0, 3), 0, cx);
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
 }
@@ -554,11 +554,10 @@ fn a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place(cx: &mut 
     let mut stage = works_below_bands(cx);
     let kind = BridgePersonSectionKind::Works;
     scroll_into_works(&mut stage, 8, cx);
-    let (top, _) = stage.reported(kind.clone());
     let before = stage.tops("Work Title ");
     let rows = below(works_from(100, 1), works(30, false));
     stage.work.take();
-    stage.list_changed(list_key(kind), rows, Some(top + 1), cx);
+    stage.list_changed(list_key(kind), rows, 1, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
@@ -577,7 +576,7 @@ fn a_row_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
     assert_eq!(stage.reported(kind.clone()), (2, true));
     let before = stage.tops("Work Title ");
     let rows = below(works_from(100, 1), works(3, false));
-    stage.list_changed(list_key(kind), rows, Some(3), cx);
+    stage.list_changed(list_key(kind), rows, 1, cx);
     let sections = above_bands(works_section(4, 4));
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
     stage.settle(cx);
@@ -603,7 +602,7 @@ fn a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
     };
     rows.insert(1, part_of(&rows[0], 1));
     stage.work.take();
-    stage.list_changed(list_key(kind), BridgePeopleListRows::PersonWorks { rows }, Some(3), cx);
+    stage.list_changed(list_key(kind), BridgePeopleListRows::PersonWorks { rows }, 1, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     let sections = above_bands(works_section(3, 4));
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
@@ -626,7 +625,7 @@ fn a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_ro
     let top = stage.tops("Work Title ")[0].clone();
     let rows = below(works_with_parts(100, 1, 4), works_with_parts(0, 7, 2));
     stage.work.take();
-    stage.list_changed(list_key(kind), rows, Some(15), cx);
+    stage.list_changed(list_key(kind), rows, 5, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     let sections = above_bands(works_section(8, 17));
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
@@ -643,11 +642,10 @@ fn a_section_stops_keeping_a_top_row_that_leaves_it(cx: &mut TestAppContext) {
     let mut stage = works_below_bands(cx);
     let kind = BridgePersonSectionKind::Works;
     scroll_into_works(&mut stage, 8, cx);
-    let (top, _) = stage.reported(kind.clone());
     let report = format!("({:?}, ", list_key(kind.clone()));
     let reported = stage.calls("people_list_view.set_visible").len();
     let rows = below(works_from(100, 40), works(30, false));
-    stage.list_changed(list_key(kind.clone()), rows, Some(top + 40), cx);
+    stage.list_changed(list_key(kind.clone()), rows, 40, cx);
     let bands = section(BridgePersonSectionKind::MemberOf, 2, 2);
     let sections = vec![bands, section(kind, 70, 20)];
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });

@@ -66,24 +66,24 @@ impl<Row> View<Row> {
     }
 
     /// Answer from `rows` from now on. A screen that keeps its top row has that row where `rows`
-    /// now has it, and so does a window that starts below the list's top. Answers where the kept
-    /// row is, when this moved it.
-    fn follow(&mut self, rows: Arc<[Row]>) -> Option<usize> {
+    /// now has it, and so does a window that starts below the list's top. Answers how many rows
+    /// further down the kept row is.
+    fn follow(&mut self, rows: Arc<[Row]>) -> i64 {
         let before = self.rows.replace(rows.clone());
         if !self.shown.keeps_top_row {
-            return None;
+            return 0;
         }
-        let (Some(before), Some(same)) = (before, self.same) else { return None };
+        let (Some(before), Some(same)) = (before, self.same) else { return 0 };
         let first = self.shown.first;
-        let top = before.get(first as usize)?;
-        let now = rows.iter().position(|row| same(row, top))?;
+        let Some(top) = before.get(first as usize) else { return 0 };
+        let Some(now) = rows.iter().position(|row| same(row, top)) else { return 0 };
         let by = now as i64 - first as i64;
         let moved = Visible::new(self.shown.first, self.shown.last).moved_by(by);
         (self.shown.first, self.shown.last) = moved.ends();
         if self.window.start > 0 {
             self.window.start = self.window.start.saturating_add_signed(by);
         }
-        (by != 0).then_some(now)
+        by
     }
 
     /// Move the window where core's goes for the rows on screen: whether it moved. A window with
@@ -160,7 +160,7 @@ where
                         return;
                     }
                 };
-                let top_row_moved_to = view.follow(rows.clone());
+                let top_row_moved_by = view.follow(rows.clone());
                 // Core's view does not send a window that its own answer moves.
                 let (range, unread) = loop {
                     let range = view.window.positions_in(rows.len());
@@ -179,7 +179,7 @@ where
                 window.owe(Ok(ListViewDelivery {
                     start: range.start,
                     rows: rows[range].to_vec(),
-                    top_row_moved_to,
+                    top_row_moved_by,
                     marked,
                     groups,
                 }));

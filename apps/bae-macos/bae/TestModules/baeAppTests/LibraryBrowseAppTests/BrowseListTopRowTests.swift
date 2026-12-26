@@ -92,7 +92,7 @@ struct BrowseListTopRowTests {
             screen.rows.deliver(
                 ids,
                 window: start..<(start + 3 * shown),
-                topRowMovedTo: before.positions.lowerBound + added
+                topRowMovedBy: added
             )
             screen.rows.count(ids.count)
 
@@ -110,6 +110,34 @@ struct BrowseListTopRowTests {
             #expect(!since.isEmpty)
             #expect(since.allSatisfy { $0 == moved }, "\(since)")
         }
+    }
+
+    @Test("a second sync before the stack settles leaves the top row in place")
+    func aSecondSyncBeforeTheStackSettlesKeepsTheTopRow() async throws {
+        let rows = ChangingList(Self.ids)
+        await rows.load()
+        rows.list.fit(height: Self.size.height, rowHeight: Self.rowHeight)
+        rows.list.keepsTopRow = true
+        rows.list.changeHolds(taking: Set(16..<31), releasing: [])
+        let made = rows.reports.value.count
+
+        // A sync adds 75 rows above, and the stack starts to build the rows
+        // where the top row now is before it lets the old ones go.
+        var ids = (0..<75).map { "added-\($0)" } + Self.ids
+        rows.deliver(ids, window: 76..<121, topRowMovedBy: 75)
+        try await rows.taken()
+        rows.list.changeHolds(taking: [91, 92], releasing: [])
+        // A second sync changes a row below the screen.
+        ids[120] = "changed"
+        rows.deliver(ids, window: 76..<121)
+        try await rows.taken()
+        rows.list.changeHolds(taking: [93], releasing: [16])
+
+        let moved = BridgeRowsOnScreen(first: 91, last: 105, keepsTopRow: true)
+        let since = rows.reports.value.dropFirst(made)
+        #expect(!since.isEmpty)
+        #expect(since.allSatisfy { $0 == moved }, "\(since)")
+        rows.list.cancel()
     }
 
     @Test("another order's list keeps the scroll offset and follows no row")
@@ -247,16 +275,16 @@ private final class ChangingList {
     }
 
     /// Deliver the rows of `ids` at the positions `window`, as core's window
-    /// of the list has them, and where core moved the kept row to.
+    /// of the list has them, and how far core moved the kept row.
     func deliver(
         _ ids: [String],
         window: Range<Int>,
-        topRowMovedTo: Int? = nil
+        topRowMovedBy: Int = 0
     ) {
         delivered = Self.delivery(
             ids,
             window: window,
-            topRowMovedTo: topRowMovedTo
+            topRowMovedBy: topRowMovedBy
         )
         rowAnswers.emit(delivered)
     }
@@ -276,7 +304,7 @@ private final class ChangingList {
     private static func delivery(
         _ ids: [String],
         window: Range<Int>,
-        topRowMovedTo: Int? = nil
+        topRowMovedBy: Int = 0
     ) -> ListViewDelivery<BridgeAlbum> {
         ListViewDelivery(
             start: window.lowerBound,
@@ -289,7 +317,7 @@ private final class ChangingList {
                         primaryReleaseId: "release-\($0)"
                     )
                 },
-            topRowMovedTo: topRowMovedTo
+            topRowMovedBy: topRowMovedBy
         )
     }
 

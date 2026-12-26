@@ -29,14 +29,14 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position of the first row.
     public let start: Int
     public let rows: [Row]
-    /// Where the row the screen keeps on top is now, when core moved it since
-    /// the delivery the screen has: the screen scrolls there.
-    public let topRowMovedTo: Int?
+    /// How many rows further down the list the row the screen keeps on top is
+    /// than in the delivery before.
+    public let topRowMovedBy: Int
 
-    public init(start: Int, rows: [Row], topRowMovedTo: Int? = nil) {
+    public init(start: Int, rows: [Row], topRowMovedBy: Int = 0) {
         self.start = start
         self.rows = rows
-        self.topRowMovedTo = topRowMovedTo
+        self.topRowMovedBy = topRowMovedBy
     }
 
     /// The position after the last row.
@@ -195,7 +195,7 @@ public enum LibraryListCount: Sendable, Equatable {
 /// What the record of each list's window has beside its rows.
 private protocol ListWindowRecord {
     var start: UInt64 { get }
-    var topRowMovedTo: UInt64? { get }
+    var topRowMovedBy: Int64 { get }
 }
 
 extension BridgeListView: ListWindowRecord {}
@@ -312,7 +312,7 @@ extension BridgeListQueries {
                             window: ListViewDelivery(
                                 start: Int(value.start),
                                 rows: try rows(value),
-                                topRowMovedTo: value.topRowMovedTo.map(Int.init)
+                                topRowMovedBy: Int(value.topRowMovedBy)
                             ),
                             taken: { taken(value) }
                         )

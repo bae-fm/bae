@@ -155,21 +155,21 @@
                 return BridgeTransfersListView(
                     start: UInt64(delivery.start),
                     rows: .downloads(rows: delivery.rows),
-                    topRowMovedTo: nil
+                    topRowMovedBy: 0
                 )
             case .phoneReleases(let rows):
                 let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
                     start: UInt64(delivery.start),
                     rows: .phoneReleases(rows: delivery.rows),
-                    topRowMovedTo: nil
+                    topRowMovedBy: 0
                 )
             case .storage(let rows):
                 let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
                     start: UInt64(delivery.start),
                     rows: .storage(rows: delivery.rows),
-                    topRowMovedTo: nil
+                    topRowMovedBy: 0
                 )
             }
         }

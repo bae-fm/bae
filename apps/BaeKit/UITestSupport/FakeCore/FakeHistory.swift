@@ -250,7 +250,7 @@
                 BridgeListView(
                     start: 0,
                     rows: .history(rows: rows),
-                    topRowMovedTo: nil
+                    topRowMovedBy: 0
                 )
             )
         }

@@ -68,7 +68,7 @@
                     BridgePeopleListView(
                         start: 0,
                         rows: rows,
-                        topRowMovedTo: nil
+                        topRowMovedBy: 0
                     )
                 )
             }

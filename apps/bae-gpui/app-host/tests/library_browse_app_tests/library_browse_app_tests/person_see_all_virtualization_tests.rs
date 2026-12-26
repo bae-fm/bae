@@ -82,7 +82,7 @@ fn arrive_above(
     assert!(top > 0, "the list is scrolled past its first row");
     let before = stage.tops(prefix);
     stage.work.take();
-    stage.list_changed(list_key(kind), rows, Some(top + arrived), cx);
+    stage.list_changed(list_key(kind), rows, arrived as i64, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops(prefix), before);
 }

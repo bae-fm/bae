@@ -8,6 +8,7 @@ import fm.bae.app.data.ListReads
 import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.OpenList
 import fm.bae.app.data.ReportedRows
+import fm.bae.app.data.TopRowMove
 import fm.bae.app.data.answer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,8 +54,8 @@ class UpcomingTail(
     /** The shown view's latest delivery, at indexes in the tail; null until it delivers and after it fails. */
     val delivery: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.view?.answer
 
-    /** The shown list's latest delivery that moved its top row, at indexes in the tail. */
-    val topRowMove: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.topRowMove
+    /** The shown list's latest move of its top row, at indexes in the tail. */
+    val topRowMove: TopRowMove? get() = shown?.list?.topRowMove
 
     private val onScreen = ReportedRows { reads.current?.list }
 

@@ -33,7 +33,7 @@
         /// The next pull answers the updated rows when the test hands them on.
         func owe(rows: [BridgeQueueEntry]) {
             values.owe(
-                BridgeUpcomingView(start: 0, rows: rows, topRowMovedTo: nil)
+                BridgeUpcomingView(start: 0, rows: rows, topRowMovedBy: 0)
             )
         }
 

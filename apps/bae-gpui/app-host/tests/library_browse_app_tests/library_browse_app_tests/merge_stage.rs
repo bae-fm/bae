@@ -48,15 +48,15 @@ pub(super) fn rows(found: &[(&str, &str)]) -> BridgePeopleListRows {
 }
 
 /// The library now finds `found` for `text`, which the list's live count and rows hear. The row
-/// the list keeps on top is now at `top_row`.
+/// the list keeps on top is now `moved_by` rows further down.
 pub(super) fn found_more(
     stage: &mut PersonStage,
     text: &str,
     found: &[(&str, &str)],
-    top_row: usize,
+    moved_by: i64,
     cx: &mut TestAppContext,
 ) {
-    stage.list_changed(merge_key(text), rows(found), Some(top_row), cx);
+    stage.list_changed(merge_key(text), rows(found), moved_by, cx);
 }
 
 /// What the finder finds for `text`.

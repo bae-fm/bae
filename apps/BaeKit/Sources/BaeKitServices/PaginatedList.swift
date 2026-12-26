@@ -151,7 +151,7 @@ where Row.ID: Sendable {
     private var opening = 0
     /// The rows on screen the list last reported to its view.
     @ObservationIgnored
-    private var reported: BridgeRowsOnScreen?
+    private var reported: ReportedRows?
     /// The tasks waiting for a position's row, each under the position.
     @ObservationIgnored
     private let rowWaiting = Waiting()
@@ -307,7 +307,7 @@ where Row.ID: Sendable {
         }
         openCount()
         openSections()
-        openView(at: reported?.positions ?? visible)
+        openView(at: reported?.rows.positions ?? visible)
     }
 
     /// End the list's reads. The list keeps what it drew, and `resume` reads
@@ -332,7 +332,7 @@ where Row.ID: Sendable {
         dropView()
         firstAnswered = false
         let shown = onScreen(rows)
-        reported = shown
+        reported = ReportedRows(shown)
         guard let query = opened(.view, { try queries.view(shown) })
         else { return }
         let deliveries = ScreenSubscription(
@@ -354,9 +354,9 @@ where Row.ID: Sendable {
         view = nil
     }
 
-    /// The rows on screen: the run of held positions around the position the
-    /// delivery moved the kept row to, while the screen holds it, because the
-    /// lazy stack that scrolls there first builds rows where the row was.
+    /// The rows on screen: the run of held positions around the kept row's
+    /// position, while the screen holds it, because a lazy stack that scrolls
+    /// to where core moved that row first builds rows where the row was.
     /// Else the longest run of held positions, and of two runs as long, the
     /// one around the position the screen held last. A screen holds its rows
     /// in one run. Its new rows start their holds one after another, so a row
@@ -375,8 +375,8 @@ where Row.ID: Sendable {
                 runs.append(position...position)
             }
         }
-        if let moved = delivered?.topRowMovedTo,
-            let run = runs.first(where: { $0.contains(moved) })
+        if let keptPosition = reported?.keptPosition,
+            let run = runs.first(where: { $0.contains(keptPosition) })
         {
             return run
         }
@@ -421,8 +421,8 @@ where Row.ID: Sendable {
     private func report() {
         guard let view else { return }
         let shown = onScreen(visible)
-        guard shown != reported else { return }
-        reported = shown
+        guard shown != reported?.rows else { return }
+        reported = ReportedRows(shown)
         view.query.setVisible(shown)
     }
 
@@ -507,6 +507,7 @@ extension PaginatedList {
     fileprivate func take(_ next: ListViewAnswer<Row>) {
         firstAnswered = true
         failures.answered(.view)
+        reported?.keptPosition? += next.window.topRowMovedBy
         if next.window != delivered {
             delivered = next.window
             contentRevision += 1
@@ -814,6 +815,20 @@ private enum ListRead: CaseIterable {
     case view
     case count
     case sections
+}
+
+/// The rows on screen a list reported to its view.
+private struct ReportedRows {
+    let rows: BridgeRowsOnScreen
+    /// Where the top row of the report is in the rows the list has, or nil
+    /// when the report keeps no row. Each delivery moves it as far as core
+    /// moved the row.
+    var keptPosition: Int?
+
+    init(_ rows: BridgeRowsOnScreen) {
+        self.rows = rows
+        keptPosition = rows.keepsTopRow ? Int(rows.first) : nil
+    }
 }
 
 /// A list's open view: the query the list reports the rows on screen to,

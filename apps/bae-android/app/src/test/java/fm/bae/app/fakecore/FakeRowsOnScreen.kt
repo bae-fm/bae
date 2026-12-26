@@ -26,13 +26,13 @@ internal class FakeRowsOnScreen(
 
     /**
      * Move the rows on screen with the kept row, where [positionOf] gives the position of the row with an id; returns
-     * where that row now is, when it moved.
+     * how many rows further down that row is now.
      */
-    fun follow(positionOf: (String) -> Int?): Int? {
-        val (id, at) = kept ?: return null
-        val now = positionOf(id)?.takeIf { it != at } ?: return null
+    fun follow(positionOf: (String) -> Int?): Int {
+        val (id, at) = kept ?: return 0
+        val now = positionOf(id) ?: return 0
         positions = (positions.first + now - at)..(positions.last + now - at)
         kept = id to now
-        return now
+        return now - at
     }
 }

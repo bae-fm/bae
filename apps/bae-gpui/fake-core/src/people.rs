@@ -384,10 +384,10 @@ impl FakePeople {
         });
         // Core's view moves its positions with the row that the screen keeps.
         let values = PulledValues::map(read, move |view: BridgePeopleListView| {
-            if let Some(top) = view.top_row_moved_to {
-                let mut positions = kept.lock().unwrap();
-                *positions = (top, top + (positions.1 - positions.0));
-            }
+            let mut positions = kept.lock().unwrap();
+            let moved = |position: u64| position.saturating_add_signed(view.top_row_moved_by);
+            *positions = (moved(positions.0), moved(positions.1));
+            drop(positions);
             view
         });
         Ok(PeopleWindow { set_visible, values })
@@ -420,7 +420,7 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
         BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),
         _ => panic!("a test gives whole rows only for a person's sections and the searches"),
     };
-    BridgePeopleListView { start: start as u64, rows, top_row_moved_to: None }
+    BridgePeopleListView { start: start as u64, rows, top_row_moved_by: 0 }
 }
 
 impl PeopleLists for FakePeople {

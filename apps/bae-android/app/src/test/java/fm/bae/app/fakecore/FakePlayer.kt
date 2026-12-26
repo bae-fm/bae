@@ -378,9 +378,9 @@ internal class FakeUpcomingViewSubscription(
     /** Deliver the window over [tail] when it differs from the one last delivered. */
     fun deliver(tail: List<BridgeQueueEntry>) {
         this.tail = tail
-        val movedTo = onScreen.follow { id -> tail.indexOfFirst { it.entryId == id }.takeIf { it >= 0 } }
+        val movedBy = onScreen.follow { id -> tail.indexOfFirst { it.entryId == id }.takeIf { it >= 0 } }
         val window = fakeWindow(onScreen.positions, tail.size)
-        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail), movedTo?.toULong()))
+        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail), movedBy.toLong()))
     }
 
     override fun setVisible(rows: BridgeRowsOnScreen) {

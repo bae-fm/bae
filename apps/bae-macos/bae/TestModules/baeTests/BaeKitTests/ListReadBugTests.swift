@@ -22,7 +22,7 @@ private final class OtherHistoryView: ListViewSubscription,
         BridgeListView(
             start: 0,
             rows: .searchAlbums(rows: []),
-            topRowMovedTo: nil
+            topRowMovedBy: 0
         )
     }
 }
@@ -60,7 +60,7 @@ private final class OtherAlbumsView: AlbumsListViewSubscription,
             rows: .artists(rows: []),
             markedRows: [],
             groups: [],
-            topRowMovedTo: nil
+            topRowMovedBy: 0
         )
     }
 }
@@ -119,7 +119,7 @@ private final class OtherPeopleView: PeopleListViewSubscription,
         BridgePeopleListView(
             start: 0,
             rows: .composerPage(rows: []),
-            topRowMovedTo: nil
+            topRowMovedBy: 0
         )
     }
 }
@@ -156,7 +156,7 @@ private final class OtherTransfersView: TransfersListViewSubscription,
         BridgeTransfersListView(
             start: 0,
             rows: .downloads(rows: []),
-            topRowMovedTo: nil
+            topRowMovedBy: 0
         )
     }
 }

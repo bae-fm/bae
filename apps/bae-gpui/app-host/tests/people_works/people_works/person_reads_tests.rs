@@ -76,7 +76,7 @@ fn artist_search_rejects_unrelated_rows(cx: &mut TestAppContext) {
         vec![Ok(BridgePeopleListView {
             start: 0,
             rows: BridgePeopleListRows::PersonMerge { rows: Vec::new() },
-            top_row_moved_to: None,
+            top_row_moved_by: 0,
         })],
     );
     let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));

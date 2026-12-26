@@ -102,7 +102,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
     };
     let value = |row| {
         let before = RowsBefore { row, group: 0 };
-        Ok(ListViewValue { before, rows: (), top_row_moved_to: None, moved: 0 })
+        Ok(ListViewValue { before, rows: (), top_row_moved_by: 0, moved: 0 })
     };
     let mut unsent = None;
 

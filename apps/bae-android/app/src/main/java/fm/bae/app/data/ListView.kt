@@ -2,7 +2,6 @@ package fm.bae.app.data
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
@@ -18,12 +17,13 @@ import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
- * [topRowMovedTo] is where the row the screen keeps on top is now, when core moved it since the delivery before.
+ * [topRowMovedBy] is how many rows further down the list core has moved the row the screen keeps on top since the
+ * delivery before.
  */
 data class ListViewDelivery<Row>(
     val start: Int,
     val rows: List<Row>,
-    val topRowMovedTo: Int? = null,
+    val topRowMovedBy: Int = 0,
 ) {
     /** The position after the window's last row. */
     val end: Int get() = start + rows.size
@@ -31,6 +31,11 @@ data class ListViewDelivery<Row>(
     /** The row at [position], or null when the window doesn't hold it. */
     fun rowAt(position: Int): Row? = rows.getOrNull(position - start)
 }
+
+/** A move core made of the row a list's screen keeps on top: [position] is where that row is now. */
+class TopRowMove(
+    val position: Int,
+)
 
 /**
  * A live read of one list's view: core keeps one window of the list around the rows on screen, which [setVisible]
@@ -107,11 +112,10 @@ class OpenList<Row>(
         private set
 
     /**
-     * The latest delivery that moved the row the screen keeps on top; null until one does. A value of its own, so that
-     * a screen that follows the row runs only when there is a row to follow. Each delivery is a new move, one equal to
-     * the move before it too.
+     * The latest move of the row the screen keeps on top; null until there is one. A value of its own, so that a screen
+     * that follows the row runs only when there is a row to follow.
      */
-    var topRowMove by mutableStateOf<ListViewDelivery<Row>?>(null, referentialEqualityPolicy())
+    var topRowMove by mutableStateOf<TopRowMove?>(null)
         private set
 
     /**
@@ -161,7 +165,7 @@ class OpenList<Row>(
                 scope,
                 onValue = {
                     view = LiveQueryState.Answered(it)
-                    if (it.topRowMovedTo != null) topRowMove = it
+                    if (it.topRowMovedBy != 0) follow(it.topRowMovedBy)
                     onChange()
                 },
                 onError = {
@@ -176,6 +180,14 @@ class OpenList<Row>(
         if (stopped || shown == rows) return
         shown = rows
         viewRead?.setVisible(rows)
+    }
+
+    /** Core moved the row the screen keeps on top [by] rows further down the list, and the rows on screen with it. */
+    private fun follow(by: Int) {
+        val rows = shown?.takeIf { it.keepsTopRow } ?: return
+        val first = rows.first.toLong() + by
+        shown = rows.copy(first = first.toULong(), last = (rows.last.toLong() + by).toULong())
+        topRowMove = TopRowMove(first.toInt())
     }
 
     /** The row at [position], or null when the view's latest answer holds no row there. */

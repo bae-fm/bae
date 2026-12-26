@@ -83,7 +83,7 @@ internal open class FakeList<Row>(
             wrap(if (start < stop) rows.subList(start, stop) else emptyList()),
             emptyList(),
             emptyList(),
-            null,
+            0L,
         )
     }
 
@@ -180,9 +180,9 @@ internal class FakeListViewSubscription(
             events.fail(failure)
             return
         }
-        val movedTo = onScreen.follow(list::positionOf)
-        if (movedTo != null) place()
-        events.deliver(list.value(from, limit).copy(topRowMovedTo = movedTo?.toULong()))
+        val movedBy = onScreen.follow(list::positionOf)
+        if (movedBy != 0) place()
+        events.deliver(list.value(from, limit).copy(topRowMovedBy = movedBy.toLong()))
     }
 
     /** Deliver [value] as it is, whatever the list holds. */

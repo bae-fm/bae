@@ -55,7 +55,7 @@ abstract class ListBrowserPageStore<Parameter, Row>(
                 ?.toInt() ?: 0
 
     /** The latest delivery of the list on screen that moved its top row. */
-    val topRowMove: ListViewDelivery<Row>? get() = shown?.list?.topRowMove
+    val topRowMove: TopRowMove? get() = shown?.list?.topRowMove
 
     /** How many positions a screen lays out, as [OpenList.positionCount] says. */
     val positionCount: Int by derivedStateOf { shown?.list?.positionCount ?: 0 }

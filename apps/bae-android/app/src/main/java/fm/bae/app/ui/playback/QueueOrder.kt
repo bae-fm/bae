@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
-import fm.bae.app.data.ListViewDelivery
+import fm.bae.app.data.TopRowMove
 import fm.bae.app.playback.QueueContext
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_playback.BridgeQueueEntry
@@ -204,8 +204,8 @@ class ContextLaneOrder {
         moves.clear()
     }
 
-    /** The latest delivery that moved the tail's top row, as of the context the lane shows. */
-    val topRowMove: ListViewDelivery<BridgeQueueEntry>? by derivedStateOf(referentialEqualityPolicy()) {
+    /** The latest move of the tail's top row, as of the context the lane shows. */
+    val topRowMove: TopRowMove? by derivedStateOf(referentialEqualityPolicy()) {
         source?.topRowMove
     }
 
