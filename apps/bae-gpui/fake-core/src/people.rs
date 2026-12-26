@@ -349,10 +349,17 @@ impl FakePeople {
         }
         let (line, visible) = (self.line.clone(), read.clone());
         let changed = self.changed_lists.clone();
+        let positions = Mutex::new((first, last));
         let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
             let (first, last) = (shown.first, shown.last);
             let range = format!("{:?}", (first, last));
             if line.record(&RecordedCall::new("people_list_view.set_visible", &range)).is_ok() {
+                // Core sends no value for a report of the positions it has.
+                if std::mem::replace(&mut *positions.lock().unwrap(), (first, last))
+                    == (first, last)
+                {
+                    return;
+                }
                 let changed = changed.lock().unwrap().get(&list).cloned();
                 for answer in changed.as_ref().unwrap_or(&whole) {
                     visible.owe(answer.clone().map(|rows| slice(&rows, first, last)));
