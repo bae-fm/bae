@@ -256,7 +256,7 @@ extension PersonPageFixture {
         )
         return FakePersonEditor(
             text: editText,
-            sourceMenus: menus,
+            sourceMenus: { _ in menus },
             sourceImage: AlbumGalleryFixture.bytes,
             catalog: [
                 artist: .found(matches: [], selectedRecordId: nil),

@@ -17,6 +17,13 @@ enum PersonEditorInteraction: Hashable, Sendable {
     case linkRecord
     /// A click on Link that core refuses shows why over the sheet.
     case refuseLink
+    /// A press on a field's Source pop-up opens its menu, which lists the
+    /// sources.
+    case openSourceMenu
+    /// A source picked in the menu fills the field.
+    case pickSource
+    /// A click on another language shows that language's texts.
+    case changeEditLanguage
     /// A click on Save that core refuses shows why over the editor.
     case refusePersonSave
 }

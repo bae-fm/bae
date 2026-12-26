@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import BaeKit
 import FakeCore
 import Testing
@@ -8,6 +9,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// What a screen reader reads of a person's editor and its Link sheet.
 ///
@@ -62,6 +64,37 @@ struct PersonEditorAccessibilityTests {
                 ("AXButton", "Link"),
             ]
             #expect(read == shown.map { "\($0) \($1)" })
+        }
+    }
+
+    @Test("VoiceOver opens and closes the menu of a text's source")
+    func aScreenReaderOpensAndClosesASourceMenu() async throws {
+        try await PersonEditorFixture.open { run, _ in
+            let popUp = try AccessibilityTree.element(
+                of: run.window,
+                role: kAXPopUpButtonRole,
+                saying: "Discogs",
+                subject: "the name's source"
+            )
+            func expanded() -> Bool? {
+                AccessibilityTree.yesOrNo(kAXExpandedAttribute, of: popUp)
+            }
+            #expect(expanded() == false)
+
+            let over = try await run.overBudget(
+                .personEditor(.openSourceMenu),
+                settling: "the menu to open",
+                until: { expanded() == true }
+            ) {
+                #expect(
+                    AXUIElementPerformAction(popUp, kAXPressAction as CFString)
+                        == .success
+                )
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            try HostedMenus.close()
+            try await run.settled("the menu to close") { expanded() == false }
         }
     }
 

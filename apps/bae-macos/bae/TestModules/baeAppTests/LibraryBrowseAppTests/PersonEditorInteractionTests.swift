@@ -550,3 +550,143 @@ extension PersonEditorInteractionTests {
         }
     }
 }
+
+/// The Source menu of the bio, which lists what the sources offer for the
+/// language the editor shows.
+extension PersonEditorInteractionTests {
+    @Test("A picked source fills the field, and Save sends it with the text")
+    func aPickedSourceFillsTheFieldAndIsSavedWithIt() async throws {
+        @Sendable
+        func menus(_: String?) -> BridgePersonSourceMenus {
+            PersonEditorFixture.sourceMenus(
+                bio: [(.discogs, "A bio from Discogs.")]
+            )
+        }
+        try await PersonEditorFixture.open(menus: menus) { run, editor in
+            let popUp = try run.popUp(showing: "Wikipedia", in: editor)
+            let opened = try await run.overBudget(
+                .personEditor(.openSourceMenu),
+                settling: "the menu to list the sources",
+                until: { OpenMenu.line("Discogs") != nil }
+            ) {
+                try run.press(popUp)
+            }
+            #expect(opened.isEmpty, "\(opened.joined(separator: "\n"))")
+
+            let picked = try await run.overBudget(
+                .personEditor(.pickSource),
+                settling: "the picked bio to show",
+                until: {
+                    try run.layerWords(in: editor)
+                        .contains("A bio from Discogs.")
+                }
+            ) {
+                try OpenMenu.press("Discogs")
+            }
+            #expect(
+                try !run.layerWords(in: editor).contains("An English bio.")
+            )
+            #expect(picked.isEmpty, "\(picked.joined(separator: "\n"))")
+
+            try run.press(
+                try await run.layerControl(named: "Save", "the editor's Save")
+            )
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
+            let edit = BridgePersonEdit(
+                name: nil,
+                nameChanges: [:],
+                addedNames: [],
+                texts: [
+                    BridgeLanguageTextEdit(
+                        language: "en",
+                        bio: BridgeBioEdit(
+                            text: "A bio from Discogs.",
+                            picked: .discogs
+                        ),
+                        links: nil
+                    )
+                ]
+            )
+            #expect(
+                run.calls("editPerson")
+                    == ["\(FakePeopleState.personId("Artist")), \(edit)"]
+            )
+        }
+    }
+
+    @Test("A late answer with the English bio's sources changes nothing")
+    func aChangeOfLanguageLeavesALateSourceAnswerUnshown() async throws {
+        @Sendable
+        func menus(_ language: String?) -> BridgePersonSourceMenus {
+            PersonEditorFixture.sourceMenus(
+                bio: language == "sv"
+                    ? [] : [(.wikipedia, "A bio from before.")]
+            )
+        }
+        try await PersonEditorFixture.open(menus: menus) { run, editor in
+            run.app.line.hold(call: "subscribePersonSourceMenus")
+            try run.press(try run.popUp(showing: "Wikipedia", in: editor))
+            try await run.settled("the menu to open") {
+                OpenMenu.lines() != nil
+            }
+            try HostedMenus.close()
+            try await run.settled("the menu to close")
+
+            let svenska = try run.radio("Svenska", in: editor)
+            let over = try await run.overBudget(
+                .personEditor(.changeEditLanguage),
+                settling: "the Swedish bio to show",
+                until: {
+                    try run.layerWords(in: editor).contains("En svensk bio.")
+                }
+            ) {
+                try run.press(svenska)
+            }
+            run.app.line.release(call: "subscribePersonSourceMenus")
+            try await run.settled("the late sources to arrive")
+
+            #expect(OpenMenu.lines() == nil)
+            let words = try run.layerWords(in: editor)
+            #expect(words.contains("En svensk bio."))
+            #expect(!words.contains("A bio from before."))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A menu opened before the Swedish text lists the Swedish sources")
+    func anOpenMenuAsksTheSourcesOfTheLanguageThatArrives() async throws {
+        @Sendable
+        func menus(_ language: String?) -> BridgePersonSourceMenus {
+            PersonEditorFixture.sourceMenus(
+                bio: [
+                    (
+                        .wikipedia,
+                        language == "sv"
+                            ? "Ett svenskt val." : "An English choice."
+                    )
+                ]
+            )
+        }
+        try await PersonEditorFixture.open(menus: menus) { run, editor in
+            let svenska = try run.radio("Svenska", in: editor)
+            let popUp = try run.popUp(showing: "Wikipedia", in: editor)
+
+            // The fake answers as the test waits, so both clicks come before
+            // the Swedish text.
+            try run.press(svenska)
+            try run.press(popUp)
+            try await run.settled("the menu to list the Swedish source") {
+                OpenMenu.line("Wikipedia")?.accessibilityHelp()
+                    == "Ett svenskt val."
+            }
+
+            #expect(
+                run.calls("subscribePersonSourceMenus").last
+                    == "\(FakePeopleState.personId("Artist")), sv"
+            )
+            try HostedMenus.close()
+        }
+    }
+}

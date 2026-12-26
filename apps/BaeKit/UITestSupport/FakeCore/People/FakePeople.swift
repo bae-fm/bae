@@ -393,7 +393,7 @@
             FakePersonSourceMenusRead(
                 line: line,
                 arguments: .of("\(personId), \(language ?? "")"),
-                value: try sourceMenus(for: personId)
+                value: try sourceMenus(for: personId, language: language)
             )
         }
 
@@ -536,14 +536,14 @@
             return editor.text(request.language)
         }
 
-        private func sourceMenus(for personId: String)
+        private func sourceMenus(for personId: String, language: String?)
             throws -> BridgePersonSourceMenus
         {
             _ = try fixture(for: "personSourceMenus(\(personId))")
             guard let editor, editor.personId == personId else {
                 throw line.fail("The test gave no source menus for \(personId)")
             }
-            return editor.sourceMenus
+            return editor.sourceMenus(language)
         }
 
         private func mergePreview(

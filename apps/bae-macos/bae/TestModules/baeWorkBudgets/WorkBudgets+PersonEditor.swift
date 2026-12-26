@@ -19,6 +19,12 @@ extension WorkBudgets {
         .personEditor(.searchLinkAgain): 0,
         .personEditor(.linkRecord): 0,
         .personEditor(.refuseLink): 0,
+        // The menu lays out with its spinner, then with the sources.
+        .personEditor(.openSourceMenu): 72,
+        // The pop-up changes its size to the picked source's name.
+        .personEditor(.pickSource): 18,
+        // Both languages' texts take the same room.
+        .personEditor(.changeEditLanguage): 0,
         .personEditor(.refusePersonSave): 0,
     ]
 
@@ -50,6 +56,15 @@ extension WorkBudgets {
                 (
                     "the linked records gain the new record's chip, and then the sheet over them closes",
                     ["MacLinkedRecords": [.body: 2]]
+                )
+            ]
+        )
+        + exceptions(
+            of: .personEditor(.openSourceMenu),
+            [
+                (
+                    "the menu shows its spinner, then the sources as they answer",
+                    ["MacMenuFace": [.body: 2]]
                 )
             ]
         )

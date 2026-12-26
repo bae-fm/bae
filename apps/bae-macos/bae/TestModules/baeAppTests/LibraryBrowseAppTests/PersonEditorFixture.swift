@@ -7,8 +7,8 @@ import Testing
 @testable import baeTestSupport
 
 /// The artist as the tests of their editor give them: with one other name, a
-/// record at Discogs and none at MusicBrainz, one kept picture, and an English
-/// bio in a library of two languages.
+/// record at Discogs and none at MusicBrainz, one kept picture, and a bio in each
+/// of the library's two languages.
 @MainActor
 enum PersonEditorFixture {
     static let otherName = BridgeOtherName(key: "m quill", name: "M. Quill")
@@ -32,16 +32,20 @@ enum PersonEditorFixture {
 
     /// Opens the artist's editor from their page, with the keys, and runs
     /// `body` with the test's window and the editor's sheet. `pictures` are
-    /// the pictures the artist keeps.
+    /// the pictures the artist keeps, and `menus` gives what the sources offer
+    /// for a language, which is nil until the person picks one.
     static func open(
         pictures: [BridgePersonPicture] = [mainPicture],
+        menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus = {
+            _ in sourceMenus(bio: [])
+        },
         _ body: (HarnessWindow, NSWindow) async throws -> Void
     ) async throws {
         try await PeopleWindow.open(
             .artists,
             listing: "Artist",
             artistPictures: pictures,
-            editor: editor(),
+            editor: editor(menus: menus),
             change: giveHead
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
@@ -53,6 +57,26 @@ enum PersonEditorFixture {
 
     private static func giveHead(_ state: inout FakePeopleState) {
         state.persons[0].head = head()
+    }
+
+    /// Sources that offer the texts of `bio` as the artist's bio, and nothing
+    /// for the name and the links.
+    nonisolated static func sourceMenus(
+        bio: [(BridgePersonSource, String)]
+    ) -> BridgePersonSourceMenus {
+        BridgePersonSourceMenus(
+            name: BridgeTextMenu(rows: [], unreachable: nil),
+            bio: BridgeTextMenu(
+                rows: bio.map { source, text in
+                    BridgeTextMenuRow(
+                        source: source,
+                        state: .gives(value: text)
+                    )
+                },
+                unreachable: nil
+            ),
+            links: BridgeLinksMenu(rows: [], unreachable: nil)
+        )
     }
 
     private static func head(
@@ -68,15 +92,12 @@ enum PersonEditorFixture {
         )
     }
 
-    private static func editor() -> FakePersonEditor {
-        let menu = BridgeTextMenu(rows: [], unreachable: nil)
-        return FakePersonEditor(
-            text: { _ in englishText() },
-            sourceMenus: BridgePersonSourceMenus(
-                name: menu,
-                bio: menu,
-                links: BridgeLinksMenu(rows: [], unreachable: nil)
-            ),
+    private static func editor(
+        menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus
+    ) -> FakePersonEditor {
+        FakePersonEditor(
+            text: { editText($0 ?? "en") },
+            sourceMenus: menus,
             sourceImage: Data(),
             catalog: ["Artist": foundArtists()],
             editedHead: head(),
@@ -85,19 +106,28 @@ enum PersonEditorFixture {
         )
     }
 
-    private nonisolated static func englishText() -> BridgePersonEditText {
+    private nonisolated static func editText(
+        _ language: String
+    ) -> BridgePersonEditText {
         BridgePersonEditText(
             nameSource: .discogs,
             linksSource: nil,
-            language: "en",
-            bio: BridgePersonBio(text: "An English bio.", source: .wikipedia),
+            language: language,
+            bio: BridgePersonBio(
+                text: language == "sv" ? "En svensk bio." : "An English bio.",
+                source: .wikipedia
+            ),
             links: [],
             languages: [
-                BridgeEditLanguage(tag: "en", name: "English", selected: true),
+                BridgeEditLanguage(
+                    tag: "en",
+                    name: "English",
+                    selected: language == "en"
+                ),
                 BridgeEditLanguage(
                     tag: "sv",
                     name: "Svenska",
-                    selected: false
+                    selected: language == "sv"
                 ),
             ]
         )

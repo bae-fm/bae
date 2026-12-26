@@ -5,7 +5,7 @@
     /// The editor answers a person-page test supplies for the person it edits.
     public struct FakePersonEditor: Sendable {
         let text: @Sendable (String?) -> BridgePersonEditText
-        let sourceMenus: BridgePersonSourceMenus
+        let sourceMenus: @Sendable (String?) -> BridgePersonSourceMenus
         let sourceImage: Data
         let catalog: [String: BridgeCatalogSearchState]
         let editedHead: BridgePersonHead
@@ -15,7 +15,8 @@
 
         public init(
             text: @escaping @Sendable (String?) -> BridgePersonEditText,
-            sourceMenus: BridgePersonSourceMenus,
+            sourceMenus:
+                @escaping @Sendable (String?) -> BridgePersonSourceMenus,
             sourceImage: Data,
             catalog: [String: BridgeCatalogSearchState],
             editedHead: BridgePersonHead,

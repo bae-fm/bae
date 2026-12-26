@@ -117,4 +117,32 @@ extension HarnessWindow {
         }
         return sheet
     }
+
+    /// The pop-up of `editor` whose closed button shows `value`.
+    func popUp(showing value: String, in editor: NSWindow) throws
+        -> LayerControl
+    {
+        let node = try #require(
+            try AccessibilityTree.layerNodes(in: editor)
+                .first {
+                    $0.role == NSAccessibility.Role.popUpButton.rawValue
+                        && $0.valueWords == value
+                },
+            "no pop-up shows \(value)"
+        )
+        return LayerControl(window: editor, node: node)
+    }
+
+    /// The choice of `editor` named `name`, such as a language.
+    func radio(_ name: String, in editor: NSWindow) throws -> LayerControl {
+        let node = try #require(
+            try AccessibilityTree.layerNodes(in: editor)
+                .first {
+                    $0.role == NSAccessibility.Role.radioButton.rawValue
+                        && names($0).contains(name)
+                },
+            "no choice is named \(name)"
+        )
+        return LayerControl(window: editor, node: node)
+    }
 }

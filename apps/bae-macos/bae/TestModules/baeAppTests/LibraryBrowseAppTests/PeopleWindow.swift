@@ -146,14 +146,11 @@ enum PeopleWindow {
             linked: [],
             unlinked: []
         )
-        let menu = BridgeTextMenu(rows: [], unreachable: nil)
         return FakePersonEditor(
             text: { _ in preconditionFailure("no editor reads this person") },
-            sourceMenus: BridgePersonSourceMenus(
-                name: menu,
-                bio: menu,
-                links: BridgeLinksMenu(rows: [], unreachable: nil)
-            ),
+            sourceMenus: { _ in
+                preconditionFailure("no editor reads this person")
+            },
             sourceImage: image,
             catalog: [:],
             editedHead: head,
