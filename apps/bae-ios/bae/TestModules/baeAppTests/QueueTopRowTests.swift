@@ -42,6 +42,29 @@ final class QueueTopRowTests: HostedTestCase {
         )
     }
 
+    /// The scroll reaches its end before the queue has built the rows there.
+    func testAScrollPastTheBuiltRowsKeepsTheTopRow() async throws {
+        let player = try await openQueue()
+        XCTAssertFalse(try rowsOnScreen(player).keepsTopRow)
+
+        try await player.screen.scroll(1200, step: 1200)
+        try await player.screen.untilSettled("the queue to scroll")
+
+        XCTAssertTrue(try rowsOnScreen(player).keepsTopRow)
+    }
+
+    /// Many steps of the scroll fall in one frame, and the last one alone
+    /// reaches the top.
+    func testAFastScrollBackToTheTopKeepsNoRow() async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        XCTAssertTrue(try rowsOnScreen(player).keepsTopRow)
+
+        try await player.screen.scroll(-1200, step: -8)
+        try await player.screen.untilSettled("the queue to scroll to its top")
+
+        XCTAssertFalse(try rowsOnScreen(player).keepsTopRow)
+    }
+
     func testTheCountOfTracksThatArriveAboveMayComeFirst() async throws {
         let player = try await openQueue(scrolledBy: 1200)
         let playback = player.library.handle.fakePlayback

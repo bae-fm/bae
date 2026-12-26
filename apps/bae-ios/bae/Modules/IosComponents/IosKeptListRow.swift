@@ -89,7 +89,24 @@ public final class IosKeptListRows<ID: Hashable> {
         let height: CGFloat
     }
 
-    private weak var scroll: UIScrollView?
+    private weak var scroll: UIScrollView? {
+        didSet {
+            guard scroll !== oldValue else { return }
+            observations =
+                scroll.map { scroll in
+                    [
+                        scroll.observe(\.contentOffset) { [weak self] _, _ in
+                            MainActor.assumeIsolated { self?.changed() }
+                        },
+                        scroll.observe(\.contentSize) { [weak self] _, _ in
+                            MainActor.assumeIsolated { self?.changed() }
+                        },
+                    ]
+                } ?? []
+        }
+    }
+    private var observations: [NSKeyValueObservation] = []
+    private var changesContinuation: AsyncStream<Void>.Continuation?
     private let views = NSHashTable<KeptListRowAnchor<ID>.RowView>.weakObjects()
     /// Whether a row in no scroll view was reported, which each of them would
     /// be.
@@ -114,6 +131,25 @@ public final class IosKeptListRows<ID: Hashable> {
         }
         self.scroll = scroll
         views.add(view)
+        changed()
+    }
+
+    /// Gives one element at once, and one after the `List` scrolls, its content
+    /// changes height, it adds a row's view or uses one for another row, or
+    /// `changed` is called. Changes that come before the caller takes the
+    /// element give one. SwiftUI's `onScrollGeometryChange` drops the later of
+    /// many changes in one frame, the last one included, so this watches the
+    /// scroll view.
+    fileprivate func changes() -> AsyncStream<Void> {
+        let (changes, continuation) = AsyncStream<Void>
+            .makeStream(bufferingPolicy: .bufferingNewest(1))
+        changesContinuation = continuation
+        continuation.yield()
+        return changes
+    }
+
+    fileprivate func changed() {
+        changesContinuation?.yield()
     }
 
     fileprivate var atTop: Bool {
@@ -137,6 +173,15 @@ public final class IosKeptListRows<ID: Hashable> {
                 )
             }
             .sorted { $0.top < $1.top }
+    }
+
+    /// Lay out the rows, and return whether the `List` is scrolled down with a
+    /// row of the list that core reads on top.
+    fileprivate func layOutAndFindListRowOnTop() -> Bool {
+        guard let scroll else { return false }
+        scroll.layoutIfNeeded()
+        guard !atTop, let top = startingOnScreen.first else { return false }
+        return top.kind != .aboveList
     }
 
     /// The rows that start on screen, the top one first.
@@ -231,8 +276,12 @@ private struct KeptListRowAnchor<ID: Hashable>: UIViewRepresentable {
     }
 
     final class RowView: UIView {
-        var id: ID
-        var kind: IosKeptListRow
+        var id: ID {
+            didSet { if id != oldValue { rows.changed() } }
+        }
+        var kind: IosKeptListRow {
+            didSet { if kind != oldValue { rows.changed() } }
+        }
         private let rows: IosKeptListRows<ID>
         private let bugReports: BugReports
 
@@ -284,12 +333,6 @@ private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier 
     @Environment(BugReports.self)
     private var bugReports
 
-    /// Where the `List` is scrolled in its content.
-    private struct Scrolled: Equatable {
-        let offset: CGFloat
-        let height: CGFloat
-    }
-
     @State
     private var before = RowsBefore<IosShownListRows<Revision>, [IosKeptListRows<ID>.Row]>()
 
@@ -302,24 +345,20 @@ private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier 
         }
         return
             content
-            .onScrollGeometryChange(for: Scrolled.self) {
-                Scrolled(offset: $0.contentOffset.y, height: $0.contentSize.height)
-            } action: { _, _ in
-                tellList()
+            .task {
+                // A task runs between SwiftUI's updates. During one, a `List`
+                // that has scrolled can have yet to add the views of its new
+                // rows, and laying it out then does not add them.
+                for await _ in rows.changes() {
+                    keep(follows() && rows.layOutAndFindListRowOnTop())
+                }
             }
-            .onAppear { tellList() }
-            .onChange(of: follows()) { tellList() }
+            .onChange(of: follows()) { rows.changed() }
             .onChange(of: shown) { old, new in
                 if old.list == new.list, let kept = before.kept {
                     rows.putBack(kept, place: place, reportingTo: bugReports)
                 }
-                tellList()
+                rows.changed()
             }
-    }
-
-    /// Tell the list whether the `List` keeps one of its rows on top.
-    private func tellList() {
-        let top = rows.startingOnScreen.first
-        keep(follows() && !rows.atTop && top.map { $0.kind != .aboveList } ?? false)
     }
 }
