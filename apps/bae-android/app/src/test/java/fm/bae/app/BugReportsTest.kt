@@ -54,7 +54,7 @@ class BugReportsTest {
         )
 
     /** A loader that finds [found] at any addresses, and keeps the ones it is asked for. */
-    private class FoundImages(
+    class FoundImages(
         private val found: Set<DebugImage>?,
     ) : IDebugImagesLoader {
         var asked: Set<String>? = null

@@ -77,6 +77,75 @@ struct BaeCrashReportingTests {
         #expect(frames.first?.imageAddress != frames.last?.imageAddress)
     }
 
+    @Test("a crash's event has none of its text")
+    func aCrashsEventHasNoneOfItsText() throws {
+        let path = "/fixture/private.flac"
+        let mechanism = Mechanism(type: "mach")
+        mechanism.data = [
+            "relevant_address": "0x1f00",
+            "crash_info_messages": ["Fatal error: \(path)"],
+        ]
+        let meta = MechanismContext()
+        meta.signal = ["number": 5]
+        mechanism.meta = meta
+        let exception = Exception(
+            value: "Fatal error: \(path)",
+            type: "EXC_BREAKPOINT"
+        )
+        exception.mechanism = mechanism
+        let crash = Event(level: .fatal)
+        crash.exceptions = [exception]
+
+        let sent = try #require(try options().beforeSend?(crash))
+
+        let json = try #require(
+            String(
+                data: JSONSerialization.data(
+                    withJSONObject: sent.serialize(),
+                    options: .withoutEscapingSlashes
+                ),
+                encoding: .utf8
+            )
+        )
+        #expect(!json.contains(path))
+        #expect(json.contains(#""type":"EXC_BREAKPOINT""#))
+        #expect(json.contains(#""relevant_address":"0x1f00""#))
+        #expect(json.contains(#""signal":{"number":5}"#))
+    }
+
+    @Test("a bug report keeps its description")
+    func aBugReportKeepsItsDescription() throws {
+        let report = CoreBugReporter.panicEvent(
+            operation: "read the upload queue",
+            detail: "The operation panicked at queue.rs:7:5",
+            addresses: []
+        )
+
+        let sent = try #require(try options().beforeSend?(report))
+
+        #expect(sent === report)
+        #expect(
+            sent.exceptions?.first?.value
+                == "The operation panicked at queue.rs:7:5"
+        )
+    }
+
+    /// The options that crash reporting starts with.
+    private func options() throws -> Options {
+        let config = try #require(
+            BaeCrashReporting.config(
+                dsn: "https://key@localhost/1",
+                environment: "test",
+                appVersion: "1.2.3",
+                gitCommit: "abc1234",
+                warn: { _ in }
+            )
+        )
+        let options = Options()
+        BaeCrashReporting.setOptions(options, config: config)
+        return options
+    }
+
     @Test("each way a bug is reported keeps its operation")
     func aBugReportKeepsItsOperation() {
         let bugs = RecordingBugReporter()

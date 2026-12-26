@@ -2365,6 +2365,13 @@ reason = "These check Swift's Observation and the task that opens a Swift subscr
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/BaeCrashReportingTests.swift::aBugReportKeepsItsDescription",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/BaeCrashReportingTests.swift::aCrashsEventHasNoneOfItsText",
+]
+reason = "The Mac app takes an exception's text out of a crash's event before the SDK sends it. A crash of the Windows and Linux app reaches the crash reporter as a memory dump, which has no exception message to take out."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DirectionNeutralSymbolsTests.swift::noFixedDirectionChevrons",
 ]
 reason = "This reads the Swift apps' sources for SF Symbols names, and //scripts:no_fixed_direction_chevrons reads the GPUI app's for its chevron files."

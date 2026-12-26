@@ -10769,7 +10769,13 @@ the editor shows the read's error.
   credentials, so the event of a bug or a panic that bae's core finds never
   has that text. Such a bug's event has a fixed description, or one that bae
   wrote for upload, and a panic's event says where the panic began. The
-  device's log keeps the full text, and a panic's stack as text. When the Mac
+  device's log keeps the full text, and a panic's stack as text. When the Mac,
+  iPhone or Android app crashes, the crash event has the type of the exception
+  or signal, the numbers of a signal and the stack. On Android the event also
+  has the types of the exception's causes, and the system's error number when
+  the exception or one of its causes has one. The event has no message, because
+  the message of an exception or of the Swift runtime can contain the same
+  private text. The device's own crash log keeps the message. When the Mac
   or iOS app finds that the web address of a library's folder is not a URL, its
   event leaves the address out, and the device's log keeps it.
   Identification also reports each input it leaves out (§3.3) this way,

@@ -17,17 +17,36 @@ public enum BaeCrashReporting {
                 warn: logger.warning
             )
         else { return }
-        SentrySDK.start { options in
-            options.dsn = config.dsn
-            options.environment = config.environment
-            options.releaseName = config.releaseName
-            options.dist = config.gitCommit
-            options.sendDefaultPii = false
-        }
+        SentrySDK.start { options in setOptions(options, config: config) }
         SentrySDK.configureScope { scope in
             scope.setTag(value: config.edition, key: "edition")
             scope.setTag(value: config.gitCommit, key: "git_commit")
         }
+    }
+
+    /// Sets on `options` what bae's crash reporting starts with.
+    static func setOptions(_ options: Options, config: CrashReportingConfig) {
+        options.dsn = config.dsn
+        options.environment = config.environment
+        options.releaseName = config.releaseName
+        options.dist = config.gitCommit
+        options.sendDefaultPii = false
+        options.beforeSend = withoutCrashText
+    }
+
+    /// Takes the text out of a crash's `event`, since the message of an
+    /// exception or of the Swift runtime can contain a path, a tag value or a
+    /// credential. A fatal event is a crash, and an event of another level
+    /// stays as the code that reports it built it. A bad memory access loses
+    /// its value too, because the SDK can make that value from strings it
+    /// finds in memory near the crashed thread's stack.
+    private static func withoutCrashText(_ event: Event) -> Event {
+        guard event.level == .fatal else { return event }
+        for exception in event.exceptions ?? [] {
+            exception.value = nil
+            exception.mechanism?.data?["crash_info_messages"] = nil
+        }
+        return event
     }
 
     /// The bae edition's crash-reporting config the build's values make, or
