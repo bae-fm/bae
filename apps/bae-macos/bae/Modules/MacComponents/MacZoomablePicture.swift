@@ -219,7 +219,6 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     let picture: ZoomedPictureView
     var clickedBeside: () -> Void = {}
     var requestLevels: () -> Void = {}
-    private var aspect: CGSize
     /// The point of the picture a double-click zoomed about before the
     /// picture's size was known, while that zoom still waits for the size.
     private var zoomAwaitingSize: CGPoint?
@@ -228,7 +227,6 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
 
     init(fit: DecodedImage) {
         picture = ZoomedPictureView(fit: fit)
-        aspect = fit.image.size
         super.init(frame: .zero)
         contentView = CenteringClipView()
         drawsBackground = false
@@ -267,7 +265,6 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     /// the one before, at the zoom and place the picture has.
     func show(_ fit: DecodedImage) {
         guard fit !== picture.fit else { return }
-        aspect = fit.image.size
         picture.show(fit)
         needsLayout = true
     }
@@ -306,6 +303,7 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     override func layout() {
         super.layout()
         let stage = bounds.size
+        let aspect = picture.fit.image.size
         guard aspect.width > 0, aspect.height > 0, stage.width > 0,
             stage.height > 0
         else { return }
