@@ -8,7 +8,6 @@ extension WorkBudgets {
         // In the Library alone, 20 of the questions are the albums view's.
         .openAlbumDetail: 773,
         .changeAlbumDetail: 126,
-        // Fresh launches count from 1621 to 2305.
         .closeAlbumDetailByButton: 80,
         .closeMenuOverClosingDetail: 0,
         .closeAlbumDetailByCard: 64,
