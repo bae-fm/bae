@@ -240,7 +240,7 @@ public struct MacImportFolder: View {
 
     @ViewBuilder
     private var banners: some View {
-        if let head = candidate.head {
+        if candidate.head != nil {
             ImportConfirmationBanners(
                 libraryStatus: libraryStatus,
                 importStatus: candidate.importStatus,
