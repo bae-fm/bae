@@ -246,5 +246,14 @@ extension WorkBudgets {
         .importList(.showIdentifiedFound): 178,
         .importList(.showUnmatchedFound): 178,
         .importList(.showNotLookedUpFound): 178,
+        .importBulk(.pressRow): 0,
+        .importBulk(.pressRowThatIsOff): 0,
+        // The menu's panel answers as it opens: its face, content and shadow.
+        .importBulk(.openDestinationMenu): 29,
+        .importBulk(.pickDestination): 0,
+        .importBulk(.pressWhileRunning): 0,
+        // The progress line leaves, so the card moves and its rows lay out
+        // again.
+        .importBulk(.cancel): 198,
     ]
 }
