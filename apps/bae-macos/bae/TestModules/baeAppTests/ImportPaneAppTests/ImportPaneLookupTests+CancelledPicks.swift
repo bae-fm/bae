@@ -13,7 +13,7 @@ import Testing
 @testable import baeWorkBudgets
 
 /// Picks that a change of the folder's audio cancels before core answers them,
-/// and the picks and imports that follow. Spec §3.6.
+/// and the picks and imports that follow. Spec §3.8.
 extension ImportPaneLookupTests {
     @Test("A pick after the audio changed is sent while core owes the old one")
     func aPickAfterTheAudioChangedDoesNotWaitForTheCancelledOne()

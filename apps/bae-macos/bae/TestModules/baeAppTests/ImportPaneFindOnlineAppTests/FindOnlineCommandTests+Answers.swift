@@ -16,7 +16,7 @@ import Testing
 @testable import baeWorkBudgets
 
 /// What the person answers a folder with on Find online, what core refuses of
-/// it, and what a change of the folder's audio cancels. Spec §3.5 and §3.6.
+/// it, and what a change of the folder's audio cancels. Spec §3.5 and §3.8.
 extension FindOnlineCommandTests {
     @Test("A refused Cancel says why and keeps Find online")
     func aFailedCancelIsToldAndKeepsThePane() async throws {
