@@ -124,6 +124,30 @@ struct ArtistSearchResultsTests {
     }
 
     @MainActor
+    @Test("a text typed as the pause ends opens no list for the one before it")
+    func typingAsThePauseEndsOpensOnce() async throws {
+        let opened = OpenedTexts()
+        let clock = ManualClock()
+        let search = ArtistSearchResults(
+            open: opened.opener { _ in [artist("artist-1")] },
+            clock: clock
+        )
+
+        search.search("Art")
+        try await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(200))
+        // The pause has ended, and its run waits for the main actor, which
+        // this test keeps until it awaits.
+        search.search("Artist")
+        try await clock.untilSleeps(begun: 2)
+        clock.advance(by: .milliseconds(200))
+        try await Wait.until { search.list != nil }
+
+        #expect(opened.all == ["Artist"])
+        search.close()
+    }
+
+    @MainActor
     @Test(
         "the search opens a list for each text, and the later list replaces the earlier one"
     )

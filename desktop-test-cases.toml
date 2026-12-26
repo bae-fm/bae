@@ -2344,6 +2344,12 @@ reason = "The Mac's grid marks a card to tell its view of another row, and each 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ArtistSearchResultsTests.swift::typingAsThePauseEndsOpensOnce",
+]
+reason = "A cancelled Swift task whose pause has ended still runs, so the Mac's search checks for the cancel. GPUI never runs a task again after the search drops its handle."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AsyncSubscriptionReaderTests.swift::aFailedOpeningStopsCounting",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AsyncSubscriptionReaderTests.swift::theOpeningCountsOnItsWayToTheFake",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/KeyedReadTests.swift::hideThatChangesNothingTellsNoObserver",

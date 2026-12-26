@@ -188,15 +188,8 @@ public final class LibraryProjectionStore {
             return
         }
         openSearch()
-        let clock = clock
-        searchDebounce.replace { [weak self] in
-            do {
-                try await clock.sleep(for: .milliseconds(300))
-            }
-            catch {
-                return
-            }
-            guard self?.searchQuery == query else { return }
+        searchDebounce.replace(after: .milliseconds(300), on: clock) {
+            [weak self] in
             self?.setSearchQuery(query)
         }
     }

@@ -73,29 +73,20 @@ where Row.ID: Sendable {
 
     /// Follow `text`: once typing pauses, its list replaces the one shown.
     public func search(_ text: String) {
-        start(text, after: .milliseconds(200))
+        pending.replace(after: .milliseconds(200), on: clock, reading(text))
     }
 
     /// Show `text`'s list as soon as its query answers, with no wait for
     /// typing to pause.
     public func show(_ text: String) {
-        start(text, after: .zero)
+        pending.replace(reading(text))
     }
 
-    /// Read `text`'s list after `wait`, unless another text comes first.
-    private func start(_ text: String, after wait: Duration) {
+    /// The run that reads `text`'s list, as the text typed last.
+    private func reading(_ text: String) -> @MainActor () async -> Void {
         generation += 1
         let current = generation
-        let clock = clock
-        pending.replace { [weak self] in
-            if wait > .zero {
-                do {
-                    try await clock.sleep(for: wait)
-                }
-                catch {
-                    return
-                }
-            }
+        return { [weak self] in
             await self?.read(text, generation: current)
         }
     }
