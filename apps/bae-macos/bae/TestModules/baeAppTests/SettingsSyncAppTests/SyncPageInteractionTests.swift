@@ -575,60 +575,6 @@ extension SyncPageInteractionTests {
         }
     }
 
-    @Test("Each second of a countdown draws its line and no other view")
-    func aSecondOfTheCountdownRendersOneLeaf() async throws {
-        try await Self.open { settings in
-            var waiting = BridgeSyncShown.fixtureOffline
-            waiting.statusKey = "core.sync.status.waiting_to_sync"
-            waiting.shortStatusKey = "core.sync.status.waiting_to_sync"
-            waiting.cause = .message(
-                message: BridgeMessage(
-                    key: "core.sync.cause.provider_wait",
-                    args: [
-                        BridgeMessageArg(name: "provider", value: "Dropbox")
-                    ]
-                ),
-                countdown: BridgeCountdown(
-                    key: "core.sync.cause.provider_wait.countdown",
-                    until: Date.now.addingTimeInterval(42)
-                )
-            )
-            settings.app.handle.deliverSyncStatus(Self.status(waiting))
-            try await settings.settled("the countdown to show") {
-                try Self.secondsLeft(settings) != nil
-            }
-            // The count starts at the second that the line shows as the
-            // count begins, and ends as a line draws again: SwiftUI's own
-            // timer draws it, which no answer of the fake core does.
-            var from = 0
-            try await settings.interact(.syncPage(.countDownASecond)) {
-                from = try #require(try Self.secondsLeft(settings))
-                try await SnapshotTestSupport.untilWindows {
-                    settings.screen.viewWork.bodyRuns["SyncCauseText"] != nil
-                }
-            } check: {
-                let left = try Self.secondsLeft(settings)
-                #expect(left == from - 1)
-                #expect(
-                    settings.screen.viewWork.bodyRuns == ["SyncCauseText": 1]
-                )
-            }
-        }
-    }
-
-    /// The seconds in the countdown's line, none while the page shows no
-    /// countdown.
-    private static func secondsLeft(_ settings: SettingsInteractionWindow)
-        throws -> Int?
-    {
-        try words(settings)
-            .compactMap { words in
-                words.wholeMatch(of: /Resuming in (\d+) seconds\./)
-                    .flatMap { Int($0.1) }
-            }
-            .first
-    }
-
     /// A setup that bae finishes on its own, whose status arrives before the
     /// recorded storage.
     @Test(

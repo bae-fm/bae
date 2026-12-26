@@ -3877,6 +3877,15 @@ mac = [
 reason = "One Mac test presses Cancel in the setup sheet, and the GPUI app also checks Cancel on the S3 form alone."
 
 [[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::aCountdownUnderTheStatusCountsDown",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_second_of_the_countdown_renders_one_leaf",
+]
+reason = "Each app names one second of the Sync page's countdown in its own words."
+
+[[pair]]
 gpui = [
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::replace_key_runs_its_action_once",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::replace_key_opens_the_key_sheet",
@@ -4823,5 +4832,4 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::aCountdownUnderTheStatusCountsDown",
 ]

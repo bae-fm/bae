@@ -43,8 +43,6 @@ enum SyncPageInteraction: Hashable, Sendable {
     case dismissUndoneSetup
     /// A sign-in that fails once core stopped offering its fix says why.
     case signInRefused
-    /// A countdown's line counts down a second.
-    case countDownASecond
     /// Enter restore code… closes the library and asks for the code in the
     /// library's window.
     case enterRestoreCode
