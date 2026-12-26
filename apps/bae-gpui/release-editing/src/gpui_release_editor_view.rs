@@ -191,6 +191,8 @@ pub struct GpuiReleaseEditorView<E: ReleaseEditing, I: Importer, S, H: ImageCore
     parts: ViewParts<I, S, H>,
     writer: ReleaseFieldWriter,
     pictures: EditorPictures,
+    /// Whether the editor takes changes at all, which its host sets.
+    enabled: bool,
     /// The editor, built once the session has its parts.
     built: Option<BuiltEditor<I, S, H>>,
     /// The *Details* button of the notice for a read that failed before the editor could show.
@@ -251,6 +253,7 @@ where
             parts: view,
             writer,
             pictures,
+            enabled: true,
             built: None,
             details_focus: cx.focus_handle(),
         }
@@ -268,6 +271,31 @@ where
             let images = self.images(cx);
             editor.update(cx, |editor, cx| editor.set_images(images, cx));
         }
+    }
+
+    /// Turns the controls of the editor and of its search on or off.
+    pub(crate) fn set_enabled(
+        &mut self,
+        enabled: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.enabled == enabled {
+            return;
+        }
+        self.enabled = enabled;
+        let Some(built) = &self.built else { return };
+        if let Some(search) = &built.search {
+            search.update(cx, |search, cx| search.set_enabled(enabled, window, cx));
+        }
+        let editable = self.editable(cx);
+        built.editor.update(cx, |editor, cx| editor.set_editable(editable, window, cx));
+    }
+
+    /// Whether the editor takes changes now: its host has it on, and no command on the form
+    /// runs.
+    fn editable(&self, cx: &App) -> bool {
+        self.enabled && !self.session.read(cx).is_busy()
     }
 
     fn changed(
@@ -307,10 +335,10 @@ where
         let setup = ReleaseEditorSetup::new(fields, people, albums, self.parts.images.clone());
         let content = self.content(&head, cx);
         let commands = self.commands(cx);
-        let busy = self.session.read(cx).is_busy();
+        let editable = self.editable(cx);
         let editor = cx.new(|cx| {
             let mut editor = GpuiReleaseEditor::new(setup, commands, content, window, cx);
-            editor.set_editable(!busy, window, cx);
+            editor.set_editable(editable, window, cx);
             editor
         });
         self.built = Some(BuiltEditor { editor, search: None });
@@ -360,11 +388,10 @@ where
                 editor.update(cx, |editor, cx| editor.set_album(album, cx));
             }
             ReleaseSessionChange::Command => {
-                let busy = session.is_busy();
-                let row = self.row(cx);
+                let (row, editable) = (self.row(cx), self.editable(cx));
                 editor.update(cx, |editor, cx| {
                     editor.set_actions(row, cx);
-                    editor.set_editable(!busy, window, cx);
+                    editor.set_editable(editable, window, cx);
                 });
             }
             ReleaseSessionChange::Gone

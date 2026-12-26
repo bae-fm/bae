@@ -259,7 +259,8 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                     ReleaseFormCommand::Running { reading } => (reading.clone(), true),
                     ReleaseFormCommand::Applying(_) => (None, true),
                 };
-                (reading, IdentifyBarEnd::Save { save: row.save.clone(), busy })
+                let enabled = self.editable && !busy;
+                (reading, IdentifyBarEnd::Save { save: row.save.clone(), enabled })
             }
         };
         let importing = self.actions.importing();

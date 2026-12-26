@@ -3,18 +3,14 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
-    BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError, BridgeErrorCategory,
-    BridgeIdentifyState, BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeSheetBindingOffer,
-    BridgeShownIdentifyState, BridgeTrackTableRun, BridgeTypedSearchHead, BridgeValidationReason,
+    theme::ThemeSpace, BridgeCatalog, BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError,
+    BridgeErrorCategory, BridgeReleaseRecord, BridgeSearchQuery, BridgeSheetBindingOffer,
+    BridgeTrackTableRun, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
-    FakeCandidateSearch, FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot,
-    ReleaseEditPart,
+    FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart,
 };
-use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, Pixels, Point, TestAppContext};
 
@@ -30,6 +26,7 @@ use super::{
     sheet_caption_part::{container, offer, one_line_sheet},
 };
 use bae_gpui_app_host::credit_fixtures::{catalogs_find, field_of, library_finds, picked, typed};
+use bae_gpui_app_host::editor_fixtures::owe_search_reads;
 
 pub(super) const SEARCH: &str = "release-editor-identify-search";
 pub(super) const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";
@@ -327,28 +324,6 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
 pub(super) fn answer_search_reads(editor: &mut SavedEditor) {
     owe_search_reads(&editor.search);
     editor.window.app.settle().unwrap();
-}
-
-/// Give the reads of the search their answers, which the app takes as it settles.
-fn owe_search_reads(search: &FakeCandidateSearch) {
-    search.owe_runtime(BridgeCandidateRuntimeSnapshot {
-        identify_state: BridgeShownIdentifyState::State { state: BridgeIdentifyState::Idle },
-        has_groups: false,
-    });
-    search.owe_cards(BridgeCandidateCards { groups: Vec::new() });
-    let typed = BridgeTypedSearchHead {
-        query: BridgeSearchQuery::General {
-            artist: "Artist Name".into(),
-            album: "Album Title".into(),
-        },
-        unusable_barcode: None,
-        status: BridgeSearchStatus::Found,
-    };
-    search.owe_search_head(BridgeSearchHead { typed: Some(typed), signals: None });
-    search.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
-    let rows = vec![pressings::pressing(pressings::cd())];
-    let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
-    search.owe_search_cards(BridgeSearchCards { groups });
 }
 
 #[gpui::test]

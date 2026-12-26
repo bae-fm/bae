@@ -76,10 +76,11 @@ pub struct ReleaseSave {
 /// The group at the bar's end.
 pub enum IdentifyBarEnd {
     Import(ImportCommit),
-    /// `busy` while a command on the form runs, which turns both buttons off.
+    /// `enabled` while the form takes input: both buttons are off while a command on it runs,
+    /// and while the editor takes no change.
     Save {
         save: ReleaseSave,
-        busy: bool,
+        enabled: bool,
     },
 }
 
@@ -210,14 +211,14 @@ impl GpuiIdentifyBar {
                 });
                 trailing.children(untitled).children(destination).children(spinner).children(action)
             }
-            IdentifyBarEnd::Save { save, busy } => trailing
+            IdentifyBarEnd::Save { save, enabled } => trailing
                 .children(spinner)
                 .child(button.element(
                     Push {
                         name: "cancel",
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
-                        enabled: save.changed && idle && !busy,
+                        enabled: save.changed && idle && enabled,
                         press: save.cancel,
                     },
                     window,
@@ -228,7 +229,7 @@ impl GpuiIdentifyBar {
                         name: "save",
                         label: text!(strings, Localizable, "Save").into_owned(),
                         kind: ButtonKind::Primary,
-                        enabled: idle && !busy,
+                        enabled: idle && enabled,
                         press: save.save,
                     },
                     window,

@@ -6,6 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use bae_gpui_app_host::editor_fixtures::owe_search_reads;
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::{
@@ -18,9 +19,12 @@ use bae_gpui_work_budgets::{
     import_pane_follow_skipped, import_pane_retry_imported, import_pane_separate_unpicked,
     import_section_drag_away, import_section_drop, WorkBudget,
 };
-use gpui::{point, px, ExternalPaths, FileDropEvent, Pixels, Point, TestAppContext};
+use gpui::{point, px, ExternalPaths, FileDropEvent, Modifiers, Pixels, Point, TestAppContext};
 
 use super::section_stage::{SectionStage, ALBUM, BROKEN, RELEASE};
+
+/// The pressing that a search of the imported release lists.
+const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 
 /// A draft of the folder `name`, which the pane's line states.
 fn draft(key: &[u8], name: &str) -> Reads {
@@ -346,6 +350,72 @@ async fn a_previous_folders_controls_are_off_until_the_next_ones_reads_answer(
     stage.answer(draft(SECOND, "Southern Sound"));
     stage.click("Press Import", "release-editor-identify-import", 1);
     assert_eq!(stage.calls("start_import").len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_previous_imported_folders_editor_is_off_until_the_next_ones_reads_answer(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(imported_release(ALBUM));
+    let press = |stage: &mut SectionStage| {
+        stage.window.click("release-editor-identify-save");
+        stage.window.click("release-editor-cover");
+        stage.window.click("release-editor-unlink");
+    };
+
+    let picking = WorkBudget::discrete("Press the editor before the pick's answer").allow_draws(
+        7,
+        "GPUI draws the editor turning off, the presses and releases and the answer",
+    );
+    stage.counted(picking, |stage| {
+        stage.pick(&[SECOND]);
+        press(stage);
+    });
+    // Then the picked folder's reads are out.
+    let again = WorkBudget::discrete("Press the previous folder's editor")
+        .allow_draws(6, "GPUI draws the presses and releases");
+    stage.counted(again, press);
+    assert_eq!(stage.calls("save_release_edit"), Vec::<String>::new());
+    assert_eq!(stage.calls("subscribe_release_gallery"), Vec::<String>::new());
+    assert_eq!(stage.calls("release_edit.change"), Vec::<String>::new());
+
+    // The folder selected again takes changes.
+    stage.select(&[FIRST]);
+    stage.answer(imported_release(ALBUM));
+    stage.click("Unlink", "release-editor-unlink", 1);
+    assert_eq!(stage.calls("release_edit.change").len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_previous_imported_folders_search_takes_no_pick(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(imported_release(ALBUM));
+    stage.click("Search", "release-editor-identify-search", 1);
+    owe_search_reads(&stage.release_search);
+    stage.settle();
+    // The window draws the search from its cache once it redraws, so the press aims where the
+    // row is now.
+    let row = stage.window.visual.debug_bounds(PRESSING).expect("the search's row").center();
+    let press = |stage: &mut SectionStage| {
+        stage.window.visual.simulate_click(row, Modifiers::none());
+    };
+
+    let picking = WorkBudget::discrete("Pick before the pick's answer")
+        .allow_draws(3, "GPUI draws the search turning off, the press and the answer");
+    stage.counted(picking, |stage| {
+        stage.pick(&[SECOND]);
+        press(stage);
+    });
+    // Then the picked folder's reads are out.
+    let again = WorkBudget::discrete("Pick in the previous folder's search")
+        .allow_draws(2, "GPUI draws the press and the release");
+    stage.counted(again, press);
+    assert_eq!(stage.calls("apply_release_edit_catalog"), Vec::<String>::new());
     stage.finish();
 }
 

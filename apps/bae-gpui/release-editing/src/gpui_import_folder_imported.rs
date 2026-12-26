@@ -168,6 +168,7 @@ where
         let shown = self.shown.as_ref().map(|shown| shown.reads.head.entity_id());
         if shown == Some(reads.head.entity_id()) {
             self.changed(release, line, window, cx);
+            self.show_enabled(window, cx);
             return;
         }
         let images_changed = cx.observe(&reads.images, |pane, _, cx| pane.show_pictures(cx));
@@ -234,7 +235,18 @@ where
         };
         let shown = self.shown.as_mut().expect("a read ends with the folder it was for");
         shown.editor = editor;
+        self.show_enabled(window, cx);
         cx.notify();
+    }
+
+    /// Turns the release's editor off once the person has selected another folder, as the pane
+    /// of a folder with a draft does.
+    fn show_enabled(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(Imported { reads, editor: Editor::Open { view, .. }, .. }) = &self.shown else {
+            return;
+        };
+        let enabled = self.parts.mapping.is_selected(&reads.key, cx);
+        view.update(cx, |view, cx| view.set_enabled(enabled, window, cx));
     }
 
     /// Drops the editor of a release that was deleted while it was open.

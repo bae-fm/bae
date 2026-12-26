@@ -12,13 +12,13 @@ use bae_gpui_app_host::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
+    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages, BridgeCatalog,
     BridgeCoverImageSource, BridgeError, BridgeErrorCategory, BridgeFolderImageFocus,
     BridgeFolderImages, BridgeFolderImagesRequest, BridgeFolderImagesSnapshot,
     BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, BridgeImportListReveal,
     BridgeImportQueueSummary, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
     BridgeInvalidReason, BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit,
-    BridgeReleaseEditHead, BridgeSelectionActionFailure, BridgeSelectionOffer,
+    BridgeReleaseEditHead, BridgeReleaseRecord, BridgeSelectionActionFailure, BridgeSelectionOffer,
     BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageListLiveState, BridgeTriageRow,
     BridgeTriageTab, BridgeTriageTabCounts,
 };
@@ -89,6 +89,8 @@ pub(super) struct SectionStage {
     pub(super) selection: Entity<ImportSelection>,
     /// The editor of the release an import made.
     pub(super) editing: Rc<FakeReleaseEditing>,
+    /// The catalog search of the imported release's editor.
+    pub(super) release_search: Rc<FakeCandidateSearch>,
     alert: Entity<AppErrorAlert>,
     menus: Entity<Presentations>,
     strings: Entity<Strings>,
@@ -228,7 +230,12 @@ impl SectionStage {
         let unanswered = UnansweredCount::default();
 
         let mut form = opening();
-        form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
+        let record = BridgeReleaseRecord {
+            catalog: BridgeCatalog::MusicBrainz,
+            url: "https://example.com/release".parse().expect("a valid address"),
+        };
+        let records = Some(vec![record]);
+        form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records });
         form.tracks = Some(Vec::new());
         // Save is on from the start, with nothing to type first.
         form.changed = true;
@@ -236,6 +243,7 @@ impl SectionStage {
         let editing =
             FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, |form, _| Ok(form.clone()));
         let opened = editing.clone();
+        let release_search = Rc::new(FakeCandidateSearch::new(line.clone()));
 
         let (section_parts, following) = app.cx.update(|cx| {
             let observation = cx.new(|_| {
@@ -325,7 +333,7 @@ impl SectionStage {
             let editor = saved_release_parts(
                 line.clone(),
                 opened,
-                Rc::new(FakeCandidateSearch::new(line.clone())),
+                release_search.clone(),
                 Default::default(),
                 images.clone(),
                 FakePeopleFixtures::default(),
@@ -408,6 +416,7 @@ impl SectionStage {
             cover_reads,
             selection,
             editing,
+            release_search,
             alert,
             menus: drawn_menus,
             strings: drawn_strings,

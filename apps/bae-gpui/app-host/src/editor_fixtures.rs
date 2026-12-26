@@ -7,11 +7,13 @@ use crate::credit_fixtures::field_of;
 
 use bae_gpui_bae_kit::{
     bridge_credits_after, strings::Strings, theme::GpuiWindowTheme, BridgeBarcodeRow,
-    BridgeDiscogsDetail, BridgeError, BridgeLabelRow, BridgeListPlace, BridgeListRows,
-    BridgeMediaCount, BridgeMedium, BridgePressingFacts, BridgePressingOffers,
-    BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit,
-    BridgeReleaseArea, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeTrackTableSide, RecordingBugReporter,
+    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeDiscogsDetail, BridgeError,
+    BridgeIdentifyState, BridgeLabelRow, BridgeListPlace, BridgeListRows, BridgeMediaCount,
+    BridgeMedium, BridgePressingFacts, BridgePressingOffers, BridgeRawBarcodeEdit,
+    BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea,
+    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus,
+    BridgeShownIdentifyState, BridgeTrackTableSide, BridgeTypedSearchHead, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     album_search_rows, ImageStore, ImportAnswer, PersonReads, ReleaseFormChange,
@@ -24,6 +26,7 @@ use bae_gpui_fake_core::{
     FakePeopleFixtures, FakePictureText, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
     PullQueue,
 };
+use bae_gpui_fixtures::pressings;
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_release_editing::{
@@ -287,4 +290,26 @@ pub fn saved_release_parts(
 fn held(line: &OwedAnswers, name: &'static str, arguments: String) -> ImportAnswer<()> {
     let line = line.clone();
     Box::pin(async move { line.call(name, &arguments, || Ok(())).await })
+}
+
+/// Give the reads of the search their answers, which the app takes as it settles.
+pub fn owe_search_reads(search: &FakeCandidateSearch) {
+    search.owe_runtime(BridgeCandidateRuntimeSnapshot {
+        identify_state: BridgeShownIdentifyState::State { state: BridgeIdentifyState::Idle },
+        has_groups: false,
+    });
+    search.owe_cards(BridgeCandidateCards { groups: Vec::new() });
+    let typed = BridgeTypedSearchHead {
+        query: BridgeSearchQuery::General {
+            artist: "Artist Name".into(),
+            album: "Album Title".into(),
+        },
+        unusable_barcode: None,
+        status: BridgeSearchStatus::Found,
+    };
+    search.owe_search_head(BridgeSearchHead { typed: Some(typed), signals: None });
+    search.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
+    let rows = vec![pressings::pressing(pressings::cd())];
+    let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
+    search.owe_search_cards(BridgeSearchCards { groups });
 }

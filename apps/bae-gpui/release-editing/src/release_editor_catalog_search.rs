@@ -78,6 +78,8 @@ pub(crate) struct ReleaseEditorCatalogSearch<I: Importer, H: ImageCore> {
     reader: CandidateRuntimeReader<Entity<CandidatePaneState>>,
     state: Entity<CandidatePaneState>,
     pane: Entity<GpuiFindOnlineContainer<H>>,
+    /// Whether the pane's controls act on the release, which the editor's host sets.
+    enabled: bool,
     /// The window whose alert states a call core refused.
     window: WindowId,
     _reads: Subscription,
@@ -138,7 +140,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
                     find_online,
                     parts_window,
                     config,
-                    Self::shown(None),
+                    Self::shown(None, true),
                     window,
                     cx,
                 )
@@ -154,6 +156,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
             reader,
             state: pane_state,
             pane,
+            enabled: true,
             window: window_id,
             _reads: reads,
         };
@@ -166,14 +169,28 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
         self.state.update(cx, |state, cx| state.move_pane(PaneMove::Open(section), cx));
     }
 
+    /// Turns the pane's controls on or off.
+    pub(crate) fn set_enabled(
+        &mut self,
+        enabled: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.enabled != enabled {
+            self.enabled = enabled;
+            self.refresh(window, cx);
+        }
+    }
+
     /// What the pane draws: there is no draft, no shared album and no queue to leave.
-    fn shown(read: Option<crate::CandidateIdentifyRead>) -> ShownFindOnline {
-        ShownFindOnline { read, enabled: true, ..ShownFindOnline::default() }
+    fn shown(read: Option<crate::CandidateIdentifyRead>, enabled: bool) -> ShownFindOnline {
+        ShownFindOnline { read, enabled, ..ShownFindOnline::default() }
     }
 
     fn refresh(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let read = self.reader.drawn(cx).and_then(|drawn| drawn.shown).map(|shown| shown.read);
-        self.pane.update(cx, |pane, cx| pane.show(Self::shown(read), window, cx));
+        let shown = Self::shown(read, self.enabled);
+        self.pane.update(cx, |pane, cx| pane.show(shown, window, cx));
     }
 
     fn send(&mut self, call: SearchCall, cx: &mut Context<Self>) {
