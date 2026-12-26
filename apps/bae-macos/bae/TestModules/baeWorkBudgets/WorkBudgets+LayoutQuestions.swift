@@ -11,6 +11,7 @@ extension WorkBudgets {
             librarySearchLayoutQuestionTotals, appLifecycleQuestionTotals,
             syncAndPeopleLayoutQuestionTotals,
             libraryOpeningLayoutQuestionTotals,
+            storageLayoutQuestionTotals,
         ]
         .reduce(otherLayoutQuestionTotals) { totals, more in
             totals.merging(more) { _, _ in
@@ -23,7 +24,8 @@ extension WorkBudgets {
     /// The totals of the interactions of screens other than Import's and the
     /// Play on popover, and other than library search's and those of the Sync
     /// and People pages.
-    /// The totals of opening a library are in a file of their own too.
+    /// The totals of opening a library and of storage are in files of their
+    /// own too.
     private static let otherLayoutQuestionTotals: [Interaction: Int] = [
         // The menu's panel answers as it opens: its face, content and shadow.
         .notice(.openChoices): 29,
@@ -229,15 +231,6 @@ extension WorkBudgets {
         .releaseEditor(.closeEditorLightbox): 0,
         .releaseEditor(.readEditorDocument): 44,
         .releaseEditor(.closeEditorDocument): 0,
-        .storageAction(.pinRelease): 371,
-        .storageAction(.cancelPinning): 147,
-        .storageAction(.askToUnpinRelease): 32,
-        .storageAction(.askToMoveReleaseToCloud): 32,
-        // Three runs gave 182 and one gave 199.
-        .storageAction(.confirmUnpinRelease): 199,
-        .storageAction(.confirmMoveReleaseToCloud): 212,
-        .storageAction(.retryFailedPin): 417,
-        .storageAction(.askWhereToMoveToThisMac): 0,
         .leaving(.closeAlbumPageWhilePinning): 0,
         .leaving(.closeAlbumPageWhileSavingTrack): 39,
         .leaving(.closeAlbumPageWhileSavingHeart): 0,
@@ -264,86 +257,6 @@ extension WorkBudgets {
         .leaving(.failADeviceRemovalAfterLeavingThePeoplePane): 0,
         .leaving(.failAPersonSaveAfterClosingTheEditor): 0,
         .leaving(.submitALibraryRename): 0,
-        // The release list and its table are counted views of their own, so
-        // that a new list runs neither the window nor its toolbar, and their
-        // layouts add up to 36 questions to each Storage Manager case.
-        .storageManager(.selectRelease): 164,
-        .storageManager(.selectNextRelease): 75,
-        .storageManager(.selectFile): 63,
-        .storageManager(.selectNextFile): 47,
-        .storageManager(.selectPreviousFile): 47,
-        .storageManager(.arrowPastShownFiles): 47,
-        .storageManager(.arrowAtLastFile): 0,
-        .storageManager(.selectFileBeforeAnswer): 63,
-        .storageManager(.selectReleaseWithStalledFiles): 105,
-        .storageManager(.takeFileShare): 0,
-        .storageManager(.cancelPin): 1,
-        .storageManager(.cancelUpload): 1,
-        .storageManager(.cancelFailedPin): 1,
-        .storageManager(.cancelFailedMove): 1,
-        .storageManager(.retryPin): 146,
-        .storageManager(.extendSelectionByArrow): 14,
-        .storageManager(.shiftClickRelease): 14,
-        .storageManager(.commandClickRelease): 86,
-        .storageManager(.typeInList): 0,
-        .storageManager(.takeOutRelease): 75,
-        .storageManager(.deselectReleases): 14,
-        .storageManager(.selectAll): 14,
-        .storageManager(.showInspector): 117,
-        .storageManager(.hideInspector): 86,
-        .storageManager(.pressOffToolbar): 0,
-        .storageManager(.askToMoveToCloud): 98,
-        .storageManager(.confirmMoveToCloud): 98,
-        .storageManager(.closeRestoreSheetWhileRetrying): 1,
-        .storageManager(.pinRelease): 1,
-        .storageManager(.askToUnpin): 98,
-        .storageManager(.confirmUnpin): 98,
-        // Core's queue answers the press: the footer draws the upload queue's
-        // hold in place of its rate, or its rate again, and turns its control.
-        .storageManager(.pauseUploads): 30,
-        .storageManager(.resumeUploads): 35,
-        // The Details button's error box answers as it opens the alert.
-        .storageManager(.showExportFailureDetails): 8,
-        // The inspector lays out as the cancelled entry leaves it.
-        .storageManager(.cancelFailedExport): 1,
-        .storageManager(.refusePin): 0,
-        .storageManager(.cancelMoveToCloud): 0,
-        .storageManager(.refuseMoveToCloud): 0,
-        .storageManager(.cancelTransitions): 0,
-        .storageManager(.moveToThisMac): 0,
-        .storageManager(.exportReleases): 0,
-        .storageManager(.editSaveFormats): 0,
-        // Named runs count 611 for the one row left on screen, and CI's runs
-        // of the whole target count 660: there the list's table and the
-        // hairlines each count 11 more, and the rows' cells count the same.
-        .storageManager(.filterByText): 660,
-        // Three repeats give 998 each time for the two rows left on screen.
-        .storageManager(.showCloudReleases): 998,
-        // Three repeats give 1894 each time for the four rows on screen.
-        .storageManager(.sortBySize): 1894,
-        // The rows stay, and the alert is a window of its own.
-        .storageManager(.showCloudReleasesThatCannotBeRead): 0,
-        .storageManager(.reportFailedListRead): 0,
-        // The table takes the notice's place, and its four rows answer as
-        // their cells are made.
-        .storageManager(.retryFailedList): 1168,
-        // The footer lays out the download queue's part.
-        .storageManager(.startDownload): 48,
-        // The two rows the step brings into view answer as their cells are made.
-        .storageManager(.scrollList): 782,
-        // The chip's native fill takes the upload's progress.
-        .storageManager(.advanceUpload): 0,
-        // The cells of the narrowed column and of the release column, which
-        // takes its width, answer again.
-        .storageManager(.fitColumn): 32,
-        // The release column takes the hidden column's width.
-        .storageManager(.hideColumn): 56,
-        // The footer's native label takes the new rate.
-        .storageManager(.showUploadRate): 0,
-        // The footer draws the upload queue's hold in place of its rate.
-        .storageManager(.holdUploads): 33,
-        // The alert is a window of its own.
-        .storageManager(.refusePause): 0,
         // Three repeats of the case give 478, 478 and 482.
         .welcomeCode(.acknowledgeEndedInvite): 482,
         // Three repeats of the case give this count each time.

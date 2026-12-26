@@ -228,6 +228,7 @@ bae_swift_test_library(
         "WorkBudgets+StartNewLibrary.swift",
         "WorkBudgets+StoppedRemoval.swift",
         "WorkBudgets+StoppedReplacement.swift",
+        "WorkBudgets+StorageLayoutQuestions.swift",
         "WorkBudgets+StorageManager.swift",
         "WorkBudgets+SwitchAlbumDetailInRow.swift",
         "WorkBudgets+SwitchAlbumDetailToAnotherRow.swift",
