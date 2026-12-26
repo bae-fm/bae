@@ -98,6 +98,23 @@ enum SentName {
     Failed(String),
 }
 
+/// What the sheet presents of its format's codec apart from the quality itself.
+#[derive(Clone, Copy, PartialEq)]
+struct PresentedFormat {
+    format: BridgeSaveFormat,
+    /// The quality row takes no choice. Core resets the quality when it writes a chosen format,
+    /// so until that write returns the row shows the quality from before, and a pick from it would
+    /// undo the format or be lost.
+    holds_quality: bool,
+}
+
+impl PresentedFormat {
+    /// What the sheet presents of the read's `codec` while no write of a format is unanswered.
+    fn read(codec: &BridgeSaveCodec) -> Self {
+        Self { format: bridge_save_codec_format(codec), holds_quality: false }
+    }
+}
+
 pub(crate) struct SavePresetEditor<C: OutputCalls> {
     parts: SettingsPaneParts,
     outputs: Entity<Outputs<C>>,
@@ -113,8 +130,10 @@ pub(crate) struct SavePresetEditor<C: OutputCalls> {
     names: NameWrites,
     /// Sends the sheet's writes of the format one at a time, in the order the person made them.
     writes: SerialCommands,
-    /// The format chosen here, while its write has not returned.
-    chosen_format: Option<HeldWhileWriting<BridgeSaveFormat>>,
+    /// The format chosen here, while its write has not returned. No read answers with the quality
+    /// row held, so the sheet draws again when the last write returns, also when the read already
+    /// has the format.
+    chosen_format: Option<HeldWhileWriting<PresentedFormat>>,
     /// The quality chosen here, while its write has not returned.
     chosen_quality: Option<HeldWhileWriting<BridgeSaveCodec>>,
     sheet: Option<EntitySheet>,
@@ -381,12 +400,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
         let Some(preset) = &self.preset else { return };
         // Picking the chosen line changes nothing, and core would reset the quality.
-        if format == self.shown_format(preset) {
+        if format == self.presented_format(preset).format {
             return;
         }
         let setting = SettingWrite {
             held: |editor: &mut Self| &mut editor.chosen_format,
-            stored: |editor: &Self, _| bridge_save_codec_format(&editor.read_preset().codec),
+            stored: |editor: &Self, _| PresentedFormat::read(&editor.read_preset().codec),
         };
         let write = self.in_turn(
             move |editor, cx| {
@@ -400,7 +419,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             cx,
         );
         let parts = self.parts.clone();
-        setting.save(self, format, "Change a save format", write, &parts, cx);
+        let chosen = PresentedFormat { format, holds_quality: true };
+        setting.save(self, chosen, "Change a save format", write, &parts, cx);
     }
 
     fn choose_quality(&mut self, codec: BridgeSaveCodec, cx: &mut Context<Self>) {
@@ -474,15 +494,14 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         !name.trim().is_empty() && !self.name_refused(cx)
     }
 
-    /// The format that the Format row shows.
-    fn shown_format(&self, preset: &BridgeSavePreset) -> BridgeSaveFormat {
-        held_or(&self.chosen_format, bridge_save_codec_format(&preset.codec))
+    fn presented_format(&self, preset: &BridgeSavePreset) -> PresentedFormat {
+        held_or(&self.chosen_format, PresentedFormat::read(&preset.codec))
     }
 
     fn format_row(&self, preset: &BridgeSavePreset, editor: &Entity<Self>, cx: &App) -> BoxRow {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
-        let format = self.shown_format(preset);
+        let format = self.presented_format(preset).format;
         let target = editor.downgrade();
         let choose: PopUpChoose<BridgeSaveFormat> = Rc::new(move |&format, _, cx| {
             // A closed sheet has no format to change.
@@ -508,9 +527,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
         let codec = self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value);
-        // Core resets the quality when it writes a chosen format. Until that write returns, the
-        // row shows the quality from before, and a pick from it would undo the format or be lost.
-        let waits = self.chosen_format.is_some();
+        let waits = self.presented_format(preset).holds_quality;
         let target = editor.downgrade();
         let choose = move |codec: BridgeSaveCodec, cx: &mut App| {
             // A closed sheet has no format to change.

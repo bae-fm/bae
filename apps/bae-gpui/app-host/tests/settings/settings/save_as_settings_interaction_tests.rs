@@ -490,7 +490,10 @@ async fn a_quality_chosen_while_a_format_waits_keeps_the_format(_cx: &mut TestAp
     line.hold("change_save_preset_format");
 
     let budget = WorkBudget::discrete("a_quality_chosen_while_a_format_waits_keeps_the_format")
-        .allow_draws(6, "the chosen format, the press and its release, the new format and name");
+        .allow_draws(
+            7,
+            "the chosen format, the press, its release, the new format, name and free row",
+        );
     settings.interaction(budget, |window| {
         window.shortcut("enter");
         window.visual.run_until_parked();
@@ -504,17 +507,22 @@ async fn a_quality_chosen_while_a_format_waits_keeps_the_format(_cx: &mut TestAp
         line.release("change_save_preset_format");
     });
 
+    // The row still has the focus, and Space presses it. Nothing reads the window first: starting
+    // the accessibility tree again would draw the sheet by itself.
+    settings.window.press_space();
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("up");
+    settings.app.settle().expect("the menu marks the line");
     assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
-    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "AAC");
-    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
-
     let budget = WorkBudget::discrete("a_quality_chosen_while_a_format_waits_keeps_the_format")
         .allow_draws(3, "the key, the chosen rate and core's answer");
-    choose(&mut settings, "save-format-bitrate", "up", budget).await;
+    settings.interaction(budget, |window| window.shortcut("enter"));
 
     let codec = BridgeSaveCodec::Aac { bitrate_kbps: 256 };
     let lower = BridgeSavePreset { name: "AAC".into(), codec, ..mp3() };
     assert_eq!(settings.writes("replace_save_preset"), [replaced(lower)]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "AAC");
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "256 kbps");
     settings.finish();
 }
 
@@ -541,7 +549,7 @@ async fn a_format_picked_back_while_it_waits_holds_the_quality(_cx: &mut TestApp
     }
 
     let budget = WorkBudget::discrete("a_format_picked_back_while_it_waits_holds_the_quality")
-        .allow_draws(7, "the press and its release, and each format and its name");
+        .allow_draws(8, "the press, its release, each format and its name, and the free row");
     settings.interaction(budget, |window| {
         // A menu that the press opened would take the line above the chosen one.
         window.click("save-format-bitrate");
