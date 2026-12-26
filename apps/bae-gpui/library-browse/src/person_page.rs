@@ -292,17 +292,22 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let index = self.list_index(kind).expect("a section whose rows show has its list");
         let list = &self.shown.lists[index].1;
         // Set when core moved the top row past the first rows that the preview lays out of the
-        // section, to whether the section lists more than it shows.
-        let past = self.preview_section(kind, cx).and_then(|section| {
-            let (position, _) = list.anchor_position(cx)?;
-            (position >= section.shown as usize).then_some(section.shows_see_all)
+        // section.
+        let past = self.preview_section(kind, cx).filter(|section| {
+            list.anchor_position(cx).is_some_and(|(position, _)| position >= section.shown as usize)
         });
         let anchor = match past {
-            // The section shows all its rows, so the sections have yet to count the one that
-            // came: the list keeps its top row until they do.
-            Some(false) => return,
+            // The list keeps its top row where that row may still be on the page: a section
+            // that shows all its rows has none that can leave it, and one that lists more has
+            // yet to answer for a change while it counts another number of items than its
+            // list.
+            Some(section)
+                if !section.shows_see_all || list.counted_items(cx) != Some(section.count) =>
+            {
+                return
+            }
             // The row left the page. Core moves the list's window with a row that it keeps.
-            Some(true) => None,
+            Some(_) => None,
             None => self.top_section().filter(|(top, _)| top == kind).and_then(|(_, first)| {
                 let row = top_anchor(self.shown.shown_list(), first)?;
                 Some(ListAnchor { position: row.position * self.positions_per_row(kind), ..row })

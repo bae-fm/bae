@@ -297,16 +297,20 @@ fn owe_details<K: Clone, V>(
 }
 
 impl FakePeople {
-    /// How many rows `rows` has, of a list whose whole rows a test gives.
-    pub fn length(rows: &BridgePeopleListRows) -> u64 {
-        match rows {
-            BridgePeopleListRows::Albums { rows } => rows.len() as u64,
-            BridgePeopleListRows::PersonWorks { rows } => rows.len() as u64,
-            BridgePeopleListRows::PersonMembers { rows } => rows.len() as u64,
-            BridgePeopleListRows::PersonMerge { rows } => rows.len() as u64,
-            BridgePeopleListRows::ArtistSearch { rows } => rows.len() as u64,
+    /// The count of a list whose whole rows a test gives. As core's does, a person's *Works*
+    /// section counts a work and its parts as one item.
+    pub fn count_of(rows: &BridgePeopleListRows) -> BridgePeopleListCount {
+        let (rows, items) = match rows {
+            BridgePeopleListRows::Albums { rows } => (rows.len(), rows.len()),
+            BridgePeopleListRows::PersonWorks { rows } => {
+                (rows.len(), rows.iter().filter(|row| !row.part).count())
+            }
+            BridgePeopleListRows::PersonMembers { rows } => (rows.len(), rows.len()),
+            BridgePeopleListRows::PersonMerge { rows } => (rows.len(), rows.len()),
+            BridgePeopleListRows::ArtistSearch { rows } => (rows.len(), rows.len()),
             _ => panic!("a test gives whole rows only for a person's sections and the searches"),
-        }
+        };
+        BridgePeopleListCount { rows: rows as u64, items: items as u64 }
     }
 
     /// The library stops holding `person_id`, which each read of the head hears.
@@ -473,10 +477,7 @@ impl PeopleLists for FakePeople {
         let read = PullQueue::subscribe(&self.line, RecordedCall::new(name, &key), true);
         self.counts.lock().unwrap().point(key, &read);
         for answer in whole {
-            read.owe(answer.map(|rows| {
-                let rows = Self::length(&rows);
-                BridgePeopleListCount { rows, items: rows }
-            }));
+            read.owe(answer.map(|rows| Self::count_of(&rows)));
         }
         Ok(PulledValues::map(read, std::convert::identity))
     }

@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
     text,
     theme::{ThemeRadius, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows,
-    BridgePersonBio, BridgePersonMember, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonSource, BridgeWebLink,
+    BridgePersonBio, BridgePersonMember, BridgePersonSection, BridgePersonSectionKind,
+    BridgePersonSections, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
+    BridgeWebLink,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -15,7 +16,8 @@ use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_library_browse::GpuiLibraryPage;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{
-    person_press, person_renamed, person_rows_arrive, person_scroll, person_see_all,
+    person_press, person_renamed, person_rows_arrive, person_scroll,
+    person_sections_reach_kept_row, person_see_all,
 };
 use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
@@ -478,6 +480,52 @@ fn members(first: usize, count: usize) -> BridgePeopleListRows {
     BridgePeopleListRows::PersonMembers { rows }
 }
 
+/// The `count` works numbered from `first` on, each followed by its `parts` parts.
+fn works_with_parts(first: usize, count: usize, parts: usize) -> BridgePeopleListRows {
+    let BridgePeopleListRows::PersonWorks { rows } = works_from(first, count) else {
+        unreachable!("works_from gives works");
+    };
+    let rows = rows.into_iter().flat_map(|work| {
+        let parts: Vec<_> = (1..=parts).map(|number| part_of(&work, number)).collect();
+        std::iter::once(work).chain(parts)
+    });
+    BridgePeopleListRows::PersonWorks { rows: rows.collect() }
+}
+
+/// The part `number` of `work`.
+fn part_of(work: &BridgePersonWork, number: usize) -> BridgePersonWork {
+    let mut part = work.clone();
+    part.id = 1000 + work.id * 10 + number as i64;
+    part.work.work_id = format!("{}-{number}", work.work.work_id);
+    part.work.title = format!("{}.{number}", work.work.title);
+    part.part = true;
+    part
+}
+
+/// A *Works* section of `count` works, whose first five fill `shown` rows.
+fn works_section(count: u64, shown: u64) -> BridgePersonSection {
+    let kind = BridgePersonSectionKind::Works;
+    BridgePersonSection { kind, count, shown, shows_see_all: count > 5 }
+}
+
+/// The sections of a person with the section `works` above twenty bands.
+fn above_bands(works: BridgePersonSection) -> Vec<BridgePersonSection> {
+    vec![works, section(BridgePersonSectionKind::MemberOf, 20, 20)]
+}
+
+/// The page of a person whose section `works` lists `rows`, above twenty bands.
+fn works_above_bands(
+    works: BridgePersonSection,
+    rows: BridgePeopleListRows,
+    cx: &mut TestAppContext,
+) -> PersonStage {
+    let works_list = list_key(works.kind.clone());
+    let mut fixtures = fixtures(above_bands(works), Vec::new());
+    fixtures.lists.set(works_list, vec![Ok(rows)]);
+    fixtures.lists.set(list_key(BridgePersonSectionKind::MemberOf), vec![Ok(members(0, 20))]);
+    PersonStage::open(fixtures, cx)
+}
+
 /// Scroll until the middle of the row of work `to` is near the page's top.
 fn scroll_into_works(stage: &mut PersonStage, to: usize, cx: &TestAppContext) {
     let name = stage.tops("Person Name")[0].1;
@@ -521,24 +569,70 @@ fn a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place(cx: &mut 
 fn a_row_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
     cx: &mut TestAppContext,
 ) {
-    let (works_kind, bands) = (BridgePersonSectionKind::Works, BridgePersonSectionKind::MemberOf);
-    let bands_section = section(bands.clone(), 20, 20);
-    let sections = vec![section(works_kind.clone(), 3, 3), bands_section.clone()];
-    let mut fixtures = fixtures(sections, Vec::new());
-    fixtures.lists.set(list_key(works_kind.clone()), vec![Ok(works(3, false))]);
-    fixtures.lists.set(list_key(bands), vec![Ok(members(0, 20))]);
-    let mut stage = PersonStage::open(fixtures, cx);
+    let kind = BridgePersonSectionKind::Works;
+    let mut stage = works_above_bands(works_section(3, 3), works(3, false), cx);
     scroll_into_works(&mut stage, 2, cx);
     // Past the row above the last work, which is then the only work on screen.
     stage.scroll_down(px(45.), cx);
-    assert_eq!(stage.reported(works_kind.clone()), (2, true));
+    assert_eq!(stage.reported(kind.clone()), (2, true));
     let before = stage.tops("Work Title ");
     let rows = below(works_from(100, 1), works(3, false));
-    stage.list_changed(list_key(works_kind.clone()), rows, Some(3), cx);
-    let sections = vec![section(works_kind, 4, 4), bands_section];
+    stage.list_changed(list_key(kind), rows, Some(3), cx);
+    let sections = above_bands(works_section(4, 4));
     stage.people.answer_sections(PERSON, BridgePersonSections { sections });
     stage.settle(cx);
     assert_eq!(stage.tops("Work Title "), before);
+    stage.close();
+}
+
+/// A part adds a row and no item, so the list and the sections count the same works before the
+/// sections answer with the row.
+#[gpui::test]
+fn a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
+    cx: &mut TestAppContext,
+) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut stage = works_above_bands(works_section(3, 3), works(3, false), cx);
+    scroll_into_works(&mut stage, 2, cx);
+    // Past the row above the last work, which is then the only work on screen.
+    stage.scroll_down(px(45.), cx);
+    assert_eq!(stage.reported(kind.clone()), (2, true));
+    let before = stage.tops("Work Title ");
+    let BridgePeopleListRows::PersonWorks { mut rows } = works(3, false) else {
+        unreachable!("works gives works");
+    };
+    rows.insert(1, part_of(&rows[0], 1));
+    stage.work.take();
+    stage.list_changed(list_key(kind), BridgePeopleListRows::PersonWorks { rows }, Some(3), cx);
+    person_rows_arrive().check(&stage.work.take()).unwrap();
+    let sections = above_bands(works_section(3, 4));
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.settle(cx);
+    person_rows_arrive().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops("Work Title "), before);
+    stage.close();
+}
+
+/// A work that arrives with its parts adds rows to what a section shows of its first works, and
+/// the section's list can hear of it before the sections do.
+#[gpui::test]
+fn a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
+    cx: &mut TestAppContext,
+) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut stage = works_above_bands(works_section(7, 15), works_with_parts(0, 7, 2), cx);
+    scroll_into_works(&mut stage, 11, cx);
+    assert_eq!(stage.reported(kind.clone()), (10, true));
+    let top = stage.tops("Work Title ")[0].clone();
+    let rows = below(works_with_parts(100, 1, 4), works_with_parts(0, 7, 2));
+    stage.work.take();
+    stage.list_changed(list_key(kind), rows, Some(15), cx);
+    person_rows_arrive().check(&stage.work.take()).unwrap();
+    let sections = above_bands(works_section(8, 17));
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.settle(cx);
+    person_sections_reach_kept_row().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops("Work Title ")[0], top);
     stage.close();
 }
 
@@ -553,7 +647,11 @@ fn a_section_stops_keeping_a_top_row_that_leaves_it(cx: &mut TestAppContext) {
     let report = format!("({:?}, ", list_key(kind.clone()));
     let reported = stage.calls("people_list_view.set_visible").len();
     let rows = below(works_from(100, 40), works(30, false));
-    stage.list_changed(list_key(kind), rows, Some(top + 40), cx);
+    stage.list_changed(list_key(kind.clone()), rows, Some(top + 40), cx);
+    let bands = section(BridgePersonSectionKind::MemberOf, 2, 2);
+    let sections = vec![bands, section(kind, 70, 20)];
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.settle(cx);
     let reports = stage.calls("people_list_view.set_visible").split_off(reported);
     assert!(
         reports.iter().any(|call| call.starts_with(&report) && !call.ends_with(", keeps")),

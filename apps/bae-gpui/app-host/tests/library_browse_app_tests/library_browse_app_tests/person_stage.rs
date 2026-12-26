@@ -11,8 +11,8 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
-    BridgeError, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
-    BridgePersonSectionKind, BridgePersonShownText, BridgeTrackCredits, RecordingBugReporter,
+    BridgeError, BridgePeopleListRows, BridgePeopleListView, BridgePersonSectionKind,
+    BridgePersonShownText, BridgeTrackCredits, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -460,9 +460,8 @@ impl PersonStage {
         moved_to: Option<usize>,
         cx: &TestAppContext,
     ) {
-        let count = FakePeople::length(&rows);
         self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
-        self.people.answer_count(&key, Ok(BridgePeopleListCount { rows: count, items: count }));
+        self.people.answer_count(&key, Ok(FakePeople::count_of(&rows)));
         let top_row_moved_to = moved_to.map(|position| position as u64);
         let view = BridgePeopleListView { start: 0, rows, top_row_moved_to };
         self.people.answer_window(&key, Ok(view));

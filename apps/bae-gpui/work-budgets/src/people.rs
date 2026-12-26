@@ -124,6 +124,15 @@ pub fn person_rows_arrive() -> WorkBudget {
     WorkBudget::discrete("person-rows-arrive").allow_draws(2, "GPUI draws the count and the rows")
 }
 
+/// A person's sections answering with rows that a section's list heard of first, where the row
+/// the page keeps on top is past the rows it had laid out.
+pub fn person_sections_reach_kept_row() -> WorkBudget {
+    WorkBudget::discrete("person-sections-reach-kept-row").allow_draws(
+        3,
+        "GPUI draws the new sections, then each of two lists' answers for the positions then on screen",
+    )
+}
+
 /// One turn of the wheel over a person's page, which brings no new section into view, and after
 /// which each of `sections` sections asks for a window of its rows.
 pub fn person_scroll(sections: usize) -> WorkBudget {

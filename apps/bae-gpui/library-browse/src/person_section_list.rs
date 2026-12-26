@@ -90,6 +90,12 @@ impl PersonSectionList {
         each!(&self.rows, list => list.read(cx).initial_error().cloned())
     }
 
+    /// How many items core counts in the section, which for *Works* is its works without their
+    /// parts. None until the count answers.
+    pub(crate) fn counted_items(&self, cx: &App) -> Option<u64> {
+        each!(&self.rows, list => list.read(cx).count().map(|count| count.items as u64))
+    }
+
     /// Whether core counts no rows in the section.
     pub(crate) fn counts_nothing(&self, cx: &App) -> bool {
         each!(&self.rows, list => list.read(cx).count().is_some_and(|count| count.rows == 0))
