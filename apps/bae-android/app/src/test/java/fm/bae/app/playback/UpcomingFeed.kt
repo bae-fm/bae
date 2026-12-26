@@ -45,11 +45,17 @@ internal class UpcomingFeed {
                 reads()
             }
 
-    /** Show [rows] as the list: the count and every open view read again. */
-    fun show(rows: List<BridgeQueueEntry>) {
+    /**
+     * Show [rows] as the list: the count and every open view read again. [topRowMovedTo] is where each view's answer
+     * says the row the screen keeps is now.
+     */
+    fun show(
+        rows: List<BridgeQueueEntry>,
+        topRowMovedTo: Int? = null,
+    ) {
         this.rows = rows
         sendCounts()
-        views.toList().forEach(FeedView::deliver)
+        views.toList().forEach { it.deliver(topRowMovedTo) }
     }
 
     /** Answer the reads opened while [holdNewReads] held them, and answer each read opened from now on at once. */
@@ -105,12 +111,12 @@ internal class UpcomingFeed {
         private val deliveries = Channel<ListViewDelivery<BridgeQueueEntry>>(Channel.UNLIMITED)
 
         init {
-            answerOrHold(::deliver)
+            answerOrHold { deliver() }
         }
 
-        fun deliver() {
+        fun deliver(topRowMovedTo: Int? = null) {
             val window = fakeWindow(shown, rows.size)
-            deliveries.trySend(ListViewDelivery(window.start, window.of(rows)))
+            deliveries.trySend(ListViewDelivery(window.start, window.of(rows), topRowMovedTo))
         }
 
         /** Wake a waiting read so it can fail. */

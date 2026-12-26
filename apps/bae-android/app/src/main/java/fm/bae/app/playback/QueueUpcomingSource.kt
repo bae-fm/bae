@@ -65,6 +65,9 @@ class UpcomingTail(
     /** The shown view's latest delivery, at indexes in the tail; null until it delivers and after it fails. */
     val delivery: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.view?.answer
 
+    /** The shown list's latest delivery that moved its top row, at indexes in the tail. */
+    val topRowMove: ListViewDelivery<BridgeQueueEntry>? get() = shown?.list?.topRowMove
+
     /** The rows the screen last reported, which each view opened for the tail is told of. */
     private var onScreen: BridgeRowsOnScreen? = null
 
@@ -98,11 +101,19 @@ class UpcomingTail(
         start(order)
     }
 
-    /** Stop reading and forget the rows. */
+    /**
+     * Stop reading and forget the rows read. The rows on screen stand, since the screen reports them only when they
+     * change: a list opened while it still shows the tail, as when a context follows none, is told of them.
+     */
     fun close() {
         reads.close()
-        onScreen = null
         mutableFailure.value = null
+    }
+
+    /** The screen no longer shows the tail: [close] it, and forget the rows on screen. */
+    fun hide() {
+        close()
+        onScreen = null
     }
 
     /** Open the reads of `shuffled`'s order. */

@@ -1,8 +1,10 @@
 package fm.bae.app.ui.playback
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
 import fm.bae.app.data.ListViewDelivery
@@ -199,13 +201,13 @@ class ContextLaneOrder {
     /** Show [context] from its first row, with no moves over it. */
     fun seed(context: QueueContext?) {
         source = context
-        context?.upcoming?.takeIf { it.topRowMovedTo != null }?.let { topRowMove = it }
         moves.clear()
     }
 
-    /** The latest delivery the lane has shown that moved the tail's top row. */
-    var topRowMove by mutableStateOf<ListViewDelivery<BridgeQueueEntry>?>(null)
-        private set
+    /** The latest delivery that moved the tail's top row, as of the context the lane shows. */
+    val topRowMove: ListViewDelivery<BridgeQueueEntry>? by derivedStateOf(referentialEqualityPolicy()) {
+        source?.topRowMove
+    }
 
     /** The row shown at [index], or null while it is not read. */
     fun itemAt(index: Int): BridgeQueueEntry? = source?.itemAt(readIndexAt(index))

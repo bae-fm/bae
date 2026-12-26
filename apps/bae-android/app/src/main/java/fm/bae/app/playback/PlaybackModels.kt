@@ -62,11 +62,14 @@ data class SidePausePrompt(
 
 /** What the queue plays from (a release, a list of tracks or the library), and the not-yet-played
  *  tracks after the current one: [upcomingTotal] of them, of which [upcoming] is the latest
- *  delivery of those read through [BaeCorePlayer.showUpcoming], at indexes in the whole tail. */
+ *  delivery of those read through [BaeCorePlayer.showUpcoming], at indexes in the whole tail.
+ *  [topRowMove] is the latest delivery that moved the tail's top row, which a sheet that skips
+ *  values, as during a drag, still finds here. */
 data class QueueContext(
     val kind: BridgePlaybackSourceKind,
     val upcomingTotal: Int,
     val upcoming: ListViewDelivery<BridgeQueueEntry>? = null,
+    val topRowMove: ListViewDelivery<BridgeQueueEntry>? = null,
 ) {
     fun itemAt(index: Int): BridgeQueueEntry? = upcoming?.rowAt(index)
 }

@@ -5,6 +5,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
+import fm.bae.app.ui.playback.QueueOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,6 +74,44 @@ class QueueUpcomingWindowTest {
     }
 
     @Test
+    fun aContextThatComesBackIsToldTheRowsStillOnScreen() {
+        val feed = UpcomingFeed()
+        val player = playing(feed, total = 500)
+        player.showUpcoming().use {
+            shadowOf(Looper.getMainLooper()).idle()
+            val shown = BridgeRowsOnScreen(100uL, 109uL, keepsTopRow = true)
+            player.upcoming.show(shown)
+
+            player.onQueueValue(queueWithNoContext())
+            player.onQueueValue(queueValue(shuffled = false))
+            shadowOf(Looper.getMainLooper()).idle()
+
+            // The screen reports nothing again, since the rows it shows are at the same positions.
+            assertEquals(listOf(shown, shown), feed.told)
+        }
+    }
+
+    @Test
+    fun aSheetThatSkipsTheValueThatMovedTheTopRowStillFindsTheMove() {
+        val feed = UpcomingFeed()
+        val player = playing(feed, total = 500)
+        player.showUpcoming().use {
+            shadowOf(Looper.getMainLooper()).idle()
+            val rows = (0 until 500).map { upcomingEntry("e$it") }
+            feed.show(rows, topRowMovedTo = 200)
+            shadowOf(Looper.getMainLooper()).idle()
+            feed.show(rows)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            // The lanes take only the latest value, as when a drag ends.
+            val order = QueueOrder()
+            order.apply(emptyList(), player.queue.value.context)
+
+            assertEquals(200, order.context.topRowMove?.topRowMovedTo)
+        }
+    }
+
+    @Test
     fun theListsCountAndRowsAreCoresAtEachDelivery() {
         val feed = UpcomingFeed()
         val player = playing(feed, total = 500)
@@ -99,17 +138,7 @@ class QueueUpcomingWindowTest {
         player.showUpcoming().use {
             shadowOf(Looper.getMainLooper()).idle()
 
-            player.onQueueValue(
-                queueSnapshot(
-                    manual = emptyList(),
-                    context = null,
-                    shuffled = false,
-                    hasNext = false,
-                    hasPrevious = false,
-                    upNextCount = 0u,
-                    isEmpty = true,
-                ),
-            )
+            player.onQueueValue(queueWithNoContext())
             assertNull(player.queue.value.context)
 
             player.onQueueValue(queueValue(shuffled = false))
@@ -222,6 +251,17 @@ class QueueUpcomingWindowTest {
         shadowOf(Looper.getMainLooper()).idle()
         return player
     }
+
+    private fun queueWithNoContext() =
+        queueSnapshot(
+            manual = emptyList(),
+            context = null,
+            shuffled = false,
+            hasNext = false,
+            hasPrevious = false,
+            upNextCount = 0u,
+            isEmpty = true,
+        )
 
     private fun queueValue(shuffled: Boolean) =
         queueSnapshot(

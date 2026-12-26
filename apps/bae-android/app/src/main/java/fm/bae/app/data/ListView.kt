@@ -2,6 +2,7 @@ package fm.bae.app.data
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
@@ -107,9 +108,10 @@ class OpenList<Row>(
 
     /**
      * The latest delivery that moved the row the screen keeps on top; null until one does. A value of its own, so that
-     * a screen that follows the row runs only when there is a row to follow.
+     * a screen that follows the row runs only when there is a row to follow. Each delivery is a new move, one equal to
+     * the move before it too.
      */
-    var topRowMove by mutableStateOf<ListViewDelivery<Row>?>(null)
+    var topRowMove by mutableStateOf<ListViewDelivery<Row>?>(null, referentialEqualityPolicy())
         private set
 
     /** Whether the count and the view have both answered with a value. */

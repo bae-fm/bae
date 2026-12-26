@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
+import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
@@ -114,7 +115,7 @@ class QueueProjectionTest {
 
             val projection = player.queue.value
             assertEquals(listOf(entry("m")), projection.manual)
-            assertEquals(mapOf(0 to entry("c1"), 1 to entry("c2")), projection.context?.upcoming)
+            assertEquals(ListViewDelivery(0, listOf(entry("c1"), entry("c2"))), projection.context?.upcoming)
             assertEquals(2, projection.context?.upcomingTotal)
             assertEquals(BridgePlaybackSourceKind.RELEASE, projection.context?.kind)
             assertEquals(false, projection.shuffled)

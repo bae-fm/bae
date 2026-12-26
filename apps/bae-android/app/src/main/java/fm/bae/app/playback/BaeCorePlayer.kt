@@ -526,7 +526,7 @@ class BaeCorePlayer(
         if (contextLane != null) upcoming.open(shuffled)
         return AutoCloseable {
             upcomingShown = false
-            upcoming.close()
+            upcoming.hide()
             publish()
         }
     }
@@ -549,6 +549,7 @@ class BaeCorePlayer(
                             kind = lane.kind,
                             upcomingTotal = upcoming.total,
                             upcoming = upcoming.delivery,
+                            topRowMove = upcoming.topRowMove,
                         )
                     },
                 shuffled = shuffled,
