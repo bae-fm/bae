@@ -258,7 +258,7 @@ public struct Artwork: View {
     private func placeholderView(cached: NSImage?) -> some View {
         if let content, failed == content {
             ImagePlaceholderView(
-                tile: .retry(pointSize: pointSize, action: { attempt += 1 })
+                tile: .retry(pointSize: pointSize, action: { retry() })
             )
         }
         // A slot that already draws its cached picture runs no pulse.
@@ -320,6 +320,13 @@ public struct Artwork: View {
 }
 
 extension Artwork {
+    /// Takes the retry tile away and asks for the picture again, in the one
+    /// change the click makes.
+    private func retry() {
+        failed = nil
+        attempt += 1
+    }
+
     /// The slot the view draws the art in: filled art crops a picture that is
     /// not square.
     private var slot: ImageSlot {
