@@ -20,8 +20,6 @@ bae_swift_test_library(
         "HarnessWindow+StorageSheet.swift",
         "LinkedNamesTests.swift",
         "MacAlbumStorageTests.swift",
-        "PageAlbum.swift",
-        "PageAlbum+Fake.swift",
         "PlayingFixture.swift",
         "PlayingFixtureTests.swift",
         "ReleaseDetailsTests.swift",

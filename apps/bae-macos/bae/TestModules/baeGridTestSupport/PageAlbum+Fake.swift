@@ -7,7 +7,6 @@ import Foundation
 @testable import Fixtures
 @testable import MacServices
 @testable import baeAppHost
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The album page's album over a fake core: two releases, a work that the

@@ -11733,7 +11733,8 @@ which imports no app folder but the ones its windows draw with;
 baeAppHost, which gives baeAppTestSupport the started bae, and the app's
 service over the fake core in a library of the test's own (`FakeApp`), and is the one
 module of a bundle that imports the app's own folder for it;
-baeGridTestSupport, the library window's helpers and the checks of its motion;
+baeGridTestSupport, the library window's helpers, the checks of its motion and
+the album page's album over the fake core;
 and baeWorkBudgets, the views' work budgets. The shots' scenes of components, in
 `baeShots/Components`, and of screens, in `baeShots`, both import
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
