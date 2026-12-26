@@ -29,6 +29,7 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 bae-bridge = { workspace = true, features = ["test-keyring"] }
+bae-gpui-bae-kit = { workspace = true, features = ["test-utils"] }
 gpui = { workspace = true, features = ["test-support"] }
 
 [lints]

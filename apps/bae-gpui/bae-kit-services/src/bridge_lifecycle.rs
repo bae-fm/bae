@@ -3,31 +3,18 @@ use bae_bridge::{
     configure_diagnostics, BridgeAppDir, BridgeBugReporter, BridgeDiagnosticsConfig,
     BridgeLibrarySetup,
 };
-use bae_gpui_bae_kit::{BridgeMembersView, MembersViewSubscription};
+use bae_gpui_bae_kit::{test_waits::arrived, BridgeMembersView, MembersViewSubscription};
 use bae_gpui_bae_kit_store::{PulledSubscription, ScreenSubscription, UnansweredCount};
-use gpui::{block_on, AppContext, FutureExt, TestAppContext};
+use gpui::{block_on, AppContext, TestAppContext};
 use std::future::{poll_fn, Future};
 use std::sync::Mutex;
 use std::task::Poll;
 use std::time::Duration;
 
-/// How long one wait of the test lasts before the test fails. bae's GPUI patch
-/// removes the executor's own limit on a parked test, so without this one a wait
-/// that never ends lasts until the test target's limit, which names no step.
-const WAIT_LIMIT: Duration = Duration::from_secs(10);
-
-/// Runs the dispatcher's tasks, the screen reads' pulls among them, until
-/// `future` ends, and fails the test naming `step` when it has not ended within
-/// [`WAIT_LIMIT`].
-#[track_caller]
+/// Runs the dispatcher's tasks, the screen reads' pulls among them, until `future` ends, and fails
+/// the test naming `step` when it does not end in time.
 fn wait_for<F: Future>(cx: &TestAppContext, step: &str, future: F) -> F::Output {
-    // The dispatcher's clock advances with real time while a test parks, so a
-    // timer on it ends a wait that nothing else wakes.
-    let limited = future.with_timeout(WAIT_LIMIT, &cx.executor());
-    let Ok(output) = cx.foreground_executor().block_test(limited) else {
-        panic!("{step} did not come within {WAIT_LIMIT:?}")
-    };
-    output
+    cx.foreground_executor().block_test(arrived(&cx.executor(), step, future))
 }
 
 #[derive(Clone, Default)]

@@ -18,6 +18,8 @@ pub mod line_clock;
 pub mod playback_line;
 pub mod restore_preference;
 mod site_mark_kind;
+#[cfg(feature = "test-utils")]
+pub mod test_waits;
 pub mod text_direction;
 pub mod theme;
 pub mod unless_released;

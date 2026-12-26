@@ -5,7 +5,6 @@ mod create_library_smoke_tests;
 mod library_smoke_tests;
 
 use std::{
-    future::Future,
     io::{self, Write},
     path::Path,
     sync::Arc,
@@ -19,34 +18,18 @@ use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
     restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs},
+    test_waits::arrived,
     theme::GpuiTheme,
     BridgeHost,
 };
 use bae_gpui_services::this_computer::ThisComputer;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
-use gpui::{
-    Entity, FutureExt, QuitMode, TestAppContext, VisualTestContext, WindowAppearance, WindowHandle,
-};
-
-/// How long one wait of a smoke test lasts before the test fails. bae's GPUI patch removes the
-/// executor's own limit on a parked test, so without this one a wait that never ends lasts until
-/// the test target's limit, which names no event.
-const WAIT_LIMIT: Duration = Duration::from_secs(30);
+use gpui::{Entity, QuitMode, TestAppContext, VisualTestContext, WindowAppearance, WindowHandle};
 
 fn report_step(step: &str) {
     // Write directly to stderr so Bazel sees the step even if it kills the test.
     writeln!(io::stderr(), "Real library smoke test: {step}")
         .expect("write the test step to stderr");
-}
-
-/// Awaits `event`, and fails the test naming it as `name` when it has not come within
-/// [`WAIT_LIMIT`].
-async fn arrived<F: Future>(cx: &TestAppContext, name: &str, event: F) -> F::Output {
-    // The dispatcher's clock advances with real time while a test parks, so a timer on it ends a
-    // wait that nothing else wakes.
-    let limited = event.with_timeout(WAIT_LIMIT, &cx.executor());
-    let Ok(output) = limited.await else { panic!("{name} did not come within {WAIT_LIMIT:?}") };
-    output
 }
 
 /// Waits until `shows` finds what `name` names in `window`, which draws it after one of `changes`:
@@ -67,7 +50,7 @@ async fn shown(
             changes.recv().await.expect("the test observes the entity");
         }
     };
-    arrived(cx, name, drawn).await;
+    arrived(&cx.executor(), name, drawn).await;
 }
 
 /// The app's window over the real core `host`.
@@ -106,7 +89,7 @@ async fn open_app(
             Default::default(),
         )
     });
-    arrived(cx, "the app's window", opening).await
+    arrived(&cx.executor(), "the app's window", opening).await
 }
 
 async fn close_window(cx: &mut TestAppContext, window: WindowHandle<RootView>) {
@@ -121,7 +104,7 @@ async fn close_window(cx: &mut TestAppContext, window: WindowHandle<RootView>) {
     });
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     visual.simulate_keystrokes("ctrl-w");
-    let closed = arrived(cx, "the window's close", received.recv()).await;
+    let closed = arrived(&cx.executor(), "the window's close", received.recv()).await;
     closed.expect("the real window closed");
 }
 
@@ -146,7 +129,7 @@ async fn settled_words(
         };
         settled.await;
     };
-    arrived(cx, "the open library's first reads", reads_settled).await;
+    arrived(&cx.executor(), "the open library's first reads", reads_settled).await;
     window.visual.run_until_parked();
     // A view drawn again from its cache records no words.
     window.visual.update(|window, _| window.refresh());

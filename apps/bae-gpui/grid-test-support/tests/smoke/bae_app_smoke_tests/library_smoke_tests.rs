@@ -13,8 +13,8 @@ use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_app_host::{settings_directory, test_strings::english};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset, BridgeTransfers,
-    RecordingBugReporter,
+    test_waits::arrived, AppHandle, BridgeError, BridgeSaveBitDepth, BridgeSaveCodec,
+    BridgeSavePreset, BridgeTransfers, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AppHandleDownloads, AppHandleSync, ImageStore, Library, LibraryHost, LibraryProjectionStore,
@@ -37,7 +37,7 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{OutputFolderFile, StorageActionRunner};
 use gpui::{px, size, App, AppContext, EmptyView, Entity, Modifiers, TestAppContext};
 
-use super::{arrived, close_window, open_app, report_step, settled_words, shown};
+use super::{close_window, open_app, report_step, settled_words, shown};
 
 /// The real library of six albums, open.
 struct OpenLibrary {
@@ -49,13 +49,14 @@ impl OpenLibrary {
     async fn six_albums(cx: &mut TestAppContext) -> Self {
         // The real core answers from its own threads.
         cx.executor().allow_parking();
-        let fixture = arrived(cx, "the fixture library", RealLibraryFixture::six_albums()).await;
+        let fixture =
+            arrived(&cx.executor(), "the fixture library", RealLibraryFixture::six_albums()).await;
         let fixture = fixture.expect("prepare the real library");
         let host = fixture.host.clone();
         let opening = host.clone().opening();
         let executor = cx.executor();
         let handle = host.open_library(fixture.library_id.clone(), false, opening, &executor);
-        let handle = arrived(cx, "the open library", handle)
+        let handle = arrived(&cx.executor(), "the open library", handle)
             .await
             .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
         Self { fixture, handle }
@@ -216,7 +217,7 @@ async fn answered(
             unanswered.changed_since(revision).await;
         }
     };
-    arrived(cx, "core's answers", settled).await;
+    arrived(&cx.executor(), "core's answers", settled).await;
     assert_eq!(images.unanswered_images(), 0);
 }
 
@@ -247,7 +248,7 @@ async fn the_grid_shows_the_librarys_albums(cx: &mut TestAppContext) {
             cx,
         )
     });
-    let window = arrived(cx, "the grid's window", window).await.unwrap();
+    let window = arrived(&cx.executor(), "the grid's window", window).await.unwrap();
     let mut window = HarnessWindow::new(window.into(), cx);
     window.resize(size(px(WIDTH), px(HEIGHT)));
     window.activate_accessibility();
@@ -292,7 +293,7 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
         focus::bind_keys(cx);
         open_grid(reads, preferences.path(), move |window| parts.host(window), cx)
     });
-    let window = arrived(cx, "the grid's window", window).await.unwrap();
+    let window = arrived(&cx.executor(), "the grid's window", window).await.unwrap();
     let mut window = HarnessWindow::new(window.into(), cx);
     window.resize(size(px(WIDTH), px(HEIGHT)));
     window.scale(1.);
@@ -333,7 +334,8 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
 async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     report_step("Prepare the fixture");
-    let fixture = arrived(cx, "the fixture library", RealLibraryFixture::six_albums()).await;
+    let fixture =
+        arrived(&cx.executor(), "the fixture library", RealLibraryFixture::six_albums()).await;
     let fixture = fixture.expect("prepare the real library");
     // What plays arrives from core's playback thread, and changes an entity of the playback
     // store alone, so the test waits on that entity.
@@ -373,7 +375,7 @@ async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
     let page_read = root
         .read_with(cx, |root, _| root.smoke_first_reads_settled())
         .expect("the library is open");
-    arrived(cx, "the album page's reads", page_read).await;
+    arrived(&cx.executor(), "the album page's reads", page_read).await;
     library.visual.run_until_parked();
     library.click("album-header-play");
     report_step("Wait for the playing track in the bar");
