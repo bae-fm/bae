@@ -389,9 +389,10 @@ impl SidebarStage {
         stage
     }
 
-    /// Takes the sidebar out of the window, as leaving Import does.
+    /// Takes the sidebar and the pane out of the window, as leaving Import does.
     pub(super) fn leave(&mut self) {
         *self.sidebar.borrow_mut() = None;
+        *self.pane.borrow_mut() = None;
         self.redraw();
     }
 

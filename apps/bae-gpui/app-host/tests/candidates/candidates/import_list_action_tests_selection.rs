@@ -75,3 +75,38 @@ async fn imports_selection(_cx: &mut TestAppContext) {
     assert!(stage.names("Button").contains(&"Cancel import of selected 2".to_owned()));
     stage.finish();
 }
+
+#[gpui::test]
+async fn a_third_press_replaces_the_second(_cx: &mut TestAppContext) {
+    const FOLDERS: &str = "selection_source_folders";
+    let mut fixtures = found_releases();
+    let keys = vec![release_key(1), release_key(2)];
+    fixtures.keys.set(request(), vec![Ok(keys.clone())]);
+    selects(&mut fixtures, keys.clone(), offers(BridgeCandidateAction::Skip));
+    let folders = vec![b"/music/Release 1".to_vec(), b"/music/Release 2".to_vec()];
+    fixtures.folders.set((request(), keys.clone()), vec![Ok(folders)]);
+    let mut stage = SidebarStage::beside_the_pane(fixtures).await;
+    stage.click("Release 1");
+    stage.keys("ctrl-a");
+    stage.app.host.line.hold(FOLDERS);
+    stage.click_control("bulk-reveal-folder");
+    stage.click_control("bulk-reveal-folder");
+
+    stage.counted(answered("show the selection's folders a third time", 0), |stage| {
+        stage.click_control("bulk-reveal-folder")
+    });
+
+    let call = format!("{:?}", (request(), keys));
+    assert_eq!(stage.calls(FOLDERS), [call.clone(), call.clone(), call]);
+    let waiting = stage.app.host.line.snapshot().pending_calls;
+    assert_eq!(waiting.iter().filter(|call| call.name == FOLDERS).count(), 1, "{waiting:?}");
+
+    stage.ui.update(&mut stage.app.cx, |ui, cx| ui.navigate_to_library_root(cx));
+    stage.leave();
+    stage.app.host.line.release(FOLDERS);
+
+    assert!(!stage.app.host.line.hand_on(FOLDERS), "leaving Import left a showing waiting");
+    stage.app.settle().unwrap();
+    assert_eq!(*stage.asked.borrow(), Vec::<String>::new());
+    stage.finish();
+}

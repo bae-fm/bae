@@ -4717,6 +4717,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_reads_the_libraries_again",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests_selection.rs::a_third_press_replaces_the_second",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
