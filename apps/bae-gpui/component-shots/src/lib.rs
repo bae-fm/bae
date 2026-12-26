@@ -1,6 +1,12 @@
 //! The design system component screenshot scenes.
 
 #[cfg(target_os = "linux")]
+mod app_icon;
+#[cfg(target_os = "linux")]
+mod artwork;
+#[cfg(target_os = "linux")]
+mod avatar;
+#[cfg(target_os = "linux")]
 mod gallery_pictures;
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
@@ -10,6 +16,8 @@ mod gpui_activity;
 mod gpui_activity_button;
 #[cfg(target_os = "linux")]
 mod gpui_album_artist_field;
+#[cfg(target_os = "linux")]
+mod gpui_album_grid;
 #[cfg(target_os = "linux")]
 mod gpui_album_header;
 mod gpui_album_panel;
@@ -30,13 +38,13 @@ mod gpui_artist_album_tile;
 #[cfg(target_os = "linux")]
 mod gpui_artist_group_heading;
 #[cfg(target_os = "linux")]
-mod gpui_artwork;
-#[cfg(target_os = "linux")]
-mod gpui_avatar;
+mod gpui_avatar_button;
 #[cfg(target_os = "linux")]
 mod gpui_back_button;
 #[cfg(target_os = "linux")]
 mod gpui_box;
+#[cfg(target_os = "linux")]
+mod gpui_browse_split;
 #[cfg(target_os = "linux")]
 mod gpui_bulk_action_row;
 #[cfg(target_os = "linux")]
@@ -90,8 +98,6 @@ mod gpui_file_row;
 mod gpui_find_online;
 mod gpui_folder_picker;
 #[cfg(target_os = "linux")]
-mod gpui_heart;
-#[cfg(target_os = "linux")]
 mod gpui_help_tag;
 #[cfg(target_os = "linux")]
 mod gpui_icon_button;
@@ -109,6 +115,8 @@ mod gpui_import_destination;
 mod gpui_import_empty_state;
 #[cfg(target_os = "linux")]
 mod gpui_import_filter_row;
+#[cfg(target_os = "linux")]
+mod gpui_import_folder_line;
 mod gpui_import_group_header;
 #[cfg(target_os = "linux")]
 mod gpui_import_images;
@@ -120,6 +128,8 @@ mod gpui_import_row;
 #[cfg(target_os = "linux")]
 mod gpui_import_sheet_caption;
 mod gpui_import_sidebar;
+#[cfg(target_os = "linux")]
+mod gpui_import_table;
 #[cfg(target_os = "linux")]
 mod gpui_import_tabs;
 mod gpui_import_track_row;
@@ -152,8 +162,6 @@ mod gpui_linked_records;
 #[cfg(target_os = "linux")]
 mod gpui_list_heading;
 #[cfg(target_os = "linux")]
-mod gpui_logo;
-#[cfg(target_os = "linux")]
 mod gpui_main_window;
 #[cfg(target_os = "linux")]
 mod gpui_match_code;
@@ -162,7 +170,7 @@ mod gpui_menu;
 #[cfg(target_os = "linux")]
 mod gpui_menu_bar;
 #[cfg(target_os = "linux")]
-mod gpui_merge_preview;
+mod gpui_menu_item;
 #[cfg(target_os = "linux")]
 mod gpui_modal_header;
 #[cfg(target_os = "linux")]
@@ -193,8 +201,6 @@ mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
 mod gpui_picture_sections;
 #[cfg(target_os = "linux")]
-mod gpui_picture_tile;
-#[cfg(target_os = "linux")]
 mod gpui_picture_viewer;
 #[cfg(target_os = "linux")]
 mod gpui_placeholder_line;
@@ -204,8 +210,6 @@ mod gpui_play_pause;
 mod gpui_playlist_header;
 #[cfg(target_os = "linux")]
 mod gpui_playlist_page;
-#[cfg(target_os = "linux")]
-mod gpui_playlist_picture;
 #[cfg(target_os = "linux")]
 mod gpui_pressing_note;
 #[cfg(target_os = "linux")]
@@ -232,6 +236,8 @@ mod gpui_radio;
 mod gpui_record_links;
 #[cfg(target_os = "linux")]
 mod gpui_release_card;
+#[cfg(target_os = "linux")]
+mod gpui_release_cell;
 #[cfg(target_os = "linux")]
 mod gpui_release_details;
 #[cfg(target_os = "linux")]
@@ -285,8 +291,6 @@ mod gpui_side_pause;
 #[cfg(target_os = "linux")]
 mod gpui_site_links;
 #[cfg(target_os = "linux")]
-mod gpui_site_mark;
-#[cfg(target_os = "linux")]
 mod gpui_sort_criteria;
 #[cfg(target_os = "linux")]
 mod gpui_sort_pill;
@@ -296,12 +300,6 @@ mod gpui_source_field;
 mod gpui_sourced_value;
 #[cfg(target_os = "linux")]
 mod gpui_spinner;
-#[cfg(target_os = "linux")]
-mod gpui_stars;
-#[cfg(target_os = "linux")]
-mod gpui_status_chip;
-#[cfg(target_os = "linux")]
-mod gpui_status_glyph;
 #[cfg(target_os = "linux")]
 mod gpui_step;
 #[cfg(target_os = "linux")]
@@ -362,6 +360,26 @@ mod gpui_welcome_library_list;
 mod gpui_welcome_window;
 #[cfg(target_os = "linux")]
 mod gpui_window;
+#[cfg(target_os = "linux")]
+mod gpui_work_detail;
+#[cfg(target_os = "linux")]
+mod heart;
+#[cfg(target_os = "linux")]
+mod logo;
+#[cfg(target_os = "linux")]
+mod merge_preview;
+#[cfg(target_os = "linux")]
+mod picture_tile;
+#[cfg(target_os = "linux")]
+mod playlist_picture;
+#[cfg(target_os = "linux")]
+mod site_mark;
+#[cfg(target_os = "linux")]
+mod stars;
+#[cfg(target_os = "linux")]
+mod status_chip;
+#[cfg(target_os = "linux")]
+mod status_glyph;
 #[cfg(target_os = "linux")]
 mod welcome_stage;
 
@@ -434,7 +452,7 @@ mod scenes {
             &super::gpui_activity_button::SCENES,
             &super::gpui_section_tabs::SCENES,
             &super::gpui_title_bar::SCENES,
-            &super::gpui_title_bar::AVATAR_SCENES,
+            &super::gpui_avatar_button::SCENES,
             &super::gpui_transfer_line::SCENES,
             &super::gpui_window::SCENES,
             &super::gpui_welcome_actions::SCENES,
@@ -449,7 +467,7 @@ mod scenes {
             &super::gpui_library_row::SCENES,
             &super::gpui_list_heading::SCENES,
             &super::gpui_person_page::SCENES,
-            &super::gpui_merge_preview::SCENES,
+            &super::merge_preview::SCENES,
             &super::gpui_catalog_matches::SCENES,
             &super::gpui_edit_form::SCENES,
             &super::gpui_edit_section::SCENES,
@@ -525,6 +543,7 @@ mod scenes {
             &super::gpui_alert::SCENES,
             &super::gpui_modal_header::SCENES,
             &super::gpui_menu::SCENES,
+            &super::gpui_menu_item::SCENES,
             &super::gpui_menu_bar::SCENES,
             &super::gpui_main_window::SCENES,
             &super::gpui_popover::SCENES,
@@ -542,19 +561,19 @@ mod scenes {
             &super::gpui_spinner::SCENES,
             &super::gpui_step::SCENES,
             &super::gpui_step_actions::SCENES,
-            &super::gpui_artwork::SCENES,
-            &super::gpui_avatar::SCENES,
-            &super::gpui_heart::SCENES,
-            &super::gpui_logo::SCENES,
-            &super::gpui_picture_tile::SCENES,
+            &super::artwork::SCENES,
+            &super::avatar::SCENES,
+            &super::heart::SCENES,
+            &super::logo::SCENES,
+            &super::picture_tile::SCENES,
             &super::gpui_picture_sections::SCENES,
             &super::gpui_picture_viewer::SCENES,
             &super::gpui_playlist_header::SCENES,
             &super::gpui_playlist_page::SCENES,
-            &super::gpui_playlist_picture::SCENES,
-            &super::gpui_site_mark::SCENES,
-            &super::gpui_stars::SCENES,
-            &super::gpui_status_chip::SCENES,
+            &super::playlist_picture::SCENES,
+            &super::site_mark::SCENES,
+            &super::stars::SCENES,
+            &super::status_chip::SCENES,
             &super::gpui_storage_cell::SCENES,
             &super::gpui_storage_chip::SCENES,
             &super::gpui_storage_band::SCENES,
@@ -562,7 +581,7 @@ mod scenes {
             &super::gpui_storage_usage::SCENES,
             &super::gpui_usage_key::SCENES,
             &super::gpui_release_file_table::SCENES,
-            &super::gpui_status_glyph::SCENES,
+            &super::status_glyph::SCENES,
             &super::gpui_error_line::SCENES,
             &super::gpui_form_field::SCENES,
             &super::gpui_pin_field::SCENES,
@@ -573,6 +592,13 @@ mod scenes {
             &super::gpui_album_sketch::SCENES,
             &super::gpui_match_code::SCENES,
             &super::gpui_notice::SCENES,
+            &super::app_icon::SCENES,
+            &super::gpui_album_grid::SCENES,
+            &super::gpui_browse_split::SCENES,
+            &super::gpui_import_folder_line::SCENES,
+            &super::gpui_import_table::SCENES,
+            &super::gpui_release_cell::SCENES,
+            &super::gpui_work_detail::SCENES,
             &super::gpui_person_tag::SCENES,
             &super::gpui_pick_list::SCENES,
             &super::gpui_album_artist_field::SCENES,
@@ -785,6 +811,13 @@ mod scenes {
             super::gpui_release_editor::settle
         } else if scene.name.starts_with("gpui.component.album-picker.open-") {
             super::gpui_album_picker::settle_open
+        } else if scene.name == "gpui.component.album-grid.default"
+            || scene.name.starts_with("gpui.component.release-cell.")
+            || scene.name.starts_with("gpui.component.work-detail.")
+        {
+            super::gpui_picture_sections::settle
+        } else if scene.name == "gpui.component.album-grid.pointer-over" {
+            super::gpui_album_grid::settle_pointer_over
         } else if scene.name.starts_with("gpui.component.person-page.") {
             super::gpui_person_page::settle
         } else if scene.name.starts_with("gpui.component.merge-preview.") {

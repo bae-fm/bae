@@ -239,6 +239,14 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
     Parts { store, actions, queue, images }
 }
 
+/// The actions of the queue's library, which a preview's track rows act through.
+pub(super) fn listed_actions(
+    window: &mut Window,
+    cx: &mut App,
+) -> ListedTrackActions<FakeAppHandle, FakeOutputs, FakeAlbumCommands> {
+    parts(false, window, cx).actions
+}
+
 fn cover_image() -> BridgeImageRef {
     BridgeImageRef {
         id: "cover".into(),

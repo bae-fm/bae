@@ -6,7 +6,6 @@ import SwiftUI
 @testable import LibraryBrowse
 @testable import LibraryKit
 @testable import MacServices
-@testable import ShotStaging
 @testable import ShotsHarness
 
 /// What a board's person page shows: the person, the people the board's list

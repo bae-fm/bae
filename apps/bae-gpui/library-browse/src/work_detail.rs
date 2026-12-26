@@ -66,7 +66,7 @@ type RecordingRow<H, C, E, I> = Entity<PageTrackRow<H, C, E, I>>;
 
 /// The work's title, then each section it has: its parts, its releases and its
 /// recordings.
-pub(crate) struct GpuiWorkDetail<S, I, H, C, E>
+pub struct GpuiWorkDetail<S, I, H, C, E>
 where
     S: WorkPageReads,
     I: ImageCore,
@@ -90,7 +90,7 @@ where
     C: OutputCalls,
     E: TrackSave,
 {
-    pub(crate) fn new(
+    pub fn new(
         services: LibraryPageServices<S, I>,
         actions: ListedTrackActions<H, C, E>,
         work: WorkPageValue,

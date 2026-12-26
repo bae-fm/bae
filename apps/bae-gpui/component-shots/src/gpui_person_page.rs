@@ -15,7 +15,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures};
+use bae_gpui_fake_core::{
+    FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures, OwedAnswers,
+};
 use bae_gpui_library_browse::{
     GpuiArtistAlbumGrid, GpuiPersonPage, LibraryPagePlace, LibraryPageServices, PersonPageActions,
 };
@@ -111,17 +113,34 @@ fn draw(state: State, height: Pixels, window: &mut Window, cx: &mut App) -> AnyE
 }
 
 fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<Sheet>) -> Sheet {
-    let look = BaeShotLook::COMPONENT;
-    let host = FakeBridgeHost::empty_device();
-    let line = host.line.clone();
+    let line = FakeBridgeHost::empty_device().line.clone();
     let images = Arc::new(FakeImages::new(line.clone()));
     let fixtures = fixtures(state, &images, window.scale_factor());
     let images = ImageStore::new(images, cx.background_executor().clone());
     gpui_picture_sections::stage(line.clone(), images.clone(), cx);
     cx.set_global(Shown(state));
 
-    let handle = host
-        .prepared(Arc::new(FakeLibrary::new("person-page")))
+    let (services, stack, focus_handle) = page_services(line, fixtures, images, window, cx);
+    let actions = PersonPageActions { merge: Box::new(|_, _, _, _| {}) };
+    let page = cx.new(|cx| {
+        let place = LibraryPagePlace::InPlace;
+        GpuiPersonPage::new(PERSON.into(), place, services, actions, window, cx)
+    });
+    Sheet { page, stack, focus: focus_handle, height }
+}
+
+/// What a Library page reads through, over a fake library whose people answer `fixtures` and
+/// whose pictures answer through `images`, with the window's presentations and root focus.
+pub(super) fn page_services<T: 'static>(
+    line: OwedAnswers,
+    fixtures: FakePeopleFixtures,
+    images: ImageStore<FakeImages>,
+    window: &mut Window,
+    cx: &mut Context<T>,
+) -> (LibraryPageServices<FakePeople, FakeImages>, Entity<Presentations>, FocusHandle) {
+    let look = BaeShotLook::COMPONENT;
+    let handle = FakeBridgeHost::empty_device()
+        .prepared(Arc::new(FakeLibrary::new("library-page")))
         .open(false)
         .expect("the fake library opens");
     let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
@@ -129,7 +148,7 @@ fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<She
     let count = UnansweredCount::default();
     let alert = cx.new(AppErrorAlert::new);
     let ui = cx.new(|cx| UiStore::new(alert, cx));
-    let settings = std::env::temp_dir().join("bae-gpui-person-page-shot");
+    let settings = std::env::temp_dir().join("bae-gpui-library-page-shot");
     let lists = BrowseLists::new(
         library.clone(),
         BrowseSortPreferences::new(&settings),
@@ -172,12 +191,7 @@ fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<She
         Rc::new(|_, _, _| unreachable!("a shot opens no page")),
         Rc::new(|_, _, _| unreachable!("a shot opens no picture dialog")),
     );
-    let actions = PersonPageActions { merge: Box::new(|_, _, _, _| {}) };
-    let page = cx.new(|cx| {
-        let place = LibraryPagePlace::InPlace;
-        GpuiPersonPage::new(PERSON.into(), place, services, actions, window, cx)
-    });
-    Sheet { page, stack, focus: focus_handle, height }
+    (services, stack, focus_handle)
 }
 
 /// Settle the page, then open its menu or scroll it, as the state has it.

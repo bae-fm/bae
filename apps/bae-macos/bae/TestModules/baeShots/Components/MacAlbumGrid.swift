@@ -53,20 +53,4 @@ extension ShotScene {
             }
         ]
     }
-
-    public static func gridAlbum(
-        _ title: String,
-        _ artist: String,
-        _ year: Int32?
-    ) -> BridgeAlbum {
-        BridgeAlbum(
-            id: title,
-            title: title,
-            year: year,
-            isCompilation: false,
-            artistLine: .named(artist),
-            primaryReleaseId: title,
-            cover: cover(title)
-        )
-    }
 }

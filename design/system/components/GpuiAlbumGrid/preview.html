@@ -10,9 +10,11 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   var tiles = [h(B.GpuiAlbumTile, { key: 'low-tide', title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), h(B.GpuiAlbumTile, { key: 'paper-lanterns', title: 'Paper Lanterns', artist: 'The Cold Assassins', year: '1971' }), h(B.GpuiAlbumTile, { key: 'glass-harbor', title: 'Glass Harbor', artist: 'Ines Varga Trio', year: '1959' }), h(B.GpuiAlbumTile, { key: 'copper-sky', title: 'Copper Sky', artist: 'Odile Fen' })];
+  // With the pointer on it, the grid has more albums than it shows, so it has a thumb.
+  var below = [h(B.GpuiAlbumTile, { key: 'long-weekend', title: 'Long Weekend', artist: 'The Cold Assassins', year: '1976' }), h(B.GpuiAlbumTile, { key: 'field-recordings', title: 'Field Recordings', artist: 'Mara Quill', year: '1979' })];
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('default', h(B.GpuiAlbumGrid, null, tiles)),
-    W('pointer-over', h(B.GpuiAlbumGrid, { scrollThumb: 200 }, tiles))));
+    W('pointer-over', h(B.GpuiAlbumGrid, { scrollThumb: 448 }, tiles.concat(below)))));
 </script>
 </body>
 </html>

@@ -48,6 +48,7 @@ mod work_page;
 
 pub use artist_album_grid::GpuiArtistAlbumGrid;
 pub use artist_album_tile::GpuiArtistAlbumTile;
+pub use browse_split::GpuiBrowseSplit;
 pub use catalog_matches::{GpuiCatalogMatches, PickMatch};
 pub use edit_form::GpuiEditForm;
 pub use edit_section::{EditSectionOpening, GpuiEditSection};
@@ -65,6 +66,7 @@ pub use person_merge::GpuiLibraryPersonMerge;
 pub use person_page::{GpuiPersonPage, PersonPageActions};
 pub use person_page_reader::PersonHeadReader;
 pub use source_field::{source_menu_lines, GpuiSourceField, PersonField, PickSource};
+pub use work_detail::GpuiWorkDetail;
 pub use work_page::GpuiWorkPage;
 
 /// What a person's page and the sheets opened from it read and write with.

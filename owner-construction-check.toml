@@ -1772,7 +1772,7 @@ task_types = [
 "apps/bae-gpui/component-shots/src/gpui_release_editor.rs" = ["draw", "pictures"]
 # The side pane's queue scenes build the parts of an open library that the card and the empty queue
 # read.
-"apps/bae-gpui/component-shots/src/gpui_side_pane.rs" = ["parts", "queue", "empty_queue"]
+"apps/bae-gpui/component-shots/src/gpui_side_pane.rs" = ["parts", "queue", "empty_queue", "listed_actions"]
 # The folder picker's screenshot scenes build a browser over fixed folders, so each
 # scene takes it to the state its board shows.
 "apps/bae-gpui/component-shots/src/gpui_folder_picker.rs" = ["draw", "browser"]
@@ -1789,7 +1789,7 @@ task_types = [
 "apps/bae-gpui/component-shots/src/gpui_import_images.rs" = ["draw"]
 # The merge preview's screenshot scene reads its pictures through the image store it builds over
 # a fake picture.
-"apps/bae-gpui/component-shots/src/gpui_merge_preview.rs" = ["draw"]
+"apps/bae-gpui/component-shots/src/merge_preview.rs" = ["draw"]
 # The import list's row and group header shots build the image store their environment reads
 # covers through, over fake covers.
 "apps/bae-gpui/component-shots/src/gpui_import_row.rs" = ["draw", "stores"]
@@ -1803,7 +1803,14 @@ task_types = [
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services", "stage"]
-"apps/bae-gpui/component-shots/src/gpui_person_page.rs" = ["draw", "sheet"]
+"apps/bae-gpui/component-shots/src/gpui_person_page.rs" = ["draw", "sheet", "page_services"]
+# The album grid's and the work detail's screenshot scenes build what each reads through over
+# a fake library of their own.
+"apps/bae-gpui/component-shots/src/gpui_album_grid.rs" = ["draw", "sheet"]
+"apps/bae-gpui/component-shots/src/gpui_work_detail.rs" = ["draw", "sheet"]
+# The release cell's screenshot scene reads its cover through the image store it builds over
+# a fake picture.
+"apps/bae-gpui/component-shots/src/gpui_release_cell.rs" = ["draw"]
 "apps/bae-gpui/component-shots/src/gpui_kept_pictures.rs" = ["draw"]
 # The people picker's and the album picker's screenshot scenes open what the pickers read with
 # over a fake library, and count their own reads' answers.

@@ -68,7 +68,7 @@ fn release(
 }
 
 /// The work's three parts, the two releases that have it and two of its recordings.
-fn page() -> WorkPageValue {
+pub fn page() -> WorkPageValue {
     let parts = ["I. Ebb", "II. Slack Water", "III. Flood"]
         .map(|part| summary(&format!("work-{part}"), part))
         .into();

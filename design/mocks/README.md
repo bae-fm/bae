@@ -10,10 +10,10 @@ platform shares, such as a table of states, takes `all` as its platform
 (`all.settings.sync.states-table`).
 
 `shots.txt` lists, one name a line, the boards whose screens get a shot: the
-app's real view drawn in a test and checked against the board. Proposals
-and boards that gather every state of a component side by side
-have none; a board for a screen the code doesn't build yet joins the list
-when it does.
+app's real view drawn in a test and checked against the board. Proposals,
+boards that gather every state of a component side by side and the Mac boards
+of a panel that macOS draws, such as the album's Save As, have none; a board
+for a screen the code doesn't build yet joins the list when it does.
 
 `runtime.toml` records the canvas runtime the boards were published with (the
 sha256 of the canvas's `artifact-type/dc-runtime.js`), so the shot check

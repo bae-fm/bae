@@ -8,14 +8,14 @@ use crate::library_page::WIDEST_COLUMN;
 /// beside it with no rule between them, the card of the picked person. The two stand in the
 /// Library's column, which is capped unless the Library takes the window's full width.
 #[derive(Clone, Copy)]
-pub(crate) struct GpuiBrowseSplit {
-    pub(crate) full_width: bool,
+pub struct GpuiBrowseSplit {
+    pub full_width: bool,
 }
 
 impl GpuiBrowseSplit {
     const LIST_WIDTH: Pixels = px(320.);
 
-    pub(crate) fn element(self, list: impl IntoElement, detail: impl IntoElement) -> AnyElement {
+    pub fn element(self, list: impl IntoElement, detail: impl IntoElement) -> AnyElement {
         let panes = div()
             .flex()
             .w_full()

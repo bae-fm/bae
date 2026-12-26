@@ -1,4 +1,4 @@
-//! The title bar and its avatar button, over a library's stores.
+//! The title bar over a library's stores, and the person its avatar button shows.
 
 use std::{rc::Rc, sync::Arc};
 
@@ -27,7 +27,6 @@ use gpui::{
 use crate::{
     gpui_activity::Shown,
     gpui_cover_tile::Pictures,
-    gpui_presentations::stack,
     gpui_transfer_queue_rate::pauses,
     scenes::{component, preview, ComponentDraw},
 };
@@ -60,11 +59,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     }),
 ];
 
-pub(super) const AVATAR_SCENES: [Scene<ComponentDraw>; 2] = [
-    component("gpui.component.avatar-button.initials", |w, cx| draw_avatar(false, w, cx)),
-    component("gpui.component.avatar-button.picture", |w, cx| draw_avatar(true, w, cx)),
-];
-
 #[derive(Clone, Copy)]
 pub(super) struct Row {
     pub section: MainSection,
@@ -90,7 +84,7 @@ pub(super) const LIBRARY: Row = Row {
 };
 
 /// The person the boards show, Ana, with a cloud home and a picture where `picture`.
-fn person(picture: bool, window: &mut Window, cx: &mut App) -> PersonParts<FakeImages> {
+pub(super) fn person(picture: bool, window: &mut Window, cx: &mut App) -> PersonParts<FakeImages> {
     let pictures = Pictures::install(cx);
     let avatar_version = picture.then(|| "1".to_owned());
     if let Some(version) = &avatar_version {
@@ -214,19 +208,4 @@ pub(super) fn settle_searching(
         }
     })?;
     component_settle(cx, window)
-}
-
-fn draw_avatar(picture: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let button: Entity<Entity<GpuiAvatarButton<FakeImages>>> =
-        window.use_keyed_state("avatar-button", cx, |window, cx| {
-            let look = BaeShotLook::COMPONENT;
-            let theme = bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(look.theme(), cx);
-            let strings = cx.new(|_| look.strings());
-            let alert = cx.new(AppErrorAlert::new);
-            let ui = cx.new(|cx| UiStore::new(alert, cx));
-            let person = person(picture, window, cx);
-            let stack = stack(window, cx);
-            cx.new(|cx| GpuiAvatarButton::new(person, ui, stack, theme, strings, cx))
-        });
-    preview(button.read(cx).clone()).into_any_element()
 }

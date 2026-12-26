@@ -6,12 +6,13 @@ use bae_gpui_bae_kit::{
     BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_fake_core::{FakeImages, FakePeople};
 use bae_gpui_release_editing::{
     AuditionActions, GpuiImportTable, ReleaseFieldWriter, ReleaseTrackTableActions,
     SheetCaptionActions, TrackTableSetup,
 };
 use bae_gpui_shots_harness::Scene;
-use gpui::{div, px, AnyElement, App, ParentElement, Styled, Task, Window};
+use gpui::{div, px, AnyElement, App, Context, ParentElement, Styled, Task, Window};
 
 use crate::{
     gpui_people_picker::{field, services, standing_credit},
@@ -122,28 +123,33 @@ fn table_row(row: Row) -> BridgeTrackTableRow {
     }
 }
 
-fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
+/// What a preview's track table reads and writes through.
+pub(super) fn table_setup<T: 'static>(
+    window: &mut Window,
+    cx: &mut Context<T>,
+) -> TrackTableSetup<FakePeople, FakeImages> {
     let stack = stack(window, cx);
+    let actions = ReleaseTrackTableActions {
+        sheet_caption: SheetCaptionActions {
+            open: Rc::new(|_, _, _, _| {}),
+            place: Rc::new(|_, _, _, _| {}),
+            bind: Rc::new(|_, _, _, _, _| {}),
+        },
+        audition: AuditionActions { preview: Rc::new(|_, _| {}), stop_preview: Rc::new(|_| {}) },
+        play_track: None,
+    };
+    TrackTableSetup::new(
+        ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
+        EditingCommitCommands::new(cx),
+        Rc::new(actions),
+        services(None, &[], window, cx),
+        stack,
+    )
+}
+
+fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let table = window.use_keyed_state("import-track-row", cx, |window, cx| {
-        let actions = ReleaseTrackTableActions {
-            sheet_caption: SheetCaptionActions {
-                open: Rc::new(|_, _, _, _| {}),
-                place: Rc::new(|_, _, _, _| {}),
-                bind: Rc::new(|_, _, _, _, _| {}),
-            },
-            audition: AuditionActions {
-                preview: Rc::new(|_, _| {}),
-                stop_preview: Rc::new(|_| {}),
-            },
-            play_track: None,
-        };
-        let setup = TrackTableSetup::new(
-            ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
-            EditingCommitCommands::new(cx),
-            Rc::new(actions),
-            services(None, &[], window, cx),
-            stack,
-        );
+        let setup = table_setup(window, cx);
         let sides = vec![BridgeTrackTableSide {
             side: BridgeTrackSide::Flat,
             runs: vec![BridgeTrackTableRun::Track { row: table_row(row) }],
