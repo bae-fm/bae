@@ -347,6 +347,12 @@ extension HarnessWindow {
     func calls(_ name: String) -> [String] {
         app.line.arguments(ofCalls: name)
     }
+
+    /// The rows that the last recorded `call` told core are on screen.
+    func lastRowsOnScreen(_ call: String) throws -> BridgeRowsOnScreen {
+        let report = try #require(calls(call).last)
+        return try #require(BridgeRowsOnScreen(recorded: report), "\(report)")
+    }
 }
 
 extension HarnessWindow {

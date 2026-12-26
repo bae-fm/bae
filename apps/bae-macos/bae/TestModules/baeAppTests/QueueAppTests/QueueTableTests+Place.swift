@@ -700,7 +700,7 @@ extension QueueTableTests {
             let shown = try Self.placedEntries(of: table)
             #expect(shown.last?.id == "entry-40")
 
-            let report = try Self.reportedRows(in: run)
+            let report = try run.lastRowsOnScreen("upcomingView.setVisible")
             #expect(report.first == 41)
             #expect(report.last - report.first + 1 >= shown.count)
         }
@@ -740,7 +740,9 @@ extension QueueTableTests {
                 try Self.placedEntries(of: table).map(\.id) == ["entry-1"]
             )
             // The entry 1 was at place 1 at the drop.
-            #expect(try Self.reportedRows(in: run).first == 201)
+            #expect(
+                try run.lastRowsOnScreen("upcomingView.setVisible").first == 201
+            )
         }
     }
 
@@ -788,15 +790,6 @@ extension QueueTableTests {
                 #expect(line.handOnHeld(call: "reorderEntry"))
             }
         }
-    }
-
-    /// The last rows of what's playing from that core was told are on screen.
-    @MainActor
-    private static func reportedRows(
-        in run: HarnessWindow
-    ) throws -> BridgeRowsOnScreen {
-        let call = try #require(run.calls("upcomingView.setVisible").last)
-        return try #require(BridgeRowsOnScreen(recorded: call))
     }
 
     /// Shows the queue with `context` as its only lane with entries, settled,
