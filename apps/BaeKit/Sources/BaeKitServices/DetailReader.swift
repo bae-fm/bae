@@ -61,7 +61,10 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     public private(set) var id: Id?
     #if DEBUG
         /// The wait for the first value of the item the open read moved to,
-        /// counted until it arrives, the read fails or the read ends.
+        /// counted until it arrives, the read fails or the read ends. A move
+        /// before the open read's first answer starts no wait, because the
+        /// subscription counts that answer. The wait starts then if that
+        /// answer is a value for an item other than the shown one.
         private var moved: ScreenReads.FirstValue?
     #endif
 
@@ -118,10 +121,7 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         do {
             if let opened {
                 #if DEBUG
-                    moved?.answered()
-                    moved = ScreenReads.FirstValue(
-                        count: opened.query.values.unanswered ?? .screenReads
-                    )
+                    if !opened.owesFirstAnswer { countMove(of: opened.query) }
                 #endif
                 try opened.query.setId(id)
             }
@@ -130,12 +130,20 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
             }
         }
         catch {
-            #if DEBUG
-                moved?.answered()
-            #endif
-            onError(id, error)
+            readFailed(error)
         }
     }
+
+    #if DEBUG
+        /// Count the wait for the item `query` moved to, in place of the wait
+        /// for an item it moved to before.
+        private func countMove(of query: KeyedDetailQuery<Value, Id>) {
+            moved?.answered()
+            moved = ScreenReads.FirstValue(
+                count: query.values.unanswered ?? .screenReads
+            )
+        }
+    #endif
 
     private func openRead(_ id: Id) throws {
         let query = try open(id)
@@ -144,9 +152,20 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
             deliveries: ScreenSubscription(
                 query.values,
                 onValue: { [weak self] delivery in
-                    guard let self, let id = delivery.id, id == self.id else {
-                        return
-                    }
+                    guard let self else { return }
+                    #if DEBUG
+                        // The subscription ends its count and calls this in
+                        // one run of the main actor, so a test's settle wait,
+                        // which runs there, does not see zero before the
+                        // move's wait starts.
+                        if let opened = self.opened, opened.owesFirstAnswer {
+                            self.opened?.owesFirstAnswer = false
+                            if delivery.id != self.id {
+                                self.countMove(of: opened.query)
+                            }
+                        }
+                    #endif
+                    guard let id = delivery.id, id == self.id else { return }
                     #if DEBUG
                         self.moved?.answered()
                     #endif
@@ -159,6 +178,7 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
 
     private func readFailed(_ error: any Error) {
         #if DEBUG
+            opened?.owesFirstAnswer = false
             moved?.answered()
         #endif
         if let id {
@@ -187,6 +207,11 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         let query: KeyedDetailQuery<Value, Id>
         let deliveries:
             ScreenSubscription<PulledValues<KeyedDetailDelivery<Value, Id>>>
+        #if DEBUG
+            /// Whether the read has had no value or failure, so `deliveries`
+            /// still counts its first answer.
+            var owesFirstAnswer = true
+        #endif
     }
 }
 

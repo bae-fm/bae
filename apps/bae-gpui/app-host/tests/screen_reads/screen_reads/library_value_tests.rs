@@ -190,3 +190,43 @@ fn closing_releases_a_pending_retarget(cx: &mut TestAppContext) {
     assert_eq!(read.count.value(), 0);
     assert!(read.line.snapshot().open_reads.is_empty());
 }
+
+#[gpui::test]
+fn a_move_before_the_first_answer_counts_once(cx: &mut TestAppContext) {
+    let read = TestRead::new(cx);
+    read.show("release-1", cx);
+    read.show("release-2", cx);
+    assert_eq!(read.count.value(), 1);
+    read.deliver(0, "release-1", Some("Release"));
+    cx.run_until_parked();
+    assert!(read.line.hand_on_next());
+    cx.run_until_parked();
+    assert_eq!(read.count.value(), 1);
+
+    read.deliver(0, "release-2", None);
+    assert!(read.line.hand_on_next());
+    read.settle(cx);
+    assert_eq!(read.count.value(), 0);
+}
+
+#[gpui::test]
+fn the_first_answer_can_be_the_shown_items(cx: &mut TestAppContext) {
+    let read = TestRead::new(cx);
+    read.show("release-1", cx);
+    read.show("release-2", cx);
+    read.deliver(0, "release-2", None);
+    read.settle(cx);
+    assert_eq!(read.count.value(), 0);
+    read.assert_deliveries(cx, &[("release-2", Ok(None))]);
+}
+
+#[gpui::test]
+fn closing_before_the_first_answer_leaves_nothing(cx: &mut TestAppContext) {
+    let read = TestRead::new(cx);
+    read.show("release-1", cx);
+    read.show("release-2", cx);
+    read.state.update(cx, |state, _| drop(state.reader.close()));
+    read.settle(cx);
+    assert_eq!(read.count.value(), 0);
+    assert!(read.line.snapshot().open_reads.is_empty());
+}

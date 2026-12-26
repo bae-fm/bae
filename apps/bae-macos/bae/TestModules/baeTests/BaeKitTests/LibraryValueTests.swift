@@ -419,13 +419,7 @@ extension DetailReaderTests {
         let feed = DetailFeed<BridgeRelease>()
         let sink = DetailSink<BridgeRelease>()
         let unanswered = UnansweredCount(includesInProcessTotal: false)
-        let reader = sink.reader {
-            let query = feed.query()
-            return DetailQuery(
-                setId: query.setId,
-                values: PulledValues(query.values, unanswered: unanswered)
-            )
-        }
+        let reader = sink.reader { feed.query(counting: unanswered) }
         reader.show("release-1")
         feed.emit(id: "release-1", value: makeBridgeRelease())
         try await Wait.until {
@@ -440,6 +434,76 @@ extension DetailReaderTests {
             feed.isCancelled(read: 0) && unanswered.value == 0
         }
         #expect(feed.opened == 1)
+    }
+
+    @MainActor
+    @Test("a move before the first answer counts once")
+    func aMoveBeforeTheFirstAnswerCountsOnce() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader { feed.query(counting: unanswered) }
+
+        reader.show("release-1")
+        reader.show("release-2")
+        #expect(unanswered.value == 1)
+
+        feed.emit(id: "release-1", value: makeBridgeRelease())
+        // One ask on opening, one past the value.
+        try await Wait.until { feed.asks() >= 2 }
+        #expect(unanswered.value == 1)
+
+        feed.emit(id: "release-2", value: nil)
+        try await Wait.until { !sink.values.isEmpty }
+        #expect(unanswered.value == 0)
+    }
+
+    @MainActor
+    @Test("a moved read's first answer can be the shown item's")
+    func theFirstAnswerCanBeTheShownItems() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader { feed.query(counting: unanswered) }
+
+        reader.show("release-1")
+        reader.show("release-2")
+        feed.emit(id: "release-2", value: nil)
+        try await Wait.until { !sink.values.isEmpty }
+
+        #expect(unanswered.value == 0)
+    }
+
+    @MainActor
+    @Test(
+        "closing a read moved before its first answer leaves nothing to wait for"
+    )
+    func closingBeforeTheFirstAnswerLeavesNothing() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader { feed.query(counting: unanswered) }
+
+        reader.show("release-1")
+        reader.show("release-2")
+        reader.close()
+
+        try await Wait.until {
+            feed.isCancelled(read: 0) && unanswered.value == 0
+        }
+    }
+}
+
+extension KeyedDetailFeed {
+    /// A read of this feed whose waits count in `count`.
+    func query(
+        counting count: UnansweredCount
+    ) -> KeyedDetailQuery<Value, Id> {
+        let query = query()
+        return KeyedDetailQuery(
+            setId: query.setId,
+            values: PulledValues(query.values, unanswered: count)
+        )
     }
 }
 
