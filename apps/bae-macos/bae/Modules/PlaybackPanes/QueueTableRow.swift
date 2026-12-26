@@ -71,14 +71,6 @@ enum QueueTableRow: Hashable {
     }
 }
 
-/// What the person's drag over the queue would do if dropped at a row.
-enum QueueDrop: Equatable {
-    /// Move the dragged row of `lane` to the gap before the lane's row `gap`.
-    case reorder(lane: BridgeQueueLane, gap: Int)
-    /// Put tracks in the manual lane before its row `gap`.
-    case insert(gap: Int)
-}
-
 /// What the table's rows are made of: where each lane's entries start.
 struct QueueTableLayout: Equatable {
     /// The first manual row, and how many there are.
@@ -103,30 +95,20 @@ struct QueueTableLayout: Equatable {
         }
     }
 
-    /// What `payload` dropped over the gap before table row `proposed` does,
-    /// and the table row the drop line is drawn before; nil when the drop
-    /// goes nowhere. A row of a drag that did not start in this table moves
-    /// no row.
-    func drop(
-        _ payload: QueuePayload,
-        startedHere: Bool,
-        before proposed: Int
-    ) -> (drop: QueueDrop, line: Int)? {
-        let manualGap = min(max(proposed - manualStart, 0), manualCount)
-        switch payload {
-        case .tracks:
-            guard proposed <= manualStart + manualCount else { return nil }
-            return (.insert(gap: manualGap), manualStart + manualGap)
-        case .entry(let lane, _, _):
-            if lane == .context, proposed <= manualStart + manualCount {
-                return (.insert(gap: manualGap), manualStart + manualGap)
+    /// The layout as the bridge takes it.
+    var bridged: BridgeQueueLayout {
+        BridgeQueueLayout(
+            manual: BridgeQueueLaneRows(
+                start: UInt32(manualStart),
+                count: UInt32(manualCount)
+            ),
+            context: context.map {
+                BridgeQueueLaneRows(
+                    start: UInt32($0.start),
+                    count: UInt32($0.count)
+                )
             }
-            guard startedHere, let (start, count) = entries(of: lane) else {
-                return nil
-            }
-            let gap = min(max(proposed - start, 0), count)
-            return (.reorder(lane: lane, gap: gap), start + gap)
-        }
+        )
     }
 }
 
@@ -136,4 +118,26 @@ enum QueuePayload: Equatable {
     case entry(lane: BridgeQueueLane, entryId: String, trackId: String)
     /// Tracks, or albums that core orders, dragged from elsewhere in bae.
     case tracks
+}
+
+extension QueuePayload {
+    /// The payload as the bridge takes it.
+    var bridged: BridgeQueuePayload {
+        switch self {
+        case .entry(let lane, _, _): .entry(lane: lane)
+        case .tracks: .tracks
+        }
+    }
+}
+
+extension BridgeQueueDrop {
+    /// Whether the table does this drop, of a drag that started in it or
+    /// elsewhere. A row of another table's drag moves no row here, and the
+    /// bridge does not know which table a drag started in.
+    func isTaken(startedHere: Bool) -> Bool {
+        switch self {
+        case .reorder: startedHere
+        case .insert: true
+        }
+    }
 }

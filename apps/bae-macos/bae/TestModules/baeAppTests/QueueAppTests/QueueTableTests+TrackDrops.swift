@@ -178,4 +178,63 @@ extension QueueTableTests {
             )
         }
     }
+
+    /// The rows of a lane whose move is out may not be the stored ones, so a
+    /// place among them names no place in Up next.
+    @MainActor
+    @Test("Up next takes no dropped tracks during its move")
+    func upNextTakesNoDroppedTracksDuringItsMove() async throws {
+        let calls = Calls()
+        let manual = Lane(Array(PreviewData.queueEntries.prefix(3)))
+        try await Self.withLaneTable(manual: manual, calls: calls) {
+            table,
+            _,
+            _ in
+            try Self.moveFirstEntryDown(of: table)
+            let drag = Self.trackDrag(
+                [PreviewData.queueEntries[3].track.trackId],
+                over: table,
+                at: table.rect(ofRow: 2).minY + 2
+            )
+            #expect(!Self.offer(drag, to: table, as: []))
+            #expect(Self.insertionLine(of: table) == nil)
+            #expect(calls.inserts.all.isEmpty)
+            try await calls.releaseWrites()
+        }
+    }
+
+    @MainActor
+    @Test("Up next takes no Playing from row during its move")
+    func upNextTakesNoContextRowDuringItsMove() async throws {
+        let calls = Calls()
+        let items = Array(PreviewData.queueEntries.prefix(5))
+        try await Self.withLaneTable(
+            manual: Lane(Array(items.prefix(3))),
+            context: Lane(Array(items.suffix(2))),
+            calls: calls
+        ) { table, _, _ in
+            try Self.moveFirstEntryDown(of: table)
+            // Under Up next's heading and three rows and the next heading,
+            // the first entry of Playing from is table row 5.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 5)
+            )
+            let drag = Self.queueDrag(
+                payload: payload,
+                at: Self.point(in: table, at: table.rect(ofRow: 2).minY + 2)
+            )
+            #expect(!Self.offer(drag, to: table, as: []))
+            #expect(Self.insertionLine(of: table) == nil)
+            #expect(calls.inserts.all.isEmpty)
+            try await calls.releaseWrites()
+        }
+    }
+
+    /// Moves Up next's first entry below its second, with the move's write
+    /// held.
+    @MainActor
+    private static func moveFirstEntryDown(of table: QueueNSTableView) throws {
+        let payload = try #require(try startDrag(of: table, row: 1))
+        drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+    }
 }

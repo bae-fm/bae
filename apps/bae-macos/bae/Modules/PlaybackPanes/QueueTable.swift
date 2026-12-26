@@ -195,6 +195,21 @@ final class QueueNSTableView: NSTableView {
         fatalError()
     }
 
+    /// The row under the drag's pointer and the share of it above the
+    /// pointer, nil below the last row.
+    func rowUnderPointer(
+        of info: NSDraggingInfo
+    ) -> BridgeQueueRowUnderPointer? {
+        let point = convert(info.draggingLocation, from: nil)
+        let row = row(at: point)
+        guard row >= 0 else { return nil }
+        let rect = rect(ofRow: row)
+        return BridgeQueueRowUnderPointer(
+            row: UInt32(row),
+            shareAbove: (point.y - rect.minY) / rect.height
+        )
+    }
+
     override func draggingExited(_ sender: NSDraggingInfo?) {
         super.draggingExited(sender)
         onDragEnd?()

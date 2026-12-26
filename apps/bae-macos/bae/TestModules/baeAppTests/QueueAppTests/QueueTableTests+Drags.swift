@@ -60,6 +60,35 @@ extension QueueTableTests {
         }
     }
 
+    /// The line shows above the row under the pointer while the pointer is
+    /// above the row's middle, and below the row otherwise.
+    @MainActor
+    @Test("the drop line changes at a row's middle")
+    func theDropLineChangesAtARowsMiddle() async throws {
+        let manual = Lane(Array(PreviewData.queueEntries.prefix(3)))
+        try await Self.withLaneTable(manual: manual, calls: Calls()) {
+            table,
+            _,
+            _ in
+            let row = table.rect(ofRow: 2)
+            let trackId = PreviewData.queueEntries[3].track.trackId
+            @MainActor
+            func lineY(atShare share: CGFloat) throws -> CGFloat {
+                let drag = Self.trackDrag(
+                    [trackId],
+                    over: table,
+                    at: row.minY + row.height * share
+                )
+                #expect(table.draggingUpdated(drag) == .copy)
+                return try #require(Self.insertionLine(of: table)).frame.midY
+            }
+            let upper = try lineY(atShare: 0.4)
+            #expect(upper == row.minY)
+            let lower = try lineY(atShare: 0.6)
+            #expect(lower == row.maxY)
+        }
+    }
+
     /// The upcoming list can have new rows before the table takes them, and
     /// the drag is of the entry that the pressed row shows.
     @MainActor

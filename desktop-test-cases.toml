@@ -825,10 +825,8 @@ reason = "SwiftUI mirrors a view for a right-to-left language, and the GPUI app'
 tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_lane_emptied_during_a_move_shows_no_rows",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::rows_past_the_kept_ones_wait_for_the_move",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::up_next_takes_no_context_row_during_its_move",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::up_next_takes_no_dropped_tracks_during_its_move",
 ]
-reason = "While a move waits for core, the Mac's queue keeps the rows it holds and still takes a drop on Up next, and the Windows and Linux queue empties a part that core emptied, reads no more rows and takes no drop."
+reason = "While a move waits for core, the Mac's queue keeps the rows it holds, and the Windows and Linux queue empties a part that core emptied and reads no more rows."
 
 [[one_app]]
 tests = [
@@ -2223,6 +2221,12 @@ reason = "NSTableView takes new rows and measures row heights on its own schedul
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::theDropLineChangesAtARowsMiddle",
+]
+reason = "AppKit proposes a row of its own for a drop, so the Mac's test checks that the line follows the pointer. The Windows and Linux queue gets no proposed row, and the bridge's tests check where the gap changes."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::aRefusedFieldTextAfterClosingShowsAnAlert",
 ]
 reason = "The GPUI editor's form takes or refuses a field's text in the update that sends it, so the editor cannot close before the answer, and the Mac editor's write of a field's text can answer later."
@@ -2508,16 +2512,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::anotherTablesRow",
 ]
 reason = "The Mac's queue is two tables, and the Windows and Linux app shows one queue table."
-
-[[one_app]]
-tests = [
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::clampsToTheLane",
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::contextRowIntoManual",
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::externalTracks",
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::manualReorder",
-    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::manualRowStaysInItsLane",
-]
-reason = "The Windows and Linux queue asks the bridge for a drop, where the bridge's tests check it."
 
 [[one_app]]
 tests = [

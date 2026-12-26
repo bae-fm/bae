@@ -8516,10 +8516,12 @@ sheet. On iOS, when a second finger adds a row to the drag, the drop moves the
 row the person lifted last. While the person drags, the
 queue indicates where the entry will land. On a Mac, Windows and Linux it gives
 no indication if the entry would stay where it is or if bae has read neither
-row beside the gap. There an entry moves only within its own part, and an entry
-of what's playing from dropped on Up next adds its track to Up next at that
-place. Tracks and albums dragged from elsewhere go into Up next where they're
-dropped, and at its start when nothing is queued. On a Mac, Windows and Linux,
+row beside the gap. There the entry lands above the row under the pointer while
+the pointer is above that row's middle, and below it otherwise. There an entry
+moves only within its own part, and an entry of what's playing from dropped on
+Up next adds its track to Up next at that place. Tracks and albums dragged from
+elsewhere go into Up next where they're dropped, and at its start when nothing
+is queued. On a Mac, Windows and Linux,
 while a remove is out, no row of the queue starts a drag, and a removed row
 leaves at once; on Windows and Linux the rows under it move up over 200 ms,
 except at the queue's end, where the rows above it move down over the same
@@ -8547,9 +8549,9 @@ that first one. On a Mac, Windows and Linux the part keeps its other rows too as
 them, so the dragged row shows once: a change that playback or another
 client makes in the meantime shows when the move returns, and a row the person
 removes leaves at once. On Windows and Linux a part that empties shows no
-rows. While a move of
-an Up next row is out, Up next there takes no dropped tracks and shows no line
-for them, since its rows may differ from the stored ones. When the dragged row
+rows. On a Mac, Windows and Linux, while a move of an Up next row is out, Up
+next takes no dropped tracks and shows no line for them, since its rows may
+differ from the stored ones. When the dragged row
 has left the part before the drop, the queue on a Mac, the iPhone, Windows and
 Linux still shows it at the place where the person dropped it until the move
 returns. On the iPhone, when playback took the lifted track, the drop moves

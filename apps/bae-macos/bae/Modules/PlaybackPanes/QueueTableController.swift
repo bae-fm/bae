@@ -678,33 +678,41 @@ extension QueueTableController {
         )
     }
 
-    /// What `payload` dropped before table row `row` does, and where the
-    /// drop line goes.
+    /// What `payload` does dropped where the drag's pointer is, nil when the
+    /// drop goes nowhere.
     private func drop(
         _ payload: QueuePayload,
-        before row: Int
-    ) -> (drop: QueueDrop, line: Int)? {
+        at info: NSDraggingInfo
+    ) -> BridgeQueueDrop? {
         var startedHere = false
         if case .entry(_, let entryId, _) = payload {
             startedHere = entryId == dragged?.item.id
         }
-        return layout.drop(payload, startedHere: startedHere, before: row)
+        let drop = bridgeQueueDrop(
+            layout: layout.bridged,
+            payload: payload.bridged,
+            underPointer: table.rowUnderPointer(of: info),
+            upNextMoveOut: held[.manual] != nil
+        )
+        return drop.flatMap {
+            $0.isTaken(startedHere: startedHere) ? $0 : nil
+        }
     }
 
     /// The gap around the place `place` of `lane`, between the rows as the
     /// table draws them, which a drop of the entry `entryId` there names. Nil
-    /// when the drop moves nothing: a row beside the gap is the entry's own,
-    /// or neither row beside it has been read.
+    /// when the drop moves nothing.
     private func gap(
         for entryId: String,
         at place: Int,
         in lane: (start: Int, count: Int)
     ) -> BridgeQueueGap? {
-        let above = place > 0 ? rows[lane.start + place - 1].entryId : nil
-        let below =
-            place < lane.count ? rows[lane.start + place].entryId : nil
-        guard above != entryId, below != entryId else { return nil }
-        return bridgeQueueGap(above: above, below: below)
+        bridgeQueueMoveGap(
+            entryId: entryId,
+            above: place > 0 ? rows[lane.start + place - 1].entryId : nil,
+            below: place < lane.count
+                ? rows[lane.start + place].entryId : nil
+        )
     }
 
     private func reportDropBug(_ detail: AppBug) {
@@ -912,32 +920,34 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_: NSTableView, shouldSelectRow _: Int) -> Bool { false }
 
+    /// The pointer says where a drop goes, not AppKit's proposed row.
     func tableView(
         _ tableView: NSTableView,
         validateDrop info: NSDraggingInfo,
-        proposedRow row: Int,
+        proposedRow _: Int,
         proposedDropOperation _: NSTableView.DropOperation
     ) -> NSDragOperation {
         guard let payload = payload(of: info),
-            let (drop, line) = drop(payload, before: row)
+            let drop = drop(payload, at: info)
         else {
             hideLine()
             return []
         }
-        tableView.setDropRow(line, dropOperation: .above)
         switch drop {
-        case .reorder(let id, let place):
+        case .reorder(let id, let place, let line):
+            tableView.setDropRow(Int(line), dropOperation: .above)
             if let dragged, let lane = layout.entries(of: id),
-                gap(for: dragged.item.id, at: place, in: lane) != nil
+                gap(for: dragged.item.id, at: Int(place), in: lane) != nil
             {
-                showLine(before: line)
+                showLine(before: Int(line))
             }
             else {
                 hideLine()
             }
             return .move
-        case .insert:
-            showLine(before: line)
+        case .insert(_, let line):
+            tableView.setDropRow(Int(line), dropOperation: .above)
+            showLine(before: Int(line))
             return .copy
         }
     }
@@ -945,21 +955,21 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
     func tableView(
         _: NSTableView,
         acceptDrop info: NSDraggingInfo,
-        row: Int,
+        row _: Int,
         dropOperation _: NSTableView.DropOperation
     ) -> Bool {
         defer { hideLine() }
         guard let payload = payload(of: info),
-            let (drop, _) = drop(payload, before: row)
+            let drop = drop(payload, at: info)
         else { return false }
         switch (drop, payload) {
-        case (.reorder(let id, let place), _):
-            return commitReorder(id, at: place)
-        case (.insert(let gap), .entry(_, _, let trackId)):
-            actions?.onInsertTracks([trackId], gap)
+        case (.reorder(let id, let place, _), _):
+            return commitReorder(id, at: Int(place))
+        case (.insert(let gap, _), .entry(_, _, let trackId)):
+            actions?.onInsertTracks([trackId], Int(gap))
             return true
-        case (.insert(let gap), .tracks):
-            take(tracksOf: info, into: gap)
+        case (.insert(let gap, _), .tracks):
+            take(tracksOf: info, into: Int(gap))
             return true
         }
     }
