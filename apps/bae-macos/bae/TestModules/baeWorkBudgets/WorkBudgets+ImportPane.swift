@@ -29,20 +29,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let openFolderDocumentExceptions = exceptions(
-        of: .importPane(.openFolderDocument),
-        [
-            (
-                "The viewer opens in a panel over the window, then the panel takes the keyboard, and the panel's views run for each.",
-                [
-                    "DocumentViewerView": [.body: 2],
-                    "MacButton": [.body: 2],
-                    "MacModal": [.body: 2],
-                ]
-            )
-        ]
-    )
-
     static let openFolderPictureTurns = TurnException(
         interaction: .importPane(.openFolderPicture),
         turns: 4,
@@ -54,8 +40,8 @@ extension WorkBudgets {
         of: .importPane(.openFolderPicture),
         [
             (
-                "The lightbox opens in a panel over the window, the panel takes the keyboard, and the folder's pictures answer.",
-                ["MacAlbumLightbox": [.body: 3]]
+                "The lightbox opens in a panel over the window with no picture on it, then shows the picture as core's read of the folder's pictures answers.",
+                ["MacAlbumLightbox": [.body: 2]]
             )
         ]
     )
@@ -73,7 +59,6 @@ extension WorkBudgets {
     static let importPaneExceptions: [[Exception]] = [
         returnToAFolderExceptions,
         dropCoverExceptions,
-        openFolderDocumentExceptions,
         openFolderPictureExceptions,
         identifyImportFolderExceptions,
         searchImportFolderExceptions,

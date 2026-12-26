@@ -2007,6 +2007,12 @@ reason = "GPUI's store has no lookup of a row's cover: a row paints the cover th
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ModalFocusTests+Stack.swift::openLayerReadsTheStoreThatReplacesTheFirst",
+]
+reason = "A Mac layer's panel is a window of its own that takes its stores from what the window's host installs, and the Windows and Linux app draws a sheet in its window, with the stores that the sheet's content captures."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::aWriteTheSheetStartedGoesOnAfterDone",
 ]
 reason = "Closing a screen on a Mac does not stop a write the person started there, and on Windows and Linux closing the pictures stops their writes."

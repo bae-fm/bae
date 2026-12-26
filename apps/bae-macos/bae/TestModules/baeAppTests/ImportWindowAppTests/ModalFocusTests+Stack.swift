@@ -202,6 +202,67 @@ extension ModalFocusTests {
         }
     }
 
+    /// The store a host installs, which a test replaces, as a library that
+    /// replaces the open one replaces the app's stores.
+    @MainActor
+    @Observable
+    final class HostedStore {
+        var uiStore = UiStore()
+    }
+
+    private struct ReplaceableStoreHost: View {
+        let hosted: HostedStore
+        let presented: Presented
+        let modals: ModalWindows
+
+        var body: some View {
+            EnvironmentHost(
+                uiStore: hosted.uiStore,
+                presented: presented,
+                modals: modals
+            )
+        }
+    }
+
+    @Test(
+        "An open layer reads the store its host installs in place of the first",
+        AppHost.foreground
+    )
+    func openLayerReadsTheStoreThatReplacesTheFirst() async throws {
+        let hosted = HostedStore()
+        let presented = Presented()
+        presented.layers = [
+            MacLayer(id: "probe") { EnvironmentProbe() }
+        ]
+        try await SnapshotTestSupport.withHostedWindow(
+            ReplaceableStoreHost(
+                hosted: hosted,
+                presented: presented,
+                modals: modals
+            ),
+            size: NSSize(width: 400, height: 300)
+        ) { _, _ in
+            hosted.uiStore.presentDocument(name: "first.log", text: "Log")
+            let panel = try await LayerPanels.top(modals)
+            @MainActor
+            func shows(_ words: String) throws -> Bool {
+                try AccessibilityTree.read(of: panel, subject: "probe").nodes
+                    .contains { $0.namesAndValueWords.contains(words) }
+            }
+            try await SnapshotTestSupport.untilWindows {
+                try shows("first.log dark")
+            }
+            let replacement = UiStore()
+            replacement.presentDocument(name: "second.log", text: "Log")
+            hosted.uiStore = replacement
+            try await SnapshotTestSupport.untilWindows {
+                try shows("second.log dark")
+            }
+            presented.layers = []
+            try await LayerPanels.closed(modals)
+        }
+    }
+
     /// A text in a font of its own and a button turned off.
     private struct StyledLayer: View {
         var body: some View {

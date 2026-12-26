@@ -18,11 +18,11 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "these views run their bodies again at each step as the pictures open over the window and the shown one loads",
+                "the picture viewer opens over the window with no picture on it, then shows the picture as core's read of the release's pictures answers",
                 [
-                    "MacAlbumLightbox": [.body: 3]
+                    "MacAlbumLightbox": [.body: 2]
                 ]
-            ),
+            )
         ]
     )
 }

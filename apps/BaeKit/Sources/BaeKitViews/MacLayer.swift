@@ -40,14 +40,33 @@ import BaeKit
     /// window installs: the app's stores, or a test's or shot's own. A
     /// layer's panel is a window of its own, so its content inherits nothing
     /// from the view that presents it.
-    struct LayerEnvironment {
+    struct LayerEnvironment: Equatable {
+        /// One host's values.
+        fileprivate struct Installation {
+            /// Made as the host's body installs the values, so it stays the
+            /// same when SwiftUI runs the transform again for that run of the
+            /// body.
+            let id: UUID
+            let install: @MainActor (AnyView) -> AnyView
+        }
+
         /// Each host's installation, the outermost host's first.
-        fileprivate var installations: [@MainActor (AnyView) -> AnyView] = []
+        fileprivate var installations: [Installation] = []
+
+        /// Equal values have the same installations in the same order. A
+        /// host's closure can't be compared, and without this SwiftUI takes
+        /// each new value as a change, so an open layer draws again when
+        /// nothing it shows changed.
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.installations.elementsEqual(rhs.installations) {
+                $0.id == $1.id
+            }
+        }
 
         /// `content` with every host's values, the nearest host's winning.
         @MainActor
         func install(on content: AnyView) -> AnyView {
-            installations.reversed().reduce(content) { $1($0) }
+            installations.reversed().reduce(content) { $1.install($0) }
         }
     }
 
@@ -70,22 +89,20 @@ import BaeKit
         public let layoutDirection: LayoutDirection
 
         /// Equal values install the same, so SwiftUI runs no view that reads
-        /// them again while its host's look stays.
+        /// them again while its hosts and its look stay.
         public static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.installsTheSame(as: rhs)
         }
 
         /// Whether a view that `other` installed draws the same once these
-        /// values install it: the same modal stack, look, colour scheme and
-        /// layout direction, from as many hosts, whose values stay for their
-        /// window's life.
+        /// values install it: the same modal stack, look, colour scheme,
+        /// layout direction and hosts' installations.
         public func installsTheSame(as other: HostedEnvironment?) -> Bool {
             guard let other else { return false }
             return modals === other.modals && appearance == other.appearance
                 && scheme == other.scheme
                 && layoutDirection == other.layoutDirection
-                && layers.installations.count
-                    == other.layers.installations.count
+                && layers == other.layers
         }
 
         /// `content` drawn with these values.
@@ -167,10 +184,13 @@ import BaeKit
             // when it draws a window off the main thread, so the transform
             // is `@Sendable`, which takes it off the main actor; a
             // main-actor closure traps there.
-            install(
+            let id = UUID()
+            return install(
                 AnyView(
                     transformEnvironment(\.layerEnvironment) { @Sendable in
-                        $0.installations.append { AnyView(install($0)) }
+                        $0.installations.append(
+                            .init(id: id) { AnyView(install($0)) }
+                        )
                     }
                 )
             )
