@@ -92,3 +92,52 @@ struct MacArtistGroupHeading: View {
         }
     }
 }
+
+extension AlbumGridSlotContent {
+    /// The heading of the artist's group `section` among the rows; `open`
+    /// opens the artist.
+    @MainActor
+    static func heading(
+        _ section: BridgeLibraryBrowseSection,
+        open: @escaping () -> Void
+    ) -> AlbumGridSlotContent {
+        AlbumGridSlotContent(shows: .init(heading: section)) {
+            AnyView(
+                MacArtistGroupHeading(
+                    name: section.title,
+                    picture: section.image,
+                    open: open
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            )
+        }
+    }
+
+    /// The pinned strip of the artist's group `section`; `open` opens the
+    /// artist.
+    @MainActor
+    static func pinnedStrip(
+        _ section: BridgeLibraryBrowseSection,
+        open: @escaping () -> Void
+    ) -> AlbumGridSlotContent {
+        AlbumGridSlotContent(shows: .init(heading: section)) {
+            AnyView(
+                MacArtistGroupHeading(
+                    name: section.title,
+                    picture: section.image,
+                    pinned: true,
+                    open: open
+                )
+                // The scroll view reaches up over the library heading's last
+                // points, above the strip, where the covers would show
+                // through.
+                .background(alignment: .top) {
+                    Rectangle()
+                        .fill(Theme.background)
+                        .frame(height: albumGridRingReach)
+                        .offset(y: -albumGridRingReach)
+                }
+            )
+        }
+    }
+}

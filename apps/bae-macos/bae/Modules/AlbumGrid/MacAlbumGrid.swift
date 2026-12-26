@@ -153,23 +153,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                     )
                 },
                 strip: { section in
-                    AnyView(
-                        MacArtistGroupHeading(
-                            name: section.title,
-                            picture: section.image,
-                            pinned: true,
-                            open: { uiStore.openPerson(section.id) }
-                        )
-                        // The scroll view reaches up over the library
-                        // heading's last points, above the strip, where the
-                        // covers would show through.
-                        .background(alignment: .top) {
-                            Rectangle()
-                                .fill(Theme.background)
-                                .frame(height: albumGridRingReach)
-                                .offset(y: -albumGridRingReach)
-                        }
-                    )
+                    .pinnedStrip(section) { uiStore.openPerson(section.id) }
                 },
                 list: list,
                 selection: selection,
@@ -541,31 +525,23 @@ extension MacAlbumGrid {
         opening: AlbumGridState.Page?,
         closing: AlbumGridState.Page?
     ) -> AlbumGridSlotContent? {
-        var shows = AlbumGridSlotContent.Shows(cell: cell)
         switch cell {
         case .detail(let albumId):
             guard
                 let page = opening?.albumId == albumId ? opening : closing,
                 page.albumId == albumId
             else { return nil }
-            shows.detail = AlbumGridSlotContent.Detail(
-                openCount: openCount,
-                reader: ObjectIdentifier(page.reader)
-            )
-            return AlbumGridSlotContent(shows: shows) {
+            return AlbumGridSlotContent(
+                shows: .detail(
+                    albumId: albumId,
+                    openCount: openCount,
+                    reader: ObjectIdentifier(page.reader)
+                )
+            ) {
                 AnyView(detailSlot(albumId, reader: page.reader))
             }
         case .heading(let section):
-            return AlbumGridSlotContent(shows: shows) {
-                AnyView(
-                    MacArtistGroupHeading(
-                        name: section.title,
-                        picture: section.image,
-                        open: { uiStore.openPerson(section.id) }
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                )
-            }
+            return .heading(section) { uiStore.openPerson(section.id) }
         case .album, .placeholder:
             return nil
         }

@@ -65,7 +65,7 @@ struct AlbumGridInput {
     let slot: (AlbumGridCell) -> AlbumGridSlotContent?
     /// The pinned strip of an artist's group, which the grid keeps under the
     /// library's heading while that artist's albums scroll.
-    let strip: (BridgeLibraryBrowseSection) -> AnyView
+    let strip: (BridgeLibraryBrowseSection) -> AlbumGridSlotContent
     /// The list the cells are read from, whose pages the grid holds.
     let list: AlbumList
     /// The multi-selection, which tints the cards of its albums.
@@ -85,24 +85,22 @@ struct AlbumGridInput {
 /// that changes, it reads from an observable store.
 struct AlbumGridSlotContent {
     /// The values the view is built from.
-    struct Shows: Equatable {
-        let cell: AlbumGridCell
-        // periphery:ignore - compared by the synthesized Equatable to tell a
-        // changed slot, never read.
-        /// What only the detail's view is built from; nil for any other cell.
-        var detail: Detail?
-    }
+    enum Shows: Equatable {
+        /// An artist's heading or pinned strip: the artist's id, name and
+        /// picture.
+        case heading(artistId: String, name: String, picture: BridgeImageRef?)
+        /// The open album's detail: the album, how many details the grid has
+        /// opened where none stood, which the detail's view is named by, and
+        /// the reader of the album's page.
+        case detail(albumId: String, openCount: Int, reader: ObjectIdentifier)
 
-    /// The values of the detail's view beside its cell.
-    struct Detail: Equatable {
-        // periphery:ignore - compared by the synthesized Equatable to tell a
-        // changed slot, never read.
-        /// How many details the grid has opened where none stood, which the
-        /// detail's view is named by.
-        let openCount: Int
-        // periphery:ignore - compared by the synthesized Equatable to tell a
-        // changed slot, never read.
-        let reader: ObjectIdentifier
+        init(heading section: BridgeLibraryBrowseSection) {
+            self = .heading(
+                artistId: section.id,
+                name: section.title,
+                picture: section.image
+            )
+        }
     }
 
     let shows: Shows
@@ -674,7 +672,9 @@ extension AlbumGridDocumentView {
     ) -> AlbumGridSlotView? {
         if let existing = slots[id]?.hosted {
             existing.layoutDirection = direction
-            if redraw, !draw(cell, in: existing, input: input) { return nil }
+            if redraw, !draw(cell, in: existing, input: input) {
+                return nil
+            }
             return existing
         }
         let root = AnyView(EmptyView())
@@ -707,39 +707,56 @@ extension AlbumGridDocumentView {
         return slot
     }
 
-    /// Gives `view` the view of `cell`, unless it shows that already in the
-    /// same environment.
+    /// Gives `view` what the input shows in `cell`; false, with the error
+    /// shown, when the input gives none.
     private func draw(
         _ cell: AlbumGridCell,
         in view: AlbumGridSlotView,
         input: AlbumGridInput
     ) -> Bool {
-        if let drawn = view.drawn, drawn.inputNumber == inputCount,
-            drawn.shows.cell == cell
+        draw(cell, in: view, inputNumber: inputCount) {
+            guard let content = input.slot(cell) else {
+                input.showError(
+                    reportBug(
+                        operation: "draw a grid slot",
+                        detail: "The grid input gives no view for \(cell)"
+                    )
+                )
+                return nil
+            }
+            return content
+        }
+    }
+
+    /// Gives `view` the view of `cell` that `content` of the input numbered
+    /// `inputNumber` makes, unless the view shows that already in the same
+    /// environment; false when there is no content.
+    func draw(
+        _ cell: AlbumGridCell,
+        in view: AlbumGridSlotView,
+        inputNumber: Int,
+        content: () -> AlbumGridSlotContent?
+    ) -> Bool {
+        if let drawn = view.drawn, drawn.inputNumber == inputNumber,
+            drawn.cell == cell
         {
             return true
         }
-        guard let content = input.slot(cell) else {
-            input.showError(
-                reportBug(
-                    operation: "draw a grid slot",
-                    detail: "The grid input gives no view for \(cell)"
-                )
-            )
-            return false
-        }
+        guard let content = content() else { return false }
         if var drawn = view.drawn, drawn.shows == content.shows,
             drawn.hosted?.installsTheSame(as: hosted) ?? (hosted == nil)
         {
-            drawn.inputNumber = inputCount
+            drawn.cell = cell
+            drawn.inputNumber = inputNumber
             view.drawn = drawn
             return true
         }
         view.setRoot(root(content.view(), in: cell.isDetail ? view : nil))
         view.drawn = AlbumGridSlotView.DrawnContent(
+            cell: cell,
             shows: content.shows,
             hosted: hosted,
-            inputNumber: inputCount
+            inputNumber: inputNumber
         )
         return true
     }

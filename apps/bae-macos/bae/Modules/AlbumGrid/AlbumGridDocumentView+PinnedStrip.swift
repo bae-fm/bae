@@ -2,12 +2,9 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// The pinned strip's view, and what it shows.
+/// The pinned strip's view, and what places it.
 struct AlbumGridPinnedStrip {
     var view: AlbumGridSlotView?
-    var sectionId: String?
-    /// The input the strip drew.
-    var input = -1
     /// What the last pass placed the strip from, which a scroll that runs no
     /// pass places it from again.
     var last: Placement?
@@ -102,12 +99,8 @@ extension AlbumGridDocumentView {
             metrics: drawn.metrics
         )
         let strip = pinned.view ?? makePinnedStrip()
-        if pinned.sectionId != section.id
-            || pinned.input != drawnInput
-        {
-            strip.setRoot(hosted.installed(on: input.strip(section)))
-            pinned.sectionId = section.id
-            pinned.input = drawnInput
+        _ = draw(.heading(section), in: strip, inputNumber: drawnInput) {
+            input.strip(section)
         }
         strip.layoutDirection = direction
         strip.contentWidth = frame.width
@@ -187,6 +180,5 @@ extension AlbumGridDocumentView {
     /// the line.
     private func hidePinnedStrip() {
         pinned.view?.isHidden = true
-        pinned.sectionId = nil
     }
 }

@@ -119,11 +119,11 @@ final class AlbumGridSlotView: NSView {
     var contentHeight: CGFloat { host.view.frame.height }
 
     /// What `rootView` was last built to show, and the environment it was
-    /// given; nil for a view whose root its grid sets on its own, as the
-    /// pinned strip's.
+    /// given; nil before the grid gives the view its first root.
     var drawn: DrawnContent?
 
     struct DrawnContent {
+        var cell: AlbumGridCell
         let shows: AlbumGridSlotContent.Shows
         let hosted: HostedEnvironment?
         var inputNumber: Int

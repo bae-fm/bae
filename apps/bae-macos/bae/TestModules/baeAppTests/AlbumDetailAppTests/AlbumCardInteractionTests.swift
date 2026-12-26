@@ -448,9 +448,11 @@ extension AlbumCardInteractionTests {
             let id = shared.album.id
             try await run.scroll(to: .end)
             let far = try Self.cardMiddle(of: id, under: "artist-2", in: run)
-            try run.click(at: far)
-            try await run.settled("the detail to open") {
-                run.showsDetail(of: id)
+            try await run.checkBudget(.openAlbumDetail) {
+                try run.click(at: far)
+                try await run.settled("the detail to open") {
+                    run.showsDetail(of: id)
+                }
             }
             #expect(try Self.openStates(of: title, in: run) == [true])
 
