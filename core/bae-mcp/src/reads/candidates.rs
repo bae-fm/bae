@@ -329,7 +329,7 @@ fn folder_of(
             entry.runtime.import,
             None,
             entry.block.as_ref(),
-            failure.as_ref().map(|failure| &failure.reason),
+            failure.as_ref().map(|failure| &failure.error),
         ),
     };
     let draft = stage.ok().map(|(draft, tracks, failure)| ListedDraft {

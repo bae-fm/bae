@@ -87,7 +87,7 @@ struct CoverDocument {
 pub(super) struct ReleaseColumns {
     pub(super) name: String,
     pub(super) block: (Option<String>, Option<String>, Option<String>),
-    pub(super) failure: Option<bae_import_base::ImportFailureReason>,
+    pub(super) failure: Option<bae_diagnostics::UiError>,
     pub(super) facts: RuntimeFactColumns,
     pub(super) invalid: Option<InvalidColumns>,
     pub(super) shown: ShownColumns,
@@ -159,7 +159,7 @@ pub(super) fn release_columns(json: &str) -> Result<ReleaseColumns, DbError> {
         block: row.block,
         failure: row
             .failure
-            .map(|(detail, category)| bae_import_tables::import_state::reason_of(detail, &category))
+            .map(|(detail, category)| bae_import_tables::import_state::error_of(detail, &category))
             .transpose()?,
         facts: RuntimeFactColumns::new(
             identification,

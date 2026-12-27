@@ -62,7 +62,7 @@ pub enum CandidateImportStatus {
         release: bae_import_base::ImportedRelease,
     },
     Error {
-        failure: bae_import_base::ImportFailureReason,
+        failure: bae_diagnostics::UiError,
     },
     /// A release read from several folders that cannot be worked on as it
     /// stands, and why.
@@ -84,7 +84,7 @@ impl CandidateImportStatus {
         running: Option<bae_import_base::ImportStep>,
         imported: Option<&bae_import_base::ImportedRelease>,
         blocked: Option<&bae_import_base::GroupingBlock>,
-        failure: Option<&bae_import_base::ImportFailureReason>,
+        failure: Option<&bae_diagnostics::UiError>,
     ) -> Option<Self> {
         match running {
             Some(step) => Some(Self::Importing { step }),

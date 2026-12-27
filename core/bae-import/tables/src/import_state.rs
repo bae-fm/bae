@@ -62,7 +62,7 @@ pub use cover_rows::StoredCover;
 use failure_rows::delete_failure_on;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 use failure_rows::load_failure_on;
-pub use failure_rows::{failure_of, reason_of};
+pub use failure_rows::{error_of, failure_of};
 pub(super) use file_decision_rows::load_candidate_file_edits_on;
 use file_decision_rows::{delete_file_edits, insert_file_edits, settle_scanned_candidates};
 pub use import_commit::ImportCommitError;

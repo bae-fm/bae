@@ -132,7 +132,10 @@ async fn a_failed_import_stays_pending_until_its_retry_lands_in_done() {
     assert_eq!(
         row.import_status,
         Some(TriageImportStatus::Error {
-            failure: bae_import_base::ImportFailureReason::error("it broke")
+            failure: bae_diagnostics::UiError::diagnostic(
+                bae_diagnostics::UiErrorCategory::Import,
+                "it broke",
+            )
         })
     );
     assert_eq!(live.row.standing, Some(bae_import_base::PendingStanding::ImportError));
@@ -564,7 +567,10 @@ async fn a_stored_failure_keeps_the_row_pending_saying_why() {
     assert_eq!(
         failed[0].import_status,
         Some(bae_import_base::TriageImportStatus::Error {
-            failure: bae_import_base::ImportFailureReason::error("the disk filled")
+            failure: bae_diagnostics::UiError::diagnostic(
+                bae_diagnostics::UiErrorCategory::Import,
+                "the disk filled",
+            )
         }),
         "with no runtime entry of its own"
     );

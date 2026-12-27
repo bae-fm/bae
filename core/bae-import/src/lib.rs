@@ -214,7 +214,7 @@ pub use bae_import_base::folder_scanner::{
     InvalidReason, ReleaseFileScope, ReleasePart,
 };
 pub use bae_import_base::grouping::GroupingBlock;
-pub use bae_import_base::import_failure::{ImportFailure, ImportFailureReason};
+pub use bae_import_base::import_failure::ImportFailure;
 #[cfg(any(test, feature = "test-utils"))]
 pub use bae_import_base::mapping::mapping_tracks;
 pub use bae_import_base::mapping::{

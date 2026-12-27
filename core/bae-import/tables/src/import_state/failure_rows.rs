@@ -2,9 +2,8 @@
 //! Its table is `failure_rows.sql`, which every device's library holds.
 
 use super::*;
-use bae_diagnostics::{category_column, category_of};
+use bae_diagnostics::{category_column, category_of, UiError};
 use bae_import_base::ImportFailure;
-use bae_import_base::ImportFailureReason;
 use bae_store::WriteStatements as _;
 use bae_util::timestamp::StoredTimestamp as _;
 
@@ -49,7 +48,7 @@ pub fn failure_of(
     failed_at: &str,
 ) -> Result<ImportFailure, DbError> {
     Ok(ImportFailure {
-        reason: reason_of(error, category)?,
+        error: error_of(error, category)?,
         failed_at: bae_util::timestamp::parse_rfc3339(failed_at).map_err(|parse_error| {
             DbError::unreadable(
                 "import_candidate_failure.failed_at",
@@ -61,10 +60,10 @@ pub fn failure_of(
 
 /// Why an import failed, as the columns `error` and `category` of
 /// `import_candidate_failure` hold it.
-pub fn reason_of(error: String, category: &str) -> Result<ImportFailureReason, DbError> {
+pub fn error_of(error: String, category: &str) -> Result<UiError, DbError> {
     let category = category_of(category)
         .map_err(|unread| DbError::unreadable("import_candidate_failure.category", unread))?;
-    Ok(ImportFailureReason { category, detail: error })
+    Ok(UiError::diagnostic(category, error))
 }
 
 coven::write!(
@@ -112,10 +111,11 @@ fn save_failure_on(
         .into());
     }
     let failed_at = failure.failed_at.to_rfc3339();
+    let UiError::Diagnostic { category, detail, fields: _ } = &failure.error;
     sql.run(&UpsertImportFailureParams {
         content_hash,
-        error: &failure.reason.detail,
-        category: category_column(failure.reason.category.clone()),
+        error: detail,
+        category: category_column(category.clone()),
         failed_at,
     })?;
     Ok(())

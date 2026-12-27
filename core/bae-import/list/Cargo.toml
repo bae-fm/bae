@@ -24,6 +24,8 @@ bae-import-base = { workspace = true }
 bae-import-tables = { workspace = true }
 bae-catalogs = { workspace = true }
 bae-store = { workspace = true }
+# The error a failed import's row carries.
+bae-diagnostics = { workspace = true }
 bae-records = { workspace = true }
 bae-identify = { workspace = true }
 bae-types = { workspace = true }

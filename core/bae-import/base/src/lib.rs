@@ -73,7 +73,7 @@ pub use folder_scanner::{
     InvalidReason, ReleaseFileScope, ReleasePart,
 };
 pub use grouping::GroupingBlock;
-pub use import_failure::{ImportFailure, ImportFailureReason};
+pub use import_failure::ImportFailure;
 pub use library_documents::LibraryDocumentError;
 #[cfg(any(test, feature = "test-utils"))]
 pub use mapping::mapping_tracks;

@@ -72,7 +72,7 @@ impl ImportCandidateHead {
             entry.runtime.import,
             imported.as_ref(),
             entry.block.as_ref(),
-            failure.as_ref().map(|failure| &failure.reason),
+            failure.as_ref().map(|failure| &failure.error),
         );
         let placement = match listed.basis.placement.tab() {
             TriageTab::Pending => CandidatePanePlacement::Pending {

@@ -51,7 +51,7 @@ pub use standing::{BadgeTone, NeedsYouReason, PendingBadge, PendingStanding};
 pub fn import_status_of(
     imported: Option<&ImportedRelease>,
     blocked: Option<&crate::GroupingBlock>,
-    failure: Option<&crate::ImportFailureReason>,
+    failure: Option<&bae_diagnostics::UiError>,
 ) -> Option<TriageImportStatus> {
     if let Some(release) = imported {
         return Some(TriageImportStatus::Complete { release: release.clone() });

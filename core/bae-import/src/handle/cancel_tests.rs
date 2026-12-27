@@ -416,8 +416,8 @@ async fn a_cancelled_retry_leaves_the_failure_it_retried() {
     );
     let pane = handle.load_candidate(&key).await.unwrap().unwrap();
     assert_eq!(
-        pane.failure().map(|failure| failure.reason),
-        Some(crate::ImportFailureReason::error(error)),
+        pane.failure().map(|failure| failure.error),
+        Some(bae_diagnostics::UiError::diagnostic(bae_diagnostics::UiErrorCategory::Import, error)),
         "the failure the retry was answering still stands"
     );
     shut_down(handle).await;

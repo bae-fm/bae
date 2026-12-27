@@ -254,7 +254,7 @@ pub enum TriageImportStatus {
     },
     /// The last import failed, and why.
     Error {
-        failure: crate::ImportFailureReason,
+        failure: bae_diagnostics::UiError,
     },
     /// A release read from several folders that cannot be worked on, and why.
     Blocked {

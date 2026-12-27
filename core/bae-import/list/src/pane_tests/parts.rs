@@ -748,10 +748,7 @@ async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unm
         .save_import_candidate_failure(
             &hash,
             0,
-            &ImportFailure {
-                reason: bae_import_base::ImportFailureReason::error("the import failed"),
-                failed_at: fixed_now(),
-            },
+            &ImportFailure::error_only("the import failed", fixed_now()),
         )
         .await
         .unwrap();

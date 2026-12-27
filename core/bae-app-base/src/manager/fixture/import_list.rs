@@ -207,10 +207,10 @@ impl LibraryManager {
                         &content_hash,
                         candidate.file_edit_revision,
                         &bae_import::ImportFailure {
-                            reason: bae_import::ImportFailureReason {
-                                category: bae_diagnostics::UiErrorCategory::Import,
-                                detail: FIXTURE_IMPORT_FAILURE.to_string(),
-                            },
+                            error: bae_diagnostics::UiError::diagnostic(
+                                bae_diagnostics::UiErrorCategory::Import,
+                                FIXTURE_IMPORT_FAILURE,
+                            ),
                             failed_at: bae_store::utc_now(self.clock.as_ref()),
                         },
                     )

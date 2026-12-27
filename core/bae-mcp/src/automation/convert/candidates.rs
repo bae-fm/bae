@@ -85,8 +85,9 @@ fn automation_candidate_from_folder(
         // Any other reads as its draft's form.
         edit: draft.map(|draft| AutomationCandidateEdit::from_core(draft.edit.clone())),
         failure: draft.and_then(|draft| draft.failure.as_ref()).map(|failure| {
+            let bae_diagnostics::UiError::Diagnostic { detail, .. } = &failure.error;
             AutomationImportFailure {
-                error: failure.reason.detail.clone(),
+                error: detail.clone(),
                 failed_at: failure.failed_at.to_rfc3339(),
             }
         }),
@@ -190,9 +191,9 @@ pub(crate) fn automation_import_status(
         CandidateImportStatus::Complete { release } => AutomationImportStatus::Complete {
             release: AutomationImportedRelease::from_core(release.clone()),
         },
-        CandidateImportStatus::Error { failure } => {
-            AutomationImportStatus::Error { error: failure.detail.clone() }
-        }
+        CandidateImportStatus::Error {
+            failure: bae_diagnostics::UiError::Diagnostic { detail, .. },
+        } => AutomationImportStatus::Error { error: detail.clone() },
         // An agent reads the reason in the log's own words.
         CandidateImportStatus::Blocked { reason } => {
             AutomationImportStatus::Error { error: reason.to_string() }

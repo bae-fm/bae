@@ -30,8 +30,7 @@ async fn a_failure_on_a_discovered_candidate_is_replaced_then_cleared() {
         .unwrap()
         .failure
         .expect("the failure is stored");
-    assert_eq!(failure.reason, bae_import_base::ImportFailureReason::error("the folder vanished"));
-    assert_eq!(failure.failed_at, fixed_now());
+    assert_eq!(failure, ImportFailure::error_only("the folder vanished", fixed_now()));
     assert!(tables
         .load_import_candidate_pane_rows(&hash)
         .await
@@ -49,8 +48,8 @@ async fn a_failure_on_a_discovered_candidate_is_replaced_then_cleared() {
         .await
         .unwrap();
     assert_eq!(
-        tables.load_import_candidate_pane_rows(&hash).await.unwrap().failure.unwrap().reason,
-        bae_import_base::ImportFailureReason::error("the disc would not read"),
+        tables.load_import_candidate_pane_rows(&hash).await.unwrap().failure.unwrap(),
+        ImportFailure::error_only("the disc would not read", fixed_now()),
         "the second failure replaces the first"
     );
 }
@@ -143,5 +142,6 @@ async fn an_import_that_met_a_full_disk_reads_back_as_one() {
         .unwrap()
         .failure
         .expect("the failure is stored");
-    assert_eq!(failure.reason.category, bae_diagnostics::UiErrorCategory::DiskFull);
+    let bae_diagnostics::UiError::Diagnostic { category, .. } = failure.error;
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::DiskFull);
 }

@@ -641,10 +641,10 @@ async fn fixture_candidates_carry_what_their_states_name() {
     assert_eq!(
         row("Failed Folder").import_status,
         Some(bae_import::TriageImportStatus::Error {
-            failure: bae_import::ImportFailureReason {
-                category: bae_diagnostics::UiErrorCategory::Import,
-                detail: crate::FIXTURE_IMPORT_FAILURE.to_string()
-            }
+            failure: bae_diagnostics::UiError::diagnostic(
+                bae_diagnostics::UiErrorCategory::Import,
+                crate::FIXTURE_IMPORT_FAILURE,
+            )
         })
     );
 }

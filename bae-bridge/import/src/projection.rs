@@ -140,7 +140,7 @@ impl crate::types::BridgeTriageImportStatus {
                 Self::Complete { release: crate::types::BridgeImportedRelease::from_core(release) }
             }
             bae_import::triage::TriageImportStatus::Error { failure } => {
-                Self::Error { error: bae_bridge_shared::BridgeError::from_core(failure.ui_error()) }
+                Self::Error { error: bae_bridge_shared::BridgeError::from_core(failure) }
             }
             bae_import::triage::TriageImportStatus::Blocked { reason } => {
                 Self::Error { error: bae_bridge_shared::BridgeError::from(&reason) }
@@ -159,7 +159,7 @@ impl crate::types::BridgeCandidateImportStatus {
                 Self::Complete { release: crate::types::BridgeImportedRelease::from_core(release) }
             }
             bae_import::CandidateImportStatus::Error { failure } => {
-                Self::Error { error: bae_bridge_shared::BridgeError::from_core(failure.ui_error()) }
+                Self::Error { error: bae_bridge_shared::BridgeError::from_core(failure) }
             }
             bae_import::CandidateImportStatus::Blocked { reason } => {
                 Self::Error { error: bae_bridge_shared::BridgeError::from(&reason) }
@@ -581,9 +581,8 @@ impl crate::types::BridgeCandidateStage {
         match stage {
             bae_import::CandidateStage::Drafting { failure, pane_failure, opens_on } => {
                 Self::Drafting {
-                    failure: failure.map(|failure| {
-                        bae_bridge_shared::BridgeError::from_core(failure.reason.ui_error())
-                    }),
+                    failure: failure
+                        .map(|failure| bae_bridge_shared::BridgeError::from_core(failure.error)),
                     pane_failure: pane_failure.map(crate::types::BridgePaneFailure::from_core),
                     opens_on: crate::types::BridgeMetadataPresentation::from_core(opens_on),
                 }

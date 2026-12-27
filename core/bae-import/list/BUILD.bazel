@@ -570,6 +570,7 @@ rust_library(
     deps = select({
         "//bazel/config:dev": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -591,6 +592,7 @@ rust_library(
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -612,6 +614,7 @@ rust_library(
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -633,6 +636,7 @@ rust_library(
         ],
         "//bazel/config:gpui_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -654,6 +658,7 @@ rust_library(
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -675,6 +680,7 @@ rust_library(
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -696,6 +702,7 @@ rust_library(
         ],
         "//bazel/config:windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -717,6 +724,7 @@ rust_library(
         ],
         "//bazel/config:windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -738,6 +746,7 @@ rust_library(
         ],
         "//bazel/config:gpui_linux_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -759,6 +768,7 @@ rust_library(
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -780,6 +790,7 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -801,6 +812,7 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -822,6 +834,7 @@ rust_library(
         ],
         "//bazel/config:macos": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -843,6 +856,7 @@ rust_library(
         ],
         "//bazel/config:macos_opt": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -864,6 +878,7 @@ rust_library(
         ],
         "//bazel/config:macos_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -885,6 +900,7 @@ rust_library(
         ],
         "//bazel/config:macos_baeium_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -906,6 +922,7 @@ rust_library(
         ],
         "//bazel/config:macos_release_exports": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -927,6 +944,7 @@ rust_library(
         ],
         "//bazel/config:macos_baeium_release_exports": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",
@@ -948,6 +966,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
             "//core/bae-import/base:bae-import-base",
             "//core/bae-import/tables:bae-import-tables",

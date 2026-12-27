@@ -76,7 +76,7 @@ async fn an_import_that_cannot_open_a_source_writes_nothing_and_a_retry_lands_it
         .unwrap()
         .failure
         .expect("the failed import is recorded on its candidate");
-    let detail = &failure.reason.detail;
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &failure.error;
     assert!(
         detail.contains(&*blocked_name.to_string_lossy()),
         "the failure names the file that would not open: {detail}"
@@ -171,10 +171,8 @@ async fn an_import_that_panics_is_recorded_as_failed_and_the_next_import_runs() 
         .unwrap()
         .failure
         .expect("the panicked import is recorded on its candidate");
-    assert_eq!(
-        failure.reason.detail,
-        "internal import error: an import panicked: the id source broke"
-    );
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = failure.error;
+    assert_eq!(detail, "internal import error: an import panicked: the id source broke");
     assert_eq!(bugs.reports(), Vec::new(), "the panic hook reported the panic");
 
     test.service.queue_import_for_test(&candidate_key, "import-again").await;

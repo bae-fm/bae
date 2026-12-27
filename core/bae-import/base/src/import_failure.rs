@@ -10,22 +10,10 @@ use time::UtcDateTime;
 /// after a relaunch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportFailure {
-    pub reason: ImportFailureReason,
+    /// The category that words its line, and the diagnostic detail a surface
+    /// shows with it.
+    pub error: UiError,
     pub failed_at: UtcDateTime,
-}
-
-/// Why an import failed: the category that words its line, and the diagnostic
-/// detail a surface shows with it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ImportFailureReason {
-    pub category: UiErrorCategory,
-    pub detail: String,
-}
-
-impl ImportFailureReason {
-    pub fn ui_error(&self) -> UiError {
-        UiError::diagnostic(self.category.clone(), &self.detail)
-    }
 }
 
 impl ImportFailure {
@@ -35,20 +23,13 @@ impl ImportFailure {
         // The row keeps the failure as text, so its fields end here.
         let UiError::Diagnostic { category, detail, fields: _ } =
             UiError::of(UiErrorCategory::Import, error);
-        Self { reason: ImportFailureReason { category, detail }, failed_at }
-    }
-}
-
-#[cfg(any(test, feature = "test-utils"))]
-impl ImportFailureReason {
-    pub fn error(detail: impl Into<String>) -> Self {
-        Self { category: UiErrorCategory::Import, detail: detail.into() }
+        Self { error: UiError::diagnostic(category, detail), failed_at }
     }
 }
 
 #[cfg(any(test, feature = "test-utils"))]
 impl ImportFailure {
     pub fn error_only(error: impl Into<String>, failed_at: UtcDateTime) -> Self {
-        Self { reason: ImportFailureReason::error(error), failed_at }
+        Self { error: UiError::diagnostic(UiErrorCategory::Import, error.into()), failed_at }
     }
 }
