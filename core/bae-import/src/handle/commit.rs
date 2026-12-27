@@ -36,29 +36,38 @@ impl ImportServiceHandle {
 
     /// Run a durable write to completion once it has been asked for.
     ///
-    /// The write runs as a task on the import runtime and this only waits on
+    /// The write runs as a task of the service's set and this only waits on
     /// it, so dropping the caller's future ends the wait and nothing else.
     /// Coven commits a write whether or not the future that asked survives, so
-    /// the bookkeeping and lock release after it must run too. Fails through
-    /// `From<TaskFailed>` only when the task panicked, which is reported as a
-    /// bug, or the runtime is gone.
-    pub(crate) async fn committed<V, E>(
+    /// the bookkeeping and lock release after it must run too. The service's
+    /// stop waits for the write, so what a write waits on before it stores
+    /// anything, such as a catalog's answer, it waits on through
+    /// [`Self::unless_stopped`]. Fails with [`crate::ImportError::Stopped`]
+    /// once the service has stopped, and as an internal error when the task
+    /// panicked, which is reported as a bug, or the runtime is gone.
+    pub(crate) async fn committed<V>(
         &self,
-        write: impl std::future::Future<Output = Result<V, E>> + Send + 'static,
-    ) -> Result<V, E>
+        write: impl std::future::Future<Output = Result<V, crate::ImportError>> + Send + 'static,
+    ) -> Result<V, crate::ImportError>
     where
         V: Send + 'static,
-        E: From<bae_util::task_failure::TaskFailed> + Send + 'static,
     {
-        let write = bae_util::task_failure::caught("a candidate write", write);
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "joined at once: the write's panic comes back at its join"
-        )]
-        let write = self.runtime_handle.spawn(write);
-        bae_util::task_failure::joined("a candidate write", write)
-            .await
-            .map_err(|failed| self.services.diagnostics.bug(failed))?
+        let ran = self.tasks.run_tracked("a candidate write", |_stop| write, |ended| ended).await;
+        match ran {
+            Ok(Ok(written)) => written,
+            Ok(Err(bug)) => Err(bae_util::task_failure::TaskFailed::Panicked(bug).into()),
+            Err(bae_diagnostics::TrackedRunError::Closed(_)) => Err(crate::ImportError::Stopped),
+            Err(bae_diagnostics::TrackedRunError::Unfinished(failed)) => Err(failed.into()),
+        }
+    }
+
+    /// `wait`, given up once the service stops: for what a write waits on
+    /// before it stores anything, and that its stop need not wait for.
+    pub(super) async fn unless_stopped<T>(
+        &self,
+        wait: impl std::future::Future<Output = T>,
+    ) -> Result<T, crate::ImportError> {
+        self.tasks.stop_token().run_until_cancelled(wait).await.ok_or(crate::ImportError::Stopped)
     }
 }
 

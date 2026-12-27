@@ -39,8 +39,7 @@ impl ImportServiceHandle {
     /// written has no one to fail to, so it is a bug, reported as one.
     pub fn cancel_all_imports_in_background(&self) {
         let this = self.clone();
-        self.services.diagnostics.spawn_reported(
-            &self.runtime_handle,
+        let started = self.tasks.spawn_to_end(
             "cancel every waiting import",
             async move {
                 if let Err(error) = this.cancel_all_imports().await {
@@ -50,6 +49,10 @@ impl ImportServiceHandle {
             // Reported; no one waits to hear more.
             |_| {},
         );
+        // A stopped service has cancelled every import already.
+        if let Err(closed) = started {
+            debug!("{closed}");
+        }
     }
 
     /// Hold every import that reaches `point` from now on, until the returned

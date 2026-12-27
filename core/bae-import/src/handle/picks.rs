@@ -264,7 +264,9 @@ impl ImportServiceHandle {
         let (candidate, stored) = self.metadata_write_base(&candidate_key).await?;
         let StoredPreparation { preparation: current, lookup_choices, .. } = stored;
         let content_hash = candidate.files.content_hash();
-        let prepared = self.release_for_pick(&candidate_key, &link.record, steps).await?;
+        let prepared = self
+            .unless_stopped(self.release_for_pick(&candidate_key, &link.record, steps))
+            .await??;
         let release = &prepared.release;
         // Picking a result of a typed search reads its documents: what they
         // state its album is joins the search's cards.
@@ -299,9 +301,13 @@ impl ImportServiceHandle {
         // A partner that fails to load fails the pick, leaving the previous
         // one in place.
         let prepared_partners = self
-            .release_reads
-            .partners(&link.record, &link.partners, CallClass::AWAITED, steps)
-            .await?;
+            .unless_stopped(self.release_reads.partners(
+                &link.record,
+                &link.partners,
+                CallClass::AWAITED,
+                steps,
+            ))
+            .await??;
         for partner in &prepared_partners {
             self.services
                 .tables
@@ -331,7 +337,7 @@ impl ImportServiceHandle {
         let text =
             bae_identify::CandidateText::of_stored(current.signals.as_ref(), &lookup_choices);
         let metadata = self
-            .external_candidate_metadata(
+            .unless_stopped(self.external_candidate_metadata(
                 release,
                 reading.values,
                 prepared_partners,
@@ -339,8 +345,8 @@ impl ImportServiceHandle {
                 &current.metadata.draft,
                 bae_identify::row_facts::folder_pressing_year(&text, &records),
                 steps,
-            )
-            .await?;
+            ))
+            .await??;
         let settled_by_choice = bae_identify::TerminalVerdict::of_pick(picked, folder_tracks);
         let _commit = self.services.folder_state_commit.lock("pick a release").await;
         self.services

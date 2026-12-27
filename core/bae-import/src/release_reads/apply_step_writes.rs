@@ -107,8 +107,7 @@ impl Drop for RunningStep<'_> {
         let apply = self.apply.clone();
         // No caller waits on the delete, so the panic callback has no
         // waiter to fail and does nothing; the panic hook reports the panic.
-        let _task = self.reads.diagnostics.spawn_reported(
-            &self.reads.runtime,
+        let started = self.reads.tasks.spawn_to_end(
             "delete a dropped apply's step",
             async move {
                 if let Err(error) = tables.end_catalog_apply_step(&apply).await {
@@ -117,6 +116,11 @@ impl Drop for RunningStep<'_> {
             },
             |_panic| {},
         );
+        // The service stopped, so the library is closing: the next open
+        // empties every apply's step.
+        if let Err(closed) = started {
+            tracing::debug!("{closed}");
+        }
     }
 }
 

@@ -204,39 +204,40 @@ pub async fn start_library_services(
             tracing::warn!(%error, "bae could not read the available parallelism and will measure one track at a time");
             std::num::NonZeroUsize::MIN
         });
-        let release_editor = release_editor(
-            &store,
-            &records,
-            &profiles,
-            &import_tables,
-            &catalogs,
-            &remote_images,
-            &files,
-            loudness_parallelism,
-            &diagnostics,
-            runtime_handle.clone(),
-            &clock,
-            &ids,
-            &closing,
-        );
         let import = bae_import::ImportService::start(
-            runtime_handle,
+            runtime_handle.clone(),
             store.clone(),
             records.clone(),
             cover_lists,
             catalogs.clone(),
             remote_images.clone(),
             profiles.clone(),
-            diagnostics,
-            import_tables,
+            diagnostics.clone(),
+            import_tables.clone(),
             import_list,
-            clock,
-            ids,
-            files,
+            clock.clone(),
+            ids.clone(),
+            files.clone(),
             loudness_parallelism,
             closing.child_token(),
         )
         .await?;
+        let release_editor = release_editor(
+            &store,
+            &records,
+            &profiles,
+            &import_tables,
+            import.release_reads(),
+            &catalogs,
+            &remote_images,
+            &files,
+            loudness_parallelism,
+            &diagnostics,
+            runtime_handle,
+            &clock,
+            &ids,
+            &closing,
+        );
         // Queue-wide identification runs whether or not anyone has the Import
         // section open: opening a view is not what starts it.
         let identification = import.start_identification_queue();
@@ -291,13 +292,14 @@ pub async fn start_library_services(
 }
 
 /// The editor of the library's releases over its parts, which reads a
-/// catalog release through import's tables and catalogs.
+/// catalog release through `release_reads`.
 #[cfg(desktop)]
 pub(crate) fn release_editor(
     store: &Store,
     records: &bae_records::Records,
     profiles: &bae_members::Profiles,
     import_tables: &bae_import::tables::ImportTables,
+    release_reads: bae_import::ReleaseReads,
     catalogs: &bae_import::CatalogSessions,
     remote_images: &bae_local_cache::images::RemoteImageCache,
     files: &coven::FileBudget,
@@ -313,12 +315,7 @@ pub(crate) fn release_editor(
         records.clone(),
         profiles.clone(),
         import_tables.clone(),
-        bae_import::ReleaseReads::new(
-            import_tables.clone(),
-            catalogs.clone(),
-            diagnostics.clone(),
-            runtime_handle.clone(),
-        ),
+        release_reads,
         catalogs.clone(),
         remote_images.clone(),
         files.clone(),

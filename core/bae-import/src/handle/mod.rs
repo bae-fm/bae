@@ -85,6 +85,12 @@ pub struct ImportServiceHandle {
 }
 
 impl ImportServiceHandle {
+    /// The library's catalog release reads, which the release editor applies
+    /// a release through too.
+    pub fn release_reads(&self) -> crate::ReleaseReads {
+        self.release_reads.clone()
+    }
+
     /// The release stored at `key`, when it may be worked on; a grouping's
     /// release that cannot be fails with why.
     pub async fn get_release_candidate(
@@ -167,6 +173,10 @@ impl ImportServiceHandle {
     /// cancelled first, as Cancel all does: the worker drops the one it runs,
     /// ends each one waiting as it takes it up, and then stops. An import
     /// that is writing its release finishes the write.
+    ///
+    /// As it exits, the worker closes the service's set: the lookups of each
+    /// typed search and what each candidate write reads from a catalog are
+    /// given up, and each write under way is waited for.
     pub fn stop_and_join(&self) {
         self.services.import_cancels.cancel_for_stop();
         self.watcher.stop_and_join(|watcher_tx| {

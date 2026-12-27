@@ -38,7 +38,9 @@ impl ImportServiceHandle {
         let read = crate::CoverAsRead::of(&stored.preparation, candidate.file_edit_revision);
         let cover = match cover {
             crate::CoverSelection::Remote(image, source) => {
-                let fetched = self.services.remote_images.fetch_required(&image.url).await?;
+                let fetched = self
+                    .unless_stopped(self.services.remote_images.fetch_required(&image.url))
+                    .await??;
                 crate::cover_art::PreparedCover::Remote { image, source, fetched }
             }
             crate::CoverSelection::Local(file_id) => {

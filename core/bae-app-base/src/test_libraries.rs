@@ -306,6 +306,16 @@ impl TestLibrary {
             &self.records,
             &self.profiles,
             &self.import_tables,
+            bae_import::ReleaseReads::new(
+                self.import_tables.clone(),
+                self.catalogs.clone(),
+                self.diagnostics.clone(),
+                bae_diagnostics::OwnedTasks::new(
+                    self.diagnostics.clone(),
+                    tokio::runtime::Handle::current(),
+                    tokio_util::sync::CancellationToken::new(),
+                ),
+            ),
             &self.catalogs,
             &self.remote_images,
             self.store.test_sources().files(),

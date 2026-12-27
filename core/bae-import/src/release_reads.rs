@@ -17,6 +17,17 @@ mod apply_step_writes;
 type CatalogRead<'a> =
     Pin<Box<dyn Future<Output = Result<ReleasePayloads, ImportError>> + Send + 'a>>;
 
+/// A task set nothing closes, for a test's release reads.
+#[cfg(test)]
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+pub(crate) fn test_tasks() -> bae_diagnostics::OwnedTasks {
+    bae_diagnostics::OwnedTasks::new(
+        bae_diagnostics::Diagnostics::noop(),
+        tokio::runtime::Handle::current(),
+        tokio_util::sync::CancellationToken::new(),
+    )
+}
+
 /// Where import reads a catalog release: the store holding releases already
 /// read, and the catalogs to fetch one from.
 #[derive(Clone)]
@@ -25,20 +36,21 @@ pub struct ReleaseReads {
     catalogs: CatalogSessions,
     /// Reports a delete of a dropped apply's step that fails.
     diagnostics: bae_diagnostics::Diagnostics,
-    /// Where a dropped apply's step is deleted.
-    runtime: tokio::runtime::Handle,
+    /// The import service's set, which the delete of a dropped apply's step
+    /// runs in.
+    tasks: bae_diagnostics::OwnedTasks,
 }
 
 impl ReleaseReads {
-    /// Reads over `tables` and `catalogs`. A task on `runtime` deletes the
-    /// step of a dropped apply, and `diagnostics` reports a delete that fails.
+    /// Reads over `tables` and `catalogs`. A task of `tasks` deletes the step
+    /// of a dropped apply, and `diagnostics` reports a delete that fails.
     pub fn new(
         tables: crate::tables::ImportTables,
         catalogs: CatalogSessions,
         diagnostics: bae_diagnostics::Diagnostics,
-        runtime: tokio::runtime::Handle,
+        tasks: bae_diagnostics::OwnedTasks,
     ) -> Self {
-        Self { tables, catalogs, diagnostics, runtime }
+        Self { tables, catalogs, diagnostics, tasks }
     }
 
     /// The release `release_ref` names, read to `depth`, from storage or

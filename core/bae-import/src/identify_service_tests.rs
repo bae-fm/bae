@@ -40,7 +40,7 @@ pub(super) async fn setup_inner_reporting_to(
         crate::tables::ImportTables::new(db.clone()),
         catalogs.clone(),
         bae_diagnostics::Diagnostics::noop(),
-        tokio::runtime::Handle::current(),
+        crate::release_reads::test_tasks(),
     );
     let candidates = CandidateRuntime::for_test_over(db.clone());
     let event_tx = ImportEventBus::new(candidates.clone());

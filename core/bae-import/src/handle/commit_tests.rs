@@ -311,3 +311,84 @@ async fn a_write_that_panics_fails_its_caller() {
     assert_eq!(detail, "a candidate write panicked: the write's bookkeeping broke");
     assert_eq!(bugs.reports(), Vec::new());
 }
+
+/// A stop of the import service waits for no catalog's answer to a pick: it
+/// gives the pick up, which says the service stopped, and stores no link.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_gives_up_a_pick_waiting_on_its_catalog() {
+    let fixture = crate::identification::tests::Fixture::new("pick-stop").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.scan(1).await;
+    fixture.provider.hold("/release/mb-picked?");
+    let picking = bae_util::test_spawn::task({
+        let import = fixture.import.clone();
+        async move {
+            let record = bae_catalogs::records::LookupRef::new(
+                bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+                "mb-picked".to_string(),
+            );
+            import
+                .select_candidate_release(
+                    key,
+                    bae_identify::PressingLink { record, partners: vec![] },
+                    crate::CatalogApplySteps::unread(),
+                )
+                .await
+        }
+    });
+    fixture.provider.wait_for_request("/release/mb-picked?", 1).await;
+
+    let stopping = fixture.import.clone();
+    bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+
+    fixture.provider.wait_for_abandoned("/release/mb-picked?", 1).await;
+    let picked = picking.await.unwrap();
+    assert!(matches!(picked, Err(ImportError::Stopped)), "{picked:?}");
+}
+
+/// A stop of the import service waits for a candidate write under way: the
+/// write has landed when the stop returns.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_waits_for_a_candidate_write_under_way() {
+    let (handle, _tmp, key, _hash) = pane_fixture().await;
+    let commit = handle.services.folder_state_commit.lock("hold for a test").await;
+    let edit = bae_util::test_spawn::task({
+        let handle = handle.clone();
+        let key = key.clone();
+        async move {
+            handle
+                .set_candidate_edit_field(
+                    &key,
+                    crate::DraftFieldEdit::Text {
+                        field: crate::CandidateEditField::AlbumTitle,
+                        value: "Written as the service stops".to_string(),
+                    },
+                )
+                .await
+        }
+    });
+    tokio::time::timeout(HANG_GUARD, handle.services.folder_state_commit.waiting_reaches(1))
+        .await
+        .expect("the edit parks on the commit lock");
+    // The caller stops waiting, as the bridge drops a call: the write goes on.
+    edit.abort();
+
+    let stopping = handle.clone();
+    let stopped = bae_util::test_spawn::task(async move {
+        bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+    });
+    // The worker is closing the service's set, which the write is in.
+    tokio::time::timeout(HANG_GUARD, handle.tasks.stop_token().cancelled())
+        .await
+        .expect("the stop reaches the service's set");
+    assert!(!stopped.is_finished(), "the stop returned while a write was under way");
+    drop(commit);
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop ends").unwrap();
+
+    assert_eq!(
+        pane(&handle, &key).await.draft().unwrap().metadata_draft.album_title,
+        "Written as the service stops"
+    );
+}

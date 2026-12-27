@@ -69,9 +69,12 @@ impl ImportServiceHandle {
         let mut releases = Vec::with_capacity(shared.leads.len());
         for lead in &shared.leads {
             let prepared = self
-                .release_reads
-                .release(lead, bae_catalogs::payloads::ReadDepth::Complete, CallClass::AWAITED)
-                .await?;
+                .unless_stopped(self.release_reads.release(
+                    lead,
+                    bae_catalogs::payloads::ReadDepth::Complete,
+                    CallClass::AWAITED,
+                ))
+                .await??;
             let release = &prepared.release;
             records.push(bae_catalogs::search::MetadataResult::of_release(release));
             let values = match release.read(&audio) {

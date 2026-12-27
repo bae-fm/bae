@@ -144,7 +144,7 @@ pub(crate) async fn setup_import_service() -> TestService {
                 tables.clone(),
                 catalogs.clone(),
                 bae_diagnostics::Diagnostics::noop(),
-                tokio::runtime::Handle::current(),
+                crate::release_reads::test_tasks(),
             ),
             tables,
             catalogs,

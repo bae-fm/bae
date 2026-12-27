@@ -12,7 +12,6 @@ type StepQuery = coven::LiveQuery<Option<CatalogApplyStep>, bae_store::DbError>;
 
 /// A library's release reads, which write each apply's step row, over the
 /// tables a test reads the row from.
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn reads() -> (ReleaseReads, ImportTables, bae_util::test_files::TestFolder) {
     let (sessions, db, temp_dir) =
         bae_import_base::test_fixtures::test_sessions_over(crate::TEST_SCHEMA).await;
@@ -21,7 +20,7 @@ async fn reads() -> (ReleaseReads, ImportTables, bae_util::test_files::TestFolde
         tables.clone(),
         sessions,
         bae_diagnostics::Diagnostics::noop(),
-        tokio::runtime::Handle::current(),
+        crate::release_reads::test_tasks(),
     );
     (reads, tables, temp_dir)
 }
@@ -89,6 +88,28 @@ async fn a_dropped_apply_leaves_no_step() {
         () = step_until(&mut query, Some(reading)) => {}
     }
     step_until(&mut query, None).await;
+}
+
+/// The delete of a dropped apply's step is a task of the reads' set: closing
+/// the set waits for it.
+#[tokio::test]
+async fn closing_the_set_waits_for_a_dropped_applys_delete() {
+    let (reads, tables, _tmp) = reads().await;
+    let apply = CatalogApplyId::new(&coven::UuidIds);
+    let steps = CatalogApplySteps::shown(apply.clone());
+    let mut query = tables.subscribe_catalog_apply_step(&apply);
+    let reading = CatalogApplyStep::ReadingRelease(Catalog::MusicBrainz);
+
+    let read = reads.during(&steps, reading, std::future::pending::<Result<(), DbError>>());
+    tokio::select! {
+        _ = read => unreachable!("the read never ends"),
+        () = step_until(&mut query, Some(reading)) => {}
+    }
+    reads.tasks.close().await;
+
+    let mut after = tables.subscribe_catalog_apply_step(&apply);
+    let left = after.next_inline().await.expect("the query stays open").expect("the query reads");
+    assert_eq!(left, None);
 }
 
 /// The library opens with no apply's step: no apply outlives the process

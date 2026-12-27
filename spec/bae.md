@@ -9883,9 +9883,10 @@ Later reads load what they need again.
 it was, then identification, import and sync, and then the library's store. A
 close waits for no catalog's answer and for no import to run to its end: it
 gives up each identification whose answer is not yet being written, it cancels
-the lookups of each typed search, and it cancels each import that has not begun
-writing its release, as *Cancel all* does (§3.7). An import that is writing its
-release finishes the write. A close the app shows reports each step as it starts: stopping the desktop's
+the lookups of each typed search, it gives up each release, album or cover a
+person picked that bae is still reading from its catalog, and it cancels each
+import that has not begun writing its release, as *Cancel all* does (§3.7). An
+import that is writing its release finishes the write. A close the app shows reports each step as it starts: stopping the desktop's
 servers, stopping playback, stopping identification and import, stopping sync
 once its running pass ends, ending the library's background work, and closing
 the store. The apps name each step and indicate progress while it runs.
