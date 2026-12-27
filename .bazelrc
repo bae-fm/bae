@@ -63,7 +63,10 @@ common:remote --remote_retry_max_delay=10s
 # relay. A few, not one, so that a large upload does not hold up the small
 # calls behind it.
 common:remote --remote_max_connections=8
-common:remote --jobs=64
+# A step counts here from the moment the build asks for it, and `builds-next`
+# starts it once a computer has room. The number is above what the computers run
+# at once, so that steps that wait for a Mac leave the cloud box its work.
+common:remote --jobs=256
 common:remote --remote_local_fallback=false
 common:remote --spawn_strategy=remote
 
