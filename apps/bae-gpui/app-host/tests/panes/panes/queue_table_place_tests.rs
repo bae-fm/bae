@@ -3,10 +3,11 @@
 
 use bae_gpui_bae_kit::BridgeQueueEntry;
 use bae_gpui_bae_kit_services::ListAnchor;
-use gpui::{px, Bounds, Modifiers, Pixels, Point, TestAppContext};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{point, px, Bounds, Modifiers, MouseButton, Pixels, Point, TestAppContext};
 
 use super::queue_table_tests::{scroll_down_rows, scroll_row, PITCH};
-use super::queue_window::{entries, entry, QueueWindow};
+use super::queue_window::{answer, entries, entry, QueueWindow};
 
 /// The ids of sixty entries of what's playing from.
 fn sixty() -> Vec<String> {
@@ -73,6 +74,54 @@ async fn a_row_dropped_at_the_top_of_a_scrolled_queue_shows_there(_cx: &mut Test
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
     assert_eq!(queue.titles()[..2], ["Track 43", "Track 40"]);
+    queue.finish();
+}
+
+/// The person drags the entry just above the screen and drops it further down,
+/// and the rows above the drop stay where they were.
+#[gpui::test]
+async fn a_row_dragged_from_just_above_the_screen_keeps_the_rows_on_screen(
+    _cx: &mut TestAppContext,
+) {
+    let mut queue = on_track_40(Some(43)).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // The drag starts on Track 40, which the list then scrolls just off.
+    let start = queue.drag(41, 42);
+    scroll_row(&mut queue, start, -PITCH);
+    let under = queue.row(46);
+    let end = point(under.center().x, under.top() + px(2.));
+    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    assert_eq!((queue.titles()[0].as_str(), queue.row(42).top()), ("Track 41", px(0.)));
+
+    queue.drop_counted("move_a_row_dragged_from_above_the_screen", 0, end);
+    assert_eq!(
+        queue.window.calls("reorder_entry"),
+        [r#"40, Between { above: "44", below: "45" }"#]
+    );
+    assert_eq!(queue.row(42).top(), px(0.));
+    assert_eq!(queue.titles()[..5], ["Track 41", "Track 42", "Track 43", "Track 44", "Track 40"]);
+
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+/// At its top the table stays there, so that rows that come above the first one
+/// show.
+#[gpui::test]
+async fn entries_above_a_queue_at_its_top_show(_cx: &mut TestAppContext) {
+    let ids = sixty();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(Vec::new(), Some(entries(&ids[1..]))).await;
+
+    queue.counted(
+        WorkBudget::discrete("Entries come above a queue at its top")
+            .allow_draws(1, "one draw for core's answer"),
+        |_| {},
+        |store, cx| answer(store, entries(&ids[..1]), true, false, cx),
+    );
+    assert_eq!(queue.laid_out().offset, 0.);
+    assert_eq!(queue.titles()[..2], ["Track 0", "Track 1"]);
     queue.finish();
 }
 
