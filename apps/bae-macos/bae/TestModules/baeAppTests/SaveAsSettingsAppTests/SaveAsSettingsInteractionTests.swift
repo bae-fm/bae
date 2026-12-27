@@ -756,11 +756,12 @@ extension SaveAsSettingsInteractionTests {
                         )
                     }
                 }
-                try await Wait.untilIdle(
-                    before: ContinuousClock.now.advanced(by: .seconds(5)),
-                    file: #filePath,
-                    line: #line
-                ) { editor == nil }
+                try await SnapshotTestSupport.untilReleased(
+                    "the closed format editor's window",
+                    within: .seconds(5)
+                ) {
+                    editor
+                }
             }
         }
     }

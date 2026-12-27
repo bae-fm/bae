@@ -475,11 +475,12 @@ extension SaveAsSettingsInteractionTests {
             try await body(sheet)
             try await close(sheet, in: settings)
         }
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line
-        ) { closed == nil }
+        try await SnapshotTestSupport.untilReleased(
+            "the closed format editor's window",
+            within: .seconds(5)
+        ) {
+            closed
+        }
         for page in [SettingsPage.library, .saveAs] {
             settings.navigation.open(page) {}
             try await settings.settled()

@@ -22,7 +22,7 @@ struct HostingWindowControllerTests {
         defer { PooledRunLoop.end() }
         let owner = WindowOwner()
         weak var released: HostingWindowController?
-        let release = autoreleasepool {
+        autoreleasepool {
             let controller = HostingWindowController(
                 content: Text(verbatim: "Window")
                     .modalWindows(
@@ -35,7 +35,6 @@ struct HostingWindowControllerTests {
             )
             owner.controller = controller
             released = controller
-            return Wait.release(of: controller)
         }
         #expect(released != nil)
 
@@ -44,8 +43,11 @@ struct HostingWindowControllerTests {
         }
 
         #expect(owner.controller == nil)
-        try await Wait.until { release.value }
-        #expect(released == nil)
+        try await SnapshotTestSupport.untilReleased(
+            "the closed window's controller"
+        ) {
+            released
+        }
     }
 
     @Test("the window's views read the direction of its title bar")
