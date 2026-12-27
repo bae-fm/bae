@@ -27,6 +27,8 @@
 .bae-g .bae-m-srcmenu-text span { line-height: var(--type-detail-line-height); }
 .bae-g .bae-m-srcmenu-off { box-sizing: border-box; max-width: calc(360px - 2 * var(--space-compact)); }
 .bae-g .bae-m-srcmenu-on { background: transparent; color: inherit; --text-secondary: inherit; }
+/* The notice's line is one line, as tall as each of the app's menu lines is at least, its words centred. */
+.bae-g .bae-m-srcmenu-notice { box-sizing: border-box; min-height: var(--size-control); align-items: center; }
 /* A linked record's chip centres its arrow with its words. */
 .bae-g .bae-m-linked-chip { align-items: center; }
 .bae-g .bae-m-linked-arrow { display: flex; }
