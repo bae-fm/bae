@@ -36,7 +36,7 @@ async fn a_decoder_left_by_an_ended_service_does_not_fail_the_fresh_one() {
 }
 
 /// A fresh service says that it isn't muted when the kept level isn't: the row
-/// still says muted when a full disk kept the ended service's unmute from being
+/// still says muted when a full disk kept the ended service's mute from being
 /// stored. Sabotage: announce only a mute, and the screens show one while the
 /// sound plays.
 #[tokio::test]
