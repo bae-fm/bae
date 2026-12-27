@@ -494,49 +494,6 @@ async fn a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth(
 }
 
 #[gpui::test]
-async fn a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns(
-    _cx: &mut TestAppContext,
-) {
-    let mut library = FakeLibrary::new("library-1");
-    library.script_saving = Some(|stored: &FakeStoredSettings| {
-        let travel = BridgeSavePreset { name: "Travel".into(), ..flac() };
-        let mut formats = stored.formats.lock().unwrap();
-        formats.set(("flac".into(), BridgeSaveFormat::Wav), vec![Ok(travel)]);
-    });
-    let mut settings = send_a_name_and_hold(library).await;
-    let line = settings.app.host.line.clone();
-    let elsewhere = settings.app.host.opened_settings();
-    let executor = settings.app.cx.foreground_executor().clone();
-
-    let budget =
-        WorkBudget::discrete("a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns")
-            .allow_draws(5, "each name's row, the write's return and the stored name in the field");
-    settings.interaction(budget, |window| {
-        line.release("rename_save_preset");
-        line.hand_on("rename_save_preset");
-        window.visual.run_until_parked();
-        // The other change reaches the sheet's read before core answers the rename.
-        executor
-            .spawn(async move {
-                let format = BridgeSaveFormat::Wav;
-                let changed =
-                    elsewhere.stored.change_save_preset_format("flac".into(), format, "0".into());
-                changed.await.expect("the other change is stored");
-            })
-            .detach();
-        window.visual.run_until_parked();
-        line.hand_on("change_save_preset_format");
-        window.visual.run_until_parked();
-        while line.hand_on("subscribe_save_preset") {
-            window.visual.run_until_parked();
-        }
-    });
-
-    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Travel");
-    settings.finish();
-}
-
-#[gpui::test]
 async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
     library.script_saving = Some(|stored| answer_wav(stored, "Car FLAC"));
@@ -564,29 +521,30 @@ async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContex
 
 #[gpui::test]
 async fn return_sends_a_name_again_once_its_write_returned(_cx: &mut TestAppContext) {
-    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored| answer_wav(stored, "WAV"));
+    let mut settings = open_format(library, "save-format-flac").await;
     settings.read_aloud();
-    type_name(&mut settings, "Car FLAC");
+    for name in ["Car FLAC", "FLAC"] {
+        type_name(&mut settings, name);
+        settings.window.shortcut("enter");
+        settings.app.settle().expect("the write returns");
+    }
+    // A name still as it was made follows the format.
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
     settings.window.shortcut("enter");
     settings.app.settle().expect("the write returns");
-    // Another writer puts the first name back.
-    let elsewhere = settings.app.host.opened_settings();
-    let executor = settings.app.cx.foreground_executor().clone();
-    executor
-        .spawn(async move {
-            let changed = elsewhere.stored.rename_save_preset("flac".into(), "FLAC".into());
-            changed.await.expect("the other change is stored");
-        })
-        .detach();
-    settings.app.settle().expect("the field shows the other name");
-    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
-    type_name(&mut settings, "Car FLAC");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "WAV");
+    type_name(&mut settings, "FLAC");
 
     let budget = WorkBudget::discrete("return_sends_a_name_again_once_its_write_returned")
         .allow_draws(4, "the key, the new name's row and the write's return");
     settings.interaction(budget, |window| window.shortcut("enter"));
 
-    let renames = ["Car FLAC", "FLAC", "Car FLAC"].map(|name| renaming("flac", name));
+    let renames = ["Car FLAC", "FLAC", "FLAC"].map(|name| renaming("flac", name));
     assert_eq!(settings.writes("rename_save_preset"), renames);
     settings.finish();
 }

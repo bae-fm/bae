@@ -11,9 +11,6 @@
         public let newFormat = Recorded<BridgeSavePreset?>(nil)
         /// The error a format's rename answers with, when the test sets one.
         public let presetWriteError = Recorded<BridgeError?>(nil)
-        /// Whether another write puts each renamed format's name back, so
-        /// that a rename answers saved and the stored format stays.
-        public let presetWriteUndone = Recorded(false)
 
         private struct Saving {
             var state: BridgeSaving?
@@ -116,12 +113,10 @@
                             $0.id != id && $0.name == name
                         })
                     else { return .nameTaken }
-                    if !presetWriteUndone.value {
-                        var preset =
-                            value.savePresets[try presetIndex(id, in: value)]
-                        preset.name = name
-                        try put(preset, in: &value)
-                    }
+                    var preset =
+                        value.savePresets[try presetIndex(id, in: value)]
+                    preset.name = name
+                    try put(preset, in: &value)
                     return .saved
                 }
             }

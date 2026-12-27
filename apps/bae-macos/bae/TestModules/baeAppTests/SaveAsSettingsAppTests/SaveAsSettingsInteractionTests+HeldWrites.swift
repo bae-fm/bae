@@ -182,23 +182,32 @@ extension SaveAsSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
-                let field = try #require(
-                    settings.nodes(in: sheet)
-                        .first { $0.role == kAXTextFieldRole }
-                )
-                settings.app.handle.fakeSettings.presetWriteUndone.change {
-                    $0 = true
-                }
-                try settings.type("Car FLAC", into: field, in: sheet)
-                for _ in 1...2 {
-                    try await settings.settled()
+                answerWav(named: "WAV", in: settings)
+                for name in ["Car FLAC", "FLAC"] {
+                    try await type(name, into: sheet, in: settings)
                     try await pressReturn(
-                        on: "Car FLAC",
-                        calls: [renameCall("Car FLAC")],
+                        on: name,
+                        calls: [renameCall(name)],
                         of: sheet,
                         in: settings
                     )
                 }
+                // A name still as it was made follows the format.
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .saveFormat(.changeCodec),
+                    calls: [wavCall],
+                    window: sheet
+                )
+                _ = try settings.screen.textField(showing: "WAV", in: sheet)
+                try await type("FLAC", into: sheet, in: settings)
+                try await pressReturn(
+                    on: "FLAC",
+                    calls: [renameCall("FLAC")],
+                    of: sheet,
+                    in: settings
+                )
             }
         }
     }

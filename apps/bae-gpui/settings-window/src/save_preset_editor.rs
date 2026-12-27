@@ -348,12 +348,6 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             return false;
         }
         self.names.sent = None;
-        // A write from elsewhere may have renamed the format while this one ran. A field that
-        // still has the sent name then takes the stored one.
-        let stored = &self.read_preset().name;
-        if !taken && *stored != name && self.name.read(cx).text() == name {
-            self.show_name(stored.clone(), cx);
-        }
         let refused = taken.then_some(name);
         if self.names.refused != refused {
             self.names.refused = refused;
