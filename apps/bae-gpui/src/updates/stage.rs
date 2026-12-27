@@ -360,6 +360,7 @@ pub(super) fn stage(
         tag: release.tag_name,
         feed,
         signature,
+        verified,
         tried_before,
     }))
 }
@@ -370,6 +371,8 @@ pub(super) struct StagedUpdate {
     tag: String,
     feed: String,
     signature: Vec<u8>,
+    /// The package that the signed feed names, which staging verified.
+    verified: VerifiedFeed,
     /// Whether bae started an install of this version before.
     tried_before: bool,
 }
@@ -385,6 +388,7 @@ impl StagedUpdate {
             tag: String::new(),
             feed: String::new(),
             signature: Vec::new(),
+            verified: VerifiedFeed { asset: Default::default(), hash: [0; 32] },
             tried_before: false,
         }
     }
@@ -429,14 +433,7 @@ impl StagedUpdate {
         installation: &Installation,
         spawn: impl FnOnce(&velopack::VelopackAsset) -> Result<(), UpdateError>,
     ) -> Result<(), UpdateError> {
-        let verified = VerifiedFeed::read(
-            installation.distribution,
-            &installation.key,
-            &self.tag,
-            &installation.version,
-            self.feed.as_bytes(),
-            &self.signature,
-        )?;
+        let verified = self.verified;
         let mut file = File::open(self.packages.path().join(&verified.asset.FileName))?
             .take(verified.asset.Size + 1);
         verify_bytes(
