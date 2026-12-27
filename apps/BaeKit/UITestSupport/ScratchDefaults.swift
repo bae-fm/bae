@@ -10,9 +10,11 @@ public final class ScratchDefaults: UserDefaults, @unchecked Sendable {
     private var values: [String: Any] = [:]
 
     public init() {
-        // A nil suite name stands for the app's own preferences, which none
-        // of the reads and writes of a key below reaches. Foundation refuses
-        // only the app's bundle id and the global domain as a name.
+        // A nil suite name stands for the app's own preferences, which no
+        // read or write of a key reaches: Foundation's typed ones, such as
+        // `bool(forKey:)` and `set(_: Int, forKey:)`, call the overrides
+        // below. Foundation refuses only the app's bundle id and the global
+        // domain as a name.
         // swiftlint:disable:next force_unwrapping
         super.init(suiteName: nil)!
     }
@@ -21,74 +23,8 @@ public final class ScratchDefaults: UserDefaults, @unchecked Sendable {
         lock.withLock { values[defaultName] }
     }
 
-    public override func string(forKey defaultName: String) -> String? {
-        object(forKey: defaultName) as? String
-    }
-
-    public override func array(forKey defaultName: String) -> [Any]? {
-        object(forKey: defaultName) as? [Any]
-    }
-
-    public override func dictionary(
-        forKey defaultName: String
-    ) -> [String: Any]? {
-        object(forKey: defaultName) as? [String: Any]
-    }
-
-    public override func data(forKey defaultName: String) -> Data? {
-        object(forKey: defaultName) as? Data
-    }
-
-    public override func stringArray(forKey defaultName: String) -> [String]? {
-        object(forKey: defaultName) as? [String]
-    }
-
-    public override func url(forKey defaultName: String) -> URL? {
-        object(forKey: defaultName) as? URL
-    }
-
-    public override func integer(forKey defaultName: String) -> Int {
-        number(forKey: defaultName)?.intValue ?? 0
-    }
-
-    public override func float(forKey defaultName: String) -> Float {
-        number(forKey: defaultName)?.floatValue ?? 0
-    }
-
-    public override func double(forKey defaultName: String) -> Double {
-        number(forKey: defaultName)?.doubleValue ?? 0
-    }
-
-    public override func bool(forKey defaultName: String) -> Bool {
-        number(forKey: defaultName)?.boolValue ?? false
-    }
-
-    private func number(forKey key: String) -> NSNumber? {
-        object(forKey: key) as? NSNumber
-    }
-
     public override func set(_ value: Any?, forKey defaultName: String) {
         change(defaultName, to: value)
-    }
-
-    public override func set(_ value: Int, forKey defaultName: String) {
-        change(defaultName, to: value)
-    }
-
-    public override func set(_ value: Float, forKey defaultName: String) {
-        change(defaultName, to: value)
-    }
-
-    public override func set(_ value: Double, forKey defaultName: String) {
-        change(defaultName, to: value)
-    }
-
-    public override func set(_ value: Bool, forKey defaultName: String) {
-        change(defaultName, to: value)
-    }
-
-    public override func set(_ url: URL?, forKey defaultName: String) {
-        change(defaultName, to: url)
     }
 
     public override func removeObject(forKey defaultName: String) {

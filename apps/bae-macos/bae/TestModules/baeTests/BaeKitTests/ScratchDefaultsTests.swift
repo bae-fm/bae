@@ -2,9 +2,9 @@ import AppKit
 import ScratchDefaults
 import SwiftUI
 import Testing
-import os
 
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 @MainActor
 struct ScratchDefaultsTests {
@@ -74,18 +74,18 @@ struct ScratchDefaultsTests {
         defer {
             defaults.removeObserver(keyObserver, forKeyPath: "scratchMode")
         }
-        let posted = OSAllocatedUnfairLock(initialState: 0)
+        let posted = Counter()
         let token = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification,
             object: defaults,
             queue: nil
-        ) { _ in posted.withLock { $0 += 1 } }
+        ) { _ in posted.increment() }
         defer { NotificationCenter.default.removeObserver(token) }
 
         defaults.set("light", forKey: "scratchMode")
 
         #expect(keyObserver.heard == ["light"])
-        #expect(posted.withLock { $0 } == 1)
+        #expect(posted.count == 1)
     }
 }
 
