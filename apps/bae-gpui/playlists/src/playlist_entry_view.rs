@@ -262,17 +262,29 @@ where
                         });
                     })
                     .detach();
-                    // The drag ends as soon as the playlist stops being the person's own, with
-                    // no pointer move or release to say so. The copy watches the page for that,
-                    // because the row it came from may have left the page. A released page has
-                    // nothing to watch.
-                    if let Some(page) = page.upgrade() {
-                        cx.observe_in(&page, window, |_, page, window, cx| {
-                            if !page.read(cx).yours() {
+                    // The drag ends as soon as the playlist stops being the person's own, or the
+                    // page goes, as when another device deletes the playlist, with no pointer
+                    // move or release to say so. The copy watches the page for both, because
+                    // the row it came from may have left the page.
+                    match page.upgrade() {
+                        Some(page) => {
+                            cx.observe_in(&page, window, |_, page, window, cx| {
+                                if !page.read(cx).yours() {
+                                    cx.stop_active_drag(window);
+                                }
+                            })
+                            .detach();
+                            cx.observe_release_in(&page, window, |_, _, window, cx| {
                                 cx.stop_active_drag(window);
-                            }
-                        })
-                        .detach();
+                            })
+                            .detach();
+                        }
+                        // The last drawn frame takes the pointer's events after its page
+                        // goes. GPUI makes this drag the active one once this closure
+                        // returns, so the drag ends after that.
+                        None => cx.defer_in(window, |_, window, cx| {
+                            cx.stop_active_drag(window);
+                        }),
                     }
                     let hanging = (number.clone(), GpuiPlaylistPage::NUMBER_WIDTH);
                     TrackRowDragCopy::new(track, Some(hanging), width, actions, images)

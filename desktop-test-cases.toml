@@ -934,6 +934,13 @@ reason = "After a failed read of the playlists or of a playlist's tracks, the Wi
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests/drag_tests.rs::a_dragged_entry_goes_when_its_playlist_is_deleted",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests/drag_tests.rs::a_dragged_entry_goes_when_the_read_of_the_entries_fails",
+]
+reason = "GPUI keeps the copy of a dragged entry until the release unless the app ends the drag. The Mac's list draws the copy itself, so the copy goes when the page goes or a failure replaces the list."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests/drag_tests.rs::a_dragged_entry_that_left_the_page_goes_when_the_playlist_stops_being_yours",
 ]
 reason = "On Windows and Linux the page drops the view of the row that started a drag once its entry leaves the playlist, and GPUI goes on dragging the copy. The Mac's drag is state of the whole list, which no row's leaving changes."

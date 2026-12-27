@@ -6540,9 +6540,11 @@ just after the entry before it or just before the entry after it marks no place
 and writes nothing. On macOS, Windows and Linux, when the playlist stops being
 the person's own while they drag an entry, the drag ends at once: bae takes
 away the dragged copy and the destination it indicated, shows the row in its
-place again and writes nothing. On Windows and Linux, until the write of a move
-or of dropped tracks returns, the page takes no other drop, drag of an entry or
-removal. On iOS, bae accepts another move after the current move finishes.
+place again and writes nothing. When another device deletes the playlist during
+that drag, or a read of its entries fails, the drag also ends at once: bae takes
+away the dragged copy and writes nothing. On Windows and Linux, until the write
+of a move or of dropped tracks returns, the page takes no other drop, drag of an
+entry or removal. On iOS, bae accepts another move after the current move finishes.
 
 On iOS, an album's page or a work's page whose read fails after it showed the
 page shows the failure with Retry in the page's place. An album's page comes

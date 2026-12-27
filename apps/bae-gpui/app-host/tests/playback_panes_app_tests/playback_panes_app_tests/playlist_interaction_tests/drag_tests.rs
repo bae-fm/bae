@@ -138,6 +138,37 @@ async fn a_dragged_entry_that_left_the_page_goes_when_the_playlist_stops_being_y
 }
 
 #[gpui::test]
+async fn a_dragged_entry_goes_when_its_playlist_is_deleted(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let above_the_first = stage.quarter(ENTRIES[0], 1.);
+    stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
+    assert_eq!(stage.window.times_painted("3"), 2, "{:?}", stage.words());
+    stage.reads.answer_head("playlist-1", None);
+    stage.reads.answer_entries("playlist-1", None);
+    stage.settle();
+    assert_eq!(stage.open_playlist(), None);
+    assert_eq!(stage.window.times_painted("3"), 0, "{:?}", stage.words());
+    stage.release("Drop it", above_the_first, 0);
+    assert!(stage.calls("move_entry").is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_dragged_entry_goes_when_the_read_of_the_entries_fails(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let above_the_first = stage.quarter(ENTRIES[0], 1.);
+    stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
+    assert_eq!(stage.window.times_painted("3"), 2, "{:?}", stage.words());
+    stage.reads.fail_entries("playlist-1", busy());
+    stage.settle();
+    assert_eq!(stage.window.times_painted("3"), 0, "{:?}", stage.words());
+    assert!(!stage.marks_a_place());
+    stage.release("Drop it", above_the_first, 0);
+    assert!(stage.calls("move_entry").is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn tracks_dropped_between_entries_are_added_there(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
     let line = stage.window.app.host.line.clone();
