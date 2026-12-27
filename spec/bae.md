@@ -1848,7 +1848,7 @@ platform, a phone included. **Keep** copies a source's picture into
 the library, and shows *Kept*, off, once the library holds a copy; the copy
 is the kept picture that names the source picture's address, and a Keep from
 another source's address, or a picture added from a file, leaves a source
-picture unkept. On macOS, iOS and Android, the Discogs section ends with
+picture unkept. The Discogs section ends with
 Discogs' data notice (§2.5, *Discogs' data notice*), and the picture the person
 picks or opens shows the notice too when it is from Discogs: a source's picture
 shows it in place of the line that says where the picture is from, and a kept

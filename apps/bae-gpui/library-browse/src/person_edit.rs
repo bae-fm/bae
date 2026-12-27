@@ -181,6 +181,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         );
         let theme = pictures.theme().clone();
         let strings = pictures.strings().clone();
+        let open_web_page = self.services.web_page_opener();
         let sections = cx.new(|cx| {
             GpuiPictureSections::new(
                 pictures,
@@ -188,6 +189,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
                 person_id,
                 person_name,
                 dialog,
+                open_web_page,
                 close,
                 window,
                 cx,

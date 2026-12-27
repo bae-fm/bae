@@ -1,16 +1,19 @@
-//! Discogs' data notice on a person's page: at the end of the header, and under the rows of
-//! Members.
+//! Discogs' data notice on a person's screens: at the end of their page's header, under the
+//! rows of Members, and where the notice leaves a screen with the keys on it.
 
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice, BridgeMembershipDiscogsPages, BridgePeopleListRows,
     BridgePersonBio, BridgePersonMember, BridgePersonSectionKind, BridgePersonShownText,
-    BridgePersonSource,
+    BridgePersonSource, BridgePersonSourcePictures,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_work_budgets::{person_press, person_see_all};
+use bae_gpui_work_budgets::{person_edit_read, person_press, person_see_all};
 use gpui::TestAppContext;
 
-use super::person_stage::{fixtures, list_key, section, PersonStage, PERSON};
+use super::{
+    person_edit_stage::{editor_fixtures, kept_pictures, open_editor},
+    person_stage::{fixtures, list_key, section, PersonStage, PERSON},
+};
 
 const PAGE: &str = "https://www.discogs.com/artist/1";
 
@@ -135,5 +138,35 @@ fn see_all_has_the_notice_for_members_the_page_does_not_show(cx: &mut TestAppCon
     assert_eq!(notices(&mut stage), 1);
     press_notice(&mut stage, "person-members-see-all-discogs-data-notice", cx);
     assert_eq!(*stage.opened.borrow(), [PAGE]);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_discogs_notice_that_leaves_the_pictures_gives_its_keys_to_the_sheet(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let mut kept = kept_pictures(&[("kept-1", true)]).pictures.remove(0);
+    kept.discogs_page = Some(PAGE.parse().expect("a valid address"));
+    let answer = vec![Ok(Some(kept))];
+    fixtures.editor.picture.set((PERSON.into(), "kept-1".into()), answer);
+    let sources =
+        BridgePersonSourcePictures { sections: Vec::new(), asking: None, unreachable: None };
+    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    let browse = person_edit_read("person-browse-sources");
+    stage.click_within(Role::Button, "Browse sources…", browse, cx);
+    stage.window.click("kept-picture:kept-1");
+    stage.settle(cx);
+    stage.window.activate_accessibility();
+    press_notice(&mut stage, "picture-viewer-discogs-data-notice-before-it-leaves", cx);
+    assert_eq!(stage.window.focused_aria()["label"], bridge_discogs_data_notice());
+
+    // Another device removed the picture.
+    stage.people.answer_picture(PERSON, "kept-1", None);
+    stage.settle(cx);
+    assert_eq!(notices(&mut stage), 0);
+    stage.window.shortcut("tab");
+    let focused = stage.window.focused_aria();
+    assert!(focused["label"].is_string(), "{focused:?}");
     stage.close();
 }

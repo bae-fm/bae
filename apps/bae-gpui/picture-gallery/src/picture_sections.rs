@@ -15,11 +15,15 @@ use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     GpuiButton, GpuiSpinner, VirtualRows,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, GpuiModalHeader, PictureTile, PictureTileChip};
+use bae_gpui_components::{
+    Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiModalHeader, OpenWebPage, PictureTile,
+    PictureTileChip,
+};
 use gpui::{
     div, list, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, ElementId, Entity,
     FocusHandle, IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Window,
 };
+use url::Url;
 
 use crate::{
     kept_pictures::kept_face,
@@ -56,6 +60,10 @@ enum Row {
     NeedsKey {
         title: SharedString,
     },
+    /// Discogs' data notice at the end of the Discogs section.
+    DiscogsNotice {
+        page: Url,
+    },
     /// The sources have not answered.
     Waiting,
     Note {
@@ -73,6 +81,7 @@ pub struct GpuiPictureSections<S, H> {
     sources: AsyncSubscriptionReader<BridgePersonSourcePictures>,
     writer: Entity<PictureWriter<S, H>>,
     viewer: Entity<GpuiPictureViewer<S, H>>,
+    open_web_page: OpenWebPage,
     pick: Option<PicturePick>,
     /// The picture the person added with Add picture…, which carries a chip.
     added: Option<String>,
@@ -90,13 +99,15 @@ where
     H: ImageCore,
 {
     /// The sheet for the person `person_id`, whose `kept` pictures its caller also shows. `dialog`
-    /// opens the picture dialog, and `close` takes the sheet away.
+    /// opens the picture dialog, `open_web_page` opens the page of a Discogs data notice, and
+    /// `close` takes the sheet away.
     pub fn new(
         services: PictureServices<S, H>,
         kept: Entity<KeptPictures>,
         person_id: String,
         person_name: String,
         dialog: PictureDialog,
+        open_web_page: OpenWebPage,
         close: impl Fn(&mut Window, &mut App) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -108,6 +119,7 @@ where
                 person_id.clone(),
                 person_name,
                 writer.clone(),
+                open_web_page.clone(),
                 cx,
             )
         });
@@ -141,6 +153,7 @@ where
             sources,
             writer,
             viewer,
+            open_web_page,
             pick: None,
             added: None,
             dialog,
@@ -192,8 +205,10 @@ where
             let title = source.source.name(strings).into_owned().into();
             match &source.state {
                 BridgePictureSectionState::NeedsKey => rows.push(Row::NeedsKey { title }),
-                BridgePictureSectionState::Pictures { pictures, count, .. } => {
-                    section(&mut rows, title, *count, Some(index), pictures.len())
+                BridgePictureSectionState::Pictures { pictures, count, discogs_page } => {
+                    section(&mut rows, title, *count, Some(index), pictures.len());
+                    let notice = discogs_page.clone().map(|page| Row::DiscogsNotice { page });
+                    rows.extend(notice);
                 }
             }
         }
@@ -265,6 +280,16 @@ where
                     )
                     .child(note(needs.into(), theme, cx))
                     .into_any_element()
+            }
+            Row::DiscogsNotice { page } => {
+                let notice = GpuiDiscogsDataNotice {
+                    id: "picture-sections-discogs-data-notice".into(),
+                    page: page.clone(),
+                    on_stage: false,
+                    theme,
+                    open: self.open_web_page.clone(),
+                };
+                row.pt(ThemeSpace::RELATED + ThemeSpace::INLINE).child(notice).into_any_element()
             }
             Row::Waiting => {
                 let strings = self.services.strings.read(cx);
@@ -343,9 +368,11 @@ where
             &self.sources.value().expect("a source's rows are built from the sections").sections
                 [section];
         let source = section.source;
-        let BridgePictureSectionState::Pictures { pictures, .. } = &section.state else {
+        let BridgePictureSectionState::Pictures { pictures, discogs_page, .. } = &section.state
+        else {
             unreachable!("only a section with pictures has rows of tiles")
         };
+        let discogs_page = discogs_page.clone();
         let pictures: Vec<BridgeSourcePicture> = pictures[tiles].to_vec();
         let name = source.name(self.services.strings.read(cx)).into_owned();
         pictures
@@ -362,7 +389,7 @@ where
                     cx,
                 );
                 let chip = picture.kept.then_some(PictureTileChip::Kept);
-                let pick = PicturePick::Source { source, url };
+                let pick = PicturePick::Source { source, url, discogs_page: discogs_page.clone() };
                 self.tile(key, name.clone(), pick, chip, face, theme, cx)
             })
             .collect()

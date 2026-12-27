@@ -48,10 +48,18 @@ pub(super) struct Sample {
     pub remote: Remote,
     /// The source picture the library keeps a copy of.
     pub copied: Option<(usize, usize)>,
+    /// The place (from 1) of the kept picture that bae copied from Discogs.
+    pub discogs_copy: Option<usize>,
 }
 
 pub(super) const SAMPLE: Sample =
-    Sample { kept: 2, main: 1, remote: Remote::Answered, copied: None };
+    Sample { kept: 2, main: 1, remote: Remote::Answered, copied: None, discogs_copy: None };
+
+/// The page each Discogs data notice of the preview opens.
+fn discogs_page(source: BridgeFetchedSource) -> Option<url::Url> {
+    (source == BridgeFetchedSource::Discogs)
+        .then(|| "https://example.invalid/discogs".parse().expect("a valid address"))
+}
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.picture-sections.fetching", |w, cx| {
@@ -108,7 +116,9 @@ fn url(section: usize, place: usize) -> String {
 }
 
 pub(super) fn source_pick((section, place): (usize, usize)) -> PicturePick {
-    PicturePick::Source { source: SOURCES[section - 1].0, url: url(section, place) }
+    let source = SOURCES[section - 1].0;
+    let discogs_page = discogs_page(source);
+    PicturePick::Source { source, url: url(section, place), discogs_page }
 }
 
 pub(super) fn kept_pick(place: usize) -> PicturePick {
@@ -152,7 +162,8 @@ pub(super) fn services(
             image: Some(image),
             is_main: place == sample.main,
             origin_url: None,
-            discogs_page: None,
+            discogs_page: discogs_page(BridgeFetchedSource::Discogs)
+                .filter(|_| sample.discogs_copy == Some(place)),
         };
         let answer = vec![Ok(Some(picture.clone()))];
         editor.picture.set((PERSON.into(), picture.picture_id.clone()), answer);
@@ -176,7 +187,7 @@ pub(super) fn services(
         let state = BridgePictureSectionState::Pictures {
             pictures,
             count: count as u32,
-            discogs_page: None,
+            discogs_page: discogs_page(source),
         };
         sections.push(BridgePictureSection { source, state });
     }
@@ -338,6 +349,7 @@ fn draw(
                     kept,
                     PERSON.into(),
                     NAME.into(),
+                    Rc::new(|_, _, _| unreachable!("a shot presses nothing")),
                     Rc::new(|_, _, _| unreachable!("a shot presses nothing")),
                     |_, _| unreachable!("a shot presses nothing"),
                     window,

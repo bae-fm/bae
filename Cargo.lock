@@ -2017,6 +2017,7 @@ dependencies = [
  "bae-gpui-components",
  "bae-gpui-services",
  "gpui",
+ "url",
 ]
 
 [[package]]

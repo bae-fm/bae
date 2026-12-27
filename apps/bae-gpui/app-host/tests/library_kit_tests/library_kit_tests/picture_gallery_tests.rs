@@ -2,13 +2,14 @@ use std::{cell::RefCell, io::Cursor, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory,
-    BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures,
-    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter, ErrorFields,
-    PanicDetails,
+    bridge_discogs_data_notice, diagnostics::BugReports, theme::GpuiWindowTheme, BridgeError,
+    BridgeErrorCategory, BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures,
+    BridgePersonSourcePictures, BridgePictureSection, BridgePictureSectionState,
+    BridgeSourcePicture, BugReporter, ErrorFields, PanicDetails,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakePeople, FakePeopleFixtures, RecordedCall,
 };
@@ -37,6 +38,8 @@ const DISCOGS_TILE: &str = "source-picture:Discogs:https://discogs.example/1.jpg
 
 type Sheet = GpuiPictureSections<FakePeople, FakeImages>;
 type Chosen = Rc<RefCell<Option<PictureChosen>>>;
+/// The pages the sheet asked the browser to open.
+type Opened = Rc<RefCell<Vec<String>>>;
 
 struct NoBugs;
 
@@ -118,6 +121,7 @@ struct Gallery {
     sheet: Rc<RefCell<Option<Entity<Sheet>>>>,
     alert: Entity<AppErrorAlert>,
     chosen: Chosen,
+    opened: Opened,
 }
 
 impl Gallery {
@@ -134,6 +138,11 @@ impl Gallery {
         .await;
         window.resize(size(px(1100.), px(760.)));
         let chosen: Chosen = Rc::default();
+        let opened_pages = Opened::default();
+        let open_web_page: OpenWebPage = {
+            let opened = opened_pages.clone();
+            Rc::new(move |url, _, _| opened.borrow_mut().push(url.into()))
+        };
         let dialog: PictureDialog = {
             let chosen = chosen.clone();
             Rc::new(move |answer, _, _| {
@@ -168,6 +177,7 @@ impl Gallery {
                     PERSON.into(),
                     "Juno Vale".into(),
                     dialog,
+                    open_web_page,
                     move |window, _| {
                         closed.replace(None);
                         window.refresh();
@@ -184,7 +194,8 @@ impl Gallery {
             (window_id, alert, kept)
         });
         app.settle().expect("the sheet opens");
-        Self { app, window, window_id, people, kept, sheet, alert, chosen }
+        let opened = opened_pages;
+        Self { app, window, window_id, people, kept, sheet, alert, chosen, opened }
     }
 
     fn click(&mut self, budget: bae_gpui_work_budgets::WorkBudget, id: &'static str) {
@@ -545,5 +556,76 @@ async fn a_tile_is_named_by_its_source_and_chip(_cx: &mut TestAppContext) {
             "Discogs",
         ]
     );
+    gallery.finish();
+}
+
+const DISCOGS_PAGE: &str = "https://www.discogs.com/artist/1";
+
+/// [`fixtures`], whose Discogs section names the page of the person's record.
+fn paged_fixtures() -> FakePeopleFixtures {
+    let mut fixtures = fixtures();
+    let mut discogs = section(BridgeFetchedSource::Discogs, DISCOGS);
+    let BridgePictureSectionState::Pictures { discogs_page, .. } = &mut discogs.state else {
+        unreachable!("the section has pictures")
+    };
+    *discogs_page = Some(DISCOGS_PAGE.parse().expect("a valid address"));
+    let sections = BridgePersonSourcePictures {
+        sections: vec![section(BridgeFetchedSource::Commons, COMMONS), discogs],
+        asking: None,
+        unreachable: None,
+    };
+    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sections)]);
+    fixtures
+}
+
+impl Gallery {
+    /// How many times the sheet paints the words of Discogs' data notice.
+    fn notices(&mut self) -> usize {
+        let notice = bridge_discogs_data_notice();
+        self.window.painted_words().iter().filter(|word| **word == notice).count()
+    }
+}
+
+#[gpui::test]
+async fn the_discogs_sections_notice_opens_the_page(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(paged_fixtures()).await;
+    assert_eq!(gallery.notices(), 1);
+    let budget = picture_action("open the page of the Discogs section");
+    gallery.click(budget, "picture-sections-discogs-data-notice");
+    assert_eq!(*gallery.opened.borrow(), [DISCOGS_PAGE]);
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn a_picked_discogs_picture_shows_the_notice(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(paged_fixtures()).await;
+    gallery.click(picture_pick("pick a Discogs picture"), DISCOGS_TILE);
+
+    // One under the section and one under the picked picture, which takes the place of the line
+    // that says where it is from.
+    assert_eq!(gallery.notices(), 2);
+    let words = gallery.window.painted_words();
+    assert!(!words.iter().any(|word| word == "From Discogs, not kept"), "{words:?}");
+    let budget = picture_action("open the page of a picked picture");
+    gallery.click(budget, "picture-viewer-discogs-data-notice");
+    assert_eq!(*gallery.opened.borrow(), [DISCOGS_PAGE]);
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn a_kept_discogs_picture_shows_the_notice(_cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let mut copied = picture("second", false);
+    copied.discogs_page = Some(DISCOGS_PAGE.parse().expect("a valid address"));
+    let answer = vec![Ok(Some(copied))];
+    fixtures.editor.picture.set((PERSON.into(), "second".into()), answer);
+    let mut gallery = Gallery::open(fixtures).await;
+
+    gallery.click(picture_pick("pick a picture not from Discogs"), FIRST_TILE);
+    assert_eq!(gallery.notices(), 0);
+    gallery.click(picture_pick("pick a picture copied from Discogs"), SECOND_TILE);
+    assert_eq!(gallery.notices(), 1);
+    let words = gallery.window.painted_words();
+    assert!(words.iter().any(|word| word == "Kept in your library"), "{words:?}");
     gallery.finish();
 }

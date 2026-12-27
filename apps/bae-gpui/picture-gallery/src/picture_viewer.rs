@@ -13,26 +13,34 @@ use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     ButtonKind, GpuiButton, GpuiDivider,
 };
-use bae_gpui_components::{Artwork, ArtworkMask};
+use bae_gpui_components::{Artwork, ArtworkMask, GpuiDiscogsDataNotice, OpenWebPage};
 use gpui::{
     div, px, AnyElement, Context, Entity, EventEmitter, FocusHandle, IntoElement, ParentElement,
     Pixels, Render, StyleRefinement, Styled, Window,
 };
+use url::Url;
 
 use crate::{kept_pictures::kept_face, PictureServices, PictureWriter, RemotePicture};
 
 /// A picture the person picked: one the person keeps, or one a source shows at an address.
 #[derive(Clone, PartialEq)]
 pub enum PicturePick {
-    Kept { picture_id: String },
-    Source { source: BridgeFetchedSource, url: String },
+    Kept {
+        picture_id: String,
+    },
+    /// `discogs_page` is the page the Discogs data notice beside a picture from Discogs opens.
+    Source {
+        source: BridgeFetchedSource,
+        url: String,
+        discogs_page: Option<Url>,
+    },
 }
 
 /// The picture the viewer shows, with what its read answered about it.
 #[derive(Clone, PartialEq)]
 enum ViewedPicture {
     Kept(BridgePersonPicture),
-    Source { source: BridgeFetchedSource, url: String, kept: bool },
+    Source { source: BridgeFetchedSource, url: String, discogs_page: Option<Url>, kept: bool },
 }
 
 /// The person removed the picked picture, so nothing is picked.
@@ -42,13 +50,15 @@ const PICTURE: Pixels = px(300.);
 /// The width of the viewer's column, with the hairline on its left.
 pub(crate) const COLUMN: Pixels = px(449.);
 
-/// The picture picked in the pictures sheet, large, with whose it is and where it is from, then
-/// its actions: a kept picture offers Remove and Use as main, a source's picture offers Keep.
+/// The picture picked in the pictures sheet, large, with whose it is, where it is from and
+/// Discogs' data notice for a picture from Discogs, then its actions: a kept picture offers
+/// Remove and Use as main, a source's picture offers Keep.
 pub struct GpuiPictureViewer<S, H> {
     services: PictureServices<S, H>,
     person_id: String,
     person_name: String,
     writer: Entity<PictureWriter<S, H>>,
+    open_web_page: OpenWebPage,
     /// The read of the picked picture, whose answer is nothing for a kept picture that is gone.
     read: KeyedRead<PicturePick, Option<ViewedPicture>>,
     remove_focus: FocusHandle,
@@ -63,12 +73,13 @@ where
     H: ImageCore,
 {
     /// The viewer of the pictures of the person `person_id`, with nothing picked. `writer` runs
-    /// its actions.
+    /// its actions, and `open_web_page` opens the page of a Discogs data notice.
     pub fn new(
         services: PictureServices<S, H>,
         person_id: String,
         person_name: String,
         writer: Entity<PictureWriter<S, H>>,
+        open_web_page: OpenWebPage,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
@@ -80,6 +91,7 @@ where
             person_id,
             person_name,
             writer,
+            open_web_page,
             read,
             remove_focus: cx.focus_handle(),
             keep_focus: cx.focus_handle(),
@@ -107,11 +119,13 @@ where
                     let values = people.person_picture(person, picture_id.clone())?;
                     Ok(PulledValues::map(values, |picture| picture.map(ViewedPicture::Kept)))
                 }
-                PicturePick::Source { source, url } => {
+                PicturePick::Source { source, url, discogs_page } => {
                     let values = people.source_picture_kept(person, url.clone())?;
                     let (source, url) = (*source, url.clone());
+                    let discogs_page = discogs_page.clone();
                     Ok(PulledValues::map(values, move |kept| {
-                        Some(ViewedPicture::Source { source, url: url.clone(), kept })
+                        let (url, discogs_page) = (url.clone(), discogs_page.clone());
+                        Some(ViewedPicture::Source { source, url, discogs_page, kept })
                     }))
                 }
             },
@@ -159,7 +173,9 @@ where
             ..Artwork::square(PICTURE, theme)
         };
         let viewed = self.read.shown().read(cx).as_ref()?.value.clone()?;
-        let (picture, from, actions) = match viewed {
+        // `from` is the line that says where the picture is from, which a source's picture from
+        // Discogs leaves to the data notice.
+        let (picture, from, discogs_page, actions) = match viewed {
             ViewedPicture::Kept(shown) => {
                 let id = shown.picture_id.clone();
                 let is_main = shown.is_main;
@@ -174,6 +190,7 @@ where
                 );
                 let strings = self.services.strings.read(cx);
                 let from = text!(strings, Localizable, "Kept in your library").into_owned();
+                let discogs_page = shown.discogs_page.clone();
                 let remove = Control::new(
                     "picture-remove",
                     text!(strings, Localizable, "Remove"),
@@ -206,13 +223,14 @@ where
                         cx,
                     ),
                 ];
-                (picture, from, actions)
+                (picture, Some(from), discogs_page, actions)
             }
-            ViewedPicture::Source { source, url, kept } => {
+            ViewedPicture::Source { source, url, discogs_page, kept } => {
                 let strings = self.services.strings.read(cx);
-                let name = source.name(strings);
-                let from =
-                    text!(strings, Localizable, "From %@, not kept", name.as_ref()).into_owned();
+                let from = discogs_page.is_none().then(|| {
+                    let name = source.name(strings);
+                    text!(strings, Localizable, "From %@, not kept", name.as_ref()).into_owned()
+                });
                 let label = if kept {
                     text!(strings, Localizable, "Kept")
                 } else {
@@ -238,9 +256,16 @@ where
                     },
                     cx,
                 );
-                (picture, from, vec![keep])
+                (picture, from, discogs_page, vec![keep])
             }
         };
+        let notice = discogs_page.map(|page| GpuiDiscogsDataNotice {
+            id: "picture-viewer-discogs-data-notice".into(),
+            page,
+            on_stage: false,
+            theme,
+            open: self.open_web_page.clone(),
+        });
         Some(
             div()
                 .w_full()
@@ -254,12 +279,13 @@ where
                         .styled_div(true)
                         .child(shown_text(self.person_name.clone(), cx)),
                 )
-                .child(
+                .children(from.map(|from| {
                     GpuiThemeTextStyle::DETAIL
                         .styled_div(true)
                         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shown_text(from, cx)),
-                )
+                        .child(shown_text(from, cx))
+                }))
+                .children(notice)
                 .child(
                     div().flex().gap(ThemeSpace::RELATED).pt(ThemeSpace::GROUP).children(actions),
                 )
