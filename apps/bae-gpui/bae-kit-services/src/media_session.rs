@@ -149,10 +149,8 @@ impl MediaControlService {
                 self.active = Some(active);
                 return changed;
             }
-            Some(active) if active.subject == subject => {
-                self.discard_line_for(&active.subject);
-                None
-            }
+            // A new occurrence. A track that loads again takes the line the store has, which
+            // can be the reload's own: core tells each line once.
             _ => self.matching_line(&subject),
         };
 

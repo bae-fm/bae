@@ -5,11 +5,11 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    playback_line::PlaybackLine, BridgeCoverImageSource, BridgeError, BridgeImageRef, BridgeLibraryImageType,
-    BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgePictureFit,
-    BridgePlaybackPauseReason, BridgePlaybackTimeline, BridgePlaybackValueState,
-    BridgePreviewTarget, BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode,
-    BridgeTimelinePoint,
+    playback_line::PlaybackLine, BridgeCoverImageSource, BridgeError, BridgeImageRef,
+    BridgeLibraryImageType, BridgeLoadingTrack, BridgeMediaControlPlayback,
+    BridgeNowPlayingDisplay, BridgePictureFit, BridgePlaybackPauseReason, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgePreviewTarget, BridgePreviewTimelinePoint, BridgeQueueStatus,
+    BridgeRepeatMode, BridgeTimelinePoint,
 };
 use bae_gpui_bae_kit_services::{
     media_session::{
@@ -162,6 +162,33 @@ fn each_line_is_written() {
     assert_eq!(service.current().unwrap().position.unwrap().position_ms, 4_000);
     assert!(apply_timeline(&mut service, line("track-1", 8_000, 400, true), START + 900));
     assert_eq!(service.current().unwrap().position.unwrap().position_ms, 8_500);
+}
+
+fn loading(id: &str) -> BridgeMediaControlPlayback {
+    let mut track = fake_current_track(id);
+    track.track.duration_ms = Some(200_000);
+    BridgeMediaControlPlayback::Library {
+        state: BridgePlaybackValueState::Loading {
+            track: BridgeLoadingTrack::Prepared { track },
+            waits_on_storage: false,
+        },
+    }
+}
+
+/// Core tells the line and the value that says the track loads on separate reads, so the line of
+/// a reload can arrive first. Core tells that line once.
+#[test]
+fn a_reloads_line_can_arrive_before_the_value_that_says_it_loads() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", true), START);
+    apply_timeline(&mut service, line("track-1", 60_000, 0, false), START);
+    let paused = service.current().unwrap().occurrence;
+
+    service.apply_media(loading("track-1"), START + 1_000);
+
+    let shown = service.current().unwrap();
+    assert_ne!(shown.occurrence, paused);
+    assert_eq!(shown.position.map(|position| position.position_ms), Some(60_000));
 }
 
 #[test]
