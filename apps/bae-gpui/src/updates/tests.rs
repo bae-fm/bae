@@ -35,25 +35,12 @@ use super::{
     LocatedCopy, NoticeLook, ReleaseBuild, ReleaseCopy, UpdateError, UpdateService, UpdateSupport,
 };
 use crate::{
-    diagnostics::{self, BugEvent, CrashCapture},
+    diagnostics,
     instance::{Edition, OpenRequest},
-    tests::install_test_appearance,
+    tests::{install_test_appearance, Reports},
 };
 
 mod attempts;
-
-/// Sends the operation of each bug reported to it.
-struct Reports(mpsc::Sender<String>);
-
-impl CrashCapture for Reports {
-    fn capture(&mut self, event: BugEvent<'_>) {
-        self.0.send(event.operation.to_owned()).unwrap();
-    }
-
-    fn close(self: Box<Self>) -> io::Result<()> {
-        Ok(())
-    }
-}
 
 /// A reporter for a check that reports no bug.
 fn no_reports() -> diagnostics::Reporter {

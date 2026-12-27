@@ -1,4 +1,4 @@
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, io, rc::Rc, sync::mpsc};
 
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode, GpuiAppearancePreferences},
@@ -9,6 +9,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{solid_background, TestAppContext, VisualTestContext, WindowAppearance};
 
 use super::*;
+use crate::diagnostics::{BugEvent, CrashCapture};
 
 #[expect(
     clippy::disallowed_methods,
@@ -21,6 +22,19 @@ pub(super) fn install_test_appearance(cx: &mut TestAppContext) -> tempfile::Temp
         cx.set_global(GpuiAppearancePreferences::open(directory.path()));
     });
     directory
+}
+
+/// Sends the operation of each bug reported to it.
+pub(super) struct Reports(pub(super) mpsc::Sender<String>);
+
+impl CrashCapture for Reports {
+    fn capture(&mut self, event: BugEvent<'_>) {
+        self.0.send(event.operation.to_owned()).unwrap();
+    }
+
+    fn close(self: Box<Self>) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 /// Runs `input` and holds the work it causes to `budget`.
