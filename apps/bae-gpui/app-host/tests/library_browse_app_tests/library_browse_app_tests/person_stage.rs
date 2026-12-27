@@ -10,8 +10,8 @@ use std::{
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme, BridgeAlbum,
-    BridgeAlbumAppearance, BridgeCreditLine, BridgeError, BridgePeopleListRows,
+    bridge_discogs_data_notice, diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeError, BridgePeopleListRows,
     BridgePeopleListView, BridgePersonSectionKind, BridgePersonShownText, BridgeTrackCredits,
     RecordingBugReporter,
 };
@@ -416,6 +416,17 @@ impl PersonStage {
         self.work.take();
         self.click_at(at, cx);
         budget.check(&self.work.take()).unwrap();
+    }
+
+    /// How many times the window paints Discogs' data notice.
+    pub(super) fn discogs_notices(&mut self) -> usize {
+        let notice = bridge_discogs_data_notice();
+        self.words().iter().filter(|word| **word == notice).count()
+    }
+
+    /// Click the link of Discogs' data notice, whose work stays within `budget`.
+    pub(super) fn press_discogs_notice(&mut self, budget: WorkBudget, cx: &TestAppContext) {
+        self.click_within(Role::Link, &bridge_discogs_data_notice(), budget, cx);
     }
 
     /// Turn the wheel until the page is `by` further down, and answer what follows. The page's

@@ -54,22 +54,12 @@ fn members_stage(
     PersonStage::open(fixtures, cx)
 }
 
-fn notices(stage: &mut PersonStage) -> usize {
-    let notice = bridge_discogs_data_notice();
-    stage.words().iter().filter(|word| **word == notice).count()
-}
-
-fn press_notice(stage: &mut PersonStage, interaction: &'static str, cx: &mut TestAppContext) {
-    let notice = bridge_discogs_data_notice();
-    stage.click_within(Role::Link, &notice, person_press(interaction), cx);
-}
-
 #[gpui::test]
 fn the_discogs_notice_opens_the_page_with_the_data(cx: &mut TestAppContext) {
     let mut stage = head_stage(text(BridgePersonSource::Discogs, Some(PAGE)), cx);
-    assert_eq!(notices(&mut stage), 1);
+    assert_eq!(stage.discogs_notices(), 1);
     assert!(!stage.words().iter().any(|word| word.starts_with("From ")));
-    press_notice(&mut stage, "person-head-discogs-data-notice", cx);
+    stage.press_discogs_notice(person_press("person-head-discogs-data-notice"), cx);
     assert_eq!(*stage.opened.borrow(), [PAGE]);
     stage.close();
 }
@@ -78,7 +68,7 @@ fn the_discogs_notice_opens_the_page_with_the_data(cx: &mut TestAppContext) {
 fn a_bio_from_another_source_has_no_discogs_notice(cx: &mut TestAppContext) {
     let mut stage = head_stage(text(BridgePersonSource::Wikipedia, None), cx);
     assert!(stage.words().iter().any(|word| word == "From Wikipedia"));
-    assert_eq!(notices(&mut stage), 0);
+    assert_eq!(stage.discogs_notices(), 0);
     stage.close();
 }
 
@@ -87,7 +77,7 @@ fn a_picture_from_discogs_alone_brings_the_notice(cx: &mut TestAppContext) {
     let discogs_page = Some(PAGE.parse().expect("a valid address"));
     let shown = BridgePersonShownText { bio: None, links: None, discogs_page };
     let mut stage = head_stage(shown, cx);
-    assert_eq!(notices(&mut stage), 1);
+    assert_eq!(stage.discogs_notices(), 1);
     stage.close();
 }
 
@@ -95,13 +85,14 @@ fn a_picture_from_discogs_alone_brings_the_notice(cx: &mut TestAppContext) {
 fn a_discogs_notice_that_leaves_the_page_gives_its_keys_to_the_page(cx: &mut TestAppContext) {
     let mut stage = head_stage(text(BridgePersonSource::Discogs, Some(PAGE)), cx);
     stage.window.activate_accessibility();
-    press_notice(&mut stage, "person-head-discogs-data-notice-before-it-leaves", cx);
+    stage
+        .press_discogs_notice(person_press("person-head-discogs-data-notice-before-it-leaves"), cx);
     assert_eq!(stage.window.focused_aria()["label"], bridge_discogs_data_notice());
 
     let changed = text(BridgePersonSource::Wikipedia, None);
     stage.people.answer_shown_text(PERSON, "en-US", changed);
     stage.settle(cx);
-    assert_eq!(notices(&mut stage), 0);
+    assert_eq!(stage.discogs_notices(), 0);
     stage.window.shortcut("tab");
     let focused = stage.window.focused_aria();
     assert!(focused["label"].is_string(), "{focused:?}");
@@ -113,8 +104,8 @@ fn the_members_discogs_notice_opens_the_page_with_the_data(cx: &mut TestAppConte
     let page = Some(PAGE.parse().expect("a valid address"));
     let pages = BridgeMembershipDiscogsPages { person_page: page.clone(), see_all: page };
     let mut stage = members_stage(1, pages, cx);
-    assert_eq!(notices(&mut stage), 1);
-    press_notice(&mut stage, "person-members-discogs-data-notice", cx);
+    assert_eq!(stage.discogs_notices(), 1);
+    stage.press_discogs_notice(person_press("person-members-discogs-data-notice"), cx);
     assert_eq!(*stage.opened.borrow(), [PAGE]);
     stage.close();
 }
@@ -124,7 +115,7 @@ fn members_discogs_did_not_name_have_no_notice(cx: &mut TestAppContext) {
     let pages = BridgeMembershipDiscogsPages { person_page: None, see_all: None };
     let mut stage = members_stage(1, pages, cx);
     assert!(stage.words().iter().any(|word| word == "Member Name 0"));
-    assert_eq!(notices(&mut stage), 0);
+    assert_eq!(stage.discogs_notices(), 0);
     stage.close();
 }
 
@@ -133,10 +124,10 @@ fn see_all_has_the_notice_for_members_the_page_does_not_show(cx: &mut TestAppCon
     let see_all = Some(PAGE.parse().expect("a valid address"));
     let pages = BridgeMembershipDiscogsPages { person_page: None, see_all };
     let mut stage = members_stage(6, pages, cx);
-    assert_eq!(notices(&mut stage), 0);
+    assert_eq!(stage.discogs_notices(), 0);
     stage.click_within(Role::Link, "See all", person_see_all("person-members-see-all"), cx);
-    assert_eq!(notices(&mut stage), 1);
-    press_notice(&mut stage, "person-members-see-all-discogs-data-notice", cx);
+    assert_eq!(stage.discogs_notices(), 1);
+    stage.press_discogs_notice(person_press("person-members-see-all-discogs-data-notice"), cx);
     assert_eq!(*stage.opened.borrow(), [PAGE]);
     stage.close();
 }
@@ -158,13 +149,16 @@ fn a_discogs_notice_that_leaves_the_pictures_gives_its_keys_to_the_sheet(cx: &mu
     stage.window.click("kept-picture:kept-1");
     stage.settle(cx);
     stage.window.activate_accessibility();
-    press_notice(&mut stage, "picture-viewer-discogs-data-notice-before-it-leaves", cx);
+    stage.press_discogs_notice(
+        person_press("picture-viewer-discogs-data-notice-before-it-leaves"),
+        cx,
+    );
     assert_eq!(stage.window.focused_aria()["label"], bridge_discogs_data_notice());
 
     // Another device removed the picture.
     stage.people.answer_picture(PERSON, "kept-1", None);
     stage.settle(cx);
-    assert_eq!(notices(&mut stage), 0);
+    assert_eq!(stage.discogs_notices(), 0);
     stage.window.shortcut("tab");
     let focused = stage.window.focused_aria();
     assert!(focused["label"].is_string(), "{focused:?}");
