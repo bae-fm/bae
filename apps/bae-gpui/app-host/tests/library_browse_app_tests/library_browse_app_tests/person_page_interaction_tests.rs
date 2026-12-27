@@ -802,12 +802,7 @@ fn the_section_with_the_top_row_alone_reports_that_it_keeps_it(cx: &mut TestAppC
 fn works_between_bands_and_members(cx: &mut TestAppContext) -> PersonStage {
     let (bands, works_kind) = (BridgePersonSectionKind::MemberOf, BridgePersonSectionKind::Works);
     let members_kind = BridgePersonSectionKind::Members;
-    let sections = vec![
-        section(bands.clone(), 2, 2),
-        section(works_kind.clone(), 8, 8),
-        section(members_kind.clone(), 30, 30),
-    ];
-    let mut fixtures = fixtures(sections, Vec::new());
+    let mut fixtures = fixtures(bands_works_members(2, 8).sections, Vec::new());
     fixtures.lists.set(list_key(bands), vec![Ok(members(0, 2))]);
     fixtures.lists.set(list_key(works_kind), vec![Ok(works(8, 8, false))]);
     fixtures.lists.set(list_key(members_kind), vec![Ok(members(200, 30))]);
