@@ -8,9 +8,9 @@ pub(super) use bae_gpui_app_host::release_gallery::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, theme::GpuiWindowTheme, BridgeCoverChoice, BridgeCoverImageSource,
-    BridgeCoverKey, BridgeCoverSelection, BridgeError, BridgePictureFit, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest,
+    bridge_words::DisplayError, theme::GpuiWindowTheme, BridgeCoverChoice, BridgeCoverGallery,
+    BridgeCoverGalleryRequest, BridgeCoverImageSource, BridgeCoverKey, BridgeCoverSelection,
+    BridgeError, BridgePictureFit, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -48,7 +48,7 @@ pub(super) fn selects(sample: &Sample) -> BridgeCoverSelection {
 pub(super) type Calls = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;
 
 /// The answer of one more call in `calls`, which arrives when the test gives it.
-pub(super) fn held(calls: &Calls) -> ImportAnswer<()> {
+fn held(calls: &Calls) -> ImportAnswer<()> {
     let (answer, answered) = async_channel::bounded(1);
     calls.borrow_mut().push(answer);
     Box::pin(async move { answered.recv().await.expect("the test answers") })
@@ -79,7 +79,7 @@ pub(super) struct OpenSheet {
 
 /// The sheet of `parts` in `language`, in a window of its own, over `app`'s fake core, which
 /// answers each of `pictures`.
-pub(super) async fn open_sheet(
+async fn open_sheet(
     app: &mut FakeApp,
     language: &str,
     pictures: Vec<BridgeCoverImageSource>,
@@ -121,6 +121,49 @@ pub(super) async fn open_sheet(
         (alert, window_id)
     });
     OpenSheet { window, stack, alert, window_id, text, images: answers, opened_pages }
+}
+
+/// A candidate's Change cover sheet, in a window of its own, and what answers its reads and
+/// lookups.
+pub(super) struct CandidateSheet {
+    pub(super) window: HarnessWindow,
+    pub(super) reads: Rc<FakeDetailAnswers<BridgeCoverGalleryRequest, BridgeCoverGallery>>,
+    pub(super) lookups: Calls,
+}
+
+/// The read of the candidate's pictures that focuses `focus`.
+pub(super) fn candidate_request(focus: Option<BridgeCoverKey>) -> BridgeCoverGalleryRequest {
+    BridgeCoverGalleryRequest { candidate_key: b"candidate".to_vec(), focus }
+}
+
+/// The sheet of a candidate whose gallery's pictures are among `pictures`.
+pub(super) async fn open_candidate_sheet(
+    app: &mut FakeApp,
+    pictures: Vec<BridgeCoverImageSource>,
+) -> CandidateSheet {
+    let line = app.host.line.clone();
+    let reads = Rc::new(FakeDetailAnswers::default());
+    let open = {
+        let reads = reads.clone();
+        move |request| reads.open(&line, "subscribe_cover_gallery", request)
+    };
+    let lookups = Calls::default();
+    let refresh = {
+        let lookups = lookups.clone();
+        move || held(&lookups)
+    };
+    let parts = CoverSheetParts {
+        owner: CoverGalleryOwner::Candidate {
+            key: candidate_request(None).candidate_key,
+            open: Rc::new(open),
+        },
+        refresh: Rc::new(refresh),
+        find_release: None,
+        opens_on: None,
+        save: Rc::new(|_, _, _| unreachable!("Use as cover is not pressed")),
+    };
+    let window = open_sheet(app, "en-US", pictures, parts).await.window;
+    CandidateSheet { window, reads, lookups }
 }
 
 pub(super) struct CoverSheet {

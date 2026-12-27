@@ -18,8 +18,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
             theme: BaeShotLook::COMPONENT.theme(),
             open: Rc::new(|_, _, _| {}),
         };
-        let focus = cx.focus_handle();
-        draw(Some(CaptionDiscogsDataNotice { notice: Some(notice), focus }), cx)
+        draw(Some(CaptionDiscogsDataNotice::Shown(notice)), cx)
     }),
 ];
 

@@ -1,24 +1,21 @@
 //! What the sheet reads while the person browses, scrolls and closes it.
 
-use std::rc::Rc;
-
 use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
-    BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown, BridgeError,
-    BridgeErrorCategory, BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure,
-    BridgePictureName, BridgeReleaseGallery,
+    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGroup, BridgeCoverImageType,
+    BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown, BridgeError, BridgeErrorCategory,
+    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure, BridgePictureName,
+    BridgeReleaseGallery,
 };
-use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers};
-use bae_gpui_import_confirmation::CoverSheetParts;
-use bae_gpui_services::cover_gallery_state::CoverGalleryOwner;
+use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::{
     cover_browse, cover_press, cover_retry, cover_save, cover_scroll, cover_step, WorkBudget,
 };
 use gpui::{point, px, size, Modifiers, MouseButton, TestAppContext};
 
 use super::cover_sheet::{
-    discogs, end_lookup, file, gallery, held, open_sheet, request, selects, Calls, CoverSheet,
+    candidate_request, discogs, end_lookup, file, gallery, open_candidate_sheet, request, selects,
+    CandidateSheet, CoverSheet,
 };
 use crate::{stage::close, FakeApp};
 
@@ -449,30 +446,10 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
 #[gpui::test]
 async fn follows_a_cover_change(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let line = app.host.line.clone();
-    let reads = Rc::new(FakeDetailAnswers::default());
-    let asked = BridgeCoverGalleryRequest { candidate_key: b"candidate".to_vec(), focus: None };
-    let open = {
-        let (reads, line) = (reads.clone(), line.clone());
-        move |request| reads.open(&line, "subscribe_cover_gallery", request)
-    };
-    let lookups = Calls::default();
-    let refresh = {
-        let lookups = lookups.clone();
-        move || held(&lookups)
-    };
-    let parts = CoverSheetParts {
-        owner: CoverGalleryOwner::Candidate {
-            key: asked.candidate_key.clone(),
-            open: Rc::new(open),
-        },
-        refresh: Rc::new(refresh),
-        find_release: None,
-        opens_on: None,
-        save: Rc::new(|_, _, _| unreachable!("Use as cover is off on the folder's cover")),
-    };
     let images = ["front", "back"].map(|id| file(id, false).picture.image).to_vec();
-    let mut window = open_sheet(&mut app, "en-US", images, parts).await.window;
+    let CandidateSheet { mut window, reads, lookups } =
+        open_candidate_sheet(&mut app, images).await;
+    let asked = candidate_request(None);
     window.activate_accessibility();
     reads.answer(asked.clone(), Some(folder_gallery("front")));
     app.settle().expect("the gallery shows");

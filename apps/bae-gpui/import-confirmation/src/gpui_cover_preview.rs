@@ -18,8 +18,8 @@ use bae_gpui_components::{
     IconButtonLook, SelectableText,
 };
 use gpui::{
-    div, px, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Role, SharedString, StatefulInteractiveElement, Styled,
+    div, px, AnyElement, App, FocusHandle, IntoElement, ParentElement, Pixels, Role, SharedString,
+    StatefulInteractiveElement, Styled,
 };
 
 /// The height of the stage the picture fits.
@@ -31,8 +31,6 @@ pub struct CoverPreviewFocus {
     pub previous: FocusHandle,
     pub next: FocusHandle,
     pub use_cover: FocusHandle,
-    /// Around Discogs' data notice, which tells whether its link has the keys.
-    pub discogs: FocusHandle,
 }
 
 /// What the presses that step to the neighbouring pictures do.
@@ -41,14 +39,20 @@ pub struct CoverSteps {
     pub next: WindowAction,
 }
 
-/// The picture in view as large as the stage holds, in its own shape, with its name and source
-/// (Discogs' data notice for a Discogs picture), the steps to the pictures before and after it with its place among them all, and Use as
+/// What the preview says under the picture's name about where the picture is from.
+pub enum CoverPreviewSource {
+    /// The name of the picture's source.
+    Name(SharedString),
+    /// The notice of a picture from Discogs, in the place of its source's name.
+    DiscogsDataNotice(GpuiDiscogsDataNotice),
+}
+
+/// The picture in view as large as the stage holds, in its own shape, with its name and source,
+/// the steps to the pictures before and after it with its place among them all, and Use as
 /// cover.
 pub struct GpuiCoverPreview {
     pub name: SharedString,
-    pub source: SharedString,
-    /// The notice of a picture from Discogs, in the place of its source.
-    pub discogs: Option<GpuiDiscogsDataNotice>,
+    pub source: CoverPreviewSource,
     /// The picture's place among all the pictures, from zero.
     pub position: u32,
     pub total: u32,
@@ -95,12 +99,13 @@ impl GpuiCoverPreview {
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let direction = TextDirection::translated(strings);
         let picture = view_button(picture, self.view, &focus.view, theme, strings, cx);
-        let source = match self.discogs {
-            Some(notice) => div().track_focus(&focus.discogs).child(notice),
-            None => GpuiThemeTextStyle::DETAIL
+        let source = match self.source {
+            CoverPreviewSource::Name(name) => GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(secondary)
-                .child(shown_text(self.source, cx)),
+                .child(shown_text(name, cx))
+                .into_any_element(),
+            CoverPreviewSource::DiscogsDataNotice(notice) => notice.into_any_element(),
         };
         let caption = div()
             .w_full()

@@ -618,9 +618,10 @@ reason = "bae draws the backdrop's rounded corners on Windows and Linux, where i
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/discogs_data_notice.rs::the_lightbox_takes_back_the_keys_of_a_discogs_notice_that_leaves",
-    "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests_discogs.rs::a_discogs_notice_that_leaves_hands_its_keys_to_the_preview",
+    "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests_discogs.rs::a_discogs_notice_keeps_its_keys_on_the_next_discogs_picture",
+    "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests_discogs.rs::a_discogs_notice_that_leaves_hands_its_keys_to_the_gallery",
 ]
-reason = "GPUI leaves the keys nowhere when the notice's link leaves with its picture, so the GPUI app hands them on itself, and the Mac app has no code for that."
+reason = "These tests check where the GPUI app's keys are after a step from the notice's link, which leaves with a picture that is not from Discogs. The Mac app has no code for keys on the notice."
 
 [[one_app]]
 tests = [

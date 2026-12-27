@@ -147,12 +147,6 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // The notice leaves with a picture that is not from Discogs, so the lightbox takes back
-        // its keys.
-        let no_notice = lightbox.place.discogs_line.as_ref().is_none_or(|line| line.page.is_none());
-        if no_notice && self.controls.discogs_focused(window, cx) {
-            window.focus(&lightbox.focus, cx);
-        }
         let source = lightbox.place.current.image();
         let (picture, stage) = match self.bound.take() {
             Some(bound) if bound.picture.read(cx).shows(source) => {
@@ -266,15 +260,15 @@ where
         });
         let strip =
             strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
-        let discogs = lightbox.place.discogs_line.as_ref().map(|line| CaptionDiscogsDataNotice {
-            notice: line.page.clone().map(|page| GpuiDiscogsDataNotice {
+        let discogs = lightbox.place.discogs_line.as_ref().map(|line| match &line.page {
+            Some(page) => CaptionDiscogsDataNotice::Shown(GpuiDiscogsDataNotice {
                 id: "lightbox-discogs-data-notice".into(),
-                page,
+                page: page.clone(),
                 on_stage: true,
                 theme,
                 open: lightbox.open_web_page.clone(),
             }),
-            focus: self.controls.discogs().clone(),
+            None => CaptionDiscogsDataNotice::Empty,
         });
         let filling = StyleRefinement::default().size_full();
         let pixels = AnyView::from(bound.pixels.clone()).cached(filling.clone());

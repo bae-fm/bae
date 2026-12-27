@@ -37,7 +37,7 @@ mod sections;
 use self::sections::Sections;
 use crate::{
     cover_picker_state::CoverPickerState,
-    gpui_cover_preview::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview},
+    gpui_cover_preview::{CoverPreviewFocus, CoverPreviewSource, CoverSteps, GpuiCoverPreview},
     gpui_cover_tile::GpuiCoverTile,
     CoverServices,
 };
@@ -191,7 +191,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 previous: cx.focus_handle(),
                 next: cx.focus_handle(),
                 use_cover: cx.focus_handle(),
-                discogs: cx.focus_handle(),
             },
             lightbox: None,
         }
@@ -250,11 +249,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let Some(key) = self.covers.update(cx, |covers, cx| covers.step(forward, cx)) else {
             return;
         };
-        // The preview's notice leaves with a picture that is not from Discogs, so its keys move
-        // to the preview's picture.
-        if self.preview_focus.discogs.contains_focused(window, cx) {
-            window.focus(&self.preview_focus.view, cx);
-        }
         if self.focused_tile(window).is_some() {
             // A click can run before the frame that draws a gallery that just arrived, so the
             // rows are grouped again to have the picture core named.
@@ -804,17 +798,19 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                         });
                     })
                 });
-                let discogs = shown.discogs_page.map(|page| GpuiDiscogsDataNotice {
-                    id: "cover-preview-discogs-data-notice".into(),
-                    page,
-                    on_stage: false,
-                    theme,
-                    open: self.services.lightbox.open_web_page().clone(),
-                });
+                let source = match shown.discogs_page {
+                    Some(page) => CoverPreviewSource::DiscogsDataNotice(GpuiDiscogsDataNotice {
+                        id: "cover-preview-discogs-data-notice".into(),
+                        page,
+                        on_stage: false,
+                        theme,
+                        open: self.services.lightbox.open_web_page().clone(),
+                    }),
+                    None => CoverPreviewSource::Name(shown.picture.source_label.into()),
+                };
                 let preview = GpuiCoverPreview {
                     name: shown.picture.label.into(),
-                    source: shown.picture.source_label.into(),
-                    discogs,
+                    source,
                     position: shown.position,
                     total: shown.total,
                     steps,

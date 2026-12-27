@@ -53,8 +53,6 @@ pub(super) struct Controls {
     next: FocusHandle,
     retry: FocusHandle,
     details: FocusHandle,
-    /// Around the caption's Discogs data notice.
-    discogs: FocusHandle,
 }
 
 impl Controls {
@@ -65,22 +63,12 @@ impl Controls {
             next: cx.focus_handle(),
             retry: cx.focus_handle(),
             details: cx.focus_handle(),
-            discogs: cx.focus_handle(),
         }
     }
 
     /// Whether a control of a failed picture has the keys.
     pub(super) fn failure_focused(&self, window: &Window) -> bool {
         self.retry.is_focused(window) || self.details.is_focused(window)
-    }
-
-    pub(super) fn discogs(&self) -> &FocusHandle {
-        &self.discogs
-    }
-
-    /// Whether the notice's link has the keys.
-    pub(super) fn discogs_focused(&self, window: &Window, cx: &App) -> bool {
-        self.discogs.contains_focused(window, cx)
     }
 }
 

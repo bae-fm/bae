@@ -9,7 +9,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::GpuiDiscogsDataNotice;
 use bae_gpui_fixtures::release_gallery::{release_file, ALBUM};
-use bae_gpui_import_confirmation::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
+use bae_gpui_import_confirmation::{
+    CoverPreviewFocus, CoverPreviewSource, CoverSteps, GpuiCoverPreview,
+};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, Entity, ParentElement, Styled, Window};
 use url::Url;
@@ -77,19 +79,21 @@ fn draw(
         previous: cx.focus_handle(),
         next: cx.focus_handle(),
         use_cover: cx.focus_handle(),
-        discogs: cx.focus_handle(),
     };
     let press: WindowAction = Rc::new(|_, _| {});
-    let shown = GpuiCoverPreview {
-        name: "front.jpg".into(),
-        source: "Your files".into(),
-        discogs: page.map(|page| GpuiDiscogsDataNotice {
+    let source = match page {
+        Some(page) => CoverPreviewSource::DiscogsDataNotice(GpuiDiscogsDataNotice {
             id: "cover-preview-discogs-data-notice".into(),
             page,
             on_stage: false,
             theme,
             open: Rc::new(|_, _, _| ()),
         }),
+        None => CoverPreviewSource::Name("Your files".into()),
+    };
+    let shown = GpuiCoverPreview {
+        name: "front.jpg".into(),
+        source,
         position: 0,
         total,
         steps: (total > 1).then(|| CoverSteps { previous: press.clone(), next: press.clone() }),

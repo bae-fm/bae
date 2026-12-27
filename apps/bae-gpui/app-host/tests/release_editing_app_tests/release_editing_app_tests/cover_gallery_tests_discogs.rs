@@ -1,22 +1,18 @@
 //! Discogs' data notice on the Change cover sheet and its lightbox.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice, BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery,
-    BridgeCoverGalleryRequest, BridgeCoverGroup, BridgeCoverImageType, BridgeCoverItemLabel,
-    BridgeCoverKey, BridgeCoverShown, BridgeGalleryCover, BridgeGalleryGroupKind,
-    BridgeReleaseGallery,
+    BridgeCoverGroup, BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown,
+    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeReleaseGallery,
 };
-use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers};
+use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::release_gallery::show;
-use bae_gpui_import_confirmation::CoverSheetParts;
-use bae_gpui_services::cover_gallery_state::CoverGalleryOwner;
 use bae_gpui_work_budgets::{cover_lightbox_open, cover_press, cover_step};
 use gpui::TestAppContext;
 
 use super::cover_sheet::{
-    discogs, end_lookup, file, gallery, held, open_sheet, request, Calls, CoverSheet, Sample,
+    candidate_request, discogs, end_lookup, file, gallery, open_candidate_sheet, request,
+    CandidateSheet, CoverSheet, Sample,
 };
 use crate::{stage::close, FakeApp};
 
@@ -94,7 +90,7 @@ async fn the_lightbox_of_a_discogs_picture_has_the_notice(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
-async fn a_discogs_notice_that_leaves_hands_its_keys_to_the_preview(_cx: &mut TestAppContext) {
+async fn a_discogs_notice_that_leaves_hands_its_keys_to_the_gallery(_cx: &mut TestAppContext) {
     let samples = [discogs_cover(), file("front", false)];
     let [front, other] = samples.each_ref().map(|sample| sample.picture.key.clone());
     let mut sheet = open_paged(&samples).await;
@@ -115,6 +111,29 @@ async fn a_discogs_notice_that_leaves_hands_its_keys_to_the_preview(_cx: &mut Te
         });
     }
     assert!(sheet.shows("1 of 2"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn a_discogs_notice_keeps_its_keys_on_the_next_discogs_picture(_cx: &mut TestAppContext) {
+    let samples = [discogs_cover(), discogs("Back", BridgeCoverImageType::Back)];
+    let back = samples[1].picture.key.clone();
+    let mut sheet = open_paged(&samples).await;
+    let preview = "cover-preview-discogs-data-notice";
+    sheet.click(cover_press("a_press_on_the_discogs_notice_that_stays"), preview);
+
+    let reads = sheet.reads.clone();
+    let paged = paged_gallery(&samples, &back);
+    let window = &mut sheet.opened.window;
+    sheet.app.counted(cover_step("right_from_the_discogs_notice_shows_the_back", 1), |app| {
+        window.shortcut("right");
+        reads.answer(request(Some(back)), Some(paged));
+        app.settle().expect("the gallery shows the picture");
+    });
+    sheet.app.counted(cover_press("space_opens_the_page_again"), |_| window.press_space());
+    assert!(sheet.shows("2 of 2"));
+    assert_eq!(sheet.opened.opened_pages.borrow()[..], [PAGE, PAGE]);
+    assert!(!sheet.lightbox_is_up());
     sheet.finish();
 }
 
@@ -163,29 +182,11 @@ fn candidate_gallery(focus: Option<&BridgeCoverKey>) -> BridgeCoverGallery {
 #[gpui::test]
 async fn a_candidates_discogs_pictures_have_the_notice(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let line = app.host.line.clone();
-    let reads = Rc::new(FakeDetailAnswers::default());
-    let asked = |focus| BridgeCoverGalleryRequest { candidate_key: b"candidate".to_vec(), focus };
-    let open = {
-        let (reads, line) = (reads.clone(), line.clone());
-        move |request| reads.open(&line, "subscribe_cover_gallery", request)
-    };
-    let lookups = Calls::default();
-    let refresh = {
-        let lookups = lookups.clone();
-        move || held(&lookups)
-    };
-    let parts = CoverSheetParts {
-        owner: CoverGalleryOwner::Candidate { key: b"candidate".to_vec(), open: Rc::new(open) },
-        refresh: Rc::new(refresh),
-        find_release: None,
-        opens_on: None,
-        save: Rc::new(|_, _, _| unreachable!("Use as cover is not pressed")),
-    };
     let folder = file("front", false).picture;
     let images = vec![folder.image, discogs_cover().picture.image];
-    let mut window = open_sheet(&mut app, "en-US", images, parts).await.window;
-    reads.answer(asked(None), Some(candidate_gallery(None)));
+    let CandidateSheet { mut window, reads, lookups } =
+        open_candidate_sheet(&mut app, images).await;
+    reads.answer(candidate_request(None), Some(candidate_gallery(None)));
     app.settle().expect("the gallery shows");
     end_lookup(&mut app, &lookups);
     let words = bridge_discogs_data_notice();
@@ -202,7 +203,7 @@ async fn a_candidates_discogs_pictures_have_the_notice(_cx: &mut TestAppContext)
     app.counted(cover_step("left_shows_the_candidate_s_folder_image", 2), |app| {
         window.shortcut("left");
         let focus = Some(folder.key.clone());
-        reads.answer(asked(focus.clone()), Some(candidate_gallery(focus.as_ref())));
+        reads.answer(candidate_request(focus.clone()), Some(candidate_gallery(focus.as_ref())));
         app.settle().expect("the folder's image shows");
     });
     assert!(window.visual.debug_bounds("lightbox-discogs-data-notice").is_none());
