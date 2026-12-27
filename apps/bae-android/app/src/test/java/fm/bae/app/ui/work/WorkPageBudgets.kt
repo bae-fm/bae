@@ -33,6 +33,8 @@ internal object WorkPageBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_ADD_RECORDING_TO_PLAYLIST, 37, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_CREDITS, 36, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_MENU, 2, MEASURED),
+            WorkBudgets.FrameException(Interaction.PLAY_RECORDING_NEXT, 5, MENU_THEN_SNACKBAR_REPLACES_ANOTHER),
+            WorkBudgets.FrameException(Interaction.QUEUE_RECORDING, 5, MENU_THEN_SNACKBAR_REPLACES_ANOTHER),
             WorkBudgets.FrameException(Interaction.SCROLL_WORK, 13, FLING_FRAMES),
         )
 }
