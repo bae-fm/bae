@@ -693,7 +693,6 @@ rust_test(
         "@crates//:serde_json-1.0.157",
         "@crates//:tempfile-3.27.0",
     ],
-    tags = ["manual"],
     target_compatible_with = select({
         "//bazel/platforms:is_linux_x86_64": [],
         "//apps/bae-gpui/native:is_windows": [],

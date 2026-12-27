@@ -132,7 +132,6 @@ fn startup_window_failure_exits_unsuccessfully() {
 }
 
 #[test]
-#[ignore = "requires Linux user and mount namespaces for the private journal socket"]
 #[expect(clippy::disallowed_methods, reason = "the temporary directory serves the journal socket")]
 fn startup_reaches_the_linux_journal() {
     if log_in_child() {
@@ -161,7 +160,6 @@ fn startup_reaches_the_linux_journal() {
             .args([
                 "--exact",
                 "diagnostics::tests::startup_reaches_the_linux_journal",
-                "--ignored",
                 "--nocapture",
             ])
             .env(CHILD, "1")

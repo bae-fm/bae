@@ -88,9 +88,9 @@ jobs:
           "staged=true" >> $env:GITHUB_OUTPUT
 
           # The check tag identifies the Mac's generator and lint checks.
-          # Name two manual targets. The crash tests send reports to a local
-          # receiver. The shot harness binary runs selection tests without
-          # the Linux Vulkan launcher and its Linux-only rendering test.
+          # Name the shot harness's manual binary, which runs its selection
+          # tests without the Linux Vulkan launcher and its Linux-only
+          # rendering test.
           $python = (Get-Command python.exe).Source.Replace('\', '/')
           $failed = @()
           foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
@@ -101,7 +101,7 @@ jobs:
               --keep_going --build_tests_only --test_summary=detailed `
               "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
               --test_tag_filters=-check //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... `
-              //apps/bae-gpui:native_crash_tests //apps/bae-gpui/shots-harness:unit_tests_binary
+              //apps/bae-gpui/shots-harness:unit_tests_binary
             $status = $LASTEXITCODE
             # Show the individual Windows cases even when their targets pass.
             $logs = bae-bazel info @tests bazel-testlogs
