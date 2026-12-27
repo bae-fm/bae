@@ -25,14 +25,7 @@ extension WelcomeInteractionTests {
 
     @Test("Retry on a removal that left files deletes them")
     func aRemovalThatLeftFilesOffersRetry() async throws {
-        try await WelcomeWindow.with(
-            prepare: { host in
-                host.leftRemoval.change {
-                    $0 = Self.filesLeft(.network, canRetry: true)
-                }
-            },
-            launch: { $0.loadInitialState() }
-        ) { welcome in
+        try await Self.launched(leaving: .network, canRetry: true) { welcome in
             try await welcome.settle {
                 try welcome.control("Retry") != nil
             }
@@ -50,18 +43,30 @@ extension WelcomeInteractionTests {
 
     @Test("A removal that another try can't finish offers no Retry")
     func aRemovalThatCannotBeRetriedOffersNoRetry() async throws {
-        try await WelcomeWindow.with(
-            prepare: { host in
-                host.leftRemoval.change {
-                    $0 = Self.filesLeft(.databaseDamaged, canRetry: false)
-                }
-            },
-            launch: { $0.loadInitialState() }
-        ) { welcome in
+        try await Self.launched(leaving: .databaseDamaged, canRetry: false) {
+            welcome in
             try await welcome.settle {
                 try welcome.shows(Self.removalNotice)
             }
             #expect(try welcome.control("Retry") == nil)
         }
+    }
+
+    /// Runs `body` over the welcome of a Mac whose last removal left files on
+    /// it, once the app has launched and read that removal.
+    private static func launched(
+        leaving category: BridgeErrorCategory,
+        canRetry: Bool,
+        _ body: (baeWelcomeTestSupport.WelcomeWindow) async throws -> Void
+    ) async throws {
+        try await WelcomeWindow.with(
+            prepare: { host in
+                host.leftRemoval.change {
+                    $0 = filesLeft(category, canRetry: canRetry)
+                }
+            },
+            launch: { $0.loadInitialState() },
+            body
+        )
     }
 }

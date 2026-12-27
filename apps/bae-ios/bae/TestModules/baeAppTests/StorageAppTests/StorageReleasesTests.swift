@@ -208,7 +208,7 @@ final class StorageReleasesTests: HostedTestCase {
 final class AlbumPinActionsTests: HostedTestCase {
     func testPinInTheAlbumMenuQueuesItsRelease() async throws {
         let (library, screen) = try await showAlbumMenu(pinned: false)
-        try await screen.checkWork(.pinAlbumRelease) {
+        try await screen.checkWork(.albumPin(.pin)) {
             try await screen.tap(.button("Pin"))
         }
 
@@ -221,7 +221,7 @@ final class AlbumPinActionsTests: HostedTestCase {
 
     func testUnpinInTheAlbumMenuAsksBeforeUnpinning() async throws {
         let (library, screen) = try await showAlbumMenu(pinned: true)
-        try await screen.checkWork(.askToUnpinAlbumRelease) {
+        try await screen.checkWork(.albumPin(.askToUnpin)) {
             try await screen.tap(.button("Unpin"))
         }
 
@@ -234,7 +234,7 @@ final class AlbumPinActionsTests: HostedTestCase {
         try await screen.tap(.button("Unpin"))
         try await screen.untilSettled()
         let unpin = try await screen.element(.button("Unpin"))
-        try await screen.checkWork(.unpinAlbumRelease) {
+        try await screen.checkWork(.albumPin(.unpin)) {
             try await screen.activate(unpin)
         }
 
@@ -253,7 +253,7 @@ final class AlbumPinActionsTests: HostedTestCase {
         try await screen.tap(.button("Unpin"))
         try await screen.untilSettled()
         let unpin = try await screen.element(.button("Unpin"))
-        try await screen.checkWork(.refuseAlbumUnpin) {
+        try await screen.checkWork(.albumPin(.refuseUnpin)) {
             try await screen.activate(unpin)
         }
 

@@ -51,7 +51,6 @@ import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
-import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_settings.BridgeStoreKeyState
@@ -174,7 +173,7 @@ object AppSessionHolder {
                 if (unfinished != null) {
                     logger.error("a library removal didn't finish", unfinished.error)
                     if (unfinished.filesRemain) {
-                        onScreen(removalIncomplete(context, unfinished))
+                        onScreen(context.removalIncomplete(unfinished))
                         return
                     }
                     notice = context.displayError(unfinished.error)
@@ -686,7 +685,7 @@ object AppSessionHolder {
 
             is BridgeLibraryRemoval.Unfinished -> {
                 logger.error("library $libraryId left its store but its files remain", removal.removal.error)
-                onScreen(removalIncomplete(context, removal.removal))
+                onScreen(context.removalIncomplete(removal.removal))
             }
         }
     }
@@ -709,16 +708,10 @@ object AppSessionHolder {
 
             is BridgeLibraryRemoval.Unfinished -> {
                 logger.error("finishing the library removal failed", finished.removal.error)
-                onScreen(removalIncomplete(context, finished.removal))
+                onScreen(context.removalIncomplete(finished.removal))
             }
         }
     }
-
-    /** The screen that finishes deleting the files [removal] left on this device. */
-    fun removalIncomplete(
-        context: Context,
-        removal: BridgeUnfinishedRemoval,
-    ) = AppScreen.RemovalIncomplete(context.displayError(removal.error), removal.canRetry)
 
     /** List the libraries for the Libraries screen; a failure shows there, with Retry, as the listing's state. */
     private suspend fun refreshLibraries(

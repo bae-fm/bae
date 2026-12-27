@@ -122,7 +122,7 @@ final class AlbumPageTests: HostedTestCase {
             pages: [AlbumPageFixture.page(storage: AlbumPageFixture.storage(.queued))],
             change: .storage(AlbumPageFixture.storage(.available, actions: [.pin]))
         )
-        try await screen.checkWork(.cancelAlbumPin) {
+        try await screen.checkWork(.albumPin(.cancel)) {
             try await screen.tap(.button("Cancel"))
         }
         XCTAssertNil(screen.find(.text("Queued to pin")))
@@ -145,7 +145,7 @@ final class AlbumPageTests: HostedTestCase {
             ],
             change: .storage(AlbumPageFixture.storage(.queued))
         )
-        try await screen.checkWork(.retryAlbumPin) {
+        try await screen.checkWork(.albumPin(.retry)) {
             try await screen.tap(.button("Retry"))
         }
         XCTAssertNil(screen.find(.text("Could not pin")))

@@ -1,11 +1,14 @@
 package fm.bae.app.session
 
+import android.content.Context
 import androidx.compose.runtime.State
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.ScreenFailure
+import fm.bae.app.displayError
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeClosingProgress
+import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeOpenException
@@ -192,3 +195,7 @@ enum class OpenFailureOffer {
     /** Core names nothing that recovers the library. */
     NOTHING,
 }
+
+/** The screen that finishes deleting the files [removal] left on this device. */
+fun Context.removalIncomplete(removal: BridgeUnfinishedRemoval) =
+    AppScreen.RemovalIncomplete(displayError(removal.error), removal.canRetry)

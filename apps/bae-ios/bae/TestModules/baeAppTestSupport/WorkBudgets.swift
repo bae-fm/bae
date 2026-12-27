@@ -54,11 +54,8 @@ enum Interaction: Hashable {
     case filterStorageNotPinned
     case filterStorageAll
     case leaveStorageReleases
-    case pinAlbumRelease
-    case askToUnpinAlbumRelease
-    case unpinAlbumRelease
-    /// Unpin on the question, for a release that no longer offers it.
-    case refuseAlbumUnpin
+    /// Pinning a release from its album's page, or unpinning it.
+    case albumPin(AlbumPinInteraction)
     /// A tap on the mini player's track opens the full player.
     case openFullPlayer
     /// A tap on the mini player's Play resumes the paused track.
@@ -354,10 +351,6 @@ enum Interaction: Hashable {
     case heartAlbumOnIphone
     /// Choosing Remove heart clears the album’s heart.
     case unheartAlbumOnIphone
-    /// Tapping Cancel removes the release’s pending pin.
-    case cancelAlbumPin
-    /// Tapping Retry queues the release’s pin again.
-    case retryAlbumPin
     /// Tapping the release name shows its release choices.
     case openAlbumReleaseChoices
     /// Choosing a release shows that release’s tracks.

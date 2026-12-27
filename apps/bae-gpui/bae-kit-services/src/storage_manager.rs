@@ -692,9 +692,7 @@ impl StorageManagerStore {
     /// End what waits on the list as it was, for a request for another list. A list of the same
     /// releases in another order ends only the read of a Shift range, which follows that order.
     fn end_what_another_list_ends(&mut self, same_releases: bool) {
-        if !same_releases {
-            self.ids_read = None;
-        } else if matches!(self.ids_read, Some(IdsRead::Range { .. })) {
+        if !same_releases || matches!(self.ids_read, Some(IdsRead::Range { .. })) {
             self.ids_read = None;
         }
     }

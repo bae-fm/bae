@@ -128,7 +128,7 @@ extension WorkBudgets {
         }
 
     private static let albumPinExceptions = exceptions(
-        of: .unpinAlbumRelease,
+        of: .albumPin(.unpin),
         [
             (
                 "the confirmation closes and the album changes its menu while the unpin call runs",

@@ -36,6 +36,7 @@ import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.session.removalIncomplete
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.components.AndroidSnackbarOverlay
@@ -61,6 +62,7 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.bridgeRecoveryLines
 
 /** App root: opens an existing library or onboards, then shows the library once open. */
@@ -179,9 +181,7 @@ private fun AppScreenRouter(
                 libraryActions =
                     WelcomeLibraryActions(
                         onOpen = { library -> routing.openListed(library) },
-                        onFilesRemain = { removal ->
-                            onScreen(AppSessionHolder.removalIncomplete(context, removal))
-                        },
+                        onFilesRemain = routing::showRemovalIncomplete,
                         removalAsks = removalAsks,
                     ),
             )
@@ -362,6 +362,11 @@ private class Routing(
     /** Open the library that setup or a restore produced, in the routing's scope. */
     fun openBootstrapped(result: BridgeBootstrapResult) {
         scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
+    }
+
+    /** Show the screen that finishes deleting the files [removal] left on this device. */
+    fun showRemovalIncomplete(removal: BridgeUnfinishedRemoval) {
+        onScreen(context.removalIncomplete(removal))
     }
 }
 

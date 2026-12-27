@@ -5,6 +5,7 @@ bae_ios_swift_test_library(
     srcs = [
         "AlbumGalleryFixture.swift",
         "AlbumPageFixture.swift",
+        "AlbumPinInteraction.swift",
         "AppAccessibility.swift",
         "BackgroundTaskCalls.swift",
         "BridgeMergeCandidate+Named.swift",
