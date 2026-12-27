@@ -2616,8 +2616,8 @@ bae with in one way: the window goes to Import at once and bae watches the
 folder. It refuses a file and says to choose a folder. It takes in each item of
 a drop on its own, so it watches each folder dropped and refuses each file. When core refuses the
 folder, as for a folder inside a watched one, bae says that it could not add
-the folder and why. Windows and Linux also say that they could not add a folder
-that they cannot read, such as one that is gone, and why.
+the folder and why. bae also says that it could not add a folder that it cannot
+read, such as one that is gone, and why.
 
 Ana watches `~/Music`. bae reads several of the folders directly in it at
 once, each a directory at a time, and reports candidates as it finds them: a

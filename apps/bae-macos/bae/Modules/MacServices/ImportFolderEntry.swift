@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import Foundation
 import UniformTypeIdentifiers
+import os.log
+
+private let logger = Logger.bae("ImportFolderEntry")
 
 /// The one way a folder someone chose becomes something to import. The folder
 /// picker (from the menu, the import tab or the empty library), a drop on the
@@ -33,17 +36,15 @@ public struct ImportFolderEntry {
     }
 
     /// Take in the folder at `url`. Only a folder can be imported; anything
-    /// else is said so rather than ignored.
+    /// else is said so rather than ignored, as is why a path can't be read.
     @discardableResult
     public func take(_ url: URL) -> Task<Void, Never>? {
-        var isDirectory: ObjCBool = false
-        guard
-            FileManager.default.fileExists(
-                atPath: url.path,
-                isDirectory: &isDirectory
-            ),
-            isDirectory.boolValue
-        else {
+        var status = stat()
+        guard stat(url.path, &status) == 0 else {
+            report(unread: url, code: errno)
+            return nil
+        }
+        guard status.st_mode & S_IFMT == S_IFDIR else {
             uiStore.showError(
                 String(localized: "Choose a folder to import, not a file")
             )
@@ -91,6 +92,21 @@ public struct ImportFolderEntry {
             }
         }
         return true
+    }
+
+    /// Says why the path at `url` can't be read, with the system's error for
+    /// `code` as the details.
+    private func report(unread url: URL, code: Int32) {
+        let system = String(cString: strerror(code))
+        logger.error("could not read the chosen folder \(url.path): \(system)")
+        let why =
+            code == ENOENT
+            ? String(localized: "The folder is no longer there.")
+            : localizedCoreString("core.error.category.folder_scan")
+        uiStore.showError(
+            DisplayError(line: why, detail: system)
+                .addingContext(String(localized: "Could not add folder"))
+        )
     }
 
     /// `DisplayError` is nil when core says the failure has no line — a

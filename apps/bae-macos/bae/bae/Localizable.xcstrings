@@ -11044,7 +11044,7 @@
       }
     },
     "The folder is no longer there." : {
-      "comment" : "Alert: the folder the person asked to see in Finder is not on the disk",
+      "comment" : "Alert: the folder the person asked to see in Finder, or chose to import, is not on the disk",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {

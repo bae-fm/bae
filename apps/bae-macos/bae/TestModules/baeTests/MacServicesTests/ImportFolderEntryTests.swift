@@ -90,6 +90,47 @@ struct ImportFolderEntryTests {
         #expect(uiStore.activeSection == .library)
     }
 
+    /// Takes the folder at `url`, which can't be read: nothing is added, and
+    /// the alert says `why` in plain words, with the system's error for `code`
+    /// as its details.
+    private func takeUnread(_ url: URL, why: String, code: Int32) throws {
+        let uiStore = UiStore()
+        let entry = ImportFolderEntry(
+            importer: Importer(addWatchedFolder: { _ in
+                Issue.record("a folder that can't be read is never added")
+            }),
+            uiStore: uiStore
+        )
+
+        #expect(entry.take(url) == nil)
+
+        let shown = try #require(uiStore.lastError)
+        #expect(shown.line == "Could not add folder: \(why)")
+        #expect(shown.detail == String(cString: strerror(code)))
+        #expect(uiStore.activeSection == .library)
+    }
+
+    @Test("a folder that is gone says so")
+    func aFolderThatIsGoneSaysSo() throws {
+        let gone = try folder().appendingPathComponent("Gone")
+        try takeUnread(
+            gone,
+            why: "The folder is no longer there.",
+            code: ENOENT
+        )
+    }
+
+    @Test("a folder that cannot be read says so")
+    func aFolderThatCannotBeReadSaysSo() throws {
+        let file = try folder().appendingPathComponent("notes.txt")
+        FileManager.default.createFile(atPath: file.path, contents: Data())
+        try takeUnread(
+            file.appendingPathComponent("Album"),
+            why: "bae could not read this folder.",
+            code: ENOTDIR
+        )
+    }
+
     @Test("every folder of a drop is taken in")
     func everyDroppedFolderIsTakenIn() async throws {
         let folders = [try folder(), try folder()]
