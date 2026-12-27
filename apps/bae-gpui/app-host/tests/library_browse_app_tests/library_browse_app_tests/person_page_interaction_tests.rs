@@ -17,7 +17,8 @@ use bae_gpui_library_browse::GpuiLibraryPage;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{
     person_press, person_renamed, person_row_leaves_preview, person_rows_arrive,
-    person_rows_reach_kept_row, person_scroll, person_section_gains_row, person_see_all,
+    person_rows_reach_kept_row, person_scroll, person_section_gains_row, person_section_leaves,
+    person_see_all,
 };
 use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
@@ -858,6 +859,54 @@ fn a_row_that_arrives_first_shows_under_the_heading_at_the_top(cx: &mut TestAppC
     stage.list_changed(list_key(kind), rows, 0, cx);
     person_section_gains_row().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title ")[0], ("Work Title 100".to_owned(), first.1));
+    stage.close();
+}
+
+mod a_section_that_leaves_from_the_top_leaves_the_page_there {
+    use super::*;
+
+    #[gpui::test]
+    fn with_its_heading_on_top(cx: &mut TestAppContext) {
+        works_leave_from_the_top(None, cx);
+    }
+
+    #[gpui::test]
+    fn with_a_row_on_top(cx: &mut TestAppContext) {
+        works_leave_from_the_top(Some(2), cx);
+    }
+}
+
+/// Take the works off a page scrolled into them, with the row of work `on_top` on top, or
+/// their heading when None, and check that the page stays at its offset, which moves the
+/// members under the works up by the works' section's height.
+fn works_leave_from_the_top(on_top: Option<usize>, cx: &mut TestAppContext) {
+    let mut stage = works_between_bands_and_members(cx);
+    stage.show_errors();
+    let bands = stage.tops("Member of")[0].1;
+    let works_heading = stage.tops("Works")[0].1;
+    let rows = stage.tops("Work Title ");
+    // The works have six rows more than the bands.
+    let height = works_heading - bands + (rows[1].1 - rows[0].1) * 6.;
+    match on_top {
+        None => scroll_into_works(&mut stage, 0, cx),
+        Some(row) => {
+            scroll_into_works(&mut stage, row, cx);
+            stage.scroll_down(px(45.), cx);
+        }
+    }
+    assert_eq!(stage.reported(BridgePersonSectionKind::Works).1, on_top.is_some());
+    // The lowest member on screen, which stays on it as the works leave.
+    let (member, before) = stage.tops("Band Name 2").pop().expect("a member shows");
+    let sections = vec![
+        section(BridgePersonSectionKind::MemberOf, 2, 2),
+        section(BridgePersonSectionKind::Members, 30, 30),
+    ];
+    stage.work.take();
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.settle(cx);
+    person_section_leaves().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops(&member), [(member.clone(), before - height)]);
+    assert_eq!(stage.take_error(), None);
     stage.close();
 }
 

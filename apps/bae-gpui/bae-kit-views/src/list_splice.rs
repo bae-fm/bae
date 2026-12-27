@@ -47,7 +47,7 @@ pub fn splice_changed<T: PartialEq>(list: &ListState, first: usize, old: &[T], n
 }
 
 /// Whether `whole` has each of `part`'s items, in `part`'s order.
-fn in_order<T: PartialEq>(part: &[T], whole: &[T]) -> bool {
+pub(crate) fn in_order<T: PartialEq>(part: &[T], whole: &[T]) -> bool {
     let mut whole = whole.iter();
     part.iter().all(|item| whole.any(|other| other == item))
 }

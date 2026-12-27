@@ -143,6 +143,15 @@ pub fn person_row_leaves_preview() -> WorkBudget {
     )
 }
 
+/// The sections say that a person no longer has one that the page is scrolled into.
+pub fn person_section_leaves() -> WorkBudget {
+    WorkBudget::discrete("person-section-leaves").allow_draws(
+        2,
+        "GPUI draws the sections' answer and the rows that the next section's list reads as \
+         they come into view",
+    )
+}
+
 /// Rows arrive above the top row of a section of a person's page, which moves that row past the
 /// rows the page had laid out of the section: the list's answer lays it out and keeps it.
 pub fn person_rows_reach_kept_row() -> WorkBudget {
