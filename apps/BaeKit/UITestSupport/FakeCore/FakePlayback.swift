@@ -18,6 +18,8 @@
         private let line: OwedAnswers
         /// Why core refuses each reorder, once a test sets it.
         public var reorderRefusal: (any Error)?
+        /// Why core refuses each removal from the queue, once a test sets it.
+        public var removalRefusal: (any Error)?
         /// What a write of the volume throws, when a test sets it.
         public let volumeWriteFailure = Recorded<BridgeError?>(nil)
         /// What a write of the repeat mode throws, when a test sets it.
@@ -246,7 +248,9 @@
         }
 
         public override func removeEntry(entryId: String) async throws {
-            try await line.cancellableWrite(.removeEntry, entryId) {}
+            try await line.cancellableWrite(.removeEntry, entryId) {
+                if let removalRefusal { throw removalRefusal }
+            }
         }
 
         public override func reorderEntry(
@@ -442,6 +446,13 @@
         public var upcoming: [BridgeQueueEntry] {
             get { upcomingList.rows }
             set { upcomingList.rows = newValue }
+        }
+
+        /// The play that filled what the queue plays from, which each view of
+        /// the upcoming tracks answers with.
+        public var upcomingPlay: Int64 {
+            get { upcomingList.play }
+            set { upcomingList.play = newValue }
         }
 
         /// The view and count subscriptions can answer in either order.

@@ -7,6 +7,8 @@
         private let line: OwedAnswers
         /// The tracks after the one playing.
         var rows: [BridgeQueueEntry] = []
+        /// The play that filled `rows`.
+        var play: Int64 = 1
         private let views = CallLog<FakeUpcomingView>()
         private let counts = CallLog<FakeUpcomingCount>()
 
@@ -25,7 +27,8 @@
             let read = FakeUpcomingView(
                 line: line,
                 arguments: .of("\(shuffled)"),
-                rows: rows
+                rows: rows,
+                play: play
             )
             views.record(read)
             return read
@@ -50,7 +53,7 @@
 
         func oweRows(_ owed: [BridgeQueueEntry]) {
             rows = owed
-            for read in views.all { read.owe(rows: owed) }
+            for read in views.all { read.owe(rows: owed, play: play) }
         }
 
         func oweWindow(
@@ -60,7 +63,12 @@
         ) {
             rows = owed
             for read in views.all {
-                read.owe(window: window, of: owed, topRowMovedBy: topRowMovedBy)
+                read.owe(
+                    window: window,
+                    of: owed,
+                    play: play,
+                    topRowMovedBy: topRowMovedBy
+                )
             }
         }
 

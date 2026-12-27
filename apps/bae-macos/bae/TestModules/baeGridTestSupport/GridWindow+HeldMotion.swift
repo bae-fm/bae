@@ -14,27 +14,6 @@ import Testing
 
 /// Motions of the window whose time the test sets.
 extension GridWindow {
-    /// Returns once `shows` holds and the app has each answer it asked for,
-    /// an opening detail's cover among them, handing on the answers the fake
-    /// core owes one at a time: a wait while a motion holds the clock, which
-    /// `settled` cannot end. A count that starts next therefore counts no
-    /// work of a load that was under way before it.
-    func handingOnAnswers(
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        until shows: @MainActor () throws -> Bool
-    ) async throws {
-        let answers = try #require(fake, "the window has no fake core").line
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: file,
-            line: line
-        ) {
-            try FakeSettling.unsettled(line: answers, windowWork: nil) == nil
-                && shows()
-        }
-    }
-
     /// The slots of the details that are closing.
     func closingDetailSlots() throws -> [AlbumGridSlotView] {
         let document = try #require(

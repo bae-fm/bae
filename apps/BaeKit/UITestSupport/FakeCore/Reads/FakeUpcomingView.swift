@@ -13,7 +13,8 @@
         init(
             line: OwedAnswers,
             arguments: ReadArguments,
-            rows: [BridgeQueueEntry]
+            rows: [BridgeQueueEntry],
+            play: Int64
         ) {
             self.line = line
             values = PullQueue(
@@ -23,19 +24,19 @@
                 owesFirstAnswer: true
             )
             super.init(noHandle: UpcomingViewSubscription.NoHandle())
-            owe(rows: rows)
+            owe(rows: rows, play: play)
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:rows:)")
+            preconditionFailure("a fake read is made by init(line:rows:play:)")
         }
 
         /// The next pull answers the updated rows when the test hands them on.
-        func owe(rows: [BridgeQueueEntry]) {
+        func owe(rows: [BridgeQueueEntry], play: Int64) {
             values.owe(
                 BridgeUpcomingView(
                     start: 0,
-                    play: 1,
+                    play: play,
                     rows: rows,
                     topRowMovedBy: 0
                 )
@@ -47,12 +48,13 @@
         func owe(
             window: Range<Int>,
             of rows: [BridgeQueueEntry],
+            play: Int64,
             topRowMovedBy: Int
         ) {
             values.owe(
                 BridgeUpcomingView(
                     start: UInt64(window.lowerBound),
-                    play: 1,
+                    play: play,
                     rows: Array(rows[window]),
                     topRowMovedBy: Int64(topRowMovedBy)
                 )

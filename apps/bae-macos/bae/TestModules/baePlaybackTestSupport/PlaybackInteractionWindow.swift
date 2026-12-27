@@ -18,7 +18,8 @@ enum PlaybackInteractionWindow {
     /// core that plays `current`, with the side pane on `pane` when one is
     /// given, and runs `body` once the window has settled. Without
     /// `owesQueueStatus`, the fake owes no queue status, so the app has not
-    /// read one until the test owes it.
+    /// read one until the test owes it. `reducesMotion` turns Reduce Motion on
+    /// or off for the panes, and nil keeps the Mac's setting.
     static func open(
         playing: Bool = false,
         positionMs: Int64 = 5_000,
@@ -31,6 +32,7 @@ enum PlaybackInteractionWindow {
         owesQueueStatus: Bool = true,
         pane: SidePaneTab? = nil,
         history: FakeHistory? = nil,
+        reducesMotion: Bool? = nil,
         _ body: (FakePlayback, HarnessWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await withPlayback(
@@ -47,7 +49,7 @@ enum PlaybackInteractionWindow {
             history: history
         ) { app in
             try await HarnessWindow.open(on: app) {
-                PlaybackPanesScreen()
+                PlaybackPanesScreen().reducingMotion(reducesMotion)
             } _: { run in
                 try await show(pane, in: run)
                 try await body(app.handle.fakePlayback, run, app.line)

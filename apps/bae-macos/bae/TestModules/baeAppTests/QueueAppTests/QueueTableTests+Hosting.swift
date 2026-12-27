@@ -24,8 +24,6 @@ extension QueueTableTests {
         let removals = CallLog<String>()
         let reorders = CallLog<String>()
         let inserts = CallLog<String>()
-        /// Whether a removal's or a move's write fails once it returns.
-        var refuses = false
         /// Each holds its writes until it opens.
         let removalWrites = FetchGate()
         let reorderWrites = FetchGate()
@@ -77,12 +75,10 @@ extension QueueTableTests {
                 onRemove: {
                     calls.removals.record($0)
                     await calls.removalWrites.pass()
-                    if calls.refuses { throw Refused() }
                 },
                 onReorder: { id, gap in
                     calls.reorders.record("\(id) \(gap)")
                     await calls.reorderWrites.pass()
-                    if calls.refuses { throw Refused() }
                 },
                 onWriteFailed: { _ in },
                 onInsertTracks: { tracks, gap in
@@ -98,9 +94,6 @@ extension QueueTableTests {
         // A test of the table at rest would otherwise wait out each spring.
         .reducingMotion(reducesMotion)
     }
-
-    /// The write that a test has core refuse.
-    struct Refused: Error {}
 
     /// The lane `id` with every entry of `items` read.
     static func lane(
