@@ -132,12 +132,7 @@ pub fn bridge_queue_motion(before: BridgeQueueTable, after: BridgeQueueTable) ->
     }
     // The row before the change of each row after it, and the other way.
     let from = old.matches(&new);
-    let mut to = vec![None; old.rows.len()];
-    for (at, was) in from.iter().enumerate() {
-        if let Some(was) = was {
-            to[*was] = Some(at);
-        }
-    }
+    let to = old.places_after(&from);
     let starts = (0..new.rows.len())
         .filter(|&at| new.on_screen(at))
         .filter_map(|at| {
@@ -178,13 +173,9 @@ pub fn bridge_queue_rows_after(
     after: BridgeQueueTable,
     rows: Vec<u32>,
 ) -> Vec<Option<u32>> {
-    let now: HashMap<usize, usize> = after
-        .rows_before(&before)
-        .into_iter()
-        .enumerate()
-        .filter_map(|(at, was)| Some((was?, at)))
-        .collect();
-    rows.into_iter().map(|row| now.get(&(row as usize)).map(|&at| index(at))).collect()
+    let old = Rows::new(&before);
+    let to = old.places_after(&old.matches(&Rows::new(&after)));
+    rows.into_iter().map(|row| to.get(row as usize).copied().flatten().map(index)).collect()
 }
 
 /// The play of the upcoming part of `parts`, none with no such part.
@@ -328,6 +319,18 @@ impl Rows {
     fn on_screen(&self, row: usize) -> bool {
         let top = self.screen_top(row);
         top < self.view_height - LEAST_SHOWN && top + self.rows[row].height > LEAST_SHOWN
+    }
+
+    /// Where each row of `self` is among the rows after a change, none for a
+    /// row that they have not. `from` is what `matches` gave for them.
+    fn places_after(&self, from: &[Option<usize>]) -> Vec<Option<usize>> {
+        let mut to = vec![None; self.rows.len()];
+        for (at, was) in from.iter().enumerate() {
+            if let Some(was) = was {
+                to[*was] = Some(at);
+            }
+        }
+        to
     }
 
     /// The row of `self` that each row of `after` was, none for a new one.
