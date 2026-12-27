@@ -96,7 +96,7 @@ coven::read!(
     EveryRoot,
     r#"
     SELECT root.watched_folder_path, root.generation, root.status, root.detail,
-           root.unwatched_directory, root.unwatched_cause
+           root.category, root.unwatched_directory, root.unwatched_cause
     FROM folder_scan_roots AS root
     ORDER BY root.watched_folder_path
 "#

@@ -4,7 +4,7 @@
 use std::{collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{network_folder_line, UnwatchedReasonWords},
+    bridge_words::{network_folder_line, LocalizedFailure, UnwatchedReasonWords},
     strings::Strings,
     text, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportListOrder, BridgePendingFilter,
     BridgePendingFilterEntry, BridgeWatchedFolderScanStatus,
@@ -140,8 +140,8 @@ fn filter_line(
     MenuEntry::Item(item.checked(chosen).enabled(state.pending_filter_applies && entry.selectable))
 }
 
-/// One watched root's line: its scan state is the glyph, and a failed scan's error or the words
-/// on a folder that is not watched show under a resting pointer.
+/// One watched root's line: its scan state is the glyph, and a failed scan's line and causes or
+/// the words on a folder that is not watched show under a resting pointer.
 fn folder_line(
     folder: &BridgeWatchedFolderScanStatus,
     state: &CandidateListMenuState,
@@ -151,12 +151,9 @@ fn folder_line(
     let network = |on_network_volume: bool| -> Option<SharedString> {
         on_network_volume.then(|| network_folder_line(strings).into())
     };
-    let problem = |words: String, on_network_volume: bool| {
-        let lines = match network(on_network_volume) {
-            Some(network) => format!("{words}\n{network}"),
-            None => words,
-        };
-        Some(MenuAccessory::Problem(Some(lines.into())))
+    let problem = |mut lines: Vec<String>, on_network_volume: bool| {
+        lines.extend(on_network_volume.then(|| network_folder_line(strings)));
+        Some(MenuAccessory::Problem(Some(lines.join("\n").into())))
     };
     let accessory = match &folder.status {
         BridgeFolderScanStatus::Scanning { on_network_volume } => Some(MenuAccessory::Scanning {
@@ -164,10 +161,16 @@ fn folder_line(
             help: network(*on_network_volume),
         }),
         BridgeFolderScanStatus::Failed { error, on_network_volume } => {
-            problem(error.clone(), *on_network_volume)
+            let lines = error
+                .display_error(strings)
+                .into_iter()
+                .flat_map(|failure| [Some(failure.line), failure.detail])
+                .flatten()
+                .collect();
+            problem(lines, *on_network_volume)
         }
         BridgeFolderScanStatus::NotWatched { reason, on_network_volume } => {
-            problem(reason.words(&folder.folder.name, strings), *on_network_volume)
+            problem(vec![reason.words(&folder.folder.name, strings)], *on_network_volume)
         }
         BridgeFolderScanStatus::Complete { on_network_volume } => {
             network(*on_network_volume).map(|line| MenuAccessory::Network(Some(line)))

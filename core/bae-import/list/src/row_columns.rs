@@ -159,7 +159,13 @@ pub(super) fn release_columns(json: &str) -> Result<ReleaseColumns, DbError> {
         block: row.block,
         failure: row
             .failure
-            .map(|(detail, category)| bae_import_tables::import_state::error_of(detail, &category))
+            .map(|(detail, category)| {
+                bae_import_tables::import_state::error_of(
+                    detail,
+                    &category,
+                    "import_candidate_failure.category",
+                )
+            })
             .transpose()?,
         facts: RuntimeFactColumns::new(
             identification,

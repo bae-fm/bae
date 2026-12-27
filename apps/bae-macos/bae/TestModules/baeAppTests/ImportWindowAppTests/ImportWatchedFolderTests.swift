@@ -58,7 +58,11 @@ struct ImportWatchedFolderTests {
 
     @Test("VoiceOver hears a folder's scan state with its line")
     func readsAFoldersScanState() async throws {
-        let failure = "The volume could not be reached."
+        let detail = "No space left on device (os error 28)"
+        let failure = BridgeError.Diagnostic(
+            category: .diskFull,
+            detail: detail
+        )
         let prepare = { (fake: FakeImport) in
             fake.folders.change {
                 $0.statuses += [
@@ -87,7 +91,8 @@ struct ImportWatchedFolderTests {
                         }
                         == [
                             localizedCoreString("ui.import.scan.activity"),
-                            failure,
+                            "\(BridgeErrorCategory.diskFull.localizedLine)\n"
+                                + detail,
                         ]
                 )
                 try run.key(.escape)

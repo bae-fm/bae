@@ -44,6 +44,7 @@ pub mod write;
 
 use super::release_groupings::{store_folder_reading, validate_decision_key_ownership};
 use super::*;
+use bae_diagnostics::{category_column, UiError};
 use bae_import_base::folder_scanner::ScanItem;
 use bae_import_base::CandidateKey;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -431,21 +432,22 @@ impl ImportTables {
         &self,
         watched_folder_path: &Path,
         generation: u64,
-        error: Option<&str>,
+        error: Option<&UiError>,
     ) -> Result<Option<FinishedScan>, DbError> {
         let watched_folder_path = watched_folder_path.to_path_buf();
         let generation = generation_column(generation)?;
-        let error = error.map(str::to_string);
+        let error = error.cloned();
         self.store
             .call(move |sql| {
                 if !holds_generation(sql, &watched_folder_path, generation)? {
                     return Ok(None);
                 }
-                if let Some(error) = error {
+                if let Some(UiError::Diagnostic { category, detail, fields: _ }) = error {
                     sql.run(&roots::FailRootScanParams {
                         watched_folder_path: coven::path_bytes(&watched_folder_path),
                         generation,
-                        detail: error,
+                        detail: &detail,
+                        category: category_column(category),
                     })?;
                     return Ok(Some(FinishedScan::default()));
                 }

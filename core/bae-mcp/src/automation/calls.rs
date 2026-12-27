@@ -1,5 +1,22 @@
 use super::*;
 
+/// Refuse to answer a waited-on scan when `status` is of a watched folder
+/// whose read failed or has not ended.
+fn check_read_ended_well(
+    status: bae_import::WatchedFolderScanStatus,
+) -> Result<(), AutomationError> {
+    let folder = coven::path_text(&status.folder.path);
+    match status.status {
+        bae_import::FolderScanStatus::NotScanned
+        | bae_import::FolderScanStatus::Complete { .. }
+        | bae_import::FolderScanStatus::NotWatched { .. } => Ok(()),
+        bae_import::FolderScanStatus::Failed { error, .. } => Err(error.in_context(folder).into()),
+        bae_import::FolderScanStatus::Scanning { .. } => Err(AutomationError::import(format!(
+            "{folder}: another read of it began before this one was over"
+        ))),
+    }
+}
+
 impl Automation {
     /// The tools over one library's domains, with its store, which their reads
     /// run on, and its directory.
@@ -75,23 +92,7 @@ impl Automation {
                     ))
                 })??;
                 for status in statuses {
-                    match status.status {
-                        bae_import::FolderScanStatus::NotScanned
-                        | bae_import::FolderScanStatus::Complete { .. }
-                        | bae_import::FolderScanStatus::NotWatched { .. } => {}
-                        bae_import::FolderScanStatus::Failed { error, .. } => {
-                            return Err(AutomationError::import(format!(
-                                "{}: {error}",
-                                coven::path_text(&status.folder.path)
-                            )));
-                        }
-                        bae_import::FolderScanStatus::Scanning { .. } => {
-                            return Err(AutomationError::import(format!(
-                                "{}: another read of it began before this one was over",
-                                coven::path_text(&status.folder.path)
-                            )));
-                        }
-                    }
+                    check_read_ended_well(status)?;
                 }
             }
         }

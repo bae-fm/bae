@@ -86,6 +86,87 @@ impl crate::folder_scanner::DirectoryReader for ListingThatPanicsOnce {
     }
 }
 
+/// Fails each listing as a full disk fails a write.
+struct ListingOnFullDisk;
+
+impl crate::folder_scanner::DirectoryReader for ListingOnFullDisk {
+    fn read(
+        &self,
+        root: &Path,
+        directory: &Path,
+        _cancellation: &crate::folder_scanner::ScanCancellation,
+    ) -> Result<crate::folder_scanner::DirectoryListing, crate::folder_scanner::FolderScanError>
+    {
+        Err(crate::folder_scanner::FolderScanError::io(
+            root.join(directory),
+            std::io::ErrorKind::StorageFull.into(),
+        ))
+    }
+
+    fn folder_times(
+        &self,
+        root: &Path,
+        folders: &[PathBuf],
+        cancellation: &crate::folder_scanner::ScanCancellation,
+    ) -> Result<Vec<crate::folder_scanner::FolderTimes>, crate::folder_scanner::FolderScanError>
+    {
+        crate::folder_scanner::OsDirectoryReader.folder_times(root, folders, cancellation)
+    }
+}
+
+/// A service watching one folder, with a scan of it that meets a full disk.
+async fn scan_on_a_full_disk() -> (TestService, TestScan, PathBuf, crate::ImportEvents) {
+    let test = setup_import_service().await;
+    let root = test.temp.path().join("watched");
+    test.temp.create_folder(&root);
+    test.tables().add_watched_import_folder(&root).await.unwrap();
+    let (scan, events) = test.scan_with(
+        Arc::new(crate::file_tag_reader::LoftyFileTagReader),
+        Arc::new(ListingOnFullDisk),
+    );
+    (test, scan, root, events)
+}
+
+/// The class of the only watched folder's failed scan, as its status reads.
+async fn failed_scan_category(test: &TestService) -> bae_diagnostics::UiErrorCategory {
+    let statuses = test.tables().load_folder_scan_statuses().await.unwrap();
+    let [status] = <[_; 1]>::try_from(statuses).expect("one root is watched");
+    match status.status {
+        crate::FolderScanStatus::Failed {
+            error: bae_diagnostics::UiError::Diagnostic { category, .. },
+            ..
+        } => category,
+        other => panic!("the folder's scan failed: {other:?}"),
+    }
+}
+
+/// A scan that a full disk stops is stored with that class, so the folder's
+/// mark says there is no space left.
+#[tokio::test]
+async fn a_scan_that_meets_a_full_disk_is_stored_as_one() {
+    let (test, scan, root, _events) = scan_on_a_full_disk().await;
+
+    assert_eq!(scan.rescan(&root).await, Err(ScanEnded::Failed));
+
+    assert_eq!(failed_scan_category(&test).await, bae_diagnostics::UiErrorCategory::DiskFull);
+}
+
+/// The failure the coordinator holds, because the store would not take it,
+/// keeps the class of a full disk too.
+#[tokio::test]
+async fn a_full_disk_the_store_does_not_take_is_held_as_one() {
+    let (test, scan, root, _events) = scan_on_a_full_disk().await;
+    crate::tables::ImportTables::fail_failed_scan_writes_for_test(test.temp.path()).await;
+    let (commands, command_rx) = tokio::sync::mpsc::unbounded_channel();
+    let coordinator = start_coordinator(&scan, command_rx);
+
+    assert_eq!(refresh(&commands, &root).await, Ok(()));
+
+    assert_eq!(stored_outcome(&test.db).await, crate::StoredScanOutcome::Unfinished);
+    assert_eq!(failed_scan_category(&test).await, bae_diagnostics::UiErrorCategory::DiskFull);
+    stop_coordinator(&commands, coordinator).await;
+}
+
 /// What the scan of the only watched root stored of how it ended.
 async fn stored_outcome(db: &Store) -> crate::StoredScanOutcome {
     let tables = crate::tables::ImportTables::new(db.clone());
@@ -161,6 +242,7 @@ async fn a_pass_that_panics_fails_the_scan_and_frees_the_root() {
     let crate::StoredScanOutcome::Failed { error } = stored_outcome(&test.db).await else {
         panic!("the panicked pass is stored as failed");
     };
+    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
     assert!(error.contains("the listing broke"), "{error}");
     assert!(bugs.reports().is_empty(), "{:?}", bugs.reports());
 
@@ -381,6 +463,7 @@ async fn rescan_missing_root_fails_and_preserves_previous_candidates() {
     let crate::StoredScanOutcome::Failed { error } = stored_outcome(&test.db).await else {
         panic!("the failed pass stored its failure");
     };
+    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
     // The stored failure names the root that could not be read. Its reason is
     // the OS's own wording for an absent path ("No such file or directory" on
     // Unix, "The system cannot find the path specified" on Windows), so the
@@ -403,13 +486,10 @@ async fn a_failure_the_store_refuses_is_reported_as_a_bug() {
     crate::tables::ImportTables::fail_failed_scan_writes_for_test(test.temp.path()).await;
 
     let (scan, _events) = test.scan();
-    let Err(ScanEnded::FailedUnstored(crate::folder_scan_status::UnstoredScanFailure {
-        error,
-        ..
-    })) = scan.rescan(&root).await
-    else {
+    let Err(ScanEnded::FailedUnstored(failure)) = scan.rescan(&root).await else {
         panic!("a missing root fails its scan, and the failure is not stored");
     };
+    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = failure.error;
     assert!(error.contains(&root.to_string_lossy().into_owned()), "{error}");
 
     let reports = bugs.reports();
@@ -442,6 +522,7 @@ async fn a_failure_the_store_refuses_is_the_roots_status_until_its_next_pass() {
     let crate::FolderScanStatus::Failed { error, .. } = status().await else {
         panic!("the unstored failure is the root's status");
     };
+    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
     assert!(error.contains(&root.to_string_lossy().into_owned()), "{error}");
 
     test.temp.create_folder(&root);
@@ -474,6 +555,7 @@ async fn a_first_scan_that_cannot_begin_shows_as_failed() {
     let crate::FolderScanStatus::Failed { error, on_network_volume } = status.status else {
         panic!("the folder's first scan failed");
     };
+    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
     assert!(error.contains("the scan could not begin"), "{error}");
     assert_eq!(
         on_network_volume,
@@ -496,6 +578,7 @@ async fn rescan_non_directory_root_keeps_previous_candidates() {
     let crate::StoredScanOutcome::Failed { error } = stored_outcome(&test.db).await else {
         panic!("the failed pass stored its failure");
     };
+    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
     assert!(error.to_lowercase().contains("not a directory"), "got: {error}");
     assert_nothing_removed(&mut events);
     assert_eq!(stored_invalid_candidates(&test, &root).await, 1);

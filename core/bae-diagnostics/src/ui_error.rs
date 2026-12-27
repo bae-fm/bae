@@ -357,6 +357,19 @@ impl UiError {
     pub fn diagnostic(category: UiErrorCategory, detail: impl std::fmt::Display) -> Self {
         Self::Diagnostic { category, detail: detail.to_string(), fields: ErrorFields::default() }
     }
+
+    /// The same failure, with `detail` as its detail.
+    pub fn with_detail(self, detail: impl std::fmt::Display) -> Self {
+        let Self::Diagnostic { category, detail: _, fields } = self;
+        Self::Diagnostic { category, detail: detail.to_string(), fields }
+    }
+
+    /// The same failure, with `context`, such as where it happened, before
+    /// its detail.
+    pub fn in_context(self, context: impl std::fmt::Display) -> Self {
+        let Self::Diagnostic { category, detail, fields } = self;
+        Self::Diagnostic { category, detail: format!("{context}: {detail}"), fields }
+    }
 }
 
 /// A caller's own error, with the category a surface words it in: what a

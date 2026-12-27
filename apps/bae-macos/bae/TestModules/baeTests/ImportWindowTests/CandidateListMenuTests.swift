@@ -202,11 +202,12 @@ struct CandidateListMenuTests {
         )
         #expect(try #require(importsSubmenu(of: controller)).accessory == nil)
 
+        let detail = "No space left on device (os error 28)"
         controller.show(
             state(
                 entries: entries(inProgress: 0),
                 scanStatus: .failed(
-                    error: "The volume could not be reached.",
+                    error: .Diagnostic(category: .diskFull, detail: detail),
                     onNetworkVolume: false
                 )
             )
@@ -214,7 +215,7 @@ struct CandidateListMenuTests {
 
         #expect(
             importsSubmenu(of: controller)?.accessory?.help
-                == "The volume could not be reached."
+                == "\(BridgeErrorCategory.diskFull.localizedLine)\n\(detail)"
         )
     }
 

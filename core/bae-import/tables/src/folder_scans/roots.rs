@@ -43,7 +43,7 @@ coven::write!(
     INSERT INTO folder_scan_roots (watched_folder_path, generation, status, detail, volume)
     VALUES (:watched_folder_path, :generation, NULL, NULL, :volume)
     ON CONFLICT (watched_folder_path) DO UPDATE SET
-        generation = excluded.generation, status = NULL, detail = NULL,
+        generation = excluded.generation, status = NULL, detail = NULL, category = NULL,
         unwatched_directory = NULL, unwatched_cause = NULL, volume = excluded.volume
 "#
 );
@@ -59,7 +59,7 @@ coven::write!(
 coven::write!(
     CompleteRootScan(watched_folder_path: Vec<u8>, generation: i64),
     r#"
-    UPDATE folder_scan_roots SET status = 'complete', detail = NULL,
+    UPDATE folder_scan_roots SET status = 'complete', detail = NULL, category = NULL,
         unwatched_directory = NULL, unwatched_cause = NULL
     WHERE watched_folder_path = :watched_folder_path AND generation = :generation
 "#
@@ -74,16 +74,16 @@ coven::write!(
         unwatched_cause: &'static str,
     ),
     r#"
-    UPDATE folder_scan_roots SET status = 'unwatched', detail = :detail,
+    UPDATE folder_scan_roots SET status = 'unwatched', detail = :detail, category = NULL,
         unwatched_directory = :unwatched_directory, unwatched_cause = :unwatched_cause
     WHERE watched_folder_path = :watched_folder_path AND generation = :generation
 "#
 );
 
 coven::write!(
-    FailRootScan(watched_folder_path: Vec<u8>, generation: i64, detail: String),
+    FailRootScan(watched_folder_path: Vec<u8>, generation: i64, detail: &'p str, category: String),
     r#"
-    UPDATE folder_scan_roots SET status = 'failed', detail = :detail,
+    UPDATE folder_scan_roots SET status = 'failed', detail = :detail, category = :category,
         unwatched_directory = NULL, unwatched_cause = NULL
     WHERE watched_folder_path = :watched_folder_path AND generation = :generation
 "#

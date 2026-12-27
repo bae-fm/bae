@@ -1,7 +1,9 @@
 //! The candidate list's menu: what it lists, what each line asks, and what an open menu takes up
 //! as the list changes.
 
-use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgePendingFilter};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeFolderScanStatus, BridgePendingFilter,
+};
 use bae_gpui_import_window::{ImportListControls, ImportListControlsState};
 use bae_gpui_work_budgets::{import_folder_lines, WorkBudget};
 use gpui::TestAppContext;
@@ -79,13 +81,19 @@ async fn a_scan_state_reaches_the_folders_line(_cx: &mut TestAppContext) {
     assert!(line["aria"]["description"].is_null(), "{line}");
 
     let failed = BridgeFolderScanStatus::Failed {
-        error: "The volume could not be reached.".into(),
+        error: BridgeError::diagnostic(
+            BridgeErrorCategory::DiskFull,
+            "No space left on device (os error 28)",
+        ),
         on_network_volume: false,
     };
     show(&mut stage, "a scan fails", menu_state(entries(0), failed));
 
     let line = stage.node("MenuItem", "Imports");
-    assert_eq!(line["aria"]["description"], "The volume could not be reached.");
+    assert_eq!(
+        line["aria"]["description"],
+        "There is no space left. Free up some space.\nNo space left on device (os error 28)"
+    );
     stage.close();
 }
 

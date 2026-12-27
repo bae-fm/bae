@@ -12,6 +12,8 @@
 #[cfg(any(test, feature = "test-utils"))]
 use super::test_reads::{scanning_folders_of, TestScanningFoldersParams};
 use super::*;
+use crate::import_state::error_of;
+use bae_diagnostics::{category_column, UiError};
 use bae_import_base::folder_scan_status::{
     FolderScanStatus, HeldRootScan, HeldRootScans, StoredRootScan, StoredScan, StoredScanOutcome,
     WatchedFolderScanStatus,
@@ -25,6 +27,7 @@ coven::fragment!(
         watched_folder_path: Vec<u8>,
         status: String,
         detail: Option<String>,
+        category: Option<String>,
         unwatched_directory: Option<Vec<u8>>,
         unwatched_cause: Option<String>,
         volume: Option<String>,
@@ -32,7 +35,7 @@ coven::fragment!(
     },
     r#"
     SELECT folder.position, folder.watched_folder_path, folder.status, folder.detail,
-           folder.unwatched_directory, folder.unwatched_cause, folder.volume
+           folder.category, folder.unwatched_directory, folder.unwatched_cause, folder.volume
     FROM folder_scan_status AS folder
 "#
 );
@@ -48,11 +51,13 @@ coven::read!(
 "#
 );
 
-/// A folder's status from the view's `status`, `detail` and `volume`.
+/// A folder's status from the view's `status`, `detail`, `category` and
+/// `volume`.
 fn folder_scan_status(
     watched_folder_path: &std::path::Path,
     status: String,
     detail: Option<String>,
+    category: Option<String>,
     unwatched: Option<(std::path::PathBuf, String)>,
     volume: Option<String>,
 ) -> Result<FolderScanStatus, DbError> {
@@ -64,18 +69,19 @@ fn folder_scan_status(
             )
         })
         .transpose()?;
-    Ok(match (status.as_str(), detail, unwatched, on_network_volume) {
-        ("not_scanned", None, None, None) => FolderScanStatus::NotScanned,
-        ("scanning", None, None, Some(on_network_volume)) => {
+    Ok(match (status.as_str(), detail, category, unwatched, on_network_volume) {
+        ("not_scanned", None, None, None, None) => FolderScanStatus::NotScanned,
+        ("scanning", None, None, None, Some(on_network_volume)) => {
             FolderScanStatus::Scanning { on_network_volume }
         }
-        ("complete", None, None, Some(on_network_volume)) => {
+        ("complete", None, None, None, Some(on_network_volume)) => {
             FolderScanStatus::Complete { on_network_volume }
         }
-        ("failed", Some(error), None, Some(on_network_volume)) => {
+        ("failed", Some(detail), Some(category), None, Some(on_network_volume)) => {
+            let error = error_of(detail, &category, "folder_scan_status.category")?;
             FolderScanStatus::Failed { error, on_network_volume }
         }
-        ("unwatched", Some(message), Some((directory, cause)), Some(on_network_volume)) => {
+        ("unwatched", Some(message), None, Some((directory, cause)), Some(on_network_volume)) => {
             FolderScanStatus::NotWatched {
                 reason: super::columns::unwatched_reason_of(
                     watched_folder_path,
@@ -106,6 +112,7 @@ fn folder_scan_statuses_of(
                 shown.watched_folder_path,
                 shown.status,
                 shown.detail,
+                shown.category,
                 shown.unwatched_directory,
                 shown.unwatched_cause,
                 shown.volume,
@@ -120,6 +127,7 @@ pub fn stored_scan_status(
     watched_folder_path: Vec<u8>,
     status: String,
     detail: Option<String>,
+    category: Option<String>,
     unwatched_directory: Option<Vec<u8>>,
     unwatched_cause: Option<String>,
     volume: Option<String>,
@@ -130,6 +138,7 @@ pub fn stored_scan_status(
         &watched_folder_path,
         status,
         detail,
+        category,
         directory.zip(unwatched_cause),
         volume,
     )?;
@@ -142,15 +151,17 @@ coven::write!(
         watched_folder_path: Vec<u8>,
         state: &'static str,
         error: Option<&'p str>,
+        category: Option<String>,
         volume: Option<&'static str>,
     ),
     r#"
-    INSERT INTO folder_scan_held (watched_folder_path, state, error, volume)
-    VALUES (:watched_folder_path, :state, :error, :volume)
+    INSERT INTO folder_scan_held (watched_folder_path, state, error, category, volume)
+    VALUES (:watched_folder_path, :state, :error, :category, :volume)
     ON CONFLICT (watched_folder_path) DO UPDATE SET
-        state = excluded.state, error = excluded.error, volume = excluded.volume
+        state = excluded.state, error = excluded.error, category = excluded.category,
+        volume = excluded.volume
     WHERE state IS NOT excluded.state OR error IS NOT excluded.error
-        OR volume IS NOT excluded.volume
+        OR category IS NOT excluded.category OR volume IS NOT excluded.volume
 "#
 );
 
@@ -174,18 +185,23 @@ fn hold_root_scan_on(
     watched_folder_path: &std::path::Path,
     held: &HeldRootScan,
 ) -> Result<(), DbError> {
-    let (state, error, volume) = match held {
-        HeldRootScan::Running => ("running", None, None),
-        HeldRootScan::UnstoredFailure(failure) => (
-            "failed",
-            Some(failure.error.as_str()),
-            Some(super::columns::volume_text(failure.volume)),
-        ),
+    let (state, error, category, volume) = match held {
+        HeldRootScan::Running => ("running", None, None, None),
+        HeldRootScan::UnstoredFailure(failure) => {
+            let UiError::Diagnostic { category, detail, fields: _ } = &failure.error;
+            (
+                "failed",
+                Some(detail.as_str()),
+                Some(category_column(category.clone())),
+                Some(super::columns::volume_text(failure.volume)),
+            )
+        }
     };
     sql.run(&HoldRootScanParams {
         watched_folder_path: coven::path_bytes(watched_folder_path),
         state,
         error,
+        category,
         volume,
     })?;
     Ok(())
@@ -198,10 +214,11 @@ coven::read!(
         watched_folder_path: Vec<u8>,
         state: String,
         error: Option<String>,
+        category: Option<String>,
         volume: Option<String>
     },
     r#"
-    SELECT held.watched_folder_path, held.state, held.error, held.volume
+    SELECT held.watched_folder_path, held.state, held.error, held.category, held.volume
     FROM folder_scan_held AS held
 "#
 );
@@ -212,17 +229,15 @@ coven::read!(
 pub fn held_root_scans_of(rows: Vec<HeldRootScanRowsRow>) -> Result<HeldRootScans, DbError> {
     let rows = rows
         .into_iter()
-        .map(|row| {
-            Ok((path_column::decode(row.watched_folder_path)?, row.state, row.error, row.volume))
-        })
+        .map(|row| Ok((path_column::decode(row.watched_folder_path.clone())?, row)))
         .collect::<Result<Vec<_>, DbError>>()?;
     let mut held = HeldRootScans::new();
-    for (path, state, error, volume) in rows {
-        let root = match (state.as_str(), error, volume) {
-            ("running", None, None) => HeldRootScan::Running,
-            ("failed", Some(error), Some(volume)) => HeldRootScan::UnstoredFailure(
+    for (path, row) in rows {
+        let root = match (row.state.as_str(), row.error, row.category, row.volume) {
+            ("running", None, None, None) => HeldRootScan::Running,
+            ("failed", Some(error), Some(category), Some(volume)) => HeldRootScan::UnstoredFailure(
                 bae_import_base::folder_scan_status::UnstoredScanFailure {
-                    error,
+                    error: error_of(error, &category, "folder_scan_held.category")?,
                     volume: super::columns::volume_of(&volume)?,
                 },
             ),
@@ -241,7 +256,7 @@ pub fn held_root_scans_of(rows: Vec<HeldRootScanRowsRow>) -> Result<HeldRootScan
 coven::read!(
     StoredFolderScans,
     r#"
-    SELECT watched.*, roots.status, roots.detail, roots.unwatched_directory,
+    SELECT watched.*, roots.status, roots.detail, roots.category, roots.unwatched_directory,
         roots.unwatched_cause, roots.volume
     FROM @crate::watched_folders::fragments::WatchedFolderRows AS watched
     LEFT JOIN folder_scan_roots AS roots ON roots.watched_folder_path = watched.watched_path
@@ -260,6 +275,7 @@ fn load_stored_folder_scans_on(sql: &ReadContext<'_>) -> Result<Vec<StoredRootSc
                     &watched_folder_path,
                     row.status,
                     row.detail,
+                    row.category,
                     row.unwatched_directory
                         .map(path_column::decode)
                         .transpose()?
@@ -274,19 +290,22 @@ fn load_stored_folder_scans_on(sql: &ReadContext<'_>) -> Result<Vec<StoredRootSc
     Ok(scans)
 }
 
-/// How a root's current generation ended, from its row: `status` and
-/// `detail`.
+/// How a root's current generation ended, from its row: `status`, `detail`
+/// and `category`.
 pub(super) fn stored_outcome(
     watched_folder_path: &std::path::Path,
     status: Option<String>,
     detail: Option<String>,
+    category: Option<String>,
     unwatched: Option<(std::path::PathBuf, String)>,
 ) -> Result<StoredScanOutcome, DbError> {
-    Ok(match (status.as_deref(), detail, unwatched) {
-        (None, None, None) => StoredScanOutcome::Unfinished,
-        (Some("complete"), None, None) => StoredScanOutcome::Complete,
-        (Some("failed"), Some(error), None) => StoredScanOutcome::Failed { error },
-        (Some("unwatched"), Some(message), Some((directory, cause))) => {
+    Ok(match (status.as_deref(), detail, category, unwatched) {
+        (None, None, None, None) => StoredScanOutcome::Unfinished,
+        (Some("complete"), None, None, None) => StoredScanOutcome::Complete,
+        (Some("failed"), Some(detail), Some(category), None) => StoredScanOutcome::Failed {
+            error: error_of(detail, &category, "folder_scan_roots.category")?,
+        },
+        (Some("unwatched"), Some(message), None, Some((directory, cause))) => {
             StoredScanOutcome::NotWatched {
                 reason: super::columns::unwatched_reason_of(
                     watched_folder_path,

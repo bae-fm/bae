@@ -2755,9 +2755,13 @@ the folder is in the menu.
 
 On a Mac, Windows or Linux, when a folder's scan failed or bae is not watching
 it, the import list's menu button shows a red mark, and so does the folder's
-line in the menu. The hover text of the mark on the folder's line is the error,
-or the words above for the directory bae could not watch. bae raises no alert
-for either.
+line in the menu. For a failed scan, the hover text of the mark on the folder's
+line, which a screen reader reads too, is the line of the error's category
+(§9.6), with the error's causes on a line of their own where the line
+doesn't say them, so a scan that a full disk stopped says there is no space
+left. For a folder bae is not watching, the hover text is the words above for
+the directory bae could not watch. On a network folder, the line saying how bae
+checks it follows either. bae raises no alert for either.
 
 **What a scan reads.** A scan reads each file once. For each track it checks
 whether bae can play it and reads its tags, which place it in play order, name

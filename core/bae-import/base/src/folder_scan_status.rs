@@ -12,7 +12,7 @@
 //! that count on a query of its own, and when a scan stores a folder, coven
 //! runs only that query again.
 
-use bae_diagnostics::kind_only_error;
+use bae_diagnostics::{kind_only_error, UiError};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -96,7 +96,7 @@ pub enum FolderScanStatus {
         on_network_volume: bool,
     },
     Failed {
-        error: String,
+        error: UiError,
         on_network_volume: bool,
     },
     /// The folder was read in full, and a directory in it could not be
@@ -196,7 +196,7 @@ pub enum StoredScanOutcome {
     Unfinished,
     Complete,
     Failed {
-        error: String,
+        error: UiError,
     },
     /// The scan read the whole tree, and bae could not watch a directory in
     /// it.
@@ -224,7 +224,7 @@ pub enum HeldRootScan {
 /// has no stored volume to show beside it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnstoredScanFailure {
-    pub error: String,
+    pub error: UiError,
     pub volume: crate::VolumeKind,
 }
 

@@ -432,7 +432,8 @@ async fn a_track_that_cannot_be_read_fails_the_pass_and_is_read_again() {
     else {
         panic!("the failed pass is stored: {stored:?}");
     };
-    assert!(error.contains("the share went away"), "{error}");
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = error;
+    assert!(detail.contains("the share went away"), "{detail}");
     tags.fault.store(false, Ordering::SeqCst);
     let before = tags.counted.reads_of(&faulting);
     scan.rescan(&root).await.unwrap();

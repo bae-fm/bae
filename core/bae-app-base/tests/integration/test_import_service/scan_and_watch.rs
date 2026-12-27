@@ -295,7 +295,10 @@ async fn scan_whose_stored_decisions_cannot_be_read_records_the_failure() {
     let error = scans
         .into_iter()
         .find_map(|status| match status.status {
-            bae_import::FolderScanStatus::Failed { error, .. } => Some(error),
+            bae_import::FolderScanStatus::Failed {
+                error: bae_diagnostics::UiError::Diagnostic { detail, .. },
+                ..
+            } => Some(detail),
             bae_import::FolderScanStatus::NotScanned
             | bae_import::FolderScanStatus::Scanning { .. }
             | bae_import::FolderScanStatus::Complete { .. }

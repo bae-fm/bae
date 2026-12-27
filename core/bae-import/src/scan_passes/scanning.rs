@@ -1,11 +1,12 @@
 use super::*;
 use crate::folder_scan_status::UnstoredScanFailure;
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_util::task_failure::TaskFailed;
 
 /// The blocking walk of a watched root, as its failure names it.
 const FOLDER_WALK: &str = "walk a watched folder";
 
-/// Store that `root`'s scan generation failed with `message`: what the
+/// Store that `root`'s scan generation failed with `failure`: what the
 /// folder's mark reads back.
 ///
 /// Returns `false` when the generation is no longer the root's — a newer
@@ -13,11 +14,11 @@ const FOLDER_WALK: &str = "walk a watched folder";
 pub(super) async fn record_scan_failure(
     root: &Path,
     generation: u64,
-    message: &str,
+    failure: &UiError,
     services: &crate::ImportServices,
 ) -> Result<bool, bae_store::DbError> {
     let _commit = services.folder_state_commit.lock("store a failed scan").await;
-    Ok(services.tables.finish_folder_scan(root, generation, Some(message)).await?.is_some())
+    Ok(services.tables.finish_folder_scan(root, generation, Some(failure)).await?.is_some())
 }
 
 /// Store that `root`'s current generation was read in full but could not be
@@ -134,14 +135,14 @@ pub(crate) enum ScanEnded {
     Failed,
     /// It failed, and the store would not take the failure: the
     /// coordinator holds it as the root's status instead.
-    FailedUnstored(UnstoredScanFailure),
+    FailedUnstored(Box<UnstoredScanFailure>),
 }
 
 impl ScanEnded {
     /// The failure the store would not take, which the coordinator holds.
     pub(crate) fn unstored_failure(self) -> Option<UnstoredScanFailure> {
         match self {
-            Self::FailedUnstored(failure) => Some(failure),
+            Self::FailedUnstored(failure) => Some(*failure),
             Self::Finished | Self::Failed => None,
         }
     }
@@ -181,10 +182,10 @@ pub(super) async fn rescan_and_reconcile(
                 &error,
                 &services.diagnostics,
             );
-            return ScanEnded::FailedUnstored(UnstoredScanFailure {
-                error: error.to_string(),
+            return ScanEnded::FailedUnstored(Box::new(UnstoredScanFailure {
+                error: UiError::of(UiErrorCategory::Import, &error),
                 volume,
-            });
+            }));
         }
     };
     // A walk that panics fails the scan as an error does, so the root's
@@ -204,7 +205,7 @@ pub(super) async fn rescan_and_reconcile(
         return ScanEnded::Finished;
     }
     warn!("scan of {} failed ({error}); keeping previous candidates", root.display());
-    let error = error.to_string();
+    let error = UiError::of(UiErrorCategory::Import, &error);
     match record_scan_failure(root, generation, &error, services).await {
         Ok(true) => ScanEnded::Failed,
         Ok(false) => {
@@ -218,7 +219,7 @@ pub(super) async fn rescan_and_reconcile(
                 &status_error,
                 &services.diagnostics,
             );
-            ScanEnded::FailedUnstored(UnstoredScanFailure { error, volume })
+            ScanEnded::FailedUnstored(Box::new(UnstoredScanFailure { error, volume }))
         }
     }
 }

@@ -23,6 +23,11 @@ fn running(root: &std::path::Path) -> bae_import_base::folder_scan_status::HeldR
     )])
 }
 
+/// An import's failure, saying `detail`.
+fn import_error(detail: &str) -> bae_diagnostics::UiError {
+    bae_diagnostics::UiError::diagnostic(bae_diagnostics::UiErrorCategory::Import, detail)
+}
+
 /// `/music`'s scan held as failed with `error`, its scan unable to store it,
 /// on `volume`.
 fn unstored(
@@ -34,7 +39,7 @@ fn unstored(
         root.to_path_buf(),
         bae_import_base::folder_scan_status::HeldRootScan::UnstoredFailure(
             bae_import_base::folder_scan_status::UnstoredScanFailure {
-                error: error.to_string(),
+                error: import_error(error),
                 volume,
             },
         ),
@@ -136,7 +141,7 @@ async fn an_unfinished_scan_nothing_reads_failed() {
     assert_eq!(
         only_status(&tables).await,
         bae_import_base::FolderScanStatus::Failed {
-            error: STOPPED.to_string(),
+            error: import_error(STOPPED),
             on_network_volume: false
         }
     );
@@ -158,7 +163,7 @@ async fn a_failure_the_store_refused_is_the_status() {
     assert_eq!(
         only_status(&tables).await,
         bae_import_base::FolderScanStatus::Failed {
-            error: "the disk is full".to_string(),
+            error: import_error("the disk is full"),
             on_network_volume: false
         }
     );
@@ -181,15 +186,13 @@ async fn a_stored_outcome_stands_while_the_root_is_being_read() {
     let (tables, root, _temp) = watching_music().await;
     let generation =
         tables.begin_folder_scan(&root, bae_import_base::VolumeKind::Local).await.unwrap();
-    tables.finish_folder_scan(&root, generation, Some("share disconnected")).await.unwrap();
+    let failure = import_error("share disconnected");
+    tables.finish_folder_scan(&root, generation, Some(&failure)).await.unwrap();
     tables.hold_root_scans(running(&root)).await.unwrap();
 
     assert_eq!(
         only_status(&tables).await,
-        bae_import_base::FolderScanStatus::Failed {
-            error: "share disconnected".to_string(),
-            on_network_volume: false
-        }
+        bae_import_base::FolderScanStatus::Failed { error: failure, on_network_volume: false }
     );
 }
 
@@ -216,7 +219,7 @@ async fn a_folder_with_no_scan_is_listed_once_its_failure_is_held() {
                 name: "music".to_string()
             },
             status: bae_import_base::FolderScanStatus::Failed {
-                error: "the disk is full".to_string(),
+                error: import_error("the disk is full"),
                 on_network_volume: true
             },
         }]

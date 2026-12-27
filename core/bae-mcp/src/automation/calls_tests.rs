@@ -435,6 +435,27 @@ async fn a_scan_waited_on_names_a_folder_whose_read_failed() {
     assert!(error.message().contains(&path), "{}", error.message());
 }
 
+/// A folder whose read a full disk stopped is answered as other full disks
+/// are, naming the folder.
+#[test]
+fn a_scan_waited_on_answers_a_full_disk_as_unavailable() {
+    let status = bae_import::WatchedFolderScanStatus {
+        folder: bae_import::WatchedFolder::from_path(PathBuf::from("/music")),
+        status: bae_import::FolderScanStatus::Failed {
+            error: bae_diagnostics::UiError::diagnostic(
+                bae_diagnostics::UiErrorCategory::DiskFull,
+                "no space left",
+            ),
+            on_network_volume: false,
+        },
+    };
+
+    let error = check_read_ended_well(status).expect_err("the folder's read failed");
+
+    assert_eq!(error.kind(), "unavailable");
+    assert_eq!(error.message(), "/music: no space left");
+}
+
 #[path = "calls_tests/candidate_answers.rs"]
 mod candidate_answers;
 #[path = "calls_tests/candidate_edit.rs"]

@@ -12,6 +12,7 @@ coven::fragment!(
         watched_folder_path: Vec<u8>,
         status: String,
         detail: Option<String>,
+        category: Option<String>,
         unwatched_directory: Option<Vec<u8>>,
         unwatched_cause: Option<String>,
         volume: Option<String>,
@@ -24,14 +25,15 @@ coven::fragment!(
             watched_folder_path,
             status,
             detail,
+            category,
             unwatched_directory,
             unwatched_cause,
             volume,
         )?,
     },
     r#"
-    SELECT scan.watched_folder_path, scan.status, scan.detail, scan.unwatched_directory,
-           scan.unwatched_cause, scan.volume, scan.position
+    SELECT scan.watched_folder_path, scan.status, scan.detail, scan.category,
+           scan.unwatched_directory, scan.unwatched_cause, scan.volume, scan.position
     FROM @bae_import_tables::folder_scans::progress::WatchedScanStatus AS scan
 "#
 );
@@ -101,6 +103,7 @@ pub(crate) fn scan_status(
     watched_folder_path: Vec<u8>,
     status: String,
     detail: Option<String>,
+    category: Option<String>,
     unwatched_directory: Option<Vec<u8>>,
     unwatched_cause: Option<String>,
     volume: Option<String>,
@@ -109,6 +112,7 @@ pub(crate) fn scan_status(
         watched_folder_path,
         status,
         detail,
+        category,
         unwatched_directory,
         unwatched_cause,
         volume,

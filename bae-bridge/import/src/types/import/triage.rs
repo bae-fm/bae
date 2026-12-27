@@ -242,7 +242,7 @@ pub enum BridgeFolderScanStatus {
         on_network_volume: bool,
     },
     Failed {
-        error: String,
+        error: BridgeError,
         on_network_volume: bool,
     },
     /// Read in full, with a directory that could not be watched.

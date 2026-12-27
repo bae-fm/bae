@@ -48,7 +48,7 @@ pub fn failure_of(
     failed_at: &str,
 ) -> Result<ImportFailure, DbError> {
     Ok(ImportFailure {
-        error: error_of(error, category)?,
+        error: error_of(error, category, "import_candidate_failure.category")?,
         failed_at: bae_util::timestamp::parse_rfc3339(failed_at).map_err(|parse_error| {
             DbError::unreadable(
                 "import_candidate_failure.failed_at",
@@ -58,11 +58,11 @@ pub fn failure_of(
     })
 }
 
-/// Why an import failed, as the columns `error` and `category` of
-/// `import_candidate_failure` hold it.
-pub fn error_of(error: String, category: &str) -> Result<UiError, DbError> {
-    let category = category_of(category)
-        .map_err(|unread| DbError::unreadable("import_candidate_failure.category", unread))?;
+/// Why something failed, as a text column and a category column hold it,
+/// such as `error` and `category` of `import_candidate_failure`.
+/// `column` names the category's column, for a value nothing here writes.
+pub fn error_of(error: String, category: &str, column: &'static str) -> Result<UiError, DbError> {
+    let category = category_of(category).map_err(|unread| DbError::unreadable(column, unread))?;
     Ok(UiError::diagnostic(category, error))
 }
 

@@ -37,6 +37,7 @@ fn load_folder_scan_snapshots_on(
                 root.generation,
                 root.status,
                 root.detail,
+                root.category,
                 root.unwatched_directory,
                 root.unwatched_cause,
             ))
@@ -44,11 +45,16 @@ fn load_folder_scan_snapshots_on(
         .collect::<Result<_, DbError>>()?;
 
     let mut snapshots = Vec::with_capacity(roots.len());
-    for (watched_folder_path, generation, status, detail, directory, cause) in roots {
+    for (watched_folder_path, generation, status, detail, category, directory, cause) in roots {
         let generation = to_u64(generation, "folder_scan_roots.generation")?;
         let directory = directory.map(path_column::decode).transpose()?;
-        let status =
-            progress::stored_outcome(&watched_folder_path, status, detail, directory.zip(cause))?;
+        let status = progress::stored_outcome(
+            &watched_folder_path,
+            status,
+            detail,
+            category,
+            directory.zip(cause),
+        )?;
         let items = load_folder_scan_items_on(sql, &watched_folder_path, RowSources::Any)?;
         snapshots.push((watched_folder_path, generation, status, items));
     }

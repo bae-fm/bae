@@ -3,6 +3,8 @@
 
 use super::subscribe_folder_scans;
 use crate::types::{BridgeFolderScanStatus, BridgeFolderScans};
+use bae_bridge_shared::BridgeError;
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_import::tables::ImportTables;
 
 /// The import tables of a library watching one folder, with that folder.
@@ -18,7 +20,8 @@ async fn watching_music() -> (bae_store::Store, ImportTables, std::path::PathBuf
 /// Store a scan of `root` that ends with `error`, or complete with none.
 async fn scan_ends(tables: &ImportTables, root: &std::path::Path, error: Option<&str>) {
     let generation = tables.begin_folder_scan(root, bae_import::VolumeKind::Local).await.unwrap();
-    tables.finish_folder_scan(root, generation, error).await.unwrap();
+    let error = error.map(|detail| UiError::diagnostic(UiErrorCategory::Import, detail));
+    tables.finish_folder_scan(root, generation, error.as_ref()).await.unwrap();
 }
 
 /// Store a scan of `root` that read it in full, with `message` as why a
@@ -51,7 +54,10 @@ async fn the_folder_scans_flag_a_failed_and_an_unwatched_folder() {
         &failed.statuses[..],
         [folder] if matches!(
             &folder.status,
-            BridgeFolderScanStatus::Failed { error, .. } if error == "offline"
+            BridgeFolderScanStatus::Failed {
+                error: BridgeError::Diagnostic { detail, .. },
+                ..
+            } if detail == "offline"
         )
     ));
 

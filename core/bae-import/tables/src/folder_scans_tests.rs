@@ -117,7 +117,14 @@ async fn folder_scan_cache_writes_progressively_and_prunes_only_on_success() {
         tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
     assert!(tables.save_folder_scan_item(root, generation, &first).await.unwrap().is_some());
     assert!(tables
-        .finish_folder_scan(root, generation, Some("share disconnected"))
+        .finish_folder_scan(
+            root,
+            generation,
+            Some(&bae_diagnostics::UiError::diagnostic(
+                bae_diagnostics::UiErrorCategory::Import,
+                "share disconnected"
+            ))
+        )
         .await
         .unwrap()
         .is_some());
@@ -126,7 +133,14 @@ async fn folder_scan_cache_writes_progressively_and_prunes_only_on_success() {
         tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
     assert!(tables.save_folder_scan_item(root, generation, &second).await.unwrap().is_some());
     assert!(tables
-        .finish_folder_scan(root, generation, Some("directory unreadable"))
+        .finish_folder_scan(
+            root,
+            generation,
+            Some(&bae_diagnostics::UiError::diagnostic(
+                bae_diagnostics::UiErrorCategory::Import,
+                "directory unreadable"
+            ))
+        )
         .await
         .unwrap()
         .is_some());
@@ -135,8 +149,9 @@ async fn folder_scan_cache_writes_progressively_and_prunes_only_on_success() {
     assert_eq!(failed[0].items.len(), 2);
     assert!(matches!(
         &failed[0].status,
-        bae_import_base::StoredScanOutcome::Failed { error }
-            if error == "directory unreadable"
+        bae_import_base::StoredScanOutcome::Failed {
+            error: bae_diagnostics::UiError::Diagnostic { detail, .. }
+        } if detail == "directory unreadable"
     ));
 
     let generation =

@@ -2,7 +2,9 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgePendingFilter};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeFolderScanStatus, BridgePendingFilter,
+};
 use bae_gpui_import_window::{GpuiImportFilterRow, ImportListControls};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, AppContext, Modifiers, TestAppContext};
@@ -83,7 +85,10 @@ async fn the_filters_dot_is_at_the_left_corner_in_hebrew(_cx: &mut TestAppContex
 async fn the_scan_problems_badge_is_at_the_left_corner_in_hebrew(_cx: &mut TestAppContext) {
     let mut state = menu_state(entries(0), complete());
     let failed = BridgeFolderScanStatus::Failed {
-        error: "The volume could not be reached.".into(),
+        error: BridgeError::diagnostic(
+            BridgeErrorCategory::Import,
+            "The volume could not be reached.",
+        ),
         on_network_volume: false,
     };
     state.folder_scans = Some(folder_scans(vec![watched("Imports", failed)]));

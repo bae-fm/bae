@@ -111,7 +111,10 @@ impl FakeScanStarter {
         self.end(
             index,
             Some(crate::folder_scan_status::UnstoredScanFailure {
-                error: error.to_string(),
+                error: bae_diagnostics::UiError::diagnostic(
+                    bae_diagnostics::UiErrorCategory::Import,
+                    error,
+                ),
                 volume: crate::VolumeKind::Local,
             }),
         );

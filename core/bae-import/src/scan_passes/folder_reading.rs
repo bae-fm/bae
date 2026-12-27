@@ -21,6 +21,7 @@ use crate::folder_scanner::{
     new_grouping_key, FolderReleaseDecision, FolderReleaseDecisionAuthor, FolderReleaseDecisionKey,
 };
 use crate::{CandidateKey, FolderCandidate};
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_util::task_failure::TaskFailed;
 use std::ffi::{OsStr, OsString};
 
@@ -87,7 +88,7 @@ pub(super) async fn read_changed_folders(
     scan: &ScanServices,
     cancellation: &crate::folder_scanner::ScanCancellation,
 ) -> Option<crate::folder_scan_status::UnstoredScanFailure> {
-    let mut unstored: Option<String> = None;
+    let mut unstored: Option<UiError> = None;
     for folder in folders {
         if cancellation.is_cancelled() {
             break;
@@ -103,10 +104,10 @@ pub(super) async fn read_changed_folders(
         });
         let error = match read {
             Ok(FolderReadAgain { watch_failures, .. }) => {
-                if let Some(message) =
+                if let Some(failure) =
                     store_watch_failure(root, &watch_failures, &scan.services).await
                 {
-                    unstored = Some(message);
+                    unstored = Some(failure);
                 }
                 continue;
             }
@@ -115,13 +116,13 @@ pub(super) async fn read_changed_folders(
         if cancellation.is_cancelled() {
             break;
         }
-        let message =
-            format!("{} could not be read again: {error}", coven::path_text(Path::new(folder)));
-        warn!("{}: {message}", coven::path_text(root));
-        if let Some(message) =
-            store_reading_status(root, RootMark::Failed(message), &scan.services).await
+        let context = format!("{} could not be read again", coven::path_text(Path::new(folder)));
+        warn!("{}: {context}: {error}", coven::path_text(root));
+        let failure = UiError::of(UiErrorCategory::Import, &error).in_context(context);
+        if let Some(failure) =
+            store_reading_status(root, RootMark::Failed(failure), &scan.services).await
         {
-            unstored = Some(message);
+            unstored = Some(failure);
         }
     }
     let error = unstored?;
@@ -132,23 +133,29 @@ pub(super) async fn read_changed_folders(
 /// What a pass over a changed folder stores as the root's status.
 enum RootMark {
     /// The folder could not be read again, for this reason.
-    Failed(String),
+    Failed(UiError),
     /// The folder was read again, and a directory in it could not be watched,
     /// for this reason.
     NotWatched(crate::WatchRefusal),
 }
 
 /// Store `mark` as the status of `root`'s current generation, answering
-/// with it when the store would not take it. A refusal is reported as
-/// [`report_refused_scan_write`] says.
+/// with the failure the coordinator holds when the store would not take it.
+/// A refusal is reported as [`report_refused_scan_write`] says.
 async fn store_reading_status(
     root: &Path,
     mark: RootMark,
     services: &crate::ImportServices,
-) -> Option<String> {
-    let message = match &mark {
-        RootMark::Failed(message) => message.clone(),
-        RootMark::NotWatched(reason) => reason.to_string(),
+) -> Option<UiError> {
+    // What is held when `refusal` keeps the store from taking the mark: the
+    // reading's own failure, or, for a folder the store can't say is not
+    // watched, the watch's words in the class of what refused the write.
+    let unstored = |refusal: Option<&bae_store::DbError>| match &mark {
+        RootMark::Failed(failure) => failure.clone(),
+        RootMark::NotWatched(reason) => match refusal {
+            Some(refusal) => UiError::of(UiErrorCategory::Import, refusal).with_detail(reason),
+            None => UiError::diagnostic(UiErrorCategory::Import, reason),
+        },
     };
     let diagnostics = &services.diagnostics;
     let generation = match services.tables.current_folder_scan_generation(root).await {
@@ -163,7 +170,7 @@ async fn store_reading_status(
                     coven::path_text(root)
                 )),
             );
-            return Some(message);
+            return Some(unstored(None));
         }
         Err(error) => {
             report_refused_scan_write(
@@ -172,11 +179,11 @@ async fn store_reading_status(
                 &error,
                 diagnostics,
             );
-            return Some(message);
+            return Some(unstored(Some(&error)));
         }
     };
     let recorded = match &mark {
-        RootMark::Failed(message) => record_scan_failure(root, generation, message, services).await,
+        RootMark::Failed(failure) => record_scan_failure(root, generation, failure, services).await,
         RootMark::NotWatched(reason) => {
             record_scan_unwatched(root, generation, reason, services).await
         }
@@ -197,9 +204,12 @@ async fn store_reading_status(
                 &error,
                 diagnostics,
             );
+            let failure = unstored(Some(&error));
             Some(match error {
-                bae_store::DbError::Bug { local_detail: Some(detail), .. } => detail,
-                _ => message,
+                bae_store::DbError::Bug { local_detail: Some(detail), .. } => {
+                    failure.with_detail(detail)
+                }
+                _ => failure,
             })
         }
     }
@@ -222,7 +232,7 @@ async fn store_watch_failure(
     root: &Path,
     watch_failures: &[crate::WatchRefusal],
     services: &crate::ImportServices,
-) -> Option<String> {
+) -> Option<UiError> {
     let reason = super::unwatched_reason(watch_failures)?;
     warn!("{} is not watched for changes: {reason}", coven::path_text(root));
     store_reading_status(root, RootMark::NotWatched(reason), services).await

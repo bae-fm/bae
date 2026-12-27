@@ -51,7 +51,10 @@ impl crate::types::BridgeFolderScanStatus {
             Core::NotScanned => Self::NotScanned,
             Core::Scanning { on_network_volume } => Self::Scanning { on_network_volume },
             Core::Complete { on_network_volume } => Self::Complete { on_network_volume },
-            Core::Failed { error, on_network_volume } => Self::Failed { error, on_network_volume },
+            Core::Failed { error, on_network_volume } => Self::Failed {
+                error: bae_bridge_shared::BridgeError::from_core(error),
+                on_network_volume,
+            },
             Core::NotWatched { reason, on_network_volume } => Self::NotWatched {
                 reason: crate::types::BridgeUnwatchedReason::from_core(reason),
                 on_network_volume,
