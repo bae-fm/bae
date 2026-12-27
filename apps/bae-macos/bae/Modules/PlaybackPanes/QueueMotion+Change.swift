@@ -1,16 +1,14 @@
 import AppKit
 import BaeKit
 import BaeKitViews
-import OSLog
-
-private let logger = Logger.bae("QueueMotion")
 
 /// A change of the table's rows, once the table shows the rows after it.
 struct QueueMotionChange {
     /// Where core's model says the rows start, and where they go.
     let motion: BridgeQueueMotion
-    /// Pictures of the rows of `motion.leaving`, in their order.
-    let leaving: [QueueRowPicture]
+    /// The rows of `motion.leaving` that the table had a view of, each with a
+    /// picture of it.
+    let leaving: [(row: BridgeQueueLeavingRow, picture: QueueRowPicture)]
     /// The index after the change of each row on its way or leaving that the
     /// queue still has, by its index before.
     let now: [Int: Int]
@@ -27,31 +25,17 @@ extension QueueMotion {
     /// and starts the change's springs. A row still moving gets the change's
     /// distance on top of its springs, so it goes on from where it is.
     func move(_ change: QueueMotionChange, bugReporter: BugReports?) {
-        guard let host = table.layer else {
-            logger.reportBug(
-                operation: "move the queue's rows",
-                detail: "the queue's table has no layer",
-                to: bugReporter
+        guard
+            let spring = springs(
+                on: change.motion.spring.spring,
+                bugReporter: bugReporter
             )
-            return
-        }
-        let spring = springs(of: change.motion, in: host)
+        else { return }
         let distances = place(change)
         if let dropped = change.dropped {
             for row in moving where row.index == dropped { row.dropped = true }
         }
-        // The springs that a row has already go with it to the layer that
-        // shows it now, before it gets the change's.
-        reattach()
-        commit(spring) {
-            for (row, distance) in distances {
-                let part = QueueRowSpring(motion: spring, distance: distance)
-                row.springs.append(part)
-                guard let layer = row.layer else { continue }
-                lift(row)
-                add(part, to: layer, begin: nil)
-            }
-        }
+        start(spring, distances)
     }
 
     /// Puts each row on its way, those that the change starts among them, where
@@ -69,11 +53,13 @@ extension QueueMotion {
         )
         // The rows that leave, by their index before the change.
         var leaving = Dictionary(
-            uniqueKeysWithValues: zip(change.motion.leaving, change.leaving)
-                .map { (Int($0.index), (row: $0, picture: $1)) }
+            uniqueKeysWithValues: change.leaving.map { (Int($0.row.index), $0) }
         )
-        // The rows that left the queue before the change and still fade.
-        let faded = moving.filter { $0.index == nil }
+        // The rows that left the queue before the change go on fading at
+        // their places in the view.
+        for picture in moving.compactMap(\.faded) {
+            scroll(picture, with: change)
+        }
         // A row that left the queue off screen goes with its springs.
         moving.removeAll { row in
             guard case .view(let index) = row.shown,
@@ -99,12 +85,7 @@ extension QueueMotion {
                 distances.append((row, distance))
             }
         }
-        var taken = Set(moving.compactMap(\.index))
-        for row in faded {
-            if let distance = bringBack(row, change, taken: &taken) {
-                distances.append((row, distance))
-            }
-        }
+        let taken = Set(moving.compactMap(\.index))
         for (index, start) in starts where !taken.contains(index) {
             let row = QueueMovingRow(.view(index))
             distances.append((row, start))
@@ -152,29 +133,6 @@ extension QueueMotion {
         }
     }
 
-    /// Takes `row`, which fades as a row that left the queue, back to the table
-    /// when the change brought it back to an index not in `taken`: it goes on
-    /// from where it shows. Gives how far that moves it, nil while it goes on
-    /// fading.
-    private func bringBack(
-        _ row: QueueMovingRow,
-        _ change: QueueMotionChange,
-        taken: inout Set<Int>
-    ) -> QueueRowDistance? {
-        guard let picture = row.picture else {
-            preconditionFailure("a row that fades has a picture")
-        }
-        let back = change.rows.indices.first {
-            !taken.contains($0) && picture.row.returns(as: change.rows[$0])
-        }
-        guard let back else {
-            scroll(picture, with: change)
-            return nil
-        }
-        taken.insert(back)
-        return bring(row, picture, to: back, change)
-    }
-
     /// Takes the row that `picture` shows to the row at `index`: its view shows
     /// it from now when that place is on screen, and otherwise the picture goes
     /// on to the place. Gives how far that moves and fades the row, from where
@@ -186,11 +144,8 @@ extension QueueMotion {
         _ change: QueueMotionChange
     ) -> QueueRowDistance {
         let place = table.rect(ofRow: index)
-        let distance = QueueRowDistance(
-            below: (picture.frame.minY - change.offsetBefore)
-                - (place.minY - view.minY),
-            fade: picture.alphaValue - 1
-        )
+        scroll(picture, with: change)
+        let distance = distance(of: picture, from: place)
         if shows(place) {
             run(row, on: nil)
             picture.removeFromSuperview()

@@ -156,7 +156,7 @@ extension AlbumGridDocumentView {
         _ running: AlbumGridSpringMotion,
         _ moves: [AlbumGridLayerMove]
     ) {
-        running.begin.join { [weak self] time in
+        running.animation.begin.join { [weak self] time in
             guard let self else { return }
             // A slot built in this pass has yet to join the window's layers,
             // so the grid's layer, whose time is the slot's, converts it.
@@ -169,11 +169,11 @@ extension AlbumGridDocumentView {
             }
             for move in moves {
                 move.layer.addSpring(
-                    running.spring,
+                    running.animation.spring,
                     of: move.keyPath,
                     by: move.offset,
                     begin: time.map { layer.convertTime($0, from: nil) },
-                    key: running.key(move.keyPath)
+                    key: running.animation.key(move.keyPath)
                 )
             }
         }
@@ -239,9 +239,11 @@ extension AlbumGridDocumentView {
             return
         }
         let motion = AlbumGridSpringMotion(
-            id: nextSpringId,
-            spring: start.motion.spring.spring,
-            begin: SpringBegin(in: layer),
+            animation: SpringMotion(
+                id: nextSpringId,
+                spring: start.motion.spring.spring,
+                in: layer
+            ),
             old: start.old,
             scrolled: start.scrolled,
             leaving: start.leaving
@@ -249,20 +251,20 @@ extension AlbumGridDocumentView {
         nextSpringId += 1
         springs.append(motion)
         albumGridMotionLogger.debug(
-            "motion \(motion.id) starts with \(moves.count) springs, \(motion.leaving.count) slots leaving"
+            "motion \(motion.animation.id) starts with \(moves.count) springs, \(motion.leaving.count) slots leaving"
         )
         commitCountedTransaction {
             for move in moves {
                 move.layer.addSpring(
-                    motion.spring,
+                    motion.animation.spring,
                     of: move.keyPath,
                     by: move.offset,
                     begin: nil,
-                    key: motion.key(move.keyPath)
+                    key: motion.animation.key(move.keyPath)
                 )
             }
         } completion: { [weak self] in
-            self?.springsEnded(motion.id)
+            self?.springsEnded(motion.animation.id)
         }
     }
 
@@ -310,7 +312,8 @@ extension AlbumGridDocumentView {
     /// The springs of the motion `id` have ended: the slots that left the
     /// view with it, and that no motion still moves, go.
     private func springsEnded(_ id: Int) {
-        guard let index = springs.firstIndex(where: { $0.id == id }) else {
+        guard let index = springs.firstIndex(where: { $0.animation.id == id })
+        else {
             reportBug(
                 operation: "end a motion of the grid",
                 detail: AppBug(
@@ -321,7 +324,7 @@ extension AlbumGridDocumentView {
             return
         }
         let ended = springs.remove(at: index)
-        if let began = ended.begin.time {
+        if let began = ended.animation.begin.time {
             albumGridMotionLogger.debug(
                 "motion \(id) ends \(Int((CACurrentMediaTime() - began) * 1000)) ms after it began"
             )

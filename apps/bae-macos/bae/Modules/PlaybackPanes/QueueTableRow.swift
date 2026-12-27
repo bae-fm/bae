@@ -62,18 +62,13 @@ enum QueueTableRow: Hashable {
         }
     }
 
-    /// Whether `other` is this row, back in the queue after it left: the same
-    /// heading, the notice, or the same entry.
-    func returns(as other: QueueTableRow) -> Bool {
-        switch (self, other) {
-        case (.header(let a), .header(let b)):
-            a == b
-        case (.failure, .failure):
-            true
-        case (.entry(_, _, let x?), .entry(_, _, let y?)):
-            x.id == y.id
-        default:
-            false
+    /// What tells that a row in the queue is one that left it, nil for an
+    /// unread row.
+    var name: QueueRowName? {
+        switch self {
+        case .header(let lane): .heading(lane)
+        case .failure: .failure
+        case .entry(_, _, let entry): entry.map { .entry($0.id) }
         }
     }
 
@@ -84,6 +79,13 @@ enum QueueTableRow: Hashable {
         case .header, .failure: true
         }
     }
+}
+
+/// What names a row, in whichever place of the queue it is.
+enum QueueRowName: Equatable {
+    case heading(BridgeQueueLane)
+    case failure
+    case entry(String)
 }
 
 /// What the table's rows are made of: where each lane's entries start.

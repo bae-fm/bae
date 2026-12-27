@@ -7,10 +7,6 @@ final class QueueRowPicture: NSView {
     let row: QueueTableRow
     private let image: NSImage
 
-    /// The id of the entry of the row it shows, nil for other rows and unread
-    /// ones.
-    var entryId: String? { row.entryId }
-
     init(of image: NSImage, frame: NSRect, row: QueueTableRow) {
         self.image = image
         self.row = row

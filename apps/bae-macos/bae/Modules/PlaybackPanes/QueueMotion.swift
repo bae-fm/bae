@@ -2,7 +2,10 @@ import AppKit
 import BaeKit
 import BaeKitViews
 import MacComponents
+import OSLog
 import SwiftUI
+
+private let logger = Logger.bae("QueueMotion")
 
 /// The order of the layers over the table's rows, which are at 0.
 enum QueueDepth {
@@ -46,15 +49,87 @@ final class QueueMotion {
         change()
     }
 
-    /// The springs of a change that starts now, in `host`.
-    func springs(of motion: BridgeQueueMotion, in host: CALayer)
-        -> QueueSpringMotion
+    /// The springs of a change that starts now, on `spring`; nil, which is a
+    /// bug, while the table has no layer to time them in.
+    func springs(on spring: Spring, bugReporter: BugReports?)
+        -> QueueSpringMotion?
     {
+        guard let host = table.layer else {
+            logger.reportBug(
+                operation: "move the queue's rows",
+                detail: "the queue's table has no layer",
+                to: bugReporter
+            )
+            return nil
+        }
         defer { nextId += 1 }
         return QueueSpringMotion(
-            id: nextId,
-            spring: motion.spring.spring,
-            begin: SpringBegin(in: host)
+            animation: SpringMotion(id: nextId, spring: spring, in: host),
+            host: host
+        )
+    }
+
+    /// Adds springs of `spring` that move each row of `distances` by its
+    /// distance, on top of the springs it has.
+    func start(
+        _ spring: QueueSpringMotion,
+        _ distances: [(QueueMovingRow, QueueRowDistance)]
+    ) {
+        // The springs that a row has already go with it to the layer that
+        // shows it now, before it gets these.
+        reattach()
+        commit(spring) {
+            for (row, distance) in distances {
+                let part = QueueRowSpring(motion: spring, distance: distance)
+                row.springs.append(part)
+                guard let layer = row.layer else { continue }
+                lift(row)
+                add(part, to: layer, begin: nil)
+            }
+        }
+    }
+
+    /// The table draws `row` at `index`. When a row that left the queue still
+    /// fades and is this one, the row has come back: the view at `index` shows
+    /// it from now, and it goes on from where and how opaque its picture shows
+    /// it. A row can come back as an unread row, whose entry arrives later.
+    func drew(
+        _ row: QueueTableRow,
+        at index: Int,
+        bugReporter: BugReports?
+    ) {
+        guard !changing, let name = row.name,
+            let back = moving.first(where: { $0.faded?.row.name == name }),
+            let picture = back.faded,
+            let spring = springs(
+                on: BridgeSpring.rows.spring,
+                bugReporter: bugReporter
+            )
+        else { return }
+        let distance = distance(of: picture, from: table.rect(ofRow: index))
+        // The unread row that the entry arrived in may be on its way there:
+        // the row that came back goes on from its picture alone.
+        moving.removeAll { other in
+            guard other.index == index else { return false }
+            run(other, on: nil)
+            other.picture?.removeFromSuperview()
+            return true
+        }
+        run(back, on: nil)
+        picture.removeFromSuperview()
+        back.shown = .view(index)
+        start(spring, [(back, distance)])
+    }
+
+    /// How far down from `place` the picture is, and how much more opaque it
+    /// is than a row: a row shown at `place` starts so far from it to go on
+    /// from where the picture shows it.
+    func distance(of picture: QueueRowPicture, from place: NSRect)
+        -> QueueRowDistance
+    {
+        QueueRowDistance(
+            below: picture.frame.minY - place.minY,
+            fade: picture.alphaValue - 1
         )
     }
 
@@ -104,7 +179,7 @@ final class QueueMotion {
 
     /// Whether `place`, a row's, is on screen.
     func shows(_ place: NSRect) -> Bool {
-        place.intersection(view).height > 0.01
+        place.intersects(view)
     }
 
     /// Has the layer that shows each row on its way now run its springs.
@@ -140,7 +215,9 @@ final class QueueMotion {
         if let old = row.layer {
             for part in row.springs {
                 for keyPath in QueueRowSpring.keyPaths {
-                    old.removeAnimation(forKey: part.motion.key(keyPath))
+                    old.removeAnimation(
+                        forKey: part.motion.animation.key(keyPath)
+                    )
                 }
             }
             old.zPosition = 0
@@ -149,18 +226,24 @@ final class QueueMotion {
         guard let layer else { return }
         lift(row)
         for part in row.springs {
-            part.motion.begin.join { [weak self, weak row, weak layer] time in
-                // The row may have gone to another layer, or its motion ended,
-                // before Core Animation told the time.
+            part.motion.animation.begin.join {
+                [weak self, weak row, weak layer] time in
                 guard let self, let row, let layer, row.layer === layer,
-                    row.springs.contains(where: { $0.motion === part.motion }),
-                    let host = table.layer
-                else { return }
+                    row.springs.contains(where: { $0.motion === part.motion })
+                else {
+                    let id = part.motion.animation.id
+                    logger.debug(
+                        "a row left its layer or motion \(id) before the motion's begin time was known"
+                    )
+                    return
+                }
                 commit(part.motion) {
                     add(
                         part,
                         to: layer,
-                        begin: time.map { host.convertTime($0, from: nil) }
+                        begin: time.map {
+                            part.motion.host.convertTime($0, from: nil)
+                        }
                     )
                 }
             }
@@ -181,11 +264,11 @@ final class QueueMotion {
             [part.distance.below, part.distance.fade]
         ) {
             layer.addSpring(
-                part.motion.spring,
+                part.motion.animation.spring,
                 of: keyPath,
                 by: .number(offset),
                 begin: begin,
-                key: part.motion.key(keyPath)
+                key: part.motion.animation.key(keyPath)
             )
         }
     }

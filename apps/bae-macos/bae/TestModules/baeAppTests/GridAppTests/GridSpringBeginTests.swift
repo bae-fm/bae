@@ -128,7 +128,7 @@ struct GridSpringBeginTests {
         while let layer = layers.popLast() {
             layers += layer.sublayers ?? []
             let key = layer.animationKeys()?
-                .first { $0.hasPrefix("grid motion") }
+                .first { $0.hasPrefix("spring motion") }
             guard let key, let spring = layer.animation(forKey: key)
             else { continue }
             begins[ObjectIdentifier(layer)] = spring.beginTime

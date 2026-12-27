@@ -274,6 +274,7 @@ final class QueueTableController: NSObject {
                 {
                     heights.insert(index)
                 }
+                motion.drew(rows[index], at: index, bugReporter: bugReporter)
             }
         }
         if !heights.isEmpty {
@@ -783,6 +784,9 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
         didAdd rowView: NSTableRowView,
         forRow row: Int
     ) {
+        if rows.indices.contains(row) {
+            motion.drew(rows[row], at: row, bugReporter: bugReporter)
+        }
         motion.added(rowView, at: row)
     }
 

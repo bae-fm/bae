@@ -1,25 +1,19 @@
 import MacComponents
 import SwiftUI
 
-/// One change's springs.
+/// One change's springs on the queue's rows.
 @MainActor
 final class QueueSpringMotion {
-    /// Tells this motion's animations apart from every other motion's.
-    let id: Int
-    let spring: Spring
-    let begin: SpringBegin
+    let animation: SpringMotion
+    /// The table's layer, whose time the springs' begin time is converted to:
+    /// a row's layer may have yet to join the window's layers.
+    let host: CALayer
     /// The transactions that added its springs and have not completed.
     var transactions = 0
 
-    init(id: Int, spring: Spring, begin: SpringBegin) {
-        self.id = id
-        self.spring = spring
-        self.begin = begin
-    }
-
-    /// The key of this motion's animation of `keyPath`.
-    func key(_ keyPath: String) -> String {
-        "queue motion \(id) \(keyPath)"
+    init(animation: SpringMotion, host: CALayer) {
+        self.animation = animation
+        self.host = host
     }
 }
 
@@ -75,6 +69,16 @@ final class QueueMovingRow {
         switch shown {
         case .view: nil
         case .picture(let picture, _): picture
+        }
+    }
+
+    /// The picture of a row that left the queue and fades, nil for others.
+    var faded: QueueRowPicture? {
+        if case .picture(let picture, nil) = shown {
+            picture
+        }
+        else {
+            nil
         }
     }
 }

@@ -317,6 +317,119 @@ extension QueueMotionTests {
             }
         }
     }
+
+    @MainActor
+    @Test(
+        "an entry that arrives under its placeholder goes on from its picture",
+        AppHost.foreground
+    )
+    func anEntryThatArrivesUnderItsPlaceholderGoesOnFromItsPicture()
+        async throws
+    {
+        let context = Self.entries(4, prefix: "c")
+        try await Self.withQueue(context: context) { queue in
+            let table = queue.table
+            let run = try await queue.interrupting(
+                {
+                    queue.context.items = context.filter { $0.entryId != "c-1" }
+                },
+                until: { table.numberOfRows == 4 },
+                with: {
+                    // The entry comes back where the list has yet to read it.
+                    queue.context.unread = [1]
+                    queue.context.items = context
+                    try await Wait.untilLaidOut(queue.host) {
+                        table.numberOfRows == 5
+                    }
+                    queue.context.unread = []
+                },
+                until: { try queue.shows("c-1", at: 2) }
+            )
+            let shown = try #require(run.mid.items["c-1"]).opacity
+            #expect(shown > 0 && shown < 1, "the row is part of the way out")
+            let back = try #require(run.then.items["c-1"]).opacity
+            #expect(abs(back - shown) <= 0.02, "it goes on from \(shown)")
+            let opacities = try run.frames.map {
+                try #require($0.frame.items["c-1"]).opacity
+            }
+            #expect(opacities == opacities.sorted(), "\(opacities)")
+            #expect(run.after.items == run.before.items)
+        }
+    }
+
+    @MainActor
+    @Test(
+        "a refused drop at the top springs back as the table reaches its top",
+        AppHost.foreground
+    )
+    func aRefusedDropAtTheTopSpringsBack() async throws {
+        let calls = Calls()
+        calls.refuses = true
+        try await Self.withQueue(manual: Self.entries(20), calls: calls) {
+            queue in
+            let table = queue.table
+            // Just past the heading, which is shorter than a track's row.
+            try QueueTableTests.scroll(table, toRow: 1, offset: 5)
+            try await SnapshotTestSupport.settle(queue.host)
+            let payload = try #require(
+                try QueueTableTests.startDrag(of: table, row: 4)
+            )
+            // Into the upper half of the first track, below the view's top.
+            QueueTableTests.drop(
+                payload,
+                on: table,
+                at: table.rect(ofRow: 1).minY + 10
+            )
+            try await Wait.untilLaidOut(queue.host) {
+                (try? queue.shows("u-3", at: 1)) == true
+            }
+            try await SnapshotTestSupport.settle(queue.host)
+            let motion = try await queue.motion {
+                try await calls.releaseWrites()
+            } until: {
+                try queue.shows("u-3", at: 4)
+            }
+            #expect(motion.after.offset == 0)
+            motion.follows()
+        }
+    }
+
+    @MainActor
+    @Test(
+        "a row the table has no view of yet leaves with no picture",
+        AppHost.foreground
+    )
+    func aRowWithNoViewYetLeavesWithNoPicture() async throws {
+        try await Self.withQueue(manual: Self.entries(60)) { queue in
+            let table = queue.table
+            try QueueTableTests.scroll(table, toRow: 40, offset: 0)
+            try await SnapshotTestSupport.settle(queue.host)
+            let payload = try #require(
+                try QueueTableTests.startDrag(of: table, row: 41)
+            )
+            try QueueTableTests.scroll(table, toRow: 0, offset: 0)
+            try await SnapshotTestSupport.settle(queue.host)
+            // The drop comes before the table has made its views again, as
+            // after a reload of its rows that no layout followed.
+            table.reloadData()
+            let shown = table.rows(in: table.visibleRect)
+            let last = NSMaxRange(shown) - 1
+            try #require(
+                table.view(atColumn: 0, row: last, makeIfNecessary: false)
+                    == nil
+            )
+            QueueTableTests.drop(
+                payload,
+                on: table,
+                at: table.rect(ofRow: 1).minY + 2
+            )
+            #expect(
+                !table.subviews.contains {
+                    ($0 as? QueueRowPicture)?.row.entryId == "u-\(last - 1)"
+                }
+            )
+        }
+    }
 }
 
 // MARK: - Changes that show at once, and rows at rest
@@ -550,7 +663,7 @@ private struct Queue {
             try add(id, rowView)
         }
         for case let picture as QueueRowPicture in table.subviews {
-            if let id = picture.entryId { try add(id, picture) }
+            if let id = picture.row.entryId { try add(id, picture) }
         }
         return BridgeFrame(
             offset: clip.bounds.minY,
@@ -631,6 +744,10 @@ private struct Queue {
             clock.advance(by: 0.1)
             CATransaction.flush()
             let began = clock.slow()
+            // A row that changes layers takes its springs' begin time along,
+            // which Core Animation may tell late. The time converts to the
+            // held clock's only as the clock stands when it is told.
+            try await springsBegun()
             mid = try frame()
             try await second()
             try await Wait.untilLaidOut(host) {
@@ -662,11 +779,21 @@ private struct Queue {
         )
     }
 
+    /// Returns once the queue's springs know when they began.
+    private func springsBegun() async throws {
+        let controller = try #require(table.delegate as? QueueTableController)
+        for row in controller.motion.moving {
+            for part in row.springs {
+                await part.motion.animation.begin.known()
+            }
+        }
+    }
+
     /// The keys of the queue's springs on the view of the table's row `row`.
     func springs(ofRow row: Int) -> [String] {
         let layer = table.rowView(atRow: row, makeIfNecessary: false)?.layer
         return (layer?.animationKeys() ?? [])
-            .filter { $0.hasPrefix("queue motion") }
+            .filter { $0.hasPrefix("spring motion") }
     }
 
     /// Picks Remove from queue for the table's row `row`, whose write is held.

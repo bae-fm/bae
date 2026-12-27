@@ -84,7 +84,10 @@
         /// The running motion's spring: the latest one the grid runs.
         private func passSpring() -> MotionRecorder.PassSpring? {
             springs.last.map {
-                MotionRecorder.PassSpring(begin: $0.begin, spring: $0.spring)
+                MotionRecorder.PassSpring(
+                    begin: $0.animation.begin,
+                    spring: $0.animation.spring
+                )
             }
         }
 
@@ -174,7 +177,7 @@
         private func sample() throws
             -> Result<MotionRecorder.Sample, MotionRecorder.NoSample>
         {
-            guard springs.allSatisfy({ $0.begin.time != nil }) else {
+            guard springs.allSatisfy({ $0.animation.begin.time != nil }) else {
                 return .failure(.springBeginUnknown)
             }
             guard let scroll = enclosingScrollView else {

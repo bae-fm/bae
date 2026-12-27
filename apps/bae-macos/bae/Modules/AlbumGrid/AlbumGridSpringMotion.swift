@@ -8,13 +8,7 @@ import SwiftUI
 /// the change ends and adds to each layer that moves an additive spring from
 /// where the layer stood. The grid keeps the record until the springs end.
 struct AlbumGridSpringMotion {
-    /// Tells this motion's animations apart from every other motion's.
-    let id: Int
-    /// The spring every animation of the motion runs on.
-    let spring: Spring
-    /// The time the springs begin, in the media time, which the motion
-    /// learns once Core Animation has started them.
-    let begin: SpringBegin
+    let animation: SpringMotion
     /// The rows as they stood when the change began, which place a slot the
     /// grid builds while the motion runs.
     let old: AlbumGridPendingMotion
@@ -26,11 +20,6 @@ struct AlbumGridSpringMotion {
     /// stays until the motion ends, so that it leaves the view on the
     /// spring.
     var leaving: Set<AlbumGridCell.Identity>
-
-    /// The key of this motion's animation of `keyPath`.
-    func key(_ keyPath: String) -> String {
-        "grid motion \(id) \(keyPath)"
-    }
 
     /// Where `slot` stood in the old rows, in the document as the change
     /// left it; nil when the old rows held no such slot.

@@ -1,6 +1,9 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import OSLog
+
+private let logger = Logger.bae("QueueTable")
 
 /// The rows that the table shows, or showed before a change.
 struct QueueDrawnRows {
@@ -8,6 +11,17 @@ struct QueueDrawnRows {
     let layout: QueueTableLayout
     /// The play that filled the rows of what's playing from.
     let play: Int64?
+}
+
+/// What a change of the table's rows does to them on screen.
+private enum QueueTableChange {
+    case sameRows
+    /// The rows show at their places at once.
+    case atOnce
+    /// The rows move as `motion` says. `now` has the index after the change of
+    /// each row on its way or leaving that the queue still has, by its index
+    /// before.
+    case moves(BridgeQueueMotion, now: [Int: Int])
 }
 
 /// How a change of the table's rows reaches the screen.
@@ -41,24 +55,24 @@ extension QueueTableController {
         let keeping = kept.map {
             (row: $0.new, below: table.rect(ofRow: $0.old).minY - offset)
         }
-        var target = keeping.map { newTop($0.row) - $0.below } ?? offset
-        // The table stops at its content's end.
-        let end =
-            newTop(new.rows.count) + scrollView.contentInsets.bottom
-            - scrollView.contentView.bounds.height
-        target = min(target, max(end, 0))
-        let (change, now) = queueChange(
+        // The table stops at its content's start, as `scrollVertically` has
+        // it, and core's model stops it at the content's end.
+        let target = keeping.map { max(newTop($0.row) - $0.below, 0) } ?? offset
+        let change = queueChange(
             from: old,
             offset: offset,
             to: target,
             height: newHeight
         )
-        var leaving: [QueueRowPicture] = []
+        var leaving: [(row: BridgeQueueLeavingRow, picture: QueueRowPicture)] =
+            []
         switch change {
         case .sameRows: break
         case .atOnce: motion.end()
-        case .moves(let moves):
-            leaving = moves.leaving.map { picture(ofRow: Int($0.index), old) }
+        case .moves(let moves, _):
+            leaving = moves.leaving.compactMap { row in
+                picture(ofRow: Int(row.index), old).map { (row, $0) }
+            }
         }
         motion.whileTableChanges {
             show(difference, moving: move, keeping: keeping)
@@ -68,7 +82,7 @@ extension QueueTableController {
         switch change {
         case .sameRows: motion.reattach()
         case .atOnce: break
-        case .moves(let moves):
+        case .moves(let moves, let now):
             motion.move(
                 QueueMotionChange(
                     motion: moves,
@@ -83,6 +97,8 @@ extension QueueTableController {
                 bugReporter: bugReporter
             )
         }
+        // Rows that came back while they faded take their pictures' places.
+        refreshVisibleRows()
     }
 
     /// What core's model says the change from `old`, scrolled to `offset`, to
@@ -94,16 +110,20 @@ extension QueueTableController {
         offset: CGFloat,
         to target: CGFloat,
         height: (Int) -> CGFloat
-    ) -> (BridgeQueueChange, now: [Int: Int]) {
-        guard !reducesMotion else { return (.atOnce, [:]) }
+    ) -> QueueTableChange {
+        guard !reducesMotion else { return .atOnce }
         // The model reads both tables before AppKit changes a row, so no layout
         // pass records anything for a later one.
         let before = description(of: old, offset: offset) {
             table.rect(ofRow: $0).height
         }
         let after = description(of: drawn, offset: target, height: height)
-        let change = bridgeQueueMotion(before: before, after: after)
-        guard case .moves(let moves) = change else { return (change, [:]) }
+        let moves: BridgeQueueMotion
+        switch bridgeQueueMotion(before: before, after: after) {
+        case .sameRows: return .sameRows
+        case .atOnce: return .atOnce
+        case .moves(let motion): moves = motion
+        }
         let asked = Array(
             Set(motion.indices + moves.leaving.map { Int($0.index) })
         )
@@ -116,7 +136,7 @@ extension QueueTableController {
             uniqueKeysWithValues: zip(asked, found)
                 .compactMap { was, at in at.map { (was, Int($0)) } }
         )
-        return (change, now)
+        return .moves(moves, now: now)
     }
 
     /// Has the table remove and insert the rows of `difference`, or move the
@@ -159,18 +179,24 @@ extension QueueTableController {
         }
     }
 
-    /// A picture of the row at `index` of `old`, as the table draws it now.
+    /// A picture of the row at `index` of `old`, as the table draws it now;
+    /// nil while the table has no view of it. Such a row was never shown, so
+    /// it has nothing to move or fade.
     private func picture(
         ofRow index: Int,
         _ old: QueueDrawnRows
-    ) -> QueueRowPicture {
+    ) -> QueueRowPicture? {
+        // A view made now would be made from the rows after the change.
         guard
             let cell = table.view(
                 atColumn: 0,
                 row: index,
-                makeIfNecessary: true
+                makeIfNecessary: false
             )
-        else { preconditionFailure("the table makes a view of its row") }
+        else {
+            logger.debug("the row at \(index) leaves before the table made it")
+            return nil
+        }
         return QueueRowPicture(
             of: snapshot(of: cell),
             frame: table.rect(ofRow: index),
