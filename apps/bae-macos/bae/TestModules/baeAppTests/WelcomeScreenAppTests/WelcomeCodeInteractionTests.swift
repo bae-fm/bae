@@ -747,6 +747,40 @@ extension WelcomeCodeInteractionTests {
         }
     }
 
+    @Test("Join on a failed resumed join goes on with it")
+    func joinOnAFailedResumedJoinGoesOnWithIt() async throws {
+        try await Self.open(
+            ends: true,
+            states: [Codes.waiting],
+            prepare: Self.aJoinUnderWayThatFails,
+            firstScreen: Codes.confirmation
+        ) { welcome in
+            // The join that fails brings up the Enter code sheet, which
+            // takes the keyboard.
+            try await welcome.withKeyFocus {
+                try #require(
+                    welcome.host.line.handOnHeld(call: "resumeJoin")
+                )
+                try await welcome.settle {
+                    welcome.window.attachedSheet?.isKeyWindow == true
+                }
+            }
+            welcome.host.bootstrapError.change { $0 = nil }
+            try await welcome.withKeyFocus {
+                try welcome.press("Join")
+                try await welcome.settle {
+                    welcome.host.line.handOnHeld(call: "resumeJoin")
+                }
+                try await welcome.settle { try welcome.control("OK") != nil }
+            }
+            #expect(
+                welcome.calls("resumeJoin")
+                    == [Codes.libraryName, Codes.libraryName]
+            )
+            #expect(try welcome.words().contains("This invite has ended"))
+        }
+    }
+
     @Test(
         "OK on an ended invite typed after a resumed restore returns to Enter code"
     )
@@ -790,6 +824,14 @@ extension WelcomeCodeInteractionTests {
     private static func aJoinUnderWay(_ host: WelcomeHost) {
         host.unfinished.setup.change {
             $0 = .join(join: FakeUnfinishedJoin())
+        }
+    }
+
+    /// A join under way, whose held call fails once handed on.
+    private static func aJoinUnderWayThatFails(_ host: WelcomeHost) {
+        aHeldJoinUnderWay(host)
+        host.bootstrapError.change {
+            $0 = .Diagnostic(category: .network, detail: "offline")
         }
     }
 

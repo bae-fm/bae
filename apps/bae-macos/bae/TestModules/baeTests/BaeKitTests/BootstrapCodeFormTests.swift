@@ -596,3 +596,19 @@ extension BootstrapCodeFormTests {
         #expect(form.stage == .enteringCode)
     }
 }
+
+extension BootstrapCodeFormTests {
+    @Test("Continue on a resumed join goes on with its library")
+    func continueOnAResumedJoinGoesOnWithItsLibrary() async throws {
+        let underWay = FakeUnfinishedJoin()
+        let form = form(reading: Self.invite, entry: .resume(underWay))
+        var resumed = host.resumedJoins.makeAsyncIterator()
+        form.begin()
+        #expect(await resumed.next() == ObjectIdentifier(underWay))
+        try await Wait.until { !form.isRunning }
+
+        form.start()
+
+        #expect(await resumed.next() == ObjectIdentifier(underWay))
+    }
+}
