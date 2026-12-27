@@ -12,9 +12,8 @@ use gpui::TestAppContext;
 
 use super::{
     gpui_import_command_wait_tests::{clear, linked, unlink},
-    gpui_import_folder_tests::{
-        bind_the_sheet, drop_on_the_cover, over, sheet, sheet_sides, take_the_picture, unreadable,
-    },
+    gpui_import_folder_tests::{drop_on_the_cover, over, take_the_picture, unreadable},
+    gpui_import_sheet_audio_tests::{bind_the_sheet, sheet, sheet_sides},
     import_folder_stage::{FolderStage, Reads, FIRST, SECOND},
     release_table_fixtures::{one_side, track_row},
 };
