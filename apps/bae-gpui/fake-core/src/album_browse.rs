@@ -254,7 +254,7 @@ impl FakeAlbumBrowse {
                 let marked = cards.iter().map(|card| (card.clone(), row_of(card))).collect();
                 let groups =
                     if grouping.by_artist { window_groups(&sections, &window) } else { Vec::new() };
-                BesideRows::Albums { marked, groups }
+                BesideRows::AlbumGrid { marked, groups }
             };
         self.grid_reads(list, listed, beside)
     }
@@ -269,7 +269,7 @@ impl FakeAlbumBrowse {
             BridgeAlbumsListRows::Artists { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        self.grid_reads(list, listed, |_, _, _| no_cards_or_groups())
+        self.grid_reads(list, listed, |_, _, _| BesideRows::Nothing)
     }
 
     pub fn composer_list(
@@ -282,7 +282,7 @@ impl FakeAlbumBrowse {
             BridgeAlbumsListRows::Composers { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        self.grid_reads(list, listed, |_, _, _| no_cards_or_groups())
+        self.grid_reads(list, listed, |_, _, _| BesideRows::Nothing)
     }
 
     pub fn album_place_reads(
@@ -377,11 +377,6 @@ impl FakeAlbumBrowse {
             .await
         }
     }
-}
-
-/// What the window of an albums list says beside its rows when it marks no card and groups none.
-fn no_cards_or_groups() -> BesideRows<AlbumCard> {
-    BesideRows::Albums { marked: Vec::new(), groups: Vec::new() }
 }
 
 /// The artists' groups the rows at the positions `window` are in, as core's

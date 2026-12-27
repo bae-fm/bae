@@ -23,8 +23,8 @@ pub enum BesideRows<Mark = ()> {
     PersonSection(PersonSectionEnd),
     /// The upcoming list, and the play that filled what's playing from.
     Upcoming { play: Option<i64> },
-    /// An albums list.
-    Albums {
+    /// The album grid.
+    AlbumGrid {
         /// Each mark the read of these rows answers for, with the index among the rows of the
         /// marked one, none when they don't contain it.
         marked: Vec<(Mark, Option<usize>)>,
@@ -62,14 +62,14 @@ impl<Row, Mark> ListViewDelivery<Row, Mark> {
     where
         Mark: PartialEq,
     {
-        let BesideRows::Albums { marked, .. } = &self.beside else { return None };
+        let BesideRows::AlbumGrid { marked, .. } = &self.beside else { return None };
         marked.iter().find(|(marked, _)| marked == mark).map(|(_, row)| *row)
     }
 
     /// The artists' groups `rows` are in, none in a list with no groups.
     pub(crate) fn groups(&self) -> &[BridgeAlbumGridWindowGroup] {
         match &self.beside {
-            BesideRows::Albums { groups, .. } => groups,
+            BesideRows::AlbumGrid { groups, .. } => groups,
             BesideRows::Nothing | BesideRows::PersonSection(_) | BesideRows::Upcoming { .. } => &[],
         }
     }
@@ -278,20 +278,17 @@ impl TransferLists for BridgeTransfers {
     }
 }
 
-/// The artists' groups an album list's window says its rows are in.
-fn window_groups(view: &mut BridgeAlbumsListView) -> Vec<BridgeAlbumGridWindowGroup> {
-    std::mem::take(&mut view.groups)
-}
-
-/// The rows an album list's window says for the cards it was asked about.
-fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<usize>)> {
-    std::mem::take(&mut view.marked_rows)
+/// What the album grid's window says beside its rows: the rows of the cards it was asked
+/// about, and the artists' groups its rows are in.
+fn album_grid_beside(view: &mut BridgeAlbumsListView) -> BesideRows<AlbumCard> {
+    let marked = std::mem::take(&mut view.marked_rows)
         .into_iter()
         .map(|BridgeAlbumMarkedRow { card, row }| {
             let BridgeAlbumCard { album_id, section_id } = card;
             (AlbumCard { album_id, section_id }, row.map(|row| row.index as usize))
         })
-        .collect()
+        .collect();
+    BesideRows::AlbumGrid { marked, groups: std::mem::take(&mut view.groups) }
 }
 
 /// Have the album list's window say which of its rows are `cards`.
@@ -356,10 +353,13 @@ impl<Row: 'static, Extra: 'static>
         rows: fn(BridgeAlbumsListRows) -> Option<Vec<Row>>,
         facts: fn(BridgeAlbumsListCountExtra) -> Option<Extra>,
     ) -> Self {
-        let operation = match &list {
-            BridgeAlbumsList::AlbumGrid { .. } => "Read the album grid",
-            BridgeAlbumsList::Artists { .. } => "Read the artist list",
-            BridgeAlbumsList::Composers { .. } => "Read the composer list",
+        type Beside = fn(&mut BridgeAlbumsListView) -> BesideRows<AlbumCard>;
+        let (operation, beside): (_, Beside) = match &list {
+            BridgeAlbumsList::AlbumGrid { .. } => ("Read the album grid", album_grid_beside),
+            BridgeAlbumsList::Artists { .. } => ("Read the artist list", |_| BesideRows::Nothing),
+            BridgeAlbumsList::Composers { .. } => {
+                ("Read the composer list", |_| BesideRows::Nothing)
+            }
         };
         let sections: Option<Open<Vec<BridgeLibraryBrowseSection>>> = match &list {
             BridgeAlbumsList::AlbumGrid { sort, group_by_artist: true } => {
@@ -385,10 +385,7 @@ impl<Row: 'static, Extra: 'static>
                         move |mut value: BridgeAlbumsListView| Ok(ListViewDelivery {
                             start: value.start as usize,
                             top_row_moved_by: value.top_row_moved_by,
-                            beside: BesideRows::Albums {
-                                marked: marked_rows(&mut value),
-                                groups: window_groups(&mut value),
-                            },
+                            beside: beside(&mut value),
                             rows: own_answer(rows(value.rows), operation, &reporter)?,
                         })
                     ),

@@ -444,8 +444,8 @@ where
             return false;
         };
         let (
-            BesideRows::Albums { marked: had_marked, groups: had_groups },
-            BesideRows::Albums { marked, groups },
+            BesideRows::AlbumGrid { marked: had_marked, groups: had_groups },
+            BesideRows::AlbumGrid { marked, groups },
         ) = (&window.beside, &next.beside)
         else {
             return false;
