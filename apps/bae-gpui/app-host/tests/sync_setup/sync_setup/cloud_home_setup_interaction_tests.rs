@@ -26,7 +26,7 @@ use bae_gpui_services::{
 };
 use bae_gpui_settings_window::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts};
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
-use gpui::{App, AppContext, Task, TestAppContext, Window};
+use gpui::{point, App, AppContext, Bounds, Point, Task, TestAppContext, Window};
 use serde_json::Value;
 
 use super::stack::Stack;
@@ -524,6 +524,34 @@ async fn look_again_reads_the_folders_again(_cx: &mut TestAppContext) {
     assert!(!setup.says("Photos"));
     setup.window.activate_accessibility();
     assert_eq!(setup.focused(), "Cancel");
+    setup.finish();
+}
+
+#[gpui::test]
+async fn a_long_folder_list_scrolls(_cx: &mut TestAppContext) {
+    let host = fixture::over(|replies| {
+        let folders = (1..=40).map(|number| fixture::dropbox_folder(&format!("Folder {number}")));
+        replies.dropbox_folders.set((), vec![Ok(folders.collect())]);
+    });
+    let mut setup = Setup::over(host).await;
+    setup.click("sync-setup-continue");
+    assert!(setup.says("Folder 1"));
+    assert!(!setup.says("Folder 40"));
+
+    let window = setup.window.visual.update(|window, _| window.viewport_size());
+    let sheet = setup.window.visual.debug_bounds("sheet").expect("the sheet is open");
+    let inside = Bounds::new(Point::default(), window);
+    assert!(sheet.intersect(&inside) == sheet, "{sheet:?} in a window of {window:?}");
+    for button in ["sync-setup-set-up", "sync-setup-cancel"] {
+        let bounds = setup.window.visual.debug_bounds(button).expect("the button is drawn");
+        assert!(bounds.intersect(&sheet) == bounds, "{button} is outside the sheet");
+    }
+
+    let list = setup.window.visual.debug_bounds("folder-1").expect("a folder is drawn").center();
+    let budget = WorkBudget::discrete("Scroll the folders to the end");
+    setup.input(budget, |window| window.wheel(list, point(0., -100.)));
+    assert!(setup.says("Folder 40"));
+    assert!(!setup.says("Folder 1"));
     setup.finish();
 }
 
