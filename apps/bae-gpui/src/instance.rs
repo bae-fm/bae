@@ -19,21 +19,11 @@ use std::time::{Duration, Instant};
 use coven::{FileLock, LockMode};
 use protocol::{Frame, Reply};
 #[cfg(unix)]
-use unix::{account_home, Listener, Scope, Stop};
+use unix::{Listener, Scope, Stop};
 #[cfg(windows)]
-use windows::{account_home, Listener, Scope, Stop};
+use windows::{Listener, Scope, Stop};
 
-#[cfg(any(target_os = "linux", target_os = "windows"))]
-pub(crate) fn update_account_home() -> io::Result<PathBuf> {
-    account_home()
-}
-
-#[cfg(windows)]
-pub(crate) fn open_private_update_dir(
-    path: &Path,
-) -> io::Result<std::os::windows::io::OwnedHandle> {
-    windows::open_update_directory(path)
-}
+use crate::private_directory::{account_home, permission};
 
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(2);
 const QUEUE_CAPACITY: usize = 16;
@@ -384,8 +374,4 @@ fn remaining(deadline: Instant) -> io::Result<Duration> {
 
 fn exchange_timeout() -> io::Error {
     io::Error::new(io::ErrorKind::TimedOut, "local launch exchange timed out")
-}
-
-fn permission(message: &'static str) -> io::Error {
-    io::Error::new(io::ErrorKind::PermissionDenied, message)
 }

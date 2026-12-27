@@ -1,16 +1,18 @@
-use std::ffi::{CStr, OsStr};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 #[cfg(target_os = "linux")]
 use std::mem;
+#[cfg(target_os = "linux")]
 use std::mem::MaybeUninit;
 use std::os::fd::AsRawFd;
 #[cfg(target_os = "linux")]
 use std::os::fd::FromRawFd;
+#[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
 use std::ptr;
 use std::time::{Duration, Instant};
 
@@ -21,7 +23,7 @@ use super::{
     EXCHANGE_LIMIT,
 };
 
-use crate::private_directory::{self, effective_uid};
+use crate::private_directory;
 
 const DIRECTORY: &str = ".bae-instance";
 const SOCKET: &str = "launch.sock";
@@ -333,39 +335,4 @@ fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
         return Err(io::Error::last_os_error());
     }
     Ok(uid)
-}
-
-pub(super) fn account_home() -> io::Result<PathBuf> {
-    let uid = effective_uid();
-    let mut bytes = vec![0; 4096];
-    loop {
-        let mut record = MaybeUninit::<libc::passwd>::uninit();
-        let mut result = ptr::null_mut();
-        // getpwuid_r borrows the record and buffer and points result into them on success.
-        let status = unsafe {
-            libc::getpwuid_r(uid, record.as_mut_ptr(), bytes.as_mut_ptr(), bytes.len(), &mut result)
-        };
-        match status {
-            0 if result.is_null() => {
-                return Err(io::Error::new(
-                    io::ErrorKind::NotFound,
-                    "the user has no account record",
-                ))
-            }
-            0 => {
-                // pw_dir is a NUL-terminated string in the live lookup buffer.
-                let home = unsafe { CStr::from_ptr((*result).pw_dir) };
-                let home = PathBuf::from(OsStr::from_bytes(home.to_bytes()));
-                if !home.is_absolute() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "the account has no absolute home directory",
-                    ));
-                }
-                return Ok(home);
-            }
-            libc::ERANGE if bytes.len() < 1 << 20 => bytes.resize(bytes.len() * 2, 0),
-            status => return Err(io::Error::from_raw_os_error(status)),
-        }
-    }
 }

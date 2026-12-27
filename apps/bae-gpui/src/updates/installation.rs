@@ -230,7 +230,7 @@ fn linux_replaceable(image: &Path) -> Result<bool, UpdateError> {
 }
 
 fn storage(root: &Path, distribution: Distribution) -> Result<PathBuf, UpdateError> {
-    let base = crate::instance::update_account_home()?;
+    let base = crate::private_directory::account_home()?;
     let parent = base.join(format!(".{}-updates", distribution.edition.name()));
     private_dir(&parent).map_err(UpdateError::Folder)?;
     let path = parent.join(hex::encode(Sha256::digest(root.as_os_str().as_encoded_bytes())));
@@ -245,7 +245,8 @@ fn private_dir(path: &Path) -> io::Result<()> {
 
 #[cfg(windows)]
 fn private_dir(path: &Path) -> io::Result<()> {
-    crate::instance::open_private_update_dir(path).map(drop)
+    let sid = crate::windows_security::current_sid()?;
+    crate::private_directory::open(path, &sid, true).map(drop)
 }
 
 #[expect(clippy::disallowed_methods, reason = "the updater files are outside the music library")]

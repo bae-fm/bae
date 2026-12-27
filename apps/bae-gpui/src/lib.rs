@@ -25,7 +25,6 @@ mod menu_bar;
 mod menu_command;
 mod menu_handlers;
 mod open_library_menu;
-#[cfg(unix)]
 pub mod private_directory;
 mod release_stamps;
 mod restore_choice;
@@ -42,6 +41,8 @@ mod window_frame;
 mod window_titles;
 #[cfg(windows)]
 mod windows_handle;
+#[cfg(windows)]
+mod windows_security;
 
 pub use activity::{activity_problems, ActivityParts, GpuiActivity};
 pub use activity_button::GpuiActivityButton;

@@ -1,9 +1,9 @@
 mod security;
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
-use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
@@ -14,17 +14,16 @@ use coven::FileLock;
 use sha2::{Digest, Sha256};
 use windows_sys::Win32::{
     Foundation::{
-        ERROR_ALREADY_EXISTS, ERROR_BROKEN_PIPE, ERROR_IO_PENDING, ERROR_NOT_FOUND, ERROR_NO_DATA,
+        ERROR_BROKEN_PIPE, ERROR_IO_PENDING, ERROR_NOT_FOUND, ERROR_NO_DATA,
         ERROR_OPERATION_ABORTED, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED,
         ERROR_SEM_TIMEOUT, GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_FAILED, WAIT_OBJECT_0,
         WAIT_TIMEOUT,
     },
     Storage::FileSystem::{
-        CreateDirectoryW, CreateFileW, GetFileInformationByHandle, ReadFile, WriteFile,
-        BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
-        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OPEN_REPARSE_POINT,
-        FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_ALWAYS, OPEN_EXISTING,
-        PIPE_ACCESS_DUPLEX, READ_CONTROL, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT,
+        CreateFileW, ReadFile, WriteFile, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
+        FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAG_OVERLAPPED,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_ALWAYS, OPEN_EXISTING, PIPE_ACCESS_DUPLEX,
+        SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT,
     },
     System::{
         Pipes::{
@@ -35,71 +34,20 @@ use windows_sys::Win32::{
         Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE},
         IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED},
     },
-    UI::{Shell::GetUserProfileDirectoryW, WindowsAndMessaging::AllowSetForegroundWindow},
+    UI::WindowsAndMessaging::AllowSetForegroundWindow,
 };
 
-use self::security::{
-    authenticate, current_sid, current_token, verify_private, wide, PrivateAccess,
+use self::security::authenticate;
+use crate::{
+    private_directory,
+    windows_handle::{file_information, owned},
+    windows_security::{current_sid, verify_private, wide, PrivateAccess},
 };
-use crate::windows_handle::owned;
 
 use super::{
     exchange_timeout, permission, remaining, try_exclusive_lock, wait_for_exclusive_lock,
     EXCHANGE_LIMIT,
 };
-
-pub(super) fn account_home() -> io::Result<PathBuf> {
-    let token = current_token()?;
-    let mut path = vec![0; 32_768];
-    let mut length = path.len() as u32;
-    // The token and output buffer remain valid for the synchronous call.
-    if unsafe { GetUserProfileDirectoryW(token.as_raw_handle(), path.as_mut_ptr(), &mut length) }
-        == 0
-    {
-        return Err(io::Error::last_os_error());
-    }
-    let length =
-        path.iter().position(|unit| *unit == 0).filter(|length| *length != 0).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid Windows profile path")
-        })?;
-    Ok(PathBuf::from(OsString::from_wide(&path[..length])))
-}
-
-pub(super) fn open_update_directory(path: &Path) -> io::Result<OwnedHandle> {
-    open_private_directory(path, &current_sid()?, true)
-}
-
-fn open_private_directory(path: &Path, sid: &str, inherit: bool) -> io::Result<OwnedHandle> {
-    let path_name = wide(path.as_os_str())?;
-    let access = PrivateAccess::directory(sid, inherit)?;
-    // Both inputs are live and the security attributes make the directory private.
-    if unsafe { CreateDirectoryW(path_name.as_ptr(), &access.attributes()) } == 0 {
-        let error = io::Error::last_os_error();
-        if error.raw_os_error() != Some(ERROR_ALREADY_EXISTS as i32) {
-            return Err(error);
-        }
-    }
-    // Opening the directory without delete sharing pins it while we use it.
-    let directory = owned(unsafe {
-        CreateFileW(
-            path_name.as_ptr(),
-            READ_CONTROL,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            null(),
-            OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-            null_mut(),
-        )
-    })?;
-    let info = file_information(&directory)?;
-    if info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0
-        || info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
-    {
-        return Err(permission("the private directory must be a real directory"));
-    }
-    verify_private(&directory, sid)?;
-    Ok(directory)
-}
 
 pub(super) struct Scope {
     path: PathBuf,
@@ -114,7 +62,7 @@ impl Scope {
         let home = fs::canonicalize(home)?;
         let sid = current_sid()?;
         let path = home.join(".bae-instance");
-        let directory = open_private_directory(&path, &sid, false)?;
+        let directory = private_directory::open(&path, &sid, false)?;
 
         // The digest keeps the name within Windows' 256-character pipe limit.
         // The security descriptor and the peer token checks enforce access.
@@ -225,15 +173,6 @@ impl Scope {
         }
         Ok(Stream { pipe: Arc::new(pipe), deadline, server: false })
     }
-}
-
-fn file_information(file: &OwnedHandle) -> io::Result<BY_HANDLE_FILE_INFORMATION> {
-    let mut info = BY_HANDLE_FILE_INFORMATION::default();
-    // Win32 fills the record while the file handle remains live.
-    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(info)
 }
 
 pub(super) struct Stop(Arc<OwnedHandle>);

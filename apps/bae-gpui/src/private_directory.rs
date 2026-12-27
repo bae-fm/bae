@@ -1,33 +1,23 @@
-use std::{
-    fs::{DirBuilder, File, OpenOptions},
-    io,
-    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
-    path::Path,
-};
+//! The account's home directory, and the directories that this user alone can open. The
+//! election of the player and the updater keep their files in them.
 
-#[expect(clippy::disallowed_methods, reason = "these directories are outside the library")]
-pub fn open(path: &Path) -> io::Result<(File, libc::uid_t)> {
-    match DirBuilder::new().mode(0o700).create(path) {
-        Ok(()) => {}
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(error) => return Err(error),
-    }
-    let directory = OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-        .open(path)?;
-    let owner = effective_uid();
-    let metadata = directory.metadata()?;
-    if metadata.uid() != owner || metadata.mode() & 0o777 != 0o700 {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            format!("The directory {} must be private and belong to this user", path.display()),
-        ));
-    }
-    Ok((directory, owner))
-}
+#[cfg(unix)]
+mod unix;
+#[cfg(windows)]
+mod windows;
 
-pub(crate) fn effective_uid() -> libc::uid_t {
-    // geteuid has no pointer arguments and cannot fail.
-    unsafe { libc::geteuid() }
+use std::io;
+
+#[cfg(unix)]
+pub(crate) use unix::account_home;
+#[cfg(target_os = "linux")]
+pub(crate) use unix::effective_uid;
+#[cfg(unix)]
+pub use unix::open;
+#[cfg(windows)]
+pub(crate) use windows::{account_home, open};
+
+/// The refusal of a file, a directory or a peer that is not this user's alone.
+pub(crate) fn permission(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::PermissionDenied, message)
 }
