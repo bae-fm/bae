@@ -26,7 +26,8 @@ struct ImportWindowPaneTests {
     @Test("The pane asks for a folder until one is selected")
     func asksForAFolderUntilOneIsSelected() async throws {
         let head = "ImportCandidateHeadSubscription"
-        try await Self.open(ImportPaneFixture.handle()) { run in
+        try await Self.open(ImportPaneFixture.handle(), takesKey: false) {
+            run in
             #expect(try run.lists(Self.empty))
             #expect(
                 try run.lists(
@@ -34,43 +35,40 @@ struct ImportWindowPaneTests {
                 )
             )
             let table = try ImportListFixture.table(in: run)
-            // The table takes a click as the key window's.
-            try await run.withKeyFocus {
-                run.app.line.hold(read: head)
-                let opening = try await run.overBudget(
-                    .importPane(.openFolder),
-                    settling: "the folder's draft to show",
-                    until: {
-                        try run.element(named: "Automatic", as: .button)
-                            != nil
-                    }
-                ) {
-                    try HostedInput.click(row: 0, in: table)
-                    try await run.settled()
-                    // Core has yet to say where the folder stands.
-                    #expect(try !run.lists(Self.empty))
-                    #expect(
-                        try run.element(named: "Automatic", as: .button)
-                            == nil
-                    )
-                    #expect(run.app.line.handOn(read: head))
+            run.app.line.hold(read: head)
+            let opening = try await run.overBudget(
+                .importPane(.openFolder),
+                settling: "the folder's draft to show",
+                until: {
+                    try run.element(named: "Automatic", as: .button)
+                        != nil
                 }
-                #expect(opening.isEmpty, "\(opening.joined(separator: "\n"))")
-
-                let leaving = try await run.overBudget(
-                    .importPane(.deselectFolder),
-                    settling: "the pane to ask for a folder",
-                    until: { try run.lists(Self.empty) }
-                ) {
-                    try HostedInput.click(
-                        row: 0,
-                        in: table,
-                        modifiers: .command
-                    )
-                }
-                #expect(table.selectedRowIndexes.isEmpty)
-                #expect(leaving.isEmpty, "\(leaving.joined(separator: "\n"))")
+            ) {
+                try HostedInput.click(row: 0, in: table)
+                try await run.settled()
+                // Core has yet to say where the folder stands.
+                #expect(try !run.lists(Self.empty))
+                #expect(
+                    try run.element(named: "Automatic", as: .button)
+                        == nil
+                )
+                #expect(run.app.line.handOn(read: head))
             }
+            #expect(opening.isEmpty, "\(opening.joined(separator: "\n"))")
+
+            let leaving = try await run.overBudget(
+                .importPane(.deselectFolder),
+                settling: "the pane to ask for a folder",
+                until: { try run.lists(Self.empty) }
+            ) {
+                try HostedInput.click(
+                    row: 0,
+                    in: table,
+                    modifiers: .command
+                )
+            }
+            #expect(table.selectedRowIndexes.isEmpty)
+            #expect(leaving.isEmpty, "\(leaving.joined(separator: "\n"))")
         }
     }
 
@@ -138,23 +136,22 @@ struct ImportWindowPaneTests {
             step: ImportPaneFixture.importStep
         )
         try await Self.open(
-            ImportPaneFixture.handle(candidate: candidate)
+            ImportPaneFixture.handle(candidate: candidate),
+            takesKey: false
         ) { run in
             let table = try ImportListFixture.table(in: run)
-            try await run.withKeyFocus {
-                let over = try await run.overBudget(
-                    .importPane(.openImportingFolder),
-                    settling: "the import's step to show",
-                    until: {
-                        try run.lists(
-                            ImportPaneFixture.importStep.localizedText
-                        )
-                    }
-                ) {
-                    try HostedInput.click(row: 0, in: table)
+            let over = try await run.overBudget(
+                .importPane(.openImportingFolder),
+                settling: "the import's step to show",
+                until: {
+                    try run.lists(
+                        ImportPaneFixture.importStep.localizedText
+                    )
                 }
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            ) {
+                try HostedInput.click(row: 0, in: table)
             }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             #expect(try run.element(named: "Import", as: .button) == nil)
         }
     }
@@ -273,9 +270,10 @@ struct ImportWindowPaneTests {
     /// Opens the Import screen over `handle` with no folder selected.
     static func open(
         _ handle: FakeAppHandle,
+        takesKey: Bool = true,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await HarnessWindow.open(handle: handle) {
+        try await HarnessWindow.open(takesKey: takesKey, handle: handle) {
             ImportListFixture.window
         } _: { run in
             run.target.uiStore.navigateToImport()

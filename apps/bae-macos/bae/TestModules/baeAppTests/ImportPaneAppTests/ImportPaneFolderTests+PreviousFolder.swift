@@ -90,57 +90,55 @@ extension ImportPaneFolderTests {
             to: handle.fakeImport,
             candidate: Self.secondFolder
         )
-        try await HarnessWindow.open(handle: handle) {
+        try await HarnessWindow.open(takesKey: false, handle: handle) {
             ImportListFixture.window
         } _: { run in
             run.target.uiStore.navigateToImport()
             try await run.settled()
             let table = try ImportListFixture.table(in: run)
-            try await run.withKeyFocus {
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled("the release's editor to show") {
-                    try run.element(named: "Save", as: .button) != nil
-                }
-                let save = try #require(
-                    try run.element(named: "Save", as: .button)
-                )
-                run.app.line.hold(read: lastRead)
-                let overLeaving = try await run.overBudget(
-                    .importPane(.leaveAnImportedFolderForOneBeingRead),
-                    settling: "the second folder's reads to start",
-                    until: {
-                        run.calls("importCandidateLeftOut.setId").last
-                            == ImportPaneFixture.secondKey.base64EncodedString()
-                    }
-                ) {
-                    try HostedInput.click(row: 1, in: table)
-                }
-                #expect(
-                    try run.element(named: "Save", as: .button)?.enabled
-                        == false
-                )
-                let overPress = try await run.overBudget(
-                    .importPane(.pressPreviousFoldersControls)
-                ) {
-                    try HostedInput.click(save, in: run.window)
-                }
-                #expect(run.calls("saveReleaseEdit").isEmpty)
-
-                let overShowing = try await run.overBudget(
-                    .importPane(.showTheFolderAfterAnImportedOne)
-                ) {
-                    #expect(run.app.line.handOn(read: lastRead))
-                }
-                #expect(
-                    try ImportPaneLookupTests.field(
-                        "Album title",
-                        shows: "Second Album",
-                        in: run
-                    )
-                )
-                let over = overLeaving + overPress + overShowing
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the release's editor to show") {
+                try run.element(named: "Save", as: .button) != nil
             }
+            let save = try #require(
+                try run.element(named: "Save", as: .button)
+            )
+            run.app.line.hold(read: lastRead)
+            let overLeaving = try await run.overBudget(
+                .importPane(.leaveAnImportedFolderForOneBeingRead),
+                settling: "the second folder's reads to start",
+                until: {
+                    run.calls("importCandidateLeftOut.setId").last
+                        == ImportPaneFixture.secondKey.base64EncodedString()
+                }
+            ) {
+                try HostedInput.click(row: 1, in: table)
+            }
+            #expect(
+                try run.element(named: "Save", as: .button)?.enabled
+                    == false
+            )
+            let overPress = try await run.overBudget(
+                .importPane(.pressPreviousFoldersControls)
+            ) {
+                try HostedInput.click(save, in: run.window)
+            }
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+
+            let overShowing = try await run.overBudget(
+                .importPane(.showTheFolderAfterAnImportedOne)
+            ) {
+                #expect(run.app.line.handOn(read: lastRead))
+            }
+            #expect(
+                try ImportPaneLookupTests.field(
+                    "Album title",
+                    shows: "Second Album",
+                    in: run
+                )
+            )
+            let over = overLeaving + overPress + overShowing
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

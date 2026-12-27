@@ -17,7 +17,8 @@ import Testing
 extension ImportWindowPaneTests {
     @Test("An imported folder shows its release, which View in library opens")
     func showsTheReleaseAnImportMade() async throws {
-        try await Self.open(ImportPaneFixture.imported()) { run in
+        try await Self.open(ImportPaneFixture.imported(), takesKey: false) {
+            run in
             try await Self.selectImportedFolder(in: run)
 
             let over = try await run.overBudget(
@@ -35,7 +36,8 @@ extension ImportWindowPaneTests {
 
     @Test("The editor stays when the imported release moves to another album")
     func keepsTheEditorOfAReleaseThatMovesToAnotherAlbum() async throws {
-        try await Self.open(ImportPaneFixture.imported()) { run in
+        try await Self.open(ImportPaneFixture.imported(), takesKey: false) {
+            run in
             try await Self.selectImportedFolder(in: run)
             let candidates = run.handle.fakeImport.candidates
             var moved = try #require(
@@ -76,14 +78,13 @@ extension ImportWindowPaneTests {
             detail: "the release would not read"
         )
         try await Self.open(
-            ImportPaneFixture.imported(openFailure: failure)
+            ImportPaneFixture.imported(openFailure: failure),
+            takesKey: false
         ) { run in
             let table = try ImportListFixture.table(in: run)
-            try await run.withKeyFocus {
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled("the failed read to show") {
-                    try run.element(named: "Retry", as: .button) != nil
-                }
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the failed read to show") {
+                try run.element(named: "Retry", as: .button) != nil
             }
             #expect(try run.element(named: "Save", as: .button) == nil)
 
@@ -142,6 +143,7 @@ extension ImportWindowPaneTests {
     func keepsTheFoldersAsSeparateReleases() async throws {
         let separate = "importList.separateSelection"
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: ImportPaneFixture.combined(
                 ImportPaneFixture.candidate
             )
@@ -175,19 +177,17 @@ extension ImportWindowPaneTests {
         in run: HarnessWindow
     ) async throws {
         let table = try ImportListFixture.table(in: run)
-        // The table takes a click as the key window's.
-        try await run.withKeyFocus {
-            let over = try await run.overBudget(
-                .importPane(.openImportedFolder),
-                settling: "the release's editor to show",
-                until: {
-                    try run.element(named: "Save", as: .button) != nil
-                }
-            ) {
-                try HostedInput.click(row: 0, in: table)
-            }
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        let shown: @MainActor @Sendable () throws -> Bool = {
+            try run.element(named: "Save", as: .button) != nil
         }
+        let over = try await run.overBudget(
+            .importPane(.openImportedFolder),
+            settling: "the release's editor to show",
+            until: shown
+        ) {
+            try HostedInput.click(row: 0, in: table)
+        }
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         #expect(run.calls("openReleaseEdit") == ["release-1"])
     }
 }

@@ -50,43 +50,42 @@ extension StorageManagerSelectionTests {
     func anotherSortKeepsTheInspectorOnItsReleaseAndFile() async throws {
         let file = StorageManagerFixture.file(1)
         try await StorageManagerFixture.open(
+            takesKey: false,
             files: [StorageManagerFixture.cloud.id: [file]]
         ) { run, table in
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 1, in: table)
-                try await run.settled("the inspector to list the file") {
-                    try run.nodes()
-                        .contains {
-                            run.isRow($0, titled: file.originalFilename)
-                        }
-                }
-                let row = try run.fileRow(file.originalFilename)
-                try run.click(centerOf: row)
-                try await run.settled("the file's details to show") {
-                    try run.detailsHeading()
-                        == file.name
-                }
-                let selectionReads = run.calls(
-                    "transfers.subscribeStorageSelection"
-                )
-                let inspected = run.calls("storageInspector.setId")
-
-                try HostedInput.click(headingTitled: "Size", in: table)
-                try await run.settled("the list to sort by size") {
-                    table.selectedRowIndexes == [2]
-                }
-
-                #expect(
-                    try run.detailsHeading()
-                        == file.name
-                )
-                #expect(
-                    run.calls("transfers.subscribeStorageSelection")
-                        == selectionReads
-                )
-                #expect(run.calls("storageInspector.setId") == inspected)
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 1, in: table)
+            try await run.settled("the inspector to list the file") {
+                try run.nodes()
+                    .contains {
+                        run.isRow($0, titled: file.originalFilename)
+                    }
             }
+            let row = try run.fileRow(file.originalFilename)
+            try run.click(centerOf: row)
+            try await run.settled("the file's details to show") {
+                try run.detailsHeading()
+                    == file.name
+            }
+            let selectionReads = run.calls(
+                "transfers.subscribeStorageSelection"
+            )
+            let inspected = run.calls("storageInspector.setId")
+
+            try HostedInput.click(headingTitled: "Size", in: table)
+            try await run.settled("the list to sort by size") {
+                table.selectedRowIndexes == [2]
+            }
+
+            #expect(
+                try run.detailsHeading()
+                    == file.name
+            )
+            #expect(
+                run.calls("transfers.subscribeStorageSelection")
+                    == selectionReads
+            )
+            #expect(run.calls("storageInspector.setId") == inspected)
         }
     }
 

@@ -21,6 +21,7 @@ struct MacImportSidebarTests {
     @Test("A double click on an imported release opens its album")
     func aDoublePressOpensAnImportedRowsAlbum() async throws {
         try await ImportListFixture.open(
+            takesKey: false,
             answers: ImportPaneFixture.fixture(rows: [
                 Self.imported("Release 01", as: "album")
             ]),
@@ -28,23 +29,20 @@ struct MacImportSidebarTests {
         ) { run in
             let table = try ImportListFixture.table(in: run)
 
-            // A table in a window that isn't key drops the press.
-            try await run.withKeyFocus {
-                let over = try await run.overBudget(
-                    .importList(.openImportedAlbum),
-                    settling: "the imported release's album to open",
-                    until: { run.target.uiStore.activeSection == .library }
-                ) {
-                    try HostedInput.doubleClick(row: 0, in: table)
-                }
-
-                #expect(run.target.uiStore.selectedAlbumId == "album")
-                #expect(
-                    run.target.uiStore.selectedReleaseIdByAlbum["album"]
-                        == "album pressing"
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            let over = try await run.overBudget(
+                .importList(.openImportedAlbum),
+                settling: "the imported release's album to open",
+                until: { run.target.uiStore.activeSection == .library }
+            ) {
+                try HostedInput.doubleClick(row: 0, in: table)
             }
+
+            #expect(run.target.uiStore.selectedAlbumId == "album")
+            #expect(
+                run.target.uiStore.selectedReleaseIdByAlbum["album"]
+                    == "album pressing"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -54,32 +52,31 @@ struct MacImportSidebarTests {
             Self.answerSelections(fake)
             fake.list.releaseTypedAnswer.change { $0 = { _, _, _, _ in nil } }
         }
-        try await ImportListFixture.open(prepare: answer) { run in
+        try await ImportListFixture.open(takesKey: false, prepare: answer) {
+            run in
             let table = try ImportListFixture.table(in: run)
             let writes = run.handle.fakeImport.list.selectionWrites
 
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 1, in: table)
-                try await run.settled("the second release to be selected") {
-                    table.selectedRowIndexes == [1]
-                }
-                let before = writes.all
-                let over = try await run.overBudget(
-                    .importList(.typeUnmatchedLetters),
-                    settling: "core to be asked for the letters",
-                    until: {
-                        run.calls("importList.releaseTyped").last?
-                            .hasSuffix(", xq, false") == true
-                    }
-                ) {
-                    try HostedInput.type("xq", in: run.window)
-                }
-
-                #expect(table.selectedRowIndexes == [1])
-                #expect(writes.all == before)
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 1, in: table)
+            try await run.settled("the second release to be selected") {
+                table.selectedRowIndexes == [1]
             }
+            let before = writes.all
+            let over = try await run.overBudget(
+                .importList(.typeUnmatchedLetters),
+                settling: "core to be asked for the letters",
+                until: {
+                    run.calls("importList.releaseTyped").last?
+                        .hasSuffix(", xq, false") == true
+                }
+            ) {
+                try HostedInput.type("xq", in: run.window)
+            }
+
+            #expect(table.selectedRowIndexes == [1])
+            #expect(writes.all == before)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -100,35 +97,34 @@ struct MacImportSidebarTests {
             }
         }
         try await ImportListFixture.open(
+            takesKey: false,
             answers: ImportPaneFixture.fixture(rows: releases),
             prepare: answer
         ) { run in
             let table = try ImportListFixture.table(in: run)
             let writes = run.handle.fakeImport.list.selectionWrites
 
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled("the first release to be selected") {
-                    table.selectedRowIndexes == [0]
-                }
-                let before = writes.all.count
-                let over = try await run.overBudget(
-                    .importList(.typeReleaseName),
-                    settling: "the typed release to be selected and shown",
-                    until: {
-                        run.calls("importList.releaseTyped").last?
-                            .hasSuffix(", thi, true") == true
-                            && table.selectedRowIndexes == [60]
-                            && table.rows(in: table.visibleRect).contains(60)
-                    }
-                ) {
-                    try HostedInput.type("thi", in: run.window)
-                }
-
-                #expect(writes.all.dropFirst(before) == [[named]])
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the first release to be selected") {
+                table.selectedRowIndexes == [0]
             }
+            let before = writes.all.count
+            let over = try await run.overBudget(
+                .importList(.typeReleaseName),
+                settling: "the typed release to be selected and shown",
+                until: {
+                    run.calls("importList.releaseTyped").last?
+                        .hasSuffix(", thi, true") == true
+                        && table.selectedRowIndexes == [60]
+                        && table.rows(in: table.visibleRect).contains(60)
+                }
+            ) {
+                try HostedInput.type("thi", in: run.window)
+            }
+
+            #expect(writes.all.dropFirst(before) == [[named]])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

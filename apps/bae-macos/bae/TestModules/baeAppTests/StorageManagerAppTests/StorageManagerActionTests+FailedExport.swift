@@ -43,45 +43,43 @@ extension StorageManagerActionTests {
 
     @Test("Cancel this export on a failed export's notice cancels it")
     func failedExportCancelsFromItsNotice() async throws {
-        try await StorageManagerFixture.open { run, table in
-            try await run.withKeyFocus {
-                try await Self.showFailedExport(run, table)
-                // The row's × is named the same; the notice's button is under
-                // it.
-                let cancel = try #require(
-                    try run.elements(of: .button)
-                        .filter { $0.names.contains("Cancel this export") }
-                        .max { run.frame(of: $0).minY < run.frame(of: $1).minY }
-                )
-                let over = try await run.overBudget(
-                    .storageManager(.cancelFailedExport),
-                    settling: "the entry to leave the queue",
-                    until: {
-                        try !run.texts()
-                            .contains { $0.text == "Export failed" }
-                    }
-                ) {
-                    try run.click(centerOf: cancel)
-                    try await run.settled("the cancel to reach core") {
-                        !run.calls("cancelOutput").isEmpty
-                    }
-                    run.app.handle.fakeTransfers.storage.deliverInspector(
-                        BridgeStorageInspector(
-                            transfers: [],
-                            waitingFile: nil,
-                            hasFiles: true,
-                            files: []
-                        ),
-                        of: StorageManagerFixture.local.id
-                    )
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            try await Self.showFailedExport(run, table)
+            // The row's × is named the same; the notice's button is under
+            // it.
+            let cancel = try #require(
+                try run.elements(of: .button)
+                    .filter { $0.names.contains("Cancel this export") }
+                    .max { run.frame(of: $0).minY < run.frame(of: $1).minY }
+            )
+            let over = try await run.overBudget(
+                .storageManager(.cancelFailedExport),
+                settling: "the entry to leave the queue",
+                until: {
+                    try !run.texts()
+                        .contains { $0.text == "Export failed" }
                 }
-                #expect(
-                    run.calls("cancelOutput") == [
-                        StorageManagerFixture.local.id
-                    ]
+            ) {
+                try run.click(centerOf: cancel)
+                try await run.settled("the cancel to reach core") {
+                    !run.calls("cancelOutput").isEmpty
+                }
+                run.app.handle.fakeTransfers.storage.deliverInspector(
+                    BridgeStorageInspector(
+                        transfers: [],
+                        waitingFile: nil,
+                        hasFiles: true,
+                        files: []
+                    ),
+                    of: StorageManagerFixture.local.id
                 )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            #expect(
+                run.calls("cancelOutput") == [
+                    StorageManagerFixture.local.id
+                ]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

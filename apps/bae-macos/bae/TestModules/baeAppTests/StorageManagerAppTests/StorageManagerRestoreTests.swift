@@ -87,20 +87,18 @@ struct StorageManagerRestoreTests {
 
     @Test("The waiting upload's notice names the file that the read names")
     func noticeNamesTheReadsWaitingFile() async throws {
-        try await StorageManagerFixture.open { run, table in
-            try await run.withKeyFocus {
-                try await Self.selectRelease(in: run, table: table)
-                // The upload's step names no file, so only the read's own
-                // field does.
-                run.app.handle.fakeTransfers.storage.deliverInspector(
-                    Self.inspector(waitingFor: "Track.flac", step: .queued),
-                    of: StorageManagerFixture.local.id
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            try await Self.selectRelease(in: run, table: table)
+            // The upload's step names no file, so only the read's own
+            // field does.
+            run.app.handle.fakeTransfers.storage.deliverInspector(
+                Self.inspector(waitingFor: "Track.flac", step: .queued),
+                of: StorageManagerFixture.local.id
+            )
+            try await run.settled("the notice to name the file") {
+                try run.lists(
+                    "Track.flac is no longer where you imported it from."
                 )
-                try await run.settled("the notice to name the file") {
-                    try run.lists(
-                        "Track.flac is no longer where you imported it from."
-                    )
-                }
             }
         }
     }

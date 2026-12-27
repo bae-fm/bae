@@ -11,7 +11,10 @@ extension HarnessWindow {
     /// Typed keys, the main menu's commands, a sheet's life, an open menu's
     /// life and a step whose behavior or budget differs in the inactive app
     /// go in such a scope; clicks, scrolls, reads and counts that behave the
-    /// same in the inactive app stay outside it.
+    /// same in the inactive app stay outside it. A press on a table's row in
+    /// a window that can become key needs a scope too, since the table drops
+    /// it in one that is not key; a case that takes the key focus for nothing
+    /// else opens its window with `takesKey: false`.
     ///
     /// When the case holds no turn, the scope takes the Mac's foreground
     /// turn first, and as it leaves, it hands the key focus to the app in
@@ -40,6 +43,17 @@ extension HarnessWindow {
             },
             body
         )
+    }
+
+    /// Runs `body`, which clicks a table's rows and may need the key focus
+    /// for nothing else: in a key focus scope (`withKeyFocus`), or with none in
+    /// a window that never takes the key focus, whose tables take each press
+    /// as it is.
+    func withKeyFocusIfWindowTakesKey<Result>(
+        _ body: () async throws -> Result
+    ) async throws -> Result {
+        guard window.canBecomeKey else { return try await body() }
+        return try await withKeyFocus(body)
     }
 
     /// Makes the window, or `sheet` while one is attached to it, the

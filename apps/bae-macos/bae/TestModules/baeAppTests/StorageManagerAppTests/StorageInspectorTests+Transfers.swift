@@ -116,41 +116,39 @@ extension StorageInspectorTests {
         counting interaction: StorageManagerInteraction
     ) async throws {
         let release = StorageManagerFixture.local
-        try await StorageManagerFixture.open { run, table in
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled()
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled()
+            run.app.handle.fakeTransfers.storage.deliverInspector(
+                inspector(transfers: [transfer]),
+                of: release.id
+            )
+            try await run.settled("the inspector to offer \(button)") {
+                try run.element(named: button, as: .button) != nil
+            }
+            let pressed = try #require(
+                run.elements(of: .button)
+                    .filter { $0.names.contains(button) }
+                    .min { run.frame(of: $0).minY < run.frame(of: $1).minY }
+            )
+
+            let over = try await run.overBudget(
+                .storageManager(interaction)
+            ) {
+                try run.click(centerOf: pressed)
+                try await run.settled("core to be sent \(call)") {
+                    !run.calls(call).isEmpty
+                }
                 run.app.handle.fakeTransfers.storage.deliverInspector(
-                    inspector(transfers: [transfer]),
+                    inspector(transfers: leaving),
                     of: release.id
                 )
-                try await run.settled("the inspector to offer \(button)") {
-                    try run.element(named: button, as: .button) != nil
-                }
-                let pressed = try #require(
-                    run.elements(of: .button)
-                        .filter { $0.names.contains(button) }
-                        .min { run.frame(of: $0).minY < run.frame(of: $1).minY }
-                )
-
-                let over = try await run.overBudget(
-                    .storageManager(interaction)
-                ) {
-                    try run.click(centerOf: pressed)
-                    try await run.settled("core to be sent \(call)") {
-                        !run.calls(call).isEmpty
-                    }
-                    run.app.handle.fakeTransfers.storage.deliverInspector(
-                        inspector(transfers: leaving),
-                        of: release.id
-                    )
-                }
-
-                #expect(try run.element(named: button, as: .button) == nil)
-                #expect(run.calls(call) == [release.id])
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+
+            #expect(try run.element(named: button, as: .button) == nil)
+            #expect(run.calls(call) == [release.id])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

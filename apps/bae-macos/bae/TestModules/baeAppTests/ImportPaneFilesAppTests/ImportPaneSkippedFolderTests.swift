@@ -95,7 +95,7 @@ struct ImportPaneSkippedFolderTests {
 
     @Test("A screen reader reads the skipped pane's controls in order")
     func theSkippedPaneNamesItsControlsInOrder() async throws {
-        try await Self.open { run in
+        try await Self.open(takesKey: false) { run in
             let controls = try ImportPaneFixture.paneControls(in: run)
             #expect(
                 controls == [
@@ -162,9 +162,11 @@ struct ImportPaneSkippedFolderTests {
     /// Opens the import window on the Skipped tab with the folder's row
     /// selected, and runs `body` once its pane shows the folder.
     private static func open(
+        takesKey: Bool = true,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await ImportListFixture.open(
+            takesKey: takesKey,
             answers: ImportListFixture.skipped([folder]),
             pictureBytes: pictureBytes,
             prepare: prepare
@@ -229,7 +231,7 @@ struct ImportPaneSkippedFolderTests {
             run.handle.fakeImport.list.countRequests.all.last?.view.tab
                 == .skipped
         }
-        try await run.withKeyFocus {
+        try await run.withKeyFocusIfWindowTakesKey {
             try HostedInput.click(
                 row: 0,
                 in: ImportListFixture.table(in: run)

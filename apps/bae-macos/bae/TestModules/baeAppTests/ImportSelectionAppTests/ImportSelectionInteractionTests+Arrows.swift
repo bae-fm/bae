@@ -250,7 +250,7 @@ extension ImportSelectionInteractionTests {
     func aClickDropsTheTypedSearch() async throws {
         let list = ArrowList(releases: 5)
         let typed = "importList.releaseTyped"
-        try await list.open { run, table in
+        try await list.open(takesKey: false) { run, table in
             try await list.click(row: 0, run, table)
             run.app.line.hold(call: typed)
             try HostedInput.type("r", in: run.window)
@@ -486,7 +486,7 @@ extension ImportSelectionInteractionTests {
     @Test("A selected folder stays selected when its import moves it away")
     func selectedFolderStaysSelectedThroughItsImport() async throws {
         let list = ArrowList(releases: 3)
-        try await list.open { run, table in
+        try await list.open(takesKey: false) { run, table in
             try await list.click(row: 1, run, table)
 
             try list.takeOut(1, run)
@@ -504,7 +504,7 @@ extension ImportSelectionInteractionTests {
     )
     func aLookupForAnotherFolderRendersNoPane() async throws {
         let list = ArrowList(releases: 3)
-        try await list.open { run, table in
+        try await list.open(takesKey: false) { run, table in
             try await list.click(row: 0, run, table)
             try HostedInput.click(row: 1, in: table, modifiers: .command)
             try await run.settled("two releases to be selected") {
@@ -568,7 +568,11 @@ private struct ArrowList {
         self.grouped = grouped
     }
 
+    /// Opens the list and runs `body`: in a key focus scope, which the keys
+    /// sent through the application need, unless `takesKey` is false, and
+    /// then in a window that never takes the key focus.
     func open(
+        takesKey: Bool = true,
         _ body: (HarnessWindow, ImportCandidateTableView) async throws -> Void
     ) async throws {
         let shown = shown
@@ -609,10 +613,14 @@ private struct ArrowList {
                 }
             }
         }
-        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
+        try await ImportListFixture.open(
+            takesKey: takesKey,
+            answers: fixture,
+            prepare: prepare
+        ) {
             run in
             let table = try ImportListFixture.table(in: run)
-            try await run.withKeyFocus {
+            try await run.withKeyFocusIfWindowTakesKey {
                 try #require(HostedInput.focus(table, in: run.window))
                 try await body(run, table)
             }

@@ -207,30 +207,28 @@ struct FindOnlineCommandTests {
 
     @Test("The folder button reveals the folder its line is about")
     func showInFileManagerSelectsTheRowsFolder() async throws {
-        try await ImportPaneFixture.openInMainWindow { fake in
+        try await ImportPaneFixture.openInMainWindow(takesKey: false) { fake in
             Self.addSecondFolderOnFindOnline(to: fake)
         } _: { run in
-            try await run.withKeyFocus {
-                let over = try await run.overBudget(
-                    .importPane(.revealFolder),
-                    settling: "the folder to be revealed",
-                    until: { run.panels.revealed.count == 1 }
-                ) {
-                    try run.press("Reveal in Finder")
-                }
-                #expect(run.panels.revealed == [ImportPaneFixture.key])
-
-                try await ImportPaneFixture.showSecondFolder(in: run)
+            let over = try await run.overBudget(
+                .importPane(.revealFolder),
+                settling: "the folder to be revealed",
+                until: { run.panels.revealed.count == 1 }
+            ) {
                 try run.press("Reveal in Finder")
-                try await run.settled()
-                #expect(
-                    run.panels.revealed == [
-                        ImportPaneFixture.key,
-                        ImportPaneFixture.secondKey,
-                    ]
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            #expect(run.panels.revealed == [ImportPaneFixture.key])
+
+            try await ImportPaneFixture.showSecondFolder(in: run)
+            try run.press("Reveal in Finder")
+            try await run.settled()
+            #expect(
+                run.panels.revealed == [
+                    ImportPaneFixture.key,
+                    ImportPaneFixture.secondKey,
+                ]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

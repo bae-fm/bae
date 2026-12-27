@@ -24,13 +24,17 @@ enum ImportListFixture {
         name: "Imports"
     )
 
+    /// Opens the Import screen over a fake core in a window that can become
+    /// key unless `takesKey` is false (`HarnessWindow.open`).
     static func open(
+        takesKey: Bool = true,
         answers: FakeImportList.Fixture = fixture,
         pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
+            takesKey: takesKey,
             handle: handle(
                 answers: answers,
                 pictureBytes: pictureBytes,

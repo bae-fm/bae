@@ -24,7 +24,10 @@ extension ImportMetadataSourceTests {
         var candidate = ImportPaneFixture.candidate
         candidate.summary?.records = PreviewData.boardRecords("fixture-release")
         candidate.summary?.discogsPage = PreviewData.web(page)
-        try await ImportPaneFixture.openInMainWindow(candidate: candidate) {
+        try await ImportPaneFixture.openInMainWindow(
+            takesKey: false,
+            candidate: candidate
+        ) {
             _ in
         } _: { run in
             let notice = try #require(

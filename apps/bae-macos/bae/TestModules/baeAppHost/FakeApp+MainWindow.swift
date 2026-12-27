@@ -14,8 +14,10 @@ extension FakeApp {
     /// window's size limits and the recorder and file panels a test gives it,
     /// laid out in `layoutDirection`. The window is of the test's own, not the
     /// started bae's, and has no app session, so it takes none of the File
-    /// menu's session commands.
+    /// menu's session commands. `takesKey` is the window's
+    /// (`HarnessWindow.open`).
     func mainWindow(
+        takesKey: Bool = true,
         content: some View,
         layoutDirection: LayoutDirection,
         motionRecorder: MotionRecorderHandle?,
@@ -37,7 +39,7 @@ extension FakeApp {
                 filePanels: filePanels,
                 debounceClock: debounceClock
             ),
-            window: { PointerOutsideWindow(contentViewController: $0) },
+            window: { PointerOutsideWindow.around($0, takesKey: takesKey) },
             onClose: {}
         )
     }

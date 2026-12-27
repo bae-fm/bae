@@ -23,6 +23,7 @@ struct ImportPaneFolderTests {
     @Test("A picture of the folder dropped on the cover becomes it")
     func aPictureDraggedOntoTheCoverBecomesIt() async throws {
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: Self.withPicture,
             pictureBytes: BoardArtwork.gradient(named: "Import pane cover")
         ) { fake in
@@ -132,35 +133,34 @@ struct ImportPaneFolderTests {
             lengthMs: 201_000
         )
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: ImportPaneFixture.candidate(runs: Self.twoTracks)
         ) { fake in
             ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
-            try await run.withKeyFocus {
-                try await ImportPaneFixture.showSecondFolder(in: run)
-                // No pane reads the first folder, so its tracks change
-                // unseen.
-                run.app.handle.fakeImport.candidates.candidates.change {
-                    $0[ImportPaneFixture.key] = ImportPaneFixture.candidate(
-                        runs: [renamed]
-                    )
-                }
-                let over = try await run.overBudget(
-                    .importPane(.returnToAFolder),
-                    settling: "the first folder to be read again",
-                    until: {
-                        run.calls("importCandidateLeftOut.setId").last
-                            == ImportPaneFixture.encodedKey
-                    }
-                ) {
-                    try HostedInput.click(
-                        row: 0,
-                        in: ImportListFixture.table(in: run)
-                    )
-                }
-                #expect(try Self.titles(in: run) == ["Renamed Track"])
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try await ImportPaneFixture.showSecondFolder(in: run)
+            // No pane reads the first folder, so its tracks change
+            // unseen.
+            run.app.handle.fakeImport.candidates.candidates.change {
+                $0[ImportPaneFixture.key] = ImportPaneFixture.candidate(
+                    runs: [renamed]
+                )
             }
+            let over = try await run.overBudget(
+                .importPane(.returnToAFolder),
+                settling: "the first folder to be read again",
+                until: {
+                    run.calls("importCandidateLeftOut.setId").last
+                        == ImportPaneFixture.encodedKey
+                }
+            ) {
+                try HostedInput.click(
+                    row: 0,
+                    in: ImportListFixture.table(in: run)
+                )
+            }
+            #expect(try Self.titles(in: run) == ["Renamed Track"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -168,6 +168,7 @@ struct ImportPaneFolderTests {
     func aSecondCandidatesPartialAnswersShowNoRowOfBoth() async throws {
         let lastRead = "ImportCandidateLeftOutSubscription"
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: ImportPaneFixture.candidate(runs: Self.twoTracks)
         ) { fake in
             ImportPaneFixture.addSecondFolder(
@@ -175,52 +176,50 @@ struct ImportPaneFolderTests {
                 candidate: Self.secondFolder
             )
         } _: { run in
-            try await run.withKeyFocus {
-                run.app.line.hold(read: lastRead)
-                try HostedInput.click(
-                    row: 1,
-                    in: ImportListFixture.table(in: run)
-                )
-                try await run.settled("the second folder's reads to start") {
-                    run.calls("importCandidateLeftOut.setId").last
-                        == ImportPaneFixture.secondKey.base64EncodedString()
-                }
-                #expect(
-                    try ImportPaneLookupTests.field(
-                        "Album title",
-                        shows: "Album Title",
-                        in: run
-                    )
-                )
-                #expect(try Self.titles(in: run) == ["Track 1", "Track 2"])
-                let start = try #require(
-                    try run.element(named: "Import", as: .button)
-                )
-                let overPress = try await run.overBudget(
-                    .importPane(.pressPreviousFoldersControls)
-                ) {
-                    try HostedInput.click(start, in: run.window)
-                }
-                #expect(run.calls("import.startImport").isEmpty)
-                let over = try await run.overBudget(
-                    .importPane(.showTheSecondFolder)
-                ) {
-                    #expect(run.app.line.handOn(read: lastRead))
-                }
-                #expect(
-                    try ImportPaneLookupTests.field(
-                        "Album title",
-                        shows: "Second Album",
-                        in: run
-                    )
-                )
-                #expect(try Self.titles(in: run) == ["Second Track"])
-                let allOver = overPress + over
-                #expect(
-                    allOver.isEmpty,
-                    "\(allOver.joined(separator: "\n"))"
-                )
+            run.app.line.hold(read: lastRead)
+            try HostedInput.click(
+                row: 1,
+                in: ImportListFixture.table(in: run)
+            )
+            try await run.settled("the second folder's reads to start") {
+                run.calls("importCandidateLeftOut.setId").last
+                    == ImportPaneFixture.secondKey.base64EncodedString()
             }
+            #expect(
+                try ImportPaneLookupTests.field(
+                    "Album title",
+                    shows: "Album Title",
+                    in: run
+                )
+            )
+            #expect(try Self.titles(in: run) == ["Track 1", "Track 2"])
+            let start = try #require(
+                try run.element(named: "Import", as: .button)
+            )
+            let overPress = try await run.overBudget(
+                .importPane(.pressPreviousFoldersControls)
+            ) {
+                try HostedInput.click(start, in: run.window)
+            }
+            #expect(run.calls("import.startImport").isEmpty)
+            let over = try await run.overBudget(
+                .importPane(.showTheSecondFolder)
+            ) {
+                #expect(run.app.line.handOn(read: lastRead))
+            }
+            #expect(
+                try ImportPaneLookupTests.field(
+                    "Album title",
+                    shows: "Second Album",
+                    in: run
+                )
+            )
+            #expect(try Self.titles(in: run) == ["Second Track"])
+            let allOver = overPress + over
+            #expect(
+                allOver.isEmpty,
+                "\(allOver.joined(separator: "\n"))"
+            )
         }
     }
 
@@ -241,6 +240,7 @@ struct ImportPaneFolderTests {
         reads.head.partCount = UInt64(folders.count)
         reads.head.candidate.parts = folders
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: FakeImportCandidates.Candidate(reads)
         ) { run in
             let reveal = try run.control("Reveal in Finder")

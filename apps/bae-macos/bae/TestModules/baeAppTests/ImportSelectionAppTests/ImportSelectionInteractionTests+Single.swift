@@ -77,35 +77,36 @@ extension ImportSelectionInteractionTests {
                 $0 = { _, _ in .init(request: under, position: 0) }
             }
         }
-        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
+        try await ImportListFixture.open(
+            takesKey: false,
+            answers: fixture,
+            prepare: prepare
+        ) {
             run in
             let table = try ImportListFixture.table(in: run)
             let list = run.handle.fakeImport.list
             let asked = try #require(list.countRequests.all.last)
-            // The table takes the keyboard, which needs the Mac's key focus.
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled("the broken folder's pane") {
-                    try run.lists("Folder skipped")
-                }
-                let over = try await run.overBudget(
-                    .importList(.followSkippedLink),
-                    settling: "the Skipped rows to show",
-                    until: { list.countRequests.all.last == under }
-                ) {
-                    try run.press("Skipped", as: .button)
-                }
-                #expect(run.target.uiStore.importCandidateTab == .skipped)
-                #expect(
-                    run.calls("importList.revealCandidate") == [
-                        "\(asked), \(key.base64EncodedString())"
-                    ]
-                )
-                #expect(table.selectedRowIndexes == [0])
-                #expect(try run.lists("Folder skipped"))
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the broken folder's pane") {
+                try run.lists("Folder skipped")
             }
+            let over = try await run.overBudget(
+                .importList(.followSkippedLink),
+                settling: "the Skipped rows to show",
+                until: { list.countRequests.all.last == under }
+            ) {
+                try run.press("Skipped", as: .button)
+            }
+            #expect(run.target.uiStore.importCandidateTab == .skipped)
+            #expect(
+                run.calls("importList.revealCandidate") == [
+                    "\(asked), \(key.base64EncodedString())"
+                ]
+            )
+            #expect(table.selectedRowIndexes == [0])
+            #expect(try run.lists("Folder skipped"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -114,7 +115,10 @@ extension ImportSelectionInteractionTests {
         through row: Int,
         perform: (HarnessWindow, ImportCandidateTableView) throws -> Void
     ) async throws {
-        try await withSkippedTable { run, table in
+        // Shift-Down goes through the application, which needs the key window.
+        try await withSkippedTable(
+            takesKey: interaction == .shiftArrowRow
+        ) { run, table in
             try await selectFirst(in: run, table: table)
             let list = run.handle.fakeImport.list
             let request = try #require(list.countRequests.all.last)
@@ -149,7 +153,7 @@ extension ImportSelectionInteractionTests {
         row: Int
     ) async throws {
         let folders = Self.invalidFolders
-        try await withSkippedTable { run, table in
+        try await withSkippedTable(takesKey: false) { run, table in
             if interaction == .selectNextRow {
                 try await selectFirst(in: run, table: table)
             }
@@ -189,12 +193,17 @@ extension ImportSelectionInteractionTests {
         }
     }
 
+    /// Opens the Skipped tab's table and runs `body`: in a key focus scope,
+    /// which the keys sent through the application need, unless `takesKey` is
+    /// false, and then in a window that never takes the key focus.
     private func withSkippedTable(
+        takesKey: Bool,
         _ body:
             @MainActor (HarnessWindow, ImportCandidateTableView) async throws ->
             Void
     ) async throws {
         try await ImportListFixture.open(
+            takesKey: takesKey,
             answers: Self.skippedFixture,
             prepare: Self.prepareSkipped
         ) { run in
@@ -204,8 +213,7 @@ extension ImportSelectionInteractionTests {
                     == .skipped
             }
             let table = try ImportListFixture.table(in: run)
-            // The table takes the keyboard, which needs the Mac's key focus.
-            try await run.withKeyFocus {
+            try await run.withKeyFocusIfWindowTakesKey {
                 try #require(HostedInput.focus(table, in: run.window))
                 try await body(run, table)
             }
@@ -216,7 +224,7 @@ extension ImportSelectionInteractionTests {
         in run: HarnessWindow,
         table: ImportCandidateTableView
     ) async throws {
-        try run.key(.downArrow)
+        try HostedInput.keyDown(.downArrow, in: run.window)
         try await run.settled("the first row to be selected") {
             table.selectedRowIndexes == [0]
         }

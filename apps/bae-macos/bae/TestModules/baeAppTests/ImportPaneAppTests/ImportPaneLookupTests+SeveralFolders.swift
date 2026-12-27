@@ -646,6 +646,7 @@ extension ImportPaneLookupTests {
         let unlink = PendingWrite.unlink.call
         let separate = "importList.separateSelection"
         try await ImportPaneFixture.openInMainWindow(
+            takesKey: false,
             candidate: Self.combinedCandidate
         ) {
             fake in
@@ -655,41 +656,39 @@ extension ImportPaneLookupTests {
                 $0 = { _ in [ImportPaneFixture.key] }
             }
         } _: { run in
-            try await run.withKeyFocus {
-                run.app.line.hold(call: unlink)
-                run.app.line.hold(call: separate)
-                try await PendingWrite.unlink.press(in: run)
-                try await run.settled("the write to be sent") {
-                    run.calls(unlink).count == 1
-                }
-                let table = try ImportListFixture.table(in: run)
-                try HostedInput.press(
-                    try run.control(BridgeCandidateAction.separate.rowLabel),
-                    in: run.window
-                )
-                try await run.settled()
-                // The other folder, while the separation waits.
-                try HostedInput.click(row: 1, in: table)
-                try await run.settled()
-                let over = try await run.overBudget(
-                    .importPane(.separateAfterPendingUnlink),
-                    settling: "the release to be separated",
-                    until: { run.calls(separate).count == 1 }
-                ) {
-                    #expect(run.app.line.handOnHeld(call: unlink))
-                }
-                #expect(run.app.line.handOnHeld(call: separate))
-                try await run.settled()
-                #expect(
-                    run.calls(separate).first?
-                        .hasSuffix(
-                            ", \(Self.recorded([ImportPaneFixture.key]))"
-                        ) == true,
-                    "\(run.calls(separate))"
-                )
-                #expect(table.selectedRowIndexes == [0])
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            run.app.line.hold(call: unlink)
+            run.app.line.hold(call: separate)
+            try await PendingWrite.unlink.press(in: run)
+            try await run.settled("the write to be sent") {
+                run.calls(unlink).count == 1
             }
+            let table = try ImportListFixture.table(in: run)
+            try HostedInput.press(
+                try run.control(BridgeCandidateAction.separate.rowLabel),
+                in: run.window
+            )
+            try await run.settled()
+            // The other folder, while the separation waits.
+            try HostedInput.click(row: 1, in: table)
+            try await run.settled()
+            let over = try await run.overBudget(
+                .importPane(.separateAfterPendingUnlink),
+                settling: "the release to be separated",
+                until: { run.calls(separate).count == 1 }
+            ) {
+                #expect(run.app.line.handOnHeld(call: unlink))
+            }
+            #expect(run.app.line.handOnHeld(call: separate))
+            try await run.settled()
+            #expect(
+                run.calls(separate).first?
+                    .hasSuffix(
+                        ", \(Self.recorded([ImportPaneFixture.key]))"
+                    ) == true,
+                "\(run.calls(separate))"
+            )
+            #expect(table.selectedRowIndexes == [0])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -700,6 +699,7 @@ extension ImportPaneLookupTests {
         let separate = "importList.separateSelection"
         let summary = "ImportSelectionSubscription"
         try await ImportPaneFixture.openInMainWindow(
+            takesKey: false,
             candidate: Self.combinedCandidate
         ) {
             fake in
@@ -708,30 +708,28 @@ extension ImportPaneLookupTests {
                 $0 = { _ in [ImportPaneFixture.key] }
             }
         } _: { run in
-            try await run.withKeyFocus {
-                let table = try ImportListFixture.table(in: run)
-                let button = try run.control(
-                    BridgeCandidateAction.separate.rowLabel
-                )
-                run.app.line.hold(read: summary)
-                try HostedInput.click(row: 1, in: table)
-                let over = try await run.overBudget(
-                    .importPane(.separateAfterFolderLeft)
-                ) {
-                    try HostedInput.press(button, in: run.window)
-                }
-                #expect(run.calls(separate).isEmpty, "\(run.calls(separate))")
-                #expect(table.selectedRowIndexes == [1])
-                #expect(run.app.line.handOn(read: summary))
-                try await run.settled()
-                let separateButton = try run.enabledControl(
-                    of: .button,
-                    in: run.window,
-                    subject: run.subject
-                ) { $0 == BridgeCandidateAction.separate.rowLabel }
-                #expect(separateButton == nil)
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            let table = try ImportListFixture.table(in: run)
+            let button = try run.control(
+                BridgeCandidateAction.separate.rowLabel
+            )
+            run.app.line.hold(read: summary)
+            try HostedInput.click(row: 1, in: table)
+            let over = try await run.overBudget(
+                .importPane(.separateAfterFolderLeft)
+            ) {
+                try HostedInput.press(button, in: run.window)
             }
+            #expect(run.calls(separate).isEmpty, "\(run.calls(separate))")
+            #expect(table.selectedRowIndexes == [1])
+            #expect(run.app.line.handOn(read: summary))
+            try await run.settled()
+            let separateButton = try run.enabledControl(
+                of: .button,
+                in: run.window,
+                subject: run.subject
+            ) { $0 == BridgeCandidateAction.separate.rowLabel }
+            #expect(separateButton == nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -794,36 +792,35 @@ extension ImportPaneLookupTests {
     @Test("Import does not wait for another folder's write, nor its refusal")
     func anImportIgnoresAnotherFoldersWrite() async throws {
         try await ImportPaneFixture.openInMainWindow(
+            takesKey: false,
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
             ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
-            try await run.withKeyFocus {
-                run.app.line.hold(call: PendingWrite.unlink.call)
-                try await PendingWrite.unlink.press(in: run)
-                try await run.settled("the write to be sent") {
-                    run.calls(PendingWrite.unlink.call).count == 1
-                }
-                try await ImportPaneFixture.showSecondFolder(in: run)
-                let start = try run.control("Import")
-                let over = try await run.overBudget(
-                    .importPane(.startImport),
-                    settling: "the import to be asked for",
-                    until: { run.calls("import.startImport").count == 1 }
-                ) {
-                    try HostedInput.click(start, in: run.window)
-                }
-                #expect(
-                    run.app.line.handOnHeld(call: PendingWrite.unlink.call)
-                )
-                try await run.settled()
-                #expect(
-                    try run.lists(ImportPaneFixture.importStep.localizedText)
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            run.app.line.hold(call: PendingWrite.unlink.call)
+            try await PendingWrite.unlink.press(in: run)
+            try await run.settled("the write to be sent") {
+                run.calls(PendingWrite.unlink.call).count == 1
             }
+            try await ImportPaneFixture.showSecondFolder(in: run)
+            let start = try run.control("Import")
+            let over = try await run.overBudget(
+                .importPane(.startImport),
+                settling: "the import to be asked for",
+                until: { run.calls("import.startImport").count == 1 }
+            ) {
+                try HostedInput.click(start, in: run.window)
+            }
+            #expect(
+                run.app.line.handOnHeld(call: PendingWrite.unlink.call)
+            )
+            try await run.settled()
+            #expect(
+                try run.lists(ImportPaneFixture.importStep.localizedText)
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

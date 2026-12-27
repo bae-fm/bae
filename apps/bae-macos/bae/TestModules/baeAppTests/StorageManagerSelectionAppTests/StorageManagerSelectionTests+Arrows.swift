@@ -133,31 +133,29 @@ extension StorageManagerSelectionTests {
 
     @Test("Shift-click selects the releases up to the clicked one")
     func aShiftClickSelectsTheRange() async throws {
-        try await StorageManagerFixture.open { run, table in
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled("the first release to be selected") {
-                    table.selectedRowIndexes == [0]
-                }
-                let over = try await run.overBudget(
-                    .storageManager(.shiftClickRelease),
-                    settling: "the releases to be selected",
-                    until: { table.selectedRowIndexes == [0, 1, 2] }
-                ) {
-                    try HostedInput.click(
-                        row: 2,
-                        in: table,
-                        modifiers: .shift
-                    )
-                }
-                #expect(run.calls("storageIdsBetween").count == 1)
-                #expect(
-                    run.lastSelection()
-                        == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the first release to be selected") {
+                table.selectedRowIndexes == [0]
             }
+            let over = try await run.overBudget(
+                .storageManager(.shiftClickRelease),
+                settling: "the releases to be selected",
+                until: { table.selectedRowIndexes == [0, 1, 2] }
+            ) {
+                try HostedInput.click(
+                    row: 2,
+                    in: table,
+                    modifiers: .shift
+                )
+            }
+            #expect(run.calls("storageIdsBetween").count == 1)
+            #expect(
+                run.lastSelection()
+                    == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -200,29 +198,29 @@ extension StorageManagerSelectionTests {
     func aShiftClickAfterAnotherFilterStartsAtItsOwnRelease() async throws {
         let rows =
             StorageManagerFixture.rows + [StorageManagerFixture.secondPinned]
-        try await StorageManagerFixture.open(rows: rows) { run, table in
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 1, in: table)
-                try await run.settled("the cloud release to be selected") {
-                    table.selectedRowIndexes == [1]
-                }
-                try run.press("Cloud", as: .tab)
-                try await run.settled("the list to keep the cloud's releases") {
-                    table.numberOfRows == 3
-                        && table.selectedRowIndexes.isEmpty
-                }
-
-                try HostedInput.click(row: 2, in: table, modifiers: .shift)
-                try await run.settled("the release to be selected") {
-                    table.selectedRowIndexes.contains(2)
-                }
-                #expect(table.selectedRowIndexes == [2])
-                #expect(
-                    run.lastSelection()
-                        == "[\"rel-row-5\"]"
-                )
+        try await StorageManagerFixture.open(takesKey: false, rows: rows) {
+            run,
+            table in
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 1, in: table)
+            try await run.settled("the cloud release to be selected") {
+                table.selectedRowIndexes == [1]
             }
+            try run.press("Cloud", as: .tab)
+            try await run.settled("the list to keep the cloud's releases") {
+                table.numberOfRows == 3
+                    && table.selectedRowIndexes.isEmpty
+            }
+
+            try HostedInput.click(row: 2, in: table, modifiers: .shift)
+            try await run.settled("the release to be selected") {
+                table.selectedRowIndexes.contains(2)
+            }
+            #expect(table.selectedRowIndexes == [2])
+            #expect(
+                run.lastSelection()
+                    == "[\"rel-row-5\"]"
+            )
         }
     }
 

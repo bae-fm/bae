@@ -65,8 +65,10 @@ enum ImportPaneFixture {
     /// answers on the fake, `people` as its artist searches' answers,
     /// `pictureBytes` as its pictures and `debounceClock` for its waits on
     /// typing, selects the folder's row, and runs `body` once
-    /// its pane shows the draft.
+    /// its pane shows the draft. `takesKey` is the window's
+    /// (`HarnessWindow.open`).
     static func open(
+        takesKey: Bool = true,
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
         people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
@@ -75,6 +77,7 @@ enum ImportPaneFixture {
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
+            takesKey: takesKey,
             handle: handle(
                 candidate: candidate,
                 people: people,
@@ -100,6 +103,7 @@ enum ImportPaneFixture {
     /// until then a field sends its text only when a command or a focus change
     /// asks.
     static func openInMainWindow(
+        takesKey: Bool = true,
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
         offers: [BridgeSelectionOffer] = [],
         people: FakePeopleState? = nil,
@@ -110,6 +114,7 @@ enum ImportPaneFixture {
     ) async throws {
         try await GridWindow.openFake(
             .landscape,
+            takesKey: takesKey,
             handle: handle(
                 candidate: candidate,
                 offers: offers,
@@ -194,8 +199,7 @@ enum ImportPaneFixture {
     /// Selects the folder's row and returns once its pane shows the draft.
     static func selectFolder(in run: HarnessWindow) async throws {
         let table = try ImportListFixture.table(in: run)
-        // The table takes a click as the key window's.
-        try await run.withKeyFocus {
+        try await run.withKeyFocusIfWindowTakesKey {
             try HostedInput.click(row: 0, in: table)
             try await run.settled()
         }

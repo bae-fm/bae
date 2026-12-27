@@ -21,7 +21,10 @@ struct StorageManagerLayoutTests {
 
     @Test("selecting a release with no transfer keeps the table's height")
     func selectingReleaseWithoutTransferKeepsAvailableHeight() async throws {
-        try await withManager(size: NSSize(width: 700, height: 400)) {
+        try await withManager(
+            takesKey: false,
+            size: NSSize(width: 700, height: 400)
+        ) {
             run,
             tableView,
             tableScrollView in
@@ -36,7 +39,10 @@ struct StorageManagerLayoutTests {
 
     @Test("selecting a release does not change the table's width")
     func selectingReleaseDoesNotPresentTransferInspector() async throws {
-        try await withManager(size: NSSize(width: 940, height: 600)) {
+        try await withManager(
+            takesKey: false,
+            size: NSSize(width: 940, height: 600)
+        ) {
             run,
             tableView,
             tableScrollView in
@@ -84,10 +90,14 @@ struct StorageManagerLayoutTests {
     }
 
     private func withManager(
+        takesKey: Bool = true,
         size: NSSize,
         _ body: (HarnessWindow, StorageTable, NSScrollView) async throws -> Void
     ) async throws {
-        try await StorageManagerFixture.open(inspectorPresented: false) {
+        try await StorageManagerFixture.open(
+            takesKey: takesKey,
+            inspectorPresented: false
+        ) {
             run,
             table in
             run.window.setContentSize(size)
@@ -101,11 +111,9 @@ struct StorageManagerLayoutTests {
         in table: StorageTable,
         run: HarnessWindow
     ) async throws {
-        try await run.withKeyFocus {
-            try #require(HostedInput.focus(table, in: run.window))
-            try HostedInput.click(row: row, in: table)
-            try await run.settled()
-        }
+        try #require(HostedInput.focus(table, in: run.window))
+        try HostedInput.click(row: row, in: table)
+        try await run.settled()
         let coordinator = try #require(table.delegate as? MacTable.Coordinator)
         try #require(table.selectedRowIndexes == [row])
         try #require(
@@ -117,14 +125,15 @@ struct StorageManagerLayoutTests {
     private func withInspectorTable(
         _ body: (HarnessWindow, StorageTable, NSScrollView) async throws -> Void
     ) async throws {
-        try await withManager(size: NSSize(width: 940, height: 600)) {
+        try await withManager(
+            takesKey: false,
+            size: NSSize(width: 940, height: 600)
+        ) {
             run,
             table,
             scrollView in
-            try await run.withKeyFocus {
-                try #require(HostedInput.focus(table, in: run.window))
-                try await body(run, table, scrollView)
-            }
+            try #require(HostedInput.focus(table, in: run.window))
+            try await body(run, table, scrollView)
         }
     }
 }

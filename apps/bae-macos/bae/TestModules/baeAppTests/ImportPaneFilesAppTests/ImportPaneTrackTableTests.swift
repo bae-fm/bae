@@ -23,6 +23,7 @@ struct ImportPaneTrackTableTests {
     func aListedLengthIsDescribed() async throws {
         let row = try Self.listed(MappingFixtures.pairedRow(1))
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: ImportPaneFixture.candidate(runs: [row])
         ) { run in
             let texts = try AccessibilityTree.elements(
@@ -95,6 +96,7 @@ struct ImportPaneTrackTableTests {
     func aPreviewEdgeRendersItsRowAlone() async throws {
         let rows = (1...3).map(MappingFixtures.pairedRow)
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: ImportPaneFixture.candidate(runs: rows)
         ) { run in
             for previewing in [true, false] {
@@ -150,6 +152,7 @@ struct ImportPaneTrackTableTests {
     @Test("A screen reader reads each row's controls in the columns' order")
     func eachRowNamesItsControlsInTheColumnsOrder() async throws {
         try await ImportPaneFixture.open(
+            takesKey: false,
             candidate: ImportPaneFixture.candidate(runs: [
                 MappingFixtures.pairedRow(1), MappingFixtures.pairedRow(2),
             ])

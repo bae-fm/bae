@@ -34,25 +34,23 @@ extension StorageInspectorTests {
             )
         )
         let stopped = Self.listed("two", problem: .originalChanged)
-        try await StorageManagerFixture.open { run, table in
-            try await run.withKeyFocus {
-                run.app.handle.fakeTransfers.storage.deliverInspector(
-                    Self.inspector(files: [waiting, stopped]),
-                    of: StorageManagerFixture.local.id
-                )
-                try #require(HostedInput.focus(table, in: run.window))
-                let over = try await run.overBudget(
-                    .storageManager(.selectReleaseWithStalledFiles)
-                ) {
-                    try HostedInput.click(row: 0, in: table)
-                }
-                #expect(
-                    try Self.help(ofRow: waiting, in: run)
-                        == localizedCoreString(reason)
-                )
-                #expect(try Self.help(ofRow: stopped, in: run).isEmpty)
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            run.app.handle.fakeTransfers.storage.deliverInspector(
+                Self.inspector(files: [waiting, stopped]),
+                of: StorageManagerFixture.local.id
+            )
+            try #require(HostedInput.focus(table, in: run.window))
+            let over = try await run.overBudget(
+                .storageManager(.selectReleaseWithStalledFiles)
+            ) {
+                try HostedInput.click(row: 0, in: table)
             }
+            #expect(
+                try Self.help(ofRow: waiting, in: run)
+                    == localizedCoreString(reason)
+            )
+            #expect(try Self.help(ofRow: stopped, in: run).isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -70,39 +68,37 @@ extension StorageInspectorTests {
                 )
             }
         let files = sent + [Self.listed("three")]
-        try await StorageManagerFixture.open { run, table in
-            try await run.withKeyFocus {
-                run.app.handle.fakeTransfers.storage.deliverInspector(
-                    Self.inspector(files: files),
-                    of: StorageManagerFixture.local.id
-                )
-                try #require(HostedInput.focus(table, in: run.window))
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled("the inspector to show both rings") {
-                    try Self.rings(in: run).count == 2
-                }
-                let shares = try #require(
-                    run.app.handle.fakeTransfers.uploadFileShares.value
-                )
-                shares.owe(Self.share(0.25, ofFile: "one"))
-                try await run.settled()
-
-                let over = try await run.overBudget(
-                    .storageManager(.takeFileShare)
-                ) {
-                    shares.owe(Self.share(0.75, ofFile: "one"))
-                }
-
-                #expect(
-                    try Self.rings(in: run).map(Self.filled) == [0.75, 0]
-                )
-                #expect(
-                    run.viewWork.allWork
-                        .filter { $0.value.count(of: .body) > 0 }
-                        .keys.sorted() == []
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            run.app.handle.fakeTransfers.storage.deliverInspector(
+                Self.inspector(files: files),
+                of: StorageManagerFixture.local.id
+            )
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the inspector to show both rings") {
+                try Self.rings(in: run).count == 2
             }
+            let shares = try #require(
+                run.app.handle.fakeTransfers.uploadFileShares.value
+            )
+            shares.owe(Self.share(0.25, ofFile: "one"))
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .storageManager(.takeFileShare)
+            ) {
+                shares.owe(Self.share(0.75, ofFile: "one"))
+            }
+
+            #expect(
+                try Self.rings(in: run).map(Self.filled) == [0.75, 0]
+            )
+            #expect(
+                run.viewWork.allWork
+                    .filter { $0.value.count(of: .body) > 0 }
+                    .keys.sorted() == []
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

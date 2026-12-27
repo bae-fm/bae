@@ -161,7 +161,9 @@ enum StorageManagerFixture {
     /// The inspector lists the files that `files` names for a release, by
     /// release id, and one audio file for each other release. `openSettings`
     /// takes the page Settings shows each time the window asks to open it.
+    /// `takesKey` is the window's (`HarnessWindow.open`).
     static func open(
+        takesKey: Bool = true,
         rows: [BridgeStorageRow] = rows,
         uploadQueue: BridgeUploadQueueRun? = nil,
         inspectorPresented: Bool = true,
@@ -170,6 +172,7 @@ enum StorageManagerFixture {
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
         try await openWindow(
+            takesKey: takesKey,
             rows: rows,
             uploadQueue: uploadQueue,
             inspectorPresented: inspectorPresented,
@@ -188,6 +191,7 @@ enum StorageManagerFixture {
     /// `listCountFailure` when the test gives one. The window keeps the
     /// table's columns in a store of its own.
     static func openWindow(
+        takesKey: Bool = true,
         rows: [BridgeStorageRow] = rows,
         uploadQueue: BridgeUploadQueueRun? = nil,
         inspectorPresented: Bool = true,
@@ -215,6 +219,7 @@ enum StorageManagerFixture {
         handle.fakeTransfers.storage.list.failListCount(listCountFailure)
         let columnLayout = ScratchDefaults()
         try await HarnessWindow.open(
+            takesKey: takesKey,
             handle: handle,
             bridging: StorageManagerWindowFrame.bridging,
             configureWindow: {
@@ -230,29 +235,6 @@ enum StorageManagerFixture {
             },
             body
         )
-    }
-
-    /// The window's content with what the app's Storage manager window adds
-    /// to it: its error alert, and the opening of Settings.
-    private struct Content: View {
-        @Environment(UiStore.self)
-        private var uiStore
-        @Environment(SettingsNavigation.self)
-        private var settingsNavigation
-
-        let inspectorPresented: Bool
-        let openSettings: @MainActor (SettingsPage) -> Void
-
-        var body: some View {
-            MacStorageWindow(initialInspectorPresented: inspectorPresented)
-                .environment(
-                    \.openSettingsWindow,
-                    OpenSettingsWindowAction {
-                        openSettings(settingsNavigation.selectedPage)
-                    }
-                )
-                .errorAlert(uiStore, in: .storageManager)
-        }
     }
 
     private static func inspector(
@@ -306,6 +288,31 @@ enum StorageManagerFixture {
             fileCount: files,
             totalSize: size
         )
+    }
+}
+
+extension StorageManagerFixture {
+    /// The window's content with what the app's Storage manager window adds
+    /// to it: its error alert, and the opening of Settings.
+    private struct Content: View {
+        @Environment(UiStore.self)
+        private var uiStore
+        @Environment(SettingsNavigation.self)
+        private var settingsNavigation
+
+        let inspectorPresented: Bool
+        let openSettings: @MainActor (SettingsPage) -> Void
+
+        var body: some View {
+            MacStorageWindow(initialInspectorPresented: inspectorPresented)
+                .environment(
+                    \.openSettingsWindow,
+                    OpenSettingsWindowAction {
+                        openSettings(settingsNavigation.selectedPage)
+                    }
+                )
+                .errorAlert(uiStore, in: .storageManager)
+        }
     }
 }
 

@@ -76,7 +76,13 @@ class HarnessWindow {
     /// as the Storage manager, gives that window's `bridging` and
     /// `configureWindow`, so the window shows the screen's toolbar as the
     /// app's does.
+    ///
+    /// With `takesKey` false the window never becomes key, for a case that
+    /// takes no key focus: AppKit's table drops a press in a window that can
+    /// become key and is not, and another process can take the Mac's key focus
+    /// at any moment, even during the case's turn.
     static func open<Screen: View, Result>(
+        takesKey: Bool = true,
         handle: @autoclosure () throws -> FakeAppHandle,
         prepare: (FakeApp) -> Void = { _ in },
         debounceClock: any Clock<Duration> = ContinuousClock(),
@@ -92,6 +98,7 @@ class HarnessWindow {
                 try await host(
                     screen,
                     on: app,
+                    takesKey: takesKey,
                     debounceClock: debounceClock,
                     bridging: bridging,
                     configureWindow: configureWindow,
@@ -117,6 +124,7 @@ class HarnessWindow {
     private static func host<Screen: View, Result>(
         _ screen: @MainActor () -> Screen,
         on app: FakeApp,
+        takesKey: Bool = true,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         bridging: NSHostingSceneBridgingOptions = [],
         configureWindow: @MainActor (NSWindow) -> Void = {
@@ -140,6 +148,7 @@ class HarnessWindow {
             content,
             on: app,
             size: CGSize(width: 1_400, height: 900),
+            takesKey: takesKey,
             bridging: bridging,
             viewWork: recorder.viewWork,
             panels: panels,
@@ -157,6 +166,7 @@ class HarnessWindow {
         _ content: ModalHosted<Content>,
         on app: FakeApp,
         size: CGSize,
+        takesKey: Bool = true,
         sizing: NSHostingSizingOptions = [],
         bridging: NSHostingSceneBridgingOptions = [],
         viewWork: ViewWorkCounter,
@@ -174,7 +184,7 @@ class HarnessWindow {
             contentSize: size,
             sizing: sizing,
             bridging: bridging,
-            window: { PointerOutsideWindow(contentViewController: $0) },
+            window: { PointerOutsideWindow.around($0, takesKey: takesKey) },
             configureWindow: configureWindow,
             onClose: {}
         )

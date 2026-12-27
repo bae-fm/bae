@@ -25,58 +25,57 @@ extension FindOnlineCommandTests {
         let lastRead = Self.runtimeRead
         let reads = Self.runtimeSubscribe
         try await ImportPaneFixture.openInMainWindow(
+            takesKey: false,
             candidate: Self.onFindOnline()
         ) { fake in
             Self.addSecondFolderOnFindOnline(to: fake)
         } _: { run in
-            try await run.withKeyFocus {
-                try await Self.showMatches(in: run)
-                let table = try ImportListFixture.table(in: run)
-                run.app.line.hold(read: lastRead)
-                let overLeaving = try await run.overBudget(
-                    .importPane(.leaveFindOnlineForAFolderBeingRead),
-                    settling: "the second folder's results to be read",
-                    until: { run.calls(reads).count == 2 }
-                ) {
-                    try HostedInput.click(row: 1, in: table)
-                }
-                #expect(try run.lists(Self.firstPressing))
-                #expect(
-                    try run.element(named: "Back", as: .button)?.enabled
-                        == false
-                )
-                let overPress = try await run.overBudget(
-                    .importPane(.pressPreviousFoldersMatch)
-                ) {
-                    try ImportPaneFixture.pick(Self.firstPressing, in: run)
-                }
-                #expect(run.calls(Self.selectCall).isEmpty)
-                // The folder's line is the second folder's already.
-                try run.press("Reveal in Finder")
-                try await run.settled()
-                #expect(
-                    run.panels.revealed == [ImportPaneFixture.secondKey]
-                )
-
-                let overShowing = try await run.overBudget(
-                    .importPane(.showTheSecondFoldersResults)
-                ) {
-                    #expect(run.app.line.handOn(read: lastRead))
-                }
-                run.app.line.release(call: lastRead)
-                #expect(try !run.lists(Self.firstPressing))
-                #expect(
-                    try run.element(named: "Back", as: .button)?.enabled
-                        == true
-                )
-                let overReturning = try await Self.returnFromADraft(
-                    table: table,
-                    in: run
-                )
-                let over =
-                    overLeaving + overPress + overShowing + overReturning
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try await Self.showMatches(in: run)
+            let table = try ImportListFixture.table(in: run)
+            run.app.line.hold(read: lastRead)
+            let overLeaving = try await run.overBudget(
+                .importPane(.leaveFindOnlineForAFolderBeingRead),
+                settling: "the second folder's results to be read",
+                until: { run.calls(reads).count == 2 }
+            ) {
+                try HostedInput.click(row: 1, in: table)
             }
+            #expect(try run.lists(Self.firstPressing))
+            #expect(
+                try run.element(named: "Back", as: .button)?.enabled
+                    == false
+            )
+            let overPress = try await run.overBudget(
+                .importPane(.pressPreviousFoldersMatch)
+            ) {
+                try ImportPaneFixture.pick(Self.firstPressing, in: run)
+            }
+            #expect(run.calls(Self.selectCall).isEmpty)
+            // The folder's line is the second folder's already.
+            try run.press("Reveal in Finder")
+            try await run.settled()
+            #expect(
+                run.panels.revealed == [ImportPaneFixture.secondKey]
+            )
+
+            let overShowing = try await run.overBudget(
+                .importPane(.showTheSecondFoldersResults)
+            ) {
+                #expect(run.app.line.handOn(read: lastRead))
+            }
+            run.app.line.release(call: lastRead)
+            #expect(try !run.lists(Self.firstPressing))
+            #expect(
+                try run.element(named: "Back", as: .button)?.enabled
+                    == true
+            )
+            let overReturning = try await Self.returnFromADraft(
+                table: table,
+                in: run
+            )
+            let over =
+                overLeaving + overPress + overShowing + overReturning
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

@@ -25,31 +25,32 @@ struct StorageInspectorTests {
     func detailsKeepAPressedRowInView() async throws {
         let release = StorageManagerFixture.local
         let files = (1...40).map(StorageManagerFixture.file)
-        try await StorageManagerFixture.open(files: [release.id: files]) {
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
             run,
             table in
-            try await run.withKeyFocus {
-                try await Self.showFiles(files, in: run, table)
-                let low = try Self.lowestShownRow(of: files, in: run)
+            try await Self.showFiles(files, in: run, table)
+            let low = try Self.lowestShownRow(of: files, in: run)
 
-                let over = try await run.overBudget(
-                    .storageManager(.selectFile)
-                ) {
-                    try run.click(at: low.point)
-                }
-
-                #expect(
-                    try run.detailsHeading()
-                        == low.file.name
-                )
-                #expect(run.calls("storageFile.setId").last == low.file.id)
-                let shown = try #require(
-                    try Self.frames(of: low.file, in: run),
-                    "the list shows no row of \(low.file.originalFilename)"
-                )
-                #expect(shown.list.contains(shown.row))
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            let over = try await run.overBudget(
+                .storageManager(.selectFile)
+            ) {
+                try run.click(at: low.point)
             }
+
+            #expect(
+                try run.detailsHeading()
+                    == low.file.name
+            )
+            #expect(run.calls("storageFile.setId").last == low.file.id)
+            let shown = try #require(
+                try Self.frames(of: low.file, in: run),
+                "the list shows no row of \(low.file.originalFilename)"
+            )
+            #expect(shown.list.contains(shown.row))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -57,50 +58,51 @@ struct StorageInspectorTests {
     func aLateFileAnswerShowsNothing() async throws {
         let release = StorageManagerFixture.local
         let files = (1...2).map(StorageManagerFixture.file)
-        try await StorageManagerFixture.open(files: [release.id: files]) {
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
             run,
             table in
-            try await run.withKeyFocus {
-                try await Self.showFiles(files, in: run, table)
-                let rows = try files.map {
-                    try run.fileRow($0.originalFilename)
-                }
-                let over = try await run.overBudget(
-                    .storageManager(.selectFileBeforeAnswer)
-                ) {
-                    // Nothing is handed on between the clicks, so core has
-                    // answered for neither file at the second one.
-                    for (file, row) in zip(files, rows) {
-                        try run.click(centerOf: row)
-                        try await Wait.untilIdle(
-                            before: ContinuousClock.now.advanced(
-                                by: .seconds(5)
-                            ),
-                            file: #filePath,
-                            line: #line
-                        ) {
-                            run.calls("storageFile.setId").last == file.id
-                        }
+            try await Self.showFiles(files, in: run, table)
+            let rows = try files.map {
+                try run.fileRow($0.originalFilename)
+            }
+            let over = try await run.overBudget(
+                .storageManager(.selectFileBeforeAnswer)
+            ) {
+                // Nothing is handed on between the clicks, so core has
+                // answered for neither file at the second one.
+                for (file, row) in zip(files, rows) {
+                    try run.click(centerOf: row)
+                    try await Wait.untilIdle(
+                        before: ContinuousClock.now.advanced(
+                            by: .seconds(5)
+                        ),
+                        file: #filePath,
+                        line: #line
+                    ) {
+                        run.calls("storageFile.setId").last == file.id
                     }
-                    #expect(
-                        run.app.line.handOn(read: "StorageFileSubscription")
-                    )
-                    try await Wait.untilTaken(
-                        window: run.window,
-                        fake: run.app.line
-                    )
-                    // Read inside the count: only the screen between core's
-                    // two answers shows what the first one draws.
-                    #expect(
-                        try run.detailsHeading() == nil
-                    )
                 }
                 #expect(
-                    try run.detailsHeading()
-                        == files[1].name
+                    run.app.line.handOn(read: "StorageFileSubscription")
                 )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try await Wait.untilTaken(
+                    window: run.window,
+                    fake: run.app.line
+                )
+                // Read inside the count: only the screen between core's
+                // two answers shows what the first one draws.
+                #expect(
+                    try run.detailsHeading() == nil
+                )
             }
+            #expect(
+                try run.detailsHeading()
+                    == files[1].name
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

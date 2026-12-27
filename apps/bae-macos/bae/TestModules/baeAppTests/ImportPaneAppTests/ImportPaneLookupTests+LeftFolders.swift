@@ -68,7 +68,8 @@ extension ImportPaneLookupTests {
     )
     func anImportWaitsForTheCoverOfAFolderLeftAndShownAgain() async throws {
         let drop = PendingWrite.droppedCover
-        try await Self.withTwoFolders(holding: drop.call) { run in
+        try await Self.withTwoFolders(takesKey: false, holding: drop.call) {
+            run in
             try await drop.press(in: run)
             try await run.settled("the cover to be sent") {
                 run.calls(drop.call).count == 1
@@ -146,16 +147,18 @@ extension ImportPaneLookupTests {
     /// Opens the pane on the fixture's folder, in a list with a second one, and
     /// runs `body` with core's answer to each call of `call` held.
     private static func withTwoFolders(
+        takesKey: Bool = true,
         holding call: String,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await ImportPaneFixture.openInMainWindow(
+            takesKey: takesKey,
             candidate: candidateWithAnUnboundSheet
         ) { fake in
             answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
-            try await run.withKeyFocus {
+            try await run.withKeyFocusIfWindowTakesKey {
                 run.app.line.hold(call: call)
                 try await body(run)
             }

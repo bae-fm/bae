@@ -21,6 +21,17 @@ protocol PointerAnsweringWindow: NSWindow {
 /// views lay out again at each step, so the work a test counts would follow
 /// the Mac's load.
 class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
+    /// A test's window around `content`: one that can become key, or one that
+    /// never does (`SnapshotTestWindow`), whose tables take each press whether
+    /// or not the Mac's key focus is bae's.
+    static func around(_ content: NSViewController, takesKey: Bool)
+        -> PointerOutsideWindow
+    {
+        takesKey
+            ? PointerOutsideWindow(contentViewController: content)
+            : SnapshotTestWindow(contentViewController: content)
+    }
+
     /// Where the window answers that the pointer is, in its coordinates.
     var pointer = NSPoint(x: -1, y: -1)
 
