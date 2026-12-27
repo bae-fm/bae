@@ -53,10 +53,9 @@ struct PlaylistEntryList: View {
     /// library stores.
     @State
     private var held: HeldWhileWriting<[String]>?
-    /// Where the tracks dragged in from the window would go, while the
-    /// pointer holds them over a row.
+    /// The drag from the window that the pointer holds over the list.
     @State
-    private var dropping: PlaylistDropTarget?
+    private var dropping: PlaylistWindowDrag?
     /// Where the list wrote dropped tracks, which it marks until the write
     /// returns and the playlist's rows hold them.
     @State
@@ -116,7 +115,7 @@ struct PlaylistEntryList: View {
         .onChange(of: yours) {
             if !yours {
                 reorder.cancel()
-                dropping = nil
+                dropping?.target = nil
             }
         }
         .onDrop(
@@ -136,7 +135,7 @@ struct PlaylistEntryList: View {
         .overlay(alignment: .topLeading) {
             insertLine(
                 reorder.lifted?.target?.edge ?? inserting?.edge
-                    ?? dropping?.edge
+                    ?? dropping?.target?.edge
             )
         }
         .overlay { floatingLayer }
@@ -252,9 +251,16 @@ private enum PlaylistDropTarget {
     }
 }
 
+/// A drag of tracks or albums from the window, from when it comes over the
+/// list until it leaves the list or the person lets go of it.
+private struct PlaylistWindowDrag {
+    /// Where the tracks would go, or nil where the list takes none.
+    var target: PlaylistDropTarget?
+}
+
 /// Tracks and albums dragged in from the window over the playlist's rows:
 /// while they are held over a row, or over a list with no entries,
-/// `dropping` is where they would go, and letting go hands their strings and
+/// `dropping` has where they would go, and letting go hands their strings and
 /// that place to `drop`. Only an owner's list `accepts` them.
 private struct PlaylistDropDelegate: DropDelegate {
     let accepts: Bool
@@ -264,7 +270,7 @@ private struct PlaylistDropDelegate: DropDelegate {
     /// location is too.
     let reorder: PlaylistReorderDrag
     @Binding
-    var dropping: PlaylistDropTarget?
+    var dropping: PlaylistWindowDrag?
     let drop: (_ dropped: [String], _ target: PlaylistDropTarget) -> Void
     /// Shows that a drop's items failed to load.
     let failed: @MainActor (DisplayError) -> Void
@@ -286,9 +292,15 @@ private struct PlaylistDropDelegate: DropDelegate {
         accepts && info.hasItemsConforming(to: [UTType.plainText])
     }
 
+    func dropEntered(info: DropInfo) {
+        dropping = PlaylistWindowDrag(target: target(at: info.location.y))
+    }
+
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        dropping = target(at: info.location.y)
-        return DropProposal(operation: dropping == nil ? .forbidden : .copy)
+        let target = target(at: info.location.y)
+        // macOS 27.0 updates a drag once more after its drop.
+        dropping?.target = target
+        return DropProposal(operation: target == nil ? .forbidden : .copy)
     }
 
     func dropExited(info _: DropInfo) {
