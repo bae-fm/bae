@@ -34,8 +34,8 @@ extension QueueTableController {
     /// Has the table show its rows, which `difference` makes from those of
     /// `old` that it shows now, with the row `kept`, at its index before and
     /// after, where it is on screen. Each other row on screen moves from where
-    /// it stood on a spring, as core's motion model says, and the entry
-    /// `dropped` shows over the others meanwhile.
+    /// it stood on a spring, as core's motion model says, and the row at the
+    /// index `dropped`, after the change, shows over the others meanwhile.
     ///
     /// The table removes and inserts the rows of `difference`, or, given
     /// `move`, moves that one row, which keeps the row's view and so runs no
@@ -45,7 +45,7 @@ extension QueueTableController {
         from old: QueueDrawnRows,
         moving move: (from: Int, to: Int)? = nil,
         keeping kept: (old: Int, new: Int)?,
-        dropped: String? = nil
+        dropped: Int? = nil
     ) {
         let offset = scrollView.contentView.bounds.minY
         let new = drawn
@@ -84,11 +84,8 @@ extension QueueTableController {
                     motion: moves,
                     leaving: leaving,
                     now: now,
-                    rows: rows,
                     offsetBefore: offset,
-                    dropped: dropped.flatMap { id in
-                        rows.firstIndex { $0.entryId == id }
-                    }
+                    dropped: dropped
                 ),
                 bugReporter: bugReporter
             )

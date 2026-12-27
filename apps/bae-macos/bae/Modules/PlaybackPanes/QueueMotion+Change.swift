@@ -9,6 +9,16 @@ struct QueueLeavingRow {
     let picture: QueueRowPicture
 }
 
+/// What a change does with a row on its way.
+private enum QueueRowStep {
+    /// The row goes on, moved by this distance.
+    case moves(QueueRowDistance)
+    /// The row goes on, and the change does not move it.
+    case holds
+    /// The row left the queue off screen, so it goes with its springs.
+    case ends
+}
+
 /// A change of the table's rows, once the table shows the rows after it.
 struct QueueMotionChange {
     /// Where core's model says the rows start, and where they go.
@@ -18,8 +28,6 @@ struct QueueMotionChange {
     /// The index after the change of each row on its way or leaving that the
     /// queue still has, by its index before.
     let now: [Int: Int]
-    /// The rows that the table shows.
-    let rows: [QueueTableRow]
     /// How far the table was scrolled before the change.
     let offsetBefore: CGFloat
     /// The index of the dropped row, which shows over the others.
@@ -61,35 +69,14 @@ extension QueueMotion {
         var leaving = Dictionary(
             uniqueKeysWithValues: change.leaving.map { (Int($0.row.index), $0) }
         )
-        // The rows that left the queue before the change go on fading at
-        // their places in the view.
-        for picture in moving.compactMap(\.faded) {
-            scroll(picture, with: change)
-        }
-        // A row that left the queue off screen goes with its springs.
-        moving.removeAll { row in
-            guard case .view(let index) = row.shown,
-                change.now[index] == nil, leaving[index] == nil
-            else { return false }
-            run(row, on: nil)
-            return true
-        }
         var distances: [(QueueMovingRow, QueueRowDistance)] = []
-        for row in moving where row.index != nil {
-            if let index = row.index,
-                case .view = row.shown,
-                let leaves = leaving.removeValue(forKey: index)
-            {
-                // It goes off screen or leaves the queue, so a picture takes
-                // it over.
-                run(row, on: nil)
-                put(leaves.picture, as: leaves.row)
-                row.shown = .picture(leaves.picture, index: change.now[index])
-                distances.append((row, distance(of: leaves.row)))
+        moving = moving.filter { row in
+            switch follow(row, change, starts: starts, leaving: &leaving) {
+            case .moves(let distance): distances.append((row, distance))
+            case .holds: break
+            case .ends: return false
             }
-            else if let distance = follow(row, change, starts: starts) {
-                distances.append((row, distance))
-            }
+            return true
         }
         let taken = Set(moving.compactMap(\.index))
         for (index, start) in starts where !taken.contains(index) {
@@ -108,34 +95,48 @@ extension QueueMotion {
         return distances
     }
 
-    /// Takes `row`, which stays on screen or off it, or left the queue while
-    /// off screen, to where the table has it now, and gives how far the change
-    /// moves it. `starts` is how far it moves each row on screen, by its index
-    /// after the change.
+    /// Takes `row` to where the table has it after `change`. `starts` is how
+    /// far the change moves each row on screen, by its index after the change,
+    /// and `leaving` the rows that leave, by their index before it, from which
+    /// this takes `row`'s.
     private func follow(
         _ row: QueueMovingRow,
         _ change: QueueMotionChange,
-        starts: [Int: QueueRowDistance]
-    ) -> QueueRowDistance? {
+        starts: [Int: QueueRowDistance],
+        leaving: inout [Int: QueueLeavingRow]
+    ) -> QueueRowStep {
         switch row.shown {
         case .view(let index):
+            if let leaves = leaving.removeValue(forKey: index) {
+                // It goes off screen or leaves the queue, so a picture takes
+                // it over.
+                run(row, on: nil)
+                put(leaves.picture, as: leaves.row)
+                row.shown = .picture(leaves.picture, index: change.now[index])
+                return .moves(distance(of: leaves.row))
+            }
             guard let now = change.now[index] else {
-                preconditionFailure("a row gone off screen is taken out first")
+                // A row that left the queue off screen goes with its springs.
+                run(row, on: nil)
+                return .ends
             }
             row.shown = .view(now)
-            return starts[now]
+            return starts[now].map { .moves($0) } ?? .holds
         case .picture(let picture, let index?):
             if let now = change.now[index] {
-                return bring(row, picture, to: now, change)
+                return .moves(bring(row, picture, to: now, change))
             }
             // It left the queue on its way off screen: it fades where it is.
             scroll(picture, with: change)
             let fade = picture.alphaValue
             picture.alphaValue = 0
             row.shown = .picture(picture, index: nil)
-            return QueueRowDistance(below: 0, fade: fade)
-        case .picture(_, nil):
-            preconditionFailure("a row that fades has no place to follow to")
+            return .moves(QueueRowDistance(below: 0, fade: fade))
+        case .picture(let picture, nil):
+            // It left the queue before the change: it goes on fading at its
+            // place in the view.
+            scroll(picture, with: change)
+            return .holds
         }
     }
 

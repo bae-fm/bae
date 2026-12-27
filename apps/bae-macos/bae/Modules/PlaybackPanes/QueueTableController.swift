@@ -170,12 +170,12 @@ final class QueueTableController: NSObject {
 
     /// Brings the table's rows to the lanes. The rows on screen stay where
     /// they are as rows come or go above them, and the others move to their
-    /// places. `dropped` says that the change shows where the person dropped a
-    /// row. `returned` is the place at the drop of the row kept from a drop
-    /// whose write this change shows as returned.
+    /// places. A change that shows where the person dropped a row gives that
+    /// row's index as `dropped`. `returned` is the place at the drop of the
+    /// row kept from a drop whose write this change shows as returned.
     private func reconcile(
         reloading: Bool = false,
-        dropped: Bool = false,
+        dropped: Int? = nil,
         returned: UInt32? = nil
     ) {
         defer { bringListUpToDate() }
@@ -208,7 +208,7 @@ final class QueueTableController: NSObject {
             return
         }
         let kept =
-            dropped
+            dropped != nil
             ? keptRowOfDrop(through: difference)
             : keptRow(
                 through: difference,
@@ -220,7 +220,7 @@ final class QueueTableController: NSObject {
             difference,
             from: before,
             keeping: kept,
-            dropped: dropped ? dragged?.item.id : nil
+            dropped: dropped
         )
     }
 
@@ -724,7 +724,7 @@ extension QueueTableController {
                 from: before,
                 moving: (lane.start + index, lane.start + to),
                 keeping: keptRowOfDrop(through: difference),
-                dropped: dragged.item.id
+                dropped: lane.start + to
             )
         }
         else {
@@ -741,7 +741,8 @@ extension QueueTableController {
                 dragged: dragged.item.id,
                 context: origin.context
             )
-            reconcile(dropped: true)
+            // The lane starts where it did: only its own rows change.
+            reconcile(dropped: lane.start + at)
         }
     }
 
@@ -786,6 +787,18 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
     ) {
         if rows.indices.contains(row) {
             motion.drew(rows[row], at: row, bugReporter: bugReporter)
+        }
+        else {
+            // AppKit adds row views for rows that the table has, in an
+            // animated change too: its index -1 is for the views it removes.
+            logger.reportBug(
+                operation: "show a row of the queue",
+                detail: AppBug(
+                    "the queue's table added a view outside its rows",
+                    localDetail: "row \(row) of \(rows.count)"
+                ),
+                to: surroundings?.bugReporter
+            )
         }
         motion.added(rowView, at: row)
     }
