@@ -14,17 +14,12 @@ enum TestPasteboard {
     /// copy buttons call, and so do AppKit's text editing and menus. No
     /// documented setting gives a process another general pasteboard.
     static func install() {
-        guard
-            let general = class_getClassMethod(
-                NSPasteboard.self,
-                #selector(getter: NSPasteboard.general)
-            )
-        else {
-            preconditionFailure("NSPasteboard has no generalPasteboard")
-        }
         let own = pasteboard
         let answer: @convention(block) (AnyClass) -> NSPasteboard = { _ in own }
-        method_setImplementation(general, imp_implementationWithBlock(answer))
+        NSPasteboard.replaceClassMethod(
+            #selector(getter: NSPasteboard.general),
+            with: imp_implementationWithBlock(answer)
+        )
     }
 
     /// Removes the pasteboard from the pasteboard server, which would otherwise

@@ -33,6 +33,7 @@ bae_swift_test_library(
         "LeasedDisplay.swift",
         "MenuLookup.swift",
         "NSBitmapImageRep+Ink.swift",
+        "NSObject+ReplaceClassMethod.swift",
         "NSScrollView+Wheel.swift",
         "NSTextView+CharacterBox.swift",
         "NSView+FirstDescendant.swift",

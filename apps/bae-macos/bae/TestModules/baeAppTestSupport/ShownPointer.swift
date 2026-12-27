@@ -19,15 +19,10 @@ enum ShownPointer {
     /// the pointer first: the window server ignores
     /// `NSCursor.setHiddenUntilMouseMoves` from an app that is not active.
     static func install() {
-        guard
-            let isHidden = class_getClassMethod(
-                NSCursor.self,
-                NSSelectorFromString("_isHidden")
-            )
-        else {
-            preconditionFailure("NSCursor has no _isHidden")
-        }
         let answer: @convention(block) (AnyClass) -> Bool = { _ in false }
-        method_setImplementation(isHidden, imp_implementationWithBlock(answer))
+        NSCursor.replaceClassMethod(
+            NSSelectorFromString("_isHidden"),
+            with: imp_implementationWithBlock(answer)
+        )
     }
 }
