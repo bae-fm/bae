@@ -124,6 +124,25 @@ pub fn person_rows_arrive() -> WorkBudget {
     WorkBudget::discrete("person-rows-arrive").allow_draws(2, "GPUI draws the count and the rows")
 }
 
+/// The sections and a section's list hear of one more row in a section that shows each of its
+/// rows.
+pub fn person_section_gains_row() -> WorkBudget {
+    WorkBudget::discrete("person-section-gains-row").allow_draws(
+        5,
+        "GPUI draws the sections' answer, the count, the rows, and the rows the list reads for \
+         the one more place in view",
+    )
+}
+
+/// Rows arrive above the last row that a section of a person's page shows of its list, on top of
+/// the page, which moves that row off the page.
+pub fn person_row_leaves_preview() -> WorkBudget {
+    WorkBudget::discrete("person-row-leaves-preview").allow_draws(
+        3,
+        "GPUI draws the count, the rows, and the rows the list reads once it keeps no row",
+    )
+}
+
 /// Rows arrive above the top row of a section of a person's page, which moves that row past the
 /// rows the page had laid out of the section: the list's answer lays it out and keeps it.
 pub fn person_rows_reach_kept_row() -> WorkBudget {

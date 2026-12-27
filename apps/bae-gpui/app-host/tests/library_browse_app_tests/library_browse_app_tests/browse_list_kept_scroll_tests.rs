@@ -28,6 +28,19 @@ fn grown(added: usize) -> Listed {
     grown
 }
 
+/// [`listed`] without the artist at `at`.
+fn shrunk(at: usize) -> Listed {
+    let mut shrunk = listed();
+    shrunk.artists.remove(at);
+    shrunk
+}
+
+/// Answer the list's reads from `listed` from now on, the open ones included.
+fn relist(window: &mut PeopleWindow, listed: Listed) {
+    let listing = window.listing.clone();
+    window.update(move |_| listing.change(listed.rows(), Vec::new()));
+}
+
 fn artists_offset(window: &PeopleWindow) -> Pixels {
     window.read(|cx| window.session.read(cx).artists_scroll().borrow().offset)
 }
@@ -225,6 +238,68 @@ async fn a_reversed_sort_does_not_follow_the_top_row(cx: &mut TestAppContext) {
 
     assert_eq!(artists_offset(&window), px(0.));
     assert_eq!(window.painted("Artist ")[0], format!("Artist {:03}", count - 1));
+}
+
+#[gpui::test]
+async fn a_row_that_arrives_above_leaves_the_top_row_in_place(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let kept = artists_offset(&window);
+    let shown = window.painted("Artist ");
+
+    relist(&mut window, grown(1));
+
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), kept + GpuiLibraryRow::height());
+}
+
+#[gpui::test]
+async fn at_the_top_a_row_that_arrives_above_leaves_the_top_row_in_place(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    let shown = window.painted("Artist ");
+
+    relist(&mut window, grown(1));
+
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), GpuiLibraryRow::height());
+}
+
+#[gpui::test]
+async fn a_row_that_leaves_above_leaves_the_top_row_in_place(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let kept = artists_offset(&window);
+    let shown = window.painted("Artist ");
+
+    relist(&mut window, shrunk(3));
+
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), kept - GpuiLibraryRow::height());
+}
+
+#[gpui::test]
+async fn at_the_end_a_count_before_its_rows_keeps_the_top_row(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-100_000.);
+    let end = artists_offset(&window);
+    let shown = window.painted("Artist ");
+
+    window.line.hold("subscribe_list_view");
+    let listing = window.listing.clone();
+    window.begin(move |_| listing.change(shrunk(3).rows(), Vec::new()));
+    assert!(window.line.hand_on("subscribe_list_count"), "the count owes no answer");
+    window.wait_for_read();
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), end);
+
+    window.line.release("subscribe_list_view");
+    window.settle();
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), end - GpuiLibraryRow::height());
 }
 
 #[gpui::test]

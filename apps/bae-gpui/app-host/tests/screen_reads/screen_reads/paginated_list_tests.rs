@@ -196,6 +196,23 @@ fn a_row_kept_off_screen_is_reported_as_a_screen_of_rows(cx: &mut TestAppContext
     test.list.read_with(cx, |list, _| assert_eq!(list.viewport(), 20..31));
 }
 
+/// A screen scrolled away from every row of the list names none on top.
+#[gpui::test]
+fn a_list_with_no_top_row_reports_the_rows_the_screen_holds(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["first", "second", "third"], 2000);
+    test.settle(cx);
+    test.list.update(cx, |list, _| {
+        list.set_visible(10..21, Some(ListAnchor { position: 10, offset: px(0.) }));
+    });
+    assert_eq!(test.probe.reads.borrow().last(), Some(&(10, 20)));
+
+    test.list.update(cx, |list, _| list.set_visible(1000..1011, None));
+
+    assert_eq!(test.probe.reads.borrow().last(), Some(&(1000, 1010)));
+}
+
 #[gpui::test]
 fn the_list_sums_how_far_core_moved_its_top_row(cx: &mut TestAppContext) {
     let test = TestList::new(cx);

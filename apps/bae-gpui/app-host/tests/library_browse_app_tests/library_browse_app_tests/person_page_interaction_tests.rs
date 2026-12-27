@@ -16,8 +16,8 @@ use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures};
 use bae_gpui_library_browse::GpuiLibraryPage;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{
-    person_press, person_renamed, person_rows_arrive, person_rows_reach_kept_row, person_scroll,
-    person_see_all,
+    person_press, person_renamed, person_row_leaves_preview, person_rows_arrive,
+    person_rows_reach_kept_row, person_scroll, person_section_gains_row, person_see_all,
 };
 use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
@@ -794,6 +794,96 @@ fn the_section_with_the_top_row_alone_reports_that_it_keeps_it(cx: &mut TestAppC
     scroll_into_works(&mut stage, 17, cx);
     assert!(stage.reported(works_kind).1);
     assert!(!stage.reported(albums_kind).1);
+    stage.close();
+}
+
+/// The page of a person with two bands, eight works and thirty members, all of them shown.
+fn works_between_bands_and_members(cx: &mut TestAppContext) -> PersonStage {
+    let (bands, works_kind) = (BridgePersonSectionKind::MemberOf, BridgePersonSectionKind::Works);
+    let members_kind = BridgePersonSectionKind::Members;
+    let sections = vec![
+        section(bands.clone(), 2, 2),
+        section(works_kind.clone(), 8, 8),
+        section(members_kind.clone(), 30, 30),
+    ];
+    let mut fixtures = fixtures(sections, Vec::new());
+    fixtures.lists.set(list_key(bands), vec![Ok(members(0, 2))]);
+    fixtures.lists.set(list_key(works_kind), vec![Ok(works(8, 8, false))]);
+    fixtures.lists.set(list_key(members_kind), vec![Ok(members(200, 30))]);
+    PersonStage::open(fixtures, cx)
+}
+
+/// The sections of [`works_between_bands_and_members`] with `bands` bands and `works` works.
+fn bands_works_members(bands: u64, works: u64) -> BridgePersonSections {
+    let sections = vec![
+        section(BridgePersonSectionKind::MemberOf, bands, bands),
+        section(BridgePersonSectionKind::Works, works, works),
+        section(BridgePersonSectionKind::Members, 30, 30),
+    ];
+    BridgePersonSections { sections }
+}
+
+#[gpui::test]
+fn the_header_at_the_top_stays_as_a_row_arrives(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::MemberOf;
+    let mut stage = works_between_bands_and_members(cx);
+    // The person's name, which the works' composer lines repeat further down.
+    let name = stage.tops("Person Name")[0].clone();
+    let heading = stage.tops("Member of");
+    let first = stage.tops("Band Name ")[0].1;
+    // The header is on top, so no section keeps a top row, and core moves no window.
+    assert!(!stage.reported(kind.clone()).1);
+    stage.work.take();
+    stage.people.answer_sections(PERSON, bands_works_members(3, 8));
+    stage.list_changed(list_key(kind), below(members(100, 1), members(0, 2)), 0, cx);
+    person_section_gains_row().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops("Person Name")[0], name);
+    assert_eq!(stage.tops("Member of"), heading);
+    assert_eq!(stage.tops("Band Name ")[0], ("Band Name 100".to_owned(), first));
+    stage.close();
+}
+
+#[gpui::test]
+fn a_row_that_arrives_first_shows_under_the_heading_at_the_top(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut stage = works_between_bands_and_members(cx);
+    // The first work is still whole, under the heading that is on top of the page.
+    scroll_into_works(&mut stage, 0, cx);
+    assert!(!stage.reported(kind.clone()).1);
+    let first = stage.tops("Work Title ")[0].clone();
+    assert_eq!(first.0, "Work Title 0");
+    stage.work.take();
+    stage.people.answer_sections(PERSON, bands_works_members(2, 9));
+    let rows = showing(below(works_from(100, 1), works(8, 8, false)), 9);
+    stage.list_changed(list_key(kind), rows, 0, cx);
+    person_section_gains_row().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops("Work Title ")[0], ("Work Title 100".to_owned(), first.1));
+    stage.close();
+}
+
+#[gpui::test]
+fn a_row_pushed_past_its_sections_end_leaves_the_page_there(cx: &mut TestAppContext) {
+    let (kind, members_kind) = (BridgePersonSectionKind::Works, BridgePersonSectionKind::Members);
+    let sections = vec![section(kind.clone(), 30, 8), section(members_kind.clone(), 30, 30)];
+    let mut fixtures = fixtures(sections, Vec::new());
+    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(30, 8, false))]);
+    fixtures.lists.set(list_key(members_kind), vec![Ok(members(200, 30))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    stage.show_errors();
+    // The last row the page shows of the works is on top.
+    scroll_into_works(&mut stage, 7, cx);
+    stage.scroll_down(px(45.), cx);
+    assert_eq!(stage.reported(kind.clone()), (7, true));
+    let last = stage.tops("Work Title ").pop().expect("the last work shows");
+    assert_eq!(last.0, "Work Title 7");
+    let members_heading = stage.tops("Members");
+    stage.work.take();
+    let rows = showing(below(works_from(100, 1), works(30, 8, false)), 8);
+    stage.list_changed(list_key(kind), rows, 1, cx);
+    person_row_leaves_preview().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops("Work Title ").pop(), Some(("Work Title 6".to_owned(), last.1)));
+    assert_eq!(stage.tops("Members"), members_heading);
+    assert_eq!(stage.take_error(), None);
     stage.close();
 }
 
