@@ -11,11 +11,13 @@ import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 
 /**
  * The words that core's catalog and error lines make for the activity's reads: sync's failure as the
- * person reads it (nothing for a cancellation), and what holds each queue back. They resolve through
+ * person reads it (nothing for a cancellation), the full disk that stopped a write, and what holds
+ * each queue back. They resolve through
  * the bridge, so the list is handed them rather than making them.
  */
 data class ActivityWords(
     val failure: DisplayError?,
+    val fullDisk: DisplayError?,
     val uploadsWait: String?,
     val pinsWait: String?,
 )
@@ -27,6 +29,7 @@ internal fun activityWords(
     pins: BridgeDownloadQueueActivity?,
 ) = ActivityWords(
     failure = indicator?.failure?.let { context.displayError(it) },
+    fullDisk = indicator?.fullDisk?.let { context.displayError(it) },
     uploadsWait = uploads?.wait?.let { context.uploadQueueWaitText(it) },
     pinsWait = pins?.wait?.let { context.queueWaitText(it) },
 )

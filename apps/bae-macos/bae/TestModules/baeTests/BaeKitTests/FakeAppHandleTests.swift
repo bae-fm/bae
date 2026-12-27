@@ -32,7 +32,8 @@ struct FakeAppHandleTests {
         let indicator = BridgeSyncIndicator(
             moving: true,
             held: false,
-            failure: nil
+            failure: nil,
+            fullDisk: nil
         )
         handle.fakeSync.syncStatus.values.owe(snapshot())
         handle.fakeSync.syncIndicator.values.owe(indicator)

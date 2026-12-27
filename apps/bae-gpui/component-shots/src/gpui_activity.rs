@@ -135,7 +135,10 @@ fn status_unknown(activity: &SyncActivityStore, cx: &mut App) {
 fn sync_needs_you(activity: &SyncActivityStore, cx: &mut App) {
     let category = BridgeErrorCategory::SignedOut { provider: BridgeCloudProvider::Dropbox };
     let failure = Some(BridgeError::diagnostic(category, "the token was revoked"));
-    activity.apply_indicator(BridgeSyncIndicator { moving: false, held: false, failure }, cx);
+    activity.apply_indicator(
+        BridgeSyncIndicator { moving: false, held: false, failure, full_disk: None },
+        cx,
+    );
     activity.apply_syncing(true, cx);
 }
 

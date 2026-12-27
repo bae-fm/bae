@@ -72,7 +72,12 @@ async fn done_on_add_device_ends_the_pairing(_cx: &mut TestAppContext) {
 async fn open_uploading() -> FakeApp {
     let app = open(|_| {}).await;
     let sync = app.host.opened_settings().sync();
-    sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
+    sync.indicator.owe(Ok(BridgeSyncIndicator {
+        moving: true,
+        held: false,
+        failure: None,
+        full_disk: None,
+    }));
     sync.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
         batch: BridgeTransferBatch { done: 1, total: 2 },
         wait: None,

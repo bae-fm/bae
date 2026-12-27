@@ -5,7 +5,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.coreString
 
 /** The problems the Activity sheet lists, each of which the person can dismiss from it. */
-enum class ActivityProblemId { SIGN_IN_SETTINGS, SYNC_STATUS_UNREAD, SYNC_FAILURE }
+enum class ActivityProblemId { SIGN_IN_SETTINGS, SYNC_STATUS_UNREAD, SYNC_FAILURE, FULL_DISK }
 
 /**
  * A problem of the app's own that the Activity sheet lists while a library is open: [title] says

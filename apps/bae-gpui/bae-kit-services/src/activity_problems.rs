@@ -8,6 +8,8 @@ pub enum ActivityProblemId {
     LibraryLoad,
     SyncStatusUnread,
     SyncFailure,
+    /// A full disk stopped a write that nobody waited for.
+    FullDisk,
     SubsonicNotRunning,
 }
 
@@ -42,6 +44,10 @@ impl ActivityProblems {
         }
         if indicator.and_then(|indicator| indicator.failure.as_ref()).is_some_and(has_diagnostic) {
             self.listed.push(SyncFailure);
+        }
+        if indicator.and_then(|indicator| indicator.full_disk.as_ref()).is_some_and(has_diagnostic)
+        {
+            self.listed.push(FullDisk);
         }
         if matches!(subsonic, BridgeSubsonicStatus::NotRunning { .. }) {
             self.listed.push(SubsonicNotRunning);

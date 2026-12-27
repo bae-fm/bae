@@ -6,8 +6,10 @@
 use crate::types::BridgeDownloadQueueActivity;
 use bae_bridge_shared::BridgeError;
 use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{at_most_one, DbError, Store};
+use bae_sync_status::full_disk::FullDiskCauses;
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
 use bae_transfers::DownloadKind;
 
@@ -34,14 +36,14 @@ coven::fragment!(
 "#
 );
 
-// What the activity indicator shows: sync's failure, whether it spins and
-// whether it shows the pause symbol. The Activity panel lists the failure
-// under Needs attention from this read too. Each line's bar is not part of
-// it: the bar changes with each part a provider confirms or a download
-// receives, and travels on the Activity bars' stream. The indicator spins
-// while bytes move, not while a queue only holds work: a pass alone doesn't
-// count, since one runs every half minute while idle and would blink the
-// indicator for nothing.
+// What the activity indicator shows: sync's failure, the full disk that
+// stopped a write, whether it spins and whether it shows the pause symbol.
+// The Activity panel lists the failure and the full disk under Needs attention
+// from this read too. Each line's bar is not part of it: the bar changes with
+// each part a provider confirms or a download receives, and travels on the
+// Activity bars' stream. The indicator spins while bytes move, not while a
+// queue only holds work: a pass alone doesn't count, since one runs every half
+// minute while idle and would blink the indicator for nothing.
 coven::read!(
     SyncIndicatorShown
     record Option<BridgeSyncIndicator> {
@@ -49,11 +51,14 @@ coven::read!(
         held = movement.held,
         failure: Option<bae_bridge_shared::BridgeError> =
             crate::reads::sync_activity::failure(current)?,
+        full_disk: Option<bae_bridge_shared::BridgeError> =
+            crate::reads::sync_activity::full_disk(current, stopped)?,
     },
     r#"
-    SELECT current.*, movement.*
+    SELECT current.*, movement.*, stopped.*
     FROM @bae_sync_status::sync_status::fragments::CurrentSyncStatus AS current
     JOIN @crate::reads::sync_activity::TransferMovement AS movement ON 1
+    LEFT JOIN @bae_sync_status::full_disk::FullDiskCauses AS stopped ON 1
 "#
 );
 
@@ -131,6 +136,20 @@ coven::read!(
 /// Sync's failure, such as being offline; `None` while sync has none.
 pub(crate) fn failure(current: CurrentSyncStatus) -> Result<Option<BridgeError>, DbError> {
     Ok(current.into_snapshot()?.failure().map(BridgeError::from_core))
+}
+
+/// The full disk that stopped a write, `stopped`; `None` while there is none,
+/// and while sync's own failure is a full disk, which says the same.
+pub(crate) fn full_disk(
+    current: CurrentSyncStatus,
+    stopped: Option<FullDiskCauses>,
+) -> Result<Option<BridgeError>, DbError> {
+    let Some(stopped) = stopped else { return Ok(None) };
+    let sync_says_so = current.into_snapshot()?.failure().is_some_and(|failure| {
+        let UiError::Diagnostic { category, .. } = failure;
+        category == UiErrorCategory::DiskFull
+    });
+    Ok((!sync_says_so).then(|| BridgeError::from_core(stopped.into_error())))
 }
 
 pub(crate) fn syncing(current: CurrentSyncStatus) -> Result<bool, DbError> {

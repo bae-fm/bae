@@ -210,6 +210,47 @@ extension TitleBarInteractionTests {
         }
     }
 
+    @Test("A full disk's row opens its line and causes")
+    func aFullDiskOpensItsLineAndCauses() async throws {
+        try await Self.open { app, run in
+            app.handle.deliverSyncIndicator(
+                BridgeSyncIndicator(
+                    moving: false,
+                    held: false,
+                    failure: nil,
+                    fullDisk: .Diagnostic(
+                        category: .diskFull,
+                        detail: "os error 28"
+                    )
+                )
+            )
+            try await run.withKeyFocus {
+                try await Self.openActivity(run)
+                let problem = try await run.layerElement(
+                    "bae could not save a change"
+                )
+                try await run.checkBudget(.activity(.openProblem)) {
+                    try run.press(problem)
+                    try await run.settled("the problem's alert to open") {
+                        run.popover == nil && run.window.attachedSheet != nil
+                    }
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                for said in [
+                    "There is no space left. Free up some space.",
+                    "os error 28",
+                ] {
+                    #expect(words.contains { $0.contains(said) }, "\(words)")
+                }
+                try await run.closeAlert(
+                    saying: "bae could not save a change",
+                    over: run.window
+                )
+            }
+        }
+    }
+
     @Test("The open panel closes as the last transfer ends")
     func thePanelLeavesWithTheButton() async throws {
         try await Self.open { app, run in
@@ -357,7 +398,8 @@ extension TitleBarInteractionTests {
                 held: held,
                 failure: failing
                     ? .Diagnostic(category: .internal, detail: "dns error")
-                    : nil
+                    : nil,
+                fullDisk: nil
             )
         )
         try await run.settled("sync's new state")

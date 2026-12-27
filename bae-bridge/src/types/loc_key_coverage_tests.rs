@@ -71,6 +71,7 @@ const DIRECT_KEYS: &[&str] = &[
     // The Activity panel.
     "core.activity.title",
     "core.activity.attention",
+    "core.activity.change_not_saved",
     "core.activity.transfers",
     "core.activity.open_settings",
     "core.activity.syncing",

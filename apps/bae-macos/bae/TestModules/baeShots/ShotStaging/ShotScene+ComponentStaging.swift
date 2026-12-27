@@ -820,6 +820,11 @@ struct ActivityShot {
     let movingToThisDevice: BridgeDownloadQueueActivity?
 
     var indicator: BridgeSyncIndicator {
-        BridgeSyncIndicator(moving: moving, held: held, failure: failure)
+        BridgeSyncIndicator(
+            moving: moving,
+            held: held,
+            failure: failure,
+            fullDisk: nil
+        )
     }
 }

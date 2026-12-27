@@ -46,7 +46,11 @@ class AndroidActivityShots : BaeBoardShot() {
                             ),
                     )
                 }
-            ActivityContent(activity = paused, pins = 0.3, words = ActivityWords(failure = null, uploadsWait = null, pinsWait = "Paused"))
+            ActivityContent(
+                activity = paused,
+                pins = 0.3,
+                words = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = "Paused"),
+            )
         }
 
     @Test
@@ -60,7 +64,13 @@ class AndroidActivityShots : BaeBoardShot() {
         component("android.component.activity.sync-needs-you") {
             ActivityContent(
                 activity = PreviewData.syncActivity(needsAttention = true),
-                words = ActivityWords(failure = DisplayError("Sync cannot send a change."), uploadsWait = null, pinsWait = null),
+                words =
+                    ActivityWords(
+                        failure = DisplayError("Sync cannot send a change."),
+                        fullDisk = null,
+                        uploadsWait = null,
+                        pinsWait = null,
+                    ),
             )
         }
 
@@ -76,7 +86,7 @@ internal fun ActivityContent(
     activity: PreviewActivity?,
     uploads: Double = 0.0,
     pins: Double = 0.0,
-    words: ActivityWords = ActivityWords(failure = null, uploadsWait = null, pinsWait = null),
+    words: ActivityWords = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = null),
     error: DisplayError? = null,
     app: List<AppProblem> = emptyList(),
 ) {

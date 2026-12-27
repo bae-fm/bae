@@ -2318,6 +2318,7 @@ task_types = [
 "core/bae-preferences/src/row.rs" = ["PreferencesRow::new"]
 "core/bae-preferences/src/secrets.rs" = ["ServerSecrets::new"]
 "core/bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
+"core/bae-sync-status/src/full_disk.rs" = ["FullDiskWriter::new"]
 "core/bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
 "core/bae-track-audio/src/track_streams.rs" = ["TrackStreams::new"]
 "core/bae-transfers/src/transfers/mod.rs" = ["Transfers::open"]
@@ -3009,6 +3010,15 @@ homes = [
     "core/bae-sync-status/src/sync_status/",
 ]
 tables = ["sync_start_failure"]
+
+[[database.domains]]
+name = "full disk"
+owner = "bae_sync_status::full_disk::FullDiskWriter"
+homes = [
+    "core/bae-sync-status/src/full_disk.rs",
+    "core/bae-sync-status/src/full_disk.sql",
+]
+tables = ["full_disk"]
 
 [[database.domains]]
 name = "preferences"

@@ -28,3 +28,21 @@ pub fn lose_operations_view_for_test(directory: &std::path::Path) {
         "DROP VIEW coven_operations;",
     );
 }
+
+coven::read!(
+    KeptFullDisk { detail: String },
+    r#"
+    SELECT kept.full_disk_detail AS detail
+    FROM @crate::full_disk::FullDiskCauses AS kept
+"#
+);
+
+/// Follow the causes the `full_disk` row of `store` keeps, none while there is
+/// no row.
+pub fn subscribe_full_disk(
+    store: &bae_store::Store,
+) -> coven::LiveQuery<Option<String>, bae_store::DbError> {
+    store.subscribe(KeptFullDiskParams {}).process(|rows| {
+        Ok(bae_store::at_most_one::<KeptFullDiskParams, _>(rows)?.map(|row| row.detail))
+    })
+}

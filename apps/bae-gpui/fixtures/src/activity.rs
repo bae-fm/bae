@@ -104,7 +104,7 @@ fn failure(category: BridgeErrorCategory) -> BridgeError {
 }
 
 fn say(sync: &FakeSync, moving: bool, held: bool, failure: Option<BridgeError>) {
-    sync.indicator.owe(Ok(BridgeSyncIndicator { moving, held, failure }));
+    sync.indicator.owe(Ok(BridgeSyncIndicator { moving, held, failure, full_disk: None }));
 }
 
 fn uploads(done: u32, total: u32, paused: bool) -> BridgeUploadQueueActivity {

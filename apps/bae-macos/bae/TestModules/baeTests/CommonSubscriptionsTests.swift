@@ -221,6 +221,11 @@ struct CommonSubscriptionsTests {
     }
 
     private func indicator(moving: Bool) -> BridgeSyncIndicator {
-        BridgeSyncIndicator(moving: moving, held: false, failure: nil)
+        BridgeSyncIndicator(
+            moving: moving,
+            held: false,
+            failure: nil,
+            fullDisk: nil
+        )
     }
 }

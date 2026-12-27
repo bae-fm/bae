@@ -104,6 +104,12 @@ impl TestLibrary {
     ) -> Self {
         let clock = store.test_sources().clock().clone();
         let ids = store.test_sources().ids().clone();
+        let full_disk = bae_sync_status::FullDiskWriter::new(
+            store.clone(),
+            diagnostics.clone(),
+            tokio::runtime::Handle::current(),
+        );
+        let diagnostics = diagnostics.telling_full_disks_to(Arc::new(full_disk));
         let remote_images = RemoteImageCache::for_test(http, store.clone(), diagnostics.clone());
         let preferences = bae_preferences::PreferencesRow::new(store.clone());
         let records = bae_records::Records::new(store.clone(), ids.clone());

@@ -73,7 +73,7 @@ class SyncPullsTest {
         assertEquals(null, store.indicator.value)
         assertEquals(null, store.uploads.value)
 
-        val moving = BridgeSyncIndicator(moving = true, held = false, failure = null)
+        val moving = BridgeSyncIndicator(moving = true, held = false, failure = null, fullDisk = null)
         handle.syncIndicator.deliver(moving)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(moving, store.indicator.value)

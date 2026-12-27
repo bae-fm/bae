@@ -320,6 +320,7 @@ impl Bar {
                 moving: true,
                 held: false,
                 failure: None,
+                full_disk: None,
             }));
         });
     }
@@ -511,7 +512,12 @@ async fn a_change_of_activity_renders_the_button_alone(_cx: &mut TestAppContext)
     let sync = bar.sync.clone();
     let push = |bar: &mut Bar, label, moving, held| {
         bar.layers.component.app.counted(activity_push(label), |_| {
-            sync.indicator.owe(Ok(BridgeSyncIndicator { moving, held, failure: None }));
+            sync.indicator.owe(Ok(BridgeSyncIndicator {
+                moving,
+                held,
+                failure: None,
+                full_disk: None,
+            }));
         })
     };
     // The button that appears moves the search field, which leaves it room.

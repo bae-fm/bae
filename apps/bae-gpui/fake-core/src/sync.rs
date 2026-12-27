@@ -82,7 +82,12 @@ impl FakeSync {
         };
         status.owe(Ok(current_status.clone()));
         let indicator = PullQueue::new(line, "subscribe_sync_indicator");
-        indicator.owe(Ok(BridgeSyncIndicator { moving: false, held: false, failure: None }));
+        indicator.owe(Ok(BridgeSyncIndicator {
+            moving: false,
+            held: false,
+            failure: None,
+            full_disk: None,
+        }));
         let syncing = PullQueue::new(line, "subscribe_syncing");
         syncing.owe(Ok(BridgeSyncing { syncing: false }));
         let uploading = PullQueue::new(line, "subscribe_uploading_line");

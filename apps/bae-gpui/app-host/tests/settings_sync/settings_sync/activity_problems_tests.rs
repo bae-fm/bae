@@ -9,6 +9,7 @@ fn indicator() -> BridgeSyncIndicator {
         moving: false,
         held: false,
         failure: Some(BridgeError::diagnostic(BridgeErrorCategory::Internal, "dns error")),
+        full_disk: None,
     }
 }
 
@@ -92,6 +93,24 @@ fn subsonic_not_running() {
     problems.update(&[], None, None, &BridgeSubsonicStatus::Off);
     problems.update(&[], None, None, &status);
     assert!(problems.shown().eq([SubsonicNotRunning]));
+}
+
+#[test]
+fn full_disk() {
+    let status = BridgeSubsonicStatus::NotRunning {
+        causes: vec![BridgeSubsonicNotRunning::PortTaken],
+        tone: BridgeNotRunningTone::Warning,
+    };
+    let full = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, "no space left");
+    let indicator = BridgeSyncIndicator { full_disk: Some(full), ..indicator() };
+    let mut problems = ActivityProblems::default();
+    problems.update(&[sign_in()], Some(&indicator), None, &status);
+    assert_eq!(problems.listed(), [SignInSettings, SyncFailure, FullDisk, SubsonicNotRunning]);
+    problems.dismiss(FullDisk);
+    assert!(problems.shown().eq([SignInSettings, SyncFailure, SubsonicNotRunning]));
+    // Another read of the same full disk leaves it dismissed.
+    problems.update(&[sign_in()], Some(&indicator), None, &status);
+    assert!(problems.shown().eq([SignInSettings, SyncFailure, SubsonicNotRunning]));
 }
 
 #[test]

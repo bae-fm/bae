@@ -103,6 +103,8 @@ struct MacActivity: View {
                     onDismiss: dismiss
                 )
             }
+        case .fullDisk:
+            fullDiskProblem(dismiss: dismiss)
         case .subsonicNotRunning:
             subsonicProblem(dismiss: dismiss)
         case .syncFailure:
@@ -124,6 +126,24 @@ struct MacActivity: View {
                     onDismiss: dismiss
                 )
             }
+        }
+    }
+
+    /// A full disk that stopped a write, with its line and causes in the alert
+    /// its row opens.
+    @ViewBuilder
+    private func fullDiskProblem(dismiss: @escaping () -> Void) -> some View {
+        if let failure = store.indicator?.fullDisk,
+            let displayed = DisplayError(failure)
+        {
+            MacNotice(
+                title: localizedCoreString("core.activity.change_not_saved"),
+                advice: nil,
+                error: displayed,
+                look: .quiet,
+                detailsOpening: .row,
+                onDismiss: dismiss
+            )
         }
     }
 

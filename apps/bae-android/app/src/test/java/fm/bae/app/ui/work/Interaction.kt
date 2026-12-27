@@ -754,6 +754,9 @@ enum class Interaction(
     /** Delete on the delete question deletes the album and closes its page. */
     DELETE_ALBUM,
 
+    /** A tap on the Activity sheet's full disk shows its line and causes. */
+    SHOW_FULL_DISK_DETAILS,
+
     /** The release button on an album's page opens the sheet of its releases. */
     OPEN_RELEASE_SHEET,
 

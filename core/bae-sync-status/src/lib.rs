@@ -1,8 +1,11 @@
 //! The sync status as the status line and the activity list show it: coven's
 //! sync state joined, in one statement, to the file its failure is about,
 //! what a retry would do and why this device's last start failed, behind the
-//! `SyncStatus` owner.
+//! `SyncStatus` owner; and the full disk that stopped a write nobody waited
+//! for.
 
+pub mod full_disk;
+pub use full_disk::FullDiskWriter;
 mod pending_item;
 pub use pending_item::{FileProblem, PendingItem, PendingSubjectName, PendingWait};
 pub mod sync_status;

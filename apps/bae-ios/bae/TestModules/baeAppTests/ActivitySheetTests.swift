@@ -160,6 +160,32 @@ final class ActivitySheetTests: HostedTestCase {
         )
     }
 
+    func testAFullDiskOpensItsLineAndCauses() async throws {
+        let library = FakeLibrary()
+        library.handle.fakeSync.syncIndicator.values.owe(
+            BridgeSyncIndicator(
+                moving: false,
+                held: false,
+                failure: nil,
+                fullDisk: .Diagnostic(category: .diskFull, detail: "os error 28")
+            )
+        )
+        let screen = try await openActivity(library)
+        let problem = try await screen.element(.any(starting: "bae could not save a change"))
+        try await screen.checkWork(.showActivityProblem) {
+            try await screen.activate(problem)
+        }
+
+        XCTAssertNil(screen.find(.button("Done")))
+        XCTAssertNotNil(screen.find(.button("OK")))
+        for said in ["There is no space left. Free up some space.", "os error 28"] {
+            XCTAssertNotNil(
+                screen.find(.any(containing: said)),
+                screen.elements.map(\.label).joined(separator: " / ")
+            )
+        }
+    }
+
     func testDismissHidesTheSyncProblem() async throws {
         let library = FakeLibrary()
         showSyncFailure(in: library)
@@ -193,7 +219,8 @@ final class ActivitySheetTests: HostedTestCase {
                 failure: .Diagnostic(
                     category: .network,
                     detail: "The provider refused the connection."
-                )
+                ),
+                fullDisk: nil
             )
         )
         var status = BridgeSyncStatusSnapshot.fakeSynced()

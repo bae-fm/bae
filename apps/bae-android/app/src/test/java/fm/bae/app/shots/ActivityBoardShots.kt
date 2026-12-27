@@ -48,7 +48,8 @@ class ActivityBoardShots : BaeBoardShot() {
                     "Dropbox answered 401: expired_access_token",
                 )
             val activity = unsentUploads.withFailure(signedOut)
-            val words = ActivityWords(failure = LocalContext.current.displayError(signedOut), uploadsWait = null, pinsWait = null)
+            val words =
+                ActivityWords(failure = LocalContext.current.displayError(signedOut), fullDisk = null, uploadsWait = null, pinsWait = null)
             ActivityOverLibrary(activity = activity, words = words)
         }
 
@@ -71,7 +72,7 @@ class ActivityBoardShots : BaeBoardShot() {
                 }
             ActivityOverLibrary(
                 activity = paused,
-                words = ActivityWords(failure = null, uploadsWait = null, pinsWait = "Paused"),
+                words = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = "Paused"),
             )
         }
 
@@ -95,7 +96,7 @@ private fun ActivityOverLibrary(
     activity: PreviewActivity?,
     uploads: Double = 0.0,
     pins: Double = 0.0,
-    words: ActivityWords = ActivityWords(failure = null, uploadsWait = null, pinsWait = null),
+    words: ActivityWords = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = null),
     error: DisplayError? = null,
     app: List<AppProblem> = emptyList(),
     dialog: DialogParts? = null,

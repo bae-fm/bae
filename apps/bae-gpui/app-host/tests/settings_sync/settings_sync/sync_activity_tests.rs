@@ -132,7 +132,8 @@ fn pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
     let moving = |cx: &TestAppContext| {
         test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().moving)
     };
-    let indicator = |moving| BridgeSyncIndicator { moving, held: false, failure: None };
+    let indicator =
+        |moving| BridgeSyncIndicator { moving, held: false, failure: None, full_disk: None };
     assert!(test.activity.indicator().read_with(cx, |read, _| read.is_none()));
     test.settle(cx);
 

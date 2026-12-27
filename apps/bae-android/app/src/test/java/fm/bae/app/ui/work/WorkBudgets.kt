@@ -50,7 +50,7 @@ object WorkBudgets {
         )
 
     private val frameExceptions: List<FrameException> =
-        emptyList()
+        listOf(FrameException(Interaction.SHOW_FULL_DISK_DETAILS, 2, SHEET_LEAVES_THEN_DIALOG))
 
     private class BudgetTable(
         val exceptions: List<Exception>,

@@ -76,7 +76,7 @@ internal class FakePinning(
 
     private val owedCounts = OweOnChange(BridgeFixtures.downloadCounts()) { downloadCounts.pulls.deliver(it) }
     private val owedIndicator =
-        OweOnChange(BridgeSyncIndicator(moving = false, held = false, failure = null)) { syncIndicator.deliver(it) }
+        OweOnChange(BridgeSyncIndicator(moving = false, held = false, failure = null, fullDisk = null)) { syncIndicator.deliver(it) }
     private val owedPinningLine = OweOnChange<BridgeDownloadQueueActivity?>(null) { pinningLine.deliver(it) }
 
     /** Whether the queue is paused. */
@@ -231,6 +231,7 @@ internal class FakePinning(
                 moving = !paused && queue.any { it.state == BridgeDownloadState.Active },
                 held = paused && queue.isNotEmpty(),
                 failure = null,
+                fullDisk = null,
             )
         }
 

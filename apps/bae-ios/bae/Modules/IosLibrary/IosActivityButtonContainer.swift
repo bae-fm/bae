@@ -155,6 +155,16 @@ private struct IosActivitySheet: View {
         case .syncFailure:
             return store.indicator?.failure.flatMap { DisplayError($0) }
                 .map { AppProblem(id: id, title: $0.line, advice: nil, error: $0) }
+        case .fullDisk:
+            return store.indicator?.fullDisk.flatMap { DisplayError($0) }
+                .map {
+                    AppProblem(
+                        id: id,
+                        title: localizedCoreString("core.activity.change_not_saved"),
+                        advice: nil,
+                        error: $0
+                    )
+                }
         case .subsonicNotRunning:
             return nil
         }

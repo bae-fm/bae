@@ -19,7 +19,8 @@ bae-fragments-build = { workspace = true }
 bae-schema-manifest = { workspace = true }
 
 [dependencies]
-# The error categories a person is shown for a failed sync start.
+# The error categories a person is shown for a failed sync start, and the
+# full disks the sink tells of.
 bae-diagnostics = { workspace = true }
 # The records' schema, which the test fixtures build on.
 bae-records = { workspace = true, optional = true }
@@ -39,8 +40,9 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 # The S3 endpoint a person types.
 url = { workspace = true }
-# The channel a person's cancel of an access key's check arrives on.
-tokio = { workspace = true, features = ["sync"] }
+# The channel a person's cancel of an access key's check arrives on, and the
+# runtime the full disk's row is put on.
+tokio = { workspace = true, features = ["rt", "sync"] }
 
 [dev-dependencies]
 bae-store = { workspace = true, features = ["test-utils"] }

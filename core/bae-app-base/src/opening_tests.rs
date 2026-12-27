@@ -238,6 +238,52 @@ fn a_database_another_holds_open_opens_as_busy() {
 
 /// The store dir of a closed library created on `runtime` under `home`,
 /// with storage set up when `stored`.
+#[test]
+fn a_librarys_services_report_a_full_disk_to_its_row() {
+    let runtime = crate::test_libraries::multi_thread_runtime();
+    let temp = bae_util::test_files::TestFolder::new();
+    let app_dir = bae_app_dir::AppDir::at(temp.path()).unwrap();
+    let (_installation, handle) =
+        runtime.block_on(bae_store::test_fixtures::kept_store::blank_store_in(
+            crate::SCHEMA,
+            &app_dir.coven_app_dir(),
+            &bae_store::TestSources::system(),
+            |builder| builder,
+        ));
+    let library_id = handle.store_id().to_string();
+    let (library, opened_on) = super::bootstrap_opening(
+        super::Opening::Stored,
+        app_dir,
+        library_id,
+        50,
+        false,
+        super::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_cast::renderer::RendererDiscovery::reported(),
+        coven::Coven::in_memory(temp.path().join("device-keychain")),
+        bae_diagnostics::Diagnostics::noop(),
+        std::sync::Arc::new(coven::SystemClock),
+        coven::FileBudget::for_test(),
+        std::sync::Arc::new(coven::SequentialIds::new()),
+        super::LibraryOpening::Open(handle),
+        |library, runtime| Ok::<_, BootstrapError>((library, runtime)),
+        |error, _| error,
+    )
+    .expect("the library opens");
+
+    let full = std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR);
+    let full = bae_store::DbError::from(full);
+    let causes = full.to_string();
+    library.diagnostics().report_failure("write a row", &full);
+
+    let kept = opened_on.block_on(async {
+        let store = library.store();
+        let mut kept = store.results(bae_sync_status::test_fixtures::subscribe_full_disk(store));
+        crate::followed::value_matching(&mut kept, Option::is_some).await
+    });
+    assert_eq!(kept, Some(causes));
+    opened_on.block_on(library.close()).unwrap();
+}
+
 fn closed_library(
     runtime: &tokio::runtime::Runtime,
     home: &std::path::Path,

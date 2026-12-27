@@ -14,6 +14,8 @@ public enum ActivityProblemID: Hashable, Sendable {
     case syncStatusUnread
     /// Sync's own failure.
     case syncFailure
+    /// A full disk stopped a write that nobody waited for.
+    case fullDisk
     /// The Subsonic server is switched on and not running.
     case subsonicNotRunning
 }

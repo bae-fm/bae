@@ -252,6 +252,14 @@ impl GpuiActivity {
                 let heading = NoticeHeading::Line(shown.line.clone().into());
                 (heading, StatusTone::Warning, NoticeButtons::Below, shown, None, Some(action))
             }
+            ActivityProblemId::FullDisk => {
+                let indicator = self.parts.activity.indicator().read(cx).as_ref()?;
+                let shown = indicator.full_disk.as_ref()?.display_error(strings)?;
+                let title: SharedString =
+                    text!(strings, Core, "core.activity.change_not_saved").into_owned().into();
+                let heading = NoticeHeading::Titled { title, advice: None, listed: Vec::new() };
+                (heading, StatusTone::Danger, NoticeButtons::Inline, shown, None, None)
+            }
             ActivityProblemId::SubsonicNotRunning => {
                 let BridgeSubsonicStatus::NotRunning { causes, tone } =
                     &self.parts.subsonic.read(cx).view().status

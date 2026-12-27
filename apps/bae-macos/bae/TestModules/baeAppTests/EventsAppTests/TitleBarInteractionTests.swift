@@ -95,7 +95,12 @@ struct TitleBarInteractionTests {
     func activityButtonShowsTheTransfers() async throws {
         try await Self.open { app, run in
             app.handle.deliverSyncIndicator(
-                BridgeSyncIndicator(moving: true, held: false, failure: nil)
+                BridgeSyncIndicator(
+                    moving: true,
+                    held: false,
+                    failure: nil,
+                    fullDisk: nil
+                )
             )
             app.handle.deliverUploadingLine(
                 BridgeUploadQueueActivity(
@@ -600,7 +605,8 @@ extension TitleBarInteractionTests {
                     BridgeSyncIndicator(
                         moving: moving,
                         held: held,
-                        failure: nil
+                        failure: nil,
+                        fullDisk: nil
                     )
                 )
                 try await run.settled("the sync's new activity") {
@@ -754,7 +760,12 @@ extension TitleBarInteractionTests {
         _ run: GridWindow
     ) async throws {
         app.handle.deliverSyncIndicator(
-            BridgeSyncIndicator(moving: true, held: false, failure: nil)
+            BridgeSyncIndicator(
+                moving: true,
+                held: false,
+                failure: nil,
+                fullDisk: nil
+            )
         )
         try await run.settled("the Activity button to show") {
             try run.element(named: "Activity", as: .button) != nil

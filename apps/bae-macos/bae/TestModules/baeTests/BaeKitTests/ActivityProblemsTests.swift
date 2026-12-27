@@ -106,6 +106,36 @@ struct ActivityProblemsTests {
         #expect(!dismissed.needsAttention)
     }
 
+    @Test("a full disk lists after sync's failure, and dismissing it hides it")
+    func fullDisk() {
+        var full = indicator(failure: failure)
+        full.fullDisk = .Diagnostic(
+            category: .diskFull,
+            detail: "no space left"
+        )
+        let notRunning = BridgeSubsonicStatus.notRunning(
+            causes: [.portTaken],
+            tone: .warning
+        )
+        let problems = ActivityProblems(
+            app: [signIn],
+            indicator: full,
+            error: nil,
+            subsonic: notRunning,
+            dismissed: [.fullDisk]
+        )
+        #expect(
+            problems.listed == [
+                .signInSettings, .syncFailure, .fullDisk, .subsonicNotRunning,
+            ]
+        )
+        #expect(
+            problems.shown == [
+                .signInSettings, .syncFailure, .subsonicNotRunning,
+            ]
+        )
+    }
+
     @Test("a Subsonic server that is off or running lists nothing")
     func subsonicOffOrRunning() {
         for status in [
@@ -148,6 +178,11 @@ struct ActivityProblemsTests {
     }
 
     private func indicator(failure: BridgeError?) -> BridgeSyncIndicator {
-        BridgeSyncIndicator(moving: false, held: false, failure: failure)
+        BridgeSyncIndicator(
+            moving: false,
+            held: false,
+            failure: failure,
+            fullDisk: nil
+        )
     }
 }

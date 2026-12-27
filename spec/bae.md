@@ -7765,10 +7765,11 @@ goes.
 
 The button and each line of the Activity panel come from a live query of
 their own, and each query returns what its view shows. The indicator's query
-returns sync's failure, whether the button spins (a file is being sent, or the
-download queue downloads a release) and whether it shows the pause symbol (no
-bytes move, and a queue with a wait has a line). The panel lists sync's failure
-under *Needs attention* from that query. A second query returns whether
+returns sync's failure, the full disk that stopped a write, whether the button
+spins (a file is being sent, or the download queue downloads a release) and
+whether it shows the pause symbol (no bytes move, and a queue with a wait has a
+line). The panel lists sync's failure and the full disk under *Needs attention*
+from that query. A second query returns whether
 coven's sync state says Syncing, which the Syncing changes line shows. The
 Uploading, Pinning and Moving to This Mac lines each have a query that
 returns a row only while the line's batch holds a release: the batch's done
@@ -7783,7 +7784,12 @@ can't read and, on desktops, a library that failed to open while
 another stays open. Each entry gives the title of the problem. The panel also lists a failure
 to read the sync state and any sync failure. A sync failure offers *Open sync
 settings*, which closes the panel and opens the Sync page, on iOS through
-Settings and its Library page. A failure to read the sync state stays listed
+Settings and its Library page. The panel lists *bae could not save a change*
+when a full disk stopped a write that nobody waited for, such as a scan's or
+the download queue's. bae lists the first such write and adds no entry for
+later ones, and the entry stays until the person dismisses it or the library
+closes. While sync's own failure is a full disk, sync's entry stands for both.
+A failure to read the sync state stays listed
 until that read answers again. On the Mac, iPhone, Windows and Linux apps a
 failed read of a transfer line's bar stays listed until bae reads that line's
 bar again, whatever the other lines' bars do. Android does the same for the
@@ -10754,7 +10760,7 @@ composition root work.
 | bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, each with the position of its first row, which a second generated statement counts on the same snapshot as the rows, beside generated statements that read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
 | bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
 | bae-members | domain | the library's members and each person's own data: who is in the library and on which devices, pairing a new device with its restore code, removing a device and confirming it cut off, cancelling an invite and where an open invite stands, the admin changes this device asked for, profiles with their avatars resized to the stored picture, plays, ratings and playlists with the position ids of their entries, with the `Membership` and `Profiles` owners |
-| bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider or iCloud, and the check of a new S3 key, with the `SyncStatus` owner |
+| bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider or iCloud, and the check of a new S3 key, with the `SyncStatus` owner; and the full disk that stopped a write nobody waited for, which the Activity panel lists, with its `FullDiskWriter` |
 | bae-app-dir | domain | bae's own directory and what it holds before any library opens: the libraries registered on this device and the one last opened, the installation id, the keyring namespace, and the transfer limits a library runs under before its preferences can be read |
 | bae-diagnostics | shared | how a failure is told: the closed catalog of telemetry events and their upload, the bugs core hands the platform's crash reporter, the panic hook that reports each panic once, the tasks and threads that end what a panicking one served, the set of tasks an owner runs until it closes, which closing ends and waits for, and the error categories a person is shown |
 | bae-catalogs | shared | the MusicBrainz, Discogs and Wikidata clients and the rate their requests are admitted at, the catalogs bae knows and the pages they publish, the covers they offer and the download of their images, and the source a person's picture is fetched through (which bae-local-cache gives); what the catalogs say about a release in bae's terms: searches and lookups, the documents a release is read from and what they state, each catalog's release mapped onto bae's values, and why a lookup failed |
@@ -12760,12 +12766,14 @@ queue opens empty and running.
 
 ### A.11 Sync status (bae-sync-status)
 
-Never synced (§6.4). `sync_start_failure` is a host table: coven keeps its
-row in this process's memory, no migration makes it, and no trigger follows it.
+Never synced (§6.4). `sync_start_failure` and `full_disk` are host tables:
+coven keeps their rows in this process's memory, no migration makes them, and
+no trigger follows them.
 
 | Table | Holds |
 |---|---|
 | `sync_start_failure` | why this device's last attempt to start sync failed, while it stands, at most one row: the failure's class and, for a storage failure, coven's reason with what it names; deleted as each attempt to start sync begins (§6.4) |
+| `full_disk` | the causes of the first write that a full disk stopped with nobody waiting for it, at most one row, until the library closes (§6.4) |
 
 ### A.12 Local cache (bae-local-cache)
 

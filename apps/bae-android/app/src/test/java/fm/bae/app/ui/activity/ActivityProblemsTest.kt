@@ -60,6 +60,20 @@ class ActivityProblemsTest {
     }
 
     @Test
+    fun aFullDiskListsAfterSyncsFailureAndADismissalTakesItOut() {
+        val full = failed().copy(fullDisk = BridgeException.Diagnostic(BridgeErrorCategory.DiskFull, "no space left"))
+
+        assertEquals(
+            listOf(ActivityProblemId.SYNC_FAILURE, ActivityProblemId.FULL_DISK),
+            activityProblems(emptyList(), full, null, emptySet()).listed,
+        )
+        assertEquals(
+            listOf(ActivityProblemId.SYNC_FAILURE),
+            activityProblems(emptyList(), full, null, setOf(ActivityProblemId.FULL_DISK)).shown,
+        )
+    }
+
+    @Test
     fun nothingListedWhileNothingIsWrong() {
         val problems = activityProblems(emptyList(), null, null, emptySet())
 
@@ -69,5 +83,5 @@ class ActivityProblemsTest {
 
     private fun failed() = settled().copy(failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "offline"))
 
-    private fun settled() = BridgeSyncIndicator(moving = false, held = false, failure = null)
+    private fun settled() = BridgeSyncIndicator(moving = false, held = false, failure = null, fullDisk = null)
 }

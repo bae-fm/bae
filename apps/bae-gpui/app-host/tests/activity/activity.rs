@@ -154,7 +154,12 @@ impl Activity {
 
     fn indicator(&mut self, held: bool, failure: Option<BridgeError>) {
         self.push("Deliver the sync indicator", |sync| {
-            sync.indicator.owe(Ok(BridgeSyncIndicator { moving: false, held, failure }))
+            sync.indicator.owe(Ok(BridgeSyncIndicator {
+                moving: false,
+                held,
+                failure,
+                full_disk: None,
+            }))
         });
     }
 

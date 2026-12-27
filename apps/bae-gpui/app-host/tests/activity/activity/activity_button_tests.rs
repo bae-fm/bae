@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeError, BridgeNotRunningTone, BridgeOpenError,
-    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView,
+    BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeNotRunningTone, BridgeOpenError,
+    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView, BridgeSyncIndicator,
 };
 use bae_gpui_components::GpuiProgressTrack;
 use bae_gpui_services::{load_error::LoadError, settings_navigation::SettingsPage};
@@ -262,6 +262,29 @@ async fn the_subsonic_problem_names_its_network(_cx: &mut TestAppContext) {
     activity.press("activity-problem-SubsonicNotRunning-open");
     // The alert keeps each line's last two words together.
     assert!(activity.words().contains(&"Home Wi-Fi is not\u{a0}connected".to_owned()));
+    activity.finish();
+}
+
+#[gpui::test]
+async fn a_full_disk_opens_its_line_and_causes(_cx: &mut TestAppContext) {
+    let mut activity = Activity::open(None).await;
+    let full = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, "os error 28");
+    activity.push("Deliver the full disk", |sync| {
+        sync.indicator.owe(Ok(BridgeSyncIndicator {
+            moving: false,
+            held: false,
+            failure: None,
+            full_disk: Some(full),
+        }))
+    });
+    activity.open_panel();
+    assert!(activity.words().contains(&"bae could not save a change".to_owned()));
+
+    activity.press("activity-problem-FullDisk-open");
+    // The alert keeps each line's last two words together.
+    let words = activity.words();
+    let causes = "There is no space left. Free up some space.\nos error 28";
+    assert!(words.iter().any(|words| words.replace('\u{a0}', " ") == causes), "{words:?}");
     activity.finish();
 }
 

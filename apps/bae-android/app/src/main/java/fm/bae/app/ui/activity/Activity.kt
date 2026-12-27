@@ -252,6 +252,7 @@ fun AndroidActivity(
                     problems = problems,
                     app = app,
                     failure = words.failure,
+                    fullDisk = words.fullDisk,
                     error = error,
                     onDismissProblem = onDismissProblem,
                     onOpenDetails = onOpenDetails,
@@ -275,6 +276,7 @@ private fun NeedsAttention(
     problems: ActivityProblems,
     app: List<AppProblem>,
     failure: DisplayError?,
+    fullDisk: DisplayError?,
     error: DisplayError?,
     onDismissProblem: (ActivityProblemId) -> Unit,
     onOpenDetails: (ErrorDetails) -> Unit,
@@ -293,6 +295,7 @@ private fun NeedsAttention(
                     id = id,
                     app = app,
                     failure = failure,
+                    fullDisk = fullDisk,
                     error = error,
                     onDismiss = { onDismissProblem(id) },
                     onOpenDetails = onOpenDetails,
@@ -312,6 +315,7 @@ private fun ProblemRow(
     id: ActivityProblemId,
     app: List<AppProblem>,
     failure: DisplayError?,
+    fullDisk: DisplayError?,
     error: DisplayError?,
     onDismiss: () -> Unit,
     onOpenDetails: (ErrorDetails) -> Unit,
@@ -338,6 +342,18 @@ private fun ProblemRow(
                 look = NoticeLook.QUIET,
                 onDismiss = onDismiss,
                 onOpenDetails = onOpenDetails,
+            )
+        }
+    } else if (id == ActivityProblemId.FULL_DISK) {
+        fullDisk?.let {
+            AndroidNotice(
+                title = context.coreString("core.activity.change_not_saved"),
+                advice = null,
+                error = it,
+                look = NoticeLook.QUIET,
+                onDismiss = onDismiss,
+                onOpenDetails = onOpenDetails,
+                modifier = Modifier.countsLayout("ProblemRow"),
             )
         }
     } else {

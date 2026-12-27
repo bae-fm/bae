@@ -122,7 +122,8 @@ struct MacTitleBarRoomTests {
                 indicator: BridgeSyncIndicator(
                     moving: moving,
                     held: false,
-                    failure: nil
+                    failure: nil,
+                    fullDisk: nil
                 )
             )
         )

@@ -140,6 +140,7 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
                     "dns error",
                 )
             }),
+            full_disk: None,
         };
         shown.activity.apply_indicator(indicator, cx);
         let alert = cx.new(AppErrorAlert::new);

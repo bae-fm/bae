@@ -33,7 +33,7 @@ fn indicator(
     failure: Option<BridgeError>,
     cx: &mut App,
 ) {
-    activity.apply_indicator(BridgeSyncIndicator { moving, held, failure }, cx);
+    activity.apply_indicator(BridgeSyncIndicator { moving, held, failure, full_disk: None }, cx);
 }
 
 fn draw(show: Show, window: &mut Window, cx: &mut App) -> AnyElement {

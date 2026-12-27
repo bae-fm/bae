@@ -19,7 +19,8 @@ data class ActivityProblems(
 
 /**
  * The problems to list: the [app]'s own, then a failure to read sync's activity ([error]), then sync's
- * own failure from the [indicator]. [dismissed] ones are listed but not shown.
+ * own failure from the [indicator], then a full disk that stopped a write, from the [indicator] too.
+ * [dismissed] ones are listed but not shown.
  */
 fun activityProblems(
     app: List<AppProblem>,
@@ -32,6 +33,7 @@ fun activityProblems(
             listOfNotNull(
                 ActivityProblemId.SYNC_STATUS_UNREAD.takeIf { error != null },
                 ActivityProblemId.SYNC_FAILURE.takeIf { indicator?.failure != null },
+                ActivityProblemId.FULL_DISK.takeIf { indicator?.fullDisk != null },
             )
     return ActivityProblems(
         listed = listed,

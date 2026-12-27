@@ -19,7 +19,7 @@ internal data class PreviewActivity(
 /** Sync with nothing moving, held or failing. */
 internal val idleActivity =
     PreviewActivity(
-        indicator = BridgeSyncIndicator(moving = false, held = false, failure = null),
+        indicator = BridgeSyncIndicator(moving = false, held = false, failure = null, fullDisk = null),
         lines = TransferLines(syncing = false, uploads = null, pins = null),
     )
 
@@ -40,6 +40,7 @@ internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity 
                     } else {
                         null
                     },
+                fullDisk = null,
             ),
         lines =
             TransferLines(
