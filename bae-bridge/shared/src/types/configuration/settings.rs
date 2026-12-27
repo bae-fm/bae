@@ -116,15 +116,15 @@ impl BridgeError {
     ) -> Self {
         Self::from_core(bae_diagnostics::UiError::of(category, error))
     }
-    /// A core failure in the class `category`, whose detail names a database
-    /// fault once.
+    /// A core failure in the class `category`, or `DiskFull` when a cause of
+    /// it is a full disk, whose detail names a database fault once.
     pub fn of_fault(
         category: bae_diagnostics::UiErrorCategory,
         error: impl DatabaseFault + TypedError,
     ) -> Self {
         let fields = ErrorFields::of(&error);
         Self::from_core(bae_diagnostics::UiError::Diagnostic {
-            category,
+            category: category.unless_full_disk(&fields),
             detail: error.database_fault(),
             fields,
         })

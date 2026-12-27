@@ -29,6 +29,8 @@ impl UiErrorCategory {
             },
             // Busy or contended, or work under way that ends by itself.
             Self::DatabaseBusy
+            // The person can free space.
+            | Self::DiskFull
             | Self::CandidateBeingIdentified
             | Self::StorageSetupFinishing
             // What the call acted on changed; asking again acts on what

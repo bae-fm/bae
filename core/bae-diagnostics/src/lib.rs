@@ -360,7 +360,8 @@ impl Diagnostics {
     /// level and to the platform's crash reporter as a non-fatal event. The
     /// operation names what broke; `error` is logged in full, causes and all,
     /// and the reporter gets its fields, with its text for this device alone
-    /// ([`BugReporter::report_private`]).
+    /// ([`BugReporter::report_private`]). A full disk is no bug: it is logged
+    /// and the reporter hears nothing of it.
     pub fn report_bug(&self, operation: &'static str, error: &dyn TypedError) {
         self.report_bug_logged_as(operation, &error, &ErrorFields::of(error));
     }
@@ -373,6 +374,10 @@ impl Diagnostics {
         logged: &dyn fmt::Display,
         fields: &ErrorFields,
     ) {
+        if fields.is_full_disk() {
+            tracing::error!(operation, "the disk is full: {logged}");
+            return;
+        }
         tracing::error!(operation, "bug: {logged}");
         if let Some(bugs) = &self.bugs {
             bugs.report_private(operation, &logged.to_string(), fields);
@@ -382,7 +387,7 @@ impl Diagnostics {
     /// Report `error`, which `operation` failed with where nothing should
     /// fail, as a bug, unless it holds a bug that has reached the crash
     /// reporter already (`ReportedBug`): that one is only logged, so the
-    /// reporter hears each bug once.
+    /// reporter hears each bug once. A full disk is only logged too.
     pub fn report_failure<E>(&self, operation: &'static str, error: &E)
     where
         E: std::error::Error + bae_util::task_failure::ReportedBug + TypedError + 'static,

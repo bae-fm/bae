@@ -85,6 +85,8 @@ impl UiErrorCategory {
             | Self::Keyring
             | Self::KeychainEntitlementMissing
             | Self::SavedRestoreCodesFull
+            // A new copy frees no space.
+            | Self::DiskFull
             | Self::SavedRestoreCodeTooLarge => false,
         }
     }

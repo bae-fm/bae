@@ -9,6 +9,12 @@ fn only_a_busy_database_is_worth_retrying() {
     assert!(!UiErrorCategory::Database.retry_can_help());
 }
 
+/// The person can free space, and the same call then passes.
+#[test]
+fn a_full_disk_is_worth_retrying() {
+    assert!(UiErrorCategory::DiskFull.retry_can_help());
+}
+
 /// A provider failure is worth retrying as coven retries it: the network
 /// yes, refused credentials no.
 #[test]

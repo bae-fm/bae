@@ -167,6 +167,7 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             UiErrorCategory::DeviceResetRequired
             | UiErrorCategory::DeviceRemoved
             | UiErrorCategory::SyncUpdateRequired
+            | UiErrorCategory::DiskFull
             | UiErrorCategory::Export
             | UiErrorCategory::Save
             | UiErrorCategory::Storage(_)

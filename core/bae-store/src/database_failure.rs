@@ -21,8 +21,10 @@ pub enum DatabaseFailure {
     Damaged,
     /// The database refused the call: it breaks a rule of coven's or the
     /// schema's, the handle takes no calls until the store is reopened, the
-    /// disk under it is full, read-only or failing, or the cause names none
-    /// of these. Made again unchanged, the call fails the same way.
+    /// disk under it is read-only or failing, or the cause names none of
+    /// these. Made again unchanged, the call fails the same way. A full disk
+    /// is classed here too, and the failure the person reads is `DiskFull`,
+    /// which its causes give it in place of this class's.
     Refused,
 }
 
@@ -187,6 +189,11 @@ pub fn sqlite_failure(error: &rusqlite::Error) -> DatabaseFailure {
         }
         _ => DatabaseFailure::Refused,
     }
+}
+
+/// Whether SQLite refused `error`'s statement because the disk is full.
+pub fn sqlite_disk_full(error: &rusqlite::ffi::Error) -> bool {
+    error.code == rusqlite::ErrorCode::DiskFull
 }
 
 /// The store's lock: held by another process is busy, which ends when that

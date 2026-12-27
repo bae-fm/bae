@@ -85,6 +85,12 @@ impl TypedError for std::io::Error {
                 Other,
             } else unlisted
         ));
+        if matches!(
+            self.kind(),
+            std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded
+        ) {
+            fields.mark_full_disk();
+        }
         if let Some(number) = self.raw_os_error() {
             fields.set("system_error", &number);
         }
@@ -129,6 +135,9 @@ impl TypedError for rusqlite::Error {
         ));
         match self {
             Self::SqliteFailure(error, _) | Self::SqlInputError { error, .. } => {
+                if bae_store::database_failure::sqlite_disk_full(error) {
+                    fields.mark_full_disk();
+                }
                 fields.set("sqlite_code", &error.extended_code);
             }
             _ => {

@@ -11,6 +11,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::Database,
         BridgeErrorCategory::DatabaseBusy,
         BridgeErrorCategory::DatabaseDamaged,
+        BridgeErrorCategory::DiskFull,
         BridgeErrorCategory::Config,
         BridgeErrorCategory::Internal,
         BridgeErrorCategory::SyncUpdateRequired,

@@ -657,12 +657,24 @@ fn sqlite_failed_with(code: i32) -> bae_store::DbError {
     ))
 }
 
+/// A full disk is no bug of bae's: each report function logs it and sends
+/// nothing. A refused row is sent.
 #[test]
-fn a_full_disk_and_a_refused_row_give_different_reports() {
+fn a_full_disk_is_logged_and_sends_no_report() {
     let reporter = Arc::new(UploadedReports::default());
     let diagnostics = Diagnostics::noop().reporting_bugs_to(reporter.clone());
+    let full = || std::io::Error::from_raw_os_error(FULL_DISK_SYSTEM_ERROR);
+    let file = bae_store::DbError::Coven(Box::new(coven::CovenError::File(coven::FileError::Io {
+        operation: "write",
+        path: "library".into(),
+        source: Box::new(full()),
+    })));
 
-    diagnostics.report_failure("write where playback is", &sqlite_failed_with(13));
+    for error in [sqlite_failed_with(13), bae_store::DbError::Io(full()), file] {
+        diagnostics.report_failure("write where playback is", &error);
+        diagnostics.report_failure_as("write where playback is", &error, &"the row");
+        diagnostics.report_bug("write where playback is", &error);
+    }
     diagnostics.report_failure("write where playback is", &sqlite_failed_with(2067));
 
     let codes: Vec<_> = reporter
@@ -670,10 +682,43 @@ fn a_full_disk_and_a_refused_row_give_different_reports() {
         .into_iter()
         .map(|report| report.fields.into_iter().find(|(name, _)| *name == "sqlite_code"))
         .collect();
+    assert_eq!(codes, [Some(("sqlite_code", "2067".to_string()))]);
+}
+
+#[test]
+fn a_full_disk_takes_the_place_of_the_operations_category() {
+    for category in [UiErrorCategory::Internal, UiErrorCategory::Database, UiErrorCategory::Import]
+    {
+        let UiError::Diagnostic { category: told, .. } =
+            UiError::of(category.clone(), &sqlite_failed_with(13));
+        assert_eq!(told, UiErrorCategory::DiskFull);
+        assert_eq!(
+            CategorizedError::new(category, sqlite_failed_with(13)).category,
+            UiErrorCategory::DiskFull
+        );
+    }
+}
+
+/// SQLite's code 8 also answers a write on a connection that bae opened to
+/// read, which is a bug of bae's, so it is sent.
+#[test]
+fn a_read_only_disk_is_reported() {
     assert_eq!(
-        codes,
-        [Some(("sqlite_code", "13".to_string())), Some(("sqlite_code", "2067".to_string()))]
+        uploaded_fields(&sqlite_failed_with(8)),
+        [
+            ("kind", "bae_store::DbError::Sqlite > rusqlite::Error::SqliteFailure".to_string()),
+            ("sqlite_code", "8".to_string())
+        ]
     );
+    let UiError::Diagnostic { category, .. } =
+        UiError::of(UiErrorCategory::Database, &sqlite_failed_with(8));
+    assert_eq!(category, UiErrorCategory::Database);
+}
+
+#[test]
+fn coven_saying_the_disk_is_full_is_a_full_disk() {
+    let reason = coven::PendingReason::Failed(coven::LocalFailure::DiskFull);
+    assert_eq!(pending_reason_category(&reason), UiErrorCategory::DiskFull);
 }
 
 #[test]
@@ -696,7 +741,8 @@ fn a_report_names_the_error_and_its_causes() {
 fn a_boxed_cause_gives_its_code() {
     let error = coven::StorageError::Caused {
         failure: coven::StorageFailure::File,
-        source: Box::new(std::io::Error::from_raw_os_error(FULL_DISK_SYSTEM_ERROR)),
+        // ENOENT, and ERROR_FILE_NOT_FOUND on Windows.
+        source: Box::new(std::io::Error::from_raw_os_error(2)),
     };
 
     assert_eq!(
@@ -705,10 +751,10 @@ fn a_boxed_cause_gives_its_code() {
             (
                 "kind",
                 "coven::StorageError::Caused > coven::StorageFailure::File > \
-                 std::io::ErrorKind::StorageFull"
+                 std::io::ErrorKind::NotFound"
                     .to_string()
             ),
-            ("system_error", FULL_DISK_SYSTEM_ERROR.to_string())
+            ("system_error", "2".to_string())
         ]
     );
 }

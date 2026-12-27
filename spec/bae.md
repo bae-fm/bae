@@ -10568,10 +10568,11 @@ answers can't. A database failure says which it met, from SQLite's or coven's
 own answer: busy (another connection held it past SQLite's wait, the store
 open in another process, coven's own work the call waits on, or what it read
 changed under it), damaged (a page SQLite can't read, a file that isn't a
-database, a stored value nothing writes), or refused (anything else). bae-store's
-`database_failure.rs` classes `CompiledSchemaUnchecked` as refused, and so
-`CompiledSchemaDiffers`: an open refuses a library whose schema differs from the
-one bae's build compiled for it.
+database, a stored value nothing writes), or refused (anything else). A full
+disk is none of these: whatever operation meets it, the failure is `DiskFull`.
+bae-store's `database_failure.rs` classes `CompiledSchemaUnchecked` as refused,
+and so `CompiledSchemaDiffers`: an open refuses a library whose schema differs
+from the one bae's build compiled for it.
 Appendix G lists which categories offer it.
 The network category's line, "Could not reach the cloud. Check your
 connection.", leaves out "try again", since *Retry* says it.
@@ -10917,10 +10918,12 @@ the editor shows the read's error.
   If bae cannot open the window, it logs the cause, writes one error line
   to standard error and exits with status 1.
 - **bae logs bugs and panics.** When bae finds code that broke its own
-  guarantee, it logs the bug with its causes. Development builds of the
-  Windows and Linux app keep bugs and panics in the local log. When crash
-  reporting is enabled, bae sends the platform's crash reporter a non-fatal
-  event naming the operation. A panic counts as a bug on the thread where it
+  guarantee, it logs the bug with its causes. A full disk is no bug: bae logs
+  the failure, tells the person, and sends the crash reporter no event.
+  Development builds of the Windows and Linux app keep bugs and panics in the
+  local log. When crash reporting is enabled, bae sends the platform's crash
+  reporter a non-fatal event naming the operation.
+  A panic counts as a bug on the thread where it
   occurs. bae reports each panic once, with its stack, the operation it
   interrupted, or "work outside every catch", and the file, line and column
   where it began. The report of a panic has the instruction addresses of the
@@ -13207,6 +13210,7 @@ detail:
 | `Database`, `Config`, `Internal` | reports it |
 | `DatabaseBusy` | asks again: the library's database was busy with other work, or what the call read changed under it |
 | `DatabaseDamaged` | can't go on with this device's copy: the library's database file is damaged, or holds a value nothing writes; a failed open with it on a library that has storage offers Reset from cloud (§6.4) |
+| `DiskFull` | frees space, then asks again: the disk that a write went to is full, this device's own or the drive an export writes to |
 | `SyncUpdateRequired` | updates the app |
 | `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one, the member's keys changed or coven refuses data as damaged, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
@@ -13273,7 +13277,7 @@ These show their line alone, without the detail (§9.6): `SyncUpdateRequired`,
 Every other category offers its detail with its message.
 
 An error offers *Retry* only when making the same call again can get past
-it (§9.6): `DatabaseBusy`, `CandidateBeingIdentified`,
+it (§9.6): `DatabaseBusy`, `DiskFull`, `CandidateBeingIdentified`,
 `StorageSetupFinishing`, `ChangedMeanwhile`, `Import`, `PersonLookupFailed`,
 `CatalogLookupFailed`, `Network`, `KeyringLocked`, `Credentials`, `Membership`,
 `AirPlayBusy`, `AirPlayBackOff`, `AirPlayUnreachable`, a `GroupingBlocked`

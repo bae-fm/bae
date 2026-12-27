@@ -17,6 +17,9 @@ pub enum BridgeErrorCategory {
     /// The library's database file is damaged, or holds a value nothing
     /// here writes: no call passes until this device's copy is replaced.
     DatabaseDamaged,
+    /// A write found no space left: on this device's disk, or on the drive
+    /// an export writes to.
+    DiskFull,
     Config,
     Internal,
     SyncUpdateRequired,
@@ -285,6 +288,7 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         BridgeErrorCategory::Database
         | BridgeErrorCategory::DatabaseBusy
         | BridgeErrorCategory::DatabaseDamaged => "core.error.category.database",
+        BridgeErrorCategory::DiskFull => "core.error.disk_full",
         BridgeErrorCategory::Config => "core.error.category.config",
         BridgeErrorCategory::Internal => "core.error.category.internal",
         BridgeErrorCategory::DeviceResetRequired => "core.error.device_reset_required",
@@ -478,6 +482,7 @@ mirror_enum! {
         Database,
         DatabaseBusy,
         DatabaseDamaged,
+        DiskFull,
         Config,
         Internal,
         SyncUpdateRequired,

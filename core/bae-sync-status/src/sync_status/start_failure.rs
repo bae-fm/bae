@@ -83,8 +83,9 @@ impl FailureColumns {
     }
 
     /// The columns of `category`. A start fails only in the classes coven's
-    /// `SyncError` maps to, or as a panic (`Internal`); any other is a bug
-    /// in the caller, refused rather than kept.
+    /// `SyncError` maps to, on a full disk (`DiskFull`), or as a panic
+    /// (`Internal`); any other is a bug in the caller, refused rather than
+    /// kept.
     fn of(category: &UiErrorCategory) -> Result<Self, StartFailureRecordError> {
         use UiErrorClass as K;
         if let UiErrorCategory::Storage(failure) = category {
@@ -95,6 +96,7 @@ impl FailureColumns {
             K::Database
             | K::DatabaseBusy
             | K::DatabaseDamaged
+            | K::DiskFull
             | K::Config
             | K::Internal
             | K::SyncUpdateRequired

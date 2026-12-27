@@ -24,6 +24,10 @@ pub enum UiErrorCategory {
     /// The library's database file is damaged, or holds a value nothing
     /// here writes: no call passes until this device's copy is replaced.
     DatabaseDamaged,
+    /// A write found no space left: on this device's disk, or on the drive
+    /// an export writes to. A failure whose causes say so has this category,
+    /// whatever operation met it ([`Self::unless_full_disk`]).
+    DiskFull,
     Config,
     Internal,
     /// Sync encountered data written by a newer app schema.
@@ -302,6 +306,19 @@ pub enum GroupingBlockReason {
     FolderFilesDownloading,
 }
 
+impl UiErrorCategory {
+    /// The category of a failure whose causes gave `fields`, met by an
+    /// operation that words it `self`: `DiskFull` for a full disk, and `self`
+    /// otherwise.
+    pub fn unless_full_disk(self, fields: &ErrorFields) -> Self {
+        if fields.is_full_disk() {
+            Self::DiskFull
+        } else {
+            self
+        }
+    }
+}
+
 /// A user-facing error carried on a UI event. The locale never crosses the
 /// bridge: this is a typed reason plus, for diagnostics, the opaque Rust error
 /// chain (`detail`) the UI logs and offers in a copyable disclosure but never
@@ -316,7 +333,8 @@ pub enum UiError {
 }
 
 impl UiError {
-    /// `error` in the given category: its `Display` text as the opaque,
+    /// `error` in the given category, or `DiskFull` when a cause of it is a
+    /// full disk: its `Display` text as the opaque,
     /// log-only detail, and the fields a bug's report reads from it. bae's and
     /// coven's errors each print their cause in their own message, so that
     /// text is the whole chain. Walking `source()` instead would print what a
@@ -324,7 +342,12 @@ impl UiError {
     /// unredacted error as its source, with whole URLs and the provider's
     /// reply, which can echo credentials.
     pub fn of<E: TypedError + ?Sized>(category: UiErrorCategory, error: &E) -> Self {
-        Self::Diagnostic { category, detail: error.to_string(), fields: ErrorFields::of(error) }
+        let fields = ErrorFields::of(error);
+        Self::Diagnostic {
+            category: category.unless_full_disk(&fields),
+            detail: error.to_string(),
+            fields,
+        }
     }
 
     /// A failure that core has only as text, in the given category: a bug's
@@ -366,6 +389,7 @@ impl CategorizedError {
         category: UiErrorCategory,
         source: impl std::error::Error + TypedError + Send + Sync + 'static,
     ) -> Self {
+        let category = category.unless_full_disk(&ErrorFields::of(&source));
         Self { category, source: Box::new(source) }
     }
 }

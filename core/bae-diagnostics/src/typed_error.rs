@@ -90,6 +90,9 @@ pub struct ErrorFields {
     /// The error and each typed cause, outermost first.
     kinds: Vec<Cow<'static, str>>,
     values: Vec<(Cow<'static, str>, String)>,
+    /// Whether the error, or a cause of it, is a full disk. No field of the
+    /// report says so: a full disk sends none.
+    full_disk: bool,
 }
 
 impl ErrorFields {
@@ -98,6 +101,17 @@ impl ErrorFields {
         let mut fields = Self::default();
         error.record(&mut fields);
         fields
+    }
+
+    /// Whether the failure is a full disk: the error, or a cause of it, is a
+    /// write that found no space left.
+    pub fn is_full_disk(&self) -> bool {
+        self.full_disk
+    }
+
+    /// Record that the error being recorded is a full disk.
+    pub(crate) fn mark_full_disk(&mut self) {
+        self.full_disk = true;
     }
 
     /// Add the next kind of the chain: the error's own, then its causes'.
