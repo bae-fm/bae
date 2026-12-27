@@ -1,5 +1,5 @@
 {
-  "checksum": "5507be340218fdb85180bd7b653d58ac01bb16e0fb9e5b03d217a27b8a26a07a",
+  "checksum": "99cfb942c7d8a7929345c3b67cd423ae998e6f2749626cc2692c0b98a5889970",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -5597,20 +5597,10 @@
     },
     "cbc 0.1.2": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "block-padding",
-            "default"
-          ],
-          "selects": {
-            "aarch64-unknown-linux-gnu": [
-              "alloc"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "alloc"
-            ]
-          }
-        },
+        "crate_features": [
+          "block-padding",
+          "default"
+        ],
         "deps": [
           {
             "id": "cipher 0.4.4",
@@ -5647,6 +5637,7 @@
     "cbc 0.2.1": {
       "common_attrs": {
         "crate_features": [
+          "alloc",
           "block-padding",
           "default",
           "zeroize"
@@ -6421,20 +6412,10 @@
     },
     "cipher 0.4.4": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "block-padding",
-            "zeroize"
-          ],
-          "selects": {
-            "aarch64-unknown-linux-gnu": [
-              "alloc"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "alloc"
-            ]
-          }
-        },
+        "crate_features": [
+          "block-padding",
+          "zeroize"
+        ],
         "deps": [
           {
             "id": "crypto-common 0.1.7",
@@ -6485,10 +6466,12 @@
           ],
           "selects": {
             "aarch64-unknown-linux-gnu": [
+              "alloc",
               "block-padding",
               "zeroize"
             ],
             "x86_64-unknown-linux-gnu": [
+              "alloc",
               "block-padding",
               "zeroize"
             ]
@@ -7665,7 +7648,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -7750,7 +7733,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -7843,7 +7826,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -7994,7 +7977,7 @@
             ],
             "cfg(target_os = \"linux\")": [
               {
-                "id": "zbus-secret-service-keyring-store 1.0.1",
+                "id": "zbus-secret-service-keyring-store 2.0.0",
                 "target": "zbus_secret_service_keyring_store"
               }
             ],
@@ -8028,7 +8011,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -8076,7 +8059,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -8164,7 +8147,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -8248,7 +8231,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -8344,7 +8327,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -8424,7 +8407,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -8492,7 +8475,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -8594,7 +8577,7 @@
             ],
             "cfg(target_os = \"linux\")": [
               {
-                "id": "zbus 5.19.0",
+                "id": "zbus 6.9.0",
                 "target": "zbus"
               }
             ],
@@ -8638,7 +8621,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -8719,7 +8702,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -8763,7 +8746,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -8812,7 +8795,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -8984,7 +8967,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -9084,7 +9067,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -9178,7 +9161,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -9250,7 +9233,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -9334,7 +9317,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -9426,7 +9409,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -9524,7 +9507,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -9628,7 +9611,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -9704,7 +9687,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -9800,7 +9783,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -9892,7 +9875,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -9980,7 +9963,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -23162,8 +23145,8 @@
                 "target": "seahash"
               },
               {
-                "alias": "secret_service_5_1_0",
-                "id": "secret-service 5.1.0",
+                "alias": "secret_service_6_0_0",
+                "id": "secret-service 6.0.0",
                 "target": "secret_service"
               },
               {
@@ -23912,8 +23895,8 @@
                 "target": "zbus_lockstep"
               },
               {
-                "alias": "zbus_secret_service_keyring_store_1_0_1",
-                "id": "zbus-secret-service-keyring-store 1.0.1",
+                "alias": "zbus_secret_service_keyring_store_2_0_0",
+                "id": "zbus-secret-service-keyring-store 2.0.0",
                 "target": "zbus_secret_service_keyring_store"
               },
               {
@@ -32830,8 +32813,8 @@
                 "target": "seahash"
               },
               {
-                "alias": "secret_service_5_1_0",
-                "id": "secret-service 5.1.0",
+                "alias": "secret_service_6_0_0",
+                "id": "secret-service 6.0.0",
                 "target": "secret_service"
               },
               {
@@ -33595,8 +33578,8 @@
                 "target": "zbus_lockstep"
               },
               {
-                "alias": "zbus_secret_service_keyring_store_1_0_1",
-                "id": "zbus-secret-service-keyring-store 1.0.1",
+                "alias": "zbus_secret_service_keyring_store_2_0_0",
+                "id": "zbus-secret-service-keyring-store 2.0.0",
                 "target": "zbus_secret_service_keyring_store"
               },
               {
@@ -54971,7 +54954,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -61775,18 +61758,19 @@
       ],
       "version": "4.1.0"
     },
-    "secret-service 5.1.0": {
+    "secret-service 6.0.0": {
       "common_attrs": {
         "crate_features": [
-          "crypto-rust"
+          "crypto-rust",
+          "rt-default"
         ],
         "deps": [
           {
-            "id": "aes 0.8.4",
+            "id": "aes 0.9.4",
             "target": "aes"
           },
           {
-            "id": "cbc 0.1.2",
+            "id": "cbc 0.2.1",
             "target": "cbc"
           },
           {
@@ -61794,39 +61778,39 @@
             "target": "futures_util"
           },
           {
-            "id": "generic-array 0.14.7",
-            "target": "generic_array"
-          },
-          {
-            "id": "getrandom 0.2.17",
+            "id": "getrandom 0.4.3",
             "target": "getrandom"
           },
           {
-            "id": "hkdf 0.12.4",
+            "id": "hkdf 0.13.0",
             "target": "hkdf"
+          },
+          {
+            "id": "hybrid-array 0.4.13",
+            "target": "hybrid_array"
           },
           {
             "id": "num 0.4.3",
             "target": "num"
           },
           {
-            "id": "once_cell 1.21.4",
-            "target": "once_cell"
-          },
-          {
             "id": "serde 1.0.230",
             "target": "serde"
           },
           {
-            "id": "sha2 0.10.9",
+            "id": "sha2 0.11.0",
             "target": "sha2"
           },
           {
-            "id": "zbus 5.19.0",
+            "id": "zbus 6.9.0",
             "target": "zbus"
+          },
+          {
+            "id": "zruntime 0.2.5",
+            "target": "zruntime"
           }
         ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "secret_service",
       "license": "MIT OR Apache-2.0",
@@ -61836,11 +61820,11 @@
         "MIT"
       ],
       "name": "secret-service",
-      "package_url": "https://github.com/hwchen/secret-service-rs.git",
+      "package_url": "https://github.com/open-source-cooperative/secret-service-rs.git",
       "repository": {
         "Http": {
-          "sha256": "9a62d7f86047af0077255a29494136b9aaaf697c76ff70b8e49cded4e2623c14",
-          "url": "https://static.crates.io/crates/secret-service/5.1.0/download"
+          "sha256": "02ce5a46d499a2841b922de2d0f11f190efe0013dbd3b9d0fd0fc2bf5a0c24d8",
+          "url": "https://static.crates.io/crates/secret-service/6.0.0/download"
         }
       },
       "targets": [
@@ -61851,7 +61835,7 @@
           }
         }
       ],
-      "version": "5.1.0"
+      "version": "6.0.0"
     },
     "security-framework 3.7.0": {
       "common_attrs": {
@@ -64554,7 +64538,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -64638,7 +64622,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -64685,7 +64669,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -64749,7 +64733,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -74195,7 +74179,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "29f145821fe55c5a3cddf539a2850fe6b14ae3ee"
+            "Rev": "8031cde0485bf3a695d1cab60b70bc38cfc1380b"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -76943,9 +76927,7 @@
           "async-lock",
           "async-process",
           "async-task",
-          "blocking",
-          "blocking-api",
-          "default"
+          "blocking"
         ],
         "deps": {
           "common": [
@@ -77310,10 +77292,12 @@
       ],
       "version": "0.5.2"
     },
-    "zbus-secret-service-keyring-store 1.0.1": {
+    "zbus-secret-service-keyring-store 2.0.0": {
       "common_attrs": {
         "crate_features": [
-          "crypto-rust"
+          "crypto-rust",
+          "default",
+          "rt-default"
         ],
         "deps": [
           {
@@ -77321,11 +77305,11 @@
             "target": "keyring_core"
           },
           {
-            "id": "secret-service 5.1.0",
+            "id": "secret-service 6.0.0",
             "target": "secret_service"
           },
           {
-            "id": "zbus 5.19.0",
+            "id": "zbus 6.9.0",
             "target": "zbus"
           }
         ],
@@ -77342,8 +77326,8 @@
       "package_url": "https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git",
       "repository": {
         "Http": {
-          "sha256": "74801d001b9e7729adb4f1825b67b398185fed424749aa3d8bacf70417137d9a",
-          "url": "https://static.crates.io/crates/zbus-secret-service-keyring-store/1.0.1/download"
+          "sha256": "ef257ab0d97569e09b11c55218e88a120959b1ecbb9e265c0776e69b1026cf65",
+          "url": "https://static.crates.io/crates/zbus-secret-service-keyring-store/2.0.0/download"
         }
       },
       "targets": [
@@ -77354,12 +77338,11 @@
           }
         }
       ],
-      "version": "1.0.1"
+      "version": "2.0.0"
     },
     "zbus_macros 5.19.0": {
       "common_attrs": {
         "crate_features": [
-          "blocking-api",
           "default"
         ],
         "deps": [
@@ -78930,6 +78913,7 @@
       "common_attrs": {
         "crate_features": [
           "broadcast",
+          "default",
           "event",
           "helper",
           "lock",
@@ -80080,7 +80064,7 @@
     "scoped-tls 1.0.1",
     "scopeguard 1.2.0",
     "seahash 4.1.0",
-    "secret-service 5.1.0",
+    "secret-service 6.0.0",
     "security-framework 3.7.0",
     "security-framework-sys 2.17.0",
     "self_cell 1.3.0",
@@ -80294,7 +80278,7 @@
     "zbus 6.9.0",
     "zbus-lockstep 0.5.2",
     "zbus-lockstep-macros 0.5.2",
-    "zbus-secret-service-keyring-store 1.0.1",
+    "zbus-secret-service-keyring-store 2.0.0",
     "zbus_macros 5.19.0",
     "zbus_macros 6.9.0",
     "zbus_names 4.3.4",
