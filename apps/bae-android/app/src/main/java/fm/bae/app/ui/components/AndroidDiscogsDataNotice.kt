@@ -22,11 +22,10 @@ import fm.bae.app.ui.work.countsLayout
 fun AndroidDiscogsDataNotice(
     words: String,
     page: Uri,
-    modifier: Modifier = Modifier,
 ) {
     val pageLinks = rememberPageLinks(page)
     val url = page.toString()
-    Column(modifier = modifier.countsLayout("AndroidDiscogsDataNotice")) {
+    Column(modifier = Modifier.countsLayout("AndroidDiscogsDataNotice")) {
         Text(
             text = words,
             style = ThemeText.detail.style,

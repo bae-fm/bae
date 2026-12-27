@@ -1,6 +1,7 @@
 package fm.bae.app.shots
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,8 +21,6 @@ class AndroidDiscogsDataNoticeShots : BaeBoardShot() {
 
 @Composable
 private fun Notice(width: Dp) =
-    AndroidDiscogsDataNotice(
-        words = shotWording.discogsDataNotice(),
-        page = Uri.parse("https://example.com/discogs"),
-        modifier = Modifier.width(width),
-    )
+    Box(Modifier.width(width)) {
+        AndroidDiscogsDataNotice(words = shotWording.discogsDataNotice(), page = Uri.parse("https://example.com/discogs"))
+    }
