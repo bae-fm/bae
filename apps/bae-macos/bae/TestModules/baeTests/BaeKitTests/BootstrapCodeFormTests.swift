@@ -31,7 +31,7 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     private let recordResume: AsyncStream<ObjectIdentifier>.Continuation
     /// What a restore from a code answers, in place of ending as cancelled.
     var restoreAnswer: BridgeBootstrapResult?
-    /// What a join, new or resumed, answers, in place of ending as cancelled.
+    /// What a new join, from an invite, answers, in place of ending as cancelled.
     var joinAnswer: BridgeBootstrapResult?
     /// What a resumed join answers, in place of ending as cancelled.
     var resumeAnswer: BridgeBootstrapResult?
