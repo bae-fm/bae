@@ -1,12 +1,13 @@
 //! Playback's own tables in the library's store: the queue's lanes and its
-//! row, the device-local resume row, and the `playback_now` and
-//! `playback_timeline` rows the screens read what playback is doing from,
-//! with the reads that show a queued or playing track. Their SQL is
-//! functions over coven's write and read contexts; [`PlaybackQueueTables`],
-//! [`PlaybackNowRow`] and [`PlaybackTimelineRow`] are what the playback
-//! service writes them through, and the functions here read them for
-//! everything else.
+//! row, the device-local resume and level rows, and the host rows the screens
+//! read what playback is doing from, `playback_now`, `playback_failure` and
+//! `playback_timeline`, with the reads that show a queued or playing track.
+//! [`PlaybackQueueTables`], [`PlaybackNowRow`] and [`PlaybackTimelineRow`] are
+//! what the playback service writes them through, and the functions here read
+//! them for everything else.
 
+pub mod failure;
+pub mod level;
 pub mod now;
 mod preview_target;
 mod queue;
@@ -19,15 +20,16 @@ pub mod resume;
 pub mod timeline;
 mod track_display;
 
+pub use failure::dismiss_playback_failure;
 #[cfg(any(test, feature = "test-utils"))]
-pub use now::lose_playback_level_for_test;
+pub use level::lose_playback_level_for_test;
+#[cfg(any(test, feature = "test-utils"))]
+pub use level::playback_level;
 #[cfg(any(test, feature = "test-utils"))]
 pub use now::now_playing;
 #[cfg(any(test, feature = "test-utils"))]
-pub use now::playback_level;
-#[cfg(any(test, feature = "test-utils"))]
 pub use now::subscribe_now_playing;
-pub use now::{dismiss_playback_failure, PlaybackNowRow};
+pub use now::PlaybackNowRow;
 pub use preview_target::read_preview_target;
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue::fail_queue_writes_for_test;
@@ -59,3 +61,12 @@ mod tests;
 
 use bae_store::*;
 use bae_store::{ReadContext, WriteContext};
+
+/// The key of each of playback's one-row host tables.
+const SINGLETON: rusqlite::types::Value = rusqlite::types::Value::Integer(1);
+
+/// `value`, a duration, sample or count, as a host table's integer column
+/// holds it.
+fn column_integer(value: u64) -> i64 {
+    i64::try_from(value).expect("a duration, sample or count fits a column")
+}

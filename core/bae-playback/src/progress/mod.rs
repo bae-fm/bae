@@ -74,8 +74,8 @@ pub struct PlaybackValues {
     pub preview: PreviewState,
 }
 
-/// One change to what playback is doing, as the device's `playback_now` row
-/// takes it: a value that changed, or a failure.
+/// One change to what playback is doing, as the writer of the device's
+/// `playback_now` row takes it: a value that changed, or a failure.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlaybackChange {
     State(PlaybackState),
@@ -83,8 +83,8 @@ pub enum PlaybackChange {
     Muted(bool),
     Remote(RemotePlayback),
     Preview(PreviewState),
-    /// Playback or a preview failed; the row holds why until playback next
-    /// plays or the person dismisses the failure notice.
+    /// Playback or a preview failed; the `playback_failure` row holds why
+    /// until playback next plays or the person dismisses the failure notice.
     Failed(crate::PlaybackErrorReason),
 }
 
@@ -123,10 +123,10 @@ pub enum RemotePlayback {
 
 impl PlaybackValues {
     /// What playback does as it starts: stopped, at full volume, unmuted,
-    /// on this device's output, previewing nothing. The `playback_now` row
-    /// starting playback leaves holds these, apart from a resumed volume
-    /// and mute, which playback announces as it resumes.
-    pub(super) fn initial() -> Self {
+    /// on this device's output, previewing nothing. The `playback_now` row's
+    /// writer starts from these, with the kept volume and mute in place of
+    /// full and unmuted.
+    pub(crate) fn initial() -> Self {
         Self {
             state: PlaybackState::Stopped,
             volume: 1.0,
@@ -138,7 +138,7 @@ impl PlaybackValues {
 
     /// What `event` asks the row to take: a value it moves, or the failure it
     /// reports. `None` when it moves none of them. These values are left as
-    /// they are: they follow the row, through [`Self::took`].
+    /// they are: they follow the row, which its writer keeps.
     pub(super) fn change_for(&self, event: &PlaybackProgress) -> Option<PlaybackChange> {
         fn moved<T: PartialEq + Clone>(
             held: &T,
@@ -177,19 +177,6 @@ impl PlaybackValues {
             | PlaybackProgress::TrackCompleted { .. }
             | PlaybackProgress::DecodeStats { .. }
             | PlaybackProgress::ServiceEnded => None,
-        }
-    }
-
-    /// The row took `change`: these values now hold it. A failure is not one
-    /// of the values.
-    pub(super) fn took(&mut self, change: &PlaybackChange) {
-        match change {
-            PlaybackChange::State(state) => self.state = state.clone(),
-            PlaybackChange::Volume(volume) => self.volume = *volume,
-            PlaybackChange::Muted(is_muted) => self.is_muted = *is_muted,
-            PlaybackChange::Remote(remote) => self.remote = remote.clone(),
-            PlaybackChange::Preview(preview) => self.preview = preview.clone(),
-            PlaybackChange::Failed(_) => {}
         }
     }
 }

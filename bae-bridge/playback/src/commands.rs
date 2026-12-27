@@ -55,9 +55,8 @@ forward! { BridgePlayback: save this => {
         Ok(BridgePlayOutcome::from_core(played))
     }
 
-    /// The person dismissed the failure notice: clear the failure that the
-    /// `playback_now` row holds, so the notice shows again only for a later
-    /// failure.
+    /// The person dismissed the failure notice: delete the `playback_failure`
+    /// row, so the notice shows again only for a later failure.
     fn dismiss_playback_failure() -> () {
         Ok(bae_playback::tables::dismiss_playback_failure(this.library.store()).await?)
     }

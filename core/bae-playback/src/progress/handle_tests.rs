@@ -2,7 +2,7 @@ use super::*;
 use bae_util::test_channels::HANG_GUARD;
 use tokio::time::timeout;
 
-/// The fan-out over a fresh library's `playback_now` row, with the
+/// The fan-out over a fresh library's host rows, with the
 /// sender that feeds it. The `TestFolder` holds the library.
 async fn started() -> (
     PlaybackProgressHandle,
@@ -34,8 +34,8 @@ async fn started_reporting(
         progress_rx,
         tokio::runtime::Handle::current(),
         Arc::new(crate::ManualPlaybackClock::new(time::UtcDateTime::now())),
-        crate::tables::PlaybackNowRow::new(db.clone()),
-        crate::tables::PlaybackTimelineRow::new(db.clone()),
+        crate::tables::PlaybackNowRow::new(db.clone()).await.unwrap(),
+        crate::tables::PlaybackTimelineRow::new(db.clone()).await.unwrap(),
         diagnostics,
     );
     (handle, progress_tx, db, tmp)
@@ -65,7 +65,8 @@ async fn forwards_to_live_subscribers_and_prunes_dropped_ones() {
     assert_eq!(handle.subscriptions.lock().unwrap().len(), 1, "dropped subscriber is pruned");
 }
 
-/// The row holds an event's change by the time the event is forwarded.
+/// The row holds an event's change, and a changed level is kept, by the time
+/// the event is forwarded.
 #[tokio::test]
 async fn a_change_is_in_the_row_before_its_event_is_forwarded() {
     let (handle, progress_tx, db, _tmp) = started().await;
@@ -76,9 +77,12 @@ async fn a_change_is_in_the_row_before_its_event_is_forwarded() {
     next_event(&mut events).await;
     next_event(&mut events).await;
 
+    let now = crate::tables::now_playing(&db).await.unwrap();
+    assert_eq!((now.volume, now.is_muted), (0.25, true));
     assert_eq!(
         crate::tables::playback_level(&db).await.unwrap(),
-        (crate::Volume::new(0.25).unwrap(), true)
+        (crate::Volume::new(0.25).unwrap(), true),
+        "kept for the next start"
     );
 }
 
@@ -126,66 +130,63 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
     assert_eq!(timeline.map(|line| (line.position_ms, line.seeks)), Some((10_020, 1)));
 }
 
-/// A write of what playback is doing that fails reaches the subscribers as
-/// a playback error after the event it could not write, rather than only
-/// being logged.
+/// A level that can't be kept for the next start is reported and stops
+/// nothing: the row takes it and no playback error follows.
 #[tokio::test]
-async fn a_failed_write_of_what_playback_is_doing_is_a_playback_error() {
-    let (handle, progress_tx, _db, tmp) = started().await;
-    let mut events = handle.subscribe_all();
-    crate::tables::lose_playback_level_for_test(tmp.path());
-
-    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
-
-    assert!(matches!(next_event(&mut events).await, PlaybackProgress::VolumeChanged { .. }));
-    match next_event(&mut events).await {
-        PlaybackProgress::PlaybackError { reason } => assert!(
-            matches!(
-                reason,
-                crate::PlaybackErrorReason::Diagnostic {
-                    failure: crate::PlaybackDiagnostic::Internal,
-                    ..
-                }
-            ),
-            "{reason:?}"
-        ),
-        other => panic!("expected a playback error, got {other:?}"),
-    }
-}
-
-/// A write of what playback is doing that fails is a fault in bae, not in
-/// anything the person did: it reaches the crash reporter, as the failed
-/// write of the timeline does.
-#[tokio::test]
-async fn a_failed_write_of_what_playback_is_doing_is_reported() {
+async fn a_level_that_cannot_be_kept_leaves_the_song_playing() {
     let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
     let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
-    let (handle, progress_tx, _db, tmp) = started_reporting(diagnostics).await;
+    let (handle, progress_tx, db, tmp) = started_reporting(diagnostics).await;
     let mut events = handle.subscribe_all();
     crate::tables::lose_playback_level_for_test(tmp.path());
 
     progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
-    next_event(&mut events).await;
-    next_event(&mut events).await;
+    progress_tx.send(PlaybackProgress::PreviewSeekTaken).unwrap();
+
+    assert!(matches!(next_event(&mut events).await, PlaybackProgress::VolumeChanged { .. }));
+    let next = next_event(&mut events).await;
+    assert!(matches!(next, PlaybackProgress::PreviewSeekTaken), "{next:?}");
+    assert_eq!(crate::tables::now_playing(&db).await.unwrap().volume, 0.5);
+    let operations: Vec<String> =
+        bugs.reports().into_iter().map(|(operation, _)| operation).collect();
+    assert_eq!(operations, ["keep the volume for the next start"]);
+}
+
+/// A put of what playback is doing that fails is a fault in bae: a playback
+/// error follows the event it could not put, the failure reaches the crash
+/// reporter and ships as a failed write, and the value the row refused is a
+/// change to put again.
+#[tokio::test]
+async fn a_failed_put_of_the_playback_row_is_a_playback_error() {
+    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
+    let (diagnostics, transport) = crate::service::tests::recording_diagnostics();
+    let diagnostics = diagnostics.reporting_bugs_to(bugs.clone());
+    let (handle, progress_tx, db, _tmp) = started_reporting(diagnostics.clone()).await;
+    let mut events = handle.subscribe_all();
+    db.close().await.unwrap();
+
+    for _ in 0..2 {
+        progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
+        assert!(matches!(next_event(&mut events).await, PlaybackProgress::VolumeChanged { .. }));
+        match next_event(&mut events).await {
+            PlaybackProgress::PlaybackError { reason } => assert!(
+                matches!(
+                    reason,
+                    crate::PlaybackErrorReason::Diagnostic {
+                        failure: crate::PlaybackDiagnostic::Internal,
+                        ..
+                    }
+                ),
+                "{reason:?}"
+            ),
+            other => panic!("expected a playback error, got {other:?}"),
+        }
+    }
 
     let operations: Vec<String> =
         bugs.reports().into_iter().map(|(operation, _)| operation).collect();
-    assert_eq!(operations, ["write what playback is doing", "write why playback failed"]);
-}
-
-/// A write of what playback is doing that fails ships the write as the
-/// operation that failed.
-#[tokio::test]
-async fn a_failed_write_of_what_playback_is_doing_ships_a_write_failure() {
-    let (diagnostics, transport) = crate::service::tests::recording_diagnostics();
-    let (handle, progress_tx, _db, tmp) = started_reporting(diagnostics.clone()).await;
-    let mut events = handle.subscribe_all();
-    crate::tables::lose_playback_level_for_test(tmp.path());
-
-    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
-    next_event(&mut events).await;
-    next_event(&mut events).await;
-
+    let both = ["write what playback is doing", "write why playback failed"];
+    assert_eq!(operations, [both, both].concat());
     diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     let shipped: Vec<_> = transport
         .requests()
@@ -196,26 +197,8 @@ async fn a_failed_write_of_what_playback_is_doing_ships_a_write_failure() {
         })
         .map(|event| (event.name, event.fields["operation"].as_str().map(str::to_string)))
         .collect();
-    assert_eq!(shipped, [("playback_failed".to_string(), Some("write".to_string()))]);
-}
-
-/// What the fan-out compares an event against is what the row took: a value
-/// the row refused is still the row's old one, so the same value told again
-/// is a change to write again, not one the fan-out already holds.
-#[tokio::test]
-async fn a_value_the_row_refused_is_not_held() {
-    let (handle, progress_tx, _db, tmp) = started().await;
-    let mut events = handle.subscribe_all();
-    crate::tables::lose_playback_level_for_test(tmp.path());
-
-    for _ in 0..2 {
-        progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
-        assert!(matches!(next_event(&mut events).await, PlaybackProgress::VolumeChanged { .. }));
-        assert!(
-            matches!(next_event(&mut events).await, PlaybackProgress::PlaybackError { .. }),
-            "the row still holds the old volume, so 0.5 is a change it failed to write again"
-        );
-    }
+    let write = ("playback_failed".to_string(), Some("write".to_string()));
+    assert_eq!(shipped, [write.clone(), write]);
 }
 
 /// The next event the fan-out forwards, which it writes and folds into

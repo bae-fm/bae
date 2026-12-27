@@ -92,7 +92,7 @@ async fn model_address_and_volume_read_back() {
     picker.show(vec![modelled.clone(), bare.clone()]).await.unwrap();
     assert_eq!(receivers(&db).await, found(vec![bare.clone(), modelled.clone()]));
 
-    PlaybackNowRow::new(db.clone()).apply(&cast_to(&modelled)).await.unwrap();
+    PlaybackNowRow::new(db.clone()).await.unwrap().apply(&cast_to(&modelled)).await.unwrap();
     assert_eq!(receivers(&db).await, casting_then(modelled, vec![bare]));
 }
 
@@ -104,7 +104,7 @@ async fn model_address_and_volume_read_back() {
 async fn the_receiver_cast_to_comes_first_even_before_discovery_finds_it() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
-    let playback = PlaybackNowRow::new(db.clone());
+    let mut playback = PlaybackNowRow::new(db.clone()).await.unwrap();
     let kitchen = receiver("airplay-1", "Kitchen", RendererKind::AirPlay);
     let den = receiver("uuid:den", "Den", RendererKind::Dlna);
     let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
@@ -143,10 +143,11 @@ async fn the_followed_list_changes_as_playback_moves_to_a_receiver() {
     let picker = CastPicker::new(db.clone());
     let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
     picker.show(vec![living_room.clone()]).await.unwrap();
+    let mut playback = PlaybackNowRow::new(db.clone()).await.unwrap();
     let mut listed = subscribe(&db);
     assert_eq!(next(&mut listed).await, found(vec![living_room.clone()]));
 
-    PlaybackNowRow::new(db.clone()).apply(&cast_to(&living_room)).await.unwrap();
+    playback.apply(&cast_to(&living_room)).await.unwrap();
 
     assert_eq!(next(&mut listed).await, casting_then(living_room, Vec::new()));
 }
@@ -200,6 +201,7 @@ async fn the_picker_says_whether_it_lists_nothing() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
     let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
+    let mut playback = PlaybackNowRow::new(db.clone()).await.unwrap();
     let mut nothing = subscribe_empty(&db);
     assert!(next_flag(&mut nothing).await);
 
@@ -209,7 +211,7 @@ async fn the_picker_says_whether_it_lists_nothing() {
     picker.clear().await.unwrap();
     assert!(next_flag(&mut nothing).await);
 
-    PlaybackNowRow::new(db.clone()).apply(&cast_to(&living_room)).await.unwrap();
+    playback.apply(&cast_to(&living_room)).await.unwrap();
     assert!(!next_flag(&mut nothing).await);
 }
 

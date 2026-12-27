@@ -377,8 +377,7 @@ async fn the_playback_start_state_is_one_statement() {
 
 /// Opening keeps the queue only when it will be resumed: "restore on launch"
 /// on and a resume row stored. Otherwise the queue and the row are emptied.
-/// Either way what playback is doing starts stopped; its volume and mute are
-/// kept only to resume.
+/// The volume and mute are kept only to resume.
 #[tokio::test]
 async fn opening_keeps_the_queue_only_to_resume_it() {
     let (db, _tmp, tracks) = release_db(2).await;
@@ -386,26 +385,13 @@ async fn opening_keeps_the_queue_only_to_resume_it() {
     PlaybackQueueTables::new(db.clone()).set_repeat(crate::RepeatMode::Context).await.unwrap();
     let state = PlaybackResumeRow { current: Some(current.clone()), position_ms: None };
     PlaybackQueueTables::new(db.clone()).save_playback_state(&state).await.unwrap();
-    let now = PlaybackNowRow::new(db.clone());
-    for change in [
-        crate::PlaybackChange::State(crate::PlaybackState::Playing {
-            track: crate::PlayingTrack {
-                track_id: current.track_id.clone(),
-                duration_ms: Some(1_000),
-            },
-        }),
-        crate::PlaybackChange::Volume(0.5),
-        crate::PlaybackChange::Muted(true),
-        crate::PlaybackChange::Failed(crate::PlaybackErrorReason::OriginalMissing),
-    ] {
-        now.apply(&change).await.unwrap();
-    }
+    let mut now = PlaybackNowRow::new(db.clone()).await.unwrap();
+    now.apply(&crate::PlaybackChange::Volume(0.5)).await.unwrap();
+    now.apply(&crate::PlaybackChange::Muted(true)).await.unwrap();
+    now.keep_level().await.unwrap();
 
     settle_playback_queue(&db, true).await.unwrap();
     assert_eq!(upcoming(&db).await, vec![tracks[1].clone()], "kept to resume");
-    let resumed = now_playing(&db).await.unwrap();
-    assert_eq!(resumed.state, crate::PlaybackState::Stopped);
-    assert_eq!(resumed.failure, None);
     assert_eq!(
         playback_level(&db).await.unwrap(),
         (crate::Volume::new(0.5).unwrap(), true),

@@ -9509,8 +9509,7 @@ in play order — shuffled or not, with the session's removals and reorders —
 which track of it is playing, which play put its tracks there, and repeat and
 shuffle. Beside it a device saves the entry playing and its position while a
 track is loaded, the position never more than a second of playing behind, and
-keeps what playback is doing in one row (§9.4), whose volume and mute a resumed
-session comes back at.
+the volume and mute, which a resumed session comes back at (§9.4).
 
 A restart takes the queue up as it stood: the same order, the same history
 before the playing track, and the saved entry loaded paused at its position.
@@ -10195,26 +10194,33 @@ On Windows and Linux, the preview controls send their pause, resume, seek and
 stop commands to the file preview. The now-playing bar sends its transport
 commands to the library player.
 
-What playback is doing is one device-local row, `playback_now`: the playing
-track, its phase and whether its load waits on storage, the volume, the mute,
-where playback is going (a receiver by its id, name, kind, model, address and
-whether it takes a volume), the preview, and why playback last failed, until
-it next plays or the person dismisses the failure notice. A failure because an
+What playback is doing is one row that coven keeps in this process's memory,
+`playback_now`: the playing track, its phase and whether its load waits on
+storage, the volume, the mute, where playback is going (a receiver by its id,
+name, kind, model, address and whether it takes a volume) and the preview. Why
+playback last failed is a row of its own, `playback_failure`, until playback
+next plays or the person dismisses the failure notice. A failure because an
 AirPlay speaker no longer accepts this device names that speaker as a
-receiver is named above, and Pair again… plays on it. Starting playback with the library resets
-the row to stopped, keeping the volume and mute only when it resumes what it
-played. A track the library no longer holds shows as a
-removed track (§7.1).
+receiver is named above, and Pair again… plays on it. Starting playback with
+the library starts the row at stopped. The library's file keeps the volume and
+mute in `playback_level`, which playback takes up when it resumes what it
+played, and resets to full and unmuted when it doesn't. A track the library no
+longer holds shows as a removed track (§7.1).
 
-The failure notice shows wherever the person is while the row holds a failure:
-an alert on macOS, Windows, Linux and iOS, a snackbar on Android. A second failure while the notice
-shows replaces the first, and the notice shows the latest. When the notice
-ends (the person presses the alert's button or the snackbar's dismiss button,
-or the snackbar times out), bae clears the row's failure, so a later failure
-shows again, even one with the same reason as the one before it. When bae
-can't record what playback is doing, playback stops, so the row, the audio and
-the screens agree: with `DiskFull` when the disk is full, and otherwise with an
-internal error, reported as a bug.
+The failure notice shows wherever the person is while `playback_failure` holds
+a row: an alert on macOS, Windows, Linux and iOS, a snackbar on Android. A
+second failure while the notice shows replaces the first, and the notice shows
+the latest. When the notice ends (the person presses the alert's button or the
+snackbar's dismiss button, or the snackbar times out), bae deletes the row, so
+a later failure shows again, even one with the same reason as the one before
+it.
+
+A full disk leaves `playback_now` and `playback_failure` writable, since they
+are in memory: a song goes on until it needs the disk, to move the queue on,
+record a play or buffer from storage, and then stops with the full disk's
+line. When bae can't keep the volume for the next start, the song goes on.
+When bae can't put either row in memory, playback stops with an internal
+error, reported as a bug, so the row, the audio and the screens agree.
 
 Each command that puts tracks into Up next (add to queue, play next, add a
 release, insert) adds only the tracks the library holds, and the screen that
@@ -10287,7 +10293,7 @@ controls.
 
 bae's seek bars, the side pane's strip and their clocks, the operating
 system's media controls and Media3 all move the position on themselves, from a
-line bae keeps in another device-local row, `playback_timeline`. For the
+line in another row in memory, `playback_timeline`. For the
 playing track and for a preview, a line is a position, the moment the position
 was true, whether it moves on from there at the play rate, and how many of the
 seek bar's seeks playback has taken of the track or clip. Each surface works
@@ -12590,13 +12596,19 @@ All sync (§5), except `admin_operations`.
 
 ### A.3 Playback
 
+Never synced (§6.4). `playback_now`, `playback_failure` and `playback_timeline`
+are host tables: coven keeps their rows in this process's memory, no migration
+makes them, and no trigger follows them.
+
 | Table | Holds |
 |---|---|
 | `playback_queue` | the one row of this device's queue: repeat, what's playing from (its kind, and the release when it plays one), which play put its tracks there (named by the entry number of that play's first row), whether shuffle is on, which of its rows is playing (its place in each of the two orders), the number the next entry of either part gets, never given twice |
 | `playback_manual` | Up next entry, in order: the track it plays |
 | `playback_context` | entry of what's playing from: its track, its place in the list's own order and its place in the shuffled order |
 | `playback_state` | the one row of what this device was playing (§7.8) |
-| `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, volume, mute, receiver and its kind, preview, and the last failure, with the AirPlay receiver that no longer accepts this device (§9.4) |
+| `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, volume, mute, receiver and its kind, and preview (§9.4) |
+| `playback_failure` | why this device's playback last failed, while it stands, at most one row: the reason, with the AirPlay receiver that no longer accepts this device (§9.4) |
+| `playback_level` | the one row of the volume and mute this device's playback resumes at (§9.4) |
 | `playback_timeline` | the one row of where this device's playback is, for every surface that shows it: the playing track's line and the preview's, each a position, the moment it was true, whether it moves on from there and how many of the seek bar's seeks playback has taken (§9.4) |
 | `cast_receiver` | receiver the Play on picker lists, as discovery last found it: its id, name, kind (Cast, UPnP or AirPlay) and whether it takes a volume |
 

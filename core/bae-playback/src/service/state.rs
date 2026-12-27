@@ -354,7 +354,7 @@ impl PlaybackService {
         self.repeat_unread = false;
     }
 
-    /// Take up the volume and mute `playback_now` kept; whether they could be
+    /// Take up the volume and mute `playback_level` kept; whether they could be
     /// read. A level that couldn't is told as a playback error and stays
     /// unread.
     fn take_up_level(&mut self, level: Result<(crate::Volume, bool), bae_store::DbError>) -> bool {
@@ -488,7 +488,7 @@ impl PlaybackService {
     }
 
     pub(super) fn report_playback_state_save_failure(&self, error: &bae_store::DbError) {
-        warn!(?error, "bae could not save the playback state");
+        self.diagnostics.report_failure("save the playback state", error);
         self.telemetry_anomaly(AnomalyKind::ResumePersistFailed);
     }
 

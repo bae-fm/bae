@@ -281,7 +281,7 @@ async fn restore_off_starts_with_nothing_in_playback_and_forgets_the_session() {
 }
 
 /// A relaunch that resumes the session comes back at the volume and mute it
-/// left, which `playback_now` kept: the resumed track is announced at that
+/// left, which `playback_level` kept: the resumed track is announced at that
 /// volume, muted.
 #[tokio::test]
 async fn a_resumed_session_comes_back_at_its_volume_and_mute() {

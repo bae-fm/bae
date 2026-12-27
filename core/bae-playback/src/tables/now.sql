@@ -1,10 +1,15 @@
--- What this device's playback is doing, as its screens show it: one row,
--- written by playback as each of these changes. Where it is in what it plays
--- is not here, since that moves with the audio, and its repeat mode is the
--- queue's. Starting playback with the library resets the row to stopped,
--- keeping the volume and mute only when it resumes what it played. Never
--- synced.
-CREATE TABLE IF NOT EXISTS playback_now (
+-- What this device's playback is doing, as its screens show it: a host
+-- table, whose row coven keeps in this process's memory, and no migration
+-- makes it. One row, which playback puts whole as any of these changes. Where
+-- it is in what it plays is not here, since that moves with the audio, its
+-- repeat mode is the queue's, and why it last failed is `playback_failure`'s.
+-- The volume and mute are what playback uses now, and `playback_level` keeps
+-- them for the next start. Starting playback with the library puts the row
+-- stopped, at the kept level. The process keeps the row, so no state outlives
+-- the process that played, and the row never syncs. coven checks none of the
+-- table's constraints on the row bae puts: they state what the row always
+-- holds.
+CREATE TABLE playback_now (
     singleton   INTEGER PRIMARY KEY CHECK (singleton = 1),
     state       TEXT NOT NULL CHECK (state IN ('stopped', 'loading', 'playing', 'paused')),
     -- The track the state names. A track the library no longer holds stays
@@ -52,29 +57,6 @@ CREATE TABLE IF NOT EXISTS playback_now (
     preview_start_sample INTEGER CHECK (preview_start_sample >= 0),
     preview_end_sample   INTEGER CHECK (preview_end_sample >= 0),
     preview_duration_ms  INTEGER CHECK (preview_duration_ms >= 0),
-    -- Why playback last failed, until it next plays or the person dismisses
-    -- the failure notice: a reason the person can act on, the other device a
-    -- release's audio is on (by its name, and whether it is still in the
-    -- library, removed, or replaced), the AirPlay receiver that no longer
-    -- accepts this device (named as the cast_receiver_* columns name one,
-    -- so Pair again… casts to it), or a full disk, or bae's own or the
-    -- renderer's failure with its untranslated detail. Playback writes a later failure
-    -- over the earlier one.
-    failure         TEXT CHECK (failure IN (
-        'sync_disconnected', 'on_other_device', 'original_missing',
-        'audio_output', 'disk_full', 'internal', 'renderer')),
-    failure_problem TEXT CHECK (failure_problem IN (
-        'device_unavailable', 'unsupported_format', 'airplay_refused',
-        'airplay_pairing_lost')),
-    failure_detail  TEXT,
-    failure_device       TEXT,
-    failure_device_state TEXT CHECK (failure_device_state IN ('active', 'removed', 'replaced')),
-    failure_receiver_id   TEXT,
-    failure_receiver_name TEXT,
-    failure_receiver_kind TEXT CHECK (failure_receiver_kind IN ('cast', 'dlna', 'airplay')),
-    failure_receiver_model TEXT,
-    failure_receiver_address TEXT,
-    failure_receiver_takes_volume INTEGER CHECK (failure_receiver_takes_volume IN (0, 1)),
     CHECK ((state = 'stopped') = (track_id IS NULL)),
     CHECK ((state = 'loading') = (prepared IS NOT NULL)),
     CHECK ((state = 'loading') = (waits_on_storage IS NOT NULL)),
@@ -94,19 +76,6 @@ CREATE TABLE IF NOT EXISTS playback_now (
     CHECK ((preview = 'idle') = (preview_path IS NULL)
         AND (preview = 'idle') = (preview_start_sample IS NULL)
         AND (preview = 'idle') = (preview_duration_ms IS NULL)),
-    CHECK (preview_end_sample IS NULL OR preview_path IS NOT NULL),
-    CHECK ((failure IS 'audio_output') = (failure_problem IS NOT NULL)),
-    CHECK ((failure IS 'disk_full' OR failure IS 'internal' OR failure IS 'renderer')
-        = (failure_detail IS NOT NULL)),
-    CHECK ((failure IS 'on_other_device') = (failure_device IS NOT NULL)
-        AND (failure IS 'on_other_device') = (failure_device_state IS NOT NULL)),
-    CHECK ((failure_problem IS 'airplay_pairing_lost') = (failure_receiver_id IS NOT NULL)
-        AND (failure_problem IS 'airplay_pairing_lost') = (failure_receiver_name IS NOT NULL)
-        AND (failure_problem IS 'airplay_pairing_lost') = (failure_receiver_kind IS NOT NULL)
-        AND (failure_problem IS 'airplay_pairing_lost') = (failure_receiver_address IS NOT NULL)
-        AND (failure_problem IS 'airplay_pairing_lost') = (failure_receiver_takes_volume IS NOT NULL)
-        AND (failure_problem IS 'airplay_pairing_lost' OR failure_receiver_model IS NULL))
+    CHECK (preview_end_sample IS NULL OR preview_path IS NOT NULL)
 ) STRICT;
 
-INSERT OR IGNORE INTO playback_now (singleton, state, volume, is_muted, remote, preview)
-VALUES (1, 'stopped', 1.0, 0, 'local', 'idle');

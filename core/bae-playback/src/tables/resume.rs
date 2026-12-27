@@ -6,7 +6,7 @@ use bae_store::WriteStatements;
 
 /// The single device-local `playback_state` row: where playback stood, so a
 /// restart resumes it. The queue it plays from is in the queue tables, and
-/// the volume it resumes at in `playback_now`.
+/// the volume it resumes at in `playback_level`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaybackResumeRow {
     /// The queue entry playing, `None` when its track was deleted.
@@ -66,7 +66,7 @@ coven::read!(
     r#"
     SELECT level.*, queue.*, saved.*,
            (SELECT COUNT(*) FROM playback_context) AS context_tracks
-    FROM @crate::tables::now::KeptLevel AS level
+    FROM @crate::tables::level::KeptLevel AS level
     JOIN @crate::tables::queue_reads::QueueRepeat AS queue ON 1
     LEFT JOIN @crate::tables::resume::SavedResume AS saved ON 1
 "#

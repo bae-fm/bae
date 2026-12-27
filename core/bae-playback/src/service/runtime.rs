@@ -265,15 +265,15 @@ impl PlaybackService {
 
     /// A queue table write or read failed: the queue is as it was before the
     /// command, and the command does nothing more.
-    pub(super) fn queue_failed(&self, doing: &str, error: &bae_store::DbError) {
-        error!("couldn't {doing}: {error}");
+    pub(super) fn queue_failed(&self, doing: &'static str, error: &bae_store::DbError) {
+        self.diagnostics.report_failure(doing, error);
         self.telemetry_playback_failed(PlaybackOperation::QueueChange);
     }
 
     /// A queue read or write failed where playback can't go on, because the
     /// queue no longer says what plays: the person is told as a playback
     /// error, which halts playback.
-    pub(super) fn queue_failed_halting(&self, doing: &str, error: bae_store::DbError) {
+    pub(super) fn queue_failed_halting(&self, doing: &'static str, error: bae_store::DbError) {
         self.queue_failed(doing, &error);
         emit_progress(
             &self.progress_tx,

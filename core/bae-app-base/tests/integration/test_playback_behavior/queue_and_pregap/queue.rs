@@ -459,15 +459,19 @@ async fn set_repeat_mode_applies_and_reports_each_mode() {
 
 /// `set_volume` returns only after the `playback_now` row holds the new
 /// level, so a slider that keeps the dragged level until then draws the
-/// stored level next.
+/// row's level next, and after the level is kept for the next start.
 #[tokio::test]
 async fn set_volume_answers_once_the_row_holds_the_level() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         fixture.playback_handle.set_volume(0.42).await.expect("playback stores the volume");
-        let (volume, _) = bae_playback::tables::playback_level(fixture.library.store())
+        let row = bae_playback::tables::now_playing(fixture.library.store())
             .await
-            .expect("read the stored level");
-        assert_eq!(volume.get(), 0.42, "the row holds the level when set_volume returns");
+            .expect("read the playback row");
+        assert_eq!(row.volume, 0.42, "the row holds the level when set_volume returns");
+        let (kept, _) = bae_playback::tables::playback_level(fixture.library.store())
+            .await
+            .expect("read the kept level");
+        assert_eq!(kept.get(), 0.42, "and the level is kept");
     })
     .await;
 }

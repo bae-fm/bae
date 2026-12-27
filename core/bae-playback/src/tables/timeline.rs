@@ -1,103 +1,67 @@
 //! The device's `playback_timeline` row: where playback is, as lines every
-//! surface that shows it moves along, written only as playback leaves a line
-//! it holds, and read by their live query. Its table is `timeline.sql`.
+//! surface that shows it moves along, put only as playback leaves a line it
+//! holds, and read by their live query. Its table is `timeline.sql`.
 
 use super::preview_target::preview_target_values;
 use super::*;
 use crate::PlaybackTimeline;
 #[cfg(test)]
 use crate::TimelinePoint;
-use bae_store::WriteStatements;
+use rusqlite::types::Value;
 
-/// The `playback_timeline` row, as playback writes it.
-#[derive(Clone)]
+/// The `playback_timeline` table, whose one row [`PlaybackTimelineRow`] puts.
+const TABLE: &str = "playback_timeline";
+
+/// The writer of the `playback_timeline` row.
 pub struct PlaybackTimelineRow {
     store: Store,
 }
 
 impl PlaybackTimelineRow {
-    /// The row over `store`.
-    pub fn new(store: Store) -> Self {
-        Self { store }
+    /// The writer over `store`, which puts the row playback starts with: no
+    /// line.
+    pub async fn new(store: Store) -> Result<Self, DbError> {
+        let row = Self { store };
+        row.write(&PlaybackTimeline { library: None, preview: None }).await?;
+        Ok(row)
     }
-}
 
-coven::write!(
-    SetPlaybackTimeline(
-        track_id: Option<&'p str>,
-        position_ms: Option<i64>,
-        duration_ms: Option<u64>,
-        moving: Option<bool>,
-        at_ms: Option<i64>,
-        seeks: Option<u64>,
-        preview_path: Option<&'p [u8]>,
-        preview_start_sample: Option<u64>,
-        preview_end_sample: Option<u64>,
-        preview_position_ms: Option<u64>,
-        preview_duration_ms: Option<u64>,
-        preview_moving: Option<bool>,
-        preview_at_ms: Option<i64>,
-        preview_seeks: Option<u64>,
-    ),
-    r#"
-    UPDATE playback_timeline
-    SET track_id = :track_id, position_ms = :position_ms, duration_ms = :duration_ms,
-        moving = :moving, at_ms = :at_ms, seeks = :seeks, preview_path = :preview_path,
-        preview_start_sample = :preview_start_sample, preview_end_sample = :preview_end_sample,
-        preview_position_ms = :preview_position_ms, preview_duration_ms = :preview_duration_ms,
-        preview_moving = :preview_moving, preview_at_ms = :preview_at_ms,
-        preview_seeks = :preview_seeks
-"#
-);
-
-coven::write!(
-    ResetPlaybackTimeline,
-    r#"
-    UPDATE playback_timeline
-    SET track_id = NULL, position_ms = NULL, duration_ms = NULL, moving = NULL,
-        at_ms = NULL, seeks = NULL, preview_path = NULL, preview_start_sample = NULL,
-        preview_end_sample = NULL, preview_position_ms = NULL, preview_duration_ms = NULL,
-        preview_moving = NULL, preview_at_ms = NULL, preview_seeks = NULL
-"#
-);
-
-impl PlaybackTimelineRow {
-    /// Write `timeline` as the row's whole value.
+    /// Put `timeline` as the row's whole value.
     pub async fn write(&self, timeline: &PlaybackTimeline) -> Result<(), DbError> {
-        let timeline = timeline.clone();
-        self.store.call(move |sql| write_on(sql, &timeline).map_err(DbError::from)).await
+        let row = timeline_row(timeline);
+        self.store
+            .change_host_tables(move |rows| {
+                rows.put(TABLE, row);
+            })
+            .await
     }
 }
 
-fn write_on(sql: &WriteContext<'_>, timeline: &PlaybackTimeline) -> rusqlite::Result<()> {
+/// The row that says `timeline`, in the order the table declares its columns.
+fn timeline_row(timeline: &PlaybackTimeline) -> Vec<Value> {
     let library = timeline.library.as_ref();
     let preview = timeline.preview.as_ref().map(|preview| {
         let (path, start_sample, end_sample) = preview_target_values(&preview.target);
         (path, start_sample, end_sample, preview)
     });
-    sql.run(&SetPlaybackTimelineParams {
-        track_id: library.map(|line| line.track_id.as_str()),
-        position_ms: library.map(|line| line.position_ms),
-        duration_ms: library.and_then(|line| line.duration_ms),
-        moving: library.map(|line| line.moving),
-        at_ms: library.map(|line| line.at_ms),
-        seeks: library.map(|line| line.seeks),
-        preview_path: preview.as_ref().map(|clip| clip.0.as_slice()),
-        preview_start_sample: preview.as_ref().map(|clip| clip.1),
-        preview_end_sample: preview.as_ref().and_then(|clip| clip.2),
-        preview_position_ms: preview.as_ref().map(|clip| clip.3.position_ms),
-        preview_duration_ms: preview.as_ref().map(|clip| clip.3.duration_ms),
-        preview_moving: preview.as_ref().map(|clip| clip.3.moving),
-        preview_at_ms: preview.as_ref().map(|clip| clip.3.at_ms),
-        preview_seeks: preview.as_ref().map(|clip| clip.3.seeks),
-    })?;
-    Ok(())
-}
-
-/// Reset the row to what playback starts with: no line.
-pub(super) fn reset_playback_timeline_on(sql: &bae_store::BulkContext<'_>) -> rusqlite::Result<()> {
-    sql.run(&ResetPlaybackTimelineParams {})?;
-    Ok(())
+    let preview = preview.as_ref();
+    vec![
+        SINGLETON,
+        library.map(|line| line.track_id.clone()).into(),
+        library.map(|line| line.position_ms).into(),
+        library.and_then(|line| line.duration_ms).map(column_integer).into(),
+        library.map(|line| line.moving).into(),
+        library.map(|line| line.at_ms).into(),
+        library.map(|line| column_integer(line.seeks)).into(),
+        preview.map(|clip| clip.0.clone()).into(),
+        preview.map(|clip| column_integer(clip.1)).into(),
+        preview.and_then(|clip| clip.2).map(column_integer).into(),
+        preview.map(|clip| column_integer(clip.3.position_ms)).into(),
+        preview.map(|clip| column_integer(clip.3.duration_ms)).into(),
+        preview.map(|clip| clip.3.moving).into(),
+        preview.map(|clip| clip.3.at_ms).into(),
+        preview.map(|clip| column_integer(clip.3.seeks)).into(),
+    ]
 }
 
 // The playing track's line, while the playing track has reported a position.
@@ -187,50 +151,6 @@ coven::read!(
     SELECT NOT EXISTS (SELECT 1 FROM @crate::tables::timeline::LibraryTimelineLine)
            AND NOT EXISTS (SELECT 1 FROM @crate::tables::timeline::PreviewTimelineLine) AS empty
 "#
-);
-
-// Lines the schema refuses: each sets part of a line, or a length or an end
-// without its line. No write of the domain writes one.
-#[cfg(test)]
-coven::write!(TimelineTrackWithoutPosition, r#"UPDATE playback_timeline SET track_id = 'track-1'"#);
-
-#[cfg(test)]
-coven::write!(
-    TimelineLineWithoutMoving,
-    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, at_ms = 0, seeks = 0"#
-);
-
-#[cfg(test)]
-coven::write!(
-    TimelineLineWithoutMoment,
-    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, moving = 1, seeks = 0"#
-);
-
-#[cfg(test)]
-coven::write!(
-    TimelineLineWithoutSeekCount,
-    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, moving = 1, at_ms = 0"#
-);
-
-#[cfg(test)]
-coven::write!(TimelineSeekCountWithoutLine, r#"UPDATE playback_timeline SET seeks = 0"#);
-
-#[cfg(test)]
-coven::write!(TimelineLengthWithoutLine, r#"UPDATE playback_timeline SET duration_ms = 1000"#);
-
-#[cfg(test)]
-coven::write!(
-    TimelinePreviewWithoutMoving,
-    r#"
-    UPDATE playback_timeline SET preview_path = x'2f61', preview_start_sample = 0,
-        preview_position_ms = 0, preview_duration_ms = 1000, preview_at_ms = 0, preview_seeks = 0
-"#
-);
-
-#[cfg(test)]
-coven::write!(
-    TimelinePreviewEndWithoutPreview,
-    r#"UPDATE playback_timeline SET preview_end_sample = 10"#
 );
 
 #[cfg(test)]

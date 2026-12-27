@@ -162,6 +162,7 @@ async fn the_current_tracks_row_follows_playback() {
         .tracks(RELEASE_A, &[(TRACK_A, "Opening"), (TRACK_B, "Closing")])
         .write(&test_records(&db))
         .await;
+    let mut playback = PlaybackNowRow::new(db.clone()).await.unwrap();
     let mut live = subscribe_album_track_list(&db);
     live.requests().set(Some(request(None, None))).unwrap();
     let mut next_marks = async || {
@@ -178,8 +179,6 @@ async fn the_current_tracks_row_follows_playback() {
             .collect::<Vec<_>>()
     };
     assert_eq!(next_marks().await, [None, None], "a stopped library marks no row");
-
-    let playback = PlaybackNowRow::new(db.clone());
     let track = |id: &str| PlayingTrack { track_id: id.to_string(), duration_ms: None };
     for (state, marks) in [
         (

@@ -2,10 +2,10 @@
 sql = ["src/tables/queue.sql"]
 
 [[part]]
-sql = ["src/tables/now.sql"]
+sql = ["src/tables/level.sql"]
 
 [[part]]
-sql = ["src/tables/timeline.sql"]
+host_tables = ["src/tables/now.sql", "src/tables/failure.sql", "src/tables/timeline.sql"]
 
 # The receivers' table; the key receivers order by is its function.
 [[part]]

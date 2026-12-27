@@ -3039,8 +3039,15 @@ tables = ["playback_queue", "playback_manual", "playback_context", "playback_sta
 [[database.domains]]
 name = "playback now"
 owner = "bae_playback::tables::now::PlaybackNowRow"
-homes = ["core/bae-playback/src/tables/now.rs", "core/bae-playback/src/tables/now.sql"]
-tables = ["playback_now"]
+homes = [
+    "core/bae-playback/src/tables/now.rs",
+    "core/bae-playback/src/tables/now.sql",
+    "core/bae-playback/src/tables/failure.rs",
+    "core/bae-playback/src/tables/failure.sql",
+    "core/bae-playback/src/tables/level.rs",
+    "core/bae-playback/src/tables/level.sql",
+]
+tables = ["playback_now", "playback_failure", "playback_level"]
 
 [[database.domains]]
 name = "playback timeline"

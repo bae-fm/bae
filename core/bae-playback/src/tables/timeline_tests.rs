@@ -1,5 +1,5 @@
-//! The device's `playback_timeline` row: what it holds of each line, what the
-//! schema refuses, and what starting playback leaves.
+//! The device's `playback_timeline` row: what the writer puts of each line, and
+//! what it puts as playback starts.
 
 use super::*;
 use crate::tables::tests::*;
@@ -28,28 +28,28 @@ fn timeline() -> PlaybackTimeline {
     }
 }
 
-/// Starting playback with the library leaves no line, whether it
-/// resumes the queue or not.
+/// A new writer, as each start of playback with the library makes, puts a row
+/// with no line.
 #[tokio::test]
-async fn starting_playback_leaves_no_line() {
+async fn a_new_writer_puts_a_row_with_no_line() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    for resume in [true, false] {
-        PlaybackTimelineRow::new(db.clone()).write(&timeline()).await.unwrap();
-        settle_playback_queue(&db, resume).await.unwrap();
-        assert!(db.read_row(TimelineEmptyParams {}).await.unwrap().empty, "resume: {resume}");
-    }
+    let row = PlaybackTimelineRow::new(db.clone()).await.unwrap();
+    row.write(&timeline()).await.unwrap();
+
+    PlaybackTimelineRow::new(db.clone()).await.unwrap();
+
+    assert!(db.read_row(TimelineEmptyParams {}).await.unwrap().empty);
 }
 
-/// Each line's columns are set together; a length or an end needs its line.
-#[tokio::test]
-async fn the_schema_refuses_half_a_line() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    assert!(refuses(&db, TimelineTrackWithoutPositionParams {}).await);
-    assert!(refuses(&db, TimelineLineWithoutMovingParams {}).await);
-    assert!(refuses(&db, TimelineLineWithoutMomentParams {}).await);
-    assert!(refuses(&db, TimelineLineWithoutSeekCountParams {}).await);
-    assert!(refuses(&db, TimelineSeekCountWithoutLineParams {}).await);
-    assert!(refuses(&db, TimelineLengthWithoutLineParams {}).await);
-    assert!(refuses(&db, TimelinePreviewWithoutMovingParams {}).await);
-    assert!(refuses(&db, TimelinePreviewEndWithoutPreviewParams {}).await);
+/// The table's CHECKs accept the row the writer puts, with both lines and with
+/// neither.
+#[test]
+fn the_table_accepts_the_rows_the_writer_puts() {
+    for timeline in [timeline(), PlaybackTimeline { library: None, preview: None }] {
+        assert_the_table_accepts(
+            include_str!("timeline.sql"),
+            "playback_timeline",
+            timeline_row(&timeline),
+        );
+    }
 }

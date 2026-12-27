@@ -2,13 +2,11 @@ use crate::test_playback_behavior::support::*;
 use bae_playback::{PlaybackProgress, PlaybackState};
 use bae_util::test_channels::HANG_GUARD;
 
-/// A write of `playback_now` that fails while a track plays stops the track,
-/// as any playback failure does, so the row, the audio and the screens agree:
-/// whoever follows playback hears the failure and then the stop. Sabotage:
-/// forward the failure to the subscribers but not to the service's own
-/// follower, and the track plays on with nothing stopping it.
+/// A volume that can't be kept for the next start stops no song: the track is
+/// still there to pause, and no playback error is told. Sabotage: forward the
+/// failed write as a playback error, and the track stops.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_failed_write_of_the_playback_row_stops_the_track() {
+async fn a_volume_that_cannot_be_kept_stops_no_song() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track = fixture.track_ids[0].clone();
         play_and_wait_on(
@@ -25,29 +23,22 @@ async fn a_failed_write_of_the_playback_row_stops_the_track() {
             .set_volume(0.5)
             .await
             .expect("the playback service applies the volume and reports it");
+        fixture.playback_handle.pause();
 
         let mut heard = Vec::new();
-        let stopped =
+        let paused =
             bae_util::test_channels::next_matching(&mut fixture.progress_rx, HANG_GUARD, |event| {
-                let stopped = matches!(
+                let paused = matches!(
                     event,
-                    PlaybackProgress::StateChanged { state: PlaybackState::Stopped }
+                    PlaybackProgress::StateChanged { state: PlaybackState::Paused { .. } }
                 );
                 heard.push(event);
-                stopped.then_some(())
+                paused.then_some(())
             })
             .await;
-        assert!(stopped.is_some(), "the track plays on: {heard:?}");
+        assert!(paused.is_some(), "the track did not play on: {heard:?}");
         assert!(
-            heard.iter().any(|event| matches!(
-                event,
-                PlaybackProgress::PlaybackError {
-                    reason: bae_playback::PlaybackErrorReason::Diagnostic {
-                        failure: bae_playback::PlaybackDiagnostic::Internal,
-                        ..
-                    }
-                }
-            )),
+            !heard.iter().any(|event| matches!(event, PlaybackProgress::PlaybackError { .. })),
             "{heard:?}"
         );
     })

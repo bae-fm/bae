@@ -9,7 +9,7 @@ use bae_util::test_channels::HANG_GUARD;
 #[tokio::test]
 async fn the_media_controls_show_the_preview_only_while_it_is_held() {
     let (store, _home) = queue_db(bae_app_base::SCHEMA).await;
-    let row = PlaybackNowRow::new(store.clone());
+    let mut row = PlaybackNowRow::new(store.clone()).await.unwrap();
     let mut controls = subscribe_media_control(&store);
     assert_eq!(
         tokio::time::timeout(HANG_GUARD, controls.next_inline()).await.unwrap().unwrap().unwrap(),
@@ -56,7 +56,7 @@ async fn the_timeline_read_returns_the_stored_library_and_preview_lines() {
     };
 
     let (store, _home) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
-    let row = PlaybackTimelineRow::new(store.clone());
+    let row = PlaybackTimelineRow::new(store.clone()).await.unwrap();
     let mut timeline = super::timeline::subscribe(&store);
     let next = async |timeline: &mut coven::LiveQuery<BridgePlaybackTimeline, DbError>| {
         tokio::time::timeout(HANG_GUARD, timeline.next_inline()).await.unwrap().unwrap().unwrap()
@@ -152,7 +152,7 @@ async fn up_nexts_count_and_entries_come_in_one_answer() {
 #[tokio::test]
 async fn now_playing_lists_the_unprepared_track_and_then_shows_its_removal() {
     let (store, _home, tracks) = queue_tracks(2).await;
-    let row = PlaybackNowRow::new(store.clone());
+    let mut row = PlaybackNowRow::new(store.clone()).await.unwrap();
     let mut values = subscribe_playback_values(&store);
     let track = |index: usize| PlayingTrack { track_id: tracks[index].clone(), duration_ms: None };
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track: track(0) })).await.unwrap();
@@ -215,6 +215,8 @@ async fn the_playing_track_and_queue_follow_library_edits() {
         .await
         .unwrap();
     PlaybackNowRow::new(store.clone())
+        .await
+        .unwrap()
         .apply(&PlaybackChange::State(PlaybackState::Paused {
             track: PlayingTrack { track_id: tracks[0].clone(), duration_ms: None },
             reason: bae_playback::PlaybackPauseReason::Manual,

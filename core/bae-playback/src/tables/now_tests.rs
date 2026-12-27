@@ -1,8 +1,9 @@
-//! The `playback_now` row: what each change writes, what the screens' read
-//! makes of it, and what clears a failure.
+//! The `playback_now` row and the failure's: what each change puts, what the
+//! screens' read makes of it, and what clears a failure.
 
 use super::*;
 use crate::renderer::RendererKind;
+use crate::tables::failure::failure_row;
 use crate::tables::tests::*;
 use crate::{AudioOutputProblem, PlaybackErrorReason};
 use crate::{
@@ -15,11 +16,22 @@ async fn now(db: &Store) -> crate::NowPlayingValues {
     now_playing(db).await.unwrap()
 }
 
-/// Each change reads back as playback wrote it.
+/// The writer over `db`, which puts the row as playback starts.
+async fn writer(db: &Store) -> PlaybackNowRow {
+    PlaybackNowRow::new(db.clone()).await.unwrap()
+}
+
+/// Fail on a row `writer` puts that `playback_now`'s own table refuses.
+fn assert_the_row_is_accepted(writer: &PlaybackNowRow) {
+    assert_the_table_accepts(include_str!("now.sql"), "playback_now", now_row(writer.values()));
+}
+
+/// Each change reads back as playback put it, in a row the table's CHECKs
+/// accept.
 #[tokio::test]
 async fn each_change_reads_back_as_written() {
     let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
+    let mut row = writer(&db).await;
     let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) };
     let unknown_length = PlayingTrack { duration_ms: None, ..track.clone() };
     let resumes_at = bae_util::timestamp::from_unix_timestamp_millis(1_800_000_000_000).unwrap();
@@ -45,6 +57,7 @@ async fn each_change_reads_back_as_written() {
         PlaybackState::Stopped,
     ] {
         row.apply(&PlaybackChange::State(state.clone())).await.unwrap();
+        assert_the_row_is_accepted(&row);
         assert_eq!(now(&db).await.state, state);
     }
 
@@ -68,6 +81,7 @@ async fn each_change_reads_back_as_written() {
         RemotePlayback::Local,
     ] {
         row.apply(&PlaybackChange::Remote(remote.clone())).await.unwrap();
+        assert_the_row_is_accepted(&row);
         assert_eq!(now(&db).await.remote, remote);
     }
 
@@ -81,6 +95,7 @@ async fn each_change_reads_back_as_written() {
         PreviewState::Idle,
     ] {
         row.apply(&PlaybackChange::Preview(preview.clone())).await.unwrap();
+        assert_the_row_is_accepted(&row);
         assert_eq!(preview_now(&db).await.unwrap(), preview);
     }
 
@@ -138,8 +153,33 @@ async fn each_change_reads_back_as_written() {
         PlaybackErrorReason::renderer("LOAD refused"),
     ] {
         row.apply(&PlaybackChange::Failed(reason.clone())).await.unwrap();
+        assert_the_table_accepts(
+            include_str!("failure.sql"),
+            "playback_failure",
+            failure_row(&reason),
+        );
         assert_eq!(now(&db).await.failure, Some(reason));
     }
+}
+
+/// A new writer puts a stopped row, at the volume and mute kept for the next
+/// start.
+#[tokio::test]
+async fn a_new_writer_puts_a_stopped_row_at_the_kept_level() {
+    let (db, _tmp, tracks) = release_db(1).await;
+    let mut row = writer(&db).await;
+    let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: None };
+    row.apply(&PlaybackChange::Volume(0.5)).await.unwrap();
+    row.apply(&PlaybackChange::Muted(true)).await.unwrap();
+    row.keep_level().await.unwrap();
+    row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
+
+    let row = writer(&db).await;
+
+    assert_the_row_is_accepted(&row);
+    let read = now(&db).await;
+    assert_eq!(read.state, PlaybackState::Stopped);
+    assert_eq!((read.volume, read.is_muted), (0.5, true));
 }
 
 /// A failure shows until the person dismisses it, and a failure after the
@@ -147,7 +187,7 @@ async fn each_change_reads_back_as_written() {
 #[tokio::test]
 async fn a_dismissed_failure_clears_and_the_next_one_shows() {
     let (db, _tmp, _tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
+    let mut row = writer(&db).await;
     let failed = PlaybackChange::Failed(PlaybackErrorReason::OriginalMissing);
 
     row.apply(&failed).await.unwrap();
@@ -169,7 +209,7 @@ async fn a_dismissed_failure_clears_and_the_next_one_shows() {
 #[tokio::test]
 async fn a_later_failure_replaces_the_last_and_playing_clears_it() {
     let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
+    let mut row = writer(&db).await;
 
     row.apply(&PlaybackChange::Failed(PlaybackErrorReason::OriginalMissing)).await.unwrap();
     row.apply(&PlaybackChange::Failed(PlaybackErrorReason::SyncDisconnected)).await.unwrap();
@@ -197,7 +237,7 @@ async fn a_later_failure_replaces_the_last_and_playing_clears_it() {
 #[tokio::test]
 async fn the_row_holds_a_loads_wait_on_storage_while_it_lasts() {
     let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
+    let mut row = writer(&db).await;
     let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) };
     let loading = |waits_on_storage| {
         PlaybackChange::State(PlaybackState::Loading {
@@ -226,30 +266,6 @@ async fn the_row_holds_a_loads_wait_on_storage_while_it_lasts() {
     assert_eq!(column, None, "playing clears the wait");
 }
 
-/// The schema refuses a wait on storage unless playback is loading a track.
-#[tokio::test]
-async fn the_schema_holds_a_wait_on_storage_only_while_loading() {
-    let (db, _tmp, tracks) = release_db(1).await;
-    let track = tracks[0].clone();
-    assert!(refuses(&db, PlayingWaitingOnStorageParams { track: track.clone() }).await);
-    assert!(refuses(&db, LoadingWithoutWaitParams { track }).await);
-    assert!(refuses(&db, StoppedWaitingOnStorageParams {}).await);
-}
-
-/// The schema holds a receiver in the failure exactly when the failure is an
-/// AirPlay receiver that no longer accepts this device, and holds both its id
-/// and its name.
-#[tokio::test]
-async fn the_schema_names_a_receiver_only_for_a_lost_pairing() {
-    let (db, _tmp, _tracks) = release_db(1).await;
-    assert!(refuses(&db, PairingLostWithoutReceiverParams {}).await);
-    assert!(refuses(&db, PairingLostWithReceiverIdOnlyParams {}).await);
-    assert!(refuses(&db, PairingLostWithReceiverNameOnlyParams {}).await);
-    assert!(refuses(&db, PairingLostWithoutTakesVolumeParams {}).await);
-    assert!(refuses(&db, RefusedNamingReceiverParams {}).await);
-    assert!(refuses(&db, RefusedNamingModelParams {}).await);
-}
-
 async fn preview_now(store: &Store) -> Result<PreviewState, DbError> {
     let rows = store.read_rows(PreviewNowParams {}).await?;
     bae_store::at_most_one::<PreviewNowParams, _>(rows)?
@@ -268,7 +284,7 @@ async fn current_after(
     state: impl FnOnce(&[String]) -> PlaybackState,
 ) -> (Vec<String>, Option<(String, CurrentTrackState)>) {
     let (db, _tmp, tracks) = release_db(2).await;
-    let row = PlaybackNowRow::new(db.clone());
+    let mut row = writer(&db).await;
     row.apply(&PlaybackChange::State(state(&tracks))).await.unwrap();
     let current = current(&db).await;
     (tracks, current)
@@ -282,6 +298,7 @@ fn playing(track_id: &str) -> PlayingTrack {
 #[tokio::test]
 async fn names_no_track_when_the_library_opens() {
     let (db, _tmp, _tracks) = release_db(1).await;
+    writer(&db).await;
     assert_eq!(current(&db).await, None);
 }
 
@@ -319,7 +336,7 @@ async fn names_the_paused_track_as_paused() {
 #[tokio::test]
 async fn names_no_track_once_playback_stops() {
     let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
+    let mut row = writer(&db).await;
     let state = PlaybackState::Playing { track: playing(&tracks[0]) };
     row.apply(&PlaybackChange::State(state)).await.unwrap();
     row.apply(&PlaybackChange::State(PlaybackState::Stopped)).await.unwrap();

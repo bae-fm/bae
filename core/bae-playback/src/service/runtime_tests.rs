@@ -622,7 +622,7 @@ impl crate::audio_output::AudioOutputDevice for ScriptedDevice {
 /// The playback service over `store`, reporting to `diagnostics`, playing on
 /// `device`.
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
-fn start_playback_on(
+async fn start_playback_on(
     store: &SeededStore,
     diagnostics: bae_diagnostics::Diagnostics,
     device: Box<dyn crate::audio_output::AudioOutputDevice>,
@@ -635,8 +635,8 @@ fn start_playback_on(
         Arc::new(coven::UuidIds),
         db.test_sources().files().clone(),
         crate::tables::PlaybackQueueTables::new(db.clone()),
-        crate::tables::PlaybackNowRow::new(db.clone()),
-        crate::tables::PlaybackTimelineRow::new(db.clone()),
+        crate::tables::PlaybackNowRow::new(db.clone()).await.unwrap(),
+        crate::tables::PlaybackTimelineRow::new(db.clone()).await.unwrap(),
         diagnostics,
         tokio::runtime::Handle::current(),
         50,
@@ -687,7 +687,7 @@ async fn the_press_after_a_panic_ended_the_service_reaches_a_fresh_one() {
     let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
     let store = seeded_store(&[]).await;
     let (device, script) = scripted_device([Opening::Panics, Opening::Opens]);
-    let playback = start_playback_on(&store, diagnostics, device);
+    let playback = start_playback_on(&store, diagnostics, device).await;
     let mut progress = playback.subscribe_progress();
     script.allow(2);
 
@@ -717,7 +717,7 @@ async fn the_press_after_a_panic_ended_the_service_reaches_a_fresh_one() {
 async fn no_fresh_service_starts_until_a_press() {
     let store = seeded_store(&[]).await;
     let (device, script) = scripted_device([Opening::Panics, Opening::Panics]);
-    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
+    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device).await;
     let mut progress = playback.subscribe_progress();
     script.allow(2);
     heard_until_stopped(&mut progress).await;
@@ -734,7 +734,7 @@ async fn no_fresh_service_starts_until_a_press() {
 async fn a_service_that_dies_on_every_start_is_started_once_per_press() {
     let store = seeded_store(&[]).await;
     let (device, script) = scripted_device([Opening::Panics, Opening::Panics, Opening::Panics]);
-    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
+    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device).await;
     let mut progress = playback.subscribe_progress();
     script.allow(3);
     heard_until_stopped(&mut progress).await;
@@ -756,7 +756,7 @@ async fn a_service_that_dies_on_every_start_is_started_once_per_press() {
 async fn commands_sent_while_the_service_dies_reach_the_next_one() {
     let store = seeded_store(&[]).await;
     let (device, script) = scripted_device([Opening::Panics, Opening::Opens]);
-    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
+    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device).await;
 
     let volume = playback.set_volume(0.25);
     let played = playback.play_library_shuffled();
@@ -777,7 +777,7 @@ async fn commands_sent_while_the_service_dies_reach_the_next_one() {
 async fn saving_state_starts_no_fresh_service() {
     let store = seeded_store(&[]).await;
     let (device, script) = scripted_device([Opening::Panics, Opening::Opens]);
-    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
+    let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device).await;
     let mut progress = playback.subscribe_progress();
     script.allow(2);
     heard_until_stopped(&mut progress).await;

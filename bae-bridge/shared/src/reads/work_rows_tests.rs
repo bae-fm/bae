@@ -44,7 +44,7 @@ async fn marks_after(
     )
     .await;
     let store = library.store();
-    let playback = PlaybackNowRow::new(store.clone());
+    let mut playback = PlaybackNowRow::new(store.clone()).await.unwrap();
     for state in states(&tracks) {
         playback.apply(&PlaybackChange::State(state)).await.unwrap();
     }

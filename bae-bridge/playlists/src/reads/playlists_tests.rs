@@ -174,6 +174,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         .write(library.records())
         .await;
 
+    let mut playback =
+        bae_playback::tables::PlaybackNowRow::new(library.store().clone()).await.unwrap();
     let mut listing = subscribe_playlists(library.store());
     let mut targets = subscribe_playlist_add_targets(library.store());
     let mut list_empty = subscribe_playlists_empty(library.store(), false);
@@ -241,7 +243,6 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
 
     // The entry of the track playback names shows what playback does with
     // it, and moves with each change of track and state.
-    let playback = bae_playback::tables::PlaybackNowRow::new(library.store().clone());
     let track =
         |id: &String| bae_playback::PlayingTrack { track_id: id.clone(), duration_ms: None };
     for (state, marks) in [

@@ -82,7 +82,7 @@ async fn the_head_moves_between_candidates_on_one_subscription() {
 #[tokio::test]
 async fn the_track_table_marks_the_row_the_preview_player_holds() {
     let (store, keys, _temp) = scanned().await;
-    let playback = PlaybackNowRow::new(store.clone());
+    let mut playback = PlaybackNowRow::new(store.clone()).await.unwrap();
     let mut tracks = subscribe_tracks(&store);
     tracks.requests().set(Some(keys[0].clone())).unwrap();
     let rows = auditions(&next(&mut tracks).await.expect("the draft has tracks"));
@@ -111,11 +111,12 @@ async fn the_track_table_marks_the_row_the_preview_player_holds() {
 #[tokio::test]
 async fn a_volume_change_leaves_the_track_table_unmarked() {
     let (store, keys, _temp) = scanned().await;
+    let mut playback = PlaybackNowRow::new(store.clone()).await.unwrap();
     let mut tracks = subscribe_tracks(&store);
     tracks.requests().set(Some(keys[0].clone())).unwrap();
     next(&mut tracks).await.expect("the draft has tracks");
 
-    PlaybackNowRow::new(store.clone()).apply(&PlaybackChange::Volume(0.5)).await.unwrap();
+    playback.apply(&PlaybackChange::Volume(0.5)).await.unwrap();
 
     assert!(!tracks.is_marked_for_rerun(), "the read reads only the preview of playback's row");
 }

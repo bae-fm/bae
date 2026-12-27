@@ -47,14 +47,10 @@ async fn a_fresh_service_takes_up_the_repeat_mode_and_level_of_a_stopped_queue()
         .set_repeat(RepeatMode::Track)
         .await
         .unwrap();
-    crate::tables::PlaybackNowRow::new(db.clone())
-        .apply(&crate::progress::PlaybackChange::Volume(0.3))
-        .await
-        .unwrap();
-    crate::tables::PlaybackNowRow::new(db.clone())
-        .apply(&crate::progress::PlaybackChange::Muted(true))
-        .await
-        .unwrap();
+    let mut row = crate::tables::PlaybackNowRow::new(db.clone()).await.unwrap();
+    row.apply(&crate::progress::PlaybackChange::Volume(0.3)).await.unwrap();
+    row.apply(&crate::progress::PlaybackChange::Muted(true)).await.unwrap();
+    row.keep_level().await.unwrap();
 
     service.restore_saved_playback().await;
 

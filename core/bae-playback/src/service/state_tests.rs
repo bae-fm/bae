@@ -336,10 +336,9 @@ async fn an_unreadable_resume_row_still_takes_up_the_level() {
         .set_repeat(RepeatMode::Context)
         .await
         .unwrap();
-    crate::tables::PlaybackNowRow::new(home.store().clone())
-        .apply(&crate::progress::PlaybackChange::Volume(0.3))
-        .await
-        .unwrap();
+    let mut row = crate::tables::PlaybackNowRow::new(home.store().clone()).await.unwrap();
+    row.apply(&crate::progress::PlaybackChange::Volume(0.3)).await.unwrap();
+    row.keep_level().await.unwrap();
     crate::tables::plant_unreadable_resume_row_for_test(home.directory());
 
     service.restore_saved_playback().await;

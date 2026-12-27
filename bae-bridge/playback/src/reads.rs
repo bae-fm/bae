@@ -11,7 +11,8 @@ use crate::types::{
     BridgePlayingTrack, BridgePreviewState, BridgeRemotePlayback,
 };
 use bae_bridge_shared::reads::work_rows::ListedTrackRow;
-use bae_playback::tables::now::{PlaybackFailure, PlaybackRemote, PlaybackTransport};
+use bae_playback::tables::failure::PlaybackFailure;
+use bae_playback::tables::now::{PlaybackRemote, PlaybackTransport};
 use bae_playback::{LoadingTrack, PlaybackState, PlayingTrack, PreviewState};
 use bae_store::{DbError, Store};
 
@@ -32,9 +33,9 @@ coven::read!(
     FROM @bae_playback::tables::now::PlaybackTransport AS playing
     LEFT JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS shown
            ON shown.listed_track_id = playing.track_id
-    JOIN @bae_playback::tables::now::KeptLevel AS level ON 1
+    JOIN @bae_playback::tables::now::LevelInUse AS level ON 1
     JOIN @bae_playback::tables::now::PlaybackRemote AS remote ON 1
-    JOIN @bae_playback::tables::now::PlaybackFailure AS failure ON 1
+    LEFT JOIN @bae_playback::tables::failure::PlaybackFailure AS failure ON 1
 "#
 );
 
@@ -106,8 +107,8 @@ fn remote(value: PlaybackRemote) -> Result<BridgeRemotePlayback, DbError> {
     Ok(BridgeRemotePlayback::from_core(value.remote()?))
 }
 
-fn failure(value: PlaybackFailure) -> Result<Option<BridgePlaybackErrorReason>, DbError> {
-    Ok(value.failure()?.map(BridgePlaybackErrorReason::from_core))
+fn failure(value: Option<PlaybackFailure>) -> Result<Option<BridgePlaybackErrorReason>, DbError> {
+    Ok(value.map(PlaybackFailure::reason).transpose()?.map(BridgePlaybackErrorReason::from_core))
 }
 
 pub(crate) fn subscribe_playback_values(

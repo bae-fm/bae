@@ -130,8 +130,10 @@ pub async fn start_library_services(
     records.settle_name_keys().await?;
     manager.settle_playback_queue(restore_playback).await?;
     let queue_tables = bae_playback::tables::PlaybackQueueTables::new(store.clone());
-    let now_row = bae_playback::tables::PlaybackNowRow::new(store.clone());
-    let timeline_row = bae_playback::tables::PlaybackTimelineRow::new(store.clone());
+    // Playback's host rows are put before playback starts and before a screen
+    // reads them.
+    let now_row = bae_playback::tables::PlaybackNowRow::new(store.clone()).await?;
+    let timeline_row = bae_playback::tables::PlaybackTimelineRow::new(store.clone()).await?;
     // No discovery outlives the process that ran it: the cast picker's list
     // starts empty, before anything that writes or reads it can.
     let cast_picker = bae_playback::renderer::CastPicker::new(store.clone());

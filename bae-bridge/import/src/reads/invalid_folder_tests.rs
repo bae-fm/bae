@@ -213,6 +213,7 @@ async fn a_folder_that_passed_reads_as_no_broken_folder() {
 async fn a_preview_marks_only_the_broken_folder_s_files_read() {
     let scanned = scanned().await;
     let asked = Some(scanned.invalid.clone());
+    let mut playback = PlaybackNowRow::new(scanned.store.clone()).await.unwrap();
     let mut images = subscribe_invalid_images(&scanned.store);
     let mut files = subscribe_invalid_files(&scanned.store);
     images.requests().set(asked.clone()).unwrap();
@@ -224,10 +225,7 @@ async fn a_preview_marks_only_the_broken_folder_s_files_read() {
         target: PreviewTarget::whole_file(scanned.folder.join("01.flac")),
         duration_ms: 1_000,
     };
-    PlaybackNowRow::new(scanned.store.clone())
-        .apply(&PlaybackChange::Preview(playing))
-        .await
-        .unwrap();
+    playback.apply(&PlaybackChange::Preview(playing)).await.unwrap();
 
     assert!(files.is_marked_for_rerun(), "the files read marks the file the preview plays");
     assert!(!images.is_marked_for_rerun(), "a preview leaves the images alone");

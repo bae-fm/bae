@@ -546,14 +546,15 @@ impl PlaybackHandle {
     }
     /// Set the level to `volume`, held to silent and full. The method sends
     /// the command when it is called, and the future returns once playback
-    /// has written the level to the `playback_now` row, or returns why the
-    /// level never reached that write. The task that writes the row and
-    /// forwards progress events to subscribers forwards an event only after
-    /// it writes the row change the event makes, so the level's
-    /// `VolumeChanged` on a feed subscribed before the send means the write
-    /// has returned. When that write fails, the row keeps the level it had
-    /// and the task reports the failure as a playback error, which the row
-    /// shows and which halts playback.
+    /// has put the level in the `playback_now` row and written it to
+    /// `playback_level`, or returns why the level never reached them. The task
+    /// that does both and forwards progress events to subscribers forwards an
+    /// event only after them, so the level's `VolumeChanged` on a feed
+    /// subscribed before the send means both have returned. When the put
+    /// fails, the row keeps the level it had and the task reports the failure
+    /// as a playback error, which halts playback. When the write of
+    /// `playback_level` fails, as on a full disk, the failure is logged or
+    /// reported as a bug and the song goes on, at the new level.
     pub fn set_volume(
         &self,
         volume: f32,

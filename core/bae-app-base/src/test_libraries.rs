@@ -504,8 +504,12 @@ impl TestLibrary {
             self.ids.clone(),
             self.files().clone(),
             bae_playback::tables::PlaybackQueueTables::new(self.store.clone()),
-            bae_playback::tables::PlaybackNowRow::new(self.store.clone()),
-            bae_playback::tables::PlaybackTimelineRow::new(self.store.clone()),
+            bae_playback::tables::PlaybackNowRow::new(self.store.clone())
+                .await
+                .expect("put the playback row"),
+            bae_playback::tables::PlaybackTimelineRow::new(self.store.clone())
+                .await
+                .expect("put the timeline row"),
             self.diagnostics.clone(),
             tokio::runtime::Handle::current(),
             position_update_interval_ms,

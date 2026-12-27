@@ -1,13 +1,16 @@
 -- Where this device's playback is, for every surface that shows it (bae's seek
 -- bars and clocks, the operating system's media controls, Media3): the playing
 -- track's line and the preview's, each a position, the moment it was true and
--- whether it moves on from there at the play rate. One row, written only as
--- playback leaves a line it holds: a seek, another track or clip, a pause or
--- resume, a new length, the pregap ending, or a position more than 50 ms off
--- the line (a second off it for a position a receiver states). Where playback
--- is between those writes, a surface works out from the line. Starting
--- playback with the library resets it to no line. Never synced.
-CREATE TABLE IF NOT EXISTS playback_timeline (
+-- whether it moves on from there at the play rate. A host table, whose row
+-- coven keeps in this process's memory, and no migration makes it. One row,
+-- put only as playback leaves a line it holds: a seek, another track or clip,
+-- a pause or resume, a new length, the pregap ending, or a position more than
+-- 50 ms off the line (a second off it for a position a receiver states). Where
+-- playback is between those writes, a surface works out from the line.
+-- Starting playback with the library puts it with no line. Never synced. coven
+-- checks none of the table's constraints on the row bae puts: they state what
+-- the row always holds.
+CREATE TABLE playback_timeline (
     singleton   INTEGER PRIMARY KEY CHECK (singleton = 1),
     -- The track's line, negative through the pregap. Set together once the
     -- playing track reports a position; the length NULL also while it is
@@ -45,5 +48,3 @@ CREATE TABLE IF NOT EXISTS playback_timeline (
         AND (preview_path IS NULL) = (preview_seeks IS NULL)),
     CHECK (preview_end_sample IS NULL OR preview_path IS NOT NULL)
 ) STRICT;
-
-INSERT OR IGNORE INTO playback_timeline (singleton) VALUES (1);

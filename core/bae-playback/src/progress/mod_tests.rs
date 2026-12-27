@@ -1,42 +1,31 @@
 use super::*;
 
-/// `event`'s change, taken by the row, as the fan-out does on a good write.
-fn applied(values: &mut PlaybackValues, event: &PlaybackProgress) -> Option<PlaybackChange> {
-    let change = values.change_for(event)?;
-    values.took(&change);
-    Some(change)
-}
-
 fn preview_target(path: &str) -> bae_track_audio::PreviewTarget {
     bae_track_audio::PreviewTarget::sample_range(path.into(), 0, None)
 }
 
-/// A value is a change only when it moves; a failure always is one, so
-/// two failures alike are two changes.
+/// A value is a change only when it moves; a failure always is one.
 #[test]
 fn a_value_changes_only_when_it_moves_and_every_failure_is_a_change() {
-    let mut values = PlaybackValues::initial();
+    let values = PlaybackValues::initial();
     assert_eq!(
-        applied(&mut values, &PlaybackProgress::VolumeChanged { volume: 1.0 }),
+        values.change_for(&PlaybackProgress::VolumeChanged { volume: 1.0 }),
         None,
         "the volume playback starts at"
     );
     assert_eq!(
-        applied(&mut values, &PlaybackProgress::VolumeChanged { volume: 0.5 }),
+        values.change_for(&PlaybackProgress::VolumeChanged { volume: 0.5 }),
         Some(PlaybackChange::Volume(0.5))
     );
-    assert_eq!(values.volume, 0.5);
     assert_eq!(
-        applied(&mut values, &PlaybackProgress::StateChanged { state: PlaybackState::Stopped }),
+        values.change_for(&PlaybackProgress::StateChanged { state: PlaybackState::Stopped }),
         None
     );
     let failure = crate::PlaybackErrorReason::SyncDisconnected;
-    for _ in 0..2 {
-        assert_eq!(
-            applied(&mut values, &PlaybackProgress::PlaybackError { reason: failure.clone() }),
-            Some(PlaybackChange::Failed(failure.clone()))
-        );
-    }
+    assert_eq!(
+        values.change_for(&PlaybackProgress::PlaybackError { reason: failure.clone() }),
+        Some(PlaybackChange::Failed(failure))
+    );
 }
 
 #[test]
@@ -55,7 +44,7 @@ fn the_in_app_position_keeps_the_pregap() {
 
 #[test]
 fn position_ticks_change_no_playback_value() {
-    let mut values = PlaybackValues::initial();
+    let values = PlaybackValues::initial();
     for tick in [
         PlaybackProgress::PositionUpdate {
             position_ms: 1_000,
@@ -74,7 +63,7 @@ fn position_ticks_change_no_playback_value() {
         },
         PlaybackProgress::PreviewSeeked { position_ms: 1_000 },
     ] {
-        assert!(applied(&mut values, &tick).is_none(), "{tick:?} is a position");
+        assert!(values.change_for(&tick).is_none(), "{tick:?} is a position");
     }
 }
 

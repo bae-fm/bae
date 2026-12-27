@@ -447,7 +447,7 @@ pub struct PlaybackService {
     /// in `handle_position_event` waits until the track has played a second
     /// past it; `None` when the row holds no position.
     persisted_position: Option<StreamPosition>,
-    /// The volume and mute `playback_now` kept could not be read, so the
+    /// The volume and mute `playback_level` kept could not be read, so the
     /// output sits at the full volume it opened with rather than the level
     /// the person set. Nothing plays until a read of the level works or the
     /// person sets one.

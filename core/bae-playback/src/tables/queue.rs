@@ -219,22 +219,20 @@ coven::read!(
 "#
 );
 
-/// Empty the queue and the resume row unless the resume row is kept: what
-/// starting playback with a library does when it will not resume what it
-/// played. A library with nothing to resume opens with an empty queue, and
-/// one opened with "restore on launch" off forgets what it played. Either
-/// way `playback_now` starts stopped, at the resumed volume or at full
-/// volume, and `playback_timeline` holds no line. The function writes in
-/// bulk, so emptying a library-sized lane takes one step.
+/// Empty the queue and the resume row, and reset the kept level to full and
+/// unmuted, unless the resume row is kept: what starting playback with a
+/// library does when it will not resume what it played. A library with nothing
+/// to resume opens with an empty queue, and one opened with "restore on launch"
+/// off forgets what it played. The function writes in bulk, so emptying a
+/// library-sized lane takes one step.
 pub async fn settle_playback_queue(store: &Store, resume: bool) -> Result<(), DbError> {
     store
         .call_bulk(move |sql| {
             let stored = super::resume::resume_stored_on(sql)?;
-            super::now::reset_playback_now_on(sql, resume && stored)?;
-            super::timeline::reset_playback_timeline_on(sql)?;
             if resume && stored {
                 return Ok(());
             }
+            super::level::reset_playback_level_on(sql)?;
             sql.run(&super::resume::DeleteResumeParams {})?;
             sql.run(&ClearUpNextParams {})?;
             clear_context_on(sql)?;

@@ -16,6 +16,20 @@ pub(super) async fn refuses<W: coven::Write + Send + 'static>(db: &Store, write:
     .is_err()
 }
 
+/// Put `row` into an ordinary table `table` made from `declaration`, the host
+/// table's own, and fail the test on a row its CHECKs or types refuse, which
+/// coven checks none of.
+pub(super) fn assert_the_table_accepts(
+    declaration: &str,
+    table: &str,
+    row: Vec<rusqlite::types::Value>,
+) {
+    use bae_store::test_fixtures::schema_checks::host_row_refusal;
+    if let Some(error) = host_row_refusal(declaration, table, &row) {
+        panic!("{table} refuses {row:?}: {error}");
+    }
+}
+
 /// The queue rows of `track_ids` queued in Up Next, as the queue value shows
 /// them.
 pub(super) async fn queue_items(db: &Store, track_ids: &[&str]) -> Vec<crate::QueueEntry> {

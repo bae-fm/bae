@@ -1,14 +1,14 @@
 use super::timeline::TimelineFold;
-use super::{PlaybackPositions, PlaybackProgress, PlaybackValues, ProgressReceiver};
+use super::{PlaybackPositions, PlaybackProgress, ProgressReceiver};
 use bae_util::task_failure::caught_sync;
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::mpsc as tokio_mpsc;
 #[cfg(any(test, feature = "test-utils"))]
 use tokio::sync::watch;
 use tracing::{error, info};
-/// Fans one progress stream out to every subscriber, writes what playback is
+/// Fans one progress stream out to every subscriber, puts what playback is
 /// doing into the device's `playback_now` row, and folds the stream into the
-/// positions and the timeline they make, which it writes into the device's
+/// positions and the timeline they make, which it puts into the device's
 /// `playback_timeline` row as it changes.
 #[derive(Clone)]
 pub struct PlaybackProgressHandle {
@@ -73,21 +73,22 @@ impl PlaybackPositionsWatch {
 
 impl PlaybackProgressHandle {
     /// Spawn the fan-out task that takes each event from `progress_rx` in
-    /// order: it writes the change the event makes to what playback is doing
+    /// order: it puts the change the event makes to what playback is doing
     /// into `row`, folds the event into the positions and, read at `clock`'s
-    /// now, the timeline, writing a timeline that changed into
-    /// `timeline_row`, then forwards it to every live subscriber. A panic
-    /// folding one event, or a failed write of the timeline, is reported
-    /// through `diagnostics`, and the fan-out forwards that event and serves
-    /// the next. A failed write of `row` is a playback failure: it is reported
-    /// through `diagnostics`, written to the row as the failure when that
-    /// works, and forwarded as a `PlaybackError` after the event it could not
-    /// write, which halts the service as any playback error does.
+    /// now, the timeline, putting a timeline that changed into
+    /// `timeline_row`, then forwards it to every live subscriber. A changed
+    /// volume or mute is also kept for the next start. A panic folding one
+    /// event, a level that can't be kept, or a failed put of the timeline is
+    /// reported through `diagnostics`, and the fan-out forwards that event and
+    /// serves the next. A failed put of `row` is a playback failure: it is
+    /// reported through `diagnostics`, put as the failure when that works, and
+    /// forwarded as a `PlaybackError` after the event it could not put, which
+    /// halts the service as any playback error does.
     pub(crate) fn new(
         mut progress_rx: ProgressReceiver,
         runtime_handle: tokio::runtime::Handle,
         clock: crate::PlaybackClockRef,
-        row: crate::tables::PlaybackNowRow,
+        mut row: crate::tables::PlaybackNowRow,
         timeline_row: crate::tables::PlaybackTimelineRow,
         diagnostics: bae_diagnostics::Diagnostics,
     ) -> Self {
@@ -98,9 +99,6 @@ impl PlaybackProgressHandle {
         let (positions_tx, positions_watch) = watch::channel(PlaybackPositions::initial());
         let fan_out_diagnostics = diagnostics.clone();
         let fan_out = async move {
-            // What the row holds, as starting playback left it and this
-            // fan-out wrote it since: what each event is compared against.
-            let mut values = PlaybackValues::initial();
             let mut positions = PlaybackPositions::initial();
             let mut fold = TimelineFold::new();
             loop {
@@ -111,7 +109,7 @@ impl PlaybackProgressHandle {
                         let (progress, _on_its_way) = counted.into_parts();
                         let mut write_failure = None;
                         let folded = caught_sync("fold a playback event", || {
-                            let change = values.change_for(&progress);
+                            let change = row.values().change_for(&progress);
                             if let Some(next) = positions.applying(&progress) {
                                 if next != positions {
                                     positions = next;
@@ -125,7 +123,22 @@ impl PlaybackProgressHandle {
                             Ok(change) => {
                                 if let Some(change) = change {
                                     match row.apply(&change).await {
-                                        Ok(()) => values.took(&change),
+                                        Ok(()) => {
+                                            if matches!(
+                                                change,
+                                                super::PlaybackChange::Volume(_)
+                                                    | super::PlaybackChange::Muted(_)
+                                            ) {
+                                                // The song goes on: it needs
+                                                // no disk for its level.
+                                                if let Err(e) = row.keep_level().await {
+                                                    diagnostics.report_failure(
+                                                        "keep the volume for the next start",
+                                                        &e,
+                                                    );
+                                                }
+                                            }
+                                        }
                                         Err(e) => {
                                             error!(
                                                 "couldn't write what playback is doing ({change:?}): {e}"
@@ -138,10 +151,10 @@ impl PlaybackProgressHandle {
                                                         bae_diagnostics::PlaybackOperation::Write,
                                                 },
                                             );
-                                            // The change is told below, then this failure: the
-                                            // row holds it for the screens when it can. Playback
-                                            // halts on hearing it, so the row, the audio and the
-                                            // screens agree. The values stay what the row holds.
+                                            // The change is told below, then this failure, which
+                                            // the screens read from its row when it can be put.
+                                            // Playback halts on hearing it, so the row, the audio
+                                            // and the screens agree.
                                             let reason = crate::PlaybackErrorReason::of_error(
                                                 &e,
                                                 format!("write what playback is doing: {e}"),
@@ -164,7 +177,7 @@ impl PlaybackProgressHandle {
                                     }
                                 }
                                 match caught_sync("fold a playback event", || {
-                                    fold.next(&positions, &values, clock.now())
+                                    fold.next(&positions, row.values(), clock.now())
                                 }) {
                                     Ok(Some(timeline)) => {
                                         if let Err(e) = timeline_row.write(&timeline).await {

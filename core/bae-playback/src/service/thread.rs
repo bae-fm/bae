@@ -210,9 +210,10 @@ impl PlaybackThread {
             self.diagnostics
                 .event(TelemetryEvent::PlaybackFailed { operation: PlaybackOperation::Panic });
             self.report_the_end(reason);
-            // Its follower ends on hearing that end, which the fan-out wrote
-            // into `playback_now` first: the next service reads the level
-            // this one set, and its own follower hears nothing of this one.
+            // Its follower ends on hearing that end, which the fan-out
+            // forwards after it kept the levels told before it: the next
+            // service reads the level this one set, and its own follower hears
+            // nothing of this one.
             if let Err(error) = self.runtime_handle.block_on(follower.outcome()) {
                 warn!("the ended service's follower ended without hearing its end: {error}");
             }

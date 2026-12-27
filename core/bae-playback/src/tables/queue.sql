@@ -86,7 +86,7 @@ END;
 
 -- Where this device's playback stood, so a restart resumes it: the queue
 -- entry playing and how far into its stream. The volume it resumes at is
--- `playback_now`'s. Present while a track is loaded; never synced.
+-- `playback_level`'s. Present while a track is loaded; never synced.
 CREATE TABLE IF NOT EXISTS playback_state (
     id               TEXT PRIMARY KEY,
     -- The entry id the queue screens show ('m' and an Up Next entry number,

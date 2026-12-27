@@ -185,12 +185,11 @@ async fn the_release_of_the_current_track_holds_it() {
         .tracks(RELEASE_Z, &[(TRACK_ROLE_A, "Opening")])
         .write(&test_records(&db))
         .await;
+    let mut playback = PlaybackNowRow::new(db.clone()).await.unwrap();
     let mut live = subscribe_album_release_choices(&db);
     live.requests().set(Some(request(None, None))).unwrap();
     let holding = |a: bool, b: bool| vec![(RELEASE_A.to_string(), a), (RELEASE_B.to_string(), b)];
     assert_eq!(holds_current_track(&mut live).await, holding(false, false));
-
-    let playback = PlaybackNowRow::new(db.clone());
     let track = |id: &str| PlayingTrack { track_id: id.to_string(), duration_ms: None };
     let playing = PlaybackState::Playing { track: track(TRACK_A) };
     playback.apply(&PlaybackChange::State(playing)).await.unwrap();

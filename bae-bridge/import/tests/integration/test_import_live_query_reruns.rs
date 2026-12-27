@@ -192,6 +192,8 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
     let [shown, other] = &keys[..] else { unreachable!("two folders") };
 
+    let mut playback =
+        bae_playback::tables::PlaybackNowRow::new(test_library.store().clone()).await.unwrap();
     let mut head = services.subscribe_import_candidate_head_query_for_test();
     head.requests().set(Some(shown.clone())).unwrap();
     let mut draft = services.subscribe_import_candidate_summary_query_for_test();
@@ -222,10 +224,7 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
         target: bae_track_audio::PreviewTarget::whole_file(shown.test_folder().join("01.flac")),
         duration_ms: 1_000,
     };
-    bae_playback::tables::PlaybackNowRow::new(test_library.store().clone())
-        .apply(&bae_playback::PlaybackChange::Preview(playing))
-        .await
-        .unwrap();
+    playback.apply(&bae_playback::PlaybackChange::Preview(playing)).await.unwrap();
     assert!(tracks.is_marked_for_rerun(), "the track table marks the row the preview plays");
     assert!(!draft.is_marked_for_rerun(), "a preview leaves the summary alone");
     assert!(!head.is_marked_for_rerun(), "a preview leaves the head alone");

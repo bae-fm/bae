@@ -1,33 +1,24 @@
-//! Facts and writes of the device's `playback_now` row.
+//! Facts of the device's `playback_now` row and the writer that puts it.
 
+use super::failure;
+#[cfg(any(test, feature = "test-utils"))]
+use super::failure::PlaybackFailure;
+use super::level;
 use super::preview_target::preview_target_values;
 use super::*;
+use crate::progress::PlaybackValues;
 use crate::renderer::picker::kind_column;
 use crate::renderer::{CastReceiver, RendererKind};
 #[cfg(any(test, feature = "test-utils"))]
 use crate::NowPlayingValues;
-use crate::{AudioOutputProblem, PlaybackDiagnostic, PlaybackErrorReason};
 use crate::{
     LoadingTrack, PlaybackChange, PlaybackPauseReason, PlaybackSideCountdown,
     PlaybackSidePausePrompt, PlaybackState, PlayingTrack, PreviewState, RemotePlayback,
 };
-use bae_store::WriteStatements;
 use bae_track_audio::PreviewTarget;
 use bae_types::mediums::SideHeading;
 use bae_util::timestamp::StoredTimestamp as _;
-
-/// The `playback_now` row, as playback writes it.
-#[derive(Clone)]
-pub struct PlaybackNowRow {
-    store: Store,
-}
-
-impl PlaybackNowRow {
-    /// The row over `store`.
-    pub fn new(store: Store) -> Self {
-        Self { store }
-    }
-}
+use rusqlite::types::Value;
 
 /// Follow the changes that playback has stored.
 #[cfg(any(test, feature = "test-utils"))]
@@ -43,38 +34,14 @@ pub async fn now_playing(store: &Store) -> Result<NowPlayingValues, DbError> {
     now_playing_of(store.read_row(PlayingNowParams {}).await?)
 }
 
+// The volume and mute playback uses now.
 coven::fragment!(
-    KeptLevel complete { volume: f32, is_muted: bool },
+    LevelInUse complete { volume: f32, is_muted: bool },
     r#"
     SELECT now.volume, now.is_muted
     FROM playback_now AS now
-    WHERE now.singleton = 1
 "#
 );
-
-impl KeptLevel {
-    /// The volume and whether it is muted.
-    pub(super) fn into_level(self) -> Result<(crate::Volume, bool), DbError> {
-        let volume = crate::Volume::new(self.volume)
-            .ok_or_else(|| DbError::unreadable("playback_now.volume", self.volume))?;
-        Ok((volume, self.is_muted))
-    }
-}
-
-#[cfg(any(test, feature = "test-utils"))]
-coven::read!(
-    PlaybackLevel,
-    r#"
-    SELECT kept.*
-    FROM @crate::tables::now::KeptLevel AS kept
-"#
-);
-
-/// The volume and mute the row holds, which resuming playback restores.
-#[cfg(any(test, feature = "test-utils"))]
-pub async fn playback_level(store: &Store) -> Result<(crate::Volume, bool), DbError> {
-    store.read_row(PlaybackLevelParams {}).await?.kept.into_level()
-}
 
 coven::fragment!(
     Casting complete {
@@ -94,7 +61,7 @@ coven::fragment!(
 );
 
 /// The receiver a picker row names, from its columns: every one but the model
-/// is present, as the table's CHECKs give a row that casts.
+/// is present, as playback puts a row that casts.
 pub fn picker_receiver(
     id: Option<String>,
     name: Option<String>,
@@ -126,275 +93,142 @@ coven::fragment!(
 
 impl PreviewedWindow {
     /// What the preview player holds, playing or paused: the stretch of a file
-    /// and how long it plays. The table's CHECKs give a row that previews its
-    /// path, its start and its duration.
+    /// and how long it plays. A row that previews holds its path, its start
+    /// and its duration.
     pub fn into_state(self) -> Result<PreviewState, DbError> {
-        let duration_ms = required(self.previewed_duration_ms, "preview_duration_ms")?;
+        let duration_ms = required(self.previewed_duration_ms, "playback_now.preview_duration_ms")?;
         let state = self.previewed_state.clone();
         let target = self.target()?;
         Ok(match state.as_str() {
             "playing" => PreviewState::Playing { target, duration_ms },
             "paused" => PreviewState::Paused { target, duration_ms },
-            other => return Err(unknown("preview", other)),
+            other => return Err(unknown("playback_now.preview", other)),
         })
     }
 
     /// The stretch of a file the preview player holds, playing or paused.
-    /// The table's CHECKs give a row that previews its path and its start.
+    /// A row that previews holds its path and its start.
     pub fn target(self) -> Result<PreviewTarget, DbError> {
         read_preview_target(
-            required(self.previewed_path, "preview_path")?,
-            required(self.previewed_start_sample, "preview_start_sample")?,
+            required(self.previewed_path, "playback_now.preview_path")?,
+            required(self.previewed_start_sample, "playback_now.preview_start_sample")?,
             self.previewed_end_sample,
         )
     }
 }
 
-coven::write!(
-    SetPlaybackState(
-        state: &'static str,
-        track_id: Option<&'p str>,
-        prepared: Option<bool>,
-        waits_on_storage: Option<bool>,
-        duration_ms: Option<i64>,
-        pause_reason: Option<&'static str>,
-        side_boundary_id: Option<&'p str>,
-        ended_side_kind: Option<&'static str>,
-        ended_side: Option<&'p str>,
-        side_resumes_at: Option<i64>,
-    ),
-    r#"
-    UPDATE playback_now
-    SET state = :state, track_id = :track_id, prepared = :prepared,
-        waits_on_storage = :waits_on_storage, duration_ms = :duration_ms,
-        pause_reason = :pause_reason, side_boundary_id = :side_boundary_id,
-        ended_side_kind = :ended_side_kind, ended_side = :ended_side,
-        side_resumes_at = :side_resumes_at
-"#
-);
+/// The `playback_now` table, whose one row [`PlaybackNowRow`] puts.
+const TABLE: &str = "playback_now";
 
-coven::write!(SetPlaybackVolume(volume: f32), r#"UPDATE playback_now SET volume = :volume"#);
-
-coven::write!(SetPlaybackMuted(is_muted: bool), r#"UPDATE playback_now SET is_muted = :is_muted"#);
-
-coven::write!(
-    SetRemotePlayback(
-        remote: &'static str,
-        receiver_id: Option<&'p str>,
-        receiver_name: Option<&'p str>,
-        receiver_kind: Option<&'static str>,
-        receiver_model: Option<&'p str>,
-        receiver_address: Option<&'p str>,
-        receiver_takes_volume: Option<bool>,
-        end_detail: Option<&'p str>,
-    ),
-    r#"
-    UPDATE playback_now
-    SET remote = :remote, cast_receiver_id = :receiver_id, cast_receiver_name = :receiver_name,
-        cast_receiver_kind = :receiver_kind, cast_receiver_model = :receiver_model,
-        cast_receiver_address = :receiver_address,
-        cast_receiver_takes_volume = :receiver_takes_volume, remote_end_detail = :end_detail
-"#
-);
-
-coven::write!(
-    SetPlaybackPreview(
-        preview: &'static str,
-        path: Option<&'p [u8]>,
-        start_sample: Option<u64>,
-        end_sample: Option<u64>,
-        duration_ms: Option<u64>,
-    ),
-    r#"
-    UPDATE playback_now
-    SET preview = :preview, preview_path = :path, preview_start_sample = :start_sample,
-        preview_end_sample = :end_sample, preview_duration_ms = :duration_ms
-"#
-);
-
-coven::write!(
-    SetPlaybackFailure(
-        failure: &'static str,
-        problem: Option<&'static str>,
-        detail: Option<&'p str>,
-        device: Option<&'p str>,
-        device_state: Option<coven::DeviceState>,
-        receiver_id: Option<&'p str>,
-        receiver_name: Option<&'p str>,
-        receiver_kind: Option<&'static str>,
-        receiver_model: Option<&'p str>,
-        receiver_address: Option<&'p str>,
-        receiver_takes_volume: Option<bool>,
-    ),
-    r#"
-    UPDATE playback_now
-    SET failure = :failure, failure_problem = :problem, failure_detail = :detail,
-        failure_device = :device, failure_device_state = :device_state,
-        failure_receiver_id = :receiver_id, failure_receiver_name = :receiver_name,
-        failure_receiver_kind = :receiver_kind, failure_receiver_model = :receiver_model,
-        failure_receiver_address = :receiver_address,
-        failure_receiver_takes_volume = :receiver_takes_volume
-"#
-);
-
-// The row's failure cleared, which ends the failure notice.
-coven::write!(
-    ClearPlaybackFailure,
-    r#"
-    UPDATE playback_now
-    SET failure = NULL, failure_problem = NULL, failure_detail = NULL,
-        failure_device = NULL, failure_device_state = NULL,
-        failure_receiver_id = NULL, failure_receiver_name = NULL,
-        failure_receiver_kind = NULL, failure_receiver_model = NULL,
-        failure_receiver_address = NULL, failure_receiver_takes_volume = NULL
-    WHERE failure IS NOT NULL
-"#
-);
-
-// Every column but the volume and mute, as playback starts with them.
-coven::write!(
-    ResetPlaybackNow,
-    r#"
-    UPDATE playback_now
-    SET state = 'stopped', track_id = NULL, prepared = NULL, waits_on_storage = NULL,
-        duration_ms = NULL, pause_reason = NULL, side_boundary_id = NULL,
-        ended_side_kind = NULL, ended_side = NULL, side_resumes_at = NULL,
-        remote = 'local', cast_receiver_id = NULL, cast_receiver_name = NULL,
-        cast_receiver_kind = NULL, cast_receiver_model = NULL, cast_receiver_address = NULL,
-        cast_receiver_takes_volume = NULL, remote_end_detail = NULL, preview = 'idle',
-        preview_path = NULL, preview_start_sample = NULL, preview_end_sample = NULL,
-        preview_duration_ms = NULL, failure = NULL, failure_problem = NULL,
-        failure_detail = NULL, failure_device = NULL, failure_device_state = NULL,
-        failure_receiver_id = NULL, failure_receiver_name = NULL,
-        failure_receiver_kind = NULL, failure_receiver_model = NULL,
-        failure_receiver_address = NULL, failure_receiver_takes_volume = NULL
-"#
-);
-
-// The volume full and unmuted.
-coven::write!(ResetPlaybackLevel, r#"UPDATE playback_now SET volume = 1.0, is_muted = 0"#);
+/// The writer of the `playback_now` row, and with it of the failure's row
+/// (`failure.sql`) and the kept level's (`level.sql`).
+pub struct PlaybackNowRow {
+    store: Store,
+    /// What the row says, as this writer last put it.
+    values: PlaybackValues,
+}
 
 impl PlaybackNowRow {
-    /// Write `change` into the row. A state that plays clears the last
-    /// failure, and a new failure replaces the one the row holds.
-    pub async fn apply(&self, change: &PlaybackChange) -> Result<(), DbError> {
-        let change = change.clone();
-        self.store.call(move |sql| apply_on(sql, &change).map_err(DbError::from)).await
+    /// The writer over `store`, which puts the row playback starts with:
+    /// stopped, on this device's output, previewing nothing, at the kept
+    /// volume and mute.
+    pub async fn new(store: Store) -> Result<Self, DbError> {
+        let (volume, is_muted) = level::playback_level(&store).await?;
+        let values = PlaybackValues { volume: volume.get(), is_muted, ..PlaybackValues::initial() };
+        let row = now_row(&values);
+        store
+            .change_host_tables(move |rows| {
+                rows.put(TABLE, row);
+            })
+            .await?;
+        Ok(Self { store, values })
     }
-}
 
-fn apply_on(sql: &WriteContext<'_>, change: &PlaybackChange) -> rusqlite::Result<()> {
-    match change {
-        PlaybackChange::State(state) => {
-            let columns = StateColumns::of(state);
-            sql.run(&SetPlaybackStateParams {
-                state: columns.state,
-                track_id: columns.track_id,
-                prepared: columns.prepared,
-                waits_on_storage: columns.waits_on_storage,
-                duration_ms: columns.duration_ms,
-                pause_reason: columns.pause_reason,
-                side_boundary_id: columns.side_boundary_id,
-                ended_side_kind: columns.ended_side_kind,
-                ended_side: columns.ended_side.as_deref(),
-                side_resumes_at: columns.side_resumes_at,
-            })?;
-            if matches!(state, PlaybackState::Playing { .. }) {
-                sql.run(&ClearPlaybackFailureParams {})?;
+    /// What the row says.
+    pub(crate) fn values(&self) -> &PlaybackValues {
+        &self.values
+    }
+
+    /// Put `change`: a value into the row, which a state that plays does in
+    /// the edit that deletes the last failure, or a failure over the one
+    /// before it. A change that fails to be put leaves the values as they
+    /// were.
+    pub async fn apply(&mut self, change: &PlaybackChange) -> Result<(), DbError> {
+        let mut next = self.values.clone();
+        match change {
+            PlaybackChange::State(state) => next.state = state.clone(),
+            PlaybackChange::Volume(volume) => next.volume = *volume,
+            PlaybackChange::Muted(is_muted) => next.is_muted = *is_muted,
+            PlaybackChange::Remote(remote) => next.remote = remote.clone(),
+            PlaybackChange::Preview(preview) => next.preview = preview.clone(),
+            PlaybackChange::Failed(reason) => {
+                return failure::put_failure(&self.store, reason).await;
             }
         }
-        PlaybackChange::Volume(volume) => {
-            sql.run(&SetPlaybackVolumeParams { volume: *volume })?;
-        }
-        PlaybackChange::Muted(muted) => {
-            sql.run(&SetPlaybackMutedParams { is_muted: *muted })?;
-        }
-        PlaybackChange::Remote(remote) => {
-            let (kind, device, detail) = match remote {
-                RemotePlayback::Local => ("local", None, None),
-                RemotePlayback::On(device) => ("on", Some(device), None),
-                RemotePlayback::Ended { device, detail } => {
-                    ("ended", Some(device), Some(detail.as_str()))
+        let plays = matches!(change, PlaybackChange::State(PlaybackState::Playing { .. }));
+        let row = now_row(&next);
+        self.store
+            .change_host_tables(move |rows| {
+                rows.put(TABLE, row);
+                if plays {
+                    failure::delete_failure_row(rows);
                 }
-            };
-            let device = ReceiverValues::of(device);
-            sql.run(&SetRemotePlaybackParams {
-                remote: kind,
-                receiver_id: device.id,
-                receiver_name: device.name,
-                receiver_kind: device.kind,
-                receiver_model: device.model,
-                receiver_address: device.address,
-                receiver_takes_volume: device.takes_volume,
-                end_detail: detail,
-            })?;
-        }
-        PlaybackChange::Preview(preview) => {
-            let (kind, clip) = match preview {
-                PreviewState::Idle => ("idle", None),
-                PreviewState::Playing { target, duration_ms } => {
-                    ("playing", Some((target, duration_ms)))
-                }
-                PreviewState::Paused { target, duration_ms } => {
-                    ("paused", Some((target, duration_ms)))
-                }
-            };
-            let clip = clip.map(|(target, duration_ms)| {
-                let (path, start_sample, end_sample) = preview_target_values(target);
-                (path, start_sample, end_sample, *duration_ms)
-            });
-            sql.run(&SetPlaybackPreviewParams {
-                preview: kind,
-                path: clip.as_ref().map(|clip| clip.0.as_slice()),
-                start_sample: clip.as_ref().map(|clip| clip.1),
-                end_sample: clip.as_ref().and_then(|clip| clip.2),
-                duration_ms: clip.as_ref().map(|clip| clip.3),
-            })?;
-        }
-        PlaybackChange::Failed(reason) => {
-            let columns = FailureColumns::of(reason);
-            let receiver = ReceiverValues::of(columns.receiver);
-            sql.run(&SetPlaybackFailureParams {
-                failure: columns.failure,
-                problem: columns.problem,
-                detail: columns.detail,
-                device: columns.device,
-                device_state: columns.device_state,
-                receiver_id: receiver.id,
-                receiver_name: receiver.name,
-                receiver_kind: receiver.kind,
-                receiver_model: receiver.model,
-                receiver_address: receiver.address,
-                receiver_takes_volume: receiver.takes_volume,
-            })?;
-        }
+            })
+            .await?;
+        self.values = next;
+        Ok(())
     }
-    Ok(())
+
+    /// Keep the row's volume and mute for the next start.
+    pub(crate) async fn keep_level(&self) -> Result<(), DbError> {
+        level::keep_level(&self.store, self.values.volume, self.values.is_muted).await
+    }
 }
 
-/// The person dismissed the failure notice: clear the failure the row holds,
-/// so the notice shows again only for a later failure.
-pub async fn dismiss_playback_failure(store: &Store) -> Result<(), DbError> {
-    store
-        .call(|sql| {
-            sql.run(&ClearPlaybackFailureParams {})?;
-            Ok(())
-        })
-        .await
-}
-
-/// Reset the row to what playback starts with: stopped, on this device's
-/// output, previewing nothing, no failure. The volume and mute are kept when
-/// `keep_level`, for playback to resume at; otherwise full and unmuted.
-pub(super) fn reset_playback_now_on(
-    sql: &bae_store::BulkContext<'_>,
-    keep_level: bool,
-) -> rusqlite::Result<()> {
-    sql.run(&ResetPlaybackNowParams {})?;
-    if !keep_level {
-        sql.run(&ResetPlaybackLevelParams {})?;
-    }
-    Ok(())
+/// The row that says `values`, in the order the table declares its columns.
+fn now_row(values: &PlaybackValues) -> Vec<Value> {
+    let state = StateColumns::of(&values.state);
+    let (remote, device, end_detail) = match &values.remote {
+        RemotePlayback::Local => ("local", None, None),
+        RemotePlayback::On(device) => ("on", Some(device), None),
+        RemotePlayback::Ended { device, detail } => ("ended", Some(device), Some(detail.clone())),
+    };
+    let device = ReceiverValues::of(device);
+    let (preview, clip) = match &values.preview {
+        PreviewState::Idle => ("idle", None),
+        PreviewState::Playing { target, duration_ms } => ("playing", Some((target, duration_ms))),
+        PreviewState::Paused { target, duration_ms } => ("paused", Some((target, duration_ms))),
+    };
+    let clip = clip.map(|(target, duration_ms)| {
+        let (path, start_sample, end_sample) = preview_target_values(target);
+        (path, start_sample, end_sample, *duration_ms)
+    });
+    let mut row = vec![
+        SINGLETON,
+        state.state.to_owned().into(),
+        state.track_id.map(str::to_owned).into(),
+        state.prepared.into(),
+        state.waits_on_storage.into(),
+        state.duration_ms.into(),
+        state.pause_reason.map(str::to_owned).into(),
+        state.side_boundary_id.map(str::to_owned).into(),
+        state.ended_side_kind.map(str::to_owned).into(),
+        state.ended_side.into(),
+        state.side_resumes_at.into(),
+        f64::from(values.volume).into(),
+        values.is_muted.into(),
+        remote.to_owned().into(),
+    ];
+    row.extend(device.into_columns());
+    row.extend([
+        end_detail.into(),
+        preview.to_owned().into(),
+        clip.as_ref().map(|clip| clip.0.clone()).into(),
+        clip.as_ref().map(|clip| column_integer(clip.1)).into(),
+        clip.as_ref().and_then(|clip| clip.2).map(column_integer).into(),
+        clip.as_ref().map(|clip| column_integer(clip.3)).into(),
+    ]);
+    row
 }
 
 /// A state as the row's state columns hold it.
@@ -475,19 +309,9 @@ impl<'a> StateColumns<'a> {
     }
 }
 
-/// A failure as the row's failure columns hold it.
-struct FailureColumns<'a> {
-    failure: &'static str,
-    problem: Option<&'static str>,
-    detail: Option<&'a str>,
-    device: Option<&'a str>,
-    device_state: Option<coven::DeviceState>,
-    receiver: Option<&'a CastReceiver>,
-}
-
 /// A receiver's values in the order a row's receiver columns hold them (id,
 /// name, kind, model, address, whether it takes a volume), all NULL for none.
-struct ReceiverValues<'a> {
+pub(super) struct ReceiverValues<'a> {
     id: Option<&'a str>,
     name: Option<&'a str>,
     kind: Option<&'static str>,
@@ -497,7 +321,7 @@ struct ReceiverValues<'a> {
 }
 
 impl<'a> ReceiverValues<'a> {
-    fn of(receiver: Option<&'a CastReceiver>) -> Self {
+    pub(super) fn of(receiver: Option<&'a CastReceiver>) -> Self {
         ReceiverValues {
             id: receiver.map(|receiver| receiver.id.as_str()),
             name: receiver.map(|receiver| receiver.name.as_str()),
@@ -507,112 +331,65 @@ impl<'a> ReceiverValues<'a> {
             takes_volume: receiver.map(|receiver| receiver.takes_volume),
         }
     }
+
+    /// The six values, in that order, as a host table's row takes them.
+    pub(super) fn into_columns(self) -> [Value; 6] {
+        let text = |value: Option<&str>| Value::from(value.map(str::to_owned));
+        [
+            text(self.id),
+            text(self.name),
+            text(self.kind),
+            text(self.model),
+            text(self.address),
+            self.takes_volume.into(),
+        ]
+    }
 }
 
 /// The columns a row names a receiver in: the one playback is on, or the one
 /// a failure names.
-struct ReceiverColumns {
-    id: &'static str,
-    name: &'static str,
-    kind: &'static str,
-    address: &'static str,
-    takes_volume: &'static str,
+pub(super) struct ReceiverColumns {
+    pub(super) id: &'static str,
+    pub(super) name: &'static str,
+    pub(super) kind: &'static str,
+    pub(super) address: &'static str,
+    pub(super) takes_volume: &'static str,
 }
 
 /// The receiver playback is on, or lost the link to.
 const CAST_RECEIVER: ReceiverColumns = ReceiverColumns {
-    id: "cast_receiver_id",
-    name: "cast_receiver_name",
-    kind: "cast_receiver_kind",
-    address: "cast_receiver_address",
-    takes_volume: "cast_receiver_takes_volume",
+    id: "playback_now.cast_receiver_id",
+    name: "playback_now.cast_receiver_name",
+    kind: "playback_now.cast_receiver_kind",
+    address: "playback_now.cast_receiver_address",
+    takes_volume: "playback_now.cast_receiver_takes_volume",
 };
 
-/// The receiver that no longer accepts this device.
-const FAILURE_RECEIVER: ReceiverColumns = ReceiverColumns {
-    id: "failure_receiver_id",
-    name: "failure_receiver_name",
-    kind: "failure_receiver_kind",
-    address: "failure_receiver_address",
-    takes_volume: "failure_receiver_takes_volume",
-};
-
-impl<'a> FailureColumns<'a> {
-    fn of(reason: &'a PlaybackErrorReason) -> Self {
-        let columns = |failure| Self {
-            failure,
-            problem: None,
-            detail: None,
-            device: None,
-            device_state: None,
-            receiver: None,
-        };
-        match reason {
-            PlaybackErrorReason::SyncDisconnected => columns("sync_disconnected"),
-            PlaybackErrorReason::OnOtherDevice(device) => {
-                let name = match device {
-                    bae_store::OtherDevice::Active { name }
-                    | bae_store::OtherDevice::Former { name, .. } => name,
-                };
-                Self {
-                    device: Some(name),
-                    device_state: Some(device.state()),
-                    ..columns("on_other_device")
-                }
-            }
-            PlaybackErrorReason::OriginalMissing => columns("original_missing"),
-            PlaybackErrorReason::AudioOutput { problem } => Self {
-                problem: Some(match problem {
-                    AudioOutputProblem::DeviceUnavailable => "device_unavailable",
-                    AudioOutputProblem::UnsupportedFormat => "unsupported_format",
-                    AudioOutputProblem::AirPlayRefused => "airplay_refused",
-                    AudioOutputProblem::AirPlayPairingLost { .. } => "airplay_pairing_lost",
-                }),
-                receiver: match problem {
-                    AudioOutputProblem::AirPlayPairingLost { receiver } => Some(receiver),
-                    AudioOutputProblem::DeviceUnavailable
-                    | AudioOutputProblem::UnsupportedFormat
-                    | AudioOutputProblem::AirPlayRefused => None,
-                },
-                ..columns("audio_output")
-            },
-            PlaybackErrorReason::Diagnostic { failure, detail } => Self {
-                detail: Some(detail),
-                ..columns(match failure {
-                    PlaybackDiagnostic::DiskFull => "disk_full",
-                    PlaybackDiagnostic::Internal => "internal",
-                    PlaybackDiagnostic::Renderer => "renderer",
-                })
-            },
-        }
-    }
+/// A value the table's CHECKs rule out of `column`: the row is one nothing
+/// here put.
+pub(super) fn unknown(column: &str, value: &str) -> DbError {
+    DbError::unreadable(column, value)
 }
 
-/// A column value the schema's CHECKs rule out: the row is one nothing here
-/// wrote.
-fn unknown(column: &str, value: &str) -> DbError {
-    DbError::unreadable(format!("playback_now.{column}"), value)
-}
-
-/// `value`, which the schema's CHECKs give the row in `column`.
-fn required<T>(value: Option<T>, column: &str) -> Result<T, DbError> {
-    value.ok_or_else(|| DbError::unreadable(format!("playback_now.{column}"), None::<String>))
+/// `value`, which the table's CHECKs say the row holds in `column`.
+pub(super) fn required<T>(value: Option<T>, column: &str) -> Result<T, DbError> {
+    value.ok_or_else(|| DbError::unreadable(column, None::<String>))
 }
 
 /// A receiver as the columns that name one hold it.
-struct StoredReceiver {
-    id: Option<String>,
-    name: Option<String>,
-    kind: Option<RendererKind>,
-    model: Option<String>,
-    address: Option<String>,
-    takes_volume: Option<bool>,
+pub(super) struct StoredReceiver {
+    pub(super) id: Option<String>,
+    pub(super) name: Option<String>,
+    pub(super) kind: Option<RendererKind>,
+    pub(super) model: Option<String>,
+    pub(super) address: Option<String>,
+    pub(super) takes_volume: Option<bool>,
 }
 
 impl StoredReceiver {
     /// The receiver these values name, from the row's `columns`; every one
     /// but the model is present.
-    fn read(self, columns: &ReceiverColumns) -> Result<CastReceiver, DbError> {
+    pub(super) fn read(self, columns: &ReceiverColumns) -> Result<CastReceiver, DbError> {
         Ok(CastReceiver {
             id: required(self.id, columns.id)?,
             name: required(self.name, columns.name)?,
@@ -688,22 +465,6 @@ coven::fragment!(
 "#
 );
 
-// The playback failure the device last recorded, if it still has one.
-coven::fragment!(
-    PlaybackFailure complete {
-        failure_device_state: Option<coven::DeviceState>,
-        failure_receiver_kind: Option<crate::renderer::RendererKind>,
-        failure_receiver_takes_volume: Option<bool>,
-    },
-    r#"
-    SELECT now.failure, now.failure_problem, now.failure_detail, now.failure_device,
-           now.failure_device_state, now.failure_receiver_id, now.failure_receiver_name,
-           now.failure_receiver_kind, now.failure_receiver_model, now.failure_receiver_address,
-           now.failure_receiver_takes_volume
-    FROM playback_now AS now
-"#
-);
-
 #[cfg(test)]
 coven::read!(
     CurrentTrackNow,
@@ -729,8 +490,8 @@ coven::read!(
     SELECT playing.*, remote.*, failure.*, level.*
     FROM @crate::tables::now::PlaybackTransport AS playing
     JOIN @crate::tables::now::PlaybackRemote AS remote ON 1
-    JOIN @crate::tables::now::PlaybackFailure AS failure ON 1
-    JOIN @crate::tables::now::KeptLevel AS level ON 1
+    LEFT JOIN @crate::tables::failure::PlaybackFailure AS failure ON 1
+    JOIN @crate::tables::now::LevelInUse AS level ON 1
 "#
 );
 
@@ -740,41 +501,42 @@ impl PlaybackTransport {
         if self.state == "stopped" {
             return Ok(PlaybackState::Stopped);
         }
-        let track_id = required(self.track_id.clone(), "track_id")?;
+        let track_id = required(self.track_id.clone(), "playback_now.track_id")?;
         let track = PlayingTrack { track_id, duration_ms: self.duration_ms };
         Ok(match self.state.as_str() {
             "loading" => PlaybackState::Loading {
-                track: if required(self.prepared, "prepared")? {
+                track: if required(self.prepared, "playback_now.prepared")? {
                     LoadingTrack::Prepared(track)
                 } else {
                     LoadingTrack::Unprepared(track.track_id)
                 },
-                waits_on_storage: required(self.waits_on_storage, "waits_on_storage")?,
+                waits_on_storage: required(self.waits_on_storage, "playback_now.waits_on_storage")?,
             },
             "playing" => PlaybackState::Playing { track },
             "paused" => PlaybackState::Paused { track, reason: self.pause_reason()? },
-            other => return Err(unknown("state", other)),
+            other => return Err(unknown("playback_now.state", other)),
         })
     }
 
     /// Why the paused row is paused.
     fn pause_reason(&self) -> Result<PlaybackPauseReason, DbError> {
-        let reason = required(self.pause_reason.as_deref(), "pause_reason")?;
+        let reason = required(self.pause_reason.as_deref(), "playback_now.pause_reason")?;
         Ok(match reason {
             "manual" => PlaybackPauseReason::Manual,
             "side_ended" => {
-                let kind = required(self.ended_side_kind.as_deref(), "ended_side_kind")?;
-                let ended = required(self.ended_side.clone(), "ended_side")?;
+                let kind =
+                    required(self.ended_side_kind.as_deref(), "playback_now.ended_side_kind")?;
+                let ended = required(self.ended_side.clone(), "playback_now.ended_side")?;
                 PlaybackPauseReason::SideEnded(PlaybackSidePausePrompt {
-                    id: required(self.side_boundary_id.clone(), "side_boundary_id")?,
+                    id: required(self.side_boundary_id.clone(), "playback_now.side_boundary_id")?,
                     ended: match kind {
                         "sided" => SideHeading::Sided { side_letter: ended },
                         "disc" => SideHeading::Disc {
-                            disc: ended
-                                .parse()
-                                .map_err(|_not_a_number| unknown("ended_side", &ended))?,
+                            disc: ended.parse().map_err(|_not_a_number| {
+                                unknown("playback_now.ended_side", &ended)
+                            })?,
                         },
-                        other => return Err(unknown("ended_side_kind", other)),
+                        other => return Err(unknown("playback_now.ended_side_kind", other)),
                     },
                     countdown: self
                         .side_resumes_at
@@ -782,13 +544,13 @@ impl PlaybackTransport {
                             bae_util::timestamp::from_unix_timestamp_millis(millis)
                                 .map(|resumes_at| PlaybackSideCountdown { resumes_at })
                                 .map_err(|_out_of_range| {
-                                    unknown("side_resumes_at", &millis.to_string())
+                                    unknown("playback_now.side_resumes_at", &millis.to_string())
                                 })
                         })
                         .transpose()?,
                 })
             }
-            other => return Err(unknown("pause_reason", other)),
+            other => return Err(unknown("playback_now.pause_reason", other)),
         })
     }
 }
@@ -812,62 +574,14 @@ impl PlaybackRemote {
             "on" => RemotePlayback::On(device),
             "ended" => RemotePlayback::Ended {
                 device,
-                detail: required(self.remote_end_detail.clone(), "remote_end_detail")?,
+                detail: required(self.remote_end_detail.clone(), "playback_now.remote_end_detail")?,
             },
-            other => return Err(unknown("remote", other)),
+            other => return Err(unknown("playback_now.remote", other)),
         })
     }
 }
 
-impl PlaybackFailure {
-    /// Why playback last failed.
-    pub fn failure(&self) -> Result<Option<PlaybackErrorReason>, DbError> {
-        let Some(failure) = self.failure.as_deref() else {
-            return Ok(None);
-        };
-        let diagnostic = |failure| -> Result<PlaybackErrorReason, DbError> {
-            let detail = required(self.failure_detail.clone(), "failure_detail")?;
-            Ok(PlaybackErrorReason::Diagnostic { failure, detail })
-        };
-        let reason = match failure {
-            "sync_disconnected" => PlaybackErrorReason::SyncDisconnected,
-            "on_other_device" => PlaybackErrorReason::OnOtherDevice(bae_store::OtherDevice::of(
-                required(self.failure_device.clone(), "failure_device")?,
-                required(self.failure_device_state, "failure_device_state")?,
-            )),
-            "original_missing" => PlaybackErrorReason::OriginalMissing,
-            "audio_output" => {
-                let problem = required(self.failure_problem.as_deref(), "failure_problem")?;
-                PlaybackErrorReason::AudioOutput {
-                    problem: match problem {
-                        "device_unavailable" => AudioOutputProblem::DeviceUnavailable,
-                        "unsupported_format" => AudioOutputProblem::UnsupportedFormat,
-                        "airplay_refused" => AudioOutputProblem::AirPlayRefused,
-                        "airplay_pairing_lost" => AudioOutputProblem::AirPlayPairingLost {
-                            receiver: StoredReceiver {
-                                id: self.failure_receiver_id.clone(),
-                                name: self.failure_receiver_name.clone(),
-                                kind: self.failure_receiver_kind,
-                                model: self.failure_receiver_model.clone(),
-                                address: self.failure_receiver_address.clone(),
-                                takes_volume: self.failure_receiver_takes_volume,
-                            }
-                            .read(&FAILURE_RECEIVER)?,
-                        },
-                        other => return Err(unknown("failure_problem", other)),
-                    },
-                }
-            }
-            "disk_full" => diagnostic(PlaybackDiagnostic::DiskFull)?,
-            "internal" => diagnostic(PlaybackDiagnostic::Internal)?,
-            "renderer" => diagnostic(PlaybackDiagnostic::Renderer)?,
-            other => return Err(unknown("failure", other)),
-        };
-        Ok(Some(reason))
-    }
-}
-
-/// What playback wrote into its state, remote, failure and level columns.
+/// What playback put as its state, remote, failure and level.
 #[cfg(any(test, feature = "test-utils"))]
 fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
     Ok(NowPlayingValues {
@@ -875,98 +589,9 @@ fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
         volume: row.level.volume,
         is_muted: row.level.is_muted,
         remote: row.remote.remote()?,
-        failure: row.failure.failure()?,
+        failure: row.failure.map(PlaybackFailure::reason).transpose()?,
     })
 }
-
-/// Plant damage for a test: the table `playback_now` is gone, so the volume
-/// and mute it kept can't be read.
-#[cfg(any(test, feature = "test-utils"))]
-pub fn lose_playback_level_for_test(directory: &std::path::Path) {
-    bae_store::test_fixtures::planted_damage::plant_in_library_file(
-        directory,
-        "playback_now",
-        "DROP TABLE playback_now;",
-    );
-}
-
-// States the schema refuses: a wait on storage while playback is not loading,
-// and a loading track with no wait. No write of the domain writes one.
-#[cfg(test)]
-coven::write!(
-    PlayingWaitingOnStorage(track: String),
-    r#"
-    UPDATE playback_now SET state = 'playing', track_id = :track, waits_on_storage = 0
-"#
-);
-
-#[cfg(test)]
-coven::write!(
-    LoadingWithoutWait(track: String),
-    r#"
-    UPDATE playback_now
-    SET state = 'loading', track_id = :track, prepared = 1, waits_on_storage = NULL
-"#
-);
-
-#[cfg(test)]
-coven::write!(StoppedWaitingOnStorage, r#"UPDATE playback_now SET waits_on_storage = 1"#);
-
-// Failures the schema refuses: a lost pairing without its whole receiver, and
-// a refusal that names one.
-#[cfg(test)]
-coven::write!(
-    PairingLostWithoutReceiver,
-    r#"UPDATE playback_now SET failure = 'audio_output', failure_problem = 'airplay_pairing_lost'"#
-);
-
-#[cfg(test)]
-coven::write!(
-    PairingLostWithReceiverIdOnly,
-    r#"
-    UPDATE playback_now SET failure = 'audio_output', failure_problem = 'airplay_pairing_lost',
-        failure_receiver_id = 'AA01'
-"#
-);
-
-#[cfg(test)]
-coven::write!(
-    PairingLostWithReceiverNameOnly,
-    r#"
-    UPDATE playback_now SET failure = 'audio_output', failure_problem = 'airplay_pairing_lost',
-        failure_receiver_name = 'Kitchen'
-"#
-);
-
-#[cfg(test)]
-coven::write!(
-    PairingLostWithoutTakesVolume,
-    r#"
-    UPDATE playback_now SET failure = 'audio_output', failure_problem = 'airplay_pairing_lost',
-        failure_receiver_id = 'AA01', failure_receiver_name = 'Kitchen',
-        failure_receiver_kind = 'airplay', failure_receiver_address = '192.168.1.9'
-"#
-);
-
-#[cfg(test)]
-coven::write!(
-    RefusedNamingReceiver,
-    r#"
-    UPDATE playback_now SET failure = 'audio_output', failure_problem = 'airplay_refused',
-        failure_receiver_id = 'AA01', failure_receiver_name = 'Kitchen',
-        failure_receiver_kind = 'airplay', failure_receiver_address = '192.168.1.9',
-        failure_receiver_takes_volume = 1
-"#
-);
-
-#[cfg(test)]
-coven::write!(
-    RefusedNamingModel,
-    r#"
-    UPDATE playback_now SET failure = 'audio_output', failure_problem = 'airplay_refused',
-        failure_receiver_model = 'AudioAccessory5,1'
-"#
-);
 
 // Whether playback waits on storage, as the row holds it.
 #[cfg(test)]

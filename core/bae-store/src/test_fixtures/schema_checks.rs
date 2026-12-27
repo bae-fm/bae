@@ -143,3 +143,18 @@ pub fn table_definition(schema: &Schema, table: &str) -> String {
     )
     .unwrap_or_else(|error| panic!("the schema creates no table {table}: {error}"))
 }
+
+/// Why `table`, made as an ordinary table from `declaration`, a host table's
+/// own, refuses `row`, the values of its columns in their order, or nothing
+/// when it takes it: coven checks none of a host table's types or constraints.
+pub fn host_row_refusal(
+    declaration: &str,
+    table: &str,
+    row: &[rusqlite::types::Value],
+) -> Option<rusqlite::Error> {
+    let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
+    conn.execute_batch(declaration).expect("the host table's declaration applies");
+    let placeholders = vec!["?"; row.len()].join(", ");
+    let insert = format!("INSERT INTO {table} VALUES ({placeholders})");
+    conn.execute(&insert, rusqlite::params_from_iter(row)).err()
+}
