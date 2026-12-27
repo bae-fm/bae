@@ -18,6 +18,7 @@ where Row.ID: Sendable {
     private let rowAnswers: Feed<ListViewDelivery<Row>>
     private let countAnswers: Feed<LibraryListCount>
     private let row: (String) -> Row
+    private var rows: [Row]
     private var delivered: ListViewDelivery<Row>
     private var counted: Int
 
@@ -30,7 +31,8 @@ where Row.ID: Sendable {
         self.rowAnswers = rowAnswers
         self.countAnswers = countAnswers
         self.row = row
-        delivered = Self.delivery(ids.map(row), window: ids.indices)
+        rows = ids.map(row)
+        delivered = Self.delivery(rows, window: ids.indices)
         counted = ids.count
         list = PaginatedList(
             queries: BridgeListQueries(
@@ -57,8 +59,18 @@ where Row.ID: Sendable {
         await list.waitForCount()
     }
 
+    /// Deliver the rows of `ids`, and how far they moved the row that the list
+    /// last reported on top, which core follows.
     func deliver(_ ids: [String]) {
-        deliver(ids, window: ids.indices)
+        var movedBy = 0
+        if let shown = reports.value.last, shown.keepsTopRow {
+            movedBy = ListViewDelivery.movedTopRow(
+                at: shown.positions.lowerBound,
+                from: rows,
+                to: ids.map(row)
+            )
+        }
+        deliver(ids, window: ids.indices, topRowMovedBy: movedBy)
     }
 
     /// Deliver the rows of `ids` at the positions `window`, as core's window
@@ -68,8 +80,9 @@ where Row.ID: Sendable {
         window: Range<Int>,
         topRowMovedBy: Int = 0
     ) {
+        rows = ids.map(row)
         delivered = Self.delivery(
-            ids.map(row),
+            rows,
             window: window,
             topRowMovedBy: topRowMovedBy
         )

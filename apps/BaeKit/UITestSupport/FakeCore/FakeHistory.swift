@@ -139,11 +139,14 @@
 
         /// A read of the plays `list` names. A test that gave no history gave
         /// no list to read, so the read stops it.
-        func view(of list: BridgeList) -> FakeHistoryView {
+        func view(of list: BridgeList, shown: BridgeRowsOnScreen)
+            -> FakeHistoryView
+        {
             let (history, member) = read(of: list, "listView")
             let read = FakeHistoryView(
                 line: line,
-                arguments: .of("\(list)")
+                arguments: .of("\(list)"),
+                shown: shown
             )
             answer(read, of: member, from: history)
             views.record((member, read))
@@ -232,9 +235,16 @@
     final class FakeHistoryView: ListViewSubscription, @unchecked Sendable {
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeListView>
+        private let state:
+            Recorded<(rows: [BridgeHistoryPlay], window: FakeListWindow)>
 
-        init(line: OwedAnswers, arguments: ReadArguments) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            shown: BridgeRowsOnScreen
+        ) {
             self.line = line
+            state = Recorded(([], FakeListWindow(pages: false, shown: shown)))
             deliveries = PullQueue(
                 line: line,
                 name: "ListViewSubscription",
@@ -246,13 +256,18 @@
 
         /// The next pull answers `rows`, once the test hands them on.
         func owe(rows: [BridgeHistoryPlay]) {
-            deliveries.owe(
-                BridgeListView(
-                    start: 0,
-                    rows: .history(rows: rows),
-                    topRowMovedBy: 0
+            state.change {
+                $0.window.follow(from: $0.rows, to: rows)
+                $0.rows = rows
+                let delivery = $0.window.delivery(of: rows)
+                deliveries.owe(
+                    BridgeListView(
+                        start: UInt64(delivery.start),
+                        rows: .history(rows: delivery.rows),
+                        topRowMovedBy: Int64(delivery.topRowMovedBy)
+                    )
                 )
-            )
+            }
         }
 
         /// The next pull fails with `failure`, once the test hands it on.
@@ -272,6 +287,7 @@
         /// nothing.
         override func setVisible(rows: BridgeRowsOnScreen) {
             line.record("history.setVisible", rows.recorded)
+            state.change { _ = $0.window.show(rows) }
         }
 
         override func cancel() async throws { deliveries.cancel() }

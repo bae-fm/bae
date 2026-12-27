@@ -188,7 +188,7 @@
             list: BridgeList,
             rows: BridgeRowsOnScreen
         ) throws -> ListViewSubscription {
-            historyReads.view(of: list)
+            historyReads.view(of: list, shown: rows)
         }
 
         public override func subscribeListCount(list: BridgeList) throws

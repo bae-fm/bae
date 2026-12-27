@@ -2012,6 +2012,13 @@ reason = "The Mac's heading is a SwiftUI view whose body a scroll must not run, 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::playsThatLeaveWithTheCutOneMoveNoRowOnTheScreen",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::rowsThatLeaveWithTheCutRowLeaveTheTopRowInPlace",
+]
+reason = "A Mac's page keeps the first row that starts on screen. A list on Windows and Linux keeps the row that the top edge cuts, and stays at its offset once that row is gone."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/HostingWindowControllerTests.swift::viewsReadTheTitleBarsDirection",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacTitleBarRoomTests.swift::theRoomForTheButtonsIsAtTheirSide",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SettingsWindowButtonsPlacerTests.swift::buttonsAreInsetFromTheSideTheyAreAt",

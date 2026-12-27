@@ -216,6 +216,32 @@ extension HistoryScreenTests {
         _ = try await screen.element(.button(containing: "Track 4-01"))
     }
 
+    /// The play on top is then too far up for History to build its row at the
+    /// offset it had.
+    @MainActor
+    func testPlaysThatLeaveWithTheCutOneLeaveTheTopRowInPlace() async throws {
+        let titles = ListTopRowTests.numbered("Play", 200)
+        let plays = titles.map { title in
+            var play = HistoryFixture.manyPlays[0]
+            play.id = title
+            play.track.trackId = title
+            play.track.display.title = title
+            return play
+        }
+        let (screen, library) = try await history(
+            FakeHistory(plays: plays, people: HistoryFixture.people),
+            showing: .button(containing: "Play 000")
+        )
+        try await screen.scroll(3000)
+        try await screen.untilSettled("History to scroll")
+        let top = try topRow("Play ", on: screen)
+        let index = try XCTUnwrap(titles.firstIndex { top.contains($0) })
+
+        try await assertStays(titles[index], on: screen) {
+            library.handle.publishHistory(Array(plays[..<5] + plays[index...]))
+        }
+    }
+
     @MainActor
     func testRowsAheadOfTheirCountLeaveHistorysEndInPlace() async throws {
         let (screen, library) = try await history(

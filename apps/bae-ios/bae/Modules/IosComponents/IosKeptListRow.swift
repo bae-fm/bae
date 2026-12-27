@@ -99,45 +99,8 @@ public final class IosKeptListRows<ID: Hashable> {
     fileprivate typealias Row = BuiltRows<Mark>.Row
 
     fileprivate let built = BuiltRows<Mark>(in: .list)
-    private var observations: [NSKeyValueObservation] = []
-    private var changesContinuation: AsyncStream<Void>.Continuation?
 
-    public init() {
-        built.onJoin = { [weak self] in self?.observe($0) }
-        built.onAdd = { [weak self] in self?.changed() }
-        built.onMark = { [weak self] old, new in
-            if old != new { self?.changed() }
-        }
-    }
-
-    private func observe(_ scroll: UIScrollView) {
-        observations = [
-            scroll.observe(\.contentOffset) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.changed() }
-            },
-            scroll.observe(\.contentSize) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.changed() }
-            },
-        ]
-    }
-
-    /// Gives one element at once, and one after the `List` scrolls, its content
-    /// changes height, it adds a row's view or uses one for another row, or
-    /// `changed` is called. Changes that come before the caller takes the
-    /// element give one. SwiftUI's `onScrollGeometryChange` drops the later of
-    /// many changes in one frame, the last one included, so this watches the
-    /// scroll view.
-    fileprivate func changes() -> AsyncStream<Void> {
-        let (changes, continuation) = AsyncStream<Void>
-            .makeStream(bufferingPolicy: .bufferingNewest(1))
-        changesContinuation = continuation
-        continuation.yield()
-        return changes
-    }
-
-    fileprivate func changed() {
-        changesContinuation?.yield()
-    }
+    public init() {}
 
     fileprivate var atTop: Bool {
         guard let scroll = built.scrollView else { return true }
@@ -260,7 +223,7 @@ private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier 
                 // A task runs between SwiftUI's updates. During one, a `List`
                 // that has scrolled can have yet to add the views of its new
                 // rows, and laying it out then does not add them.
-                for await _ in rows.changes() {
+                for await _ in rows.built.changes() {
                     let found = rows.layOutAndFindListTop()
                     keep(found.top, found.kept)
                 }
@@ -280,7 +243,7 @@ private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier 
                         reportingTo: bugReports
                     )
                 }
-                rows.changed()
+                rows.built.changed()
             }
     }
 }

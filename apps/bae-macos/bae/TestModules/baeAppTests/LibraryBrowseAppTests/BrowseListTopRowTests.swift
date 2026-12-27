@@ -57,6 +57,23 @@ struct BrowseListTopRowTests {
         }
     }
 
+    /// The row on top is then too far up for the scroll view to build it at the
+    /// offset it had.
+    @Test(
+        "rows that leave above with the row that the top edge cuts leave the top row in place"
+    )
+    func rowsThatLeaveWithTheCutRowLeaveTheTopRowInPlace() async throws {
+        try await scrolled(to: 100.5 * Self.rowHeight) { screen in
+            let left = 41...100
+            screen.rows.deliver(
+                Self.ids.enumerated().filter { !left.contains($0.offset) }
+                    .map(\.element)
+            )
+            screen.rows.count(Self.ids.count - left.count)
+            try await screen.stands(at: 40.5 * Self.rowHeight)
+        }
+    }
+
     @Test("at the list's end, rows that answer before their count stay")
     func atTheEndRowsBeforeTheirCountKeepTheTopRow() async throws {
         try await scrolled(to: Self.end) { screen in

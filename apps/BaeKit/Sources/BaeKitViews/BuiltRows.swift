@@ -29,7 +29,7 @@ private let logger = Logger.bae("BuiltRows")
 /// it. Where that is not so, a bug report says it, and the scroll view works
 /// but keeps no row.
 @MainActor
-public final class BuiltRows<Mark> {
+public final class BuiltRows<Mark: Equatable> {
     /// What SwiftUI view the rows are in.
     public enum Container {
         /// A `ScrollView`, whose rows SwiftUI lays out itself.
@@ -88,15 +88,24 @@ public final class BuiltRows<Mark> {
 
     public private(set) weak var scrollView: PlatformScrollView? {
         didSet {
-            if let scrollView, scrollView !== oldValue { onJoin(scrollView) }
+            guard let scrollView, scrollView !== oldValue else { return }
+            watch = ScrollWatch(
+                scrollView,
+                onScroll: { [weak self] in self?.changed() },
+                onResize: { [weak self] in self?.layoutChanged() }
+            )
+            onJoin()
         }
     }
-    /// Hears the scroll view, once a row is in it.
-    public var onJoin: (PlatformScrollView) -> Void = { _ in }
-    /// Hears that a row's view was added.
-    public var onAdd: () -> Void = {}
-    /// Hears a row's mark before and after SwiftUI gave its view another.
-    public var onMark: (_ old: Mark, _ new: Mark) -> Void = { _, _ in }
+    private var watch: ScrollWatch?
+    /// Hears that a row is in a scroll view.
+    var onJoin: () -> Void = {}
+
+    /// Advances when a row may have come to stand elsewhere in the content: a
+    /// row's view was added or took another row's mark, or the content
+    /// changed size. A scroll leaves the rows where they are in the content.
+    private(set) var layoutRevision = 0
+    private var changesContinuation: AsyncStream<Void>.Continuation?
 
     public init(in container: Container) {
         self.container = container
@@ -127,7 +136,29 @@ public final class BuiltRows<Mark> {
         }
         scrollView = scroll
         views.add(view)
-        onAdd()
+        layoutChanged()
+    }
+
+    /// Gives one element at once, and one after the scroll view scrolls,
+    /// `layoutRevision` advances or `changed` is called. Changes that come
+    /// before the caller takes the element give one. SwiftUI's
+    /// `onScrollGeometryChange` drops the later of many changes in one frame,
+    /// the last one included, so this watches the scroll view.
+    public func changes() -> AsyncStream<Void> {
+        let (changes, continuation) = AsyncStream<Void>
+            .makeStream(bufferingPolicy: .bufferingNewest(1))
+        changesContinuation = continuation
+        continuation.yield()
+        return changes
+    }
+
+    public func changed() {
+        changesContinuation?.yield()
+    }
+
+    fileprivate func layoutChanged() {
+        layoutRevision += 1
+        changed()
     }
 
     /// The rows the scroll view has built, on screen or not.
@@ -309,7 +340,10 @@ extension PlatformScrollView {
 
 extension View {
     /// Mark a row whose place `rows` gives.
-    public func builtRow<Mark>(_ mark: Mark, in rows: BuiltRows<Mark>)
+    public func builtRow<Mark: Equatable>(
+        _ mark: Mark,
+        in rows: BuiltRows<Mark>
+    )
         -> some View
     {
         // The guides are where a view's top and leading edges are without them.
@@ -323,7 +357,7 @@ extension View {
 }
 
 /// The view behind a row, which says where the row is in its scroll view.
-private struct BuiltRowAnchor<Mark>: PlatformViewRepresentable {
+private struct BuiltRowAnchor<Mark: Equatable>: PlatformViewRepresentable {
     let mark: Mark
     let rows: BuiltRows<Mark>
 
@@ -349,9 +383,9 @@ private struct BuiltRowAnchor<Mark>: PlatformViewRepresentable {
     }
 }
 
-private final class BuiltRowView<Mark>: PlatformView {
+private final class BuiltRowView<Mark: Equatable>: PlatformView {
     var mark: Mark {
-        didSet { rows.onMark(oldValue, mark) }
+        didSet { if mark != oldValue { rows.layoutChanged() } }
     }
     private let rows: BuiltRows<Mark>
     private let bugReports: BugReports?

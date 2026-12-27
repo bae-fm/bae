@@ -54,6 +54,28 @@ final class ListTopRowTests: HostedTestCase {
         }
     }
 
+    /// The row on top is then too far up for the list to build it at the offset
+    /// it had.
+    @MainActor
+    func testComposersThatLeaveWithTheCutOneLeaveTheTopRowInPlace() async throws {
+        let all = Self.numbered("Composer", 200)
+        let names = Recorded(all)
+        let (library, screen) = try await peopleList(
+            .composers,
+            names: names,
+            showing: "Composer 000"
+        )
+        try await screen.scroll(3000)
+        try await screen.untilSettled("the list to scroll")
+        let top = try topRow("Composer ", on: screen)
+        let index = try XCTUnwrap(all.firstIndex { top.contains($0) })
+
+        try await assertStays(all[index], on: screen) {
+            names.change { $0 = Array(all[..<5] + all[index...]) }
+            try rerunListReads(of: library)
+        }
+    }
+
     @MainActor
     func testAPersonTheMergeFinderFindsAboveLeavesTheTopRowInPlace() async throws {
         let candidates = Self.numbered("Person", 60).map(BridgeMergeCandidate.named)

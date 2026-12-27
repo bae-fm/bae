@@ -58,18 +58,20 @@ public final class HistoryStore: TopRowKeeping {
     private var viewport: (height: CGFloat, rowHeight: CGFloat)?
 
     /// Whether the screen keeps its top play where it is when plays come or
-    /// go above it, which the lists on screen and opening are told.
+    /// go above it.
     @ObservationIgnored
-    public var keepsTopRow = false {
-        didSet {
-            active?.list.keepsTopRow = keepsTopRow
-            opening?.keepsTopRow = keepsTopRow
-        }
-    }
+    private var keepsTopRow = false
 
     public init(library: Library, onError: @escaping (any Error) -> Void) {
         self.library = library
         self.onError = onError
+    }
+
+    /// Tell the lists on screen and opening which play is on top.
+    public func showTop(_ row: RowLoadID?, kept: Bool) {
+        keepsTopRow = kept
+        active?.list.showTop(row, kept: kept)
+        opening?.showTop(row, kept: kept)
     }
 
     /// Show one person's plays, or everyone's when `person` is nil. The

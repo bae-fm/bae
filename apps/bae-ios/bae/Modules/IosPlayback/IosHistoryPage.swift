@@ -51,7 +51,7 @@ public struct IosHistoryPage: View {
                 }
                 .keepsTopRow(
                     list: { store.shown?.epoch },
-                    reading: { nil },
+                    reading: { store },
                     revision: { store.contentRevision }
                 )
             }

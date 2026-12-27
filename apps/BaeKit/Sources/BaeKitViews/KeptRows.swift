@@ -6,7 +6,7 @@ import os.log
 private let logger = Logger.bae("KeptRows")
 
 /// What a row is to the scroll view that keeps its top row in place.
-struct KeptRowMark {
+struct KeptRowMark: Equatable {
     let id: AnyHashable
     /// The row's place in its list; nil for a row of no list that core reads.
     let place: Place?
@@ -17,12 +17,26 @@ struct KeptRowMark {
         /// the list lays out when that is above it; nil while the list lays
         /// out none. Once the row is gone, another has its place.
         let now: @MainActor () -> Int?
+
+        /// The row's load identity where `now` says it is.
+        @MainActor
+        var current: RowLoadID? {
+            now().map { RowLoadID(epoch: load.epoch, index: $0) }
+        }
+    }
+
+    /// Whether the two mark one row, drawn at one place.
+    static func == (mark: Self, other: Self) -> Bool {
+        mark.id == other.id && mark.place?.load == other.place?.load
     }
 }
 
 /// The top row of a scroll view before its rows changed.
 struct TopRow {
     private(set) var row: BuiltRows<KeptRowMark>.Row
+    /// How far the last row that starts above this one is below the content's
+    /// top; negative infinity when none is built.
+    let rowAbove: CGFloat
     #if canImport(AppKit)
         /// Where the built rows were.
         private let before: [AnyHashable: BuiltRows<KeptRowMark>.Row]
@@ -33,6 +47,9 @@ struct TopRow {
         among rows: [BuiltRows<KeptRowMark>.Row]
     ) {
         self.row = row
+        rowAbove =
+            rows.map(\.fromStart).filter { $0 < row.fromStart }.max()
+            ?? -.infinity
         #if canImport(AppKit)
             before = Dictionary(
                 rows.map { ($0.mark.id, $0) },
@@ -98,11 +115,25 @@ final class KeptRows {
         let revision: @MainActor () -> UInt64?
     }
 
+    /// Where a top row was in the content when the lists were told of it.
+    private struct ToldTop {
+        /// How far below the content's top it starts.
+        let start: CGFloat
+        /// How far below the content's top the last row above it starts.
+        let above: CGFloat
+        /// The `layoutRevision` it was told in.
+        let layout: Int
+    }
+
     @ObservationIgnored
     let built = BuiltRows<KeptRowMark>(in: .scrollView)
     /// Whether the scroll view is at its top.
     @ObservationIgnored
     var atTop = true
+    /// The top row that the lists were told last; nil when they were told of
+    /// none.
+    @ObservationIgnored
+    private var told: ToldTop?
     #if canImport(AppKit)
         /// The top row from the first change of an update until the update has
         /// ended, and how far the content's top was below the scroll view's
@@ -127,7 +158,7 @@ final class KeptRows {
 
     init() {
         #if canImport(AppKit)
-            built.onJoin = { [weak self] _ in
+            built.onJoin = { [weak self] in
                 guard let self, beforeCommit == nil else { return }
                 beforeCommit = BeforeCommit()
             }
@@ -155,6 +186,49 @@ final class KeptRows {
             return list.contentRevision
         }
         shownLists = shown
+    }
+
+    /// Whether the scroll view can have another row on top than the lists were
+    /// told last. While its content stays as it was laid out, a scroll brings
+    /// another on top once that row starts off screen, or the one above starts
+    /// on screen.
+    var mayHaveAnotherTop: Bool {
+        guard let told, told.layout == built.layoutRevision,
+            let scrollView = built.scrollView
+        else { return true }
+        let start = told.start + scrollView.startAsScrolled
+        let above = told.above + scrollView.startAsScrolled
+        return start < scrollView.topInset || start >= scrollView.bounds.height
+            || above >= scrollView.topInset
+    }
+
+    /// Tell each of `lists` which row is on top and whether the scroll view
+    /// keeps it, so that core follows that row. The scroll view keeps none at
+    /// the top of a list that `staysAtTop`.
+    func tell(
+        _ lists: [any TopRowKeeping],
+        staysAtTop: Bool,
+        reading direction: LayoutDirection
+    ) {
+        #if canImport(AppKit)
+            // The rows are not yet where they belong. Once they are, `changes`
+            // says so.
+            guard updating == nil else { return }
+        #endif
+        let top = topRow(staysAtTop: staysAtTop, reading: direction)
+        told = top.map {
+            ToldTop(
+                start: $0.row.fromStart,
+                above: $0.rowAbove,
+                layout: built.layoutRevision
+            )
+        }
+        for list in lists {
+            list.showTop(
+                top?.row.mark.place?.current,
+                kept: !(staysAtTop && atTop)
+            )
+        }
     }
 
     /// The row to put back once a change has laid out, or nil at the top of a
@@ -215,6 +289,7 @@ final class KeptRows {
                     updating = nil
                     guard let top else { return }
                     putBack(settled: top, reportingTo: bugReports)
+                    built.changed()
                 }
         #else
             // UIKit lays out SwiftUI's views as Core Animation commits them,
@@ -272,7 +347,7 @@ extension View {
     /// stays there while it is at its top. A scroll view that starts at
     /// `offset` has no `scrollTargetLayout`, with which SwiftUI leaves the top
     /// inset out of the offset. The list that reads the rows, which `reading`
-    /// gives, is told whether the scroll view keeps its top row.
+    /// gives, is told which row the scroll view keeps on top.
     public func keepsTopRow<Revision: Equatable>(
         from offset: Double? = nil,
         staysAtTop: Bool = true,
@@ -301,8 +376,8 @@ extension View {
 
     /// Mark the stack or grid of `list`'s rows in a scroll view that
     /// `keepsTopRowOfLists`, `cut` when those rows have a limit. A cut stack
-    /// shows the list's first rows, so its list is not told to follow the top
-    /// row, which would read rows past the limit and none it shows.
+    /// shows the list's first rows, so its list is not told of the top row to
+    /// follow it, which would read rows past the limit and none it shows.
     public func keptList<Item>(_ list: PaginatedList<Item>, cut: Bool = false)
         -> some View
     where Item.ID: Sendable {
@@ -495,6 +570,12 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
             ) {
                 tellLists()
             }
+            .task(id: Set(readLists.map { ObjectIdentifier($0) })) {
+                for await _ in rows.built.changes() where rows.mayHaveAnotherTop
+                {
+                    tellLists()
+                }
+            }
             .onChange(of: shown) { old, new in
                 if old.list != new.list {
                     rows.showFirstRow()
@@ -511,10 +592,11 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
         [reading()].compactMap(\.self) + rows.followingLists
     }
 
-    /// Tell each of `readLists` whether the scroll view keeps its top row.
     private func tellLists() {
-        for list in readLists {
-            list.keepsTopRow = !(staysAtTop && rows.atTop)
-        }
+        rows.tell(
+            readLists,
+            staysAtTop: staysAtTop,
+            reading: layoutDirection
+        )
     }
 }

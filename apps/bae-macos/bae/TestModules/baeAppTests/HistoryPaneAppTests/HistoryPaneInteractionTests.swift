@@ -461,6 +461,40 @@ extension HistoryPaneInteractionTests {
         }
     }
 
+    /// The play on top is then too far up for the scroll view to build its row
+    /// at the offset it had.
+    @Test("Plays that leave above with the one the top edge cuts move no row")
+    func playsThatLeaveWithTheCutOneMoveNoRowOnTheScreen() async throws {
+        let plays = (1...200).map(Self.numberedPlay)
+        try await Self.open(history: Self.history(of: plays)) { app, run in
+            try await run.showHistory(listing: plays[0].track.display.title)
+            try await run.scrollHistory(to: 5000)
+            try await run.cutTopPlayAtItsTitle()
+            let before = try run.placedPlays()
+            let cut = try #require(before.first?.title)
+            let index = try #require(
+                plays.firstIndex { $0.track.display.title == cut }
+            )
+            let height = try run.historyRowsHeight()
+
+            app.handle.publishHistory(
+                Array(plays[..<5] + plays[(index + 1)...])
+            )
+            try await run.settled("the plays to leave") {
+                try run.historyRowsHeight() < height
+            }
+
+            let after = try run.placedPlays().suffix(before.count - 1)
+            let kept = before.dropFirst()
+            #expect(after.map(\.title) == kept.map(\.title))
+            // A scroll ends on a whole pixel, and the one before may not have.
+            #expect(
+                zip(after, kept).allSatisfy { abs($0.top - $1.top) <= 0.5 },
+                "\(after), \(kept)"
+            )
+        }
+    }
+
     @Test("History tells core which rows are near the view")
     func thePageReadsTheRowsNearTheView() async throws {
         let plays = (1...200).map(Self.numberedPlay)
@@ -626,7 +660,8 @@ extension HarnessWindow {
     }
 
     /// Expects the rows that History last told core are on screen to take in
-    /// each play of `plays` on screen, and to end within two screens of them.
+    /// each play of `plays` on screen, but for one the top edge cuts, and to
+    /// end within two screens of them.
     fileprivate func expectRowsNearTheView(of plays: [BridgeHistoryPlay])
         throws
     {
@@ -649,7 +684,7 @@ extension HarnessWindow {
         let first = try #require(shown.first)
         let last = try #require(shown.last)
         #expect(
-            ends.lowerBound <= first && last <= ends.upperBound,
+            ends.lowerBound <= first + 1 && last <= ends.upperBound,
             "\(ends), \(shown)"
         )
         #expect(
@@ -696,6 +731,19 @@ extension HarnessWindow {
         scroll.contentView.scroll(to: NSPoint(x: 0, y: offset))
         scroll.reflectScrolledClipView(scroll.contentView)
         try await settled()
+    }
+
+    /// Scrolls History until the first title on screen is at the view's top,
+    /// which cuts the row of that title's play.
+    fileprivate func cutTopPlayAtItsTitle() async throws {
+        let scroll = try historyScrollView()
+        let content = try #require(window.contentView)
+        let top =
+            content.frame.height - scroll.convert(scroll.bounds, to: nil).maxY
+        let play = try #require(placedPlays().first)
+        try await scrollHistory(
+            to: scroll.contentView.bounds.minY + (play.top - top).rounded(.down)
+        )
     }
 
     /// Scrolls History's plays to their end, as the test's setup.

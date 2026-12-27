@@ -13,11 +13,13 @@ extension BridgeRowsOnScreen {
     public var positions: ClosedRange<Int> { Int(first)...Int(last) }
 }
 
-/// A list that a screen tells whether it keeps its top row on screen where it
-/// is when rows come or go above it.
+/// A list that a scroll view tells which row is on top of it, and whether it
+/// keeps that row where it is when rows come or go above it.
 @MainActor
 public protocol TopRowKeeping: AnyObject {
-    var keepsTopRow: Bool { get set }
+    /// Name `row` as the scroll view's top one, which it keeps when `kept`. A
+    /// row of another list, or nil, says that no row of this one is on top.
+    func showTop(_ row: RowLoadID?, kept: Bool)
     /// How many rows further down the list core has moved that row, in all
     /// (`PaginatedList`).
     var topRowMovedBy: Int { get }
@@ -223,6 +225,13 @@ where Row.ID: Sendable {
     public func showTopRow(_ row: Int?, kept: Bool) {
         name(
             row.map { NamedTopRow(position: $0, isOnScreen: true) },
+            kept: kept
+        )
+    }
+
+    public func showTop(_ row: RowLoadID?, kept: Bool) {
+        showTopRow(
+            row.flatMap { $0.epoch == loadEpoch ? $0.index : nil },
             kept: kept
         )
     }

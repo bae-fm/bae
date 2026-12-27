@@ -9912,8 +9912,14 @@ page, too: for *Works* how many of its rows the page shows, and for each other
 section how many rows it has. A list shows a placeholder
 at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was,
-however many rows come or go at once. The album grid on Android and on the
-iPhone keeps the line of its first album on screen at the same height, in
+however many rows come or go at once. On a Mac and on an iPhone, the top row
+that the artist and composer lists, a composer's page, a person's page, the
+whole list of one of its sections, the merge finder and History keep is the
+first row that starts on screen. That row also stays where it was when the row
+above it, which the top edge of the screen cuts, leaves. The same holds for an
+artist picker's search on a Mac, and for the album grid, the Releases page and
+the download queue on an iPhone. The album grid on Android and on the iPhone
+keeps the line of its first album on screen at the same height, in
 whichever column the album then is, and stays at its top while the person has
 it there. History and the queue, on a Mac, on an iPhone, on Windows, on Linux
 and on Android, stay at their top while the person has them there, so a row

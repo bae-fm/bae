@@ -59,6 +59,18 @@ extension HostedTestCase {
         )
     }
 
+    /// The label of the first row that starts on screen of those whose label
+    /// contains `name`. The top edge cuts the row above it.
+    @MainActor
+    func topRow(_ name: String, on screen: HostedScreen) throws -> String {
+        let scroll = try screen.scrollViewUnderMiddle()
+        let edge =
+            scroll.convert(scroll.bounds, to: nil).minY + scroll.adjustedContentInset.top
+        let tops = rowTops(name, on: screen)
+        XCTAssertTrue(tops.values.contains { $0 < edge }, "the top edge cuts no row")
+        return try XCTUnwrap(tops.filter { $0.value >= edge }.min { $0.value < $1.value }).key
+    }
+
     /// Checks that each row of `name` still on screen moved from its place in
     /// `before` as `allowed` says, and gives the rows' places now.
     @MainActor
