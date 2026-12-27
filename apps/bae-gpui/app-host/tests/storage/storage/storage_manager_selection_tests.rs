@@ -65,8 +65,10 @@ async fn another_click_takes_the_inspector_to_the_next_release(_cx: &mut TestApp
     let at = stage.point_of("Album 02");
     let storage = stage.storage.clone();
     let line = stage.window.app.host.line.clone();
+    let reason = "The press, the release, the selection, the release and its files, and the \
+                  test's two reads of what is painted";
     let budget = WorkBudget::discrete("Click another release with the inspector open")
-        .allow_draws(5, "The press, the release, the selection, the release and its files");
+        .allow_draws(6, reason);
     stage.window.counted(budget, |input| {
         WindowStage::press(input, at, Modifiers::none(), 1);
         input.visual.run_until_parked();
@@ -76,12 +78,41 @@ async fn another_click_takes_the_inspector_to_the_next_release(_cx: &mut TestApp
         assert!(painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
         storage.selection_read().owe(Ok(answered(&[2])));
         hand_on(input, &line);
+        // Core owes the release the selection now names, and the inspector still keeps the other.
+        let painted = input.painted_words();
+        assert!(painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
         WindowStage::owe_inspector(&storage, id(2));
     });
 
     stage.point_of("rel-row-2.flac");
     let inspected = stage.calls("subscribe_storage_inspector.set_request");
     assert_eq!(inspected, [r#""rel-row-1""#, r#""rel-row-2""#]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_release_that_cannot_be_read_empties_the_inspector(_cx: &mut TestAppContext) {
+    let mut stage = inspecting().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 3);
+    let at = stage.point_of("Album 02");
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Click a release that cannot be read")
+        .allow_draws(6, "The press, the release, the selection, the failure and its alert");
+    stage.window.counted(budget, |input| {
+        WindowStage::press(input, at, Modifiers::none(), 1);
+        input.visual.run_until_parked();
+        storage.selection_read().owe(Ok(answered(&[2])));
+        hand_on(input, &line);
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "The read failed");
+        storage.inspector_read().owe(Err(failure));
+    });
+
+    let painted = stage.window.input.painted_words();
+    assert!(!painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    assert!(stage.window.input.alert_message().is_some());
     stage.finish();
 }
 

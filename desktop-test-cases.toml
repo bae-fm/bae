@@ -5121,6 +5121,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_release_that_cannot_be_read_empties_the_inspector",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::filter_change_drops_the_inspectors_release",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_folder_that_holds_files_replaces_a_taken_name",
