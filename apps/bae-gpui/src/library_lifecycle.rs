@@ -1,9 +1,5 @@
-#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-use std::io;
 use std::{rc::Rc, sync::Arc};
 
-#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-use bae_gpui_bae_kit::BridgeMembersView;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
     bridge_words::{DisplayError, LocalizedFailure},
@@ -289,56 +285,6 @@ impl RootView {
             }
         });
         self.lifecycle.operation = Some(LibraryOperation { key, work });
-    }
-
-    /// Calls `on_profile` once core's members read gives the profile that the person's button
-    /// draws, and again as the read changes. Whether a library is open to watch.
-    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_watch_person(
-        root: &gpui::Entity<Self>,
-        cx: &mut App,
-        mut on_profile: impl FnMut() + 'static,
-    ) -> bool {
-        let Some(service) = &root.read(cx).lifecycle.service else { return false };
-        let people = service.shared().membership_store().read(cx).people().clone();
-        let mut give = move |people: &gpui::Entity<Option<BridgeMembersView>>, cx: &mut App| {
-            let own = people.read(cx).as_ref().and_then(|people| people.own.as_ref());
-            if own.is_some_and(|own| own.profile.is_some()) {
-                on_profile();
-            }
-        };
-        give(&people, cx);
-        cx.observe(&people, move |people, cx| give(&people, cx)).detach();
-        true
-    }
-
-    /// Once the fixture's library has opened, the wait for its first reads to settle. An error
-    /// once the library cannot open.
-    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_library_settled(
-        &self,
-    ) -> gpui::Result<Option<impl std::future::Future<Output = ()> + use<>>> {
-        let failed =
-            matches!(self.screen, AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_));
-        // The welcome shows where the fixture's library was to open.
-        if failed || self.welcome.is_some() {
-            return Err(io::Error::other("The fixture's library did not open").into());
-        }
-        Ok(self.smoke_first_reads_settled())
-    }
-
-    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_first_reads_settled(
-        &self,
-    ) -> Option<impl std::future::Future<Output = ()> + use<>> {
-        self.lifecycle.service.as_ref()?;
-        let unanswered = self.lifecycle.services.as_ref()?.wiring.unanswered().clone();
-        Some(async move {
-            let (mut revision, mut pending) = unanswered.snapshot();
-            while pending != 0 {
-                (revision, pending) = unanswered.changed_since(revision).await;
-            }
-        })
     }
 
     fn show_host_failure(

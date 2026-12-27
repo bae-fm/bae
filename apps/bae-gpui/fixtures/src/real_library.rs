@@ -120,6 +120,16 @@ impl RealLibraryFixture {
     }
 }
 
+/// A test that fails while it has a fixture prints what the fixture's host reported, such as a
+/// test whose wait for the screen ran out of time.
+impl Drop for RealLibraryFixture {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("{}", self.log());
+        }
+    }
+}
+
 #[expect(clippy::disallowed_methods, reason = "Read the log outside the test library")]
 fn read_log(directory: &Path) -> String {
     fs::read_to_string(directory.join("bridge.log"))

@@ -7,7 +7,7 @@ use std::{
     sync::Arc,
 };
 
-use bae_gpui_album_grid::AlbumGridHost;
+use bae_gpui_album_grid::{AlbumGridHost, GpuiAlbumGrid};
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
 use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_app_host::{settings_directory, test_strings::english};
@@ -37,11 +37,12 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{OutputFolderFile, StorageActionRunner};
 use gpui::{px, size, App, AppContext, EmptyView, Entity, Modifiers, TestAppContext};
 
-use super::{close_window, open_app, report_step, settled_words, shown};
+use super::{close_window, open_app, painted, report_step, shown, watch};
 
 /// The real library of six albums, open.
 struct OpenLibrary {
-    fixture: RealLibraryFixture,
+    /// Keeps the library's folder while it is open, and prints its log when a test fails.
+    _fixture: RealLibraryFixture,
     handle: Arc<AppHandle>,
 }
 
@@ -59,7 +60,7 @@ impl OpenLibrary {
         let handle = arrived(&cx.executor(), "the open library", handle)
             .await
             .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log()));
-        Self { fixture, handle }
+        Self { _fixture: fixture, handle }
     }
 
     /// What the grid reads from the library.
@@ -205,27 +206,6 @@ type SmokeParts = AlbumPageParts<
     AppHandle,
 >;
 
-/// Wait until core has answered what `unanswered` counts and the covers.
-async fn answered(
-    unanswered: &UnansweredCount,
-    images: &ImageStore<AppHandle>,
-    cx: &mut TestAppContext,
-) {
-    // Each answer can start more reads, so this waits until none is owed.
-    let settled = async {
-        loop {
-            cx.run_until_parked();
-            let (revision, pending) = unanswered.snapshot();
-            if pending == 0 {
-                return;
-            }
-            unanswered.changed_since(revision).await;
-        }
-    };
-    arrived(&cx.executor(), "core's answers", settled).await;
-    assert_eq!(images.unanswered_images(), 0);
-}
-
 #[gpui::test]
 #[expect(
     clippy::disallowed_methods,
@@ -236,7 +216,8 @@ async fn the_grid_shows_the_librarys_albums(cx: &mut TestAppContext) {
     let preferences = tempfile::tempdir().unwrap();
     let unanswered = UnansweredCount::default();
     let reads = library.reads(&unanswered, cx);
-    let images = reads.images.clone();
+    let (changed, changes) = async_channel::unbounded();
+    let _grid = watch::<GpuiAlbumGrid<AppHandle>>(cx, &changed);
     let OpeningGrid { slot, window, .. } = cx.update(|cx| {
         // The resize below changes the columns, which would move the cards.
         cx.set_reduce_motion(true);
@@ -258,17 +239,14 @@ async fn the_grid_shows_the_librarys_albums(cx: &mut TestAppContext) {
     window.resize(size(px(WIDTH), px(HEIGHT)));
     window.activate_accessibility();
 
-    answered(&unanswered, &images, cx).await;
-
-    let tree = window.tree();
-    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
-    for title in ["Album 05", "Album 04"] {
-        assert!(
-            nodes.values().any(|node| node["aria"]["label"] == title),
-            "no {title}: {tree}\n{}",
-            library.fixture.log()
-        );
-    }
+    shown(cx, "the cards of the library's albums", &mut window, &changes, |window| {
+        let tree = window.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        ["Album 05", "Album 04"]
+            .iter()
+            .all(|title| nodes.values().any(|node| node["aria"]["label"] == *title))
+    })
+    .await;
 
     window.visual.update(|window, _| window.remove_window());
     cx.run_until_parked();
@@ -291,8 +269,11 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
         handle: library.handle.clone(),
         preferences: preferences.path().to_owned(),
         unanswered: unanswered.clone(),
-        images: images.clone(),
+        images,
     };
+    // The grid follows the albums' list and the page of the open album.
+    let (changed, changes) = async_channel::unbounded();
+    let _grid = watch::<GpuiAlbumGrid<AppHandle>>(cx, &changed);
     let OpeningGrid { slot, window, .. } = cx.update(|cx| {
         cx.set_reduce_motion(true);
         focus::bind_keys(cx);
@@ -303,15 +284,17 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
     window.resize(size(px(WIDTH), px(HEIGHT)));
     window.scale(1.);
     window.visual.update(|window, _| window.activate_window());
-    answered(&unanswered, &images, cx).await;
+    shown(cx, "the album's card", &mut window, &changes, |window| {
+        painted(window, "Album 05").is_some()
+    })
+    .await;
 
-    let (_, title) = window
-        .painted_texts()
-        .into_iter()
-        .find(|(words, _)| words == "Album 05")
-        .expect("the grid paints the album's card");
+    let title = painted(&mut window, "Album 05").expect("the grid paints the album's card");
     window.visual.simulate_click(title.center(), Modifiers::none());
-    answered(&unanswered, &images, cx).await;
+    shown(cx, "the album's page", &mut window, &changes, |window| {
+        window.visual.debug_bounds("album-header-options").is_some()
+    })
+    .await;
     window.click("album-header-options");
     cx.run_until_parked();
     // Shuffle, Play next, Add to queue, then Rate, whose submenu starts on five stars.
@@ -319,15 +302,10 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
         window.shortcut(key);
         cx.run_until_parked();
     }
-    answered(&unanswered, &images, cx).await;
-
-    let painted: Vec<_> =
-        window.painted_elements().into_iter().map(|(_, label, _)| label).collect();
-    assert!(
-        painted.iter().any(|label| label == "4 of 5 stars"),
-        "{painted:?}\n{}",
-        library.fixture.log()
-    );
+    shown(cx, "the new rating on the page", &mut window, &changes, |window| {
+        window.painted_elements().iter().any(|(_, label, _)| label == "4 of 5 stars")
+    })
+    .await;
 
     window.visual.update(|window, _| window.remove_window());
     cx.run_until_parked();
@@ -342,9 +320,10 @@ async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
     let fixture =
         arrived(&cx.executor(), "the fixture library", RealLibraryFixture::six_albums()).await;
     let fixture = fixture.expect("prepare the real library");
-    // What plays arrives from core's playback thread, and changes an entity of the playback
-    // store alone, so the test waits on that entity.
-    let (changed, playback_changes) = async_channel::unbounded();
+    // The grid follows the albums' list and the page of the open album. What plays arrives from
+    // core's playback thread, and changes an entity of the playback store alone.
+    let (changed, changes) = async_channel::unbounded();
+    let _grid = watch::<GpuiAlbumGrid<AppHandle>>(cx, &changed);
     let _playback = cx.update(|cx| {
         cx.observe_new::<PlaybackStore>(move |store, _, cx| {
             let changed = changed.clone();
@@ -365,29 +344,22 @@ async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
     let window = open_app(cx, fixture.host.clone(), settings.path())
         .await
         .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log()));
-    let root = window.entity(cx).unwrap();
     let mut library = HarnessWindow::new(window.into(), cx);
-    let words = settled_words(&root, &mut library, || fixture.log(), cx).await;
-    let card = library
-        .painted_texts()
-        .into_iter()
-        .find(|(said, _)| said == "Album 05")
-        .unwrap_or_else(|| panic!("{words:?}\n{}", fixture.log()));
+    shown(cx, "the album's card", &mut library, &changes, |library| {
+        painted(library, "Album 05").is_some()
+    })
+    .await;
+    let card = painted(&mut library, "Album 05").expect("the grid paints the album's card");
 
     report_step("Play the album from its page");
-    library.visual.simulate_click(card.1.center(), Modifiers::none());
-    library.visual.run_until_parked();
-    let page_read = root
-        .read_with(cx, |root, _| root.smoke_first_reads_settled())
-        .expect("the library is open");
-    arrived(&cx.executor(), "the album page's reads", page_read).await;
-    library.visual.run_until_parked();
+    library.visual.simulate_click(card.center(), Modifiers::none());
+    shown(cx, "the album page's Play button", &mut library, &changes, |library| {
+        library.visual.debug_bounds("album-header-play").is_some()
+    })
+    .await;
     library.click("album-header-play");
     report_step("Wait for the playing track in the bar");
-    shown(cx, "the playing track in the bar", &mut library, &playback_changes, |library| {
-        // A view drawn again from its cache records no words.
-        library.visual.update(|window, _| window.refresh());
-        library.visual.run_until_parked();
+    shown(cx, "the playing track in the bar", &mut library, &changes, |library| {
         let mut painted = library.painted_elements().into_iter();
         painted.any(|(_, said, _)| said == "Now playing, Album 05 Track 1 by Artist")
     })

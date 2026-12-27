@@ -1,5 +1,5 @@
-//! What the smoke tests of the whole app share: its window over the real core, and the words it
-//! paints once the library has opened.
+//! What the smoke tests of the whole app share: its window over the real core, and the waits for
+//! what a window shows.
 
 mod create_library_smoke_tests;
 mod library_smoke_tests;
@@ -8,10 +8,9 @@ use std::{
     io::{self, Write},
     path::Path,
     sync::Arc,
-    time::Duration,
 };
 
-use async_channel::Receiver;
+use async_channel::{Receiver, Sender};
 use bae_gpui::{open_window_with_host, BuildStamp, FirstRequest, RootView};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -24,7 +23,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_services::this_computer::ThisComputer;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
-use gpui::{Entity, QuitMode, TestAppContext, VisualTestContext, WindowAppearance, WindowHandle};
+use gpui::{
+    Bounds, Pixels, QuitMode, Subscription, TestAppContext, VisualTestContext, WindowAppearance,
+    WindowHandle,
+};
 
 fn report_step(step: &str) {
     // Write directly to stderr so Bazel sees the step even if it kills the test.
@@ -51,6 +53,28 @@ async fn shown(
         }
     };
     arrived(&cx.executor(), name, drawn).await;
+}
+
+/// Sends to `changed` at each change of each `T` that the app makes from now on, while the
+/// subscription lasts.
+#[must_use]
+fn watch<T: 'static>(cx: &mut TestAppContext, changed: &Sender<()>) -> Subscription {
+    let changed = changed.clone();
+    cx.update(|cx| {
+        cx.observe_new::<T>(move |_, _, cx| {
+            let changed = changed.clone();
+            cx.observe_self(move |_, _| {
+                changed.try_send(()).expect("the test receives the changes");
+            })
+            .detach();
+        })
+    })
+}
+
+/// Where `window` paints `words`, if it does.
+fn painted(window: &mut HarnessWindow, words: &str) -> Option<Bounds<Pixels>> {
+    let mut texts = window.painted_texts().into_iter();
+    texts.find_map(|(said, bounds)| (said == words).then_some(bounds))
 }
 
 /// The app's window over the real core `host`.
@@ -106,33 +130,4 @@ async fn close_window(cx: &mut TestAppContext, window: WindowHandle<RootView>) {
     visual.simulate_keystrokes("ctrl-w");
     let closed = arrived(&cx.executor(), "the window's close", received.recv()).await;
     closed.expect("the real window closed");
-}
-
-/// The words the window paints once a library has opened and its first reads have settled.
-/// `log` says what the app did, for a failure.
-async fn settled_words(
-    root: &Entity<RootView>,
-    window: &mut HarnessWindow,
-    log: impl Fn() -> String,
-    cx: &mut TestAppContext,
-) -> Vec<String> {
-    let reads_settled = async {
-        let settled = loop {
-            let notified = root.next_notification(Duration::ZERO, cx);
-            let opened = root
-                .read_with(cx, |root, _| root.smoke_library_settled())
-                .unwrap_or_else(|error| panic!("{error}\n{}", log()));
-            if let Some(settled) = opened {
-                break settled;
-            }
-            notified.await;
-        };
-        settled.await;
-    };
-    arrived(&cx.executor(), "the open library's first reads", reads_settled).await;
-    window.visual.run_until_parked();
-    // A view drawn again from its cache records no words.
-    window.visual.update(|window, _| window.refresh());
-    window.visual.run_until_parked();
-    window.painted_words()
 }
