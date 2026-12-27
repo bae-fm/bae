@@ -117,8 +117,10 @@ impl CompanionWindow {
         let origin = match matching {
             Some((_, anchor)) => {
                 let mut origin = display.area.origin + anchor.offset;
-                origin.x = origin.x.clamp(room.left(), room.right() - fitted.width);
-                origin.y = origin.y.clamp(room.top(), room.bottom() - fitted.height);
+                // Not `clamp`, which panics here: for a window as wide as the room, the far
+                // edge less the width can round to just under the near edge.
+                origin.x = origin.x.min(room.right() - fitted.width).max(room.left());
+                origin.y = origin.y.min(room.bottom() - fitted.height).max(room.top());
                 origin
             }
             None => room.center() - Point { x: fitted.width / 2., y: fitted.height / 2. },

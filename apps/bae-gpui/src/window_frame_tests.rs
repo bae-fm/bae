@@ -47,6 +47,17 @@ fn desktop_restore_and_deferred_quit_restores_moved_window() {
     );
 }
 
+/// A scaled display's edges are fractions, so a window's place on it rounds.
+#[test]
+fn desktop_restore_and_deferred_quit_restores_a_window_as_wide_as_a_scaled_display() {
+    let area = rect(1280. / 1.5, 0., 1920. / 1.5, 1080. / 1.5);
+    let scaled = display("scaled", area);
+    let role = CompanionWindow::StorageManager;
+    let saved = role.sample(area, Some(&scaled), false).unwrap().unwrap();
+
+    assert_eq!(role.restore(Some(&saved), &[scaled], None, false).0, area);
+}
+
 #[test]
 #[expect(
     clippy::disallowed_methods,
