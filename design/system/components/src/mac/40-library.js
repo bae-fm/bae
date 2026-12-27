@@ -253,7 +253,7 @@
     }
     // The notice Discogs' terms require next to data from Discogs: the words the terms give, as one link to the page that has the data, in the detail style and the secondary colour, underlined under the pointer (`hover`). It wraps where its width is short.
     function DiscogsDataNotice(props) {
-      return h('a', { className: cx('bae-m-discogsnotice', props.hover && 'bae-m-discogsnotice-hover'), role: 'link', tabIndex: 0 }, 'Data provided by Discogs.');
+      return h('a', { className: cx('bae-m-discogsnotice', props.hover && 'bae-m-discogsnotice-hover'), role: 'link', tabIndex: 0 }, h(P.WrappedText, { text: 'Data provided by Discogs.' }));
     }
     // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks as children, and under them the Discogs data notice when the release has one (`discogsNotice`).
     function AlbumPanel(props) {

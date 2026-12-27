@@ -38,6 +38,9 @@ extension ShotScene {
                 page: PreviewData.record(.discogs, "1").url,
                 drawsHover: hover
             )
+            // The stage is wider than the narrowest row, so the row's width
+            // is set on the view, where the notice wraps at it.
+            .frame(width: width, alignment: .leading)
         }
     }
 }
