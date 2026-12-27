@@ -2159,8 +2159,6 @@ task_types = [
 "apps/bae-gpui/services/src/artwork.rs" = ["GpuiArtworkAnalyzer::new"]
 "apps/bae-gpui/src/lib.rs" = [
     "open_window",
-    "open_window_with_locales",
-    "open_fixed_window",
     "open_themed_window",
     "window_root",
 ]
