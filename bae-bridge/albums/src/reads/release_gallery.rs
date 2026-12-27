@@ -18,7 +18,6 @@ use bae_bridge_shared::{
     BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
     BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource,
 };
-#[cfg(desktop)]
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::CoverImageType;
 #[cfg(desktop)]
@@ -49,8 +48,8 @@ use bae_types::gallery_shown::GalleryShown;
 // - `total`: how many pictures the gallery has.
 // - `catalog_linked`: whether a catalog links the release.
 // - `cover_from_discogs`: whether the saved cover is a Discogs image.
-// - `discogs_record` and `discogs_values_page`: what names the page that has
-//   the release's Discogs pictures.
+// - `records` and `values_page`: the release's catalog records and the page
+//   its values came from, which name the page that has its Discogs pictures.
 //
 // A device that does not download catalog pictures (`:catalogs` false) has no
 // catalog entry, no catalog group and no awaited list.
@@ -69,8 +68,8 @@ coven::read!(
         total: i64,
         catalog_linked: bool,
         cover_from_discogs: bool,
-        discogs_record: Option<String>,
-        discogs_values_page: Option<String>,
+        records: String,
+        values_page: Option<String>,
     },
     r#"
     WITH
@@ -184,11 +183,13 @@ coven::read!(
         COALESCE((SELECT stored.linked FROM stored),
                  EXISTS (SELECT 1 FROM groups WHERE NOT groups.listed)) AS catalog_linked,
         EXISTS (SELECT 1 FROM made WHERE made.original_catalog = 'discogs') AS cover_from_discogs,
-        pages.discogs_record AS discogs_record,
-        pages.discogs_values_page AS discogs_values_page
+        described.records AS records,
+        columns.discogs_page AS values_page
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
-    JOIN @bae_records::records::release_detail::DiscogsReleasePages AS pages
-      ON pages.discogs_pages_release_id = held.release_id
+    JOIN @bae_records::records::fragments::ReleaseRecords AS described
+      ON described.records_release_id = held.release_id
+    JOIN @bae_records::records::read::ReleaseColumns AS columns
+      ON columns.columns_release_id = held.release_id
     WHERE held.release_id = :release
 "#
 );
@@ -310,6 +311,20 @@ fn catalog_named(catalog: &str) -> Result<Catalog, DbError> {
     catalog.parse().map_err(|reason| DbError::unreadable("a gallery's catalog", reason))
 }
 
+/// The page on Discogs that has a release's Discogs pictures: the page of the
+/// Discogs record in `records`, else `values_page`, which the release's values
+/// came from, else none.
+fn discogs_pictures_page(
+    records: &str,
+    values_page: Option<&str>,
+) -> Result<Option<url::Url>, DbError> {
+    let records = bae_records::records::read::records_of_json(records)?;
+    match records.iter().find(|record| record.catalog() == Catalog::Discogs) {
+        Some(record) => Ok(Some(record.page())),
+        None => bae_store::url_column::decode("releases.discogs_page", values_page),
+    }
+}
+
 /// The key of the picture of `groups` that is the release's saved cover.
 fn cover_key(groups: &[BridgeReleasePictureGroup]) -> Option<BridgeCoverKey> {
     groups
@@ -373,10 +388,7 @@ fn gallery_of(
     focus: Option<&BridgeCoverKey>,
     #[cfg(not(desktop))] bugs: &dyn coven::task::BugSink,
 ) -> Result<BridgeReleaseGallery, DbError> {
-    let discogs_page = bae_records::records::release_detail::discogs_pictures_page(
-        row.discogs_record.as_deref(),
-        row.discogs_values_page.as_deref(),
-    )?;
+    let discogs_page = discogs_pictures_page(&row.records, row.values_page.as_deref())?;
     let mut groups = Vec::<BridgeReleasePictureGroup>::new();
     if let Some(json) = row.cover {
         let cover = parsed::<PictureJson>("a gallery's saved cover", &json)?;

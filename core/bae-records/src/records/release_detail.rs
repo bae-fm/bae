@@ -103,46 +103,17 @@ impl ReleaseDetail {
 coven::fragment!(
     DiscogsCoverRecord complete { discogs_cover_record: Option<String> },
     r#"
-    SELECT described.discogs_pages_release_id AS discogs_cover_release_id,
-        CASE WHEN picture.original_catalog = 'discogs' THEN described.discogs_record END
-            AS discogs_cover_record
-    FROM @crate::records::release_detail::DiscogsReleasePages AS described
-    LEFT JOIN covers AS picture ON picture.id = described.discogs_pages_release_id
-"#
-);
-
-// What names each release's pages on Discogs, a row for each release: its
-// Discogs record as a JSON object for [`crate::records::read::record_of_json`],
-// NULL when it has none, and the page its values came from.
-coven::fragment!(
-    DiscogsReleasePages complete {
-        discogs_record: Option<String>,
-        discogs_values_page: Option<String>,
-    },
-    r#"
-    SELECT release.id AS discogs_pages_release_id,
+    SELECT release.id AS discogs_cover_release_id,
         (SELECT json_object(
                     'catalog', record.catalog, 'key', record.key, 'kind', record.kind,
                     'album_key', record.album_key)
          FROM release_records AS record
-         WHERE record.release_id = release.id AND record.catalog = 'discogs') AS discogs_record,
-        release.discogs_page AS discogs_values_page
+         JOIN covers AS picture ON picture.id = record.release_id
+         WHERE record.release_id = release.id AND record.catalog = 'discogs'
+           AND picture.original_catalog = 'discogs') AS discogs_cover_record
     FROM releases AS release
 "#
 );
-
-/// The page on Discogs that has a release's Discogs pictures, from the columns
-/// of [`DiscogsReleasePages`]: the page of its Discogs record, else the page its
-/// values came from, else none.
-pub fn discogs_pictures_page(
-    record: Option<&str>,
-    values_page: Option<&str>,
-) -> Result<Option<url::Url>, DbError> {
-    match record {
-        Some(record) => super::read::record_of_json(record).map(|record| Some(record.page())),
-        None => bae_store::url_column::decode("releases.discogs_page", values_page),
-    }
-}
 
 // What a release's Details state of the release itself, a row for each
 // release: its pressing facts, how long its tracks play, the audio of its
