@@ -89,13 +89,7 @@ pub(super) fn show_folder_without_library(
         text!(strings, Core, "ui.folder_open.no_library"),
         None,
     );
-    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, None);
-    cx.spawn(async move |_| {
-        if let Err(error) = opening.await {
-            diagnostics::window_open_failed(error.as_ref());
-        }
-    })
-    .detach();
+    show_notice(cx, edition, copy, None);
 }
 
 pub(super) enum ReopenFailure<'a> {
@@ -110,13 +104,7 @@ pub(super) fn show_reopen_error(
     reporter: &diagnostics::Reporter,
 ) {
     let copy = NoticeCopy::from_reopen_failure(&notice_strings(reporter), failure);
-    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, None);
-    cx.spawn(async move |_| {
-        if let Err(error) = opening.await {
-            diagnostics::window_open_failed(error.as_ref());
-        }
-    })
-    .detach();
+    show_notice(cx, edition, copy, None);
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -130,13 +118,7 @@ pub(super) fn show_update_failure(
     let strings = notice_strings(reporter);
     let copy = NoticeCopy::from_failed_update(&strings, &version);
     let dismiss = Dismiss::new(&strings, dismiss);
-    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, Some(dismiss));
-    cx.spawn(async move |_| {
-        if let Err(error) = opening.await {
-            diagnostics::window_open_failed(error.as_ref());
-        }
-    })
-    .detach();
+    show_notice(cx, edition, copy, Some(dismiss));
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -153,13 +135,7 @@ pub(super) fn show_media_failure(
         text!(strings, Core, "ui.gpui.media_controls.recovery"),
         Some(error_causes(error)),
     );
-    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, None);
-    cx.spawn(async move |_| {
-        if let Err(error) = opening.await {
-            diagnostics::window_open_failed(error.as_ref());
-        }
-    })
-    .detach();
+    show_notice(cx, edition, copy, None);
 }
 
 fn notice_strings(reporter: &diagnostics::Reporter) -> Strings {
@@ -171,6 +147,18 @@ fn notice_strings(reporter: &diagnostics::Reporter) -> Strings {
         }
     };
     Strings::new(preferences.resolve(), reporter.message_bugs())
+}
+
+/// Open a notice beside the running app, whose theme it follows. A window that does not open is
+/// logged.
+fn show_notice(cx: &mut App, edition: Edition, copy: NoticeCopy, dismiss: Option<Dismiss>) {
+    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, dismiss);
+    cx.spawn(async move |_| {
+        if let Err(error) = opening.await {
+            diagnostics::window_open_failed(error.as_ref());
+        }
+    })
+    .detach();
 }
 
 /// The options of a notice's window.
