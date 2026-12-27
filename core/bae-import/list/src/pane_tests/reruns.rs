@@ -1,6 +1,5 @@
-//! A write to another folder's rows reruns neither the pane's head nor its
-//! reads of the draft's album artists, of the album the draft files under, of
-//! the folder's images and of the audio an import leaves out.
+//! A write to another folder's rows reruns none of the pane's reads of its
+//! candidate.
 
 use super::*;
 use bae_import_base::folder_scanner::{CandidateFile, FileRole, ScannedFile};
@@ -35,15 +34,16 @@ async fn a_scan_of_another_folder_leaves_the_pane_s_read_unmarked() {
     assert!(live.is_marked_for_rerun(), "skipping the pane's candidate changes what it reads");
 }
 
-/// The head, the album artists, the filed album, the images and the left-out
-/// audio read only their candidate's rows, so coven reruns none of them for a
-/// write of another folder the scan finds, in a new library and in one opened
-/// again with the statistics SQLite gathered as it closed.
+/// The head, the draft's summary, its tracks, the files no track plays, the
+/// album artists, the filed album, the images and the left-out audio read only
+/// their candidate's rows, so coven reruns none of them for a write of another
+/// folder the scan finds, in a new library and in one opened again with the
+/// statistics SQLite gathered as it closed.
 /// Each folder is an album of twelve files: coven's check of a write takes more
 /// steps the more rows the check reads, and it reads other rows by SQLite's
 /// statistics.
 #[tokio::test]
-async fn a_scan_of_other_folders_leaves_five_pane_reads_unmarked() {
+async fn a_scan_of_other_folders_leaves_eight_pane_reads_unmarked() {
     let temp = bae_util::test_files::TestFolder::new();
     let clock: coven::ClockRef = std::sync::Arc::new(coven::FixedClock::new(fixed_now().into()));
     let root = &bae_import_base::watched_path::host_root("/music");
@@ -101,9 +101,9 @@ async fn a_scan_of_other_folders_leaves_five_pane_reads_unmarked() {
 /// and that a check reading a row of each draft track passes its step limit.
 const OTHER_FOLDERS: u64 = 30;
 
-/// A folder under `root` of `tracks` audio files and `images` images, and its
-/// key. `number` is in the files' names and sets their sizes, so that folders
-/// of different numbers share no file name and hash apart.
+/// A folder under `root` of `tracks` audio files, `images` images and a rip log,
+/// and its key. `number` is in the files' names and sets their sizes, so that
+/// folders of different numbers share no file name and hash apart.
 fn album(
     root: &std::path::Path,
     name: &str,
@@ -124,21 +124,28 @@ fn album(
         file: file(format!("{number}-{image:02}.jpg"), 100 * (number + 1) + tracks + image),
         role: FileRole::Artwork,
     });
-    candidate.files.files = audio.chain(artwork).collect();
+    let log = CandidateFile {
+        file: file(format!("{number}.log"), 100 * (number + 1) + tracks + images + 1),
+        role: FileRole::Document { kind: bae_records::DocumentKind::RipLog },
+    };
+    candidate.files.files = audio.chain(artwork).chain([log]).collect();
     (ScanItem::Valid(candidate), key)
 }
 
 /// One of the pane's reads by its name, followed for how many rows it reads.
 type FollowedRead = (&'static str, crate::pane::CandidatePartFollow<usize>);
 
-/// Follow the reads of the candidate at `key`, a folder of twelve tracks and
-/// one image, once each has read it.
+/// Follow the reads of the candidate at `key`, a folder of twelve tracks, one
+/// image and a rip log, once each has read it.
 async fn follow_pane_reads(
     db: &bae_store::Store,
     key: &bae_import_base::CandidateKey,
-) -> [FollowedRead; 5] {
+) -> [FollowedRead; 8] {
     [
         follow_rows::<PaneHeadParams, _>("head", db, key, 1).await,
+        follow_rows::<PaneSummaryParams, _>("summary", db, key, 1).await,
+        follow_rows::<PaneTracksParams, _>("tracks", db, key, 12).await,
+        follow_rows::<PaneUnplayedFilesParams, _>("unplayed files", db, key, 1).await,
         follow_rows::<PaneAlbumArtistsParams, _>("album artists", db, key, 0).await,
         follow_rows::<PaneImagesParams, _>("images", db, key, 1).await,
         follow_rows::<PaneFiledAlbumParams, _>("filed album", db, key, 1).await,
