@@ -51,6 +51,7 @@ import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
+import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_settings.BridgeStoreKeyState
@@ -173,7 +174,7 @@ object AppSessionHolder {
                 if (unfinished != null) {
                     logger.error("a library removal didn't finish", unfinished.error)
                     if (unfinished.filesRemain) {
-                        onScreen(AppScreen.RemovalIncomplete(context.displayError(unfinished.error)))
+                        onScreen(removalIncomplete(context, unfinished))
                         return
                     }
                     notice = context.displayError(unfinished.error)
@@ -685,7 +686,7 @@ object AppSessionHolder {
 
             is BridgeLibraryRemoval.Unfinished -> {
                 logger.error("library $libraryId left its store but its files remain", removal.removal.error)
-                onScreen(AppScreen.RemovalIncomplete(context.displayError(removal.removal.error)))
+                onScreen(removalIncomplete(context, removal.removal))
             }
         }
     }
@@ -696,20 +697,28 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ) {
         val app = context.applicationContext as BaeApp
-        try {
+        val finished =
             LibrarySetupProgress(app.libraries.newSetup(), appScope.counting(app), app.bugs).use { finishing ->
                 onScreen(AppScreen.FinishingRemovals(finishing.steps))
                 app.host.finishRemovals(finishing.setup)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: BridgeException) {
-            logger.error("finishing the library removal failed", e)
-            onScreen(AppScreen.RemovalIncomplete(context.displayError(e)))
-            return
+        when (finished) {
+            BridgeLibraryRemoval.Removed -> {
+                openDiscoveredOrOnboard(context, onScreen)
+            }
+
+            is BridgeLibraryRemoval.Unfinished -> {
+                logger.error("finishing the library removal failed", finished.removal.error)
+                onScreen(removalIncomplete(context, finished.removal))
+            }
         }
-        openDiscoveredOrOnboard(context, onScreen)
     }
+
+    /** The screen that finishes deleting the files [removal] left on this device. */
+    private fun removalIncomplete(
+        context: Context,
+        removal: BridgeUnfinishedRemoval,
+    ) = AppScreen.RemovalIncomplete(context.displayError(removal.error), removal.canRetry)
 
     /** List the libraries for the Libraries screen; a failure shows there, with Retry, as the listing's state. */
     private suspend fun refreshLibraries(

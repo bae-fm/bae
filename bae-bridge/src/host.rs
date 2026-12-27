@@ -661,12 +661,16 @@ impl BridgeHost {
     }
 
     /// Complete every recorded removal, writing how many are done of how
-    /// many there are into `setup`'s stream. Safe to retry after any failure.
+    /// many there are into `setup`'s stream, and answer how it ended:
+    /// `Removed` once every record is finished, and `Unfinished` with why
+    /// while files can remain, whatever stopped it. Safe to run again after
+    /// any failure.
     pub async fn finish_removals(
         self: Arc<Self>,
         setup: Arc<crate::BridgeLibrarySetup>,
-    ) -> Result<(), BridgeError> {
-        self.operations
+    ) -> crate::BridgeLibraryRemoval {
+        let finished = self
+            .operations
             .clone()
             .run_to_completion(self.clone(), "finish library removals", move || async move {
                 let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
@@ -674,7 +678,8 @@ impl BridgeHost {
                 steps.uncounted(bae_bridge_shared::BridgeSetupStep::FinishingRemovals);
                 self.finish_removals_now(&steps).await
             })
-            .await
+            .await;
+        crate::BridgeLibraryRemoval::from_finishing(finished)
     }
 
     /// Create a library, named `name` or a generated name, with its creator,

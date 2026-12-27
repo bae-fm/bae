@@ -28,7 +28,7 @@ pub(super) fn local_standing() -> BridgeLibraryStanding {
 struct RemovalAnswers {
     counts: VecDeque<Result<bool, BridgeError>>,
     removals: VecDeque<Result<BridgeLibraryRemoval, BridgeError>>,
-    finishes: VecDeque<Result<(), BridgeError>>,
+    finishes: VecDeque<BridgeLibraryRemoval>,
     removed: BTreeSet<String>,
 }
 
@@ -44,11 +44,11 @@ impl FakeLibraryRemovals {
         self.0.lock().unwrap().removals.push_back(answer);
     }
 
-    pub fn answer_finishing(&self, answer: Result<(), BridgeError>) {
+    pub fn answer_finishing(&self, answer: BridgeLibraryRemoval) {
         self.0.lock().unwrap().finishes.push_back(answer);
     }
 
-    pub(super) fn next_finishing(&self) -> Option<Result<(), BridgeError>> {
+    pub(super) fn next_finishing(&self) -> Option<BridgeLibraryRemoval> {
         self.0.lock().unwrap().finishes.pop_front()
     }
 

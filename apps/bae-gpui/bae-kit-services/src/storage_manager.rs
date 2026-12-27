@@ -6,8 +6,7 @@ use bae_bridge_transfers::{
     BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter,
-    BridgeStorageSort,
+    diagnostics::BugReports, BridgeError, BridgeStorageFilter, BridgeStorageSort,
 };
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};

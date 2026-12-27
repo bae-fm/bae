@@ -71,7 +71,7 @@ struct WelcomeListingsTests {
             removeUnopenable: { _, _ in throw WelcomeTestError.notUsed },
             finishDeletion: { _, _ in throw WelcomeTestError.notUsed },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
     }
 

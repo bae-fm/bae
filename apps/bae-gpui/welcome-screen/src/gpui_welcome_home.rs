@@ -31,8 +31,8 @@ type LogoElement = Rc<dyn Fn(Pixels, &mut App) -> AnyElement>;
 /// A removal that left files on this computer, and why.
 pub struct UnfinishedRemovalShown {
     pub error: BridgeError,
-    /// Whether deleting the files is still to be done.
-    pub files_remain: bool,
+    /// Whether core says finishing the removal again can succeed.
+    pub can_retry: bool,
     /// The steps of finishing it, while that runs.
     pub finishing: Option<AnyElement>,
 }
@@ -234,7 +234,7 @@ impl GpuiWelcomeHome {
     ) -> Option<AnyElement> {
         let title = text!(self.strings.read(cx), Core, "ui.load_error.removal.title").into_owned();
         // While finishing runs, its steps show and Retry waits.
-        let retry = (unfinished.files_remain && unfinished.finishing.is_none()).then(|| {
+        let retry = (unfinished.can_retry && unfinished.finishing.is_none()).then(|| {
             let choose = self.choose.clone();
             let press: WindowAction =
                 Rc::new(move |window, cx| choose(WelcomeChoice::FinishRemoval, window, cx));

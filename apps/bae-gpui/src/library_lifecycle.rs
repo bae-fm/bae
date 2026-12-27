@@ -594,7 +594,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         match load {
             Some(load) if load.action == Some(LoadAction::FinishDeletion) => {
                 self.record_unfinished_removal(
-                    BridgeUnfinishedRemoval { error: load.error, files_remain: false },
+                    BridgeUnfinishedRemoval {
+                        error: load.error,
+                        files_remain: false,
+                        can_retry: false,
+                    },
                     cx,
                 );
             }

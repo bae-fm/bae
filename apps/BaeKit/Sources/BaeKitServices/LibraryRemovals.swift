@@ -76,7 +76,7 @@ public final class LibraryRemovals {
         @Sendable () async throws -> BridgeUnfinishedRemoval?
     @ObservationIgnored
     private let finishUnfinished:
-        @Sendable (BridgeLibrarySetup) async throws -> Void
+        @Sendable (BridgeLibrarySetup) async throws -> BridgeLibraryRemoval
     @ObservationIgnored
     private var task: Task<Void, Never>?
     /// Where each removal, and each read of what one loses, counts.
@@ -108,7 +108,8 @@ public final class LibraryRemovals {
         findUnfinished:
             @escaping @Sendable () async throws -> BridgeUnfinishedRemoval?,
         finishUnfinished:
-            @escaping @Sendable (BridgeLibrarySetup) async throws -> Void,
+            @escaping @Sendable (BridgeLibrarySetup) async throws ->
+            BridgeLibraryRemoval,
         unanswered: UnansweredCount? = nil
     ) {
         self.unanswered = unanswered
@@ -286,10 +287,10 @@ public final class LibraryRemovals {
                 task = nil
             }
             do {
-                try await finishUnfinished(steps.setup)
-                unfinished = nil
+                record(try await finishUnfinished(steps.setup))
             }
             catch {
+                // Only the wait for core's answer throws.
                 logger.error(
                     "Couldn't finish removing a library: \(String(reflecting: error))"
                 )

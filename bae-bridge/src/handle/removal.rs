@@ -1,5 +1,6 @@
 use super::*;
 
+/// How a removal, or finishing the recorded ones, ended.
 #[derive(Clone, uniffi::Enum)]
 pub enum BridgeLibraryRemoval {
     Removed,
@@ -18,6 +19,10 @@ pub enum BridgeLibraryRemoval {
 pub struct BridgeUnfinishedRemoval {
     pub error: BridgeError,
     pub files_remain: bool,
+    /// Whether finishing the removals again can succeed, so an app offers
+    /// *Retry*: files remain, and core says that trying again can get past
+    /// `error`.
+    pub can_retry: bool,
 }
 
 impl BridgeLibraryRemoval {
@@ -40,11 +45,21 @@ impl BridgeLibraryRemoval {
             }
         }
     }
+
+    /// How finishing the recorded removals ended: a failure of any kind
+    /// leaves their files to delete.
+    pub(crate) fn from_finishing(finished: Result<(), BridgeError>) -> Self {
+        match finished {
+            Ok(()) => Self::Removed,
+            Err(error) => Self::Unfinished { removal: BridgeUnfinishedRemoval::new(error, true) },
+        }
+    }
 }
 
 impl BridgeUnfinishedRemoval {
     pub(crate) fn new(error: BridgeError, files_remain: bool) -> Self {
-        Self { error, files_remain }
+        let can_retry = files_remain && bae_bridge_shared::bridge_error_retry_can_help(&error);
+        Self { error, files_remain, can_retry }
     }
 }
 

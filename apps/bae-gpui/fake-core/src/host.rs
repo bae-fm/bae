@@ -28,7 +28,7 @@ pub struct FakeBridgeHost {
     pub libraries: Vec<Arc<FakeLibrary>>,
     pub discovery: Result<(), BridgeError>,
     pub unfinished: Result<Option<BridgeUnfinishedRemoval>, BridgeError>,
-    pub finish_removal: Result<(), BridgeError>,
+    pub finish_removal: BridgeLibraryRemoval,
     pub removals: crate::FakeLibraryRemovals,
     pub bootstrap: crate::FakeBootstrap,
     /// What the app's launch found wrong.
@@ -44,7 +44,7 @@ impl FakeBridgeHost {
             libraries: Vec::new(),
             discovery: Ok(()),
             unfinished: Ok(None),
-            finish_removal: Ok(()),
+            finish_removal: BridgeLibraryRemoval::Removed,
             removals: crate::FakeLibraryRemovals::default(),
             bootstrap: crate::FakeBootstrap::default(),
             launch_problems: LaunchProblems::default(),
@@ -143,18 +143,21 @@ impl LibraryHost for FakeBridgeHost {
             .await
     }
 
-    async fn finish_removals(self: Arc<Self>, setup: Arc<Self::Setup>) -> Result<(), BridgeError> {
+    async fn finish_removals(self: Arc<Self>, setup: Arc<Self::Setup>) -> BridgeLibraryRemoval {
         setup.deliver_step(BridgeFastValue::SetupProgress {
             progress: BridgeSetupProgress::new(BridgeSetupStep::FinishingRemovals, 0, 0),
         });
-        let result = self
+        let finished = self
             .line
             .call("finish_removals", "", || {
-                self.removals.next_finishing().unwrap_or_else(|| self.finish_removal.clone())
+                Ok(self.removals.next_finishing().unwrap_or_else(|| self.finish_removal.clone()))
             })
             .await;
         setup.clear_steps();
-        result
+        // A call that never takes its turn leaves the files, as core's does when it can't run.
+        finished.unwrap_or_else(|error| BridgeLibraryRemoval::Unfinished {
+            removal: BridgeUnfinishedRemoval { error, files_remain: true, can_retry: false },
+        })
     }
 
     fn setup(self: Arc<Self>) -> Arc<Self::Setup> {

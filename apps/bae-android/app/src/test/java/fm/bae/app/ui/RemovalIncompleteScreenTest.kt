@@ -25,7 +25,7 @@ class RemovalIncompleteScreenTest {
     fun aFailureRetryCannotPassOffersNoRetry() {
         val damaged = DisplayError("Something went wrong with the database.", "damaged", offersRetry = false)
         compose.setContent {
-            TestTheme { RemovalIncompleteScreen(error = damaged, onRetry = {}) }
+            TestTheme { RemovalIncompleteScreen(error = damaged, canRetry = false, onRetry = {}) }
         }
 
         compose.onAllNodesWithText(compose.activity.getString(R.string.retry)).assertCountEquals(0)

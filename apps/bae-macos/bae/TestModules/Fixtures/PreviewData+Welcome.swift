@@ -188,7 +188,7 @@ extension PreviewData {
             removeUnopenable: { _, _ in throw StubError.notImplemented },
             finishDeletion: { _, _ in throw StubError.notImplemented },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
     }
 }

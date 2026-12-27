@@ -525,7 +525,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
         let removals = self.removals.read(cx);
         let unfinished = removals.leftover().map(|removal| UnfinishedRemovalShown {
             error: removal.error.clone(),
-            files_remain: removal.files_remain,
+            can_retry: removal.can_retry,
             finishing: self.finishing.clone().map(IntoElement::into_any_element),
         });
         let weak = cx.entity().downgrade();

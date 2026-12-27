@@ -97,7 +97,7 @@ struct LibraryRemovalsClosedLibraryTests {
                 await bridge.finishDeletion(libraryId)
             },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
     }
 
@@ -196,7 +196,7 @@ struct LibraryRemovalsClosedLibraryTests {
                 return .removed
             },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
 
         await removals.remove(
@@ -232,7 +232,8 @@ struct LibraryRemovalsClosedLibraryTests {
                 .unfinished(
                     removal: BridgeUnfinishedRemoval(
                         error: .Diagnostic(category: .config, detail: "x"),
-                        filesRemain: true
+                        filesRemain: true,
+                        canRetry: false
                     )
                 )
             },
@@ -245,7 +246,7 @@ struct LibraryRemovalsClosedLibraryTests {
                 return .removed
             },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
 
         await remove(
@@ -290,7 +291,7 @@ struct LibraryRemovalsClosedLibraryTests {
                 return .removed
             },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
         watched.removals = removals
 
@@ -323,7 +324,7 @@ struct LibraryRemovalsClosedLibraryTests {
                 return .removed
             },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
 
         #expect(await removals.loss(closedLibrary: openable) == nil)
@@ -421,20 +422,28 @@ private actor UnfinishedRemovalBridge {
     func find() -> BridgeUnfinishedRemoval? {
         remaining
             ? BridgeUnfinishedRemoval(
-                error: .Diagnostic(category: .config, detail: "files remain"),
-                filesRemain: true
+                error: .Diagnostic(category: .network, detail: "files remain"),
+                filesRemain: true,
+                canRetry: true
             )
             : nil
     }
 
-    func finish(_ setup: BridgeLibrarySetup) throws {
+    func finish(_ setup: BridgeLibrarySetup) -> BridgeLibraryRemoval {
         finishes += 1
         setups.append(setup)
         if failures > 0 {
             failures -= 1
-            throw BridgeError.Diagnostic(category: .internal, detail: "denied")
+            return .unfinished(
+                removal: BridgeUnfinishedRemoval(
+                    error: .Diagnostic(category: .network, detail: "denied"),
+                    filesRemain: true,
+                    canRetry: true
+                )
+            )
         }
         remaining = false
+        return .removed
     }
 }
 
@@ -461,7 +470,7 @@ extension LibraryRemovalsClosedLibraryTests {
                 await bridge.finishDeletion(libraryId)
             },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
         var reads = starts.makeAsyncIterator()
         let first = Task { await removals.loss(closedLibrary: openable) }
@@ -503,7 +512,7 @@ struct LibraryRemovalsUnfinishedTests {
                 return .removed
             },
             findUnfinished: { await bridge.find() },
-            finishUnfinished: { try await bridge.finish($0) }
+            finishUnfinished: { await bridge.finish($0) }
         )
 
         await removals.loadUnfinished()
@@ -547,11 +556,13 @@ struct LibraryRemovalsUnfinishedTests {
             findUnfinished: {
                 BridgeUnfinishedRemoval(
                     error: .Diagnostic(category: .config, detail: "still here"),
-                    filesRemain: false
+                    filesRemain: false,
+                    canRetry: false
                 )
             },
             finishUnfinished: { _ in
                 Issue.record("nothing to finish")
+                return .removed
             }
         )
 
@@ -578,6 +589,7 @@ struct LibraryRemovalsUnfinishedTests {
             findUnfinished: { nil },
             finishUnfinished: { _ in
                 Issue.record("nothing to finish")
+                return .removed
             }
         )
 

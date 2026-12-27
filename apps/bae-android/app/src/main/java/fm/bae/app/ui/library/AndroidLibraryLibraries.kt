@@ -41,6 +41,7 @@ import fm.bae.app.ui.welcome.RunningRemoval
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeUnfinishedRemoval
 
 /**
  * The Libraries screen, from the library screen's ⋮ menu: each library on
@@ -60,7 +61,7 @@ fun AndroidLibraryLibraries(
     val listing by libraries.collectAsState()
     val context = LocalContext.current
     val scope = rememberScreenScope()
-    var filesRemain by remember { mutableStateOf<DisplayError?>(null) }
+    var filesRemain by remember { mutableStateOf<BridgeUnfinishedRemoval?>(null) }
     val removals =
         remember {
             val app = context.applicationContext as BaeApp
@@ -69,8 +70,8 @@ fun AndroidLibraryLibraries(
                 LibraryRemovalsCore.live(app.libraries, scope, app.bugs, app.coreWaits),
                 errorDisplay = { context.displayError(it) },
                 onRemoved = { actions.reloadLibraries() },
-                onFilesRemain = { error ->
-                    filesRemain = error
+                onFilesRemain = { removal ->
+                    filesRemain = removal
                     actions.reloadLibraries()
                 },
             )
@@ -98,15 +99,19 @@ fun AndroidLibraryLibraries(
         }
     }
     LibraryRemovalDialogs(removals)
-    filesRemain?.let { error ->
-        FilesRemainDialog(
-            error,
-            onRetry = {
-                filesRemain = null
-                removals.finishRemovals()
-            },
-            onDismiss = { filesRemain = null },
-        )
+    filesRemain?.let { removal ->
+        // A cancellation has nothing to show.
+        context.displayError(removal.error)?.let { error ->
+            FilesRemainDialog(
+                error,
+                canRetry = removal.canRetry,
+                onRetry = {
+                    filesRemain = null
+                    removals.finishRemovals()
+                },
+                onDismiss = { filesRemain = null },
+            )
+        }
     }
 }
 
@@ -203,17 +208,18 @@ private fun LibraryRow(
 /**
  * A removal left the library's store but not this device's files for it:
  * why, with *Retry*, which finishes deleting them, and *Cancel*; *OK* alone
- * when core says retrying can't get past it.
+ * when core says retrying can't get past it ([canRetry]).
  */
 @Composable
 private fun FilesRemainDialog(
     error: DisplayError,
+    canRetry: Boolean,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val title = context.coreString("ui.load_error.removal.title")
-    if (error.offersRetry) {
+    if (canRetry) {
         AndroidDialog(
             modifier = Modifier.countsLayout("FilesRemainDialog"),
             onDismissRequest = onDismiss,

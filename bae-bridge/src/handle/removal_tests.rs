@@ -40,18 +40,21 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
         panic!("the directory left behind must be reported");
     };
     assert!(removal.error.to_string().contains("store was removed"), "{}", removal.error);
+    assert!(removal.can_retry, "a directory that can't be deleted can be deleted later");
     drop(app);
 
     caller.block_on(async {
-        assert!(host.clone().unfinished_removal().await.unwrap().is_some());
-        assert!(host
-            .clone()
-            .finish_removals(crate::BridgeLibrarySetup::new(host.clone()))
-            .await
-            .is_err());
+        assert!(host.clone().unfinished_removal().await.unwrap().unwrap().can_retry);
+        let finished =
+            host.clone().finish_removals(crate::BridgeLibrarySetup::new(host.clone())).await;
+        let BridgeLibraryRemoval::Unfinished { removal } = finished else {
+            panic!("the directory is still left behind");
+        };
+        assert!(removal.files_remain && removal.can_retry);
         root.set_permissions(&libraries, std::fs::Permissions::from_mode(0o755));
         let setup = crate::BridgeLibrarySetup::new(host.clone());
-        host.clone().finish_removals(setup.clone()).await.unwrap();
+        let finished = host.clone().finish_removals(setup.clone()).await;
+        assert!(matches!(finished, BridgeLibraryRemoval::Removed));
         let finishing = |done, total| {
             Some(crate::types::BridgeFastValue::SetupProgress {
                 progress: bae_bridge_shared::BridgeSetupProgress::new(
@@ -67,6 +70,20 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
             "finishing counts the removal it finishes"
         );
         assert!(host.clone().unfinished_removal().await.unwrap().is_none());
-        host.clone().finish_removals(crate::BridgeLibrarySetup::new(host.clone())).await.unwrap();
+        let nothing_left =
+            host.clone().finish_removals(crate::BridgeLibrarySetup::new(host.clone())).await;
+        assert!(matches!(nothing_left, BridgeLibraryRemoval::Removed));
     });
+}
+
+/// Retry is offered while files remain and core says trying again can get past
+/// why they do.
+#[test]
+fn a_removal_can_be_retried_only_while_files_remain_for_a_passing_reason() {
+    let busy = || BridgeError::diagnostic(bae_bridge_shared::BridgeErrorCategory::Network, "busy");
+    let damaged =
+        BridgeError::diagnostic(bae_bridge_shared::BridgeErrorCategory::Database, "damaged");
+    assert!(BridgeUnfinishedRemoval::new(busy(), true).can_retry);
+    assert!(!BridgeUnfinishedRemoval::new(busy(), false).can_retry);
+    assert!(!BridgeUnfinishedRemoval::new(damaged, true).can_retry);
 }

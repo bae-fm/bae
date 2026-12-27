@@ -209,7 +209,7 @@ final class ShotWelcome {
             removeUnopenable: { _, _ in throw UnservedRead() },
             finishDeletion: { _, _ in throw UnservedRead() },
             findUnfinished: { nil },
-            finishUnfinished: { _ in }
+            finishUnfinished: { _ in .removed }
         )
     }
 }

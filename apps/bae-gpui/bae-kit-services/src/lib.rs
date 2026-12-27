@@ -189,8 +189,8 @@ use std::sync::Arc;
 
 use bae_bridge::{
     AppHandle, ArtworkAnalyzerCallback, BridgeAskedLibraryListing, BridgeHost,
-    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibrarySetup, BridgeUnfinishedRemoval,
-    FastValueStream, OpenedLibrary,
+    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibrarySetup,
+    BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };
 use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
@@ -222,7 +222,7 @@ pub trait LibraryHost: Send + std::marker::Sync + 'static {
     fn finish_removals(
         self: Arc<Self>,
         setup: Arc<Self::Setup>,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
+    ) -> impl Future<Output = BridgeLibraryRemoval> + Send;
     fn setup(self: Arc<Self>) -> Arc<Self::Setup>;
     fn opening(self: Arc<Self>) -> Arc<Self::Opening>;
     fn closing(self: Arc<Self>) -> Arc<<Self::Handle as LibrarySessionHandle>::Closing>;
@@ -382,7 +382,7 @@ impl LibraryHost for BridgeHost {
     fn finish_removals(
         self: Arc<Self>,
         setup: Arc<Self::Setup>,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+    ) -> impl Future<Output = BridgeLibraryRemoval> + Send {
         BridgeHost::finish_removals(self, setup)
     }
 

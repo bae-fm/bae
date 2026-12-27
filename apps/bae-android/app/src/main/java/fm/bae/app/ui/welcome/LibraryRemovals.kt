@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeOpenException
@@ -49,8 +50,8 @@ class LibraryRemovalsCore(
     val removeOpened: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
     /** Remove a library that can't open, without opening it. */
     val removeUnopenable: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
-    /** Finish deleting the files of libraries that already left their stores. */
-    val finishRemovals: suspend () -> Unit,
+    /** Finish deleting the files of libraries that already left their stores, and answer how it ended. */
+    val finishRemovals: suspend () -> BridgeLibraryRemoval,
 ) {
     companion object {
         /** The core over the process's host, following each call's steps in [scope]. */
@@ -116,7 +117,7 @@ class LibraryRemovals(
     private val core: LibraryRemovalsCore,
     private val errorDisplay: (BridgeException) -> DisplayError?,
     private val onRemoved: suspend () -> Unit,
-    private val onFilesRemain: (DisplayError?) -> Unit,
+    private val onFilesRemain: (BridgeUnfinishedRemoval) -> Unit,
 ) {
     /** The library the person is asked to remove. */
     var pending by mutableStateOf<PendingRemoval?>(null)
@@ -236,7 +237,7 @@ class LibraryRemovals(
 
                 is BridgeLibraryRemoval.Unfinished -> {
                     logger.error("library ${library.id} left its store but its files remain", removal.removal.error)
-                    onFilesRemain(errorDisplay(removal.removal.error))
+                    onFilesRemain(removal.removal)
                 }
             }
         }
@@ -244,20 +245,20 @@ class LibraryRemovals(
 
     /**
      * Finish deleting the files a removal left on this device, then read the
-     * list again; a failure goes to [onFilesRemain] once more.
+     * list again; files that still remain go to [onFilesRemain] once more.
      */
     fun finishRemovals() {
         scope.launch {
-            try {
-                core.finishRemovals()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: BridgeException) {
-                logger.error("finishing the library removal failed", e)
-                onFilesRemain(errorDisplay(e))
-                return@launch
+            when (val finished = core.finishRemovals()) {
+                BridgeLibraryRemoval.Removed -> {
+                    onRemoved()
+                }
+
+                is BridgeLibraryRemoval.Unfinished -> {
+                    logger.error("finishing the library removal failed", finished.removal.error)
+                    onFilesRemain(finished.removal)
+                }
             }
-            onRemoved()
         }
     }
 

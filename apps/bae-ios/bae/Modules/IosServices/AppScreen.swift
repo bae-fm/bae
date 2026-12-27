@@ -26,8 +26,9 @@ public enum AppScreen {
     case recovery(Recovery)
     /// A library left its store, but this device's files for it remain;
     /// finishing deletes them. The error is why the last attempt stopped,
-    /// none when core says it has nothing to show.
-    case removalIncomplete(DisplayError?)
+    /// none when core says it has nothing to show, and `canRetry` whether
+    /// core says finishing again can succeed.
+    case removalIncomplete(DisplayError?, canRetry: Bool)
     case failed(ScreenFailure)
 }
 

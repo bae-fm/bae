@@ -13,6 +13,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeOpenProgress
@@ -92,7 +93,7 @@ data class FailedRemoval(
  */
 class WelcomeLibraryActions(
     val onOpen: (BridgeLibrary) -> Unit,
-    val onFilesRemain: (DisplayError?) -> Unit,
+    val onFilesRemain: (BridgeUnfinishedRemoval) -> Unit,
     val removalAsks: ReceiveChannel<BridgeLibrary>,
 )
 
@@ -121,7 +122,7 @@ class WelcomeLibraries(
     scope: CoroutineScope,
     private val core: WelcomeLibrariesCore,
     private val errorDisplay: (BridgeException) -> DisplayError?,
-    onFilesRemain: (DisplayError?) -> Unit,
+    onFilesRemain: (BridgeUnfinishedRemoval) -> Unit,
     private val removalAsks: ReceiveChannel<BridgeLibrary>,
 ) {
     var list by mutableStateOf<WelcomeLibrariesList>(WelcomeLibrariesList.Loading)

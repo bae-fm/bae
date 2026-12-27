@@ -194,7 +194,11 @@ fn library(state: BridgeLibraryState) -> BridgeLibrary {
 }
 
 fn files_remaining(files_remain: bool) -> BridgeUnfinishedRemoval {
-    BridgeUnfinishedRemoval { error: BridgeError::config("Files remain"), files_remain }
+    BridgeUnfinishedRemoval {
+        error: BridgeError::config("Files remain"),
+        files_remain,
+        can_retry: files_remain,
+    }
 }
 
 #[gpui::test]
@@ -379,7 +383,9 @@ fn uncounted_loss() {
 #[gpui::test]
 fn retry_finishes_an_earlier_removal(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    test.host.removals.answer_finishing(Err(BridgeError::config("Denied")));
+    test.host
+        .removals
+        .answer_finishing(BridgeLibraryRemoval::Unfinished { removal: files_remaining(true) });
     test.model.update(cx, |model, _| model.record_unfinished(Some(files_remaining(true))));
     test.model.update(cx, |model, cx| model.finish_files(cx));
     test.settle(cx);

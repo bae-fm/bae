@@ -23,7 +23,7 @@ public struct WelcomeScreen: View {
     /// finished restore or join reported.
     let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
     let onOpen: (BridgeLibrary) -> Void
-    let onFilesRemain: (DisplayError?) -> Void
+    let onFilesRemain: (BridgeUnfinishedRemoval) -> Void
     /// The camera Scan code reads from, or nil when there is none, as on the
     /// simulator.
     let findCamera: () -> AVCaptureDevice?
@@ -64,7 +64,7 @@ public struct WelcomeScreen: View {
         takeRemovalRequest: @escaping () -> String?,
         onLibraryReady: @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void,
         onOpen: @escaping (BridgeLibrary) -> Void,
-        onFilesRemain: @escaping (DisplayError?) -> Void,
+        onFilesRemain: @escaping (BridgeUnfinishedRemoval) -> Void,
         findCamera: @escaping () -> AVCaptureDevice?
     ) {
         self.takeRemovalRequest = takeRemovalRequest

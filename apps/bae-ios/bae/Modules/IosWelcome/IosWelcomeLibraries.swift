@@ -32,7 +32,7 @@ struct IosWelcomeLibraries: View {
     let onDiscardInstallation: (String) async -> Void
     let onOpen: (BridgeLibrary) -> Void
     /// A removal left the store but not this iPhone's files for it.
-    let onFilesRemain: (DisplayError?) -> Void
+    let onFilesRemain: (BridgeUnfinishedRemoval) -> Void
     let onScanCode: () -> Void
     let onEnterCode: () -> Void
     let onRestoreSaved: (SavedRestoreCode) -> Void

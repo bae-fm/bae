@@ -360,8 +360,11 @@ fn reports_typed_open_and_seed_errors() {
     locked.open = Err(error.clone());
     let mut host = FakeBridgeHost::with_library(locked);
     let failure = BridgeError::config("The fixture could not read the settings");
-    host.unfinished =
-        Ok(Some(BridgeUnfinishedRemoval { error: failure.clone(), files_remain: true }));
+    host.unfinished = Ok(Some(BridgeUnfinishedRemoval {
+        error: failure.clone(),
+        files_remain: true,
+        can_retry: false,
+    }));
     let host = Arc::new(host);
     assert!(answer(&host.line, host.clone().unfinished_removal()).unwrap().unwrap().files_remain);
     let result = answer(

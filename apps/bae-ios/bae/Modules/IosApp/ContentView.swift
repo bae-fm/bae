@@ -116,8 +116,8 @@ public struct ContentView: View {
         case .recovery(let recovery):
             RecoveryScreen(recovery: recovery, holder: holder)
                 .id(recovery.libraryId)
-        case .removalIncomplete(let error):
-            RemovalIncompleteScreen(error: error) {
+        case .removalIncomplete(let error, let canRetry):
+            RemovalIncompleteScreen(error: error, canRetry: canRetry) {
                 holder.runCommand { await holder.retryRemoval() }
             }
         case .failed(let failure):

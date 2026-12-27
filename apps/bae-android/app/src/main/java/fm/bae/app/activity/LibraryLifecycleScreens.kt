@@ -269,12 +269,13 @@ internal fun DeletionUnfinishedScreen(
 
 /**
  * A library left its store, but deleting this device's files for it failed; this screen offers Retry when
- * core reports that a second attempt can succeed. The library already left its store, so there is no
+ * core reports that a second attempt can succeed ([canRetry]). The library already left its store, so there is no
  * library for Reset from cloud.
  */
 @Composable
 fun RemovalIncompleteScreen(
     error: DisplayError?,
+    canRetry: Boolean,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit,
 ) {
@@ -288,7 +289,7 @@ fun RemovalIncompleteScreen(
             advice = null,
             error = error,
             look = NoticeLook.CENTERED,
-            action = error.retryAction(onClick = onRetry),
+            action = if (canRetry) ErrorAction(stringResource(R.string.retry), enabled = true, onClick = onRetry) else null,
         )
     }
 }

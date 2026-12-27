@@ -67,10 +67,11 @@ public struct IosLibraryLibraries: View {
             removal: removal,
             removals: removals,
             relist: { await listing.load(using: actions.listLibraries) },
-            onFilesRemain: { error in
-                filesRemain = error.map {
-                    DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
-                }
+            onFilesRemain: { removal in
+                filesRemain = DisplayError(removal.error)
+                    .map {
+                        DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
+                    }
             }
         )
         .failureAlert($filesRemain)

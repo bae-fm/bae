@@ -137,10 +137,12 @@ sealed interface AppScreen {
     /**
      * A library left its store, but this device's files for it remain, from
      * this run or an earlier one; finishing deletes them. [error] is why the
-     * last attempt stopped, none when core says it has nothing to show.
+     * last attempt stopped, none when core says it has nothing to show, and
+     * [canRetry] whether core says finishing again can succeed.
      */
     data class RemovalIncomplete(
         val error: DisplayError?,
+        val canRetry: Boolean,
     ) : AppScreen
 
     data class Failed(

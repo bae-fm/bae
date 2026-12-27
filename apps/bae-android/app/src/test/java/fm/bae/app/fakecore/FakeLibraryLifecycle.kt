@@ -183,7 +183,7 @@ internal class FakeLibraryLifecycle(
         removalFailure?.let { throw it }
         unregister(libraryId)
         val error = remainingFilesError ?: return BridgeLibraryRemoval.Removed
-        val unfinished = BridgeUnfinishedRemoval(error, filesRemain = true)
+        val unfinished = BridgeUnfinishedRemoval(error, filesRemain = true, canRetry = true)
         remainingFiles = unfinished
         return BridgeLibraryRemoval.Unfinished(unfinished)
     }
@@ -203,9 +203,10 @@ internal class FakeLibraryLifecycle(
         return BridgeLibraryRemoval.Removed
     }
 
-    override suspend fun finishRemovals(setup: BridgeLibrarySetup) {
+    override suspend fun finishRemovals(setup: BridgeLibrarySetup): BridgeLibraryRemoval {
         recorded += LifecycleCall.FinishRemovals
         remainingFiles = null
+        return BridgeLibraryRemoval.Removed
     }
 
     override fun prepareDeviceReset(

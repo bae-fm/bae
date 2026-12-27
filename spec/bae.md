@@ -9749,7 +9749,9 @@ menu and that screen show why the read failed.
 On Windows and Linux, bae checks for unfinished removals and uses the
 device's library order, which puts the active library first. When a removal
 stopped with files left to delete, the welcome view says why and offers
-*Retry* to finish the removal. When the first library cannot open as it stands,
+*Retry* to finish the removal when core says another try can work, as the Mac
+and the phones do: core answers that with the removal, after a finish that
+failed too. When the first library cannot open as it stands,
 the view shows the reason for that library. A failure to discover or open a
 library shows its own notice and offers *Retry* when the reported cause
 allows another attempt. A failed open shows once the list has answered, under

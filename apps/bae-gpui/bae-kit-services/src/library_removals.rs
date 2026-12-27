@@ -262,7 +262,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
     }
 
     pub fn finish_files(&mut self, cx: &mut Context<Self>) {
-        if self.removing() || !self.leftover.as_ref().is_some_and(|removal| removal.files_remain) {
+        if self.removing() || !self.leftover.as_ref().is_some_and(|removal| removal.can_retry) {
             return;
         }
         let (setup, steps) = self.wiring.setup_steps(self.progress_error(), cx);
@@ -271,13 +271,10 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
             LibraryRemovalProgress::FinishingFiles(steps),
             finishing,
             |model, result, cx| {
-                match result {
-                    Ok(()) => model.leftover = None,
-                    Err(error) => {
-                        model.leftover =
-                            Some(BridgeUnfinishedRemoval { error, files_remain: true });
-                    }
-                }
+                model.leftover = match result {
+                    BridgeLibraryRemoval::Removed => None,
+                    BridgeLibraryRemoval::Unfinished { removal } => Some(removal),
+                };
                 model.state = RemovalState::Idle;
                 cx.emit(LibraryRemovalFinished);
             },
@@ -357,8 +354,8 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
     fn run<T: 'static>(
         &mut self,
         progress: LibraryRemovalProgress,
-        removal: impl Future<Output = Result<T, BridgeError>> + 'static,
-        apply: impl FnOnce(&mut Self, Result<T, BridgeError>, &mut Context<Self>) + 'static,
+        removal: impl Future<Output = T> + 'static,
+        apply: impl FnOnce(&mut Self, T, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
         let mut command = self.wiring.unanswered().command();

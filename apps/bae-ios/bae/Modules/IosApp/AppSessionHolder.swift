@@ -198,7 +198,7 @@ public final class AppSessionHolder {
                     "A library removal didn't finish: \(String(reflecting: unfinished.error))"
                 )
                 if unfinished.filesRemain {
-                    screen = .removalIncomplete(DisplayError(unfinished.error))
+                    showRemovalIncomplete(unfinished)
                     return
                 }
                 notice = DisplayError(unfinished.error)
@@ -347,8 +347,11 @@ extension AppSessionHolder {
     /// A removal from where the welcome lists libraries left the store but
     /// not this iPhone's files for it: the screen that finishes deleting
     /// them.
-    func showRemovalIncomplete(_ error: DisplayError?) {
-        screen = .removalIncomplete(error)
+    func showRemovalIncomplete(_ removal: BridgeUnfinishedRemoval) {
+        screen = .removalIncomplete(
+            DisplayError(removal.error),
+            canRetry: removal.canRetry
+        )
     }
 
     /// The library the welcome asks to remove as it shows, once: after the
@@ -844,7 +847,7 @@ extension AppSessionHolder {
             logger.error(
                 "\(libraryId) left its store but its files remain: \(String(reflecting: leftover.error))"
             )
-            screen = .removalIncomplete(DisplayError(leftover.error))
+            showRemovalIncomplete(leftover)
         }
     }
 
@@ -853,17 +856,28 @@ extension AppSessionHolder {
     func retryRemoval() async {
         let steps = wiring.setupSteps()
         screen = .finishingRemovals(steps)
+        let finished: BridgeLibraryRemoval
         do {
-            try await host.finishRemovals(setup: steps.setup)
+            finished = try await host.finishRemovals(setup: steps.setup)
         }
         catch {
+            // Only the wait for core's answer throws, so the files are
+            // still to finish.
             logger.error(
                 "Finishing the library removal failed: \(String(reflecting: error))"
             )
-            screen = .removalIncomplete(DisplayError(error))
+            screen = .removalIncomplete(DisplayError(error), canRetry: true)
             return
         }
-        await openDiscoveredOrOnboard()
+        switch finished {
+        case .removed:
+            await openDiscoveredOrOnboard()
+        case .unfinished(let leftover):
+            logger.error(
+                "Finishing the library removal failed: \(String(reflecting: leftover.error))"
+            )
+            showRemovalIncomplete(leftover)
+        }
     }
 
     /// Run `reset` on `libraryId`, showing where it stands, and open what it

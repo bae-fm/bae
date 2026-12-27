@@ -44,9 +44,7 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         setup: BridgeLibrarySetup,
     ): OpenedLibrary = unfaked("createLibrary")
 
-    override suspend fun finishRemovals(setup: BridgeLibrarySetup) {
-        unfaked("finishRemovals")
-    }
+    override suspend fun finishRemovals(setup: BridgeLibrarySetup): BridgeLibraryRemoval = unfaked("finishRemovals")
 
     override suspend fun listLibraries(): BridgeLibraryListing = unfaked("listLibraries")
 

@@ -419,11 +419,11 @@ private struct UnfinishedRemovalNotice: View {
                 title: String(localized: "Could not remove the library"),
                 advice: nil,
                 error: error,
-                action: removals.unfinished == nil
-                    ? nil
-                    : error.retryAction(isDisabled: removals.isRetrying) {
+                action: removals.unfinished?.canRetry == true
+                    ? ErrorAction(isDisabled: removals.isRetrying) {
                         removals.retryUnfinished()
                     }
+                    : nil
             )
             if let finishing = removals.finishing {
                 MacProgressContainer(steps: finishing.steps) {

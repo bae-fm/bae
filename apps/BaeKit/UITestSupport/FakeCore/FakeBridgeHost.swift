@@ -331,9 +331,9 @@
         /// The end of every recorded removal, of which the fake records
         /// none.
         open override func finishRemovals(setup: BridgeLibrarySetup)
-            async throws
+            async throws -> BridgeLibraryRemoval
         {
-            try await line.cancellableCall("finishRemovals") {}
+            try await line.cancellableCall("finishRemovals") { .removed }
         }
 
     }

@@ -110,7 +110,11 @@ final class RecoveryInteractionTests: HostedTestCase {
     func testTappingRetryOnTheIncompleteRemovalRunsTheRetry() async throws {
         var retries = 0
         let screen = try await HostedScreen.viewOnFakeHost(
-            RemovalIncompleteScreen(error: failure, onRetry: { retries += 1 }),
+            RemovalIncompleteScreen(
+                error: failure,
+                canRetry: true,
+                onRetry: { retries += 1 }
+            ),
             for: self
         )
         let retry = try await screen.element(.button("Retry"))
