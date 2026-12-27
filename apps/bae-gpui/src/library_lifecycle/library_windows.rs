@@ -227,6 +227,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             services.build,
             services.computer.network_names.clone(),
             choose_picture,
+            services.computer.open_folder.clone(),
             window,
             cx,
         );

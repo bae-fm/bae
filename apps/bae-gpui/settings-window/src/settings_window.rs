@@ -22,7 +22,7 @@ use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
-    file_manager::open_in_file_manager,
+    file_manager::OpenFolder,
     network_names::ReadNetworkNames,
     outputs::Outputs,
     settings_navigation::{SettingsNavigation, SettingsPage},
@@ -327,6 +327,7 @@ impl GpuiSettingsWindow {
         outputs: Entity<Outputs<H::Outputs>>,
         images: ImageStore<H>,
         choose_picture: ChoosePicture,
+        open_folder: OpenFolder,
         library: Rc<Library<H>>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
@@ -392,7 +393,7 @@ impl GpuiSettingsWindow {
             stores.cast_store().clone(),
             stores.cast_start().clone(),
         );
-        let folders = cx.new(|_| FolderOpener::new(Rc::new(open_in_file_manager)));
+        let folders = cx.new(|_| FolderOpener::new(open_folder));
         let print = restore_code_printer(
             parts.strings.clone(),
             servers.reporter.clone(),

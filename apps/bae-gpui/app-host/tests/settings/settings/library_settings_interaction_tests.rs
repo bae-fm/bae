@@ -471,11 +471,6 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
         move || asked.borrow_mut().push(what.to_string())
     };
     let set_up = record("set up");
-    let paths = asked.clone();
-    let recorded: OpenFolder = Rc::new(move |path: PathBuf, window, cx| {
-        paths.borrow_mut().push(format!("open {}", path.display()));
-        open_folder(path, window, cx)
-    });
     let people = record("people page");
     let sync = record("sync page");
     LibraryPaneCaller {
@@ -488,7 +483,7 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
             people();
             cx.new(|_| Empty).into()
         }),
-        folders: cx.new(|_| FolderOpener::new(recorded)),
+        folders: cx.new(|_| FolderOpener::new(open_folder)),
     }
 }
 
@@ -607,16 +602,15 @@ async fn a_failed_membership_read_offers_no_rename_until_retry(_cx: &mut TestApp
 
 #[gpui::test]
 async fn open_folder_opens_the_library_folder(_cx: &mut TestAppContext) {
-    let mut pane = PaneWindow::open(library(), Ok(())).await;
+    let mut settings = open_pane(library()).await;
 
     let budget = WorkBudget::discrete("open_folder_opens_the_library_folder");
-    pane.interaction(budget, |window| window.click("library-open-folder"));
+    settings.interaction(budget, |window| window.click("library-open-folder"));
 
-    assert_eq!(*pane.asked.borrow(), ["open /libraries/library-1"]);
-    pane.window.activate_accessibility();
-    pane.app.settle().expect("the window settles");
-    assert_eq!(pane.window.alert_message(), None);
-    pane.finish();
+    assert_eq!(*settings.app.folders.borrow(), [PathBuf::from("/libraries/library-1")]);
+    settings.read_aloud();
+    assert_eq!(settings.window.alert_message(), None);
+    settings.finish();
 }
 
 /// Presses *Open folder* on a pane whose file manager answers `failure`: the pane asks for the

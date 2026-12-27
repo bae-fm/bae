@@ -16,6 +16,7 @@ use bae_gpui_services::{
     desktop_services::DesktopServices,
     desktop_subscriptions::DesktopSubscriptions,
     drag_payload::DragSession,
+    file_manager::OpenFolder,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
@@ -613,6 +614,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         build: BuildStamp,
         network_names: ReadNetworkNames,
         choose_picture: ChoosePicture,
+        open_folder: OpenFolder,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
@@ -640,6 +642,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 outputs,
                 self.images.clone(),
                 choose_picture,
+                open_folder,
                 self.library.clone(),
                 strings,
                 theme,
