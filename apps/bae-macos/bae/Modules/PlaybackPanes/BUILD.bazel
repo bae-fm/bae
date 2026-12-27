@@ -23,6 +23,7 @@ bae_swift_library(
         "QueueRowOrigin.swift",
         "QueueTable.swift",
         "QueueTableController.swift",
+        "QueueTableController+PageHolds.swift",
         "QueueTableRow.swift",
     ],
     module_name = "PlaybackPanes",

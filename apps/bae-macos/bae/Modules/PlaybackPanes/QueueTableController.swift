@@ -30,9 +30,9 @@ final class QueueTableController: NSObject {
     let scrollView = QueueScrollView()
     let table = QueueNSTableView()
 
-    private var content: QueueTableContent?
+    private(set) var content: QueueTableContent?
     private var actions: QueueTableActions?
-    private var keep: (@MainActor (QueueTopTrack) -> Void)?
+    private(set) var keep: (@MainActor (QueueTopTrack) -> Void)?
     private var surroundings: QueueTableSurroundings?
     private var hostGeneration = 0
     private(set) var rows: [QueueTableRow] = []
@@ -41,10 +41,14 @@ final class QueueTableController: NSObject {
         manualCount: 0,
         context: nil
     )
-    private var origin = QueueRowOrigin(context: nil, dragged: [], rows: [])
+    private(set) var origin = QueueRowOrigin(
+        context: nil,
+        dragged: [],
+        rows: []
+    )
     /// The rows of each lane with a reorder whose write has not returned,
     /// without the entries removed since.
-    private var held: [BridgeQueueLane: HeldRows] = [:]
+    private(set) var held: [BridgeQueueLane: HeldRows] = [:]
     private var dragged: DraggedEntry?
     /// Entries the person removed whose writes have not returned, which the
     /// rows leave out. An entry id never names a later row.
@@ -53,7 +57,7 @@ final class QueueTableController: NSObject {
     private let measurer = QueueRowMeasurer()
     private let rowHover = QueueRowHover()
     /// Each context row in view's hold on its place in the lane's list.
-    private let rowHolds = TaskHolds<Int>()
+    let rowHolds = TaskHolds<Int>()
 
     override init() {
         super.init()
@@ -197,25 +201,7 @@ final class QueueTableController: NSObject {
                 madeFrom: oldOrigin,
                 returned: returned
             )
-        keepingRow(kept, through: difference) {
-            table.beginUpdates()
-            // The table applies each removal to the rows as the earlier ones
-            // left them, so the removals go from the last row to the first.
-            for case .remove(let offset, let row, _) in difference.removals
-                .reversed()
-            {
-                table.removeRows(
-                    at: [offset],
-                    withAnimation: isRemoving(row)
-                        ? [.slideUp, .effectFade] : []
-                )
-            }
-            for case .insert(let offset, _, _) in difference.insertions {
-                table.insertRows(at: [offset], withAnimation: [])
-            }
-            table.endUpdates()
-        }
-        refreshVisibleRows()
+        apply(difference, keeping: kept)
     }
 
     /// Moves the dragged row's index with the rows that the table removes and
@@ -339,6 +325,41 @@ extension QueueTableController {
         )
     }
 
+    /// Has the table show `rows`, which `difference` makes from the rows it
+    /// shows, with the row `kept`, at its index before and after, where it is
+    /// on screen. The table removes and inserts the rows of `difference`, or,
+    /// given `move`, moves that one row, which keeps the row's view and so
+    /// runs no body.
+    fileprivate func apply(
+        _ difference: CollectionDifference<QueueTableRow>,
+        moving move: (from: Int, to: Int)? = nil,
+        keeping kept: (old: Int, new: Int)?
+    ) {
+        keepingRow(kept, through: difference) {
+            if let move {
+                table.moveRow(at: move.from, to: move.to)
+                return
+            }
+            table.beginUpdates()
+            // The table applies each removal to the rows as the earlier ones
+            // left them, so the removals go from the last row to the first.
+            for case .remove(let offset, let row, _) in difference.removals
+                .reversed()
+            {
+                table.removeRows(
+                    at: [offset],
+                    withAnimation: isRemoving(row)
+                        ? [.slideUp, .effectFade] : []
+                )
+            }
+            for case .insert(let offset, _, _) in difference.insertions {
+                table.insertRows(at: [offset], withAnimation: [])
+            }
+            table.endUpdates()
+        }
+        refreshVisibleRows()
+    }
+
     /// Makes `change` to the table's rows, which `difference` describes, and
     /// keeps the row `kept`, at its index before and after the change, where
     /// it is on screen. With no such row the table keeps its offset.
@@ -430,97 +451,10 @@ extension QueueTableController {
     }
 
     /// The index of the row at the table's top edge, -1 with none there.
-    private var rowOnTop: Int {
+    var rowOnTop: Int {
         table.row(
             at: NSPoint(x: 0, y: scrollView.contentView.bounds.minY)
         )
-    }
-}
-
-// MARK: - Page holds
-
-extension QueueTableController {
-    /// A scroll or a resize brings other rows into view.
-    @objc
-    private func clipViewMoved() {
-        bringListUpToDate()
-    }
-
-    /// Tell the lane's list what the table shows: the track it can keep in
-    /// place, whether it keeps it, and the rows in view.
-    private func bringListUpToDate() {
-        keep?(topTrack)
-        holdRowsInView()
-    }
-
-    /// What [`bridgeQueueTopRow`] says to report of what's playing from, with
-    /// the row kept from the drop while a move's write is out. The table keeps
-    /// a reported row while a row of that list, moved or not, is at the top
-    /// edge, below the table's top: a heading or an Up Next entry on top stays
-    /// in place while the list's rows move under it.
-    private var topTrack: QueueTopTrack {
-        let visible = table.rows(in: table.visibleRect)
-        let onScreen = (visible.location..<NSMaxRange(visible))
-            .compactMap { index in
-                rows.indices.contains(index)
-                    ? origin.place(of: rows[index]) : nil
-            }
-        let onTop = rowOnTop
-        // The rows of a list replaced since the drop say nothing of the new
-        // one.
-        let answer = bridgeQueueTopRow(
-            lane: origin.lane,
-            kept: origin.context?.epoch == content?.context?.list?.epoch
-                ? held[.context]?.kept : nil,
-            onScreenStart: UInt32(onScreen.first ?? 0),
-            onScreenEnd: UInt32(onScreen.last.map { $0 + 1 } ?? 0),
-            rowOnTop: scrollView.contentView.bounds.minY > 0
-                && rows.indices.contains(onTop)
-                && rows[onTop].contextSource != nil
-        )
-        return QueueTopTrack(answer) { drawnPlace(Int($0)) }
-    }
-
-    /// The row of what's playing from at `source` as a place in its list. Rows
-    /// that a drop holds can be of a list replaced since, whose moves say
-    /// nothing about the new one, so there the source is the place.
-    private func drawnPlace(_ source: Int) -> DrawnListPlace? {
-        guard let list = content?.context?.list, let drawn = origin.context
-        else { return nil }
-        return DrawnListPlace(
-            row: source,
-            movedSince: drawn.epoch == list.epoch
-                ? drawn.movedSince : list.topRowMovedBy()
-        )
-    }
-
-    /// Each context row in view holds its place in the lane's list, which has
-    /// the list read the rows around it; a row leaving the view lets its hold
-    /// go. The table holds the places, not the rows' views, so a row whose
-    /// place changes and whose content doesn't runs no body.
-    private func holdRowsInView() {
-        guard let list = content?.context?.list else {
-            releasePages()
-            return
-        }
-        let moved = list.topRowMovedBy()
-        let range = table.rows(in: table.visibleRect)
-        let places = (range.location..<NSMaxRange(range))
-            .compactMap { index -> Int? in
-                guard rows.indices.contains(index),
-                    let source = rows[index].contextSource
-                else { return nil }
-                return drawnPlace(source)?.row(movedBy: moved)
-            }
-        rowHolds.hold(Set(places)) { place in
-            Task { await list.holdRow(place) }
-        }
-    }
-
-    /// Lets go of every place the table holds: the lane's list was replaced,
-    /// or the table is going away.
-    func releasePages() {
-        rowHolds.releaseAll()
     }
 }
 
@@ -823,13 +757,11 @@ extension QueueTableController {
             )
             origin.drag(dragged.item.id, to: rows)
             // The row moves to where it will stay: the table plays the move.
-            keepingRow(
-                keptRowOfDrop(through: difference),
-                through: difference
-            ) {
-                table.moveRow(at: lane.start + index, to: lane.start + to)
-            }
-            refreshVisibleRows()
+            apply(
+                difference,
+                moving: (lane.start + index, lane.start + to),
+                keeping: keptRowOfDrop(through: difference)
+            )
         }
         else {
             var moved = rows[range]
