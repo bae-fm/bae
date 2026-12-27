@@ -1,5 +1,6 @@
 //! A write to another folder's rows reruns neither the pane's head nor its
-//! read of the audio an import leaves out.
+//! reads of the draft's album artists, of the album the draft files under, of
+//! the folder's images and of the audio an import leaves out.
 
 use super::*;
 use bae_import_base::folder_scanner::{CandidateFile, FileRole, ScannedFile};
@@ -34,61 +35,54 @@ async fn a_scan_of_another_folder_leaves_the_pane_s_read_unmarked() {
     assert!(live.is_marked_for_rerun(), "skipping the pane's candidate changes what it reads");
 }
 
-/// The read of the audio an import leaves out reads only its candidate's
-/// rows, so coven reruns it for no write of another folder the scan finds, in
-/// a new library and in one opened again with the statistics SQLite gathered
-/// as it closed. Each folder is an album of twelve files: coven's check of a
-/// write takes more steps the more rows the check reads, it reads other rows
-/// by SQLite's statistics, and it reruns a read whose check passes its step
-/// limit.
+/// The head, the album artists, the filed album, the images and the left-out
+/// audio read only their candidate's rows, so coven reruns none of them for a
+/// write of another folder the scan finds, in a new library and in one opened
+/// again with the statistics SQLite gathered as it closed.
+/// Each folder is an album of twelve files: coven's check of a write takes more
+/// steps the more rows the check reads, and it reads other rows by SQLite's
+/// statistics.
 #[tokio::test]
-async fn a_scan_of_other_folders_leaves_the_left_out_audio_unmarked() {
+async fn a_scan_of_other_folders_leaves_five_pane_reads_unmarked() {
+    use bae_store::test_fixtures::kept_store::{create_kept, open_kept};
+
     let temp = bae_util::test_files::TestFolder::new();
+    let (app, keychain) = (temp.create_folder("app"), temp.join("keychain"));
     let clock: coven::ClockRef = std::sync::Arc::new(coven::FixedClock::new(fixed_now().into()));
     let root = &bae_import_base::watched_path::host_root("/music");
-    let (shown, key) = album(root, "shown", 12, 0);
+    let (shown, key) = album(root, "shown", 12, 1, 0);
 
-    let sources = bae_store::TestSources::on(&clock);
-    let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
-        crate::TEST_SCHEMA,
-        temp.path(),
-        &sources,
-        |builder| builder,
-    )
-    .await;
-    let id = handle.store_id();
-    let db = bae_store::test_devices::store_under(handle, clock.clone());
+    let db = create_kept(crate::TEST_SCHEMA, &app, &keychain, clock.clone()).await;
     let tables = bae_import_tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(root).await.unwrap();
     let generation =
         tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
     tables.save_folder_scan_item(root, generation, &shown).await.unwrap();
-    let live = follow_left_out(&db, &key).await;
+    let reads = follow_pane_reads(&db, &key).await;
     for other in 1..=OTHER_FOLDERS {
-        let (item, _) = album(root, &format!("other {other}"), 12, other);
+        let (item, _) = album(root, &format!("other {other}"), 12, 1, other);
         tables.save_folder_scan_item(root, generation, &item).await.unwrap();
-        assert!(!live.is_marked_for_rerun(), "folder {other} is not the pane's candidate");
+        assert_eq!(marked(&reads), [""; 0], "folder {other} is not the pane's candidate");
     }
-    drop(live);
+    drop(reads);
     db.close().await.unwrap();
-    drop((tables, db));
 
-    let handle = bae_store::configure_store(sources.builder(&installation), crate::TEST_SCHEMA)
-        .open(id, |_| ())
-        .await
-        .unwrap();
-    let db = bae_store::test_devices::store_under(handle, clock);
+    let db = open_kept(crate::TEST_SCHEMA, &app, &keychain, db.store_id(), clock).await;
     let tables = bae_import_tables::ImportTables::new(db.clone());
     let generation =
         tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
-    let live = follow_left_out(&db, &key).await;
-    let (item, _) = album(root, "found after the reopen", 12, OTHER_FOLDERS + 1);
+    let reads = follow_pane_reads(&db, &key).await;
+    let (item, _) = album(root, "found after the reopen", 12, 1, OTHER_FOLDERS + 1);
     tables.save_folder_scan_item(root, generation, &item).await.unwrap();
-    assert!(!live.is_marked_for_rerun(), "the new folder is not the pane's candidate");
+    assert_eq!(marked(&reads), [""; 0], "the new folder is not the pane's candidate");
 
-    let (rescanned, _) = album(root, "shown", 13, 0);
+    let (rescanned, _) = album(root, "shown", 13, 2, 0);
     tables.save_folder_scan_item(root, generation, &rescanned).await.unwrap();
-    assert!(live.is_marked_for_rerun(), "the scan found another file in the pane's candidate");
+    assert_eq!(
+        marked(&reads),
+        reads.each_ref().map(|(name, _)| *name),
+        "the scan found another track and another image in the pane's candidate"
+    );
 }
 
 /// The folders the scan writes beside the pane's before the library closes:
@@ -96,47 +90,72 @@ async fn a_scan_of_other_folders_leaves_the_left_out_audio_unmarked() {
 /// and that a check reading a row of each draft track passes its step limit.
 const OTHER_FOLDERS: u64 = 30;
 
-/// A folder of `tracks` files under `root`, and its key. `number` is in the
-/// files' names and sets their sizes, so that folders of different numbers
-/// share no file name and hash apart.
+/// A folder under `root` of `tracks` audio files and `images` images, and its
+/// key. `number` is in the files' names and sets their sizes, so that folders
+/// of different numbers share no file name and hash apart.
 fn album(
     root: &std::path::Path,
     name: &str,
     tracks: u64,
+    images: u64,
     number: u64,
 ) -> (ScanItem, bae_import_base::CandidateKey) {
     let key = bae_import_base::CandidateKey::folder(&folder_below(root, name));
     let mut candidate = key_candidate(root, &key);
-    candidate.files.files = (1..=tracks)
-        .map(|track| {
-            let name = format!("{number}-{track:02}.flac");
-            let path = key.test_folder().join(&name);
-            CandidateFile {
-                file: ScannedFile::new(path, name, 100 * (number + 1) + track, 1)
-                    .with_test_flac_audio(),
-                role: FileRole::Audio,
-            }
-        })
-        .collect();
+    let file =
+        |name: String, size: u64| ScannedFile::new(key.test_folder().join(&name), name, size, 1);
+    let audio = (1..=tracks).map(|track| CandidateFile {
+        file: file(format!("{number}-{track:02}.flac"), 100 * (number + 1) + track)
+            .with_test_flac_audio(),
+        role: FileRole::Audio,
+    });
+    let artwork = (1..=images).map(|image| CandidateFile {
+        file: file(format!("{number}-{image:02}.jpg"), 100 * (number + 1) + tracks + image),
+        role: FileRole::Artwork,
+    });
+    candidate.files.files = audio.chain(artwork).collect();
     (ScanItem::Valid(candidate), key)
 }
 
-/// Follow the names of the audio an import of the candidate at `key` leaves
-/// out, once their first read found none.
-async fn follow_left_out(
+/// One of the pane's reads by its name, followed for how many rows it reads.
+type FollowedRead = (&'static str, crate::pane::CandidatePartFollow<usize>);
+
+/// Follow the reads of the candidate at `key`, a folder of twelve tracks and
+/// one image, once each has read it.
+async fn follow_pane_reads(
     db: &bae_store::Store,
     key: &bae_import_base::CandidateKey,
-) -> crate::pane::CandidatePartFollow<Vec<String>> {
+) -> [FollowedRead; 5] {
+    [
+        follow_rows::<PaneHeadParams, _>("head", db, key, 1).await,
+        follow_rows::<PaneAlbumArtistsParams, _>("album artists", db, key, 0).await,
+        follow_rows::<PaneImagesParams, _>("images", db, key, 1).await,
+        follow_rows::<PaneFiledAlbumParams, _>("filed album", db, key, 1).await,
+        follow_rows::<PaneLeftOutParams, _>("left-out audio", db, key, 0).await,
+    ]
+}
+
+/// Follow the read `Q` of the candidate at `key` under `name`, once its first
+/// run read `expected` rows.
+async fn follow_rows<Q, Row>(
+    name: &'static str,
+    db: &bae_store::Store,
+    key: &bae_import_base::CandidateKey,
+    expected: usize,
+) -> FollowedRead
+where
+    Q: coven::LiveReads<Rows = Vec<Row>> + for<'k> From<&'k Option<bae_import_base::CandidateKey>>,
+{
     let mut live =
-        crate::pane::follow_candidate::<PaneLeftOutParams, _>(db, Some(key.clone()), |rows| {
-            Ok(rows
-                .into_iter()
-                .map(|row| row.unread.unread.relative_path().to_string())
-                .collect::<Vec<_>>())
-        });
-    let left_out = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert!(left_out.is_empty(), "the draft plays each file of the folder: {left_out:?}");
-    live
+        crate::pane::follow_candidate::<Q, _>(db, Some(key.clone()), |rows| Ok(rows.len()));
+    let rows = live.next_inline().await.expect("the query stays open").result.unwrap();
+    assert_eq!(rows, expected, "the rows of the {name}");
+    (name, live)
+}
+
+/// The names of the reads that a write has marked for a rerun.
+fn marked(reads: &[FollowedRead]) -> Vec<&'static str> {
+    reads.iter().filter(|(_, live)| live.is_marked_for_rerun()).map(|(name, _)| *name).collect()
 }
 
 /// What another folder's identification stores in the tables that hold a

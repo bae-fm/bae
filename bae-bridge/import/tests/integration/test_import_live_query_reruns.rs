@@ -1,8 +1,9 @@
 //! Which of the import screen's live queries a scan's writes rerun. The reads
-//! of the pane's head, of its draft's summary and of a candidate's cover
-//! picker read only their candidate's rows, so a scan writing other folders
-//! must not rerun them. Each folder holds one file of a size no other folder's file has, so
-//! each write stores rows of its own, as a real scan's folders do.
+//! of the pane's head, of its draft's summary, of its track table and of a
+//! candidate's cover picker read only their candidate's rows, so a scan writing
+//! other folders must not rerun them. Each folder holds one file of a size no
+//! other folder's file has, so each write stores rows of its own, as a real
+//! scan's folders do.
 
 use bae_import::folder_scanner::{
     CandidateFile, CategorizedFiles, FileRole, ScanItem, ScannedAudio, ScannedFile,
@@ -78,8 +79,17 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     pane.requests().set(Some(key.clone())).unwrap();
     let mut summary = services.subscribe_import_candidate_summary_query_for_test();
     summary.requests().set(Some(key.clone())).unwrap();
+    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
+    tracks.requests().set(Some(key.clone())).unwrap();
     pane.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
     summary.next_inline().await.expect("the draft runs").result.unwrap().expect("the draft reads");
+    tracks
+        .next_inline()
+        .await
+        .expect("the track table runs")
+        .result
+        .unwrap()
+        .expect("the track table reads");
 
     // Coven marks a query for a commit only when the commit changes a row the
     // query's conditions allow, so one scan write of another folder shows
@@ -90,6 +100,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         .unwrap();
     assert!(!pane.is_marked_for_rerun(), "the scan's write of another folder marks the pane");
     assert!(!summary.is_marked_for_rerun(), "the scan's write of another folder marks the summary");
+    assert!(!tracks.is_marked_for_rerun(), "the scan's write of another folder marks the tracks");
 
     // A write of the seed's row marks the pane, so the pane was watching.
     tables.set_import_candidate_skipped(&seed_candidate.path, true).await.unwrap();
