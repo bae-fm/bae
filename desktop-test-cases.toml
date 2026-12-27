@@ -5063,7 +5063,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::aBioFromAnotherSourceHasNoDiscogsNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::seeAllHasTheNoticeForMembersThePageDoesNotShow",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::theDiscogsNoticeOpensThePageWithTheData",
@@ -5078,6 +5077,5 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::peopleWithNoDiscogsPageHaveNoNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::theArrowKeysPassOverTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::theDiscogsNoticeOpensTheSearchPage",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+OpenedAgain.swift::aSheetOpenedAgainMarksTheNameItShowsOnceRefused",
 ]

@@ -351,6 +351,7 @@ impl SectionStage {
                 menus.clone(),
                 theme.clone(),
                 strings.clone(),
+                Rc::new(|url, _, _| panic!("nothing opens {url}")),
                 cx,
             );
             let folder_entry =

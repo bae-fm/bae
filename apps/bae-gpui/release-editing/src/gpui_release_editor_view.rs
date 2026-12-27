@@ -34,10 +34,10 @@ use crate::{
     release_editor_catalog_search::{CatalogSearchHost, ReleaseEditorCatalogSearch},
     AlbumSearchServices, AuditionActions, CatalogSearchParts, CoverWellCommands, GpuiReleaseEditor,
     ImportImageList, LinkedRecords, PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices,
-    ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
-    ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseMetadataCommand,
-    ReleaseMetadataEditSession, ReleaseSave, ReleaseSaveRow, ReleaseSessionChange,
-    ReleaseTrackTableActions, SheetCaptionActions,
+    ReleaseEditorActionRow, ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent,
+    ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand,
+    ReleaseMetadataCommand, ReleaseMetadataEditSession, ReleaseSave, ReleaseSaveRow,
+    ReleaseSessionChange, ReleaseTrackTableActions, SheetCaptionActions,
 };
 
 mod gpui_album_edit;
@@ -360,10 +360,10 @@ where
             }
             ReleaseSessionChange::Head => {
                 if let Some(head) = session.head() {
-                    let (cover, source_audio, records) = head_parts(head);
+                    let (cover, source_audio, catalogs) = head_parts(head);
                     let open = Some(self.cover_commands(cx));
                     editor.update(cx, |editor, cx| {
-                        editor.set_head(cover, open, source_audio, records, cx)
+                        editor.set_head(cover, open, source_audio, catalogs, cx)
                     });
                 }
             }
@@ -462,7 +462,7 @@ where
         head: &BridgeReleaseEditHead,
         cx: &mut Context<Self>,
     ) -> ReleaseEditorContent {
-        let (cover, source_audio, records) = head_parts(head);
+        let (cover, source_audio, catalogs) = head_parts(head);
         let images = self.images(cx);
         let cover_commands = Some(self.cover_commands(cx));
         let session = self.session.read(cx);
@@ -474,7 +474,7 @@ where
             cover_commands,
             can_identify: true,
             source_audio,
-            records,
+            catalogs,
             album: session.filed_album().cloned(),
             images,
             tracks: session.tracks().cloned(),
@@ -759,13 +759,14 @@ where
 }
 
 /// What the card shows of the release's head: its cover, the summary of its audio and its
-/// catalog records.
+/// catalogs.
 fn head_parts(
     head: &BridgeReleaseEditHead,
-) -> (Option<BridgeCoverImageSource>, Option<BridgeSourceAudioSummary>, Option<LinkedRecords>) {
+) -> (Option<BridgeCoverImageSource>, Option<BridgeSourceAudioSummary>, ReleaseEditorCatalogs) {
     let cover = head.cover.clone().map(|image| BridgeCoverImageSource::Library { image });
     // The library files a release under a catalog's release, never an album alone.
     let records =
         head.records.clone().map(|records| LinkedRecords { records, pressing_unknown: false });
-    (cover, head.source_audio.clone(), records)
+    let catalogs = ReleaseEditorCatalogs { records, discogs_page: head.discogs_page.clone() };
+    (cover, head.source_audio.clone(), catalogs)
 }

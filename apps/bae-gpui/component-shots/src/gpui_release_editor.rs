@@ -24,9 +24,9 @@ use bae_gpui_fixtures::{album::editor::sheet, cd_flac};
 use bae_gpui_release_editing::{
     AlbumSearchServices, AuditionActions, CoverWellCommands, GpuiReleaseEditor,
     ImportCommitControls, ImportDestinationChoice, ImportImageList, LinkedRecords,
-    ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
-    ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
-    ReleaseTrackTableActions, SheetCaptionActions,
+    ReleaseEditorActionRow, ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent,
+    ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave,
+    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
 };
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
@@ -60,11 +60,14 @@ struct Row {
     left_out: bool,
     retry: bool,
     searching: bool,
+    /// The release has a Discogs record too, and shows data from it.
+    from_discogs: bool,
     changed: bool,
     reading: bool,
 }
 
 const IMPORT: Row = Row {
+    from_discogs: false,
     saves: false,
     blank: false,
     unread: false,
@@ -80,7 +83,7 @@ const IMPORT: Row = Row {
 
 const SAVE: Row = Row { saves: true, ..IMPORT };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
     component("gpui.component.release-editor.import", |w, cx| draw(IMPORT, w, cx)),
     component("gpui.component.release-editor.two-labels", |w, cx| {
         draw(Row { two_labels: true, ..IMPORT }, w, cx)
@@ -114,6 +117,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         draw(Row { changed: true, reading: true, ..SAVE }, w, cx)
     }),
     component("gpui.component.release-editor.save-album-picker-open", |w, cx| draw(SAVE, w, cx)),
+    component("gpui.component.release-editor.save-data-from-discogs", |w, cx| {
+        draw(Row { from_discogs: true, ..SAVE }, w, cx)
+    }),
 ];
 
 /// Press the album's pop-up, which opens its choices over it.
@@ -378,19 +384,31 @@ fn content(row: Row) -> ReleaseEditorContent {
         }),
         can_identify: true,
         source_audio,
-        records: (!row.blank).then(|| LinkedRecords {
-            records: vec![BridgeReleaseRecord {
-                catalog: BridgeCatalog::MusicBrainz,
-                url: url::Url::parse("https://example.com/release").expect("a valid address"),
-            }],
-            pressing_unknown: false,
-        }),
+        catalogs: catalogs(row),
         album: (!row.blank).then(album),
         images,
         tracks: (!row.unread).then(|| tracks(row)),
         files: (!row.unread).then(files),
         actions: actions(row),
     }
+}
+
+fn catalogs(row: Row) -> ReleaseEditorCatalogs {
+    let record = |catalog, address| BridgeReleaseRecord {
+        catalog,
+        url: url::Url::parse(address).expect("a valid address"),
+    };
+    let discogs = row
+        .from_discogs
+        .then(|| record(BridgeCatalog::Discogs, "https://example.com/discogs-release"));
+    let records = (!row.blank).then(|| {
+        let musicbrainz = record(BridgeCatalog::MusicBrainz, "https://example.com/release");
+        LinkedRecords {
+            records: std::iter::once(musicbrainz).chain(discogs.clone()).collect(),
+            pressing_unknown: false,
+        }
+    });
+    ReleaseEditorCatalogs { records, discogs_page: discogs.map(|record| record.url) }
 }
 
 fn commands() -> ReleaseEditorCommands {

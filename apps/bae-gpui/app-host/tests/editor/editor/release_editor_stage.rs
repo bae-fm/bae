@@ -5,9 +5,9 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::BridgeTrackTableSide;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::{
-    AuditionActions, GpuiReleaseEditor, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave,
-    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
+    AuditionActions, GpuiReleaseEditor, ReleaseEditorActionRow, ReleaseEditorCatalogs,
+    ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup,
+    ReleaseFormCommand, ReleaseSave, ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
 };
 use gpui::{Context, Window};
 
@@ -65,7 +65,7 @@ pub(super) async fn open(sides: Vec<BridgeTrackTableSide>) -> EditorWindow {
             cover_commands: None,
             can_identify: true,
             source_audio: None,
-            records: None,
+            catalogs: ReleaseEditorCatalogs { records: None, discogs_page: None },
             album: None,
             images: None,
             tracks: Some(sides),

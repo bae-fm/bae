@@ -38,9 +38,9 @@ use crate::{
     AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, GpuiReleaseEditor,
     ImportCommitControls, ImportDestinationChoice, ImportImageList, ImportMappingActions,
     ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser, LinkedRecords,
-    PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup,
-    ReleaseMetadataCommand, ReleaseTrackTableActions,
+    PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow, ReleaseEditorCatalogs,
+    ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldWriter,
+    ReleaseFieldsSetup, ReleaseMetadataCommand, ReleaseTrackTableActions,
 };
 
 /// What the pane asks of its window.
@@ -375,7 +375,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cover_commands: self.cover_commands(&summary, cx),
             can_identify: !self.parts.mapping.is_applying(&reads.key, cx),
             source_audio: summary.source_audio.clone(),
-            records: records(&summary),
+            catalogs: catalogs(&summary),
             album: self.album(cx),
             images: self.pictures(cx),
             tracks: sides,
@@ -557,8 +557,8 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
                     let (values, offers) =
                         (summary.metadata_draft.clone(), summary.pressing_offers.clone());
                     editor.set_values(values, offers, window, cx);
-                    let records = records(&summary);
-                    editor.set_head(summary.cover, commands, summary.source_audio, records, cx);
+                    let catalogs = catalogs(&summary);
+                    editor.set_head(summary.cover, commands, summary.source_audio, catalogs, cx);
                     editor.set_album(album, cx);
                 });
                 self.show_actions(cx);
@@ -664,11 +664,13 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     }
 }
 
-/// The catalog records of the draft's link.
-fn records(summary: &BridgeCandidateDraftSummary) -> Option<LinkedRecords> {
+/// What the card shows of the catalogs that describe the draft.
+fn catalogs(summary: &BridgeCandidateDraftSummary) -> ReleaseEditorCatalogs {
     let pressing_unknown =
         matches!(summary.release_link, Some(BridgeReleaseLink::AlbumWithoutPressing));
-    summary.records.clone().map(|records| LinkedRecords { records, pressing_unknown })
+    let records =
+        summary.records.clone().map(|records| LinkedRecords { records, pressing_unknown });
+    ReleaseEditorCatalogs { records, discogs_page: summary.discogs_page.clone() }
 }
 
 impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> Render

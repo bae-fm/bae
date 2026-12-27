@@ -11,6 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{PopUpChoose, WindowAction};
 use bae_gpui_components::OpenWebPage;
 use gpui::SharedString;
+use url::Url;
 
 use crate::{
     AlbumPickAction, CoverWellCommands, ImportImageList, MetadataAction, ReleaseSave,
@@ -28,7 +29,7 @@ pub struct ReleaseEditorCommands {
     /// Drops the release's link and its records.
     pub unlink: WindowAction,
     pub pick_album: AlbumPickAction,
-    /// Opens a catalog record's page.
+    /// Opens a catalog's page.
     pub open_web_page: OpenWebPage,
     /// What the track table's and the files' controls do.
     pub tracks: Rc<ReleaseTrackTableActions>,
@@ -47,8 +48,7 @@ pub struct ReleaseEditorContent {
     pub can_identify: bool,
     /// The audio's codec, rate and depth; `None` where nothing has read the files.
     pub source_audio: Option<BridgeSourceAudioSummary>,
-    /// `None` while no catalog record describes the release.
-    pub records: Option<LinkedRecords>,
+    pub catalogs: ReleaseEditorCatalogs,
     /// The album the release files under; `None` while the draft is blank.
     pub album: Option<BridgeDraftAlbum>,
     pub images: Option<ImportImageList>,
@@ -57,6 +57,17 @@ pub struct ReleaseEditorContent {
     /// The files no track plays from; `None` while there are none.
     pub files: Option<Rc<[BridgeMappingFileRow]>>,
     pub actions: ReleaseEditorActionRow,
+}
+
+/// What the card shows of the catalogs that describe the release.
+#[derive(Clone)]
+pub struct ReleaseEditorCatalogs {
+    /// `None` while no catalog record describes the release, and the card then draws no records
+    /// line and no Unlink.
+    pub records: Option<LinkedRecords>,
+    /// The page the Discogs data notice under the records opens; `None` where the card shows no
+    /// Discogs data.
+    pub discogs_page: Option<Url>,
 }
 
 /// The catalog records that describe a release.

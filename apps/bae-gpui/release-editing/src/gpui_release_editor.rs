@@ -19,7 +19,7 @@ use gpui::{
 
 use crate::{
     AlbumSearchServices, CoverWellCommands, GpuiImportImages, GpuiImportTable, GpuiReleaseFiles,
-    ImportImageList, LinkedRecords, PeoplePickerServices, ReleaseEditorActionRow,
+    ImportImageList, PeoplePickerServices, ReleaseEditorActionRow, ReleaseEditorCatalogs,
     ReleaseEditorCommands, ReleaseEditorContent, ReleaseFieldsSetup, ReleaseFileList,
     TrackTableSetup,
 };
@@ -147,18 +147,18 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
         self.card.update(cx, |card, cx| card.set_values(values, offers, album_artists, window, cx));
     }
 
-    /// Takes the release's cover and what it does, the summary of its audio and its catalog
-    /// records.
+    /// Takes the release's cover and what it does, the summary of its audio and its catalogs.
     pub fn set_head(
         &mut self,
         cover: Option<BridgeCoverImageSource>,
         cover_commands: Option<CoverWellCommands>,
         source_audio: Option<BridgeSourceAudioSummary>,
-        records: Option<LinkedRecords>,
+        catalogs: ReleaseEditorCatalogs,
         cx: &mut Context<Self>,
     ) {
-        self.card
-            .update(cx, |card, cx| card.set_head(cover, cover_commands, source_audio, records, cx));
+        self.card.update(cx, |card, cx| {
+            card.set_head(cover, cover_commands, source_audio, catalogs, cx)
+        });
     }
 
     pub fn set_album(&mut self, album: Option<BridgeDraftAlbum>, cx: &mut Context<Self>) {

@@ -170,7 +170,8 @@ pub use release_cover_writes::ReleaseCoverWrites;
 pub use release_editor_catalog_search::CatalogSearchParts;
 pub use release_editor_content::{
     ImportCommitControls, ImportDestinationChoice, LinkedRecords, ReleaseEditorActionRow,
-    ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand, ReleaseSaveRow,
+    ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand,
+    ReleaseSaveRow,
 };
 pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
 pub use release_file_row::{GpuiReleaseFileRow, ReleaseFileAction};

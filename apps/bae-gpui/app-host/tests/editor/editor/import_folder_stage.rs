@@ -63,6 +63,8 @@ pub(super) struct FolderStage {
     pub(super) shown: Rc<RefCell<Vec<Vec<u8>>>>,
     /// The pictures the pane asked to open, by file id.
     pub(super) opened: Rc<RefCell<Vec<String>>>,
+    /// The web pages the pane opened.
+    pub(super) opened_pages: Rc<RefCell<Vec<String>>>,
 }
 
 /// What the window's build hands back to the stage.
@@ -90,6 +92,8 @@ impl FolderStage {
         let showing = shown_folders.clone();
         let opened: Rc<RefCell<Vec<String>>> = Rc::default();
         let opening = opened.clone();
+        let opened_pages: Rc<RefCell<Vec<String>>> = Rc::default();
+        let pages = opened_pages.clone();
         let built: Rc<RefCell<Option<Built>>> = Rc::default();
         let (commands, reads, queries) = (importer.clone(), identify.clone(), candidates.clone());
         let (told, started, made) = (errors.clone(), imported.clone(), built.clone());
@@ -186,7 +190,7 @@ impl FolderStage {
                     report: Rc::new(|error, _, _| panic!("{error:?}")),
                 },
                 view_in_library: Rc::new(|_, _, _| panic!("nothing shows the library")),
-                open_web_page: Rc::new(|url, _, _| panic!("nothing opens {url}")),
+                open_web_page: Rc::new(move |url, _, _| pages.borrow_mut().push(url.to_string())),
                 select_destination: Rc::new(|_, _, _| panic!("nothing picks a destination")),
                 import: Rc::new(move |key, _, _| started.borrow_mut().push(key)),
             };
@@ -249,6 +253,7 @@ impl FolderStage {
             imported,
             shown: shown_folders,
             opened,
+            opened_pages,
         }
     }
 

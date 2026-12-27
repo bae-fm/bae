@@ -23,19 +23,21 @@ use bae_gpui_bae_kit_views::{
     AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, MeasuredHeight,
     NoticeAction, NoticeHeading, NoticeLook, NoticeRow,
 };
-use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
+use bae_gpui_components::{
+    GpuiDiscogsDataNotice, GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep,
+};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, Role, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Div, Empty, Entity,
+    FocusHandle, IntoElement, ParentElement, Render, Role, SharedString, Styled, Window,
 };
 
 use super::ReleaseEditorSetup;
 use crate::{
     CoverWellActions, CoverWellCommands, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
     GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
-    LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand,
-    ReleaseMetadataLayout, SourceAudioLine,
+    LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCatalogs,
+    ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots,
+    ReleaseMetadataCommand, ReleaseMetadataLayout, SourceAudioLine,
 };
 
 /// What the header's slots read, apart from the form's values.
@@ -82,7 +84,7 @@ pub(crate) struct ReleaseEditorCard<S, H> {
     strings: Entity<Strings>,
     slots: Entity<Slots<H>>,
     header: Entity<GpuiReleaseMetadataHeader<S, H>>,
-    records: Option<LinkedRecords>,
+    catalogs: ReleaseEditorCatalogs,
     actions: ReleaseEditorActionRow,
     /// The step of the catalog apply that runs.
     applying: Entity<GpuiProgressContainer>,
@@ -141,7 +143,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             strings,
             slots,
             header,
-            records: content.records,
+            catalogs: content.catalogs,
             actions: content.actions,
             applying,
             editable: true,
@@ -178,7 +180,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         cover: Option<BridgeCoverImageSource>,
         cover_commands: Option<CoverWellCommands>,
         source_audio: Option<BridgeSourceAudioSummary>,
-        records: Option<LinkedRecords>,
+        catalogs: ReleaseEditorCatalogs,
         cx: &mut Context<Self>,
     ) {
         self.slots.update(cx, |slots, cx| {
@@ -187,7 +189,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             slots.source_audio = source_audio;
             cx.notify();
         });
-        self.records = records;
+        self.catalogs = catalogs;
         cx.notify();
     }
 
@@ -389,8 +391,35 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         .element(self.setup.fields.stack.downgrade(), &self.strings, theme, cx)
     }
 
-    fn records_line(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let LinkedRecords { records, pressing_unknown } = self.records.clone()?;
+    /// The records line and Discogs' data notice under it, below a rule; `None` while the
+    /// release has neither.
+    fn catalogs_block(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let ReleaseEditorCatalogs { records, discogs_page } = self.catalogs.clone();
+        if records.is_none() && discogs_page.is_none() {
+            return None;
+        }
+        let line = records.map(|records| self.records_line(records, cx));
+        let notice = discogs_page.map(|page| GpuiDiscogsDataNotice {
+            id: "release-editor-discogs-data-notice".into(),
+            page,
+            on_stage: false,
+            theme: self.theme.read(cx).theme(),
+            open: self.commands.open_web_page.clone(),
+        });
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(ThemeSpace::RELATED)
+                .child(GpuiDivider::horizontal().element(self.theme.read(cx).theme(), window))
+                .children(line)
+                .children(notice)
+                .into_any_element(),
+        )
+    }
+
+    fn records_line(&self, linked: LinkedRecords, cx: &mut Context<Self>) -> Div {
+        let LinkedRecords { records, pressing_unknown } = linked;
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let unknown = pressing_unknown.then(|| {
@@ -426,7 +455,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             cx,
         );
         let links = GpuiRecordLinks { records, theme, open: self.commands.open_web_page.clone() };
-        let row = div()
+        div()
             .flex()
             .w_full()
             .items_center()
@@ -434,16 +463,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             .child(links)
             .children(unknown)
             .child(div().flex_1().min_w(ThemeSpace::GROUP))
-            .child(button);
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(ThemeSpace::RELATED)
-                .child(GpuiDivider::horizontal().element(theme, window))
-                .child(row)
-                .into_any_element(),
-        )
+            .child(button)
     }
 }
 
@@ -452,7 +472,7 @@ impl<S: PersonSources, H: ImageCore> Render for ReleaseEditorCard<S, H> {
         ViewWorkCounter::render(window, cx);
         let bar = self.identify_bar(window, cx);
         let notices = self.notices(cx);
-        let records = self.records_line(window, cx);
+        let catalogs = self.catalogs_block(window, cx);
         let theme = self.theme.read(cx).theme();
         let measure = self.height.measure(cx);
         div()
@@ -468,7 +488,7 @@ impl<S: PersonSources, H: ImageCore> Render for ReleaseEditorCard<S, H> {
             .child(bar)
             .children(notices)
             .child(self.header.clone())
-            .when_some(records, |card, records| card.child(records))
+            .children(catalogs)
             .child(measure.absolute().inset_0())
     }
 }

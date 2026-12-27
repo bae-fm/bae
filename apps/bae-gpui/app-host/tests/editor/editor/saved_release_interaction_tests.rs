@@ -602,6 +602,32 @@ async fn the_record_row_stands_close_under_its_divider(_cx: &mut TestAppContext)
     editor.finish();
 }
 
+/// The tests of Discogs' data notice under the release's catalog records.
+mod discogs {
+    use super::*;
+
+    const WORDS: &str = "Data provided by Discogs.";
+    const NOTICE: &str = "release-editor-discogs-data-notice";
+    const PAGE: &str = "https://www.discogs.com/release/7";
+
+    #[gpui::test]
+    async fn the_discogs_notice_opens_the_page_with_the_data(_cx: &mut TestAppContext) {
+        let mut editor =
+            SavedEditor::open(linked_form(), |_, edit| panic!("nothing is edited: {edit:?}")).await;
+        assert_eq!(editor.painted(WORDS), 0);
+        let mut head = linked_form().head.expect("a saved release has a head");
+        head.discogs_page = Some(PAGE.parse().expect("a catalog's page is a web address"));
+        editor.editing.publish_head(head);
+        editor.window.app.settle().unwrap();
+        assert_eq!(editor.painted(WORDS), 1);
+
+        editor.press("Open the Discogs page", NOTICE);
+
+        assert_eq!(*editor.opened_pages.borrow(), [PAGE]);
+        editor.finish();
+    }
+}
+
 impl SavedEditor {
     /// Click at `position` and let the app settle.
     fn click_at(&mut self, position: Point<Pixels>) {

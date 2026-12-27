@@ -1,6 +1,6 @@
 //! A saved release's editor in its sheet, over fake core.
 
-use std::{rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) use bae_gpui_app_host::editor_fixtures::{saved, Galleries};
 use bae_gpui_app_host::{editor_fixtures::saved_release_parts, release_gallery, stage::theme};
@@ -106,6 +106,8 @@ pub(super) struct SavedEditor {
     pub(super) galleries: Galleries,
     /// Answers the pictures' reads.
     pub(super) images: Arc<FakeImages>,
+    /// The pages the editor opened.
+    pub(super) opened_pages: Rc<RefCell<Vec<String>>>,
 }
 
 /// What the window's people pickers and pictures read, beside the form.
@@ -237,9 +239,11 @@ impl SavedEditor {
         };
 
         let (built, built_parts) = std::sync::mpsc::channel::<Built>();
+        let opened_pages: Rc<RefCell<Vec<String>>> = Rc::default();
         let build = {
             let (editing, search, line) = (editing.clone(), search.clone(), line.clone());
             let galleries = galleries.clone();
+            let pages = opened_pages.clone();
             move |window: &mut Window, cx: &mut Context<SavedRoot>| {
                 let root = cx.focus_handle();
                 let theme = GpuiWindowTheme::fixed(theme(), cx);
@@ -267,6 +271,7 @@ impl SavedEditor {
                     stack.clone(),
                     theme,
                     strings,
+                    Rc::new(move |url, _, _| pages.borrow_mut().push(url.to_string())),
                     cx,
                 );
                 let (opening, pane) = match opened {
@@ -305,7 +310,7 @@ impl SavedEditor {
         window.input.resize(size(px(1200.), px(1100.)));
         window.app.settle().unwrap();
         let Built { alert } = built_parts.recv().expect("the window was built");
-        Self { window, editing, search, alert, galleries, images: fake_images }
+        Self { window, editing, search, alert, galleries, images: fake_images, opened_pages }
     }
 
     /// Whether the sheet shows.

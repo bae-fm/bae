@@ -21,7 +21,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
-use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_components::{EditingCommitCommands, OpenWebPage};
 use bae_gpui_fake_core::{
     fake_config, FakeCandidateSearch, FakeDetailAnswers, FakeImages, FakeImporter, FakePeople,
     FakePeopleFixtures, FakePictureText, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
@@ -183,6 +183,7 @@ pub fn saved_release_parts(
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
+    open_web_page: OpenWebPage,
     cx: &mut App,
 ) -> SavedReleaseEditorParts<FakeReleaseEditing, FakeImporter, FakePeople, FakeImages> {
     let unanswered = UnansweredCount::default();
@@ -293,7 +294,7 @@ pub fn saved_release_parts(
         gallery,
         cover_writes,
         read_document,
-        Rc::new(|url, _, _| panic!("nothing opens {url}")),
+        open_web_page,
         Rc::new(|_, _, _| panic!("nothing plays")),
     )
 }

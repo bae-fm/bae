@@ -920,3 +920,29 @@ async fn the_folder_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
     assert_focus_order(&mut stage.window, &controls);
     stage.finish();
 }
+
+/// The tests of Discogs' data notice under the draft's catalog records.
+mod discogs {
+    use super::*;
+
+    const WORDS: &str = "Data provided by Discogs.";
+    const PAGE: &str = "https://www.discogs.com/release/7";
+
+    #[gpui::test]
+    async fn the_discogs_notice_opens_the_page_with_the_data(_cx: &mut TestAppContext) {
+        let mut stage = FolderStage::showing_a_draft().await;
+        assert_eq!(stage.window.times_painted(WORDS), 0);
+        let (_, mut summary) = shown_release(&mut stage);
+        summary.discogs_page = Some(PAGE.parse().expect("a catalog's page is a web address"));
+        stage.candidates.summary.answer(FIRST.to_vec(), Some(summary));
+        stage.window.app.settle().unwrap();
+        assert_eq!(stage.window.times_painted(WORDS), 1);
+
+        stage.window.input("Open the Discogs page", |input| {
+            input.click("release-editor-discogs-data-notice")
+        });
+
+        assert_eq!(*stage.opened_pages.borrow(), [PAGE]);
+        stage.finish();
+    }
+}

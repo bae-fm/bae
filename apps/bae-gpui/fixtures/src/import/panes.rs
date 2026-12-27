@@ -439,6 +439,7 @@ fn low_tide_hours_draft() -> BridgeCandidateDraftSummary {
             .parse()
             .expect("a catalog's page is a web address"),
     };
+    draft.discogs_page = Some(discogs.url.clone());
     draft.records.as_mut().expect("the draft is read from a record").push(discogs);
     draft
 }

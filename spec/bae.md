@@ -4642,8 +4642,8 @@ three places. Only the actions differ:
 Metadata menu, then its actions. The release summary shows the cover, the
 album's title, artists and year, the audio line and the album picker, then
 the pressing's fields, and ends with the
-release's catalog records and *Unlink*, on macOS with Discogs' data notice under
-them where the release shows data from Discogs (*Records and Unlink*); the
+release's catalog records and *Unlink*, on desktops with Discogs' data notice
+under them where the release shows data from Discogs (*Records and Unlink*); the
 release's images; the track table;
 and the *Files* list. A part with nothing to show is left out: no audio line
 where nothing read the files, no album picker while a Found folder's draft is
@@ -4778,7 +4778,7 @@ save then writes the release with no records and leaves it in its album unless
 the person picked another. A catalog applied after Unlink links the release to
 that catalog's records. On Windows and Linux the card's catalog links wrap
 whole, with 12 points between two links on a line and 4 points between lines.
-On macOS, Discogs' data notice (§2.5, *Discogs' data notice*) is under the
+On desktops, Discogs' data notice (§2.5, *Discogs' data notice*) is under the
 records, under the card's rule, also where the card has no records after
 *Unlink*. In a Found folder's pane it shows where the draft's values were read
 from a Discogs release or one that took values from Discogs, and opens that
