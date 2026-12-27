@@ -82,21 +82,11 @@ public final class BuiltRows<Mark: Equatable> {
 
     private let container: Container
     private let views = NSHashTable<BuiltRowView<Mark>>.weakObjects()
-    /// Whether a row in no scroll view was reported, which each of them would
-    /// be.
-    private var reportedNoScroll = false
+    /// Whether a row that no scroll view can keep was reported, which each of
+    /// them would be.
+    private var reportedUnkept = false
 
-    public private(set) weak var scrollView: PlatformScrollView? {
-        didSet {
-            guard let scrollView, scrollView !== oldValue else { return }
-            watch = ScrollWatch(
-                scrollView,
-                onScroll: { [weak self] in self?.changed() },
-                onResize: { [weak self] in self?.layoutChanged() }
-            )
-            onJoin()
-        }
-    }
+    public private(set) weak var scrollView: PlatformScrollView?
     private var watch: ScrollWatch?
     /// Hears that a row is in a scroll view.
     var onJoin: () -> Void = {}
@@ -121,22 +111,51 @@ public final class BuiltRows<Mark: Equatable> {
             let scroll = view.scrollViewAncestor
         #endif
         guard let scroll else {
-            if !reportedNoScroll {
-                reportedNoScroll = true
-                logger.reportBug(
-                    operation: "find the scroll view of a list's rows",
-                    detail: AppBug(
-                        "a row is in no scroll view",
-                        localDetail: "the row \(view.mark)"
-                    ),
-                    to: bugReports
-                )
-            }
+            reportUnkept(view, "a row is in no scroll view", to: bugReports)
             return
         }
-        scrollView = scroll
+        if scroll !== scrollView {
+            #if canImport(AppKit)
+                guard let content = scroll.documentView else {
+                    reportUnkept(
+                        view,
+                        "the scroll view that a row is in has no content",
+                        to: bugReports
+                    )
+                    return
+                }
+                watch = ScrollWatch(
+                    clip: scroll.contentView,
+                    content: content,
+                    onScroll: { [weak self] in self?.changed() },
+                    onResize: { [weak self] in self?.layoutChanged() }
+                )
+            #else
+                watch = ScrollWatch(
+                    scroll,
+                    onScroll: { [weak self] in self?.changed() },
+                    onResize: { [weak self] in self?.layoutChanged() }
+                )
+            #endif
+            scrollView = scroll
+            onJoin()
+        }
         views.add(view)
         layoutChanged()
+    }
+
+    private func reportUnkept(
+        _ view: BuiltRowView<Mark>,
+        _ problem: StaticString,
+        to bugReports: BugReports?
+    ) {
+        guard !reportedUnkept else { return }
+        reportedUnkept = true
+        logger.reportBug(
+            operation: "find the scroll view of a list's rows",
+            detail: AppBug(problem, localDetail: "the row \(view.mark)"),
+            to: bugReports
+        )
     }
 
     /// Gives one element at once, and one after the scroll view scrolls,

@@ -12,15 +12,16 @@ final class ScrollWatch: NSObject {
     private let onResize: () -> Void
 
     #if canImport(AppKit)
+        /// Watch the scroll view whose `clip` shows a part of its `content`.
         init(
-            _ scrollView: PlatformScrollView,
+            clip: NSClipView,
+            content: NSView,
             onScroll: @escaping () -> Void,
             onResize: @escaping () -> Void
         ) {
             self.onScroll = onScroll
             self.onResize = onResize
             super.init()
-            let clip = scrollView.contentView
             clip.postsBoundsChangedNotifications = true
             NotificationCenter.default.addObserver(
                 self,
@@ -28,7 +29,6 @@ final class ScrollWatch: NSObject {
                 name: NSView.boundsDidChangeNotification,
                 object: clip
             )
-            guard let content = scrollView.documentView else { return }
             content.postsFrameChangedNotifications = true
             NotificationCenter.default.addObserver(
                 self,
