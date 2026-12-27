@@ -1372,6 +1372,7 @@ task_types = [
     "bae_bridge_import::screens::detail::InvalidCandidateFilesSubscription",
     "bae_bridge_import::screens::detail::InvalidCandidateHeadSubscription",
     "bae_bridge_import::screens::detail::InvalidCandidateImagesSubscription",
+    "bae_bridge_import::screens::detail::SheetLineChoicesSubscription",
     "bae_bridge_settings::screens::InvitesSubscription",
     "bae_bridge_settings::screens::LibraryNameSubscription",
     "bae_bridge_search::screens::LibrarySearchSubscription",
