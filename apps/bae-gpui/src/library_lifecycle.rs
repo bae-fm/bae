@@ -311,13 +311,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     #[cfg(all(debug_assertions, feature = "test-utils"))]
     pub const SESSION_CHANGE_WORK: &'static str = CHANGE_LIBRARY_SESSION;
 
-    pub fn pending_locked_library_id(&self) -> Option<&str> {
-        match &self.screen {
-            AppScreen::KeychainLocked { library_id } => Some(library_id),
-            _ => None,
-        }
-    }
-
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub fn unanswered_reads(&self) -> usize {
         self.lifecycle.services.as_ref().map_or(0, |services| services.wiring.unanswered().value())

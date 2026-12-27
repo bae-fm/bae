@@ -76,13 +76,15 @@ use std::{borrow::Cow, io};
 use std::{rc::Rc, sync::Arc};
 
 use app_screen::{AppScreen, LoadingWork};
+#[cfg(any(test, feature = "test-utils"))]
+use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::{
         system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
     },
     text,
-    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiWindowTheme, ThemeSpace},
     BridgeHost, CauseChain,
 };
 #[cfg(any(test, feature = "test-utils"))]
@@ -303,9 +305,10 @@ pub fn open_window(
     )
 }
 
-/// Opens the window after taking its first locale snapshot. Tests and shots
-/// supply their own preference source.
-pub fn open_window_with_locales(
+/// Opens the window after taking its first locale snapshot from the test's own
+/// preference source.
+#[cfg(test)]
+fn open_window_with_locales(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
@@ -324,8 +327,9 @@ pub fn open_window_with_locales(
     )
 }
 
-/// Opens a window in the theme supplied by a shot or test.
-pub fn open_fixed_window(
+/// Opens a window in the theme that a test supplies.
+#[cfg(test)]
+fn open_fixed_window(
     theme: GpuiTheme,
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,

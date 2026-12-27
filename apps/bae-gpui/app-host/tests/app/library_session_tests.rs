@@ -494,6 +494,11 @@ fn session_calls(app: &FakeApp) -> Vec<RecordedCall> {
         .collect()
 }
 
+/// Whether the window shows that a library's keychain is locked, with its *Try again*.
+fn shows_the_locked_screen(app: &mut FakeApp) -> bool {
+    app.window.visual.debug_bounds("retry-library").is_some()
+}
+
 fn switch(app: &mut FakeApp, id: &str) {
     app.cx.update(|cx| {
         app.root.update(cx, |root, _, cx| root.switch_library(id.into(), cx)).unwrap().unwrap();
@@ -545,26 +550,19 @@ async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mu
                 let failure = root.load_error(cx).expect("the switch failed");
                 assert_eq!(failure.step, LoadStep::Open { library_id: "library-2".into() });
                 assert_eq!(failure.action, Some(LoadAction::Retry));
-                assert!(root.pending_locked_library_id().is_none());
             })
             .unwrap();
     });
+    assert!(!shows_the_locked_screen(&mut app));
     switch(&mut app, "library-3");
     app.cx.update(|cx| {
-        app.root
-            .update(cx, |root, _, cx| {
-                assert!(root.load_error(cx).is_none());
-                assert_eq!(root.pending_locked_library_id(), Some("library-3"));
-            })
-            .unwrap();
+        app.root.update(cx, |root, _, cx| assert!(root.load_error(cx).is_none())).unwrap();
     });
+    assert!(shows_the_locked_screen(&mut app));
     // Asking for the library that is still open shows it again, opening nothing.
     switch(&mut app, "library-1");
-    app.cx.update(|cx| {
-        app.root
-            .update(cx, |root, _, _| assert!(root.pending_locked_library_id().is_none()))
-            .unwrap();
-    });
+    assert!(!shows_the_locked_screen(&mut app));
+    app.assert_library_shows();
     assert_eq!(
         session_calls(&app),
         [
