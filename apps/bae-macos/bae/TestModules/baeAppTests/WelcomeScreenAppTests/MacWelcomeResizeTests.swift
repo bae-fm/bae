@@ -7,7 +7,6 @@ import Testing
 
 @testable import MacComponents
 @testable import MacServices
-@testable import ShotsHarness
 @testable import WelcomeScreen
 @testable import baeAppTestSupport
 @testable import baeTestSupport
