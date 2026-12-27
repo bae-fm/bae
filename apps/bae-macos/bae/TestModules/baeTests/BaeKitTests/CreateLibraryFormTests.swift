@@ -26,9 +26,8 @@ struct CreateLibraryFormTests {
             },
             savedRestoreCodes: { .preview([]) },
             forgetSavedRestoreCode: { _ in throw CancellationError() },
-            unfinishedJoins: { [] },
+            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
-            unfinishedRestores: { [] },
             discardUnfinishedInstallation: { _ in throw CancellationError() },
             makeBootstrap: {
                 preconditionFailure("a create starts no restore")

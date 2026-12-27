@@ -126,13 +126,11 @@ async fn library_session_retries_discovery(_cx: &mut TestAppContext) {
             "list_libraries",
             "list_libraries",
             "list_libraries",
-            "unfinished_joins",
-            "unfinished_restores",
+            "unfinished_setup",
             "unfinished_removal",
             "list_libraries",
             "list_libraries",
-            "unfinished_joins",
-            "unfinished_restores"
+            "unfinished_setup"
         ]
     );
     app.finish();

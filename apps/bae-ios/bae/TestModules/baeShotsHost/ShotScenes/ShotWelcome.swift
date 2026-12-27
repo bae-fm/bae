@@ -49,9 +49,9 @@ final class ShotWelcome {
         self.standing = standing ?? BoardWelcome.standing(unsent: false)
     }
 
-    /// The reads the welcome's first screen makes as it shows: its two lists,
-    /// the joins under way and, when that listing doesn't fail, the restores.
-    var firstScreenReads: Int { unreadableInstallation == nil ? 4 : 3 }
+    /// The reads the welcome's first screen makes as it shows: its two lists
+    /// and the look for an unfinished setup.
+    static let firstScreenReads = 3
 
     /// The reads the first screen makes under a code's flow, which lists
     /// libraries and codes alone.
@@ -93,7 +93,7 @@ final class ShotWelcome {
                 onFilesRemain: { _ in },
                 findCamera: { nil }
             ),
-            reads: firstScreenReads + (removalRequest == nil ? 0 : 1)
+            reads: Self.firstScreenReads + (removalRequest == nil ? 0 : 1)
         )
     }
 
@@ -134,8 +134,7 @@ final class ShotWelcome {
                 return info
             },
             makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
-            unfinishedJoins: { [] },
-            unfinishedRestores: { [] },
+            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
@@ -165,9 +164,9 @@ final class ShotWelcome {
                 return .preview(savedCodes)
             },
             forgetSavedRestoreCode: { _ in throw UnservedRead() },
-            unfinishedJoins: { [self] in
+            unfinishedSetup: { [self] _ in
                 await answer()
-                guard let unreadableInstallation else { return [] }
+                guard let unreadableInstallation else { return nil }
                 throw BridgeError.Diagnostic(
                     category: .unfinishedInstallationUnreadable(
                         libraryId: unreadableInstallation
@@ -176,10 +175,6 @@ final class ShotWelcome {
                 )
             },
             unfinishedJoinFor: { _ in throw UnservedRead() },
-            unfinishedRestores: { [self] in
-                await answer()
-                return []
-            },
             discardUnfinishedInstallation: { _ in throw UnservedRead() },
             makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
             makeSetupSteps: { preconditionFailure("a shot runs no library setup") },

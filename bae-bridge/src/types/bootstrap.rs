@@ -143,14 +143,17 @@ pub enum BridgeBootstrapResult {
     /// which the joining device can't tell apart.
     Declined,
     /// A cancel came after the join's request may have been sent. The join
-    /// stays under way; `unfinished_joins` lists it to resume.
+    /// stays under way; `unfinished_join_for` its library finds it to
+    /// resume.
     JoinRequestSent,
     /// The library's first installation on this device belongs to another
     /// call under way, which nothing changed: a join waiting for approval,
     /// which a restore can't start on, or a restore past its record, which a
-    /// join can't. `unfinished_joins` or `unfinished_restores` lists it to
-    /// resume, and the app goes on with it.
-    CallUnderWay,
+    /// join can't. `unfinished_setup` of `library_id` answers it, and the app
+    /// goes on with it.
+    CallUnderWay {
+        library_id: String,
+    },
 }
 impl BridgeBootstrapResult {
     pub(crate) fn opened(handle: coven::CovenHandle, host: Arc<crate::BridgeHost>) -> Self {
@@ -199,8 +202,8 @@ impl BridgeBootstrapResult {
             bae_app_base::RestoreFromCodeError::Restore(error) => match *error {
                 coven::BootstrapError::JoinRequestSent => Ok(Self::JoinRequestSent),
                 coven::BootstrapError::Directory(coven::BootstrapDirectoryError::Lock(
-                    coven::StoreLockError::BootstrapPending(_),
-                )) => Ok(Self::CallUnderWay),
+                    coven::StoreLockError::BootstrapPending(store),
+                )) => Ok(Self::CallUnderWay { library_id: store.to_string() }),
                 coven::BootstrapError::Published { handle, source } => Ok(Self::Published {
                     library: Arc::new(crate::OpenedLibrary::new(handle, host)),
                     error: BridgeError::categorized(category, &bae_diagnostics::ByCause(&source)),
@@ -319,6 +322,27 @@ pub struct BridgeUnfinishedJoin {
 impl BridgeUnfinishedJoin {
     pub fn info(&self) -> crate::BridgeInviteInfo {
         crate::BridgeInviteInfo::from_core(self.join.clone())
+    }
+}
+
+/// The unfinished setup for the app to go on with, from
+/// `BridgeHost::unfinished_setup`.
+#[derive(uniffi::Enum)]
+pub enum BridgeUnfinishedSetup {
+    Join { join: std::sync::Arc<BridgeUnfinishedJoin> },
+    Restore { restore: std::sync::Arc<BridgeUnfinishedRestore> },
+}
+
+impl BridgeUnfinishedSetup {
+    pub(crate) fn from_core(setup: bae_app_base::UnfinishedSetup) -> Self {
+        match setup {
+            bae_app_base::UnfinishedSetup::Join(join) => {
+                Self::Join { join: std::sync::Arc::new(BridgeUnfinishedJoin { join }) }
+            }
+            bae_app_base::UnfinishedSetup::Restore(restore) => {
+                Self::Restore { restore: std::sync::Arc::new(BridgeUnfinishedRestore { restore }) }
+            }
+        }
     }
 }
 

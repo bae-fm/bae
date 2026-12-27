@@ -19,7 +19,7 @@ final class WelcomeScreenTests: HostedTestCase {
         XCTAssertEqual(
             host.line.calls.all.sorted { $0.name < $1.name },
             Self.listingCalls + [
-                RecordedCall("unfinishedJoins"), RecordedCall("unfinishedRestores"),
+                RecordedCall("unfinishedSetup")
             ]
         )
         return (screen, host.line)

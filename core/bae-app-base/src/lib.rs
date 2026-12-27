@@ -33,8 +33,8 @@ pub use bootstrap::{
     create_library, discard_unfinished_installation, finish_reset_signed_in, join_cancellable,
     join_with_invite, join_with_pairing, replacement_cancellable, reset_cancellable, reset_device,
     reset_device_signed_in, restore_from_code, restore_from_saved_code, restore_replacing_device,
-    resume_join, resume_replacement, resume_restore, unfinished_join_for, unfinished_joins,
-    unfinished_restores, BootstrapStatus, JoinControl, JoinedLibrary, RestoreFromCodeError,
+    resume_join, resume_replacement, resume_restore, unfinished_join_for, unfinished_setup,
+    BootstrapStatus, JoinControl, JoinedLibrary, RestoreFromCodeError, UnfinishedSetup,
 };
 pub use closing_step::ClosingStep;
 #[cfg(any(test, bae_phone))]

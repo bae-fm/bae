@@ -461,10 +461,10 @@ async fn a_join_that_resumes_closes_the_removals_question(_cx: &mut TestAppConte
     let host = unreadable_then(synced_library());
     host.bootstrap.unfinished_join(invite());
     host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
-    host.line.hold("unfinished_joins");
+    host.line.hold("unfinished_setup");
     let mut app = welcome(host).await;
     ask_to_remove(&mut app, "Remove…");
-    app.host.line.release("unfinished_joins");
+    app.host.line.release("unfinished_setup");
     app.settle().unwrap();
     assert_eq!(app.host.line.call_count("resume_join"), 1);
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());

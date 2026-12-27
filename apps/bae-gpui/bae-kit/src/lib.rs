@@ -58,6 +58,7 @@ pub use bae_bridge::{
     available_cloud_providers, bridge_code_editor_text, code_as_entered, code_in_groups,
     decode_code_info, BridgeBootstrapResult, BridgeCodeInfo, BridgeCodeMetadata, BridgeInviteInfo,
     BridgeJoinControl, BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore,
+    BridgeUnfinishedSetup,
 };
 pub use bae_bridge::{
     bridge_country_codes, BridgeActivityBar, BridgeActivityLine, BridgeTrackChoice,

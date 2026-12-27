@@ -437,6 +437,89 @@ fn a_restore_onto_a_new_device_stopped_after_its_record_finishes_without_the_cod
     });
 }
 
+/// A phone with a join waiting for one library and a restore of another
+/// stopped after it recorded itself: as bae starts the join goes on, and a
+/// look for a library finds that library's setup alone.
+#[test]
+fn the_unfinished_setup_is_a_join_first_and_of_the_named_library() {
+    crate::test_libraries::on_app_runtime(async {
+        let household = crate::test_libraries::Household::new().await;
+        let joined = household.owner.store_id();
+        let invite = household.invite("guest-key").await;
+        let phone_dir = bae_util::test_files::TestFolder::new();
+        let phone = crate::test_libraries::installation_in(&phone_dir);
+        let (waiting, mut waits) = watch::channel(false);
+        let control = JoinControl::checking_often();
+        let diagnostics = bae_diagnostics::Diagnostics::noop();
+        let joining = join_with_invite(
+            household.device(&phone),
+            &invite.code,
+            bae_store::EnteredName::parse("Rowan").unwrap(),
+            "Phone",
+            household.sources.clock().clone(),
+            |status| {
+                if matches!(
+                    status,
+                    BootstrapStatus::Coven(coven::BootstrapStatus::WaitingForApproval { .. })
+                ) {
+                    waiting.send_replace(true);
+                }
+            },
+            &control,
+            &diagnostics,
+        );
+        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+            tokio::select! {
+                result = joining => panic!("the join ended while waiting: {:?}", result.err()),
+                changed = waits.wait_for(|waiting| *waiting) => drop(changed.unwrap()),
+            }
+        })
+        .await
+        .unwrap();
+
+        let laptop_dir = bae_util::test_files::TestFolder::new();
+        let laptop = crate::test_libraries::installation_in(&laptop_dir);
+        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
+        let (restored, _, code) = connected_library(&laptop, &storage, "Attic").await;
+        let builder = || {
+            bae_store::test_devices::test_builder(&phone)
+                .storage_connector(std::sync::Arc::new(storage.for_device()))
+        };
+        let (_sender, cancel) = watch::channel(false);
+        stop_once(
+            restore_from_code(
+                builder(),
+                &code,
+                Some(owner_key()),
+                "Phone",
+                |_| {},
+                &cancel,
+                &diagnostics,
+            ),
+            || async { !unfinished_restores(&builder(), &diagnostics).await.unwrap().is_empty() },
+        )
+        .await;
+
+        let look = |library| {
+            let (builder, diagnostics) = (builder(), &diagnostics);
+            async move {
+                unfinished_setup(&builder, library, diagnostics).await.unwrap().map(|setup| {
+                    match setup {
+                        UnfinishedSetup::Join(join) => ("join", join.metadata.store_id),
+                        UnfinishedSetup::Restore(restore) => ("restore", restore.store_id),
+                    }
+                })
+            }
+        };
+        assert_eq!(look(None).await, Some(("join", joined)));
+        assert_eq!(look(Some(joined)).await, Some(("join", joined)));
+        assert_eq!(look(Some(restored)).await, Some(("restore", restored)));
+        let another = coven::StoreId(uuid::Uuid::new_v4());
+        assert_eq!(look(Some(another)).await, None);
+        household.owner.close().await.unwrap();
+    });
+}
+
 /// A library restored onto a new device reads its history from storage under
 /// the transfer limits a library starts at, which it opens under too.
 #[test]

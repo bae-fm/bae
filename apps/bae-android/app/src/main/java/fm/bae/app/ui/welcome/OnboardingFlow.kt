@@ -30,6 +30,7 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRestore
+import uniffi.bae_bridge.BridgeUnfinishedSetup
 import uniffi.bae_bridge.decodeCodeInfo
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
@@ -332,16 +333,17 @@ private sealed interface Look {
         val nothingListed: String
     }
 
-    /** A cancel came as the join's request was sent, which leaves a join. */
+    /** A cancel came as the join's request was sent, which leaves a join of the invite's library. */
     data class SentRequest(
-        override val from: OnboardingStep.Attempt,
+        override val from: OnboardingStep.Invite,
     ) : Answered {
         override val nothingListed = "The sent request left no unfinished join"
     }
 
-    /** Another join or restore kept the attempt from starting. */
+    /** Another join or restore of [libraryId] kept the attempt from starting. */
     data class CallUnderWay(
         override val from: OnboardingStep.Attempt,
+        val libraryId: String,
     ) : Answered {
         override val nothingListed = "The call under way is no unfinished join or restore"
     }
@@ -426,33 +428,48 @@ class OnboardingFlow(
     }
 
     /**
-     * Go on with what this device has under way, one at a time: the join, if
-     * any, or else, unless [look] follows a sent request, the first restore
-     * that stopped after it recorded itself. As the welcome opens there may be
-     * nothing; after an attempt's answer that a call is under way, nothing is
-     * a bug.
+     * Go on with what this device has under way, one at a time: the setup core
+     * answers, or after a sent request the join of the invite's library. As the
+     * welcome opens there may be nothing; after an attempt's answer that a call
+     * is under way, nothing is a bug.
      */
     private fun resumeUnfinished(look: Look) {
         scope.launch {
             try {
-                val join = core.host.unfinishedJoins().firstOrNull()
-                if (join != null) {
-                    join(OnboardingStep.Invite(JoinStart.Unfinished(join), join.info(), CodeEntry.NewDevice))
-                    return@launch
-                }
-                val restore =
-                    if (look is Look.SentRequest) null else core.host.unfinishedRestores().firstOrNull()
-                if (restore != null) {
-                    resumeRestore(restore)
-                } else if (look is Look.Answered) {
-                    core.bugs.reportShownInPlace("set up a library", IllegalStateException(look.nothingListed))
-                    step = look.from.formStep()
-                    error = context.somethingWentWrong()
+                val found =
+                    when (look) {
+                        Look.Opening -> {
+                            core.host.unfinishedSetup(null)
+                        }
+
+                        is Look.CallUnderWay -> {
+                            core.host.unfinishedSetup(look.libraryId)
+                        }
+
+                        is Look.SentRequest -> {
+                            core.host
+                                .unfinishedJoinFor(look.from.invite.metadata.libraryId)
+                                ?.let { BridgeUnfinishedSetup.Join(it) }
+                        }
+                    }
+                when (found) {
+                    is BridgeUnfinishedSetup.Join -> {
+                        val join = found.join
+                        join(OnboardingStep.Invite(JoinStart.Unfinished(join), join.info(), CodeEntry.NewDevice))
+                    }
+
+                    is BridgeUnfinishedSetup.Restore -> {
+                        resumeRestore(found.restore)
+                    }
+
+                    null -> {
+                        if (look is Look.Answered) showBroken(look.from, look.nothingListed)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {
-                logger.error("listing what is under way failed", e)
+                logger.error("looking for what is under way failed", e)
                 // The answer left the running step, which no work is behind now.
                 if (look is Look.Answered) step = look.from.formStep()
                 val category = (e as? BridgeException.Diagnostic)?.category
@@ -465,6 +482,16 @@ class OnboardingFlow(
                 }
             }
         }
+    }
+
+    /** Report the bug [message] that the attempt from [from] met, and say on its form that something went wrong. */
+    private fun showBroken(
+        from: OnboardingStep.Attempt,
+        message: String,
+    ) {
+        core.bugs.reportShownInPlace("set up a library", IllegalStateException(message))
+        step = from.formStep()
+        error = context.somethingWentWrong()
     }
 
     /** Finish [restore] from what core kept. */
@@ -740,12 +767,16 @@ class OnboardingFlow(
 
                     // The cancel came as the request was sent: the join goes on.
                     BridgeBootstrapResult.JoinRequestSent -> {
-                        resumeUnfinished(Look.SentRequest(from))
+                        if (from is OnboardingStep.Invite) {
+                            resumeUnfinished(Look.SentRequest(from))
+                        } else {
+                            showBroken(from, "Only an invite's join sends a join request")
+                        }
                     }
 
                     // Another join or restore of this library is under way on this device; it goes on instead.
-                    BridgeBootstrapResult.CallUnderWay -> {
-                        resumeUnfinished(Look.CallUnderWay(from))
+                    is BridgeBootstrapResult.CallUnderWay -> {
+                        resumeUnfinished(Look.CallUnderWay(from, result.libraryId))
                     }
 
                     // Deleted since the welcome listed it; the welcome reads

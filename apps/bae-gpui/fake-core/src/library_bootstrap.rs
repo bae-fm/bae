@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
+    UnfinishedSetup,
 };
 
 use crate::{FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers};
@@ -29,10 +30,11 @@ pub struct FakeBootstrap {
     answers: Mutex<VecDeque<Outcome>>,
     #[cfg(all(feature = "dev-reset", unix))]
     dev_resets: Mutex<VecDeque<Result<String, BridgeError>>>,
-    joins: Mutex<Vec<BridgeInviteInfo>>,
+    /// The setup core answers is unfinished: a join as its invite reads, or a restore of a
+    /// library.
+    unfinished: Mutex<Option<UnfinishedSetup<BridgeInviteInfo, String>>>,
     /// The library of an unfinished join that can't be read.
     damaged: Mutex<Option<String>>,
-    restores: Mutex<Vec<String>>,
     /// What each setup's call says first about where it stands.
     first_state: Mutex<Option<BridgeBootstrapState>>,
 }
@@ -67,17 +69,19 @@ impl FakeBootstrap {
         self.dev_resets.lock().unwrap().push_back(outcome);
     }
 
+    /// Core answers that the join of `invite` is the unfinished setup.
     pub fn unfinished_join(&self, invite: BridgeInviteInfo) {
-        self.joins.lock().unwrap().push(invite);
+        *self.unfinished.lock().unwrap() = Some(UnfinishedSetup::Join(invite));
     }
 
-    /// Listing the unfinished joins fails on this library's until it is discarded.
+    /// Looking for the unfinished setup fails on this library's join until it is discarded.
     pub fn damaged_join(&self, library_id: String) {
         *self.damaged.lock().unwrap() = Some(library_id);
     }
 
+    /// Core answers that a restore of `library_id` is the unfinished setup.
     pub fn unfinished_restore(&self, library_id: String) {
-        self.restores.lock().unwrap().push(library_id);
+        *self.unfinished.lock().unwrap() = Some(UnfinishedSetup::Restore(library_id));
     }
 
     pub fn state(&self, state: BridgeBootstrapState) {
@@ -152,14 +156,23 @@ impl LibraryBootstrapHost for FakeBridgeHost {
         Arc::new(FakeJoinControl(self.line.clone()))
     }
 
-    async fn unfinished_joins(self: Arc<Self>) -> Result<Vec<Self::Join>, BridgeError> {
+    async fn unfinished_setup(
+        self: Arc<Self>,
+        library_id: Option<String>,
+    ) -> Result<Option<UnfinishedSetup<Self::Join, Self::Restore>>, BridgeError> {
+        let arguments = match &library_id {
+            Some(id) => id,
+            None => "",
+        };
         self.line
-            .call("unfinished_joins", "", || match self.bootstrap.damaged.lock().unwrap().clone() {
-                Some(library_id) => Err(BridgeError::diagnostic(
-                    BridgeErrorCategory::UnfinishedInstallationUnreadable { library_id },
-                    "The fixture cannot read the join",
-                )),
-                None => Ok(self.bootstrap.joins.lock().unwrap().clone()),
+            .call("unfinished_setup", arguments, || {
+                match self.bootstrap.damaged.lock().unwrap().clone() {
+                    Some(library_id) => Err(BridgeError::diagnostic(
+                        BridgeErrorCategory::UnfinishedInstallationUnreadable { library_id },
+                        "The fixture cannot read the join",
+                    )),
+                    None => Ok(self.bootstrap.unfinished.lock().unwrap().clone()),
+                }
             })
             .await
     }
@@ -170,21 +183,13 @@ impl LibraryBootstrapHost for FakeBridgeHost {
     ) -> Result<Option<Self::Join>, BridgeError> {
         self.line
             .call("unfinished_join_for", &id, || {
-                Ok(self
-                    .bootstrap
-                    .joins
-                    .lock()
-                    .unwrap()
-                    .iter()
-                    .find(|join| join.metadata.library_id == id)
-                    .cloned())
+                Ok(match &*self.bootstrap.unfinished.lock().unwrap() {
+                    Some(UnfinishedSetup::Join(join)) if join.metadata.library_id == id => {
+                        Some(join.clone())
+                    }
+                    Some(_) | None => None,
+                })
             })
-            .await
-    }
-
-    async fn unfinished_restores(self: Arc<Self>) -> Result<Vec<Self::Restore>, BridgeError> {
-        self.line
-            .call("unfinished_restores", "", || Ok(self.bootstrap.restores.lock().unwrap().clone()))
             .await
     }
 
@@ -195,8 +200,10 @@ impl LibraryBootstrapHost for FakeBridgeHost {
         self.line
             .call("discard_unfinished_installation", &id, || {
                 self.bootstrap.damaged.lock().unwrap().take_if(|damaged| *damaged == id);
-                self.bootstrap.joins.lock().unwrap().retain(|join| join.metadata.library_id != id);
-                self.bootstrap.restores.lock().unwrap().retain(|restore| restore != &id);
+                self.bootstrap.unfinished.lock().unwrap().take_if(|unfinished| match unfinished {
+                    UnfinishedSetup::Join(join) => join.metadata.library_id == id,
+                    UnfinishedSetup::Restore(restore) => *restore == id,
+                });
                 Ok(())
             })
             .await

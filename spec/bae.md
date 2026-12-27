@@ -7020,13 +7020,14 @@ A device holds one join or restore of a library at a time: a restore of a
 library whose join waits on the device, or a join of one whose restore
 recorded itself there, is refused before anything changes ([coven
 §13.4](https://github.com/bae-fm/coven/blob/main/spec/coven.md#134-edge-cases-installing-on-the-device)),
-and the code screen goes on with the call under way instead, a join first, as
-at launch. When a cancel came as a join's request was sent, the join stays under
-way, and the code screen goes on with it: bae looks for a join alone, never a
-restore. When the device then lists no unfinished call of the kind that bae
-looks for, the screen says that something went wrong, and bae reports the
-bug. When bae cannot list the joins and restores
-then, the screen says why.
+and the code screen goes on with that library's call under way instead. Core
+picks which unfinished setup goes on, a join first, both at launch among every
+library's and here for the one library. When a cancel came as a join's request
+was sent, the join stays under way, and the code screen goes on with it: bae
+looks for a join of that library alone, never a restore. When the device then
+has no unfinished call of the kind that bae looks for, the screen says that
+something went wrong, and bae reports the bug. When bae cannot read the joins
+and restores then, the screen says why.
 
 Dan joins. In People, Ana taps **Invite** and enters his Dropbox email, with a
 line saying the library is shared with that Dropbox account so he can join, and

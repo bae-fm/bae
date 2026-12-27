@@ -3,7 +3,8 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo, BridgeError,
     BridgeHost, BridgeInviteInfo, BridgeJoinControl, BridgeLibrarySetup, BridgeReplacedBy,
-    BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore, OpenedLibrary,
+    BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore, BridgeUnfinishedSetup,
+    OpenedLibrary,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -72,10 +73,27 @@ pub enum BootstrapOutcome<P> {
     },
     Declined,
     JoinRequestSent,
-    CallUnderWay,
+    CallUnderWay {
+        library_id: String,
+    },
     /// The answer of a restore from a saved code that is gone, which no request here makes.
     SavedCodeRemoved,
 }
+
+/// The join or restore that core answers is unfinished, to go on with.
+#[derive(Clone)]
+pub enum UnfinishedSetup<J, R> {
+    Join(J),
+    Restore(R),
+}
+
+/// What a host answers when asked for the unfinished setup to go on with.
+type SetupFound<H> = Result<
+    Option<
+        UnfinishedSetup<<H as LibraryBootstrapHost>::Join, <H as LibraryBootstrapHost>::Restore>,
+    >,
+    BridgeError,
+>;
 
 type SetupAnswer<H> = Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
 type Restore<H> =
@@ -117,16 +135,15 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
     fn join_info(join: &Self::Join) -> BridgeInviteInfo;
     fn join_control(&self) -> Arc<Self::JoinControl>;
 
-    fn unfinished_joins(
+    /// The setup to go on with, of the library `library_id` when one is named.
+    fn unfinished_setup(
         self: Arc<Self>,
-    ) -> impl Future<Output = Result<Vec<Self::Join>, BridgeError>> + Send;
+        library_id: Option<String>,
+    ) -> impl Future<Output = SetupFound<Self>> + Send;
     fn unfinished_join_for(
         self: Arc<Self>,
         library_id: String,
     ) -> impl Future<Output = Result<Option<Self::Join>, BridgeError>> + Send;
-    fn unfinished_restores(
-        self: Arc<Self>,
-    ) -> impl Future<Output = Result<Vec<Self::Restore>, BridgeError>> + Send;
     fn discard_unfinished_installation(
         self: Arc<Self>,
         library_id: String,
@@ -187,8 +204,11 @@ impl LibraryBootstrapHost for BridgeHost {
         BridgeJoinControl::new()
     }
 
-    async fn unfinished_joins(self: Arc<Self>) -> Result<Vec<Self::Join>, BridgeError> {
-        BridgeHost::unfinished_joins(self).await
+    async fn unfinished_setup(self: Arc<Self>, library_id: Option<String>) -> SetupFound<Self> {
+        Ok(BridgeHost::unfinished_setup(self, library_id).await?.map(|setup| match setup {
+            BridgeUnfinishedSetup::Join { join } => UnfinishedSetup::Join(join),
+            BridgeUnfinishedSetup::Restore { restore } => UnfinishedSetup::Restore(restore),
+        }))
     }
 
     async fn unfinished_join_for(
@@ -196,10 +216,6 @@ impl LibraryBootstrapHost for BridgeHost {
         library_id: String,
     ) -> Result<Option<Self::Join>, BridgeError> {
         BridgeHost::unfinished_join_for(self, library_id).await
-    }
-
-    async fn unfinished_restores(self: Arc<Self>) -> Result<Vec<Self::Restore>, BridgeError> {
-        BridgeHost::unfinished_restores(self).await
     }
 
     async fn discard_unfinished_installation(
@@ -307,7 +323,9 @@ fn live_outcome(
         }
         BridgeBootstrapResult::Declined => BootstrapOutcome::Declined,
         BridgeBootstrapResult::JoinRequestSent => BootstrapOutcome::JoinRequestSent,
-        BridgeBootstrapResult::CallUnderWay => BootstrapOutcome::CallUnderWay,
+        BridgeBootstrapResult::CallUnderWay { library_id } => {
+            BootstrapOutcome::CallUnderWay { library_id }
+        }
         BridgeBootstrapResult::SavedCodeRemoved => BootstrapOutcome::SavedCodeRemoved,
     })
 }

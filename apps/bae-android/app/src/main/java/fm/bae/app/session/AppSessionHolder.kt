@@ -363,7 +363,7 @@ object AppSessionHolder {
 
                 BridgeBootstrapResult.Declined,
                 BridgeBootstrapResult.JoinRequestSent,
-                BridgeBootstrapResult.CallUnderWay,
+                is BridgeBootstrapResult.CallUnderWay,
                 BridgeBootstrapResult.SavedCodeRemoved,
                 -> error("a bootstrap that opened no library has nothing to open: $result")
             }

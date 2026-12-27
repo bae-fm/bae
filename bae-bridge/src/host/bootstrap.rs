@@ -351,21 +351,21 @@ impl BridgeHost {
             .await
     }
 
-    /// The joins this device has under way, to resume after bae restarts.
-    pub async fn unfinished_joins(
+    /// The unfinished setup for the app to go on with: a join first, or else a
+    /// restore that stopped after it recorded itself. `library_id` names the
+    /// library that a call under way holds; `None` takes any library's, as
+    /// bae starts. `None` when the device has no such setup.
+    pub async fn unfinished_setup(
         self: Arc<Self>,
-    ) -> Result<Vec<Arc<BridgeUnfinishedJoin>>, BridgeError> {
+        library_id: Option<String>,
+    ) -> Result<Option<crate::BridgeUnfinishedSetup>, BridgeError> {
+        let library = library_id.as_deref().map(bae_bridge_shared::from_app::store).transpose()?;
         self.operations
             .clone()
-            .run("BridgeHost.unfinished_joins", move || async move {
-                bae_app_base::unfinished_joins(&self.library_builder(), &self.diagnostics)
+            .run("BridgeHost.unfinished_setup", move || async move {
+                bae_app_base::unfinished_setup(&self.library_builder(), library, &self.diagnostics)
                     .await
-                    .map(|joins| {
-                        joins
-                            .into_iter()
-                            .map(|join| Arc::new(BridgeUnfinishedJoin { join }))
-                            .collect()
-                    })
+                    .map(|setup| setup.map(crate::BridgeUnfinishedSetup::from_core))
                     .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
@@ -377,12 +377,13 @@ impl BridgeHost {
         self: Arc<Self>,
         library_id: String,
     ) -> Result<Option<Arc<BridgeUnfinishedJoin>>, BridgeError> {
+        let library = bae_bridge_shared::from_app::store(&library_id)?;
         self.operations
             .clone()
             .run("BridgeHost.unfinished_join_for", move || async move {
                 bae_app_base::unfinished_join_for(
                     &self.library_builder(),
-                    &library_id,
+                    library,
                     &self.diagnostics,
                 )
                 .await
@@ -393,9 +394,9 @@ impl BridgeHost {
     }
 
     /// Delete the unfinished join or restore of `library_id` from this
-    /// device, for one that can't resume: `unfinished_joins` and
-    /// `unfinished_restores` fail with `UnfinishedInstallationUnreadable`
-    /// naming it until it is gone, so the app lists again afterwards. A join
+    /// device, for one that can't resume: `unfinished_setup` and
+    /// `unfinished_join_for` fail with `UnfinishedInstallationUnreadable`
+    /// naming it until it is gone, so the app looks again afterwards. A join
     /// whose request was sent stays pending in the library's storage until its
     /// invite ends; the person's saved restore code stays. Fails as
     /// `Config` when this device has no such installation, or a call holds it.
@@ -418,7 +419,8 @@ impl BridgeHost {
             .await
     }
 
-    /// Continue a join from `unfinished_joins` with the provider sign-in coven
+    /// Continue a join from `unfinished_setup` or `unfinished_join_for` with
+    /// the provider sign-in coven
     /// kept for it, signing in again only when coven asks for one. Dropping
     /// the call keeps the join, as for `join_with_invite`.
     pub async fn resume_join(
@@ -447,28 +449,7 @@ impl BridgeHost {
             .await
     }
 
-    /// The restores of a library onto this device that stopped after they
-    /// recorded themselves, to finish after bae restarts.
-    pub async fn unfinished_restores(
-        self: Arc<Self>,
-    ) -> Result<Vec<Arc<BridgeUnfinishedRestore>>, BridgeError> {
-        self.operations
-            .clone()
-            .run("BridgeHost.unfinished_restores", move || async move {
-                bae_app_base::unfinished_restores(&self.library_builder(), &self.diagnostics)
-                    .await
-                    .map(|restores| {
-                        restores
-                            .into_iter()
-                            .map(|restore| Arc::new(BridgeUnfinishedRestore { restore }))
-                            .collect()
-                    })
-                    .map_err(|error| BridgeError::categorized(error.category(), &error))
-            })
-            .await
-    }
-
-    /// Finish a restore from `unfinished_restores` with what core kept: no
+    /// Finish a restore from `unfinished_setup` with what core kept: no
     /// restore code, and a provider sign-in only when the kept one is gone or
     /// refused. `cancellation` ends it as it ends `restore_from_code`; once
     /// this device registered, the call fails as `RestoreRegistered` and the

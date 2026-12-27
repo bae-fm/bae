@@ -162,7 +162,11 @@ fn another_call_under_way_crosses_as_that_call() {
 
     let crossed = crate::types::BridgeBootstrapResult::failure(refused, host);
 
-    assert!(matches!(crossed, Ok(crate::types::BridgeBootstrapResult::CallUnderWay)));
+    assert!(matches!(
+        crossed,
+        Ok(crate::types::BridgeBootstrapResult::CallUnderWay { library_id })
+            if library_id == store.to_string()
+    ));
 }
 
 /// A library the host has open stands by its open session's live sync

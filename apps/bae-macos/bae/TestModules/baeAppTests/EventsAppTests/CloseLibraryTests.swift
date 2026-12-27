@@ -57,7 +57,7 @@ struct CloseLibraryTests {
                         calls.dropFirst(2).map(\.description).sorted()
                             == [
                                 "listLibraries", "savedRestoreCodes",
-                                "unfinishedJoins", "unfinishedRestores",
+                                "unfinishedSetup",
                             ]
                     )
                     let showsWelcome = try run.lists("Your music, everywhere")

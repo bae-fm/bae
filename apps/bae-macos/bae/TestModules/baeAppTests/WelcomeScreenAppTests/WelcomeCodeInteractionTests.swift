@@ -303,8 +303,7 @@ extension WelcomeCodeInteractionTests {
                     "\(Codes.inviteCode), Ines"
                 ]
             )
-            #expect(welcome.calls("unfinishedJoins") == [""])
-            #expect(welcome.calls("unfinishedRestores").isEmpty)
+            #expect(welcome.calls("unfinishedJoinFor") != [])
             #expect(!welcome.app.libraryIsOpen)
         }
     }
@@ -673,12 +672,12 @@ extension WelcomeCodeInteractionTests {
     }
 
     @Test(
-        "An unfinished join goes on as the first screen shows, before an unfinished restore"
+        "An unfinished join goes on as the first screen shows"
     )
     func anUnfinishedJoinResumesOnTheFirstShowing() async throws {
         try await Self.open(
             states: [Codes.waiting],
-            prepare: Self.aJoinAndARestoreUnderWay,
+            prepare: Self.aHeldJoinUnderWay,
             firstScreen: Codes.confirmation
         ) { welcome in
             let words = try welcome.words()
@@ -687,7 +686,7 @@ extension WelcomeCodeInteractionTests {
                 "\(words)"
             )
             #expect(welcome.calls("resumeJoin") == [Codes.libraryName])
-            #expect(welcome.calls("resumeRestore").isEmpty)
+            #expect(welcome.calls("unfinishedSetup") == [""])
         }
     }
 
@@ -783,18 +782,18 @@ extension WelcomeCodeInteractionTests {
 
 extension WelcomeCodeInteractionTests {
     private static func aJoinUnderWay(_ host: WelcomeHost) {
-        host.unfinished.joins.change { $0 = [FakeUnfinishedJoin()] }
+        host.unfinished.setup.change {
+            $0 = .join(join: FakeUnfinishedJoin())
+        }
     }
 
-    /// A join and a restore under way, the join's call held.
-    private static func aJoinAndARestoreUnderWay(_ host: WelcomeHost) {
+    /// A join under way, whose call is held.
+    private static func aHeldJoinUnderWay(_ host: WelcomeHost) {
         aJoinUnderWay(host)
-        host.unfinished.restores.change { $0 = [FakeUnfinishedRestore()] }
         host.line.hold(call: "resumeJoin")
     }
 
-    /// A join that can't be read, listed before one that can, whose call is
-    /// held.
+    /// A join that can't be read beside one that can, whose call is held.
     private static func anUnreadableJoinBeforeAnother(_ host: WelcomeHost) {
         host.unfinished.unreadableInstallation.change {
             $0 = "damaged-library"
@@ -805,7 +804,9 @@ extension WelcomeCodeInteractionTests {
 
     /// A restore under way, whose held call fails once handed on.
     private static func aRestoreUnderWayThatFails(_ host: WelcomeHost) {
-        host.unfinished.restores.change { $0 = [FakeUnfinishedRestore()] }
+        host.unfinished.setup.change {
+            $0 = .restore(restore: FakeUnfinishedRestore())
+        }
         host.bootstrapError.change {
             $0 = .Diagnostic(category: .network, detail: "offline")
         }

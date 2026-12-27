@@ -165,11 +165,10 @@ public struct WelcomeScreen: View {
         resumeError = nil
         unreadableInstallation = nil
         do {
-            if let join = try await setup.unfinishedJoins().first {
-                mode = .resume(join)
-            }
-            else if let restore = try await setup.unfinishedRestores().first {
-                mode = .resumeRestore(restore)
+            switch try await setup.unfinishedSetup(nil) {
+            case .join(let join): mode = .resume(join)
+            case .restore(let restore): mode = .resumeRestore(restore)
+            case nil: break
             }
         }
         catch is CancellationError {}

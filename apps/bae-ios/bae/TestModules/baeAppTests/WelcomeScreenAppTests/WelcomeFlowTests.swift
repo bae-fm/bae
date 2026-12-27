@@ -298,7 +298,7 @@ extension WelcomeFlowTests {
             Array(host.line.calls.all.dropFirst(before)),
             [
                 RecordedCall("joinWithInvite", "\(Fixture.inviteCode), Ines"),
-                RecordedCall("unfinishedJoins", ""),
+                RecordedCall("unfinishedJoinFor", Fixture.invite.metadata.libraryId),
             ]
         )
     }

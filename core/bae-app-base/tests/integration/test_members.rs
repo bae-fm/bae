@@ -327,17 +327,14 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
         .await
         .unwrap();
         let builder = household.device(&guest);
-        let [join] = &bae_app_base::unfinished_joins(&builder, &NO_DIAGNOSTICS).await.unwrap()[..]
-        else {
-            panic!("one join under way");
-        };
+        let join = the_join_under_way(&builder).await;
         assert_eq!(
             (join.store_name.as_str(), join.inviter.as_str(), join.admits),
             ("Household", "Ana", coven::InviteAdmits::NewPerson)
         );
         let resuming = bae_app_base::resume_join(
             || household.device(&guest),
-            join,
+            &join,
             |_| {},
             &control,
             &NO_DIAGNOSTICS,
@@ -426,15 +423,17 @@ fn a_restore_onto_a_device_whose_join_waits_leaves_the_join() {
             ),
             "{error:?}"
         );
-        assert_eq!(
-            bae_app_base::unfinished_joins(&household.device(&guest), &NO_DIAGNOSTICS)
-                .await
-                .unwrap()
-                .len(),
-            1
-        );
+        the_join_under_way(&household.device(&guest)).await;
         household.owner.close().await.unwrap();
     });
+}
+
+/// The join that the device of `builder` has under way, which bae goes on with.
+async fn the_join_under_way(builder: &coven::CovenBuilder) -> coven::InviteInfo {
+    match bae_app_base::unfinished_setup(builder, None, &NO_DIAGNOSTICS).await.unwrap() {
+        Some(bae_app_base::UnfinishedSetup::Join(join)) => join,
+        Some(bae_app_base::UnfinishedSetup::Restore(_)) | None => panic!("no join under way"),
+    }
 }
 
 /// The household on Dropbox, its owner signed in through `sign_in`.
@@ -479,13 +478,7 @@ async fn stopped_dropbox_join(
     })
     .await
     .unwrap();
-    let [join] = &bae_app_base::unfinished_joins(&household.device(guest), &NO_DIAGNOSTICS)
-        .await
-        .unwrap()[..]
-    else {
-        panic!("one join under way");
-    };
-    (invite.code, join.clone())
+    (invite.code, the_join_under_way(&household.device(guest)).await)
 }
 
 /// Rowan closes bae while his Dropbox join waits. coven kept his sign-in
@@ -616,10 +609,10 @@ fn an_ended_dropbox_invite_ends_before_any_sign_in() {
         .await;
         assert!(matches!(joined, Ok(None)), "{:?}", joined.err());
         assert_eq!(sign_in.presented(), presented, "no sign-in for an ended invite");
-        assert!(bae_app_base::unfinished_joins(&household.device(&guest), &NO_DIAGNOSTICS)
+        assert!(bae_app_base::unfinished_setup(&household.device(&guest), None, &NO_DIAGNOSTICS)
             .await
             .unwrap()
-            .is_empty());
+            .is_none());
         household.owner.close().await.unwrap();
     });
 }

@@ -26,13 +26,7 @@ async fn close_library_command_returns_to_the_welcome_chooser(_cx: &mut TestAppC
     if let Some(reads) = names.get_mut(2..) {
         reads.sort_unstable();
     }
-    let expected = [
-        "preview_stop",
-        "close_library",
-        "list_libraries",
-        "unfinished_joins",
-        "unfinished_restores",
-    ];
+    let expected = ["preview_stop", "close_library", "list_libraries", "unfinished_setup"];
     assert_eq!(names, expected);
     let size = app.window.visual.update(|window, _| window.viewport_size());
     assert_eq!(size, WelcomeWindow::SIZE);

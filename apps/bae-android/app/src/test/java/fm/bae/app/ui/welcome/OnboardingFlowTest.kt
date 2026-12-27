@@ -35,6 +35,7 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRestore
+import uniffi.bae_bridge.BridgeUnfinishedSetup
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
@@ -61,30 +62,34 @@ class OnboardingFlowTest {
         val restoredCodes = mutableListOf<String>()
         val finished = mutableListOf<Pair<String, BridgeReplacedBy>>()
         var finishFailure: BridgeException? = null
-        var unfinished = emptyList<BridgeUnfinishedRestore>()
+
+        /** What core answers the unfinished setup is, and the library each look named. */
+        var setupFound: BridgeUnfinishedSetup? = null
+        val setupLooks = mutableListOf<String?>()
         val resumed = mutableListOf<BridgeUnfinishedRestore>()
         var restoreAnswer: BridgeBootstrapResult? = null
-        var joinsUnderWay = emptyList<BridgeUnfinishedJoin>()
+        var joinUnderWay: BridgeUnfinishedJoin? = null
         var joinAnswer: BridgeBootstrapResult? = null
         val joined = mutableListOf<Pair<String, String>>()
         val resumedJoins = mutableListOf<BridgeUnfinishedJoin>()
         var pairAnswer: BridgeBootstrapResult? = null
         val paired = mutableListOf<Pair<String, BridgeS3Credentials?>>()
 
-        /** What listing the joins under way fails with, until a discard clears it. */
+        /** What looking for what is under way fails with, until a discard clears it. */
         var joinsFailure: BridgeException? = null
         var discardFailure: BridgeException? = null
         val discarded = mutableListOf<String>()
 
-        override suspend fun unfinishedJoins(): List<BridgeUnfinishedJoin> {
+        override suspend fun unfinishedSetup(libraryId: String?): BridgeUnfinishedSetup? {
+            setupLooks += libraryId
             joinsFailure?.let { throw it }
-            return joinsUnderWay
+            return setupFound
         }
 
         /** A join under way here is for the invite's library. */
         override suspend fun unfinishedJoinFor(libraryId: String): BridgeUnfinishedJoin? {
             joinsFailure?.let { throw it }
-            return if (libraryId == "library-1") joinsUnderWay.firstOrNull() else null
+            return if (libraryId == "library-1") joinUnderWay else null
         }
 
         override suspend fun discardUnfinishedInstallation(libraryId: String) {
@@ -126,8 +131,6 @@ class OnboardingFlowTest {
             joinAnswer?.let { return it }
             awaitCancellation()
         }
-
-        override suspend fun unfinishedRestores(): List<BridgeUnfinishedRestore> = unfinished
 
         override suspend fun resumeRestore(
             restore: BridgeUnfinishedRestore,
@@ -440,7 +443,7 @@ class OnboardingFlowTest {
     @Test
     fun aStoppedRestoreGoesOnFinishingAtOnce() {
         val restore = BridgeUnfinishedRestore(NoHandle)
-        host.unfinished = listOf(restore)
+        host.setupFound = BridgeUnfinishedSetup.Restore(restore)
         val flow = newFlow()
 
         val running = flow.step as OnboardingStep.Running
@@ -461,7 +464,7 @@ class OnboardingFlowTest {
     fun aJoinUnderWayForTheInvitesLibraryAsksNoName() {
         val flow = newFlow()
         val underWay = BridgeUnfinishedJoin(NoHandle)
-        host.joinsUnderWay = listOf(underWay)
+        host.joinUnderWay = underWay
 
         flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite()), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -477,7 +480,7 @@ class OnboardingFlowTest {
     fun aDeclinedResumedJoinEndsOnTheEndedStep() {
         val flow = newFlow()
         val invite = invite()
-        host.joinsUnderWay = listOf(BridgeUnfinishedJoin(NoHandle))
+        host.joinUnderWay = BridgeUnfinishedJoin(NoHandle)
         host.joinAnswer = BridgeBootstrapResult.Declined
 
         flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
@@ -491,8 +494,8 @@ class OnboardingFlowTest {
     fun aRestoreRefusedForACallUnderWayGoesOnWithIt() {
         val restore = BridgeUnfinishedRestore(NoHandle)
         val flow = newFlow()
-        host.unfinished = listOf(restore)
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+        host.setupFound = BridgeUnfinishedSetup.Restore(restore)
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
 
         flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -500,6 +503,8 @@ class OnboardingFlowTest {
         val running = flow.step as OnboardingStep.Running
         assertEquals(OnboardingStep.ResumeRestore(restore), running.from)
         assertEquals(listOf(restore), host.resumed)
+        // Once as the flow opened, and then for the refused call's library.
+        assertEquals(listOf(null, "library-1"), host.setupLooks)
     }
 
     /** A join whose request was sent, which core lists no join for, says so and goes on with no restore. */
@@ -507,7 +512,7 @@ class OnboardingFlowTest {
     fun aSentRequestThatLeftNoJoinSaysSomethingWentWrong() {
         val invite = invite()
         val flow = newFlow()
-        host.unfinished = listOf(BridgeUnfinishedRestore(NoHandle))
+        host.setupFound = BridgeUnfinishedSetup.Restore(BridgeUnfinishedRestore(NoHandle))
         host.joinAnswer = BridgeBootstrapResult.JoinRequestSent
         flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -524,7 +529,7 @@ class OnboardingFlowTest {
     @Test
     fun aCallUnderWayThatIsNotListedSaysSomethingWentWrong() {
         val flow = newFlow()
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
 
         flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -536,7 +541,7 @@ class OnboardingFlowTest {
     @Test
     fun aListingThatFailsAfterACallUnderWayReturnsToTheForm() {
         val flow = newFlow()
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
         host.joinsFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
 
         flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
@@ -550,7 +555,7 @@ class OnboardingFlowTest {
     @Test
     fun anUnreadableInstallationFoundAfterACallUnderWayIsSaidOnTheForm() {
         val flow = newFlow()
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
         host.joinsFailure = unreadableInstallation("lib-9")
 
         flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)

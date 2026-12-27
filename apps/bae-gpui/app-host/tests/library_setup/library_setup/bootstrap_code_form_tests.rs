@@ -301,10 +301,13 @@ fn resuming_a_restore_begins_at_once(cx: &mut TestAppContext) {
 fn a_restore_refused_for_a_call_under_way_goes_on_with_it(cx: &mut TestAppContext) {
     let test = CodeTest::restore(cx, true);
     test.host.bootstrap.unfinished_restore("library-1".into());
-    test.host.bootstrap.answer(Ok(BootstrapOutcome::CallUnderWay));
+    test.host
+        .bootstrap
+        .answer(Ok(BootstrapOutcome::CallUnderWay { library_id: "library-1".into() }));
     test.cancelled_answer();
     test.scan(cx);
     test.settle(cx);
+    assert_eq!(test.arguments("unfinished_setup"), ["library-1"]);
     assert_eq!(test.arguments("resume_restore"), ["library-1"]);
 }
 

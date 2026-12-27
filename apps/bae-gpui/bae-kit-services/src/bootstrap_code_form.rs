@@ -14,7 +14,7 @@ use gpui::{Context, Entity, EventEmitter, Subscription};
 
 use crate::{
     app_cloud_providers, BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap,
-    LibraryBootstrapHost, RestoreLibrary,
+    LibraryBootstrapHost, RestoreLibrary, UnfinishedSetup,
 };
 
 pub enum CodeTarget {
@@ -46,20 +46,6 @@ pub enum RunningCode {
     Invite(BridgeInviteInfo),
     Pairing,
     Restore,
-}
-
-enum Unfinished<J, R> {
-    Join(J),
-    Restore(R),
-}
-
-/// Which unfinished calls a look for one to go on with reads.
-#[derive(Clone, Copy)]
-enum UnderWay {
-    /// The joins alone, since a sent request leaves a join.
-    Join,
-    /// The joins, then the restores.
-    JoinOrRestore,
 }
 
 /// The library a finished setup made, which the form emits once.
@@ -208,23 +194,26 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.start(run, RunningCode::Restore, cx);
     }
 
+    /// Go on with whatever this computer has unfinished, as bae starts.
     pub fn resume_unfinished(&mut self, cx: &mut Context<Self>) {
         if !self.is_under_way() {
-            self.find_unfinished(
-                UnderWay::JoinOrRestore,
-                |form, _| form.step = CodeStep::Entering,
-                cx,
-            );
+            self.go_on_with_setup(None, |form, _| form.step = CodeStep::Entering, cx);
         }
     }
 
     /// Continue on Enter code: go on with the resumed join while nothing is typed over it, and
     /// submit the code otherwise.
     pub fn confirm(&mut self, cx: &mut Context<Self>) {
-        if self.resumed_join.is_some() && self.code.is_empty() {
-            self.resume_unfinished(cx);
-        } else {
-            self.submit(cx);
+        match &self.resumed_join {
+            Some(invite) if self.code.is_empty() => {
+                let library_id = invite.metadata.library_id.clone();
+                if !self.is_under_way() {
+                    self.go_on_with_join(library_id, |form, _| form.step = CodeStep::Entering, cx);
+                }
+            }
+            Some(_) | None => {
+                self.submit(cx);
+            }
         }
     }
 
@@ -365,38 +354,44 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.start(run, running, cx);
     }
 
-    /// Go on with the first call of `under_way` that core lists, and run `none` when it lists none.
-    fn find_unfinished(
+    /// Go on with the setup core answers is unfinished, of the library `library_id` when one is
+    /// named, and run `none` when it answers none.
+    fn go_on_with_setup(
         &mut self,
-        under_way: UnderWay,
+        library_id: Option<String>,
         none: fn(&mut Self, &mut Context<Self>),
         cx: &mut Context<Self>,
     ) {
-        let host = self.host.clone();
+        let lookup = self.host.clone().unfinished_setup(library_id);
         self.check(
-            async move {
-                if let Some(join) = host.clone().unfinished_joins().await?.into_iter().next() {
-                    return Ok(Some(Unfinished::Join(join)));
-                }
-                match under_way {
-                    UnderWay::Join => Ok(None),
-                    UnderWay::JoinOrRestore => Ok(host
-                        .unfinished_restores()
-                        .await?
-                        .into_iter()
-                        .next()
-                        .map(Unfinished::Restore)),
-                }
-            },
+            lookup,
             move |form, unfinished, cx| match unfinished {
-                Some(Unfinished::Join(join)) => form.start_join(join, cx),
-                Some(Unfinished::Restore(restore)) => {
+                Some(UnfinishedSetup::Join(join)) => form.start_join(join, cx),
+                Some(UnfinishedSetup::Restore(restore)) => {
                     form.start(
                         BootstrapRun::Restore(RestoreLibrary::Resume(restore)),
                         RunningCode::Restore,
                         cx,
                     );
                 }
+                None => none(form, cx),
+            },
+            cx,
+        );
+    }
+
+    /// Go on with the join of the library `library_id`, and run `none` when it has none.
+    fn go_on_with_join(
+        &mut self,
+        library_id: String,
+        none: fn(&mut Self, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) {
+        let lookup = self.host.clone().unfinished_join_for(library_id);
+        self.check(
+            lookup,
+            move |form, join, cx| match join {
+                Some(join) => form.start_join(join, cx),
                 None => none(form, cx),
             },
             cx,
@@ -454,22 +449,26 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                     return;
                 }
             },
-            // The installation is kept, so go on with it.
+            // The installation is kept, so go on with it: a sent request leaves a join.
             Ok(BootstrapOutcome::JoinRequestSent) => {
+                let RunningCode::Invite(invite) = running else {
+                    self.report_broken_promise("Only an invite's join sends a join request", cx);
+                    return;
+                };
                 let missing = |form: &mut Self, cx: &mut Context<Self>| {
                     form.report_broken_promise("The sent request left no unfinished join", cx)
                 };
-                self.find_unfinished(UnderWay::Join, missing, cx);
+                self.go_on_with_join(invite.metadata.library_id, missing, cx);
                 return;
             }
-            Ok(BootstrapOutcome::CallUnderWay) => {
+            Ok(BootstrapOutcome::CallUnderWay { library_id }) => {
                 let missing = |form: &mut Self, cx: &mut Context<Self>| {
                     form.report_broken_promise(
                         "The call under way is no unfinished join or restore",
                         cx,
                     )
                 };
-                self.find_unfinished(UnderWay::JoinOrRestore, missing, cx);
+                self.go_on_with_setup(Some(library_id), missing, cx);
                 return;
             }
             Ok(BootstrapOutcome::SavedCodeRemoved) => {

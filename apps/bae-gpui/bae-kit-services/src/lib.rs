@@ -130,7 +130,7 @@ pub use library::{
 pub use library_bootstrap::{BootstrapFinished, LibraryBootstrap};
 pub use library_bootstrap_host::{
     BootstrapFollowing, BootstrapOutcome, BootstrapRun, JoinControl, JoinLibrary,
-    LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
+    LibraryBootstrapHost, ResetLibrary, RestoreLibrary, UnfinishedSetup,
 };
 pub use library_closing_steps::LibraryClosingSteps;
 pub use library_create::{CreateLibraryForm, LibrarySetup};

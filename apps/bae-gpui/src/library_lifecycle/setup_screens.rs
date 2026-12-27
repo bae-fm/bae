@@ -247,7 +247,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             Ok(
                 BootstrapOutcome::Declined
                 | BootstrapOutcome::JoinRequestSent
-                | BootstrapOutcome::CallUnderWay
+                | BootstrapOutcome::CallUnderWay { .. }
                 | BootstrapOutcome::SavedCodeRemoved,
             ) => {
                 let detail = "A reset answered without a library";

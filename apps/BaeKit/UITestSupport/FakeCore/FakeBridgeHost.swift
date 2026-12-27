@@ -41,7 +41,7 @@
         public let listLibrariesFailure = Recorded<BridgeError?>(nil)
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
-        /// The joins and restores this device has under way.
+        /// The join or restore this device has under way.
         public let unfinished = FakeUnfinishedWork()
 
         /// A host that lists `libraries`.
@@ -230,22 +230,16 @@
             )
         }
 
-        /// The joins under way, `unfinished.joins`, unless one of them
-        /// can't be read.
-        open override func unfinishedJoins() async throws
-            -> [BridgeUnfinishedJoin]
+        /// The setup to go on with, `unfinished.setup`, unless an
+        /// unfinished join can't be read.
+        open override func unfinishedSetup(libraryId: String?) async throws
+            -> BridgeUnfinishedSetup?
         {
-            try await line.cancellableRead("unfinishedJoins") {
-                try unfinished.listedJoins()
-            }
-        }
-
-        /// The restores that stopped partway, `unfinished.restores`.
-        open override func unfinishedRestores() async throws
-            -> [BridgeUnfinishedRestore]
-        {
-            try await line.cancellableRead("unfinishedRestores") {
-                unfinished.restores.value
+            try await line.cancellableRead(
+                "unfinishedSetup",
+                libraryId ?? ""
+            ) {
+                try unfinished.foundSetup()
             }
         }
 

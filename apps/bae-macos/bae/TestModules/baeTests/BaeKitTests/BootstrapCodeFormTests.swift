@@ -188,8 +188,8 @@ struct BootstrapCodeFormTests {
     private func form(
         reading info: BridgeCodeInfo,
         entry: BootstrapCodeForm.Entry = .code,
-        unfinishedJoins: [BridgeUnfinishedJoin] = [],
-        unfinishedRestores: [BridgeUnfinishedRestore] = [],
+        unfinished: BridgeUnfinishedSetup? = nil,
+        joinUnderWay: BridgeUnfinishedJoin? = nil,
         bugReporter: BugReports = .recording()
     ) -> BootstrapCodeForm {
         let host = host
@@ -202,11 +202,10 @@ struct BootstrapCodeFormTests {
                     bugReporter: bugReporter
                 )
             },
-            unfinishedJoins: { unfinishedJoins },
-            unfinishedRestores: { unfinishedRestores },
+            unfinishedSetup: { $0 == "library-1" ? unfinished : nil },
             // A join under way here is for the invite's library.
             unfinishedJoinFor: {
-                $0 == "library-1" ? unfinishedJoins.first : nil
+                $0 == "library-1" ? joinUnderWay : nil
             },
             bugReporter: bugReporter,
             onLibraryReady: { _, _ in
@@ -298,7 +297,7 @@ struct BootstrapCodeFormTests {
         let underWay = BridgeUnfinishedJoin(
             noHandle: BridgeUnfinishedJoin.NoHandle()
         )
-        let form = form(reading: Self.invite, unfinishedJoins: [underWay])
+        let form = form(reading: Self.invite, joinUnderWay: underWay)
 
         form.edit(code: Self.code)
         form.decodeCode()
@@ -353,8 +352,7 @@ struct BootstrapCodeFormTests {
                     bugReporter: .recording()
                 )
             },
-            unfinishedJoins: { [] },
-            unfinishedRestores: { [] },
+            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             bugReporter: .recording(),
             onLibraryReady: { _, _ in }
@@ -442,10 +440,10 @@ struct BootstrapCodeFormTests {
         let restore = BridgeUnfinishedRestore(
             noHandle: BridgeUnfinishedRestore.NoHandle()
         )
-        host.restoreAnswer = .callUnderWay
+        host.restoreAnswer = .callUnderWay(libraryId: "library-1")
         let form = form(
             reading: Self.restoreCode(carriesS3Key: true),
-            unfinishedRestores: [restore]
+            unfinished: .restore(restore: restore)
         )
 
         form.acceptCode(Self.code)
@@ -466,7 +464,7 @@ extension BootstrapCodeFormTests {
         let reporter = RecordingBugReporter()
         let form = form(
             reading: Self.invite,
-            unfinishedRestores: [restore],
+            unfinished: .restore(restore: restore),
             bugReporter: BugReports(reporter)
         )
         form.edit(code: Self.code)
@@ -511,7 +509,7 @@ extension BootstrapCodeFormTests {
         let underWay = BridgeUnfinishedJoin(
             noHandle: BridgeUnfinishedJoin.NoHandle()
         )
-        let form = form(reading: Self.invite, unfinishedJoins: [underWay])
+        let form = form(reading: Self.invite, joinUnderWay: underWay)
 
         form.edit(code: Self.code)
         form.decodeCode()

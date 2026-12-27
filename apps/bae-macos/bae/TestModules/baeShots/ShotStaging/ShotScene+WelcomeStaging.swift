@@ -53,8 +53,8 @@ final class CountedReads {
                 return .preview(savedCodes)
             },
             forgetSavedRestoreCode: { _ in throw UnservedReadError() },
-            unfinishedJoins: { [self] in
-                guard let unreadableInstallation else { return [] }
+            unfinishedSetup: { [self] _ in
+                guard let unreadableInstallation else { return nil }
                 await answer()
                 throw BridgeError.Diagnostic(
                     category: .unfinishedInstallationUnreadable(
@@ -64,7 +64,6 @@ final class CountedReads {
                 )
             },
             unfinishedJoinFor: { _ in throw UnservedReadError() },
-            unfinishedRestores: { [] },
             discardUnfinishedInstallation: { _ in throw UnservedReadError() },
             makeBootstrap: {
                 LibraryBootstrap(
@@ -161,8 +160,7 @@ extension ShotScene {
                     bugReporter: BugReports(CoreBugReporter())
                 )
             },
-            unfinishedJoins: { [] },
-            unfinishedRestores: { [] },
+            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }

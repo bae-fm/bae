@@ -32,6 +32,20 @@ async fn dropbox_library(
     (storage, setup.restore_code.as_str().to_string())
 }
 
+/// The restore that the device of `builder` has under way, on a device with
+/// no join.
+async fn the_restore_under_way(builder: &coven::CovenBuilder) -> Option<coven::CodeMetadata> {
+    let found =
+        bae_app_base::unfinished_setup(builder, None, &bae_diagnostics::Diagnostics::noop())
+            .await
+            .unwrap();
+    match found {
+        Some(bae_app_base::UnfinishedSetup::Restore(restore)) => Some(restore),
+        Some(bae_app_base::UnfinishedSetup::Join(_)) => panic!("a join is under way"),
+        None => None,
+    }
+}
+
 /// Whether the call has reported that it registers the device. Coven records
 /// a restore or a reset only after that report, so the tests list what is
 /// under way only from then on, not at each of the call's earlier steps.
@@ -91,13 +105,7 @@ fn a_stopped_restore_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes()
         let registering = &registering;
         let recorded = move || async move {
             registering.0.load(std::sync::atomic::Ordering::Relaxed)
-                && !bae_app_base::unfinished_restores(
-                    &laptop(),
-                    &bae_diagnostics::Diagnostics::noop(),
-                )
-                .await
-                .unwrap()
-                .is_empty()
+                && the_restore_under_way(&laptop()).await.is_some()
         };
         stop_once_recorded(
             recorded,
@@ -116,16 +124,10 @@ fn a_stopped_restore_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes()
         storage.reject_access_token("access-1").await;
         let presented = sign_in.presented();
 
-        let [restore] =
-            &bae_app_base::unfinished_restores(&builder(), &bae_diagnostics::Diagnostics::noop())
-                .await
-                .unwrap()[..]
-        else {
-            panic!("one restore under way");
-        };
+        let restore = the_restore_under_way(&builder()).await.expect("a restore under way");
         let restored = bae_app_base::resume_restore(
             builder,
-            restore,
+            &restore,
             |_| {},
             &cancel,
             &bae_diagnostics::Diagnostics::noop(),
@@ -135,13 +137,7 @@ fn a_stopped_restore_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes()
         assert_eq!(sign_in.presented(), presented + 1);
         assert_eq!(restored.store_name().await.unwrap(), "Household");
         restored.close().await.unwrap();
-        assert!(bae_app_base::unfinished_restores(
-            &builder(),
-            &bae_diagnostics::Diagnostics::noop()
-        )
-        .await
-        .unwrap()
-        .is_empty());
+        assert!(the_restore_under_way(&builder()).await.is_none());
     });
 }
 

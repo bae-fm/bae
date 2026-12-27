@@ -44,10 +44,10 @@ fn an_approved_join_whose_load_is_refused_opens_the_library() {
                 if error.failure() == coven::StorageFailure::PermissionDenied),
             "{failure:?}"
         );
-        assert!(bae_app_base::unfinished_joins(&household.device(&guest), &NO_DIAGNOSTICS)
+        assert!(bae_app_base::unfinished_setup(&household.device(&guest), None, &NO_DIAGNOSTICS)
             .await
             .unwrap()
-            .is_empty());
+            .is_none());
         // The library opens before it has applied anything, as the app opens
         // it, and nothing it does at open is a synced write, which would fail
         // as not registered: nothing waits to send, and the person has no
@@ -165,22 +165,15 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
         .await
         .unwrap();
         let builder = household.device(&guest);
-        let [join] = &bae_app_base::unfinished_joins(&builder, &NO_DIAGNOSTICS).await.unwrap()[..]
-        else {
-            panic!("one join under way");
-        };
-        let store = join.metadata.store_id;
-        let found =
-            bae_app_base::unfinished_join_for(&builder, &store.to_string(), &NO_DIAGNOSTICS)
-                .await
-                .unwrap();
-        assert_eq!(
-            found.as_ref(),
-            Some(join),
-            "unfinished_join_for finds the join under way for its own library"
-        );
+        let store = household.owner.store_id();
+        let found = bae_app_base::unfinished_join_for(&builder, store, &NO_DIAGNOSTICS)
+            .await
+            .unwrap()
+            .expect("the join under way for its own library");
+        assert_eq!(found.metadata.store_id, store);
+        let another = coven::StoreId(uuid::Uuid::new_v4());
         assert!(
-            bae_app_base::unfinished_join_for(&builder, "another-library", &NO_DIAGNOSTICS)
+            bae_app_base::unfinished_join_for(&builder, another, &NO_DIAGNOSTICS)
                 .await
                 .unwrap()
                 .is_none(),
@@ -190,9 +183,10 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
         let store_dir = guest.store_dir(&store);
         store_dir.damage_settings();
 
-        let error = bae_app_base::unfinished_joins(&builder, &NO_DIAGNOSTICS)
-            .await
-            .expect_err("the damaged join fails the listing");
+        let Err(error) = bae_app_base::unfinished_setup(&builder, None, &NO_DIAGNOSTICS).await
+        else {
+            panic!("the damaged join fails the look for a setup");
+        };
         assert_eq!(
             error.category(),
             bae_diagnostics::UiErrorCategory::UnfinishedInstallationUnreadable {
@@ -200,16 +194,16 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
             },
             "{error:?}"
         );
-        assert!(bae_app_base::unfinished_restores(&builder, &NO_DIAGNOSTICS).await.is_err());
+        assert!(bae_app_base::unfinished_join_for(&builder, store, &NO_DIAGNOSTICS).await.is_err());
 
         bae_app_base::discard_unfinished_installation(&builder, store, &NO_DIAGNOSTICS)
             .await
             .unwrap();
         assert!(!store_dir.files_exist());
-        assert!(bae_app_base::unfinished_joins(&builder, &NO_DIAGNOSTICS)
+        assert!(bae_app_base::unfinished_setup(&builder, None, &NO_DIAGNOSTICS)
             .await
             .unwrap()
-            .is_empty());
+            .is_none());
         let again = bae_app_base::discard_unfinished_installation(&builder, store, &NO_DIAGNOSTICS)
             .await
             .expect_err("nothing is left to discard");

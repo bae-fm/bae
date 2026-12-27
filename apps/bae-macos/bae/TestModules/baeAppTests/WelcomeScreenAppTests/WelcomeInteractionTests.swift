@@ -855,9 +855,9 @@ extension WelcomeInteractionTests {
         ) { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove()
-                try await welcome.held("unfinishedJoins")
+                try await welcome.held("unfinishedSetup")
                 try #require(
-                    welcome.host.line.handOnHeld(call: "unfinishedJoins")
+                    welcome.host.line.handOnHeld(call: "unfinishedSetup")
                 )
                 try await welcome.settle {
                     try welcome.window.attachedSheet == nil
@@ -875,9 +875,11 @@ extension WelcomeInteractionTests {
     /// A join under way that the listing has yet to answer, and whose call
     /// is held once it goes on.
     private static func aJoinAboutToResume(_ host: WelcomeHost) {
-        host.unfinished.joins.change { $0 = [FakeUnfinishedJoin()] }
+        host.unfinished.setup.change {
+            $0 = .join(join: FakeUnfinishedJoin())
+        }
         host.bootstrapStates.change { $0 = [WelcomeFlowFixture.waiting] }
-        host.line.hold(call: "unfinishedJoins")
+        host.line.hold(call: "unfinishedSetup")
         host.line.hold(call: "resumeJoin")
     }
 

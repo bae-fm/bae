@@ -353,28 +353,63 @@ pub async fn join_with_pairing(
     .map_err(|error| reported_restore_error(diagnostics, error))
 }
 
+/// A join or restore this device has under way, for the person to go on
+/// with.
+pub enum UnfinishedSetup {
+    /// A join, as its saved invite reads.
+    Join(coven::InviteInfo),
+    /// A restore that stopped after it recorded itself, as its recorded
+    /// restore code reads.
+    Restore(coven::CodeMetadata),
+}
+
+/// The unfinished setup to go on with: a join first, so that bae goes on
+/// checking for its approval, or else a restore. `library` names the library
+/// that a call under way holds; `None` takes any library's, as bae starts.
+/// `None` when the device has no such setup.
+pub async fn unfinished_setup(
+    builder: &coven::CovenBuilder,
+    library: Option<coven::StoreId>,
+    diagnostics: &bae_diagnostics::Diagnostics,
+) -> Result<Option<UnfinishedSetup>, RestoreFromCodeError> {
+    let wanted = |store: coven::StoreId| library.is_none_or(|library| library == store);
+    let join = unfinished_joins(builder, diagnostics)
+        .await?
+        .into_iter()
+        .find(|join| wanted(join.metadata.store_id));
+    if let Some(join) = join {
+        return Ok(Some(UnfinishedSetup::Join(join)));
+    }
+    Ok(unfinished_restores(builder, diagnostics)
+        .await?
+        .into_iter()
+        .find(|restore| wanted(restore.store_id))
+        .map(UnfinishedSetup::Restore))
+}
+
 /// The joins this device has under way, each as its saved invite reads.
-pub async fn unfinished_joins(
+async fn unfinished_joins(
     builder: &coven::CovenBuilder,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Vec<coven::InviteInfo>, RestoreFromCodeError> {
     builder.unfinished_joins().await.map_err(|error| reported_restore_error(diagnostics, error))
 }
 
-/// The join this device has under way for the library `library_id`, as its
+/// The join this device has under way for the library `library`, as its
 /// saved invite reads, or `None` when it has none.
 pub async fn unfinished_join_for(
     builder: &coven::CovenBuilder,
-    library_id: &str,
+    library: coven::StoreId,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<coven::InviteInfo>, RestoreFromCodeError> {
     Ok(unfinished_joins(builder, diagnostics)
         .await?
         .into_iter()
-        .find(|join| join.metadata.store_id.to_string() == library_id))
+        .find(|join| join.metadata.store_id == library))
 }
 
-/// Continue a join from `unfinished_joins` after bae restarted. coven keeps
+/// Continue a join from `unfinished_setup` or `unfinished_join_for` after
+/// bae restarted. coven keeps
 /// the join's provider sign-in on the device beside it, so this signs in only
 /// when coven asks for one: when the kept sign-in is gone, or the provider
 /// refuses it. It then signs in with the access the listed join names and
@@ -413,7 +448,7 @@ pub async fn resume_join(
 
 /// The restores of a library onto this device that stopped after they
 /// recorded themselves, each as its recorded restore code reads.
-pub async fn unfinished_restores(
+async fn unfinished_restores(
     builder: &coven::CovenBuilder,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Vec<coven::CodeMetadata>, RestoreFromCodeError> {
@@ -422,7 +457,7 @@ pub async fn unfinished_restores(
 
 /// Delete `store`'s unfinished first installation from this device: the
 /// directory it kept and this device's entries for it. For a join or restore
-/// that can't resume, which `unfinished_joins` and `unfinished_restores` fail
+/// that can't resume, which `unfinished_setup` and `unfinished_join_for` fail
 /// on, naming it in `BootstrapError::Directory(Settings { store, .. })`
 /// until it is gone. A join whose request was sent stays pending in the
 /// library's storage until its invite ends, and the person's saved restore
@@ -439,7 +474,7 @@ pub async fn discard_unfinished_installation(
         .map_err(|error| reported_restore_error(diagnostics, error))
 }
 
-/// Finish a restore from `unfinished_restores` after bae restarted, from what
+/// Finish a restore from `unfinished_setup` after bae restarted, from what
 /// coven recorded: the code, the device's name, and on Dropbox and OneDrive
 /// the provider sign-in. This signs in only when coven asks for one, when the
 /// kept sign-in is gone or the provider refuses it, with the access the

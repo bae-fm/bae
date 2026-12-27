@@ -547,7 +547,6 @@ async fn scanned_code_starts_restore(_cx: &mut TestAppContext) {
 async fn an_unfinished_join_resumes_on_the_first_showing(_cx: &mut TestAppContext) {
     let host = new_computer();
     host.bootstrap.unfinished_join(invite());
-    host.bootstrap.unfinished_restore("library-2".into());
     host.line.hold("resume_join");
     let mut app = welcome(host).await;
     assert_eq!(calls(&app, "resume_join").len(), 1);
