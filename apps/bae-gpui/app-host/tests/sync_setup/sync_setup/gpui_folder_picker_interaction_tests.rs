@@ -111,6 +111,25 @@ async fn a_folder_that_holds_files_is_said(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_folder_that_holds_files_replaces_a_taken_name(_cx: &mut TestAppContext) {
+    let mut picker = FolderPickerWindow::open_dropbox(vec![dropbox("M")]).await;
+    let taken = vec![Err(storage_refusal(BridgeStorageFailure::AlreadyExists))];
+    picker.fake.replies.lock().unwrap().make_dropbox_folder.set("M".into(), taken);
+    picker.start_naming();
+    picker.window.component.input("Type the name", |window| window.type_text("M"));
+    picker.window.component.input("Press Enter", |window| window.shortcut("enter"));
+    assert!(shows(&mut picker, TAKEN));
+
+    picker.click("Press the row", "folder-0");
+    let not_empty = storage_refusal(BridgeStorageFailure::OwnLocationRequired);
+    picker.change(|browser, cx| assert!(browser.place(&not_empty, cx)));
+
+    assert!(shows(&mut picker, NOT_EMPTY));
+    assert!(!shows(&mut picker, TAKEN));
+    picker.finish();
+}
+
+#[gpui::test]
 async fn a_failed_read_keeps_the_earlier_folders(_cx: &mut TestAppContext) {
     let mut picker = FolderPickerWindow::open_one_drive(vec![one_drive("Music")]).await;
     let inside = one_drive("Music").location;

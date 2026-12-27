@@ -11,7 +11,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeStorageFolder,
 };
-use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderEvent, StorageFolderProvider};
+use bae_gpui_bae_kit_services::{
+    StorageFolderBrowser, StorageFolderEvent, StorageFolderProblem, StorageFolderProvider,
+};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
@@ -332,10 +334,8 @@ impl GpuiFolderPicker {
 
     /// What stopped the last call: a taken name, a folder that holds other
     /// files, or a failure, under the list the person had.
-    fn notices(&self, theme: GpuiTheme, cx: &App) -> Vec<AnyElement> {
-        let browser = self.browser.read(cx);
-        let (name_taken, not_empty, error) =
-            (browser.name_taken(), browser.not_empty(), browser.error().cloned());
+    fn notice(&self, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
+        let problem = self.browser.read(cx).problem()?;
         let strings = self.strings.read(cx);
         let said = |id: &'static str, title: String, advice: String| {
             let heading = NoticeHeading::Titled {
@@ -346,34 +346,31 @@ impl GpuiFolderPicker {
             let look = NoticeLook::Quiet(NoticeRow::default());
             GpuiNotice::new(id, heading, StatusTone::Danger, look).element(theme, strings, cx)
         };
-        let mut notices = Vec::new();
-        if name_taken {
-            notices.push(said(
+        match problem {
+            StorageFolderProblem::NameTaken => Some(said(
                 "folder-name-taken",
                 text!(strings, Localizable, "That name is taken").into_owned(),
                 text!(strings, Localizable, "Choose another name.").into_owned(),
-            ));
-        }
-        if not_empty {
-            notices.push(said(
+            )),
+            StorageFolderProblem::NotEmpty(_) => Some(said(
                 "folder-not-empty",
                 text!(strings, Core, "ui.gpui.folder.occupied").into_owned(),
                 text!(strings, Core, "ui.gpui.folder.occupied_detail").into_owned(),
-            ));
+            )),
+            StorageFolderProblem::Failed(error) => {
+                let error = error.display_error(strings)?;
+                let notice = FailureNotice {
+                    id: "folder-failure",
+                    title: None,
+                    error: &error,
+                    look: NoticeLook::Quiet(NoticeRow::default()),
+                    retry: None,
+                    details_focus: self.details_focus.clone(),
+                };
+                let presentations = self.presentations.clone();
+                Some(notice.element(presentations, &self.strings, theme, cx))
+            }
         }
-        if let Some(error) = error.and_then(|error| error.display_error(strings)) {
-            let notice = FailureNotice {
-                id: "folder-failure",
-                title: None,
-                error: &error,
-                look: NoticeLook::Quiet(NoticeRow::default()),
-                retry: None,
-                details_focus: self.details_focus.clone(),
-            };
-            let presentations = self.presentations.clone();
-            notices.push(notice.element(presentations, &self.strings, theme, cx));
-        }
-        notices
     }
 }
 
@@ -387,10 +384,10 @@ impl Render for GpuiFolderPicker {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        let notices = self.notices(theme, cx);
+        let notice = self.notice(theme, cx);
         let browser = self.browser.read(cx);
         // Before the provider's first list, only what stopped it shows.
-        let Some(listing) = browser.listing() else { return div().w_full().children(notices) };
+        let Some(listing) = browser.listing() else { return div().w_full().children(notice) };
         let (path, count) = (listing.path.clone(), listing.folders.len());
         let dropbox = matches!(browser.provider(), StorageFolderProvider::Dropbox);
         let strings = self.strings.read(cx);
@@ -442,6 +439,6 @@ impl Render for GpuiFolderPicker {
             .child(heading)
             .children(path_row)
             .child(folders)
-            .children(notices)
+            .children(notice)
     }
 }

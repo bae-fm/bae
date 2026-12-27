@@ -83,40 +83,33 @@ pub enum StorageFolderEvent {
     MakeFailed,
 }
 
+/// Why the last call stopped, which the browser says until the next call.
+pub enum StorageFolderProblem {
+    /// The provider refused the name of a folder to make, which another folder has.
+    NameTaken,
+    /// Setup found that this folder holds other files.
+    NotEmpty(BridgeStorageLocation),
+    Failed(BridgeError),
+}
+
 pub struct StorageFolderBrowser {
     operations: StorageFolderOperations,
     count: UnansweredCount,
     task: Option<(StorageFolderWork, Task<()>)>,
     listing: Option<StorageFolderListing>,
     selected: Option<BridgeStorageFolder>,
-    not_empty: Option<BridgeStorageLocation>,
-    error: Option<BridgeError>,
-    name_taken: bool,
+    problem: Option<StorageFolderProblem>,
 }
 
 impl EventEmitter<StorageFolderEvent> for StorageFolderBrowser {}
 
 impl StorageFolderBrowser {
     pub fn new(operations: StorageFolderOperations, count: UnansweredCount) -> Self {
-        Self {
-            operations,
-            count,
-            task: None,
-            listing: None,
-            selected: None,
-            not_empty: None,
-            error: None,
-            name_taken: false,
-        }
+        Self { operations, count, task: None, listing: None, selected: None, problem: None }
     }
 
     pub fn provider(&self) -> &StorageFolderProvider {
         &self.operations.provider
-    }
-
-    /// Whether setup found a folder holding other files, until the next call.
-    pub fn not_empty(&self) -> bool {
-        self.not_empty.is_some()
     }
 
     pub fn listing(&self) -> Option<&StorageFolderListing> {
@@ -127,20 +120,22 @@ impl StorageFolderBrowser {
         self.selected.as_ref()
     }
 
+    /// The chosen folder, unless setup found that it holds other files.
     pub fn target(&self) -> Option<&BridgeStorageFolder> {
-        self.selected().filter(|folder| self.not_empty.as_ref() != Some(&folder.location))
+        self.selected().filter(|folder| {
+            !matches!(
+                &self.problem,
+                Some(StorageFolderProblem::NotEmpty(location)) if *location == folder.location
+            )
+        })
     }
 
     pub fn working(&self) -> Option<&StorageFolderWork> {
         self.task.as_ref().map(|(work, _)| work)
     }
 
-    pub fn error(&self) -> Option<&BridgeError> {
-        self.error.as_ref()
-    }
-
-    pub fn name_taken(&self) -> bool {
-        self.name_taken
+    pub fn problem(&self) -> Option<&StorageFolderProblem> {
+        self.problem.as_ref()
     }
 
     pub fn select(&mut self, folder: BridgeStorageFolder, cx: &mut Context<Self>) {
@@ -244,7 +239,7 @@ impl StorageFolderBrowser {
     pub fn place(&mut self, error: &BridgeError, cx: &mut Context<Self>) -> bool {
         if matches!(storage_failure(error), Some(BridgeStorageFailure::OwnLocationRequired)) {
             if let Some(folder) = self.selected() {
-                self.not_empty = Some(folder.location.clone());
+                self.problem = Some(StorageFolderProblem::NotEmpty(folder.location.clone()));
                 cx.notify();
                 return true;
             }
@@ -268,9 +263,7 @@ impl StorageFolderBrowser {
         if self.task.is_some() {
             return;
         }
-        self.error = None;
-        self.name_taken = false;
-        self.not_empty = None;
+        self.problem = None;
         let mut command = self.count.command();
         let task = cx.spawn(async move |owner, cx| {
             let answer = command.run(answer).await;
@@ -287,11 +280,11 @@ impl StorageFolderBrowser {
                                 Some(BridgeStorageFailure::AlreadyExists)
                             ) =>
                     {
-                        browser.name_taken = true;
+                        browser.problem = Some(StorageFolderProblem::NameTaken);
                         cx.emit(StorageFolderEvent::MakeFailed);
                     }
                     Err(error) => {
-                        browser.error = Some(error);
+                        browser.problem = Some(StorageFolderProblem::Failed(error));
                         if making {
                             cx.emit(StorageFolderEvent::MakeFailed);
                         }

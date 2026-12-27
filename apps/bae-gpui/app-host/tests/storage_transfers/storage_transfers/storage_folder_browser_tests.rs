@@ -4,7 +4,9 @@ use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeStorageFailure,
     BridgeStorageFolder, BridgeStorageLocation,
 };
-use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderProvider, StorageFolderWork};
+use bae_gpui_bae_kit_services::{
+    StorageFolderBrowser, StorageFolderProblem, StorageFolderProvider, StorageFolderWork,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeSync, OwedAnswers};
@@ -137,8 +139,7 @@ fn taken_name_is_said(cx: &mut TestAppContext) {
     test.create_folder(" Music ", cx);
 
     test.browser.read_with(cx, |browser, _| {
-        assert!(browser.name_taken());
-        assert!(browser.error().is_none());
+        assert!(matches!(browser.problem(), Some(StorageFolderProblem::NameTaken)));
         assert!(browser.working().is_none());
     });
     assert_eq!(test.listed(cx), Some(vec![existing.location]));

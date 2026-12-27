@@ -172,7 +172,7 @@ pub use release_editor::ReleaseEditor;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderEvent, StorageFolderListing, StorageFolderOperations,
-    StorageFolderProvider, StorageFolderWork,
+    StorageFolderProblem, StorageFolderProvider, StorageFolderWork,
 };
 pub use storage_manager::{
     StorageListRequest, StorageManagerReads, StorageManagerStore, StorageQueues,
