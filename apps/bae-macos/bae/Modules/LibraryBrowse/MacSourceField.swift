@@ -21,11 +21,13 @@ struct MacSourceField<PopUp: View>: View {
                 .foregroundStyle(Theme.textSecondary)
             HStack(alignment: .top, spacing: ThemeSpace.group) {
                 Text(verbatim: value)
+                    .selectableAsOneText(value)
+                    // After `selectableAsOneText`, so the text VoiceOver reads
+                    // takes the value's font and colour too.
                     .themeText(.detail, line: .body)
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.top, ThemeSpace.compact)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .selectableAsOneText(value)
                 popUp
             }
         }
