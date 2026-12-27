@@ -1,8 +1,6 @@
-# The canvas runtime the boards are published with. Each canvas publish reads
-# the runtime; this file changes when its sha256 or the canvas type's release
-# does, and canvas_version is the publish where it was last read. The shot
-# check draws boards with a copy whose sha256 must match, and fails when it
-# doesn't.
+# The canvas runtime the boards are drawn with. The shot check draws boards with
+# a copy whose sha256 must match, and fails when it doesn't. The other keys say
+# which canvas and release the copy was read from, and when.
 canvas = "https://claude.ai/artifact/59mGrccWpy4FtzYgdfvpvb"
 canvas_version = "1795034766-f50d"
 type_release = "1795031767-284a"
