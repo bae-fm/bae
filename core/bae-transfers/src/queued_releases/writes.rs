@@ -261,8 +261,9 @@ coven::write!(
 "#
 );
 
-// Queue the release `release` to move to this device into `target_dir`,
-// turning a failed entry into this move in its place.
+// Queue the release `release` to move to this device into `target_dir`, turning
+// an entry it has into this move in its place. The caller asks only for a
+// release that offers the move, whose entry is then a waiting or failed one.
 #[cfg(desktop)]
 coven::write!(
     QueueMoveToThisDevice(created_at: i64, release: &'p str, target_dir: Vec<u8>),

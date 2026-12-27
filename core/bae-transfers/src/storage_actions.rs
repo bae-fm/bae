@@ -5,16 +5,17 @@ use bae_store::{statement_rows, DbError, WriteContext};
 use bae_types::release_storage::ReleaseStorageAction;
 
 /// The storage actions a release, or every release of a selection, offers,
-/// and whether Cancel is the only action.
+/// and whether the Storage Manager offers only Cancel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DbStorageActionFlags {
     pub upload: bool,
     pub pin: bool,
     pub unpin: bool,
     pub move_to_this_device: bool,
-    /// Whether Cancel is the only action offered: a release is
+    /// Whether the Storage Manager offers only Cancel: a release is
     /// mid-transition, or its move to storage failed and cancelling ends the
-    /// move.
+    /// move. A release in a failed move still offers `upload` on the album
+    /// page and to MCP, which coven refuses until the move is cancelled.
     pub cancel_only: bool,
 }
 
