@@ -29,6 +29,7 @@ use crate::{
     test_strings,
 };
 
+mod focus_tests;
 mod theme_tests;
 
 struct FieldWindow {
