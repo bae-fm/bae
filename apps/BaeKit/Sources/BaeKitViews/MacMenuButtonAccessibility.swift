@@ -2,7 +2,10 @@ import BaeKit
 
 #if canImport(AppKit)
     import AppKit
+    import OSLog
     import SwiftUI
+
+    private let menuButtonLog = Logger.bae("menu")
 
     /// What a button that opens bae's menu keeps between bodies: where it is
     /// on screen, and its menu while that is open.
@@ -69,7 +72,13 @@ import BaeKit
             /// the window, and SwiftUI on macOS 27.0 gives it no place of its
             /// own in a lazy stack.
             override func accessibilityFrame() -> NSRect {
-                presentation.anchor.screenFrame ?? super.accessibilityFrame()
+                guard let frame = presentation.anchor.screenFrame else {
+                    menuButtonLog.debug(
+                        "No accessibility frame: the menu button is in no window"
+                    )
+                    return super.accessibilityFrame()
+                }
+                return frame
             }
 
             override func isAccessibilityExpanded() -> Bool {
