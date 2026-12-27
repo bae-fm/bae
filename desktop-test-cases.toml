@@ -5075,6 +5075,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonPicturesInteractionTests.swift::aKeptDiscogsPictureShowsTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonPicturesInteractionTests.swift::aPickedDiscogsPictureShowsTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonPicturesInteractionTests.swift::theDiscogsSectionsNoticeOpensThePage",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aDroppedRowThatComesBackShowsAboveTheOthers",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aRefusedDropAtTheTopSpringsBack",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::anEntryThatArrivesUnderItsPlaceholderGoesOnFromItsPicture",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::peopleWithNoDiscogsPageHaveNoNotice",

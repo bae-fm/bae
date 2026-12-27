@@ -359,6 +359,40 @@ extension QueueMotionTests {
 
     @MainActor
     @Test(
+        "a dropped row that comes back from its picture shows above the others",
+        AppHost.foreground
+    )
+    func aDroppedRowThatComesBackShowsAboveTheOthers() async throws {
+        try await Self.withQueue(manual: Self.entries(4)) { queue in
+            let table = queue.table
+            let payload = try #require(
+                try QueueTableTests.startDrag(of: table, row: 1)
+            )
+            _ = try await queue.interrupting(
+                // Playback takes the dragged entry, whose picture fades.
+                { queue.manual.items.removeFirst() },
+                until: { table.numberOfRows == 4 },
+                with: {
+                    QueueTableTests.drop(
+                        payload,
+                        on: table,
+                        at: table.rect(ofRow: 3).minY + 2
+                    )
+                    try await Wait.untilLaidOut(queue.host) {
+                        (try? queue.shows("u-0", at: 3)) == true
+                    }
+                    let dropped = try #require(
+                        table.rowView(atRow: 3, makeIfNecessary: false)
+                    )
+                    #expect((dropped.layer?.zPosition ?? 0) > 0)
+                },
+                until: { try queue.shows("u-0", at: 3) }
+            )
+        }
+    }
+
+    @MainActor
+    @Test(
         "a refused drop at the top springs back as the table reaches its top",
         AppHost.foreground
     )

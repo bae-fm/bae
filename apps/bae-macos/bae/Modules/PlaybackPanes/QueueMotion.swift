@@ -107,10 +107,12 @@ final class QueueMotion {
             )
         else { return }
         let distance = distance(of: picture, from: table.rect(ofRow: index))
-        // The unread row that the entry arrived in may be on its way there:
-        // the row that came back goes on from its picture alone.
+        // A record may be on its way there already, as the unread row that the
+        // entry arrived in or the row that a drop added: the row that came
+        // back goes on from its picture alone, and stays the dropped one.
         moving.removeAll { other in
             guard other.index == index else { return false }
+            if other.dropped { back.dropped = true }
             run(other, on: nil)
             other.picture?.removeFromSuperview()
             return true
