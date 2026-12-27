@@ -102,6 +102,29 @@ async fn a_read_that_fails_during_a_move_takes_the_rows_away(_cx: &mut TestAppCo
 }
 
 #[gpui::test]
+async fn a_header_read_that_fails_during_a_drag_ends_the_drag(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let above_the_first = stage.quarter(ENTRIES[0], 1.);
+    stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
+    assert!(stage.marks_a_place());
+    assert_eq!(stage.window.times_painted("3"), 2, "{:?}", stage.words());
+    stage.reads.fail_head("playlist-1", busy());
+    stage.settle();
+    // The rows, the line and the dragged copy are gone.
+    assert_eq!(stage.window.times_painted("3"), 0, "{:?}", stage.words());
+    assert!(!stage.marks_a_place());
+    stage.release("Drop it", above_the_first, 0);
+    assert!(stage.calls("move_entry").is_empty());
+    // The page shows again with no copy, no line and no lifted row.
+    stage.reads.answer_head("playlist-1", Some(page(card(1, BridgeSharing::Private), true).head));
+    stage.settle();
+    assert_eq!(stage.window.times_painted("3"), 1, "{:?}", stage.words());
+    assert!(!stage.marks_a_place() && !stage.lifts_a_row());
+    assert!(stage.order(ENTRIES), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_playlist_that_stops_being_yours_mid_drag_takes_no_drop(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
     let above_the_first = stage.quarter(ENTRIES[0], 1.);

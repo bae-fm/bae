@@ -72,6 +72,11 @@ impl FakePlaylists {
         self.readers.heads.lock().unwrap().owe(&id.to_owned(), answer);
     }
 
+    /// Fail the open head read of the playlist `id`.
+    pub fn fail_head(&self, id: &str, error: BridgeError) {
+        self.readers.heads.lock().unwrap().fail(&id.to_owned(), error);
+    }
+
     /// Fail the open entries read of the playlist `id`.
     pub fn fail_entries(&self, id: &str, error: BridgeError) {
         self.readers.entries.lock().unwrap().fail(&id.to_owned(), error);

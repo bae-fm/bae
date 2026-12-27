@@ -5058,8 +5058,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::theDiscogsNoticeOpensThePageWithThePicture",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::theNoticeFollowsTheShownPicture",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaylistAppTests/PlaylistDragTests.swift::aHeaderReadThatFailsDuringADragEndsTheDrag",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaylistAppTests/PlaylistInteractionTests.swift::aHeaderReadThatFailsSaysSoAndShowsNoTrack",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+OpenedAgain.swift::aSheetOpenedAgainMarksTheNameItShowsOnceRefused",
 ]

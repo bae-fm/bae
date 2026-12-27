@@ -738,6 +738,33 @@ async fn retry_reads_a_failed_page_again(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_header_read_that_fails_says_so_and_shows_no_track(_cx: &mut TestAppContext) {
+    let failure = "Could not read your library";
+    let mut stage = Stage::page(OWN).await;
+    stage.reads.fail_head("playlist-1", busy());
+    stage.settle();
+    assert_eq!(stage.window.times_painted(failure), 1, "{:?}", stage.words());
+    assert_eq!(stage.window.times_painted("Playlist Name 1"), 0, "{:?}", stage.words());
+    assert!(ENTRIES.iter().all(|entry| !stage.shows(entry)), "{:?}", stage.words());
+
+    // With both reads failed, the page says so once.
+    stage.reads.fail_entries("playlist-1", busy());
+    stage.settle();
+    assert_eq!(stage.window.times_painted(failure), 1, "{:?}", stage.words());
+
+    // A later answer of the reads shows the page again.
+    let FakePlaylistPage { mut head, entries } = page(card(1, BridgeSharing::Private), true);
+    head.summary.card.name = "Renamed Playlist".into();
+    stage.reads.answer_head("playlist-1", Some(head));
+    stage.reads.answer_entries("playlist-1", Some(entries));
+    stage.settle();
+    assert_eq!(stage.window.times_painted("Renamed Playlist"), 1, "{:?}", stage.words());
+    assert!(ENTRIES.iter().all(|entry| stage.shows(entry)), "{:?}", stage.words());
+    assert_eq!(stage.window.times_painted(failure), 0, "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn another_persons_playlist_is_not_edited_or_deleted(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(THEIRS).await;
     stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
