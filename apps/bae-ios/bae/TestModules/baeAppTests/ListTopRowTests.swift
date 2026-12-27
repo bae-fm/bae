@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import FakeCore
@@ -540,6 +541,75 @@ extension ListTopRowTests {
         screen.window.layoutIfNeeded()
 
         _ = try assertMoved("Composer ", on: screen, from: rows) { abs($0 + step) < Self.rounding }
+    }
+}
+
+/// Another view can ask for a layout before SwiftUI's update has ended. The
+/// scroll view then looks for the top row while SwiftUI still hides its view
+/// at its new place.
+extension ListTopRowTests {
+    @MainActor
+    func testRowsThatLeaveBeforeTheTopRowIsBuiltLeaveItInPlace() async throws {
+        let all = Self.numbered("Composer", 200)
+        let names = PlacedNames(all)
+        let screen = try await HostedScreen.viewOnFakeHost(PlacedRows(names: names), for: self)
+        try await screen.scroll(3000)
+        try await screen.untilSettled("the list to scroll")
+        let top = try topRow("Composer ", on: screen)
+        let index = try XCTUnwrap(all.firstIndex { top.contains($0) })
+        names.duringUpdate = { screen.window.layoutIfNeeded() }
+
+        try await assertStays(all[index], on: screen) {
+            names.keep(all[..<5], and: all[index...])
+        }
+    }
+}
+
+/// The names of a list that core reads, and how far core moved its top row.
+@MainActor
+@Observable
+private final class PlacedNames: TopRowKeeping {
+    private(set) var shown: [String]
+    private(set) var topRowMovedBy = 0
+    @ObservationIgnored
+    var duringUpdate: () -> Void = {}
+
+    init(_ shown: [String]) {
+        self.shown = shown
+    }
+
+    func showTop(_: RowLoadID?, kept _: Bool) {}
+
+    /// Leaves `first`, and `rest` from the top row on.
+    func keep(_ first: ArraySlice<String>, and rest: ArraySlice<String>) {
+        shown = Array(first + rest)
+        topRowMovedBy = first.endIndex - rest.startIndex
+    }
+}
+
+/// Rows at the places of a list. The first is taller than the others, as the
+/// first play of a day is, which has the day's heading over it.
+private struct PlacedRows: View {
+    let names: PlacedNames
+
+    var body: some View {
+        let shown = names.shown
+        let moved = names.topRowMovedBy
+        let places = ListPlace.places(
+            in: LoadEpoch(instance: ObjectIdentifier(names)),
+            positions: shown.indices
+        ) { shown[$0] }
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(places) { place in
+                    Text(verbatim: shown[place.load.index])
+                        .frame(height: place.load.index == 0 ? 108 : 56)
+                        .keptRow(place, movedSince: moved, of: names) { names.shown.count }
+                }
+            }
+        }
+        .keepsTopRow(reading: { nil }, revision: { names.shown })
+        .onChange(of: shown) { names.duringUpdate() }
     }
 }
 

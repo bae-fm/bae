@@ -180,13 +180,18 @@ public final class BuiltRows<Mark: Equatable> {
         changed()
     }
 
-    /// The rows the scroll view has built, on screen or not.
-    public var rows: [Row] {
+    /// The rows the scroll view has built and shows, on screen or not.
+    public var rows: [Row] { rows(hidden: false) }
+
+    /// The rows the scroll view has built and hides.
+    var hiddenRows: [Row] { rows(hidden: true) }
+
+    private func rows(hidden: Bool) -> [Row] {
         guard let scrollView, let end = scrollView.endAsScrolled else {
             return []
         }
         return views.allObjects
-            .filter { $0.isShown(in: scrollView) }
+            .filter { $0.isShown(in: scrollView) != hidden }
             .map {
                 let frame = scrollView.frameAsScrolled(of: $0)
                 return Row(

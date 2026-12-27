@@ -74,6 +74,14 @@ struct TopRow {
             && old.frame.minX == row.frame.minX
     }
 
+    /// Whether `row` is this one, which SwiftUI has drawn at a new place in
+    /// its list and moved there.
+    func isRedrawnElsewhere(_ row: BuiltRows<KeptRowMark>.Row) -> Bool {
+        row.mark.id == self.row.mark.id
+            && row.mark.place?.load != self.row.mark.place?.load
+            && !isLeftOver(row)
+    }
+
     /// The rows among the built `rows` that say how far down this one now is,
     /// or nil when its list lays out no rows. The row says it itself when it is
     /// built, and else the rows of its list do, from the place core gives it.
@@ -331,7 +339,11 @@ final class KeptRows {
 
     /// The rows among the built `rows` that say how far down `top` now is
     /// (`TopRow.placed`), or nil too once its section left the scroll view: the
-    /// section's list then still has the rows it delivered last.
+    /// section's list then still has the rows it delivered last. The row's own
+    /// view counts while the scroll view hides it, once SwiftUI has redrawn it
+    /// elsewhere: SwiftUI can move the view to its new place and show it only
+    /// once its update has ended, which nothing tells of, and another view can
+    /// ask for a layout before then.
     private func placed(
         _ top: TopRow,
         among rows: [BuiltRows<KeptRowMark>.Row]
@@ -342,7 +354,9 @@ final class KeptRows {
         {
             return nil
         }
-        return top.placed(among: rows)
+        return top.placed(
+            among: rows + built.hiddenRows.filter(top.isRedrawnElsewhere)
+        )
     }
 }
 
