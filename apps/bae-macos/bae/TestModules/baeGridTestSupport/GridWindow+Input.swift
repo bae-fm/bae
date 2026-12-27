@@ -122,27 +122,20 @@ extension GridWindow {
         }
     }
 
-    /// The wheel turns the grid's scroll by `delta` points, down when
-    /// positive, as a person's scroll gesture does: it begins, moves and
-    /// ends when the person lifts off, which the app announces as the scroll
-    /// coming to rest.
+    /// Two fingers scroll the grid by `delta` points, down when positive, rest
+    /// and lift (`NSScrollView.gesture(by:moved:)`), which the app announces as
+    /// the scroll coming to rest.
     func scrollWheel(by delta: Double) async throws {
         let scrollView = try gridScrollView()
         let box = scrollView.convert(scrollView.bounds, to: nil)
         let before = recording.passes().last?.offset
-        let phases: [(CGScrollPhase, Double)] = [
-            (.began, 0), (.changed, delta), (.ended, 0),
-        ]
-        for (phase, moved) in phases {
-            let event = try scrollView.sendScroll(moved, phase: phase)
-            if phase == .changed {
-                // The grid draws a pass at the new offset.
-                try await Wait.until(
-                    "the wheel at \(event.locationInWindow) of \(box) (event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)) to move the grid from \(String(describing: before))",
-                    within: 3
-                ) {
-                    recording.passes().last?.offset != before
-                }
+        try await scrollView.gesture(by: delta) { event in
+            // The grid draws a pass at the new offset.
+            try await Wait.until(
+                "the wheel at \(event.locationInWindow) of \(box) (event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)) to move the grid from \(String(describing: before))",
+                within: 3
+            ) {
+                recording.passes().last?.offset != before
             }
         }
     }

@@ -50,6 +50,28 @@ extension NSScrollView {
         )
     }
 
+    /// Two fingers on a trackpad move the content up by `distance`, rest, and
+    /// lift once `moved` returns, which waits until the step it is given has
+    /// moved the view.
+    ///
+    /// AppKit coasts on when the fingers lift soon after they moved, however
+    /// far that takes the view. By the steps' times the fingers rest for a
+    /// second and then send a step of no distance, so nothing coasts. Without
+    /// that step AppKit sometimes doesn't end the scroll.
+    @MainActor
+    func gesture(
+        by distance: CGFloat,
+        moved: @MainActor (NSEvent) async throws -> Void
+    ) async throws {
+        let start = ProcessInfo.processInfo.systemUptime - 1
+        try sendScroll(0, phase: .began, time: start)
+        try await moved(
+            try sendScroll(distance, phase: .changed, time: start)
+        )
+        try sendScroll(0, phase: .changed, time: start + 1)
+        try sendScroll(0, phase: .ended, time: start + 1)
+    }
+
     @MainActor
     private func scrollTable(to offset: CGFloat) {
         let center = NotificationCenter.default
@@ -70,29 +92,19 @@ extension NSScrollView {
             ended.change { $0 = true }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        // The fingers rest for a second and then send a step of no distance, so
-        // nothing coasts. Without that step AppKit sometimes doesn't end the
-        // scroll.
-        let moved = ProcessInfo.processInfo.systemUptime - 1
-        try sendScroll(0, phase: .began, time: moved)
-        try sendScroll(
-            offset - contentView.bounds.origin.y,
-            phase: .changed,
-            time: moved
-        )
-        try await Wait.until(
-            "the view to stand at \(offset)",
-            notices: [
-                Wait.Notice(
-                    NSView.boundsDidChangeNotification,
-                    of: contentView
-                )
-            ]
-        ) {
-            contentView.bounds.origin.y == offset
+        try await gesture(by: offset - contentView.bounds.origin.y) { _ in
+            try await Wait.until(
+                "the view to stand at \(offset)",
+                notices: [
+                    Wait.Notice(
+                        NSView.boundsDidChangeNotification,
+                        of: contentView
+                    )
+                ]
+            ) {
+                contentView.bounds.origin.y == offset
+            }
         }
-        try sendScroll(0, phase: .changed, time: moved + 1)
-        try sendScroll(0, phase: .ended, time: moved + 1)
         try await Wait.until(
             "the scroll to end",
             notices: [
