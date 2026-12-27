@@ -74,14 +74,15 @@ struct FindOnlineSearchingTests {
             )
         ) { window, _ in
             let line = try sourceLine(window)
-            // A pressing's row ends a compact space under its cells' text.
-            let cells = try nodes(window)
-                .filter { $0.textWords != nil && $0.frame.maxY <= line.minY }
-                .map(\.frame.maxY)
-            let above = try #require(cells.max())
-            #expect(
-                line.minY - above == ThemeSpace.compact + ThemeSpace.group
+            // The results end with the Discogs data notice.
+            let notice = try #require(
+                try nodes(window)
+                    .last {
+                        $0.role == NSAccessibility.Role.link.rawValue
+                            && $0.names.contains(bridgeDiscogsDataNotice())
+                    }
             )
+            #expect(line.minY - notice.frame.maxY == ThemeSpace.group)
         }
     }
 
