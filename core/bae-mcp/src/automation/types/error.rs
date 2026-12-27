@@ -73,7 +73,7 @@ impl std::error::Error for AutomationError {}
 
 impl From<bae_store::DbError> for AutomationError {
     fn from(value: bae_store::DbError) -> Self {
-        Self::of_full_disk(&value).unwrap_or_else(|| Self::Database(value.to_string()))
+        UiError::of(UiErrorCategory::Database, &value).into()
     }
 }
 
@@ -116,7 +116,7 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
         match value {
             E::Database(e) => Self::Database(e.to_string()),
             // An import step's failure crosses as any import error does.
-            E::Import(error) => Self::from(*error),
+            error @ E::Import(_) => Self::Import(error.to_string()),
             error @ (E::ReleaseMissing { .. } | E::AlbumMissing { .. }) => {
                 Self::NotFound(error.to_string())
             }
@@ -226,9 +226,10 @@ impl From<UiError> for AutomationError {
 
 impl From<ImportError> for AutomationError {
     /// Import failures cross as an opaque `import` error carrying the typed
-    /// error's Display as the message.
+    /// error's Display as the message, and one a full disk caused crosses as
+    /// `unavailable`.
     fn from(value: ImportError) -> Self {
-        Self::of_full_disk(&value).unwrap_or_else(|| Self::Import(value.to_string()))
+        UiError::of(UiErrorCategory::Import, &value).into()
     }
 }
 
