@@ -27,15 +27,17 @@ public struct MacPlaylistsList: View {
                     // The side pane's body sets the page in from its edge.
                     .padding(.horizontal, ThemeSpace.related)
             }
-            else if let list = libraryProjections.playlists.value,
-                let isEmpty = libraryProjections.playlistsEmpty.value
-            {
-                PlaylistList(list: list, isEmpty: isEmpty)
-            }
+            // A failed read keeps its last value, so the failure comes
+            // first: the rows read before it don't stay.
             else if let error = libraryProjections.playlists.error
                 ?? libraryProjections.playlistsEmpty.error
             {
                 PlaylistsReadFailure(error: error)
+            }
+            else if let list = libraryProjections.playlists.value,
+                let isEmpty = libraryProjections.playlistsEmpty.value
+            {
+                PlaylistList(list: list, isEmpty: isEmpty)
             }
             else {
                 // The first value is a local read; nothing shows until it

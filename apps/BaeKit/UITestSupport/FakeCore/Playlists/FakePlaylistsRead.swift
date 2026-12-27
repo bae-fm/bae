@@ -18,6 +18,10 @@
             self.values = values
             values.owe(state.listRows)
             state.observe { [state] in values.owe(state.listRows) }
+            state.observeListFailures { failed, error in
+                guard failed == .rows else { return }
+                values.owe(failure: error)
+            }
             super.init(noHandle: PlaylistsSubscription.NoHandle())
         }
 

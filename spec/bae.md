@@ -6465,8 +6465,9 @@ playlist shows *No playlists*, or *Playlists appear once you have a profile.* to
 a person without a profile. A failed read of the list or of a page's
 tracks shows *Could not read your library*, with its causes, where the rows
 would be. A failed read of the page's head shows the same in the head's place,
-and the page shows no track. On Windows and Linux the rows read before the
-failure go, and the message offers *Retry*, which reads again, where reading
+and the page shows no track. On macOS, Windows and Linux the rows read before
+the failure go, and they come back when the failed read answers again. On
+Windows and Linux the message offers *Retry*, which reads again, where reading
 again can help. On the person's own playlist the page shows who sees it,
 *Only me* or *Everyone*, and screen readers read that choice. A playlist
 someone else shared says nothing about sharing. The pane's tabs stay

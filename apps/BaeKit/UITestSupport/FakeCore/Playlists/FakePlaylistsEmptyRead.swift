@@ -28,6 +28,11 @@
             }
             oweChange(to: answer())
             state.observe { [weak self] in self?.oweChange(to: answer()) }
+            // The list's read asks of every playlist, not the person's own.
+            state.observeListFailures { [weak self] failed, error in
+                guard failed == .empty, !own else { return }
+                self?.values.owe(failure: error)
+            }
         }
 
         required init(unsafeFromHandle handle: UInt64) {

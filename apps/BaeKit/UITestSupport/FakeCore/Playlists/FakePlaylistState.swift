@@ -48,12 +48,6 @@
             case moveEntry
         }
 
-        /// A read of a playlist's page that a test can have fail.
-        public enum PageRead: Sendable {
-            case head
-            case entries
-        }
-
         private let lock = NSLock()
         private var held: [Playlist]
         private var observers: [@Sendable () -> Void] = []
@@ -65,6 +59,8 @@
         private var refusals: [Write: BridgeError] = [:]
         private var pageFailureObservers:
             [@Sendable (PageRead, String, BridgeError) -> Void] = []
+        private var listFailureObservers:
+            [@Sendable (ListRead, BridgeError) -> Void] = []
         private var addTargetsFailure: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
@@ -202,26 +198,6 @@
             lock.withLock { addTargetsFailure }
         }
 
-        /// Call `observer` with each read of a playlist's page that a test
-        /// fails.
-        func observePageFailures(
-            _ observer:
-                @escaping @Sendable (PageRead, String, BridgeError) -> Void
-        ) {
-            lock.withLock { pageFailureObservers.append(observer) }
-        }
-
-        /// Fails the open `read` of the playlist `id` with `error` as its next
-        /// answer, as core's live read fails.
-        public func fail(
-            _ read: PageRead,
-            of id: String,
-            with error: BridgeError
-        ) {
-            let observers = lock.withLock { pageFailureObservers }
-            for observer in observers { observer(read, id, error) }
-        }
-
         /// The error a test gave to refuse `write` with, if it gave one.
         func refusal(of write: Write) -> BridgeError? {
             lock.withLock { refusals[write] }
@@ -320,6 +296,58 @@
             case .before(let id): try index(of: id, in: entries)
             case .after(let id): try index(of: id, in: entries) + 1
             }
+        }
+    }
+
+    // MARK: Reads a test fails
+
+    extension FakePlaylistState {
+        /// A read of a playlist's page that a test can have fail.
+        public enum PageRead: Sendable {
+            case head
+            case entries
+        }
+
+        /// A read of the list of playlists that a test can have fail.
+        public enum ListRead: Sendable {
+            /// The list's rows.
+            case rows
+            /// Whether the library has no playlist.
+            case empty
+        }
+
+        /// Call `observer` with each read of a playlist's page that a test
+        /// fails.
+        func observePageFailures(
+            _ observer:
+                @escaping @Sendable (PageRead, String, BridgeError) -> Void
+        ) {
+            lock.withLock { pageFailureObservers.append(observer) }
+        }
+
+        /// Fails the open `read` of the playlist `id` with `error` as its next
+        /// answer, as core's live read fails.
+        public func fail(
+            _ read: PageRead,
+            of id: String,
+            with error: BridgeError
+        ) {
+            let observers = lock.withLock { pageFailureObservers }
+            for observer in observers { observer(read, id, error) }
+        }
+
+        /// Call `observer` with each read of the list that a test fails.
+        func observeListFailures(
+            _ observer: @escaping @Sendable (ListRead, BridgeError) -> Void
+        ) {
+            lock.withLock { listFailureObservers.append(observer) }
+        }
+
+        /// Fails the open `read` of the list with `error` as its next
+        /// answer, as core's live read fails.
+        public func fail(_ read: ListRead, with error: BridgeError) {
+            let observers = lock.withLock { listFailureObservers }
+            for observer in observers { observer(read, error) }
         }
     }
 

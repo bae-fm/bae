@@ -708,6 +708,33 @@ fn busy() -> BridgeError {
 }
 
 #[gpui::test]
+async fn a_list_read_that_fails_says_so_and_lists_no_playlist(_cx: &mut TestAppContext) {
+    const FAILED: &str = "Could not read your library";
+    let mut stage = Stage::list().await;
+    stage.reads.answer_rows(Err(busy()));
+    stage.settle();
+    assert!(!stage.shows(OWN) && !stage.shows(THEIRS), "{:?}", stage.words());
+    let words = stage.words();
+    assert!(words.iter().any(|word| word == FAILED), "{words:?}");
+
+    // A later answer of the read shows the list again.
+    let rows = stage.reads.rows.clone();
+    stage.reads.answer_rows(Ok(rows));
+    stage.settle();
+    assert!(stage.shows(OWN) && stage.shows(THEIRS), "{:?}", stage.words());
+    let words = stage.words();
+    assert!(!words.iter().any(|word| word == FAILED), "{words:?}");
+
+    // The list also needs to know whether it is empty.
+    stage.reads.answer_empty(Err(busy()));
+    stage.settle();
+    assert!(!stage.shows(OWN) && !stage.shows(THEIRS), "{:?}", stage.words());
+    let words = stage.words();
+    assert!(words.iter().any(|word| word == FAILED), "{words:?}");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn retry_reads_a_failed_list_again(_cx: &mut TestAppContext) {
     let mut stage = Stage::list().await;
     stage.reads.answer_rows(Err(busy()));

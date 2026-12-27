@@ -96,6 +96,49 @@ struct PlaylistInteractionTests {
         }
     }
 
+    @Test("A list read that fails says so and lists no playlist")
+    func aListReadThatFailsSaysSoAndListsNoPlaylist() async throws {
+        let playlists = FakePlaylistState.household()
+        let busy = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "Test failure"
+        )
+        let failure = "Could not read your library"
+        // A row is a button whose label starts with its playlist's name.
+        let names = playlists.playlists.map { "\($0.name)," }
+        try await Fixture.openPlaylists(playlists) { run, _ in
+            _ = try run.playlistRow(Self.name)
+            playlists.fail(.rows, with: busy)
+            try await run.settled("the failure to show") {
+                try run.lists(failure)
+            }
+            for name in names {
+                #expect(
+                    try run.element(startingWith: name, as: .button) == nil,
+                    "\(run.buttonNames())"
+                )
+            }
+
+            // A later answer of the read shows the list again.
+            try playlists.rename(Self.id, to: "Night Walk")
+            try await run.settled("the list to show again") {
+                try run.element(startingWith: "Night Walk,", as: .button) != nil
+            }
+            #expect(try !run.lists(failure), "\(run.shownWords())")
+
+            // The list also needs to know whether it is empty.
+            playlists.fail(.empty, with: busy)
+            try await run.settled("the failure to show") {
+                try run.lists(failure)
+            }
+            #expect(
+                try run.element(startingWith: "Night Walk,", as: .button)
+                    == nil,
+                "\(run.buttonNames())"
+            )
+        }
+    }
+
     @Test("Back to Playlists returns to the list")
     func backReturnsToTheList() async throws {
         try await Fixture.openPlaylistPage { run, line in

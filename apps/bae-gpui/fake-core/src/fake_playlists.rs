@@ -23,6 +23,7 @@ pub struct FakePlaylistPage {
 #[derive(Default)]
 pub struct FakePlaylistReaders {
     rows: Mutex<Weak<PullQueue<Vec<BridgePlaylistListRow>>>>,
+    empty: Mutex<Weak<PullQueue<bool>>>,
     heads: Arc<Mutex<DetailReaders<BridgePlaylistHead>>>,
     entries: Arc<Mutex<DetailReaders<Vec<BridgePlaylistEntryRow>>>>,
     /// What `answer_entries` last gave each playlist, which a read opened after
@@ -63,6 +64,12 @@ impl FakePlaylists {
     pub fn answer_rows(&self, answer: Result<Vec<BridgePlaylistListRow>, BridgeError>) {
         let read = self.readers.rows.lock().unwrap().upgrade();
         read.expect("the list is being read").owe(answer);
+    }
+
+    /// Answer the open read of whether the library has no playlist again.
+    pub fn answer_empty(&self, answer: Result<bool, BridgeError>) {
+        let read = self.readers.empty.lock().unwrap().upgrade();
+        read.expect("the list's emptiness is being read").owe(answer);
     }
 
     /// Answer the open head read of the playlist `id` again, with no head once
@@ -106,12 +113,13 @@ impl PlaylistReads for FakePlaylists {
     }
 
     fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>> {
-        let (name, is_empty) = if own {
-            ("subscribe_own_playlists_empty", self.add_targets.is_empty())
-        } else {
-            ("subscribe_playlists_empty", self.rows.is_empty())
-        };
-        self.read(name, is_empty)
+        if own {
+            return self.read("subscribe_own_playlists_empty", self.add_targets.is_empty());
+        }
+        let read = PullQueue::new(&self.line, "subscribe_playlists_empty");
+        read.owe(Ok(self.rows.is_empty()));
+        *self.readers.empty.lock().unwrap() = Arc::downgrade(&read);
+        PulledValues::map(read, std::convert::identity)
     }
 
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>> {
