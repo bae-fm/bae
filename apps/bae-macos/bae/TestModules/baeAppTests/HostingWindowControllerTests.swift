@@ -16,6 +16,10 @@ import Testing
 struct HostingWindowControllerTests {
     @Test("closing the window tells its owner, which lets it go")
     func closingLetsTheWindowGo() async throws {
+        // What SwiftUI lets go once the window has closed goes only while this
+        // loop runs.
+        await PooledRunLoop.begin()
+        defer { PooledRunLoop.end() }
         let owner = WindowOwner()
         weak var released: HostingWindowController?
         let release = autoreleasepool {

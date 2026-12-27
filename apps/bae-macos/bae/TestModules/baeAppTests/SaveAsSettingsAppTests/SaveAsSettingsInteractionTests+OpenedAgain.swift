@@ -321,6 +321,10 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("A format editor that closed lets its writes go")
     func aClosedFormatEditorLetsItsWritesGo() async throws {
+        // What SwiftUI lets go once the window has closed goes only while this
+        // loop runs.
+        await PooledRunLoop.begin()
+        defer { PooledRunLoop.end() }
         let released: Recorded<Bool>
         do {
             let writes = SavePresetWrites()
