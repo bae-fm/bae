@@ -176,6 +176,7 @@ import BaeKit
                 .readAsMenuButton(presentation: presentation, press: open) {
                     $0.accessibilityLabel { _ in label }
                 }
+                .onDisappear { presentation.session?.close(.buttonLeft) }
                 .countsLayout(countsBody)
         }
 
@@ -355,6 +356,7 @@ import BaeKit
                 .onChange(of: BodyRun()) {
                     presentation.session?.update(menu.entries)
                 }
+                .onDisappear { presentation.session?.close(.buttonLeft) }
                 .countsLayout(countsBody)
         }
 

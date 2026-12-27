@@ -62,6 +62,38 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("The pop-up of a FILE line closes with its sheet's caption")
+    func theAudioPopUpClosesWithItsCaption() async throws {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerSheetLines(on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.openAudioMenu(in: run)
+
+                // Another write leaves the folder with no sheet, so the caption
+                // and its pop-up leave the pane.
+                let fake = run.app.handle.fakeImport
+                var candidate = try #require(
+                    fake.candidates.candidates.value[ImportPaneFixture.key]
+                )
+                candidate.files = BridgeCandidateUnplayedFiles(rows: [])
+                fake.candidates.deliver(candidate, for: ImportPaneFixture.key)
+                try await run.settled("the pop-up to close with its caption") {
+                    OpenMenu.lines() == nil
+                }
+                #expect(
+                    !run.app.line.openReads.contains {
+                        $0.subscription.name
+                            == "SheetLineChoicesSubscription"
+                    },
+                    "the read ends with its menu"
+                )
+            }
+        }
+    }
+
     @Test(
         "Each FILE line's submenu reads its own files as it opens, on one read that moves between the lines"
     )

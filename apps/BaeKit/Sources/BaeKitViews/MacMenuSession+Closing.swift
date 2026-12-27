@@ -23,6 +23,8 @@
             case parentClosing
             /// The code that opened it closed it.
             case byOpener
+            /// The button that opened it left the window.
+            case buttonLeft
 
             var description: String {
                 switch self {
@@ -40,6 +42,7 @@
                 case .parentResized: "its window resized"
                 case .parentClosing: "its window closed"
                 case .byOpener: "the code that opened it closed it"
+                case .buttonLeft: "the button that opened it left the window"
                 }
             }
         }
