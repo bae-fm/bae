@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 import MacServices
 import Testing
@@ -320,10 +321,10 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("A format editor that closed lets its writes go")
     func aClosedFormatEditorLetsItsWritesGo() async throws {
-        weak var kept: SavePresetWrites?
+        let released: Recorded<Bool>
         do {
             let writes = SavePresetWrites()
-            kept = writes
+            released = Wait.release(of: writes)
             try await AppHostedWindow.with(
                 SavePresetEditor(
                     preset: BridgeSavePreset(
@@ -343,11 +344,7 @@ extension SaveAsSettingsInteractionTests {
                 try await SnapshotTestSupport.settle(host)
             }
         }
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line
-        ) { kept == nil }
+        try await Wait.until { released.value }
     }
 
     @Test(
