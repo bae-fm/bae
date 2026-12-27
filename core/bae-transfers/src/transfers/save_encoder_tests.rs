@@ -1,5 +1,5 @@
 use super::*;
-use crate::transfers::save::{ResolvedSaveTags, SaveTags};
+use crate::transfers::save::{save_failed, ResolvedSaveTags, SaveTags};
 use bae_types::credits::CreditLine;
 
 fn resolved(
@@ -576,10 +576,8 @@ fn write_tags_writes_each_credit_as_its_own_value() {
 #[test]
 fn a_save_onto_a_full_disk_is_a_full_disk() {
     let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
-    let SaveError::Io(error) = SaveError::from(bae_audio::EncodeError::Write(full)) else {
-        panic!("a failed write keeps its error");
-    };
-    let error = crate::TransferError::SaveIo(error);
+    let error = SaveError::from(bae_audio::EncodeError::Write(full));
+    let error = save_failed(&bae_diagnostics::Diagnostics::noop(), error);
 
     let bae_diagnostics::UiError::Diagnostic { category, .. } =
         bae_diagnostics::UiError::of(error.category(), &error);
@@ -593,7 +591,8 @@ fn a_save_whose_source_met_a_full_disk_is_a_full_disk() {
     let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
     let read = std::sync::Arc::new(bae_track_audio::TrackReadError::Store(full.into()));
     let read = bae_audio::sparse_buffer::SourceReadError::new(read);
-    let error = crate::TransferError::SaveIo(SaveIoError::SourceRead(read));
+    let error = SaveError::from(bae_audio::DecodeError::SourceRead(read));
+    let error = save_failed(&bae_diagnostics::Diagnostics::noop(), error);
 
     let bae_diagnostics::UiError::Diagnostic { category, .. } =
         bae_diagnostics::UiError::of(error.category(), &error);

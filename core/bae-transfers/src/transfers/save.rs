@@ -228,7 +228,7 @@ impl Transfers {
             self.diagnostics.bug_sink(),
         )
         .await
-        .map_err(|error| self.save_failed(error))
+        .map_err(|error| save_failed(&self.diagnostics, error))
     }
 
     /// Save the release `release_id` into `staging_dir` under `preset`, each
@@ -299,20 +299,20 @@ impl Transfers {
             self.diagnostics.bug_sink(),
         )
         .await
-        .map_err(|error| self.save_failed(error))
+        .map_err(|error| save_failed(&self.diagnostics, error))
     }
+}
 
-    /// A save's failure as the library reports it: a save that could not be
-    /// written fails as a save, and work in it that panicked is reported as
-    /// a bug.
-    fn save_failed(&self, error: super::save_encoder::SaveError) -> TransferError {
-        match error {
-            super::save_encoder::SaveError::Failed(detail) => TransferError::Save(detail),
-            super::save_encoder::SaveError::Io(error) => TransferError::SaveIo(error),
-            super::save_encoder::SaveError::Unfinished(failed) => {
-                self.diagnostics.bug(failed).into()
-            }
-        }
+/// A save's failure as the library reports it: a save that could not be
+/// written fails as a save, and work in it that panicked is reported as a bug.
+pub(super) fn save_failed(
+    diagnostics: &bae_diagnostics::Diagnostics,
+    error: super::save_encoder::SaveError,
+) -> TransferError {
+    match error {
+        super::save_encoder::SaveError::Failed(detail) => TransferError::Save(detail),
+        super::save_encoder::SaveError::Io(error) => TransferError::SaveIo(error),
+        super::save_encoder::SaveError::Unfinished(failed) => diagnostics.bug(failed).into(),
     }
 }
 

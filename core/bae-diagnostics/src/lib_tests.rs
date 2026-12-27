@@ -657,46 +657,76 @@ fn sqlite_failed_with(code: i32) -> bae_store::DbError {
     ))
 }
 
-/// A full disk is no bug of bae's: each report function logs it and sends
-/// nothing. A refused row is sent.
-#[test]
-fn a_full_disk_is_logged_and_sends_no_report() {
+/// A full disk is no bug of bae's: each report function logs `error` and
+/// sends nothing.
+#[track_caller]
+fn assert_sends_no_report(error: &bae_store::DbError) {
     let reporter = Arc::new(UploadedReports::default());
     let diagnostics = Diagnostics::noop().reporting_bugs_to(reporter.clone());
-    let full = || std::io::Error::from_raw_os_error(FULL_DISK_SYSTEM_ERROR);
-    let file = bae_store::DbError::Coven(Box::new(coven::CovenError::File(coven::FileError::Io {
-        operation: "write",
-        path: "library".into(),
-        source: Box::new(full()),
-    })));
 
-    for error in [sqlite_failed_with(13), bae_store::DbError::Io(full()), file] {
-        diagnostics.report_failure("write where playback is", &error);
-        diagnostics.report_failure_as("write where playback is", &error, &"the row");
-        diagnostics.report_bug("write where playback is", &error);
-    }
-    diagnostics.report_failure("write where playback is", &sqlite_failed_with(2067));
+    diagnostics.report_failure("write where playback is", error);
+    assert_eq!(reporter.reports(), [], "report_failure");
+    diagnostics.report_failure_as("write where playback is", error, &"the row");
+    assert_eq!(reporter.reports(), [], "report_failure_as");
+    diagnostics.report_bug("write where playback is", error);
+    assert_eq!(reporter.reports(), [], "report_bug");
+}
 
-    let codes: Vec<_> = reporter
-        .reports()
-        .into_iter()
-        .map(|report| report.fields.into_iter().find(|(name, _)| *name == "sqlite_code"))
-        .collect();
-    assert_eq!(codes, [Some(("sqlite_code", "2067".to_string()))]);
+fn full_disk() -> std::io::Error {
+    std::io::Error::from_raw_os_error(FULL_DISK_SYSTEM_ERROR)
 }
 
 #[test]
-fn a_full_disk_takes_the_place_of_the_operations_category() {
-    for category in [UiErrorCategory::Internal, UiErrorCategory::Database, UiErrorCategory::Import]
-    {
-        let UiError::Diagnostic { category: told, .. } =
-            UiError::of(category.clone(), &sqlite_failed_with(13));
-        assert_eq!(told, UiErrorCategory::DiskFull);
-        assert_eq!(
-            CategorizedError::new(category, sqlite_failed_with(13)).category,
-            UiErrorCategory::DiskFull
-        );
-    }
+fn a_full_disk_from_sqlite_sends_no_report() {
+    assert_sends_no_report(&sqlite_failed_with(13));
+}
+
+#[test]
+fn a_full_disk_from_a_file_write_sends_no_report() {
+    assert_sends_no_report(&bae_store::DbError::Io(full_disk()));
+}
+
+#[test]
+fn a_full_disk_below_a_coven_error_sends_no_report() {
+    assert_sends_no_report(&bae_store::DbError::Coven(Box::new(coven::CovenError::File(
+        coven::FileError::Io {
+            operation: "write",
+            path: "library".into(),
+            source: Box::new(full_disk()),
+        },
+    ))));
+}
+
+#[test]
+fn a_refused_row_is_reported() {
+    let fields = uploaded_fields(&sqlite_failed_with(2067));
+    assert!(fields.contains(&("sqlite_code", "2067".to_string())), "{fields:?}");
+}
+
+#[track_caller]
+fn assert_a_full_disk_takes_the_place_of(category: UiErrorCategory) {
+    let UiError::Diagnostic { category: told, .. } =
+        UiError::of(category.clone(), &sqlite_failed_with(13));
+    assert_eq!(told, UiErrorCategory::DiskFull);
+    assert_eq!(
+        CategorizedError::new(category, sqlite_failed_with(13)).category,
+        UiErrorCategory::DiskFull
+    );
+}
+
+#[test]
+fn a_full_disk_takes_the_place_of_the_internal_category() {
+    assert_a_full_disk_takes_the_place_of(UiErrorCategory::Internal);
+}
+
+#[test]
+fn a_full_disk_takes_the_place_of_the_database_category() {
+    assert_a_full_disk_takes_the_place_of(UiErrorCategory::Database);
+}
+
+#[test]
+fn a_full_disk_takes_the_place_of_the_import_category() {
+    assert_a_full_disk_takes_the_place_of(UiErrorCategory::Import);
 }
 
 /// SQLite's code 8 also answers a write on a connection that bae opened to
