@@ -25,7 +25,7 @@ struct MacSourceField<PopUp: View>: View {
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.top, ThemeSpace.compact)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
+                    .selectableAsOneText(value)
                 popUp
             }
         }
