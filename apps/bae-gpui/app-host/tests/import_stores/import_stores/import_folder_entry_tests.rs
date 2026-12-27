@@ -135,6 +135,18 @@ fn a_file_is_refused(cx: &mut TestAppContext) {
     assert_eq!(test.error(cx).unwrap().0, "Choose a folder to import, not a file");
 }
 
+/// A folder that can't be read is not said to be a file: the alert says why it can't be read.
+#[gpui::test]
+fn a_folder_that_cannot_be_read_says_why(cx: &mut TestAppContext) {
+    let test = Test::new(cx);
+    test.take(&test.directory.path().join("Gone"), cx);
+    test.settle(cx);
+    assert!(test.added().is_empty());
+    assert_eq!(test.section(cx), MainSection::Library);
+    let (line, _) = test.error(cx).expect("the unread folder is shown");
+    assert!(line.starts_with("Could not add folder: "), "{line}");
+}
+
 #[gpui::test]
 #[expect(clippy::disallowed_methods, reason = "the test chooses a file outside any library")]
 fn every_dropped_folder_is_taken_in(cx: &mut TestAppContext) {

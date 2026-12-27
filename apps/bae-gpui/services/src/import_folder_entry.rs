@@ -9,7 +9,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    path_bytes,
+    diagnostics, path_bytes,
     strings::Strings,
     text, BridgeError,
 };
@@ -120,17 +120,29 @@ impl ImportFolderEntry {
         }
     }
 
-    /// Take in the folder at `path`. Only a folder can be imported; anything else is said so.
+    /// Take in the folder at `path`. Only a folder can be imported; anything else is said so, as
+    /// is why a path can't be read.
     #[expect(
         clippy::disallowed_methods,
         reason = "the chosen path is a folder outside the library, checked before core takes it"
     )]
     pub fn take(&self, window: WindowId, path: &Path, cx: &mut App) {
-        if !std::fs::metadata(path).is_ok_and(|metadata| metadata.is_dir()) {
-            let strings = self.strings.read(cx);
-            let line = text!(strings, Localizable, "Choose a folder to import, not a file");
-            self.show(window, DisplayError::new(line.into_owned()), cx);
-            return;
+        match std::fs::metadata(path) {
+            Ok(metadata) if metadata.is_dir() => {}
+            Ok(_) => {
+                let strings = self.strings.read(cx);
+                let line = text!(strings, Localizable, "Choose a folder to import, not a file");
+                self.show(window, DisplayError::new(line.into_owned()), cx);
+                return;
+            }
+            Err(error) => {
+                diagnostics::error_folder_read(path, &error);
+                let strings = self.strings.read(cx);
+                let context = text!(strings, Localizable, "Could not add folder");
+                let shown = DisplayError::new(error.to_string()).adding_context(&context, strings);
+                self.show(window, shown, cx);
+                return;
+            }
         }
         self.ui.update(cx, |ui, cx| ui.switch_section(MainSection::Importing, cx));
         let add = (self.add)(path_bytes(path));

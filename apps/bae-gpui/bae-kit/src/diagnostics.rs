@@ -142,6 +142,11 @@ pub fn error_preference_read(path: &std::path::Path, error: &std::io::Error) {
     tracing::error!(path = %path.display(), %error, "Read a device preference");
 }
 
+/// A folder chosen to import that can't be read, which the app's error alert shows.
+pub fn error_folder_read(path: &std::path::Path, error: &std::io::Error) {
+    tracing::error!(path = %path.display(), %error, "Read a folder to import");
+}
+
 /// The failure of a write that a later choice of the same setting replaced, so nothing shows it.
 pub fn warn_replaced_write(operation: &str, error: &crate::BridgeError) {
     tracing::warn!(operation, ?error, "A replaced write failed");
