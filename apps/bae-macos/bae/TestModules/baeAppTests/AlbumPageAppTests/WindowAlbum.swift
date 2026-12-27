@@ -138,6 +138,7 @@ enum WindowAlbum {
                     kind: .cover,
                     count: 1,
                     waiting: false,
+                    discogsPage: nil,
                     pictures: [picture]
                 )
             ],
@@ -152,7 +153,8 @@ enum WindowAlbum {
                 group: .cover,
                 position: 0,
                 total: 1,
-                neighbours: nil
+                neighbours: nil,
+                discogsPage: nil
             )
         )
     }

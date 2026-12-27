@@ -819,6 +819,7 @@ enum EditorMedia {
                     kind: .releaseFiles,
                     count: 2,
                     waiting: false,
+                    discogsPage: nil,
                     pictures: pictures
                 )
             ],
