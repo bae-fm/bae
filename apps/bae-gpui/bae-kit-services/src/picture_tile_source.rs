@@ -186,11 +186,10 @@ impl<H: ImageCore> PictureTileSource<H> {
     }
 
     fn keep_offscreen(&mut self, key: PictureTileKey, image: Arc<RenderImage>) {
-        let Some(cost) =
-            ImageLoader::decoded_byte_cost(&image).filter(|cost| *cost <= OFFSCREEN_BYTES)
-        else {
-            return;
-        };
+        // Core cuts a picture into tiles of at most 512 pixels a side.
+        let cost = ImageLoader::decoded_byte_cost(&image)
+            .filter(|cost| *cost <= OFFSCREEN_BYTES)
+            .expect("a tile fits the offscreen budget");
         while self.offscreen_bytes > OFFSCREEN_BYTES - cost {
             let (_, _, evicted_cost) =
                 self.offscreen.pop_front().expect("offscreen bytes exceed budget");
