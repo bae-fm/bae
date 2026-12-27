@@ -210,8 +210,14 @@ public final class BuiltRows<Mark> {
             // around it.
             scrollView.window?.contentView?.layoutSubtreeIfNeeded()
         #else
-            scrollView.window?.layoutIfNeeded()
-            guard container == .list else { return }
+            guard container == .list else {
+                scrollView.window?.layoutIfNeeded()
+                return
+            }
+            // SwiftUI can change the rows while the window lays out, and asking
+            // the window for a layout then does nothing. The `List` still lays
+            // out its cells, which puts them at their new places.
+            scrollView.layoutIfNeeded()
             // A cell that the `List` uses again for another row gives its view
             // that row's mark once the cell's content lays out, which the
             // scroll view's own layout can leave for a later turn of the run
