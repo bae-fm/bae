@@ -324,7 +324,8 @@ async fn a_refused_drop_at_the_top_springs_back(_cx: &mut TestAppContext) {
     let end = point(first.center().x, first.top() + px(10.));
     queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
     queue.settle();
-    queue.drop_counted("move_a_row_to_the_top_of_a_queue_past_its_heading", 1, end);
+    queue.drop_counted("move_a_row_to_the_top_of_a_queue_past_its_heading", 0, end);
+    assert_eq!(queue.window.calls("reorder_entry"), [r#"4, Above { entry_id: "1" }"#]);
     let dropped = queue.frame();
     assert!(dropped.offset > 0., "the drop leaves the queue scrolled");
     assert_eq!(top(&dropped, "1") - top(&dropped, "4"), ROW);
