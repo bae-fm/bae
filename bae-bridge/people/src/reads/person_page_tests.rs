@@ -412,8 +412,15 @@ fn member(id: &str, name: &str) -> CatalogMembership {
     }
 }
 
-/// Store `members` as the members of `PERSON`.
+/// The Discogs artist `PERSON` links.
+const PERSON_DISCOGS_ID: &str = "9";
+
+/// Link `PERSON` to its Discogs record and store the `members` it names.
 async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
+    test_records(db)
+        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, PERSON_DISCOGS_ID)
+        .await
+        .unwrap();
     let memberships = FilledMemberships { members: Some(members), bands: None };
     let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
     test_records(db).fill_person_for_test(PERSON, fill).await;
