@@ -62,7 +62,8 @@ enum AlbumPageFixture {
         alternate: Bool = false,
         cover: BridgeImageRef? = nil,
         extended: Bool = false,
-        discogsPage: URL? = nil
+        discogsPage: URL? = nil,
+        catalogs: [BridgeReleaseRecord]? = nil
     ) -> FakeAlbumPage {
         let release = BridgeRelease(
             id: alternate ? alternateRelease : album.primaryReleaseId,
@@ -90,6 +91,7 @@ enum AlbumPageFixture {
         )
         var shownDetails = details
         shownDetails.head.discogsPage = discogsPage
+        shownDetails.head.catalogs = catalogs
         return FakeAlbumPage(
             page: AlbumPageValue(
                 head: BridgeAlbumHead(album: album, rating: rating),

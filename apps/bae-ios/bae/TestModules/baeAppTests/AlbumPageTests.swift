@@ -289,6 +289,26 @@ extension AlbumPageTests {
     }
 
     @objc
+    func testATapOnACatalogLinkInTheDetailsOpensItsPage() async throws {
+        let page = try XCTUnwrap(URL(string: "https://example.com/musicbrainz"))
+        var opened: [URL] = []
+        let (_, screen) = try await albumScreen(
+            pages: [
+                AlbumPageFixture.page(
+                    extended: true,
+                    catalogs: [BridgeReleaseRecord(catalog: .musicBrainz, url: page)]
+                )
+            ],
+            openURL: { opened.append($0) }
+        )
+        try await screen.scrollToEnd()
+        try await screen.checkWork(.openCatalogPageFromAlbumDetails) {
+            try await screen.tap(.any(starting: "MusicBrainz"))
+        }
+        XCTAssertEqual(opened, [page])
+    }
+
+    @objc
     func testADeleteThatEndsUnderTheArtistPageClosesBothPages() async throws {
         let (library, screen) = try await albumScreen(
             pages: [AlbumPageFixture.page(extended: true)],
