@@ -305,6 +305,43 @@ async fn a_refused_move_takes_the_row_back_on_the_spring(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
+async fn a_refused_drop_at_the_top_springs_back(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open_with(all_covered(1..=20), None, |fake| {
+        fake.queue_move =
+            Some(Err(BridgeError::diagnostic(BridgeErrorCategory::Database, "Test move refusal")));
+    })
+    .await;
+    queue.decode_covers();
+    // Just past the heading, which is shorter than a track's row.
+    let past_heading = queue.row(1).top() + px(5.);
+    scroll(&mut queue, 1, past_heading, 1);
+    assert_eq!(queue.row(1).top(), px(-5.));
+    let line = queue.window.app.host.line.clone();
+    line.hold("reorder_entry");
+    queue.drag(4, 2);
+    // Into the upper half of the first track, below the view's top.
+    let first = queue.row(1);
+    let end = point(first.center().x, first.top() + px(10.));
+    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    queue.drop_counted("move_a_row_to_the_top_of_a_queue_past_its_heading", 1, end);
+    let dropped = queue.frame();
+    assert!(dropped.offset > 0., "the drop leaves the queue scrolled");
+    assert_eq!(top(&dropped, "1") - top(&dropped, "4"), ROW);
+    queue.allow_motion();
+    line.release("reorder_entry");
+    assert!(line.hand_on_next());
+    queue.window.app.cx.run_until_parked();
+    let frames = queue.frames();
+    let back = frames.last().expect("the rows move back").clone();
+    assert_eq!(back.offset, 0.);
+    assert_eq!(top(&back, "4") - top(&back, "1"), 3. * ROW);
+    follows(&frames, &dropped, &back);
+    assert!(queue.window.shown_error(&queue.alert).is_some());
+    queue.finish();
+}
+
+#[gpui::test]
 async fn tracks_put_in_up_next_fade_in_as_the_rows_move_apart(_cx: &mut TestAppContext) {
     let mut queue = open(1..=3).await;
     let before = queue.frame();
