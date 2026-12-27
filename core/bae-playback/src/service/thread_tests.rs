@@ -35,6 +35,23 @@ async fn a_decoder_left_by_an_ended_service_does_not_fail_the_fresh_one() {
     assert!(matches!(first, Some((PlaybackCommand::Stop, _))), "{first:?}");
 }
 
+/// A fresh service says that it isn't muted when the kept level isn't: the row
+/// still says muted when a full disk kept the ended service's unmute from being
+/// stored. Sabotage: announce only a mute, and the screens show one while the
+/// sound plays.
+#[tokio::test]
+async fn a_fresh_service_says_the_kept_level_is_unmuted() {
+    let (_store, mut service, mut progress_rx) = seeded_playback_service(&[]).await;
+
+    service.restore_saved_playback().await;
+
+    let announced = std::iter::from_fn(|| progress_rx.try_recv().ok()).find_map(|p| match p {
+        PlaybackProgress::MuteChanged { is_muted } => Some(is_muted),
+        _ => None,
+    });
+    assert_eq!(announced, Some(false));
+}
+
 /// A fresh service takes up the repeat mode and the level the tables and rows
 /// hold though the resume row is empty, as it is after a stop. Sabotage: read
 /// them only with a resume row, and it plays at full volume under a screen

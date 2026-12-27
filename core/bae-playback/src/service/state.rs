@@ -369,12 +369,12 @@ impl PlaybackService {
         self.level_unread = false;
         // The saved level is what the UI shows even when the session was muted —
         // that is the level unmuting puts back — so `VolumeChanged` carries it
-        // either way, and the mute is announced on top.
+        // either way. The mute is announced, muted or not: after a service
+        // ended, the row says that service's mute, which a full disk can have
+        // left out of the kept level.
         self.volume.restore(volume, is_muted, &self.audio_output);
         emit_progress(&self.progress_tx, PlaybackProgress::VolumeChanged { volume: volume.get() });
-        if is_muted {
-            emit_progress(&self.progress_tx, PlaybackProgress::MuteChanged { is_muted: true });
-        }
+        emit_progress(&self.progress_tx, PlaybackProgress::MuteChanged { is_muted });
         true
     }
 

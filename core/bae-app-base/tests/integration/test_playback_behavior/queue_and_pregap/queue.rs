@@ -479,7 +479,8 @@ async fn set_volume_answers_once_the_row_holds_the_level() {
 #[tokio::test]
 async fn set_muted_round_trips_and_set_volume_clears_mute() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
-        fixture.playback_handle.set_volume(0.5).await.expect("playback stores the volume");
+        // Starting says whether playback is muted: read past that.
+        settled_events_on(&fixture.playback_handle, &mut fixture.progress_rx).await;
 
         fixture.playback_handle.set_muted(true);
         assert!(wait_for_mute(&mut fixture.progress_rx).await, "SetMuted(true) mutes");
