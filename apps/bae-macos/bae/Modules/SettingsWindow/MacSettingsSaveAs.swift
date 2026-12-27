@@ -20,11 +20,16 @@ struct MacSettingsSaveAs: View {
     private var uiStore
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(SavePresetEditors.self)
+    private var editors
 
     /// The id of the preset whose edit sheet is open; the sheet reads the
     /// preset by it.
     private struct EditingPreset: Identifiable {
         let id: String
+        /// What the format's sheets share, which the pane keeps while it
+        /// presents this one.
+        let writes: SavePresetWrites
     }
 
     @State
@@ -34,7 +39,7 @@ struct MacSettingsSaveAs: View {
         SettingsPane(.saveAs) {
             Form {
                 FormatsSection(
-                    edit: { editingPreset = EditingPreset(id: $0) },
+                    edit: edit,
                     delete: { id in
                         set { try await outputs.deleteSavePreset(id) }
                     },
@@ -48,6 +53,7 @@ struct MacSettingsSaveAs: View {
             .sheet(item: $editingPreset) { editing in
                 SavePresetSheet(
                     presetId: editing.id,
+                    writes: editing.writes,
                     isPresented: { editingPreset?.id == editing.id },
                     onEnded: { editingPreset = nil }
                 )
@@ -107,11 +113,11 @@ struct MacSettingsSaveAs: View {
     /// Adds the preset core makes for a new format and opens its editor once
     /// config holds it.
     private func addPreset() {
-        set {
-            editingPreset = EditingPreset(
-                id: try await outputs.addNewSavePreset()
-            )
-        }
+        set { edit(try await outputs.addNewSavePreset()) }
+    }
+
+    private func edit(_ id: String) {
+        editingPreset = EditingPreset(id: id, writes: editors.writes(of: id))
     }
 
     /// Run a config write off the main thread — each is a durable file
@@ -170,6 +176,7 @@ private struct SavePresetSheet: View {
     private var countsBody
 
     let presetId: String
+    let writes: SavePresetWrites
     /// Whether the pane still presents this sheet.
     let isPresented: @MainActor () -> Bool
     let onEnded: () -> Void
@@ -188,6 +195,7 @@ private struct SavePresetSheet: View {
             if case .showing(let preset) = read.state {
                 SavePresetEditor(
                     preset: preset,
+                    writes: writes,
                     isPresented: isPresented,
                     changeFormat: {
                         try await outputs.changeSavePresetFormat(preset.id, $0)

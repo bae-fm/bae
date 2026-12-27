@@ -5862,13 +5862,13 @@ Two ways put a release back on disk, from desktop:
   format at a time. Choosing the codec, bit depth or bitrate that a format
   already has writes nothing. On the desktops, the edit sheet's codec, bit
   depth and bitrate menus show the person's choice until its write returns, and
-  the stored value chosen during that write is written again. On Windows and
-  Linux, the bit depth or bitrate menu shows the codec's own value when the
-  codec that the sheet shows does not take the chosen one, which can happen
-  after bae could not read a change of codec. Each choice changes its own value
-  alone, and bae stores the choices in the order the person made them, so a
-  name, codec, bit depth or bitrate chosen while another is being written keeps
-  the other.
+  the stored value chosen during that write is written again. On the desktops,
+  the bit depth or bitrate menu shows the codec's own value when the codec that
+  the sheet shows does not take the chosen one, which can happen after bae
+  could not read a change of codec. Each choice changes its own value alone,
+  and bae stores the choices in the order the person made them, so a name,
+  codec, bit depth or bitrate chosen while another is being written keeps the
+  other.
   bae names a new format as it adds it, so two adds in a row never ask for one
   name, and bae refuses a changed format whose name another has. A click on a
   format's row, or *Edit…* in its menu, opens its edit sheet, which closes
@@ -5886,7 +5886,7 @@ Two ways put a release back on disk, from desktop:
   codec, bit depth or bitrate, those that wait for an earlier one included,
   and a refusal that arrives once the sheet has started to close, whether the
   person closed it or another window changed the Settings page, shows in an
-  alert. On Windows and Linux a format has one editor: when the person opens
+  alert. On the desktops a format has one editor: when the person opens
   the sheet of a format whose changes bae is still writing, the sheet shows what
   the person chose, and bae writes their next changes after those.
   Save as… offers every format, for a track

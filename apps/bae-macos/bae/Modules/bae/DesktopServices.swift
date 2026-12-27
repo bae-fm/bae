@@ -3,11 +3,13 @@ import BaeKitServices
 import BaeKitStore
 import MacServices
 import ReleaseEditing
+import SettingsWindow
 import SwiftUI
 
 /// The desktop-only domain services of one open library, which the views read
 /// from the environment: import and export, the preview player, release
-/// editing, Discogs, automation and the Subsonic server.
+/// editing, the save format editors, Discogs, automation and the Subsonic
+/// server.
 @MainActor
 final class DesktopServices {
     let previewAudio: PreviewAudio
@@ -23,6 +25,7 @@ final class DesktopServices {
     let importer: Importer
     private let outputs: Outputs
     let discogs: Discogs
+    private let savePresetEditors = SavePresetEditors()
     private let automation: Automation
     private let subsonic: SubsonicServer
     /// What the Subsonic server is doing, read by its settings, the Settings
@@ -89,6 +92,7 @@ final class DesktopServices {
             .environment(releaseEditor)
             .environment(importer)
             .environment(outputs)
+            .environment(savePresetEditors)
             .environment(discogs)
             .environment(automation)
             .environment(subsonic)

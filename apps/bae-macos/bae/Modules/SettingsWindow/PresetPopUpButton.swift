@@ -4,9 +4,9 @@ import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// The line a `PresetPopUpButton` writes while that write runs. The view that
-/// shows the pop-up keeps one in its state, so a view around the pop-up can
-/// read whether a write runs.
+/// The line a `PresetPopUpButton` writes while that write runs. A format's
+/// `SavePresetWrites` keeps one for each of its pop-ups, so a view around the
+/// pop-up can read whether a write runs.
 @MainActor
 @Observable
 final class PresetChoice<Value: Equatable> {
@@ -51,7 +51,24 @@ struct PresetPopUpButton<Value: Hashable>: View {
         self.options = options
     }
 
-    private var shown: Value { choice.chosen?.value ?? value }
+    /// The line being written while the pop-up offers it, else what the read
+    /// has. A format's sheet whose read failed still has the old codec, so a
+    /// quality chosen there can be one that the new codec lacks, which a sheet
+    /// opened again reads.
+    private var shown: Value {
+        guard let chosen = choice.chosen?.value, offers(chosen) else {
+            return value
+        }
+        return chosen
+    }
+
+    private func offers(_ line: Value) -> Bool {
+        options()
+            .contains { entry in
+                guard case .option(let option) = entry else { return false }
+                return option.value == line
+            }
+    }
 
     var body: some View {
         MacPopUpButton(

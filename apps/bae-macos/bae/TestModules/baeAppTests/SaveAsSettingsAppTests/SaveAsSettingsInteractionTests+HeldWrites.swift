@@ -561,7 +561,7 @@ extension SaveAsSettingsInteractionTests {
     }
 
     /// Answers the pane's file name preview for `codec`.
-    private func answerPreview(
+    func answerPreview(
         of codec: BridgeSaveCodec,
         in settings: SettingsInteractionWindow
     ) {
@@ -598,7 +598,7 @@ extension SaveAsSettingsInteractionTests {
 
     /// Presses Return in the FLAC format's sheet, whose field has `name`,
     /// which makes `calls`.
-    private func pressReturn(
+    func pressReturn(
         on name: String,
         calls: [RecordedCall],
         of sheet: NSWindow,
@@ -612,7 +612,7 @@ extension SaveAsSettingsInteractionTests {
     }
 
     /// Types `name` over the name field of `sheet`.
-    private func type(
+    func type(
         _ name: String,
         into sheet: NSWindow,
         in settings: SettingsInteractionWindow
@@ -684,7 +684,7 @@ extension SaveAsSettingsInteractionTests {
 
     /// Hands on a held call of each of `names` in their order, as core takes
     /// the writes.
-    private func handOnInOrder(
+    func handOnInOrder(
         _ names: [String],
         in settings: SettingsInteractionWindow
     ) async throws {

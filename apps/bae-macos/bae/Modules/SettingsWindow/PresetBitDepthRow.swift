@@ -10,15 +10,12 @@ struct PresetBitDepthRow: View {
     private var countsBody
 
     let bitDepth: BridgeSaveBitDepth
-    /// The format editor's queue of writes, which a choice here takes a turn
-    /// in.
-    let writes: SerialCommands
+    /// What the format's sheets share: a choice here takes a turn among its
+    /// writes, and its pop-up keeps the chosen line there.
+    let writes: SavePresetWrites
     let changeQuality: @MainActor (BridgeSaveQuality) async throws -> Void
     @Environment(\.commandCount)
     private var commandCount
-    /// The line the pop-up writes.
-    @State
-    private var choice = PresetChoice<BridgeSaveBitDepth>()
     /// What the pop-up writes with.
     @State
     private var write = LatestActionSlot<
@@ -45,9 +42,10 @@ struct PresetBitDepthRow: View {
             PresetPopUpButton(
                 "Bit depth",
                 value: bitDepth,
-                choice: choice,
-                write: write.keep { bitDepth in
-                    try await writes.perform(counting: commandCount) {
+                choice: writes.bitDepthChoice,
+                write: write.keep {
+                    [writes, commandCount, changeQuality] bitDepth in
+                    try await writes.turns.perform(counting: commandCount) {
                         try await changeQuality(.bitDepth(bitDepth: bitDepth))
                     }
                 }

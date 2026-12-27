@@ -9,8 +9,12 @@
         private let saving: Recorded<Saving>
         /// The format that core would make for the next add.
         public let newFormat = Recorded<BridgeSavePreset?>(nil)
-        /// The error a format's rename answers with, when the test sets one.
+        /// The error a format's rename or change of quality answers with, when
+        /// the test sets one.
         public let presetWriteError = Recorded<BridgeError?>(nil)
+        /// The error that a format's read answers with in place of a changed
+        /// format, when the test sets one.
+        public let presetReadError = Recorded<BridgeError?>(nil)
 
         private struct Saving {
             var state: BridgeSaving?
@@ -130,6 +134,7 @@
                 "changeSavePresetQuality",
                 "\(id), \(quality)"
             ) {
+                if let error = presetWriteError.value { throw error }
                 try updateSaving { value in
                     var preset =
                         value.savePresets[try presetIndex(id, in: value)]
@@ -342,7 +347,14 @@
                     let old = previous.savePresets.first { $0.id == id }
                     let new = value.savePresets.first { $0.id == id }
                     if old != new {
-                        for read in reads { read.values.owe(new) }
+                        for read in reads {
+                            if let error = presetReadError.value {
+                                read.values.owe(failure: error)
+                            }
+                            else {
+                                read.values.owe(new)
+                            }
+                        }
                     }
                 }
                 return result

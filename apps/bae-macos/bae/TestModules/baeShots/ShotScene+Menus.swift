@@ -87,10 +87,12 @@ extension ShotScene {
                 page: MacSettingsSaveAs()
                     .environment(configStore)
                     .environment(Outputs.stub())
+                    .environment(SavePresetEditors())
                     .environment(UiStore())
             )
             let sheet = SavePresetEditor(
                 preset: PreviewData.savePresets[1],
+                writes: SavePresetWrites(),
                 isPresented: { true },
                 changeFormat: { _ in },
                 changeQuality: { _ in },
