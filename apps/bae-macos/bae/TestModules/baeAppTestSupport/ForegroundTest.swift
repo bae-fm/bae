@@ -125,11 +125,17 @@ enum ForegroundTurn {
 enum ReturnApp {
     /// The bundle identifiers of the apps that test runs host: the Mac window
     /// tests' and shots' host, the app the UI tests launch, and the hosted
-    /// iPhone app. The person's own bae has another.
+    /// iPhone apps of the smoke tests and of the four parts of the
+    /// interaction tests (apps/bae-ios/bae/BUILD.bazel). The person's own bae
+    /// has another.
     static let testHosts: Set<String> = [
         "fm.bae.desktop.xcode",
         "fm.bae.desktop.uitests",
         "fm.bae.bae",
+        "fm.bae.hosted-tests-1",
+        "fm.bae.hosted-tests-2",
+        "fm.bae.hosted-tests-3",
+        "fm.bae.hosted-tests-4",
     ]
 
     /// The app in front now, or Finder when that is a test host or no app

@@ -1,0 +1,21 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "PeoplePageAppTests",
+    srcs = [
+        "DeviceCutOffFlowTests.swift",
+        "DeviceFlowTests.swift",
+        "InviteFlowTests.swift",
+        "PeopleFlowFixture.swift",
+        "PeopleFlowTests.swift",
+        "PeopleLeavingTests.swift",
+        "PeopleScreenTestCase.swift",
+    ],
+    module_name = "PeoplePageAppTests",
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/bae-ios/bae/Modules/IosServices",
+        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
+    ],
+)

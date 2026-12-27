@@ -1,7 +1,5 @@
 import XCTest
 
-@testable import baeAppTestSupport
-
 extension HostedScreen {
     /// Counts one input through the app's settled state before reading its accessibility tree.
     func checkWork(

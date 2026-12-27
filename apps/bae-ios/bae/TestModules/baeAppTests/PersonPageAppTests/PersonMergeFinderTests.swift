@@ -164,7 +164,7 @@ final class PersonMergeFinderTests: HostedTestCase {
     }
 
     private static func candidates(_ count: Int) -> [BridgeMergeCandidate] {
-        ListTopRowTests.numbered("Person", count).map(BridgeMergeCandidate.named)
+        Self.numbered("Person", count).map(BridgeMergeCandidate.named)
     }
 
     /// A row of the finder: its picture, with the row's space above and below
@@ -175,60 +175,5 @@ final class PersonMergeFinderTests: HostedTestCase {
     /// finds, each a section.
     private static func contentHeight(people: Int) -> CGFloat {
         2 * ThemeSpace.section + ThemeSize.field + CGFloat(people) * rowHeight
-    }
-}
-
-extension HostedTestCase {
-    /// The merge finder over the `candidates` its field finds, once it lists
-    /// them.
-    @MainActor
-    func mergeFinder(
-        over candidates: [BridgeMergeCandidate]
-    ) async throws -> (FakeLibrary, HostedScreen) {
-        let library = FakeLibrary(
-            handle: FakeAppHandle(
-                albumRows: [],
-                people: FakePeopleState(persons: [], mergeCandidates: candidates)
-            )
-        )
-        let screen = try await HostedScreen.fakeSheet(
-            PersonMergeSheet(personId: "kept", name: "Kept"),
-            in: library,
-            for: self
-        )
-        try await screen.untilSettled("the merge finder to list its people") {
-            screen.find(.button(containing: "Person 000")) != nil
-        }
-        return (library, screen)
-    }
-}
-
-extension BridgeMergeCandidate {
-    /// A person the merge finder finds under `name`.
-    static func named(_ name: String) -> BridgeMergeCandidate {
-        BridgeMergeCandidate(
-            found: BridgeArtistSearchResult(
-                artist: BridgeExistingPerson(
-                    personId: name,
-                    name: name,
-                    sortName: nil,
-                    musicbrainzArtistId: nil,
-                    discogsArtistId: nil
-                ),
-                image: nil,
-                matchedOtherName: nil,
-                says: nil
-            ),
-            sections: [.members]
-        )
-    }
-}
-
-extension FakeLibrary {
-    /// The rows on screen as a list last reported them with `call`.
-    @MainActor
-    func lastRowsOnScreen(_ call: String) throws -> BridgeRowsOnScreen {
-        let reported = try XCTUnwrap(line.calls.all.last { $0.name == call })
-        return try XCTUnwrap(BridgeRowsOnScreen(recorded: reported.arguments))
     }
 }

@@ -13,6 +13,11 @@ launch and its cases, while they hold a turn or need none. The time a run waits
 for another run's turn does not count. Bazel's timeout of these targets is a
 ceiling above that limit (`apple_test_runner.bzl`).
 
+A Mac runs one copy of an iPhone app for each bundle ID, and starting a second
+closes the first. So a hosted iPhone run also holds this Mac's lock of its
+host's bundle ID from before its launch until it ends, and runs of different
+bundle IDs run at the same time.
+
 A hosted app that crashes sends the runner the signal and the crashed thread's
 stack (`HostForeground.swift`), which the run prints. A hosted app registers
 with its process id, and before the runner stops a run that passed a limit it
@@ -48,6 +53,10 @@ HOLD_LIMIT = 90.0
 # The variable that gives a run its own-time limit in seconds
 # (`apple_test_runner.bzl`).
 OWN_LIMIT_VARIABLE = "BAE_OWN_TIME_LIMIT_SECONDS"
+
+# The variable that names the bundle ID of a hosted iPhone run's host
+# (apps/bae-ios/bae/BUILD.bazel).
+BUNDLE_ID_VARIABLE = "BAE_HOSTED_BUNDLE_ID"
 
 # The variable that multiplies both limits on a Mac slower than those they were
 # set on, such as GitHub's (.github/workflows/test-macos.yml).
@@ -610,13 +619,15 @@ class Foreground:
 
 
 @contextmanager
-def launch(folder, platform, own):
-    # Take the identity lock first so another iPhone launch waits without
-    # keeping a Mac test out of the foreground.
+def launch(folder, platform, own, bundle_id):
+    # Take the identity lock first so another iPhone launch of the same bundle
+    # ID waits without keeping a Mac test out of the foreground.
     if platform in ("mac", "ui"):
         yield
     elif platform == "iphone":
-        with (folder / "bae-iphone.lock").open("a") as iphone:
+        if not bundle_id:
+            raise ValueError("An iPhone run holds the lock of its host's bundle ID, so it needs that ID.")
+        with (folder / f"bae-iphone-{bundle_id}.lock").open("a") as iphone:
             started = own.clock()
             lock(iphone)
             own.waited += own.clock() - started
@@ -635,6 +646,7 @@ def run(
     clock=monotonic,
     launched=None,
     sample=SAMPLE,
+    bundle_id=None,
 ):
     """Runs `command` with foreground turns, naming the run `target` to the
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
@@ -647,7 +659,8 @@ def run(
     as soon as it gets it.
     `own_limit` is the limit of one repetition: a command that repeats its
     cases with `-test-iterations N` gets N times it. `sample` is the command
-    that samples the hosted app of a run that passed a limit."""
+    that samples the hosted app of a run that passed a limit. `bundle_id` is
+    the bundle ID of an "iphone" run's host."""
     hosted = platform != "ui"
     if not hosted:
         if own_limit is None:
@@ -661,7 +674,7 @@ def run(
         return platform == "iphone" or (platform == "mac" and launched is not None and not launched.exists())
 
     try:
-        with launch(folder, platform, own):
+        with launch(folder, platform, own, bundle_id):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
                 foreground = Foreground(listener, file, own, target, hold_limit, launched, sample)
                 return foreground.run(command, hosted, needs_launch_turn)
@@ -690,6 +703,7 @@ if __name__ == "__main__":
     target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
     # A Mac test's host placement names the file (apple_test_host.py).
     launched = os.environ.get("TEST_HOST_LAUNCHED")
+    bundle_id = os.environ.get(BUNDLE_ID_VARIABLE)
     try:
         sys.exit(
             run(
@@ -700,6 +714,7 @@ if __name__ == "__main__":
                 float(own_limit) * scale if own_limit else None,
                 HOLD_LIMIT * scale,
                 launched=Path(launched) if launched else None,
+                bundle_id=bundle_id,
             )
         )
     except KeyboardInterrupt:

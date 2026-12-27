@@ -1,4 +1,5 @@
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "foreground_limit")
+load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:generated_files.bzl", "generated_files")
 load("@shots//shots:shots_test.bzl", "shots_test")
 load("//bazel:shots.bzl", "compared_shots_tags", "shots_env_inherit", "shots_properties", "shots_tags")
@@ -199,25 +200,84 @@ ios_release_app(
     tags = ["manual"],
 )
 
-# The app that the hosted tests run on this Mac: an iPhone app for the device
-# SDK, signed with the team's wildcard profile and its signing identity, which
-# only this Mac's keychain holds. Its actions run on the worker that advertises
-# `signing`, this Mac's.
-ios_application(
-    name = "bae_on_mac",
-    bundle_id = "fm.bae.bae",
-    bundle_name = "bae",
-    exec_group_compatible_with = SIGNING_BUNDLES_ON,
-    exec_properties = SIGNING,
-    families = ["iphone"],
-    features = TEST_BUNDLE_FEATURES,
-    infoplists = [":info_plist"],
-    linkopts = TEST_HOST_LINKOPTS,
-    minimum_os_version = MINIMUM_OS,
-    provisioning_profile = "//bazel/ios:team_provisioning_profile",
-    resources = [":app_resources"],
-    deps = ["//apps/bae-ios/bae/Modules/bae"],
-)
+# The folders of baeAppTests/, each a module of the tests on a fake library,
+# which bazel/check_packages.bzl lists from the tree.
+_APP_TESTS_PACKAGE = "apps/bae-ios/bae/TestModules/baeAppTests"
+
+APP_TESTS_FOLDERS = sorted([
+    package[len(_APP_TESTS_PACKAGE) + 1:]
+    for package in PACKAGES
+    if package.startswith(_APP_TESTS_PACKAGE + "/")
+])
+
+# The parts of the tests on a fake library, which run at the same time: each
+# part's number and the folders whose cases it runs, about a quarter of the
+# cases' time. A folder's cases run in one part.
+APP_TESTS_PARTS = [
+    (1, [
+        "AlbumPageAppTests",
+        "IosControlsAppTests",
+        "LibraryBrowseAppTests",
+    ]),
+    (2, [
+        "PersonPageAppTests",
+        "SettingsAppTests",
+    ]),
+    (3, [
+        "ListTopRowAppTests",
+        "PlaybackAppTests",
+        "PlaylistAppTests",
+    ]),
+    (4, [
+        "PeoplePageAppTests",
+        "StorageAppTests",
+        "WelcomeScreenAppTests",
+    ]),
+]
+
+[
+    fail("The parts of APP_TESTS_PARTS must name each folder of baeAppTests/ once: they name %s, and the folders are %s." % (named, APP_TESTS_FOLDERS))
+    for named in [sorted([folder for _, folders in APP_TESTS_PARTS for folder in folders])]
+    if named != APP_TESTS_FOLDERS
+]
+
+# The signed apps that host the hosted tests on this Mac, with their bundle
+# IDs. A Mac runs one copy of an iPhone app for each bundle ID, and starting a
+# second closes the first, so the parts and the smoke tests, which run at the
+# same time, each have their own. The Mac window tests' `ReturnApp.testHosts`
+# lists these IDs too, so that a turn's end never activates one of these apps.
+SMOKE_TESTS_HOST = ("bae_on_mac", "fm.bae.bae")
+
+APP_TESTS_HOSTS = {
+    part: ("bae_on_mac_%s" % part, "fm.bae.hosted-tests-%s" % part)
+    for part, _ in APP_TESTS_PARTS
+}
+
+# Each app that the hosted tests run on this Mac is an iPhone app for the
+# device SDK, signed with the team's wildcard profile and its signing
+# identity, which only this Mac's keychain holds. Its actions run on the worker
+# that advertises `signing`, this Mac's. It is `manual`, so that a build of
+# the package on a Mac with no identity, such as GitHub's, leaves it out: the
+# hosted tests that run it name it.
+[
+    ios_application(
+        name = name,
+        bundle_id = bundle_id,
+        bundle_name = "bae",
+        exec_group_compatible_with = SIGNING_BUNDLES_ON,
+        exec_properties = SIGNING,
+        families = ["iphone"],
+        features = TEST_BUNDLE_FEATURES,
+        infoplists = [":info_plist"],
+        linkopts = TEST_HOST_LINKOPTS,
+        minimum_os_version = MINIMUM_OS,
+        provisioning_profile = "//bazel/ios:team_provisioning_profile",
+        resources = [":app_resources"],
+        tags = ["manual"],
+        deps = ["//apps/bae-ios/bae/Modules/bae"],
+    )
+    for name, bundle_id in [SMOKE_TESTS_HOST] + APP_TESTS_HOSTS.values()
+]
 
 # The cases of each test target that reports its cases, which CI's test report
 # counts (bazel/test_cases/test_cases.bzl). baeKitTests lists none: its runner
@@ -231,10 +291,9 @@ TEST_CASES = {
     )[test]
     for test in [
         "baeAppSmokeTests",
-        "baeAppTests",
         "baeAppTextSizeTests",
         "baeUITests",
-    ]
+    ] + ["baeAppTests%s" % part for part, _ in APP_TESTS_PARTS]
 }
 
 # Each view test puts a view in a window and reads its layers, with no wait:
@@ -343,32 +402,40 @@ SERIAL_HOSTED_TEST_ARGS = [
     "--xcodebuild_args=NO",
 ]
 
-# Each selected case opens its own window and fake library in one app process.
-ios_unit_test(
-    name = "baeAppTests",
-    args = SERIAL_HOSTED_TEST_ARGS,
-    env = HOSTED_TEST_ENV | foreground_limit("moderate") | {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
-    bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
-    bundle_exec_properties = SIGNING,
-    exec_properties = HOSTED_TEST_PROPERTIES,
-    features = TEST_BUNDLE_FEATURES,
-    infoplists = [":app_tests_info_plist"],
-    ios_device_build = True,
-    minimum_os_version = MINIMUM_OS,
-    provisioning_profile = "//bazel/ios:team_provisioning_profile",
-    runner = "//bazel/ios:hosted_tests_runner",
-    # A whole run is CI's (`ci`): a change's check runs the cases it touches.
-    tags = [
-        "ci",
-        "display",
-        "manual",
-        kind_tag("interaction"),
-    ],
-    test_cases = [TEST_CASES["baeAppTests"]],
-    test_host = ":bae_on_mac",
-    timeout = FOREGROUND_TEST_TIMEOUT,
-    deps = ["//apps/bae-ios/bae/TestModules/baeAppTests"],
-)
+# Each part's cases run in one app process, each opening its own window and
+# fake library.
+[
+    ios_unit_test(
+        name = "baeAppTests%s" % part,
+        args = SERIAL_HOSTED_TEST_ARGS,
+        env = HOSTED_TEST_ENV | foreground_limit("moderate") | {
+            "BAE_HOSTED_BUNDLE_ID": APP_TESTS_HOSTS[part][1],
+            "BAE_HOSTED_FAKE_INTERACTIONS": "1",
+        },
+        bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
+        bundle_exec_properties = SIGNING,
+        exec_properties = HOSTED_TEST_PROPERTIES,
+        features = TEST_BUNDLE_FEATURES,
+        infoplists = [":app_tests_info_plist"],
+        ios_device_build = True,
+        minimum_os_version = MINIMUM_OS,
+        provisioning_profile = "//bazel/ios:team_provisioning_profile",
+        runner = "//bazel/ios:hosted_tests_runner",
+        # A whole run is CI's (`ci`): a change's check runs the cases it
+        # touches.
+        tags = [
+            "ci",
+            "display",
+            "manual",
+            kind_tag("interaction"),
+        ],
+        test_cases = [TEST_CASES["baeAppTests%s" % part]],
+        test_host = ":" + APP_TESTS_HOSTS[part][0],
+        timeout = FOREGROUND_TEST_TIMEOUT,
+        deps = ["//apps/bae-ios/bae/TestModules/baeAppTests/" + folder for folder in folders],
+    )
+    for part, folders in APP_TESTS_PARTS
+]
 
 # The smoke tests run in their own launch with their fixture.
 SMOKE_TEST_ENV = {"BAE_UI_TESTING_CREATE_LIBRARY": "1"}
@@ -377,6 +444,7 @@ ios_unit_test(
     name = "baeAppSmokeTests",
     args = SERIAL_HOSTED_TEST_ARGS,
     env = HOSTED_TEST_ENV | foreground_limit("moderate") | SMOKE_TEST_ENV | {
+        "BAE_HOSTED_BUNDLE_ID": SMOKE_TESTS_HOST[1],
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
     },
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
@@ -396,7 +464,7 @@ ios_unit_test(
         kind_tag("smoke"),
     ],
     test_cases = [TEST_CASES["baeAppSmokeTests"]],
-    test_host = ":bae_on_mac",
+    test_host = ":" + SMOKE_TESTS_HOST[0],
     timeout = FOREGROUND_TEST_TIMEOUT,
     deps = [
         ":hosted_tests_resources_lib",
@@ -405,10 +473,11 @@ ios_unit_test(
 )
 
 # The app for the hosted tests on a simulator: the text size tests, and the
-# same two bundles as above for a Mac with no signing identity and no
-# provisioning profile, such as GitHub's (.github/workflows/test-ios.yml),
-# which run only when a run names them. A simulator loads a test bundle from
-# beside the app, so this app carries the smoke tests' fixture itself.
+# cases of the parts and of the smoke tests above for a Mac with no signing
+# identity and no provisioning profile, such as GitHub's
+# (.github/workflows/test-ios.yml), which run only when a run names them. A
+# simulator loads a test bundle from beside the app, so this app carries the
+# smoke tests' fixture itself.
 ios_application(
     name = "bae_in_simulator",
     testonly = True,
@@ -477,7 +546,7 @@ ios_unit_test(
             "baeAppTests",
             "interaction",
             {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
-            ["//apps/bae-ios/bae/TestModules/baeAppTests"],
+            ["//apps/bae-ios/bae/TestModules/baeAppTests/" + folder for folder in APP_TESTS_FOLDERS],
         ),
         (
             "baeAppSmokeTests",

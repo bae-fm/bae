@@ -632,10 +632,6 @@ private struct NamedRows: View {
 
 /// The rows the tests give their lists.
 extension ListTopRowTests {
-    static func numbered(_ name: String, _ count: Int) -> [String] {
-        (0..<count).map { String(format: "\(name) %03d", $0) }
-    }
-
     nonisolated private static func artist(_ name: String) -> BridgeArtistSummary {
         BridgeArtistSummary(
             personId: name,

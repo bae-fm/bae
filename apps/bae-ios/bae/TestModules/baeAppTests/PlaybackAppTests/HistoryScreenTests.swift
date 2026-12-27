@@ -220,7 +220,7 @@ extension HistoryScreenTests {
     /// offset it had.
     @MainActor
     func testPlaysThatLeaveWithTheCutOneLeaveTheTopRowInPlace() async throws {
-        let titles = ListTopRowTests.numbered("Play", 200)
+        let titles = Self.numbered("Play", 200)
         let plays = titles.map { title in
             var play = HistoryFixture.manyPlays[0]
             play.id = title

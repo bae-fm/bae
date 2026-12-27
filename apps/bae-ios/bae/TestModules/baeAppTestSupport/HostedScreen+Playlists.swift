@@ -2,7 +2,6 @@ import FakeCore
 import XCTest
 
 @testable import IosServices
-@testable import baeAppTestSupport
 
 extension HostedScreen {
     /// The Playlists screen over `library`, once it lists Night Drive.

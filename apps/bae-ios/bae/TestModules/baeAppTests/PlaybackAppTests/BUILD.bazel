@@ -1,0 +1,28 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "PlaybackAppTests",
+    srcs = [
+        "AirPlayCodeInteractionTests.swift",
+        "HistoryFixture.swift",
+        "HistoryScreenTests.swift",
+        "PlaybackDirectionTests.swift",
+        "PlaybackScreenTests.swift",
+        "PlayerInteractionTests.swift",
+        "QueueTopRowTests.swift",
+        "SidePauseCountdownTests.swift",
+    ],
+    module_name = "PlaybackAppTests",
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ShownClock",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae:ShotsHarness",
+        "//apps/bae-ios/bae/Modules/IosComponents",
+        "//apps/bae-ios/bae/Modules/IosPlayback",
+        "//apps/bae-ios/bae/Modules/IosServices",
+        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
+    ],
+)

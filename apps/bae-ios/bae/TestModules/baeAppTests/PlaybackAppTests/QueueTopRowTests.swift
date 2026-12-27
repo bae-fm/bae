@@ -283,7 +283,7 @@ final class QueueTopRowTests: HostedTestCase {
     }
 
     private static func entries(_ name: String, _ count: Int) -> [BridgeQueueEntry] {
-        ListTopRowTests.numbered(name, count).map(FakePlaybackState.entry)
+        Self.numbered(name, count).map(FakePlaybackState.entry)
     }
 }
 

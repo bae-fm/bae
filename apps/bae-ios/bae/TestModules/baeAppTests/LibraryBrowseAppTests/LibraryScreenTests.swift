@@ -718,10 +718,6 @@ extension LibraryScreenTests {
             }
     }
 
-    nonisolated private static func numbered(_ name: String, _ count: Int) -> [String] {
-        (0..<count).map { String(format: "\(name) %03d", $0) }
-    }
-
     nonisolated private static func appearance(_ name: String) -> BridgeAlbumAppearance {
         var appearance = FakeAlbumPage.twelveDiscs.appearance
         appearance.album.id = name

@@ -1,0 +1,22 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "PersonPageAppTests",
+    srcs = [
+        "PersonMenuOpensPlaylistsTests.swift",
+        "PersonMergeFinderTests.swift",
+        "PersonPageTests.swift",
+        "PersonPageTests+Discogs.swift",
+    ],
+    module_name = "PersonPageAppTests",
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:WorkBudgetTable",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae/Modules/IosLibrary",
+        "//apps/bae-ios/bae/Modules/IosServices",
+        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
+    ],
+)

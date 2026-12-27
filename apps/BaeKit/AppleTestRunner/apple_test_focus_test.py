@@ -31,6 +31,10 @@ from apple_test_focus import (
 # The name each run of these tests gives the runs that wait behind its turns.
 RUN_NAME = "a test's run"
 
+# The bundle ID of the iPhone runs' host, and this Mac's lock of it.
+BUNDLE_ID = "fm.bae.test-host"
+IPHONE_LOCK = f"bae-iphone-{BUNDLE_ID}.lock"
+
 # What a host that crashed sends: a SIGSEGV and two frames of its stack.
 CRASH_REPORT = b"C11\nframe one\nframe two\n"
 
@@ -149,7 +153,7 @@ class ControlledHost:
 
     def crash(self):
         with (self.folder / "bae-foreground.lock").open("a") as peer, (
-            self.folder / "bae-iphone.lock"
+            self.folder / IPHONE_LOCK
         ).open("a") as iphone:
             with subprocess.Popen([sys.executable, "-c", "import signal; signal.pause()"]) as child:
                 waiting = threading.Event()
@@ -210,6 +214,7 @@ class ForegroundTests(unittest.TestCase):
     def launch(self, case, platform="mac", own_limit=None, hold_limit=HOLD_LIMIT, **options):
         command = [sys.executable, __file__, "child", str(self.path), case]
         with (self.path / "command.log").open("w+") as log, redirect_stdout(log), redirect_stderr(log):
+            options.setdefault("bundle_id", BUNDLE_ID)
             status = run(self.path, platform, command, RUN_NAME, own_limit, hold_limit, **options)
             log.seek(0)
             return status, log.read()
@@ -218,10 +223,10 @@ class ForegroundTests(unittest.TestCase):
         with (self.path / name).open("a") as file:
             take(file)
 
-    def runner(self, own_limit=None, hold_limit=None, platform="mac", launched=None):
+    def runner(self, own_limit=None, hold_limit=None, platform="mac", launched=None, bundle_id=BUNDLE_ID):
         limits = [str(own_limit or ""), str(hold_limit or "")]
         process = subprocess.Popen(
-            [sys.executable, __file__, "runner", str(self.path), *limits, platform, str(launched or "")],
+            [sys.executable, __file__, "runner", str(self.path), *limits, platform, str(launched or ""), bundle_id],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0,
         )
         self.addCleanup(self.stop, process)
@@ -390,6 +395,16 @@ class ForegroundTests(unittest.TestCase):
             self.exchange(client, b"E", b"E")
         self.assertEqual(list((self.path / "bae-foreground").glob("*.turn")), [])
 
+    def test_an_iphone_run_waits_for_no_run_of_another_bundle_id(self):
+        with (self.path / IPHONE_LOCK).open("a") as other:
+            take(other)
+            host = self.register(self.runner(platform="iphone", bundle_id="fm.bae.another-host"))
+            self.exchange(host, b"E", b"E")
+
+    def test_an_iphone_run_needs_its_hosts_bundle_id(self):
+        with self.assertRaisesRegex(ValueError, "needs that ID"):
+            self.launch("cases", "iphone", bundle_id=None)
+
     def test_a_wait_for_another_runs_turn_does_not_count_against_the_limit(self):
         clock = ManualClock()
         own = OwnTime(1.0, clock)
@@ -554,14 +569,14 @@ class ForegroundTests(unittest.TestCase):
         self.assertIn("exited before its test bundle finished", output)
         self.assertRegex(output, r"Foreground case waited .* held .* interrupted")
         self.assert_available("bae-foreground.lock")
-        self.assert_available("bae-iphone.lock")
+        self.assert_available(IPHONE_LOCK)
 
     def test_a_failed_setup_ends_the_run_with_the_hosts_reason(self):
         status, output = self.launch("fail_setup", "iphone")
         self.assertNotEqual(status, 0, output)
         self.assertIn("could not start the tests. No display “4”.", output)
         self.assert_available("bae-foreground.lock")
-        self.assert_available("bae-iphone.lock")
+        self.assert_available(IPHONE_LOCK)
 
     def test_a_missing_host_cannot_report_success(self):
         status, output = self.launch("missing")
@@ -579,6 +594,7 @@ if __name__ == "__main__":
         platform = sys.argv[5]
         launched = Path(sys.argv[6]) if sys.argv[6] else None
         command = [sys.executable, __file__, "address"]
+        limits["bundle_id"] = sys.argv[7]
         sys.exit(run(Path(sys.argv[2]), platform, command, RUN_NAME, own_limit, launched=launched, **limits))
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)

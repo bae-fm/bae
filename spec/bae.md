@@ -11621,9 +11621,10 @@ the Mac's name. When the host exits without sending a reason, the runner names
 the Mac and the folder where macOS may have a crash report. A replacement host
 cannot register and replay the cases. If the host had the foreground, the
 runner keeps it through shutdown. Other tests can run while a test uses the
-foreground. The runner also reserves the
-iPhone app for one launch at a time on that Mac. Several tests can share
-that launch.
+foreground. The runner also reserves each
+bundle ID of an iPhone app for one launch at a time on that Mac, so two runs
+of one bundle ID run in turn and runs of different bundle IDs run at the same
+time. Several tests can share one launch.
 
 A Mac smoke test waits for the window to finish laying out and animating and
 for the app's reads and calls to receive their answers. The test also waits
@@ -11849,7 +11850,16 @@ iPhone app on a Mac scales no text, so the tests that need large text are a
 bundle of their own, `baeAppTextSizeTests`, which runs in the simulator alone.
 CI runs it with the bundles that run on a Mac, and no test of the iPhone app is
 skipped.
-Selected cases in `baeAppTests` run in one app launch. The app starts with an
+The tests on a fake library run as four targets, `baeAppTests1` to
+`baeAppTests4`, which CI runs at the same time. A Mac runs one copy of an
+iPhone app for each bundle ID, and starting a second closes the first, so each
+target has a signed host app of its own, which differs from the other hosts in
+its bundle ID alone: `fm.bae.hosted-tests-1` to `fm.bae.hosted-tests-4`. The
+smoke tests' host has the app's bundle ID, `fm.bae.bae`. Each folder of
+`TestModules/baeAppTests` is a module, which one of the four targets runs, and
+the build fails for a folder that no target or two targets name. In the
+simulator, `baeAppTestsInSimulator` runs the cases of all four targets.
+The selected cases of a target run in one app launch. The app starts with an
 empty window scene. Each fake library case starts its own window with fresh
 navigation, library state, device preferences and work counters. The fake
 core records each call the screen makes, and keeps the set of subscriptions
@@ -11862,7 +11872,7 @@ turn from run to run. The test prints its interaction's layout questions and tur
 test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
 fake host. The playback, scroll and Settings cases run in the fake interaction
-bundle. The playlist and queue tests locate the tracks on screen, check
+bundles. The playlist and queue tests locate the tracks on screen, check
 that the list permits a move, and exercise the list's drop handler. They
 check the library request and the order on screen. The queue test counts
 the work of dropping a track as playback advances and the count changes.
@@ -12103,14 +12113,17 @@ The iPhone app is split the same way, into the folders in
 | bae | the app: its entry and its delegate |
 
 The iPhone app's tests and shots are split into the folders in
-`apps/bae-ios/bae/TestModules`. The test bundles use the `baeAppTests`,
-`baeAppTextSizeTests`, `baeAppSmokeTests`, `baeKitTests` and `baeUITests`
-modules. The fake interaction, text size and smoke bundles link
-`baeAppTestSupport` for the launch observer, windows, element reads and input.
-It also contains the work budgets, and the fixtures and helpers that the fake
-interaction and text size bundles share. The hosted test support and the
-shots runner use `MenuActivation` to open UIKit submenus and choose actions
-in visible menus. The shots host's folder, `baeShotsHost`, contains the host's
+`apps/bae-ios/bae/TestModules`. The test bundles use the modules of the
+folders of `baeAppTests` and the `baeAppTextSizeTests`, `baeAppSmokeTests`,
+`baeKitTests` and `baeUITests` modules. Each folder of `baeAppTests` contains
+the tests of one part of the app or of one thing its screens share, such as
+`AlbumPageAppTests` or `ListTopRowAppTests`. The fake interaction, text size
+and smoke bundles link `baeAppTestSupport` for the launch observer, windows,
+element reads and input. `baeAppTestSupport` also contains the work budgets,
+and the fixtures and helpers that several folders of `baeAppTests` or the text
+size bundle use. The hosted test support and the shots runner use
+`MenuActivation` to open UIKit submenus and choose
+actions in visible menus. The shots host's folder, `baeShotsHost`, contains the host's
 entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and

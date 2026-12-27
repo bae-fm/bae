@@ -1,8 +1,6 @@
 import FakeCore
 import XCTest
 
-@testable import baeAppTestSupport
-
 extension HostedTestCase {
     /// Runs `change` and checks that the row of `name` stands where it stood.
     @MainActor

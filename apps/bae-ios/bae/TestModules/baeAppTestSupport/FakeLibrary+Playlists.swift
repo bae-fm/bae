@@ -1,8 +1,6 @@
 import FakeCore
 import XCTest
 
-@testable import baeAppTestSupport
-
 extension FakeLibrary {
     /// A library whose playlists are the household's (`FakePlaylistState`).
     @MainActor
