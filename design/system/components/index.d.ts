@@ -608,6 +608,8 @@ export declare function MacSiteLinks(props: MacSiteLinksProps): React.ReactEleme
 export declare function MacReleaseDetails(props: ReleaseDetailsProps): React.ReactElement;
 /** The notice "Data provided by Discogs." next to data from Discogs: one link to the page that has the data, wrapping where its width is short. */
 export declare function MacDiscogsDataNotice(props: { /** Drawn under the pointer. */ hover?: boolean; /** On the lightbox's dark ground. */ stage?: boolean }): React.ReactElement;
+/** The notice "Data provided by Discogs." as the Windows and Linux app draws it. */
+export declare function GpuiDiscogsDataNotice(props: { /** Drawn under the pointer. */ hover?: boolean; /** On the lightbox's dark ground. */ stage?: boolean }): React.ReactElement;
 /** The release's details on a phone's album page, under its last track: the release lines, the credits and the links. */
 export interface PhoneReleaseDetailsProps { /** "label|value" entries separated by semicolons. */ release?: string; /** Site names, comma-separated, each a link. */ catalogs?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string; /** The release shows data from Discogs: the notice under the links. */ discogsNotice?: boolean }
 export declare function AndroidReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;

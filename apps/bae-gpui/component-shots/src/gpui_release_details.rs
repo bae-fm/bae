@@ -76,7 +76,7 @@ fn sheet(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         answer: Some(Ok(&details)),
         open_link: Rc::new(|_, _, _| {}),
         open_work: Rc::new(|_, _, _| {}),
-        open_record: Rc::new(|_, _, _| {}),
+        open_web_page: Rc::new(|_, _, _| {}),
         done: Rc::new(|_, _| {}),
         done_focus: &done_focus,
         theme,
@@ -241,6 +241,9 @@ fn details(row: Row) -> BridgeReleaseDetails {
                 url: url::Url::parse("https://example.com").expect("a fixed address parses"),
             })
             .collect(),
+        );
+        head.discogs_page = Some(
+            url::Url::parse("https://www.discogs.com/release/1").expect("a fixed address parses"),
         );
     }
     BridgeReleaseDetails {

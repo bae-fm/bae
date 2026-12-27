@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, EntitySheet, NoticeDetails, Presentations, WindowAction,
 };
-use bae_gpui_components::{Artwork, GpuiSheet, OpenRecord, SheetLayout};
+use bae_gpui_components::{Artwork, GpuiSheet, OpenWebPage, SheetLayout};
 use gpui::{
     px, AnyElement, App, AppContext, Context, ElementId, Entity, EventEmitter, FocusHandle,
     IntoElement, Render, SharedString, WeakEntity, Window,
@@ -31,8 +31,8 @@ use crate::{FailedDetails, GpuiReleaseDetails};
 /// The window's parts a Details sheet opens with.
 pub struct ReleaseDetailsParts {
     pub credits: CreditsParts,
-    /// Opens a catalog's page.
-    pub open_record: OpenRecord,
+    /// Opens a catalog's page, or the page with the release's Discogs data.
+    pub open_web_page: OpenWebPage,
 }
 
 /// A release's Details, which follow the release's read while the sheet is open.
@@ -43,7 +43,7 @@ pub struct GpuiReleaseDetailsContainer<H: ImageCore> {
     images: ImageStore<H>,
     open_link: OpenLink,
     open_work: OpenWork,
-    open_record: OpenRecord,
+    open_web_page: OpenWebPage,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     done: FocusHandle,
@@ -67,7 +67,7 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> EntitySheet {
-        let ReleaseDetailsParts { credits, open_record } = parts;
+        let ReleaseDetailsParts { credits, open_web_page } = parts;
         let CreditsParts { stack, theme, strings, open_link, open_work, on_cancel_error } = credits;
         let weak_stack = stack.downgrade();
         let sheet = cx.new(|cx: &mut Context<Self>| {
@@ -92,7 +92,7 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
                 images,
                 open_link,
                 open_work,
-                open_record,
+                open_web_page,
                 theme,
                 strings,
                 done: cx.focus_handle().tab_stop(true),
@@ -168,7 +168,7 @@ impl<H: ImageCore> Render for GpuiReleaseDetailsContainer<H> {
             answer,
             open_link: self.open_link.clone(),
             open_work: self.open_work.clone(),
-            open_record: self.open_record.clone(),
+            open_web_page: self.open_web_page.clone(),
             done,
             done_focus: &self.done,
             theme,

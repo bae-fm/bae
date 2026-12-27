@@ -74,6 +74,8 @@ mod gpui_cover_tile;
 #[cfg(target_os = "linux")]
 mod gpui_disclosure;
 #[cfg(target_os = "linux")]
+mod gpui_discogs_data_notice;
+#[cfg(target_os = "linux")]
 mod gpui_divider;
 #[cfg(target_os = "linux")]
 mod gpui_edit_form;
@@ -619,6 +621,7 @@ mod scenes {
             &super::gpui_search_section::SCENES,
             &super::gpui_side_pause::SCENES,
             &super::gpui_site_links::SCENES,
+            &super::gpui_discogs_data_notice::SCENES,
             &super::gpui_cloud_home::SCENES,
             &super::gpui_sync_status::SCENES,
             &super::gpui_folder_picker::SCENES,

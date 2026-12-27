@@ -120,6 +120,25 @@ async fn details_opens_the_sheet(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn the_discogs_notice_opens_the_page_with_the_data(_cx: &mut TestAppContext) {
+    const PAGE: &str = "https://www.discogs.com/release/1";
+    let mut stage = open(|_| {}).await;
+    assert!(stage.grid.bounds("album-panel-discogs-data-notice").is_none());
+    let mut answered = page(4, &RELEASES, RELEASES[0]);
+    answered.release.discogs_page = Some(PAGE.parse().expect("a valid address"));
+    stage.answer_page(&answered);
+    let words = stage.words();
+    assert!(words.iter().any(|word| word == "Data provided by Discogs."), "{words:?}");
+
+    stage.within(album_page_in_grid("Open the Discogs page", 0), |stage| {
+        stage.grid.click("album-panel-discogs-data-notice");
+    });
+
+    assert_eq!(*stage.asked.borrow(), [format!("open {PAGE}")]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn done_closes_details(_cx: &mut TestAppContext) {
     let mut stage = open(detailed(4)).await;
     stage.grid.click("album-header-details");

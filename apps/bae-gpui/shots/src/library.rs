@@ -119,7 +119,7 @@ fn view_menu(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Cap
 }
 
 fn album_open(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    let host = album_fixture::library();
+    let host = album_fixture::from_discogs();
     window(r, name, board, host, |hands| hands.press(ALBUM))
 }
 

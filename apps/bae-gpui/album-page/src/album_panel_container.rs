@@ -21,7 +21,7 @@ use bae_gpui_bae_kit_views::{
     focus::kept_focus, track_row_bounds::TrackRowBounds, view_work_counter::ViewWorkCounter,
     AlertRequest, EntitySheet, LibraryReadFailure, PresentationId, WindowAction,
 };
-use bae_gpui_components::{Artwork, ArtworkShadow, OpenRecord};
+use bae_gpui_components::{Artwork, ArtworkShadow, GpuiDiscogsDataNotice, OpenWebPage};
 use bae_gpui_library_kit::{
     delete_album_confirmation, delete_release_confirmation, Commands, ListedTrackActions,
 };
@@ -82,7 +82,7 @@ where
     images: ImageStore<I>,
     config: Entity<BridgeConfig>,
     refresh_covers: RefreshCovers,
-    open_record: OpenRecord,
+    open_web_page: OpenWebPage,
     text_reader: Arc<dyn PictureTextReader>,
     edit: EditRelease,
 }
@@ -100,7 +100,7 @@ where
     /// read. `files` runs Export…, Save as… and the Storage sheet's actions, whose failures the
     /// page titles, and `storage`
     /// makes what each Storage sheet reads and draws with. The Detail setting of `config` says how much of a
-    /// release the header shows. `open_record` opens a catalog's page from Details,
+    /// release the header shows. `open_web_page` opens a web page from the panel and from Details,
     /// `text_reader` reads the text of a picture the lightbox shows, and `edit` opens the
     /// release editor.
     #[expect(clippy::too_many_arguments, reason = "what the page's parts read and ask")]
@@ -115,7 +115,7 @@ where
         images: ImageStore<I>,
         config: Entity<BridgeConfig>,
         refresh_covers: RefreshCovers,
-        open_record: OpenRecord,
+        open_web_page: OpenWebPage,
         text_reader: Arc<dyn PictureTextReader>,
         edit: EditRelease,
     ) -> Self {
@@ -130,7 +130,7 @@ where
             images,
             config,
             refresh_covers,
-            open_record,
+            open_web_page,
             text_reader,
             edit,
         }
@@ -462,7 +462,7 @@ where
         let actions = &self.parts.actions;
         let parts = ReleaseDetailsParts {
             credits: actions.credits_parts(),
-            open_record: self.parts.open_record.clone(),
+            open_web_page: self.parts.open_web_page.clone(),
         };
         let reads = self.parts.library.album_page_reads();
         let sheet = GpuiReleaseDetailsContainer::open(
@@ -697,11 +697,22 @@ where
             let id = "album-panel-cover-art";
             artwork.load(id, source, ImageTurn::Visible, images, words, window, cx)
         });
+        let discogs_notice = shown.release.discogs_page.clone().map(|page| {
+            GpuiDiscogsDataNotice {
+                id: "album-panel-discogs-data-notice".into(),
+                page: Some(page),
+                on_stage: false,
+                theme,
+                open: self.parts.open_web_page.clone(),
+            }
+            .into_any_element()
+        });
         GpuiAlbumPanel {
             cover,
             open_pictures,
             header,
             tracks: self.columns.clone().into_any_element(),
+            discogs_notice,
             close,
             close_focus: &self.close_focus,
         }

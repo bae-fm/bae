@@ -4,7 +4,7 @@ use bae_gpui_album_grid::{detail_back, detail_border};
 use bae_gpui_album_page::GpuiAlbumPanel;
 use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{focus, WindowAction};
-use bae_gpui_components::{Artwork, ArtworkShadow};
+use bae_gpui_components::{Artwork, ArtworkShadow, GpuiDiscogsDataNotice};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, HeadlessAppContext, IntoElement,
@@ -19,7 +19,7 @@ use crate::{
 pub(super) const UNPLAYABLE_HOVERED: Scene<ComponentDraw> =
     component("gpui.component.album-panel.unplayable-hovered", |w, cx| {
         // The board's row leaves room under the panel for the help tag.
-        let panel = panel(Row { unplayable: true, ..Row::RESTING }, true, w, cx);
+        let panel = panel(Row { unplayable: true, ..Row::RESTING }, true, None, w, cx);
         preview(div().w_full().pb(px(28.)).child(panel))
     });
 
@@ -33,7 +33,7 @@ pub(super) fn settle_hovered(
     settle_pointed_at(cx, window, point(beside + px(9.), ThemeSpace::PAGE + px(99.)))
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.album-panel.resting", |w, cx| row(Row::RESTING, true, w, cx)),
     component("gpui.component.album-panel.two-releases", |w, cx| {
         let two = Row { releases: &["CD", "LP"], current_release: Some("CD"), ..Row::RESTING };
@@ -53,10 +53,27 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     }),
     UNPLAYABLE_HOVERED,
     component("gpui.component.album-panel.no-cover", |w, cx| row(Row::RESTING, false, w, cx)),
+    component("gpui.component.album-panel.discogs-notice", |w, cx| {
+        let notice = GpuiDiscogsDataNotice {
+            id: "album-panel-discogs-data-notice".into(),
+            page: Some(url::Url::parse("https://www.discogs.com/release/1").expect("an address")),
+            on_stage: false,
+            theme: BaeShotLook::COMPONENT.theme(),
+            open: Rc::new(|_, _, _| {}),
+        };
+        let panel = panel(Row::RESTING, true, Some(notice.into_any_element()), w, cx);
+        preview(div().w_full().child(panel))
+    }),
 ];
 
 /// The panel on the frame the grid draws around it.
-fn panel(row: Row, covered: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+fn panel(
+    row: Row,
+    covered: bool,
+    discogs_notice: Option<AnyElement>,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let artwork = Artwork {
         shadow: Some(ArtworkShadow::Panel),
@@ -73,6 +90,7 @@ fn panel(row: Row, covered: bool, window: &mut Window, cx: &mut App) -> AnyEleme
         open_pictures: close.clone(),
         header,
         tracks: stand_in(row_tall, "Tracks", cx),
+        discogs_notice,
         close,
         close_focus: &focus::kept_focus("album-panel-close", window, cx),
     }
@@ -87,6 +105,6 @@ fn panel(row: Row, covered: bool, window: &mut Window, cx: &mut App) -> AnyEleme
 }
 
 fn row(row: Row, covered: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let panel = panel(row, covered, window, cx);
+    let panel = panel(row, covered, None, window, cx);
     preview(div().w_full().child(panel))
 }

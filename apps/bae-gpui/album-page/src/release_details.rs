@@ -18,7 +18,9 @@ use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::labelled_image, ButtonAction, GpuiButton, NoticeDetails,
     WindowAction,
 };
-use bae_gpui_components::{Artwork, GpuiSiteLink, GpuiSiteLinks, OpenRecord};
+use bae_gpui_components::{
+    Artwork, GpuiDiscogsDataNotice, GpuiSiteLink, GpuiSiteLinks, OpenWebPage,
+};
 use gpui::{
     div, px, AnyElement, App, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Pixels, SharedString, StatefulInteractiveElement, Styled, Window,
@@ -43,8 +45,8 @@ pub struct GpuiReleaseDetails<'a> {
     /// Open the page of a person the sheet names.
     pub open_link: OpenLink,
     pub open_work: OpenWork,
-    /// Open a catalog's page.
-    pub open_record: OpenRecord,
+    /// Open a catalog's page, or the page with the release's Discogs data.
+    pub open_web_page: OpenWebPage,
     pub done: WindowAction,
     pub done_focus: &'a FocusHandle,
     pub theme: GpuiTheme,
@@ -58,11 +60,11 @@ impl GpuiReleaseDetails<'_> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { answer, open_link, open_work, open_record, done, done_focus, theme } = self;
+        let Self { answer, open_link, open_work, open_web_page, done, done_focus, theme } = self;
         let content = match answer {
             None => None,
             Some(Ok(details)) => Some(
-                Content { details, open_link, open_work, open_record, theme }
+                Content { details, open_link, open_work, open_web_page, theme }
                     .element(picture, strings, window, cx),
             ),
             Some(Err(FailedDetails { error, causes })) => {
@@ -100,7 +102,7 @@ struct Content<'a> {
     details: &'a BridgeReleaseDetails,
     open_link: OpenLink,
     open_work: OpenWork,
-    open_record: OpenRecord,
+    open_web_page: OpenWebPage,
     theme: GpuiTheme,
 }
 
@@ -112,16 +114,16 @@ impl Content<'_> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { details, open_link, open_work, open_record, theme } = self;
+        let Self { details, open_link, open_work, open_web_page, theme } = self;
         let links = details.head.catalogs.iter().flatten().map(|record| {
             let name = SharedString::from(bridge_catalog_name(record.catalog));
-            let open = open_record.clone();
-            let page = record.clone();
+            let open = open_web_page.clone();
+            let url = record.url.clone();
             GpuiSiteLink {
                 mark: SiteMarkKind::from(record.catalog),
                 id: ElementId::from((ElementId::from("release-details-catalog"), name.clone())),
                 name,
-                open: Rc::new(move |window, cx| open(&page, window, cx)),
+                open: Rc::new(move |window, cx| open(url.clone(), window, cx)),
             }
         });
         let credits = GpuiDetailsCredits {
@@ -158,7 +160,14 @@ impl Content<'_> {
             .flex_col()
             .gap(ThemeSpace::SECTION)
             .child(div().size(SIDE).child(cover))
-            .child(GpuiSiteLinks(links.collect()).element(theme));
+            .child(GpuiSiteLinks(links.collect()).element(theme))
+            .children(details.head.discogs_page.clone().map(|page| GpuiDiscogsDataNotice {
+                id: "release-details-discogs-data-notice".into(),
+                page: Some(page),
+                on_stage: false,
+                theme,
+                open: open_web_page,
+            }));
         let head = GpuiAlbumHeader {
             title: &details.title,
             artists: &details.artist_line,

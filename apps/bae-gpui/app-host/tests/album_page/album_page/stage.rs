@@ -35,8 +35,8 @@ use crate::{
 
 pub(super) type Details = FakeAnswers<String, Option<BridgeReleaseDetails>>;
 
-/// The addresses of the catalog pages that the Details sheet opened.
-pub(super) type OpenedRecords = Rc<RefCell<Vec<String>>>;
+/// The addresses of the web pages that the Details sheet opened.
+pub(super) type OpenedPages = Rc<RefCell<Vec<String>>>;
 
 pub(super) struct Host {
     root: FocusHandle,
@@ -86,7 +86,7 @@ type OpenDetails = Rc<dyn Fn(&str, &mut Window, &mut gpui::App)>;
 pub(super) struct Stage {
     pub(super) window: ComponentWindow<Host>,
     pub(super) ui: Entity<UiStore>,
-    opened_records: OpenedRecords,
+    opened_pages: OpenedPages,
     open_details: OpenDetails,
 }
 
@@ -111,8 +111,8 @@ impl Stage {
         fake.albums.details = Arc::new(details);
         let library = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let reads = library.album_page_reads();
-        let opened_records = OpenedRecords::default();
-        let records = opened_records.clone();
+        let opened_pages = OpenedPages::default();
+        let pages = opened_pages.clone();
         let view = window.window;
         let line = window.app.host.line.clone();
         let (ui, open_details) = window
@@ -142,7 +142,7 @@ impl Stage {
                     let open_details: OpenDetails = {
                         let strings = strings.clone();
                         let (stack, theme) = (stack.clone(), theme.clone());
-                        let records = records.clone();
+                        let pages = pages.clone();
                         let open_link = open_link.clone();
                         let open_work: OpenWork = {
                             let ui = ui.clone();
@@ -151,7 +151,7 @@ impl Stage {
                             })
                         };
                         Rc::new(move |release, window, cx| {
-                            let records = records.clone();
+                            let pages = pages.clone();
                             let parts = ReleaseDetailsParts {
                                 credits: CreditsParts {
                                     stack: stack.clone(),
@@ -161,8 +161,8 @@ impl Stage {
                                     open_work: open_work.clone(),
                                     on_cancel_error: Rc::new(|error| panic!("{error}")),
                                 },
-                                open_record: Rc::new(move |record, _, _| {
-                                    records.borrow_mut().push(record.url.to_string())
+                                open_web_page: Rc::new(move |url, _, _| {
+                                    pages.borrow_mut().push(url.to_string())
                                 }),
                             };
                             GpuiReleaseDetailsContainer::open(
@@ -195,7 +195,7 @@ impl Stage {
             })
             .unwrap();
         window.app.settle().unwrap();
-        Self { window, ui, opened_records, open_details }
+        Self { window, ui, opened_pages, open_details }
     }
 
     /// Open the Details of `release`, without waiting for its read.
@@ -223,8 +223,8 @@ impl Stage {
         self.window.input.painted_texts().into_iter().map(|(text, _)| text).collect()
     }
 
-    pub(super) fn opened_records(&self) -> Vec<String> {
-        std::mem::take(&mut self.opened_records.borrow_mut())
+    pub(super) fn opened_pages(&self) -> Vec<String> {
+        std::mem::take(&mut self.opened_pages.borrow_mut())
     }
 }
 

@@ -188,7 +188,7 @@ impl SmokePage {
             self.images.clone(),
             config,
             Rc::new(|_| panic!("no pictures open")),
-            Rc::new(|_, _, _| panic!("no catalog opens")),
+            Rc::new(|_, _, _| panic!("no web page opens")),
             Arc::new(FakePictureText::default()),
             Rc::new(|_, _, _, _| panic!("no release is edited")),
         )

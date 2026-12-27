@@ -267,7 +267,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             images.clone(),
             config.clone(),
             refresh_covers,
-            open_record,
+            open_web_page,
             host.text_reader.clone(),
             edit,
         ));

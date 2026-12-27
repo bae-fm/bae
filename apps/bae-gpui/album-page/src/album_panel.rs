@@ -20,6 +20,8 @@ pub struct GpuiAlbumPanel<'a> {
     pub open_pictures: WindowAction,
     pub header: AnyElement,
     pub tracks: AnyElement,
+    /// The notice under the last track, when the release shows data from Discogs.
+    pub discogs_notice: Option<AnyElement>,
     pub close: WindowAction,
     pub close_focus: &'a FocusHandle,
 }
@@ -29,7 +31,8 @@ impl GpuiAlbumPanel<'_> {
     pub const COVER: Pixels = px(340.);
 
     pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
-        let Self { cover, open_pictures, header, tracks, close, close_focus } = self;
+        let Self { cover, open_pictures, header, tracks, discogs_notice, close, close_focus } =
+            self;
         let direction = TextDirection::translated(strings);
         // Close comes first, so that a screen reader and Tab reach it before the
         // album's title, which stands level with it.
@@ -58,7 +61,8 @@ impl GpuiAlbumPanel<'_> {
             .flex_col()
             .gap(ThemeSpace::INLINE)
             .child(header)
-            .child(div().pt(ThemeSpace::EDGE).child(tracks));
+            .child(div().pt(ThemeSpace::EDGE).child(tracks))
+            .children(discogs_notice.map(|notice| div().pt(ThemeSpace::RELATED).child(notice)));
         div()
             .flex()
             .relative()

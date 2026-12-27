@@ -107,7 +107,33 @@ async fn a_catalog_link_opens_the_catalog_page(_cx: &mut TestAppContext) {
     stage
         .window
         .input("Open a catalog", |window| window.click("release-details-catalog-MusicBrainz"));
-    assert_eq!(stage.opened_records(), ["https://example.com/release"]);
+    assert_eq!(stage.opened_pages(), ["https://example.com/release"]);
+    assert!(stage.shows("sheet"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_discogs_notice_opens_the_page_with_the_data(_cx: &mut TestAppContext) {
+    const PAGE: &str = "https://www.discogs.com/release/1";
+    let mut release = details("Low Tide Hours", "Juno Vale");
+    release.head.discogs_page = Some(PAGE.parse().expect("a valid address"));
+    let answers =
+        answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale")), Some(release)]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    stage.window.input.click("album-header-details");
+    stage.window.app.cx.run_until_parked();
+    assert!(stage.window.app.host.line.hand_on("subscribe_release_details"));
+    stage.window.app.cx.run_until_parked();
+    assert!(!stage.shows("release-details-discogs-data-notice"));
+
+    assert!(stage.window.app.host.line.hand_on("subscribe_release_details"));
+    stage.window.app.cx.run_until_parked();
+    assert!(stage.painted().contains(&"Data provided by Discogs.".to_owned()));
+
+    stage.window.input("Open the Discogs page", |window| {
+        window.click("release-details-discogs-data-notice")
+    });
+    assert_eq!(stage.opened_pages(), [PAGE]);
     assert!(stage.shows("sheet"));
     stage.finish();
 }

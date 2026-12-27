@@ -40,6 +40,14 @@ pub fn library() -> FakeBridgeHost {
     showing(page())
 }
 
+/// [`library`] with the open release showing data from Discogs.
+pub fn from_discogs() -> FakeBridgeHost {
+    let mut page = page();
+    let address = "https://www.discogs.com/release/1";
+    page.release.discogs_page = Some(address.parse().expect("a fixed address parses"));
+    showing(page)
+}
+
 /// [`library`] with the album as a record that the person rated four stars: its first five
 /// tracks on side A and the rest on side B.
 pub fn record() -> FakeBridgeHost {

@@ -28,7 +28,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{KeyedDetailDelivery, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::{AlbumDetail, DownloadStore, OutboxStore, ReleaseDetail};
-use bae_gpui_components::OpenRecord;
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_fake_core::{
     fake_album_page, fake_config, FakeAlbumCommands, FakeAnswers, FakeAppHandle,
     FakeAppHandleDownloads, FakeAppHandleSync, FakeImages, FakeLibrary, FakeOutputs,
@@ -269,9 +269,9 @@ pub(crate) fn page_parts(
             Box::pin(async move { line.call("refresh_release_covers", &release, || Ok(())).await })
         })
     };
-    let open_record: OpenRecord = {
+    let open_web_page: OpenWebPage = {
         let asked = wiring.asked.clone();
-        Rc::new(move |record, _, _| asked.borrow_mut().push(format!("open {}", record.url)))
+        Rc::new(move |url, _, _| asked.borrow_mut().push(format!("open {url}")))
     };
     let edit: EditRelease = {
         let asked = wiring.asked.clone();
@@ -296,7 +296,7 @@ pub(crate) fn page_parts(
         hosted.images.clone(),
         config,
         refresh_covers,
-        open_record,
+        open_web_page,
         Arc::new(FakePictureText::default()),
         edit,
     )

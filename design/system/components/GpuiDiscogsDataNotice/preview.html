@@ -1,0 +1,16 @@
+<!-- @dsCard section="Windows and Linux" group="Album page" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiDiscogsDataNotice</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('One line', h('div', { style: { width: 300 } }, h(B.GpuiDiscogsDataNotice))),
+    N('Wrapped', h('div', { style: { width: 100 } }, h(B.GpuiDiscogsDataNotice))),
+    N('On the dark ground', h('div', { className: 'bae-m-lightbox', style: { position: 'relative', width: 300 } }, h(B.GpuiDiscogsDataNotice, { stage: true })))));
+</script>
+</body>
+</html>
