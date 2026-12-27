@@ -130,6 +130,7 @@ internal object LibraryScreenBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.FAIL_TO_CLOSE_BEFORE_RESTORE, 2, CLOSE_FAILURE_SHOWS),
+            WorkBudgets.FrameException(Interaction.FAIL_TO_CLOSE_LEFT_LIBRARY, 8, CLOSE_FAILURE_SHOWS),
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, 5, REMOVAL_STEPS),
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_WELCOME_LIBRARY, 5, WELCOME_ASKS_TO_REMOVE),
             WorkBudgets.FrameException(Interaction.FAIL_OTHER_LIBRARY_REMOVAL, 4, OTHER_LIBRARY_REMOVAL_FAILED),

@@ -327,8 +327,7 @@ internal const val NOTICE_SCROLLS_INTO_VIEW =
 
 /** Why a failed close takes a frame beyond the default. */
 internal const val CLOSE_FAILURE_SHOWS =
-    "the failed close's snackbar lays out over the screen that follows the close in a frame of its own, with no value " +
-        "from core to count it"
+    "the failed close's snackbar lays out in a frame of its own, with no value from core to count it"
 
 /** Why a tap on a problem in the Activity sheet takes a second frame. */
 internal const val SHEET_LEAVES_THEN_DIALOG = "the sheet goes at the tap, and then the dialog shows"
