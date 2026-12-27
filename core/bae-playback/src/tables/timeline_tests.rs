@@ -49,7 +49,7 @@ fn the_table_accepts_the_rows_the_writer_puts() {
         assert_the_table_accepts(
             include_str!("timeline.sql"),
             "playback_timeline",
-            timeline_row(&timeline),
+            timeline_row(&timeline).unwrap(),
         );
     }
 }

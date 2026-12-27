@@ -59,14 +59,15 @@ pub use track_display::track_display;
 #[path = "tables_tests.rs"]
 mod tests;
 
+use bae_store::query::to_i64;
 use bae_store::*;
 use bae_store::{ReadContext, WriteContext};
 
 /// The key of each of playback's one-row host tables.
 const SINGLETON: rusqlite::types::Value = rusqlite::types::Value::Integer(1);
 
-/// `value`, a duration, sample or count, as a host table's integer column
-/// holds it.
-fn column_integer(value: u64) -> i64 {
-    i64::try_from(value).expect("a duration, sample or count fits a column")
+/// `value`, a duration, sample or count, as a host table takes it for its
+/// `column`: the integer, or null when there is none.
+fn integer_or_null(value: Option<u64>, column: &str) -> Result<rusqlite::types::Value, DbError> {
+    Ok(value.map(|value| to_i64(value, column)).transpose()?.into())
 }

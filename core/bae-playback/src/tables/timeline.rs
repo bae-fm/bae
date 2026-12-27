@@ -28,7 +28,7 @@ impl PlaybackTimelineRow {
 
     /// Put `timeline` as the row's whole value.
     pub async fn write(&self, timeline: &PlaybackTimeline) -> Result<(), DbError> {
-        let row = timeline_row(timeline);
+        let row = timeline_row(timeline)?;
         self.store
             .change_host_tables(move |rows| {
                 rows.put(TABLE, row);
@@ -38,30 +38,30 @@ impl PlaybackTimelineRow {
 }
 
 /// The row that says `timeline`, in the order the table declares its columns.
-fn timeline_row(timeline: &PlaybackTimeline) -> Vec<Value> {
+fn timeline_row(timeline: &PlaybackTimeline) -> Result<Vec<Value>, DbError> {
     let library = timeline.library.as_ref();
     let preview = timeline.preview.as_ref().map(|preview| {
         let (path, start_sample, end_sample) = preview_target_values(&preview.target);
         (path, start_sample, end_sample, preview)
     });
     let preview = preview.as_ref();
-    vec![
+    Ok(vec![
         SINGLETON,
         library.map(|line| line.track_id.clone()).into(),
         library.map(|line| line.position_ms).into(),
-        library.and_then(|line| line.duration_ms).map(column_integer).into(),
+        integer_or_null(library.and_then(|line| line.duration_ms), "duration_ms")?,
         library.map(|line| line.moving).into(),
         library.map(|line| line.at_ms).into(),
-        library.map(|line| column_integer(line.seeks)).into(),
+        integer_or_null(library.map(|line| line.seeks), "seeks")?,
         preview.map(|clip| clip.0.clone()).into(),
-        preview.map(|clip| column_integer(clip.1)).into(),
-        preview.and_then(|clip| clip.2).map(column_integer).into(),
-        preview.map(|clip| column_integer(clip.3.position_ms)).into(),
-        preview.map(|clip| column_integer(clip.3.duration_ms)).into(),
+        integer_or_null(preview.map(|clip| clip.1), "preview_start_sample")?,
+        integer_or_null(preview.and_then(|clip| clip.2), "preview_end_sample")?,
+        integer_or_null(preview.map(|clip| clip.3.position_ms), "preview_position_ms")?,
+        integer_or_null(preview.map(|clip| clip.3.duration_ms), "preview_duration_ms")?,
         preview.map(|clip| clip.3.moving).into(),
         preview.map(|clip| clip.3.at_ms).into(),
-        preview.map(|clip| column_integer(clip.3.seeks)).into(),
-    ]
+        integer_or_null(preview.map(|clip| clip.3.seeks), "preview_seeks")?,
+    ])
 }
 
 // The playing track's line, while the playing track has reported a position.

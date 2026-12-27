@@ -23,7 +23,8 @@ async fn writer(db: &Store) -> PlaybackNowRow {
 
 /// Fail on a row `writer` puts that `playback_now`'s own table refuses.
 fn assert_the_row_is_accepted(writer: &PlaybackNowRow) {
-    assert_the_table_accepts(include_str!("now.sql"), "playback_now", now_row(writer.values()));
+    let row = now_row(writer.values()).unwrap();
+    assert_the_table_accepts(include_str!("now.sql"), "playback_now", row);
 }
 
 /// Each change reads back as playback put it, in a row the table's CHECKs

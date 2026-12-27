@@ -135,7 +135,7 @@ impl PlaybackNowRow {
     pub async fn new(store: Store) -> Result<Self, DbError> {
         let (volume, is_muted) = level::playback_level(&store).await?;
         let values = PlaybackValues { volume: volume.get(), is_muted, ..PlaybackValues::initial() };
-        let row = now_row(&values);
+        let row = now_row(&values)?;
         store
             .change_host_tables(move |rows| {
                 rows.put(TABLE, row);
@@ -166,7 +166,7 @@ impl PlaybackNowRow {
             }
         }
         let plays = matches!(change, PlaybackChange::State(PlaybackState::Playing { .. }));
-        let row = now_row(&next);
+        let row = now_row(&next)?;
         self.store
             .change_host_tables(move |rows| {
                 rows.put(TABLE, row);
@@ -186,7 +186,7 @@ impl PlaybackNowRow {
 }
 
 /// The row that says `values`, in the order the table declares its columns.
-fn now_row(values: &PlaybackValues) -> Vec<Value> {
+fn now_row(values: &PlaybackValues) -> Result<Vec<Value>, DbError> {
     let state = StateColumns::of(&values.state);
     let (remote, device, end_detail) = match &values.remote {
         RemotePlayback::Local => ("local", None, None),
@@ -209,7 +209,7 @@ fn now_row(values: &PlaybackValues) -> Vec<Value> {
         state.track_id.map(str::to_owned).into(),
         state.prepared.into(),
         state.waits_on_storage.into(),
-        state.duration_ms.into(),
+        integer_or_null(state.duration_ms, "duration_ms")?,
         state.pause_reason.map(str::to_owned).into(),
         state.side_boundary_id.map(str::to_owned).into(),
         state.ended_side_kind.map(str::to_owned).into(),
@@ -224,11 +224,11 @@ fn now_row(values: &PlaybackValues) -> Vec<Value> {
         end_detail.into(),
         preview.to_owned().into(),
         clip.as_ref().map(|clip| clip.0.clone()).into(),
-        clip.as_ref().map(|clip| column_integer(clip.1)).into(),
-        clip.as_ref().and_then(|clip| clip.2).map(column_integer).into(),
-        clip.as_ref().map(|clip| column_integer(clip.3)).into(),
+        integer_or_null(clip.as_ref().map(|clip| clip.1), "preview_start_sample")?,
+        integer_or_null(clip.as_ref().and_then(|clip| clip.2), "preview_end_sample")?,
+        integer_or_null(clip.as_ref().map(|clip| clip.3), "preview_duration_ms")?,
     ]);
-    row
+    Ok(row)
 }
 
 /// A state as the row's state columns hold it.
@@ -237,7 +237,7 @@ struct StateColumns<'a> {
     track_id: Option<&'a str>,
     prepared: Option<bool>,
     waits_on_storage: Option<bool>,
-    duration_ms: Option<i64>,
+    duration_ms: Option<u64>,
     pause_reason: Option<&'static str>,
     side_boundary_id: Option<&'a str>,
     ended_side_kind: Option<&'static str>,
@@ -261,7 +261,7 @@ impl<'a> StateColumns<'a> {
         };
         let prepared_track = |columns: &mut Self, track: &'a PlayingTrack| {
             columns.track_id = Some(&track.track_id);
-            columns.duration_ms = track.duration_ms.map(|duration| duration as i64);
+            columns.duration_ms = track.duration_ms;
         };
         match state {
             PlaybackState::Stopped => {}
