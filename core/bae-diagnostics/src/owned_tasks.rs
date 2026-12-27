@@ -55,11 +55,42 @@ impl OwnedTasks {
         }
     }
 
-    /// Run `task` until it ends or the owner closes. Nothing awaits it, so a
-    /// panic in it is reported as a bug here, and `on_panic` then ends what
-    /// the task served, so its reader sees it end. An owner that has closed
-    /// starts nothing and says so to the caller.
+    /// A token that closing the owner cancels, for work of the owner's that
+    /// gives up one of its waits then. A caller may cancel it sooner.
+    pub fn stop_token(&self) -> CancellationToken {
+        self.closing.child_token()
+    }
+
+    /// Run `task` until it ends or the owner closes, which drops it where it
+    /// stands. Nothing awaits it, so a panic in it is reported as a bug here,
+    /// and `on_panic` then ends what the task served, so its reader sees it
+    /// end. An owner that has closed starts nothing and says so to the caller.
     pub fn spawn_supervised<F>(
+        &self,
+        task_name: &'static str,
+        task: F,
+        on_panic: impl FnOnce(Bug) + Send + 'static,
+    ) -> Result<(), TasksClosed>
+    where
+        F: Future<Output = ()> + Send + 'static,
+    {
+        let closing = self.closing.clone();
+        self.spawn_to_end(
+            task_name,
+            async move {
+                tokio::select! {
+                    () = closing.cancelled() => {}
+                    () = task => {}
+                }
+            },
+            on_panic,
+        )
+    }
+
+    /// [`Self::spawn_supervised`] for work that writes: closing waits for
+    /// `task` to end and never drops it. The task takes a
+    /// [`Self::stop_token`] to give up each of its waits that is not a write.
+    pub fn spawn_to_end<F>(
         &self,
         task_name: &'static str,
         task: F,
@@ -72,18 +103,7 @@ impl OwnedTasks {
         if *closed {
             return Err(TasksClosed(task_name));
         }
-        let closing = self.closing.clone();
-        let task = self.diagnostics.spawn_reported(
-            &self.runtime,
-            task_name,
-            async move {
-                tokio::select! {
-                    () = closing.cancelled() => {}
-                    () = task => {}
-                }
-            },
-            on_panic,
-        );
+        let task = self.diagnostics.spawn_reported(&self.runtime, task_name, task, on_panic);
         #[expect(
             clippy::disallowed_methods,
             reason = "the tracked work is a reported task's end, and closing waits for the tracker"
@@ -143,7 +163,8 @@ impl OwnedTasks {
         task.await.map_err(|error| self.diagnostics.bug(TaskFailed::of_join(name, error)).into())
     }
 
-    /// End every task and wait for each to be gone, with whatever it held.
+    /// Cancel every task's waits and wait for each task to be gone, with
+    /// whatever it held.
     pub async fn close(&self) {
         {
             let mut closed = self.closed.lock().unwrap();

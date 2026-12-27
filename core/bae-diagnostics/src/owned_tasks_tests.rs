@@ -86,3 +86,28 @@ async fn a_closed_owner_starts_no_supervised_task() {
         Err(TasksClosed("startup sync attachment"))
     );
 }
+
+/// Closing cancels a run-to-end task's stop token and waits for the task,
+/// dropping none of what it does after the token.
+#[tokio::test]
+async fn close_waits_for_a_task_that_runs_to_its_end() {
+    let (tasks, _reports) = tasks();
+    let (ended, end) = tokio::sync::oneshot::channel();
+    let stop = tasks.stop_token();
+    tasks
+        .spawn_to_end(
+            "a write",
+            async move {
+                stop.cancelled().await;
+                tokio::task::yield_now().await;
+                ended.send(()).unwrap();
+            },
+            |_| {},
+        )
+        .unwrap();
+
+    tasks.close().await;
+
+    end.await.expect("the task ran to its end");
+    assert!(tasks.stop_token().is_cancelled(), "a closed owner's work is told to stop");
+}
