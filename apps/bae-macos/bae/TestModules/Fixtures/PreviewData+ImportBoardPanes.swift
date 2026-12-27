@@ -441,25 +441,19 @@ extension PreviewData {
             else {
                 nil
             }
-        let reference = BridgeSheetReferenceOptions(
+        let reference = BridgeSheetLine(
             fileReference: "Field Recordings CD\(number).flac",
             bound: boundTo,
-            options: [
-                BridgeSheetBindingOption(
-                    fileId: fieldRecordingsContainer.fileId,
-                    name: fieldRecordingsContainer.fileId,
-                    offer: .offered
-                )
-            ]
+            choices: .readOnOpen
         )
         return BridgeSheetGroup(
             sheetId: name,
             name: name,
             bound: bound,
             boundAudio: reference.bound == nil
-                ? .none : .one(reference: reference),
+                ? .none : .one(line: reference),
             unboundReferences: reference.bound == nil
-                ? .one(reference: reference) : .none,
+                ? .one(line: reference) : .none,
             assigned: .disc(UInt32(number)),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

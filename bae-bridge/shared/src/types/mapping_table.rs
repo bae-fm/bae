@@ -112,11 +112,11 @@ pub struct BridgeSheetGroup {
 pub enum BridgeSheetLines {
     /// No line, so the caption has no pop-up for them.
     None,
-    /// One line: its choices sit directly in the pop-up.
-    One { reference: BridgeSheetReferenceOptions },
+    /// One line: the pop-up lists its choices directly.
+    One { line: BridgeSheetLine },
     /// Several lines: the pop-up has a submenu per line, in the sheet's
     /// order.
-    Several { references: Vec<BridgeSheetReferenceOptions> },
+    Several { lines: Vec<BridgeSheetLine> },
 }
 
 /// What a track sheet describes, with the facts its header shows about it.
@@ -321,14 +321,26 @@ pub struct BridgeSheetBindingOption {
     pub offer: BridgeSheetBindingOffer,
 }
 
-/// One CUE FILE reference and the audio choices prepared by core.
+/// One of a track sheet's FILE lines. Mirror of bae-import's `SheetLine`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSheetReferenceOptions {
+pub struct BridgeSheetLine {
     pub file_reference: String,
     /// The audio file the line plays from; `None` when it plays none.
     pub bound: Option<BridgeMappingContainer>,
-    pub options: Vec<BridgeSheetBindingOption>,
+    pub choices: BridgeSheetLineChoices,
+}
+
+/// The audio files a FILE line can play from. Mirror of bae-import's
+/// `SheetLineChoices`.
+#[cfg(desktop)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeSheetLineChoices {
+    /// The choices, which the release editor's form decides.
+    Listed { options: Vec<BridgeSheetBindingOption> },
+    /// The menu that lists them reads them when it opens, through
+    /// `SheetLineChoicesSubscription`.
+    ReadOnOpen,
 }
 
 /// Localization key for a refused sheet binding — resolved by the UI against the

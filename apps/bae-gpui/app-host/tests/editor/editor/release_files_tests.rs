@@ -1,16 +1,17 @@
 //! The release editor's Files list: the rows it builds, and the second player's button on a
 //! skipped folder's audio file.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiTheme, BridgeFileAudition, BridgeMappingFile,
-    BridgeMappingFileRow, BridgeMappingRole, BridgePreviewTarget,
+    diagnostics::BugReports, strings::Strings, theme::GpuiTheme, BridgeFileAudition,
+    BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole, BridgePreviewTarget,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::FakeReleaseEditSnapshot;
 use bae_gpui_release_editing::{
-    AuditionActions, GpuiReleaseFiles, ReleaseFileList, SheetCaptionActions,
+    AuditionActions, GpuiReleaseFiles, ReleaseFileList, SheetCaptionActions, SheetLineSource,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -57,6 +58,9 @@ impl Files {
                 open: Rc::new(|name, _, _, _| panic!("no test opens {name}")),
                 place: Rc::new(|_, _, _, _| panic!("the list has no sheet")),
                 bind: Rc::new(|_, _, _, _, _| panic!("the list has no sheet")),
+                choices: SheetLineSource::Listed(BugReports::new(Arc::new(
+                    RecordingBugReporter::default(),
+                ))),
             };
             ReleaseFileList::Release { rows: rows.into(), sheets }
         })

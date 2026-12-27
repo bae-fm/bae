@@ -42,17 +42,18 @@ impl MenuOpener {
     }
 
     /// The button's press: opens the menu that `request` builds from the button's bounds when
-    /// the button shows it closed, and closes it when the button shows it open.
+    /// the button shows it closed, and closes it when the button shows it open. Returns the
+    /// menu that this press opened.
     pub fn press(
         &self,
         request: impl FnOnce(gpui::Bounds<gpui::Pixels>, &mut App) -> MenuRequest,
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> Option<PresentationId> {
         let opened = *self.open.read(cx);
         let open = !self.shows_open;
         if !self.stack.update(cx, |stack, cx| stack.set_open(opened, open, window, cx)) {
-            return;
+            return None;
         }
         let request = request(self.anchor.get(), cx);
         let id = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
@@ -60,5 +61,6 @@ impl MenuOpener {
             *open = id;
             cx.notify();
         });
+        id
     }
 }

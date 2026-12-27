@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
     BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead,
     BridgeReleaseGallery, BridgeReleaseImage, BridgeReleasePicture, BridgeReleasePictureGroup,
     BridgeReleaseRecord, BridgeReleaseStatus, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
-    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLines,
     BridgeSheetSideChoice, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
     BridgeSourceAudioSummary, BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition,
     BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
@@ -345,22 +345,22 @@ pub(crate) fn sheet_of_discs(
     file_reference: &str,
     audio: Option<&str>,
 ) -> BridgeSheetGroup {
-    let line = BridgeSheetReferenceOptions {
+    let line = BridgeSheetLine {
         file_reference: file_reference.into(),
         bound: audio
             .map(|audio| BridgeMappingContainer { file_id: audio.into(), name: audio.into() }),
-        options: Vec::new(),
+        choices: BridgeSheetLineChoices::Listed { options: Vec::new() },
     };
     let (bound, bound_audio, unbound_references) = match line.bound.clone() {
         Some(container) => (
             BridgeSheetBound::Describes { container },
-            BridgeSheetLines::One { reference: line },
+            BridgeSheetLines::One { line },
             BridgeSheetLines::None,
         ),
         None => (
             BridgeSheetBound::Unresolved { requested: vec![line.file_reference.clone()] },
             BridgeSheetLines::None,
-            BridgeSheetLines::One { reference: line },
+            BridgeSheetLines::One { line },
         ),
     };
     let choice = |disc| BridgeSheetSideChoice {

@@ -239,7 +239,7 @@ extension PreviewData {
                 name: mappedAudioContainer.file.fileName
             )
         ),
-        boundAudio: .one(reference: sheetReferenceOptions),
+        boundAudio: .one(line: sheetReferenceOptions),
         unboundReferences: .none,
         assigned: .disc(1),
         sideChoices: BridgeSheetSideChoice.discs(2)

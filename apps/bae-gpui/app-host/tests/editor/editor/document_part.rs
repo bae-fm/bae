@@ -1,12 +1,12 @@
 //! A library release's Files list and images in the release editor's window, with the document
 //! viewer over them while the store holds a document.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeCoverKey, BridgeError,
-    BridgeGallerySource, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole,
-    BridgePictureFit, BridgeReleaseImage,
+    diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme, BridgeCoverImageSource,
+    BridgeCoverKey, BridgeError, BridgeGallerySource, BridgeMappingFile, BridgeMappingFileRow,
+    BridgeMappingRole, BridgePictureFit, BridgeReleaseImage, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, PresentationId, Presentations};
@@ -14,6 +14,7 @@ use bae_gpui_document_viewer::GpuiDocumentViewer;
 use bae_gpui_fake_core::FakeImages;
 use bae_gpui_release_editing::{
     GpuiImportImages, GpuiReleaseFiles, ImportImageList, ReleaseFileList, SheetCaptionActions,
+    SheetLineSource,
 };
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use gpui::{
@@ -109,6 +110,9 @@ impl Documents {
             }),
             place: Rc::new(|_, _, _, _| panic!("the list has no sheet")),
             bind: Rc::new(|_, _, _, _, _| panic!("the list has no sheet")),
+            choices: SheetLineSource::Listed(BugReports::new(Arc::new(
+                RecordingBugReporter::default(),
+            ))),
         };
         let rows = form.snapshot().files.clone().expect("the form has a Files read");
         Self {

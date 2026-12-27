@@ -95,10 +95,8 @@ extension ImportPaneLookupTests {
                     )
                 )
             case .sheetAudio:
-                try await run.choose(
-                    MappingFixtures.containerId,
-                    fromMenuAt: run.middle(of: "Audio file", as: .popUpButton)
-                )
+                try await ImportPaneLookupTests.openAudioMenu(in: run)
+                try OpenMenu.press(MappingFixtures.containerId)
             case .droppedCover:
                 try FakeDrag.drop(
                     "cover.jpg",

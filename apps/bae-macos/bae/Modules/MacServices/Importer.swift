@@ -115,6 +115,15 @@ public final class Importer: Sendable, Observable {
             {
                 fatalError("The importer's cover gallery is not installed")
             },
+        sheetLineChoices:
+            @escaping @Sendable () -> KeyedDetailQuery<
+                BridgeSheetLineOptions, BridgeSheetLineId
+            > =
+            {
+                fatalError(
+                    "The importer's sheet line choices are not installed"
+                )
+            },
         editCandidateLookupChoices:
             @escaping @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome = { _, _ in .done },
@@ -204,6 +213,7 @@ public final class Importer: Sendable, Observable {
             subscribeCandidateSearchCards: subscribeCandidateSearchCards,
             folderImages: folderImages,
             coverGallery: coverGallery,
+            sheetLineChoices: sheetLineChoices,
             editCandidateLookupChoices: editCandidateLookupChoices,
             rerunIdentifyForCandidate: rerunIdentifyForCandidate,
             cancelAllIdentification: cancelAllIdentification,
@@ -393,6 +403,14 @@ extension Importer {
         BridgeCoverGallery, GalleryRequest<Data>
     > {
         operations.coverGallery()
+    }
+
+    /// Open the live read of the audio files a FILE line of a CUE sheet can
+    /// play from, which shows nothing until it is set to a line.
+    public func sheetLineChoices() -> KeyedDetailQuery<
+        BridgeSheetLineOptions, BridgeSheetLineId
+    > {
+        operations.sheetLineChoices()
     }
 
     /// Make one change to what a candidate's identification asks about; core

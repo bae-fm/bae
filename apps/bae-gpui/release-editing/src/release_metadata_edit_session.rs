@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_validation_reason_key,
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::warn_unsent_write,
+    diagnostics::BugReports,
     strings::Strings,
     text, BridgeArtistField, BridgeCatalogApplyStep, BridgeDraftAlbum, BridgeError,
     BridgeErrorCategory, BridgeMappingFileRow, BridgeMessage, BridgePressingLink,
@@ -42,19 +43,22 @@ pub struct ReleaseEditServices {
     unanswered: UnansweredCount,
     /// Takes the failure to cancel a live read.
     cancel_failed: Rc<dyn Fn(BridgeError)>,
+    bugs: BugReports,
 }
 
 impl ReleaseEditServices {
     /// `commit` sends the field with the focus, `ui` shows why a save failed after its editor
-    /// closed, and `cancel_failed` takes the failure to cancel a live read.
+    /// closed, `cancel_failed` takes the failure to cancel a live read, and `bugs` takes the
+    /// editor's bugs.
     pub fn new(
         commit: EditingCommitCommands,
         strings: Entity<Strings>,
         ui: Entity<UiStore>,
         unanswered: UnansweredCount,
         cancel_failed: Rc<dyn Fn(BridgeError)>,
+        bugs: BugReports,
     ) -> Self {
-        Self { commit, strings, ui, unanswered, cancel_failed }
+        Self { commit, strings, ui, unanswered, cancel_failed, bugs }
     }
 
     pub(crate) fn commit(&self) -> &EditingCommitCommands {
@@ -75,6 +79,10 @@ impl ReleaseEditServices {
 
     pub(crate) fn cancel_failed(&self) -> Rc<dyn Fn(BridgeError)> {
         self.cancel_failed.clone()
+    }
+
+    pub(crate) fn bugs(&self) -> &BugReports {
+        &self.bugs
     }
 }
 

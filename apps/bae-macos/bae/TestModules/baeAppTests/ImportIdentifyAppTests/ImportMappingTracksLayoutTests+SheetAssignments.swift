@@ -3,6 +3,7 @@ import BaeKit
 import SwiftUI
 import Testing
 
+@testable import Fixtures
 @testable import ReleaseEditing
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -19,7 +20,7 @@ extension ImportMappingTracksLayoutTests {
     func boundReferencesHaveTheirOwnSubmenus() throws {
         let references = assignmentReferences(secondAssigned: true)
         #expect(
-            ImportSheetBindingChoice.choices(for: references[0])
+            choices(of: references[0])
                 == [
                     .offered(
                         fileId: "First.flac",
@@ -37,7 +38,7 @@ extension ImportMappingTracksLayoutTests {
                 ]
         )
         #expect(
-            ImportSheetBindingChoice.choices(for: references[1])
+            choices(of: references[1])
                 == [
                     .offered(
                         fileId: "Second.flac",
@@ -68,7 +69,7 @@ extension ImportMappingTracksLayoutTests {
         }
         let references = assignmentReferences(secondAssigned: false)
         #expect(
-            ImportSheetBindingChoice.choices(for: references[1])
+            choices(of: references[1])
                 == [
                     .offered(
                         fileId: "Second.flac",
@@ -80,13 +81,22 @@ extension ImportMappingTracksLayoutTests {
         )
     }
 
+    private func choices(
+        of line: BridgeSheetLine
+    ) -> [ImportSheetBindingChoice] {
+        ImportSheetBindingChoice.choices(
+            for: line,
+            of: line.listedOptions
+        )
+    }
+
     /// A file core refuses for `reference`, listed with core's reason.
     private func refusal(
         of fileId: String,
-        in reference: BridgeSheetReferenceOptions
+        in reference: BridgeSheetLine
     ) throws -> ImportSheetBindingChoice {
         let option = try #require(
-            reference.options.first { $0.fileId == fileId }
+            reference.listedOptions.first { $0.fileId == fileId }
         )
         return .refused(
             name: option.name,
@@ -103,10 +113,10 @@ extension ImportMappingTracksLayoutTests {
                 ? .describesFiles(audioFileCount: 2)
                 : .unresolved(requested: ["Second.wav"]),
             boundAudio: secondAssigned
-                ? .several(references: references)
-                : .one(reference: references[0]),
+                ? .several(lines: references)
+                : .one(line: references[0]),
             unboundReferences: secondAssigned
-                ? .none : .one(reference: references[1]),
+                ? .none : .one(line: references[1]),
             assigned: secondAssigned ? .disc(1) : nil,
             sideChoices: secondAssigned ? BridgeSheetSideChoice.discs(1) : []
         )
@@ -116,15 +126,15 @@ extension ImportMappingTracksLayoutTests {
     /// when `secondAssigned`.
     private func assignmentReferences(
         secondAssigned: Bool
-    ) -> [BridgeSheetReferenceOptions] {
+    ) -> [BridgeSheetLine] {
         [
-            BridgeSheetReferenceOptions(
+            BridgeSheetLine(
                 fileReference: "First.wav",
                 bound: BridgeMappingContainer(
                     fileId: "First.flac",
                     name: "First.flac"
                 ),
-                options: [
+                choices: .listed(options: [
                     BridgeSheetBindingOption(
                         fileId: "First.flac",
                         name: "First.flac",
@@ -145,22 +155,22 @@ extension ImportMappingTracksLayoutTests {
                         name: "Short.flac",
                         offer: .refusedTiming
                     ),
-                ]
+                ])
             ),
-            BridgeSheetReferenceOptions(
+            BridgeSheetLine(
                 fileReference: "Second.wav",
                 bound: secondAssigned
                     ? BridgeMappingContainer(
                         fileId: "Second.flac",
                         name: "Second.flac"
                     ) : nil,
-                options: [
+                choices: .listed(options: [
                     BridgeSheetBindingOption(
                         fileId: "Second.flac",
                         name: "Second.flac",
                         offer: .offered
                     )
-                ]
+                ])
             ),
         ]
     }
@@ -180,27 +190,29 @@ extension ImportMappingTracksLayoutTests {
     func boundCueReferencesAreNotListed(hasOffers: Bool) async throws {
         let references = ["First", "Second"]
             .map { name in
-                BridgeSheetReferenceOptions(
+                BridgeSheetLine(
                     fileReference: "\(name).wav",
                     bound: BridgeMappingContainer(
                         fileId: "\(name).flac",
                         name: "\(name).flac"
                     ),
-                    options: hasOffers
-                        ? [
-                            BridgeSheetBindingOption(
-                                fileId: "\(name).flac",
-                                name: "\(name).flac",
-                                offer: .offered
-                            )
-                        ] : []
+                    choices: .listed(
+                        options: hasOffers
+                            ? [
+                                BridgeSheetBindingOption(
+                                    fileId: "\(name).flac",
+                                    name: "\(name).flac",
+                                    offer: .offered
+                                )
+                            ] : []
+                    )
                 )
             }
         let group = BridgeSheetGroup(
             sheetId: "Collection.cue",
             name: "Collection.cue",
             bound: .describesFiles(audioFileCount: 2),
-            boundAudio: .several(references: references),
+            boundAudio: .several(lines: references),
             unboundReferences: .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(1)
@@ -232,6 +244,7 @@ extension ImportMappingTracksLayoutTests {
                 actions: actions(recording: MappingTrackActionRecorder())
                     .sheetCaption
             )
+            .environment(BugReports.recording())
             .padding(20)
             .frame(
                 width: size.width,

@@ -59,7 +59,8 @@ extension ShotScene {
     private static let captionActions = SheetCaptionActions(
         open: { _, _ in },
         place: { _, _ in },
-        bind: { _, _, _ in }
+        bind: { _, _, _ in },
+        choices: nil
     )
 
     private static let longAudioName =
@@ -76,16 +77,10 @@ extension ShotScene {
             fileId: longAudioName,
             name: longAudioName
         )
-        let reference = BridgeSheetReferenceOptions(
+        let reference = BridgeSheetLine(
             fileReference: longAudioName,
             bound: bound ? audio : nil,
-            options: [
-                BridgeSheetBindingOption(
-                    fileId: longAudioName,
-                    name: longAudioName,
-                    offer: .offered
-                )
-            ]
+            choices: .readOnOpen
         )
         let sheet = BridgeSheetGroup(
             sheetId: "descriptor.cue",
@@ -94,8 +89,8 @@ extension ShotScene {
             bound: bound
                 ? .describes(container: audio)
                 : .unresolved(requested: [longAudioName]),
-            boundAudio: bound ? .one(reference: reference) : .none,
-            unboundReferences: bound ? .none : .one(reference: reference),
+            boundAudio: bound ? .one(line: reference) : .none,
+            unboundReferences: bound ? .none : .one(line: reference),
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

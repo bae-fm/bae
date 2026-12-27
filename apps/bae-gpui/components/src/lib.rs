@@ -119,7 +119,7 @@ pub use line_cut::{cut_words, LineCut};
 pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl};
 pub use linked_text::{link_under_pointer, HoverLink, LinkBox, LinkedText, TextLink};
 pub use match_code::GpuiMatchCode;
-pub use menu_pop_up::GpuiMenuPopUp;
+pub use menu_pop_up::{GpuiMenuPopUp, PopUpOpened};
 pub use modal_header::GpuiModalHeader;
 pub use more_menu::{GpuiMoreMenu, MoreMenuLook};
 pub use nested::{GpuiNested, NestedPart};

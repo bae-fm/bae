@@ -571,7 +571,7 @@ extension PreviewReleaseLibrary {
                             case .sheet(var sheet, let rows) = run,
                             sheet.sheetId == sheetFileId,
                             case .one(var line) = sheet.boundAudio,
-                            let option = line.options.first(where: {
+                            let option = line.listedOptions.first(where: {
                                 $0.fileId == audioFileId
                             })
                         else { return run }
@@ -580,7 +580,7 @@ extension PreviewReleaseLibrary {
                             name: option.name
                         )
                         line.bound = file
-                        sheet.boundAudio = .one(reference: line)
+                        sheet.boundAudio = .one(line: line)
                         sheet.bound = .describes(container: file)
                         picked.append(option.name)
                         return .sheet(sheet: sheet, rows: rows)
@@ -605,7 +605,7 @@ extension PreviewReleaseLibrary {
             line.bound = nil
             sheet.bound = .unresolved(requested: [fileReference])
             sheet.boundAudio = .none
-            sheet.unboundReferences = .one(reference: line)
+            sheet.unboundReferences = .one(line: line)
             return true
         }
     }

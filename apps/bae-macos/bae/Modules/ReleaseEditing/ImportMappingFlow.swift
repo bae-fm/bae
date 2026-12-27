@@ -169,7 +169,12 @@ extension ImportMappingFlow {
                     services.openDocument(key, name, fileId)
                 },
                 place: placeAction(key: key, services: services),
-                bind: bindingAction(key: key, services: services)
+                bind: bindingAction(key: key, services: services),
+                choices: SheetLineChoicesRead(
+                    candidateKey: key,
+                    open: services.importer.sheetLineChoices,
+                    onShowDetails: services.onError
+                )
             ),
             openImages: { fileId in services.openImages(key, fileId) },
             preview: { target in

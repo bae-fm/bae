@@ -59,5 +59,6 @@ fn submenu(title: &'static str, accessory: Option<MenuAccessory>) -> MenuEntry {
         title: title.into(),
         entries: Rc::from([]),
         accessory,
+        opened: None,
     })
 }

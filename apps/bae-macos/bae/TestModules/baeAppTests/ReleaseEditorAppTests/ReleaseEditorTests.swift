@@ -138,7 +138,8 @@ struct ReleaseEditorTests {
                         sheetCaption: SheetCaptionActions(
                             open: { _, _ in },
                             place: { _, _ in },
-                            bind: { _, _, _ in }
+                            bind: { _, _, _ in },
+                            choices: nil
                         ),
                         audition: TrackAuditionActions(
                             preview: { _ in },
@@ -151,6 +152,7 @@ struct ReleaseEditorTests {
                     editingCommands: session.editingCommands
                 )
             }
+            .environment(BugReports.recording())
             .background(Theme.background)
             .preferredColorScheme(.dark)
             .frame(width: width, height: size.height, alignment: .topLeading),
@@ -216,10 +218,10 @@ extension ReleaseEditorTests {
     private static func discSheet(
         playing file: (id: String, name: String)
     ) -> BridgeSheetGroup {
-        let line = BridgeSheetReferenceOptions(
+        let line = BridgeSheetLine(
             fileReference: "Disc audio.wav",
             bound: BridgeMappingContainer(fileId: file.id, name: file.name),
-            options: [
+            choices: .listed(options: [
                 BridgeSheetBindingOption(
                     fileId: file.id,
                     name: file.name,
@@ -230,7 +232,7 @@ extension ReleaseEditorTests {
                     name: "Disc audio (rip).flac",
                     offer: .offered
                 ),
-            ]
+            ])
         )
         return BridgeSheetGroup(
             sheetId: "disc.cue",
@@ -241,7 +243,7 @@ extension ReleaseEditorTests {
                     name: file.name
                 )
             ),
-            boundAudio: .one(reference: line),
+            boundAudio: .one(line: line),
             unboundReferences: .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(2)

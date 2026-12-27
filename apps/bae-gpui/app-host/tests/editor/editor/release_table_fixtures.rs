@@ -1,10 +1,11 @@
 //! The track table and the release header, each in a window of its own over the fake form.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_credits_after, BridgeArtistField, BridgePeopleStanding, BridgeTrackArtistDisplay,
-    BridgeTrackChange, BridgeTrackTableRun, BridgeTrackTableSide,
+    bridge_credits_after, diagnostics::BugReports, BridgeArtistField, BridgePeopleStanding,
+    BridgeTrackArtistDisplay, BridgeTrackChange, BridgeTrackTableRun, BridgeTrackTableSide,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -13,7 +14,8 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_release_editing::{
     AuditionActions, GpuiImportTable, GpuiReleaseMetadataHeader, ReleaseFieldsSetup,
-    ReleaseIdentitySlots, ReleaseTrackTableActions, SheetCaptionActions, TrackTableSetup,
+    ReleaseIdentitySlots, ReleaseTrackTableActions, SheetCaptionActions, SheetLineSource,
+    TrackTableSetup,
 };
 use gpui::{
     div, px, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -159,6 +161,9 @@ pub(super) async fn open_table_in(
                 open: Rc::new(|_, _, _, _| {}),
                 place: Rc::new(|_, _, _, _| {}),
                 bind: Rc::new(|_, _, _, _, _| {}),
+                choices: SheetLineSource::Listed(BugReports::new(Arc::new(
+                    RecordingBugReporter::default(),
+                ))),
             },
             audition: AuditionActions {
                 preview: Rc::new(move |target, _| {

@@ -78,13 +78,13 @@ extension PreviewData {
     /// What core offers a sheet in this folder: the FLAC it can use, and
     /// the MP3 it can't, refused with its codec named.
     static let sheetReferenceOptions =
-        BridgeSheetReferenceOptions(
+        BridgeSheetLine(
             fileReference: mappedAudioContainer.file.name,
             bound: BridgeMappingContainer(
                 fileId: mappedAudioContainer.file.name,
                 name: mappedAudioContainer.file.name
             ),
-            options: [
+            choices: .listed(options: [
                 BridgeSheetBindingOption(
                     fileId: mappedAudioContainer.file.name,
                     name: mappedAudioContainer.file.name,
@@ -95,7 +95,7 @@ extension PreviewData {
                     name: "Album Title.mp3",
                     offer: .refusedCodec(codec: "MP3")
                 ),
-            ]
+            ])
         )
 
     static let infoLog = previewFile(
@@ -201,4 +201,14 @@ extension PreviewData {
             )
         )
     )
+}
+
+extension BridgeSheetLine {
+    /// The choices the line lists; none where a menu reads them.
+    var listedOptions: [BridgeSheetBindingOption] {
+        switch choices {
+        case .listed(let options): options
+        case .readOnOpen: []
+        }
+    }
 }

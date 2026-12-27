@@ -338,6 +338,22 @@ pub struct BridgeCandidateUnplayedFiles {
     pub rows: Vec<bae_bridge_shared::BridgeMappingFileRow>,
 }
 
+/// One FILE line of a CUE sheet in an import candidate's folder.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSheetLineId {
+    pub candidate_key: Vec<u8>,
+    /// The sheet's file id, its relative path in the folder.
+    pub sheet_id: String,
+    pub file_reference: String,
+}
+
+/// The audio files of the folder that a FILE line can play from, and those bae
+/// refuses for it, in the folder's order.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSheetLineOptions {
+    pub options: Vec<bae_bridge_shared::BridgeSheetBindingOption>,
+}
+
 /// The images of the candidate's folder, in the folder's order.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeCandidateImages {

@@ -16,6 +16,7 @@ bae_swift_test_library(
         "ImportPaneLookupTests+PendingAnswers.swift",
         "ImportPaneLookupTests+PendingWrites.swift",
         "ImportPaneLookupTests+SeveralFolders.swift",
+        "ImportPaneLookupTests+SheetLines.swift",
         "ImportPaneLookupTests+StoredField.swift",
         "ImportPaneLookupTests+TrackRows.swift",
         "ImportPaneLookupTests+TwoFolders.swift",

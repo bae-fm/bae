@@ -3286,6 +3286,14 @@ as they come:
 - Left-out audio: one row per file, in folder order, for each audio file that no
   track of the draft reads.
 
+A CUE sheet's caption in the track table or the files read names each of the
+sheet's `FILE` lines and the audio file the line plays from. The caption does
+not list the files a line could play from. The *Audio file* menu reads those
+with a live query of its own, set to the candidate's key, the sheet and the
+line, from when the menu lists the line until the menu closes. The query
+returns one row for each audio file of the folder that bae offers or refuses
+for the line, in the folder's order, with the reason for each refusal.
+
 A broken folder's pane reads three live queries, each its own and each set to
 the selected key: its head, its images and its other files. Each returns
 nothing for a key that names no folder the scan stored as broken. The head
@@ -4890,15 +4898,17 @@ the *Files* list shows the file the line no longer plays from in the new file's
 place. In a Found folder's pane, the place pop-up also offers *Ignored*, and
 the Audio file pop-up offers no audio for a line, since the import decides
 which tracks the folder holds; a line that plays no audio shows *Choose
-audio…* in its place. A library release's editor offers both as well, and
-lists for each line the file it plays from, the one
-it played from when the editor opened, and each other audio file of the
-release that bae can read on this device, stored or on this device only,
-that no track plays from; a file that lives on another device only is not
-offered. In a library release's editor, a catalog applied after a side pick
-lays the tracks out at its own places and clears the picks, so the pop-up then
-shows the catalog's side or disc; a pick made after it moves the sheet again,
-and a file pick stays.
+audio…* in its place. That pop-up reads a line's files as it opens, or as the
+line's submenu opens, and says *Reading…* until they arrive. If the read fails,
+the pop-up says *Could not read your library*, with *Details…* for the causes.
+A library release's editor also offers *Ignored*, and no audio for a line. For
+each line the editor lists the file the line plays from, the one it played from
+when the editor opened, and each other audio file of the release that bae can
+read on this device, stored or on this device only, that no track plays from.
+The editor does not offer a file that is on another device only. In a library
+release's editor, a catalog applied after a side pick lays the tracks out at its
+own places and clears the picks, so the pop-up then shows the catalog's side or
+disc; a pick made after it moves the sheet again, and a file pick stays.
 When a save changes a sheet's audio and a track names a sheet the release
 lacks, bae fails the save with the missing sheet's identity.
 

@@ -114,7 +114,8 @@ func inertMappingActions() -> ImportMappingActions {
         sheetCaption: SheetCaptionActions(
             open: { _, _ in },
             place: { _, _ in },
-            bind: { _, _, _ in }
+            bind: { _, _, _ in },
+            choices: nil
         ),
         openImages: { _ in },
         preview: { _ in },

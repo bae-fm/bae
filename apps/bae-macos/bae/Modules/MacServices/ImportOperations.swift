@@ -56,6 +56,10 @@ struct ImportOperations: Sendable {
         @Sendable () -> KeyedDetailQuery<
             BridgeCoverGallery, GalleryRequest<Data>
         >
+    let sheetLineChoices:
+        @Sendable () -> KeyedDetailQuery<
+            BridgeSheetLineOptions, BridgeSheetLineId
+        >
     let editCandidateLookupChoices:
         @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome
@@ -225,6 +229,15 @@ extension ImportOperations {
                 KeyedDetailQuery(
                     handle.import().subscribeCoverGallery(),
                     unanswered: unanswered
+                )
+            },
+            sheetLineChoices: {
+                let subscription = handle.import().subscribeSheetLineChoices()
+                return KeyedDetailQuery(
+                    setId: { try subscription.setId(id: $0) },
+                    values: PulledValues(subscription, unanswered: unanswered) {
+                        KeyedDetailDelivery(id: $0.id, value: $0.value)
+                    }
                 )
             },
             editCandidateLookupChoices: {

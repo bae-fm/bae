@@ -47,8 +47,8 @@ mod metadata_source_switch;
 pub use bae_import_base::mapping;
 pub use bae_import_base::pane;
 pub use bae_import_base::track_table::{
-    MappingContainer, SheetBound, SheetGroup, SheetLines, TrackArtistDisplay, TrackAudition,
-    TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
+    MappingContainer, SheetBound, SheetGroup, SheetLine, SheetLineChoices, SheetLines,
+    TrackArtistDisplay, TrackAudition, TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
 pub use metadata_source_switch::stop_asking_metadata_source;
 mod pictures;

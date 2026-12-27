@@ -1,12 +1,13 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAudioDamage, BridgeFileAudition, BridgeMappingContainer, BridgeMappingFile,
-    BridgeMappingFileRow, BridgeMappingRole, BridgePreviewTarget, BridgeSheetBound,
-    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
+    diagnostics::BugReports, BridgeAudioDamage, BridgeFileAudition, BridgeMappingContainer,
+    BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole, BridgePreviewTarget,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLines,
+    RecordingBugReporter,
 };
 use bae_gpui_release_editing::{
-    AuditionActions, GpuiReleaseFiles, ReleaseFileList, SheetCaptionActions,
+    AuditionActions, GpuiReleaseFiles, ReleaseFileList, SheetCaptionActions, SheetLineSource,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
@@ -76,6 +77,9 @@ fn release(rows: Vec<BridgeMappingFileRow>) -> ReleaseFileList {
         open: Rc::new(|_, _, _, _| {}),
         place: Rc::new(|_, _, _, _| {}),
         bind: Rc::new(|_, _, _, _, _| {}),
+        choices: SheetLineSource::Listed(BugReports::new(
+            Arc::new(RecordingBugReporter::default()),
+        )),
     };
     ReleaseFileList::Release { rows: rows.into(), sheets }
 }
@@ -104,16 +108,16 @@ fn ignored_sheet() -> BridgeSheetGroup {
         file_id: "Northbound.flac".into(),
         name: "Northbound.flac".into(),
     };
-    let line = BridgeSheetReferenceOptions {
+    let line = BridgeSheetLine {
         file_reference: "Northbound.wav".into(),
         bound: Some(audio.clone()),
-        options: Vec::new(),
+        choices: BridgeSheetLineChoices::Listed { options: Vec::new() },
     };
     BridgeSheetGroup {
         sheet_id: "Northbound.cue".into(),
         name: "Northbound.cue".into(),
         bound: BridgeSheetBound::Describes { container: audio },
-        bound_audio: BridgeSheetLines::One { reference: line },
+        bound_audio: BridgeSheetLines::One { line },
         unbound_references: BridgeSheetLines::None,
         assigned: None,
         side_choices: Vec::new(),

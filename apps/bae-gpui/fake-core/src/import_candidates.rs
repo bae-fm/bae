@@ -9,11 +9,11 @@ use bae_gpui_bae_kit::{
     BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeDraftAlbum, BridgeError,
     BridgeFolderImages, BridgeFolderImagesSnapshot, BridgeImportCandidateHead,
     BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio, BridgeSearchCards,
-    BridgeSearchHead, BridgeSearchSources,
+    BridgeSearchHead, BridgeSearchSources, BridgeSheetLineId, BridgeSheetLineOptions,
 };
 use bae_gpui_bae_kit_services::{
     CandidateIdentifyReads, FolderImagesQuery, ImportCandidateQueries, ImportPictureReads,
-    InvalidCandidateQueries, KeyedDetailQuery,
+    InvalidCandidateQueries, KeyedDetailQuery, SheetLineQueries,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -81,13 +81,17 @@ impl FakeCandidates {
 }
 
 macro_rules! candidate_reads {
-    ($name:ident, $reads:ident, $folder:ident {
+    ($name:ident, $reads:ident, $folder:ident $(, $lines:ident)? {
         $($field:ident, $read:ident => $value:ty = $known:expr),+ $(,)?
     }) => {
         #[derive(Default)]
         pub struct $name {
             line: OwedAnswers,
             known: Arc<FakeCandidates>,
+            $(
+                /// The choices of the FILE lines of CUE sheets, which a test answers.
+                pub $lines: FakeDetailAnswers<BridgeSheetLineId, BridgeSheetLineOptions>,
+            )?
             $(pub $field: FakeDetailAnswers<Vec<u8>, $value>,)+
         }
 
@@ -117,7 +121,7 @@ macro_rules! candidate_reads {
 }
 
 candidate_reads! {
-    FakeImportCandidateQueries, ImportCandidateQueries, found {
+    FakeImportCandidateQueries, ImportCandidateQueries, found, sheet_lines {
         head, subscribe_import_candidate_head => BridgeImportCandidateHead =
             |folder: &FakeCandidate| Some(folder.head.clone()),
         summary, subscribe_import_candidate_summary => BridgeCandidateDraftSummary =
@@ -134,6 +138,15 @@ candidate_reads! {
             |folder: &FakeCandidate| folder.draft.as_ref()?.filed_album.clone(),
         left_out, subscribe_import_candidate_left_out => BridgeLeftOutAudio =
             |folder: &FakeCandidate| folder.draft.as_ref()?.left_out.clone(),
+    }
+}
+
+impl SheetLineQueries for FakeImportCandidateQueries {
+    fn sheet_line_choices(
+        &self,
+        id: BridgeSheetLineId,
+    ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError> {
+        self.sheet_lines.open(&self.line, "subscribe_sheet_line_choices", id)
     }
 }
 

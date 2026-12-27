@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeStars;
+use bae_gpui_bae_kit::{strings::Strings, text, BridgeStars};
 use gpui::{App, SharedString, Window};
 
 use crate::WindowAction;
@@ -119,7 +119,13 @@ pub struct MenuSubmenu {
     pub title: SharedString,
     pub entries: Rc<[MenuEntry]>,
     pub accessory: Option<MenuAccessory>,
+    /// Told each time the submenu opens, for a caller that reads its lines then and shows them
+    /// in the open menu.
+    pub opened: Option<SubmenuOpened>,
 }
+
+/// What a caller does when one of its submenus opens.
+pub type SubmenuOpened = Rc<dyn Fn(&mut App)>;
 
 /// The state a submenu's line shows before its chevron, with the words the
 /// line shows under a resting pointer.
@@ -135,6 +141,13 @@ pub enum MenuAccessory {
 }
 
 impl MenuEntry {
+    /// The line that says a menu's other lines are still being read.
+    #[must_use]
+    pub fn reading(strings: &Strings) -> Self {
+        let words = text!(strings, Localizable, "Reading…").into_owned();
+        Self::Item(GpuiMenuItem::new(words, |_, _| {}).enabled(false))
+    }
+
     /// Which thing a line that can be chosen stands for.
     pub(crate) fn id(&self) -> Option<&SharedString> {
         match self {

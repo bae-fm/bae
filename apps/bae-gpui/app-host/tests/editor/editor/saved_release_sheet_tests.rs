@@ -79,10 +79,10 @@ fn picked(
             assert_eq!(file, REPLACEMENT.0);
             let sheet = sheet_of(&mut after);
             let audio = container(REPLACEMENT.0, REPLACEMENT.1);
-            let BridgeSheetLines::One { reference } = &mut sheet.bound_audio else {
+            let BridgeSheetLines::One { line } = &mut sheet.bound_audio else {
                 panic!("the sheet has one FILE line");
             };
-            reference.bound = Some(audio.clone());
+            line.bound = Some(audio.clone());
             sheet.bound = BridgeSheetBound::Describes { container: audio };
             after.files_to_read = Some(vec![REPLACEMENT.1.into()]);
             after.changed_parts.insert(ReleaseEditPart::FilesToRead);

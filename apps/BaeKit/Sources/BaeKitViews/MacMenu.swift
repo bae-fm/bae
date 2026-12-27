@@ -309,6 +309,9 @@ import BaeKit
         /// share a title.
         public let id: AnyHashable
         public let accessory: MacMenuAccessory?
+        /// Told each time the submenu opens, for a caller that reads its
+        /// items then and gives them to the open menu.
+        let opened: (@MainActor () -> Void)?
         public let content: [MacMenuEntry]
 
         public init(
@@ -325,11 +328,13 @@ import BaeKit
             verbatim title: String,
             id: AnyHashable? = nil,
             accessory: MacMenuAccessory? = nil,
+            opened: (@MainActor () -> Void)? = nil,
             @MacMenuBuilder content: () -> [MacMenuEntry]
         ) {
             self.title = title
             self.id = id ?? AnyHashable(title)
             self.accessory = accessory
+            self.opened = opened
             self.content = content()
         }
 

@@ -39,10 +39,10 @@ fn change(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
         ReleaseFormChange::SheetFile { audio_file_id: Some(file), .. } => {
             assert_eq!(file, REPLACEMENT.0);
             let audio = container(REPLACEMENT.0, REPLACEMENT.1);
-            let BridgeSheetLines::One { reference } = &mut sheet.bound_audio else {
+            let BridgeSheetLines::One { line } = &mut sheet.bound_audio else {
                 panic!("the sheet has one FILE line");
             };
-            reference.bound = Some(audio.clone());
+            line.bound = Some(audio.clone());
             sheet.bound = BridgeSheetBound::Describes { container: audio };
         }
         other => panic!("the sheet takes a side or a file, not {other:?}"),

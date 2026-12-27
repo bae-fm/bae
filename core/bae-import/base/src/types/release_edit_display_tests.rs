@@ -180,7 +180,7 @@ fn a_sheet_caption_offers_every_disc_of_the_release() {
 /// timing.
 #[test]
 fn a_sheet_caption_offers_its_lines_audio_files_as_the_import_pane_does() {
-    use crate::folder_scanner::{SheetBindingOffer, SheetBindingOption, SheetReferenceOptions};
+    use crate::folder_scanner::{SheetBindingOffer, SheetBindingOption};
     use bae_util::content_type::ContentType;
     let option = |file_id: &str, content_type: ContentType, bound: bool, fits: bool| {
         bae_records::DbSheetAudioOption {
@@ -218,17 +218,17 @@ fn a_sheet_caption_offers_its_lines_audio_files_as_the_import_pane_does() {
     );
     assert_eq!(
         sheet.bound_audio,
-        crate::SheetLines::One(SheetReferenceOptions {
+        crate::SheetLines::One(crate::SheetLine {
             file_reference: "image.flac".to_string(),
             bound: Some(crate::MappingContainer {
                 file_id: "image".to_string(),
                 name: "image.flac".to_string(),
             }),
-            options: vec![
+            choices: crate::SheetLineChoices::Listed(vec![
                 choice("image", SheetBindingOffer::Offered),
                 choice("lossy", SheetBindingOffer::RefusedCodec { codec: "MP3".to_string() }),
                 choice("short", SheetBindingOffer::RefusedTiming),
-            ],
+            ]),
         })
     );
     assert_eq!(sheet.unbound_references, crate::SheetLines::None);

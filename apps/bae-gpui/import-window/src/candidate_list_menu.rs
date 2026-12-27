@@ -74,7 +74,7 @@ pub(crate) fn entries(
         Some(entries) => {
             lines.extend(entries.iter().map(|entry| filter_line(entry, state, actions, strings)))
         }
-        None => lines.push(reading(strings)),
+        None => lines.push(MenuEntry::reading(strings)),
     }
     lines.push(MenuEntry::Divider);
     lines.push(heading(text!(strings, Localizable, "Folders").into_owned()));
@@ -88,7 +88,7 @@ pub(crate) fn entries(
             let folders = scans.statuses.iter();
             lines.extend(folders.map(|folder| folder_line(folder, state, actions, strings)))
         }
-        None => lines.push(reading(strings)),
+        None => lines.push(MenuEntry::reading(strings)),
     }
     lines.push(MenuEntry::Divider);
     lines.push(heading(text!(strings, Localizable, "Groups").into_owned()));
@@ -103,14 +103,6 @@ pub(crate) fn entries(
         lines.push(MenuEntry::Item(item.enabled(state.has_groups)));
     }
     lines
-}
-
-/// The line that stands for lines core has not sent.
-fn reading(strings: &Strings) -> MenuEntry {
-    MenuEntry::Item(
-        GpuiMenuItem::new(text!(strings, Localizable, "Reading…").into_owned(), |_, _| {})
-            .enabled(false),
-    )
 }
 
 fn heading(title: String) -> MenuEntry {
@@ -209,5 +201,6 @@ fn folder_line(
             MenuEntry::Item(remove),
         ]),
         accessory,
+        opened: None,
     })
 }

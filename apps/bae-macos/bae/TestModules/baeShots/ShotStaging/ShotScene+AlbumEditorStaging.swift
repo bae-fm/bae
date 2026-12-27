@@ -114,23 +114,25 @@ extension ShotScene {
     static func cueSheet(bound container: BridgeMappingContainer)
         -> BridgeSheetGroup
     {
-        let line = BridgeSheetReferenceOptions(
+        let line = BridgeSheetLine(
             fileReference: cueImage.name,
             bound: container,
-            options: [cueImage, cueRip]
-                .map { file in
-                    BridgeSheetBindingOption(
-                        fileId: file.id,
-                        name: file.name,
-                        offer: .offered
-                    )
-                }
+            choices: .listed(
+                options: [cueImage, cueRip]
+                    .map { file in
+                        BridgeSheetBindingOption(
+                            fileId: file.id,
+                            name: file.name,
+                            offer: .offered
+                        )
+                    }
+            )
         )
         return BridgeSheetGroup(
             sheetId: "Northbound.cue",
             name: "Northbound.cue",
             bound: .describes(container: container),
-            boundAudio: .one(reference: line),
+            boundAudio: .one(line: line),
             unboundReferences: .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(1)

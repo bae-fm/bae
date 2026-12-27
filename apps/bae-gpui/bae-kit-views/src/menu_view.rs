@@ -76,6 +76,9 @@ pub enum MenuEvent {
 struct Level {
     entries: Rc<[MenuEntry]>,
     highlighted: Option<usize>,
+    /// The level had a highlight, or a key or a screen reader moved into it, and no line of it
+    /// can be chosen, so the first line that can be takes the highlight when it arrives.
+    awaits_first: bool,
     scroll: ScrollHandle,
     /// The line of the level before that opened this one.
     opened_from: usize,
@@ -87,17 +90,23 @@ impl Level {
         if let Some(row) = highlighted {
             scroll.scroll_to_item(row);
         }
-        Self { entries, highlighted, scroll, opened_from }
+        Self { entries, highlighted, awaits_first: false, scroll, opened_from }
     }
 
     /// Show new lines, keeping the highlight on its line while that line can still be chosen,
     /// wherever it moves.
     fn replace(&mut self, entries: Rc<[MenuEntry]>) {
+        if self.highlighted.is_some() && !entries.iter().any(MenuEntry::is_choosable) {
+            self.awaits_first = true;
+        }
         let highlighted = self.highlighted.and_then(|row| self.entries[row].id());
         self.highlighted = highlighted.and_then(|id| {
             entries.iter().position(|entry| entry.id() == Some(id) && entry.is_choosable())
         });
         self.entries = entries;
+        if self.awaits_first {
+            self.highlight_first();
+        }
     }
 
     fn submenu(&self, row: usize) -> Option<&MenuSubmenu> {
@@ -127,8 +136,13 @@ impl Level {
         }
     }
 
-    fn first_choosable(&self) -> Option<usize> {
-        self.entries.iter().position(MenuEntry::is_choosable)
+    /// Highlight the first line that can be chosen, now or when one arrives.
+    fn highlight_first(&mut self) {
+        let first = self.entries.iter().position(MenuEntry::is_choosable);
+        self.awaits_first = first.is_none();
+        if let Some(row) = first {
+            self.highlight(row);
+        }
     }
 
     fn last_choosable(&self) -> Option<usize> {
@@ -297,9 +311,13 @@ impl GpuiMenu {
         else {
             return;
         };
-        let entries = submenu.entries.clone();
+        let (entries, opened) = (submenu.entries.clone(), submenu.opened.clone());
         self.levels.truncate(depth + 1);
         self.levels.push(Level::new(entries, None, row));
+        if let Some(opened) = opened {
+            // The caller shows new lines in this menu, which this call still changes.
+            cx.defer(move |cx| opened(cx));
+        }
         cx.notify();
     }
 
@@ -383,10 +401,7 @@ impl GpuiMenu {
     }
 
     fn highlight_first(&mut self, depth: usize) {
-        let level = &mut self.levels[depth];
-        if let Some(row) = level.first_choosable() {
-            level.highlight(row);
-        }
+        self.levels[depth].highlight_first();
     }
 
     fn activate(&mut self, cx: &mut Context<Self>) {

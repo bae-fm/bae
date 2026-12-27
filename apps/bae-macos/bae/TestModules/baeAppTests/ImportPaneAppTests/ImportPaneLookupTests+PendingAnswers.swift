@@ -52,6 +52,7 @@ extension ImportPaneLookupTests {
         refusingLater later: LaterChange? = nil
     ) {
         ImportPaneFixture.answerSearch(fake)
+        answerSheetLines(on: fake)
         if refusing || later == .unlink {
             fake.candidates.paneOutcome.change { $0 = .failed }
         }

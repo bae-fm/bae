@@ -198,6 +198,7 @@ pub fn saved_release_parts(
         ui.clone(),
         unanswered.clone(),
         cancel_failed.clone(),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
     );
     let people = Arc::new(FakePeople::new(line.clone(), Arc::new(people_fixtures)));
     let pictures = PictureServices::new(

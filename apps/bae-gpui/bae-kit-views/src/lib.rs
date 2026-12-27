@@ -102,7 +102,7 @@ pub use measured_height::MeasuredHeight;
 pub use measured_leaf::leaf;
 pub use menu::{
     pop_up_entries, GpuiMenuItem, MenuAccessory, MenuDetail, MenuEntry, MenuLines, MenuSubmenu,
-    PopUpChoose, PopUpEntry, PopUpOption,
+    PopUpChoose, PopUpEntry, PopUpOption, SubmenuOpened,
 };
 pub use menu_opener::MenuOpener;
 pub use menu_view::{GpuiMenu, GpuiMenuInPlace, MenuEvent, MenuKind, MenuPlacement, MenuRequest};

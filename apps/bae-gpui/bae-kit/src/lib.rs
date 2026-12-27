@@ -220,9 +220,10 @@ pub use bae_bridge_import::{
     BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
     BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgeMediumConflict,
     BridgePaneCommand, BridgePaneFailure, BridgePaneOutcome, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState,
-    BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTermsStatement,
-    BridgeTextSignal, BridgeTextStatement, BridgeTypedSearchHead, BridgeYearStatement,
+    BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeSheetLineId,
+    BridgeSheetLineOptions, BridgeShownIdentifyState, BridgeSignals, BridgeSourceSearch,
+    BridgeSourceSearchEntry, BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement,
+    BridgeTypedSearchHead, BridgeYearStatement,
 };
 pub use bae_bridge_search::BridgeAlbumSearchResult;
 #[cfg(feature = "test-utils")]
@@ -256,7 +257,7 @@ pub use bae_bridge_shared::{
 };
 pub use bae_bridge_shared::{
     BridgeMappingContainer, BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption,
-    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLines,
     BridgeSheetSideChoice, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
     BridgeTrackTableRow, BridgeTrackTableRun,
 };

@@ -16,10 +16,14 @@ struct MacImportSheetCaption: View {
 
     @Environment(\.layoutDirection)
     private var layoutDirection
+    @Environment(BugReports.self)
+    private var bugReports
     @State
     private var hoveringName = false
     @State
     private var hoveringBound = false
+    @State
+    private var menu = SheetLinesMenu()
 
     var body: some View {
         HStack(spacing: ThemeSpace.related) {
@@ -73,22 +77,6 @@ struct MacImportSheetCaption: View {
         .onHover { hoveringName = $0 }
     }
 
-    private func bind(
-        _ reference: BridgeSheetReferenceOptions,
-        to fileId: String?
-    ) {
-        actions.bind(sheet.sheetId, reference.fileReference, fileId)
-    }
-
-    private func items(
-        _ reference: BridgeSheetReferenceOptions
-    ) -> ImportSheetBindingItems {
-        ImportSheetBindingItems(
-            reference: reference,
-            onBind: { bind(reference, to: $0) }
-        )
-    }
-
     /// The audio the sheet's FILE lines are bound to, and the pop-up that
     /// binds the lines that have none.
     @ViewBuilder
@@ -98,30 +86,14 @@ struct MacImportSheetCaption: View {
             if case .none = sheet.unboundReferences {
                 boundText
             }
-        case .one(let reference):
-            boundMenu { items(reference) }
-        case .several(let references):
-            boundMenu { submenus(references) }
+        case .one, .several:
+            boundMenu
         }
         switch sheet.unboundReferences {
         case .none:
             EmptyView()
-        case .one(let reference):
-            ImportSheetUnboundMenu { items(reference) }
-        case .several(let references):
-            ImportSheetUnboundMenu { submenus(references) }
-        }
-    }
-
-    /// A submenu of its choices for each reference.
-    @MacMenuBuilder
-    private func submenus(
-        _ references: [BridgeSheetReferenceOptions]
-    ) -> [MacMenuEntry] {
-        for reference in references {
-            MacMenuSubmenu(verbatim: referenceTitle(reference)) {
-                items(reference)
-            }
+        case .one, .several:
+            ImportSheetUnboundMenu(sheet: sheet, actions: actions)
         }
     }
 
@@ -133,11 +105,16 @@ struct MacImportSheetCaption: View {
             .help(sheet.bound.descriptionText)
     }
 
-    /// The summary as a menu for changing a bound reference's audio.
-    private func boundMenu(
-        @MacMenuBuilder _ items: @escaping () -> [MacMenuEntry]
-    ) -> some View {
-        MacButton(kind: .plain, menu: items) {
+    /// The summary as a menu for changing a bound line's audio.
+    private var boundMenu: some View {
+        MacButton(
+            kind: .plain,
+            isOpen: menu.isOpen,
+            menu: {
+                menuLines.entries
+            },
+            opened: { menu.opened($0, of: menuLines) }
+        ) {
             boundText
                 .hoverPlate(hoveringBound)
         }
@@ -149,17 +126,13 @@ struct MacImportSheetCaption: View {
         .accessibilityHint(Text(verbatim: ""))
     }
 
-    /// A reference as its submenu names it: what the sheet asked for, and
-    /// the audio it plays; a reference that plays none is named alone, as
-    /// the unbound menu names it.
-    private func referenceTitle(
-        _ reference: BridgeSheetReferenceOptions
-    ) -> String {
-        guard let bound = reference.bound else {
-            return reference.fileReference
-        }
-        return String(
-            localized: "\(reference.fileReference) → \(bound.name)"
+    private var menuLines: MenuSheetLines {
+        MenuSheetLines(
+            sheetId: sheet.sheetId,
+            lines: sheet.boundAudio,
+            actions: actions,
+            bugReports: bugReports,
+            menu: menu
         )
     }
 }

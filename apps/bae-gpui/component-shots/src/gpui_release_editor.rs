@@ -26,7 +26,7 @@ use bae_gpui_release_editing::{
     ImportCommitControls, ImportDestinationChoice, ImportImageList, LinkedRecords,
     ReleaseEditorActionRow, ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent,
     ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave,
-    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
+    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions, SheetLineSource,
 };
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
@@ -416,6 +416,9 @@ fn commands() -> ReleaseEditorCommands {
         open: Rc::new(|_, _, _, _| {}),
         place: Rc::new(|_, _, _, _| {}),
         bind: Rc::new(|_, _, _, _, _| {}),
+        choices: SheetLineSource::Listed(BugReports::new(
+            Arc::new(RecordingBugReporter::default()),
+        )),
     };
     ReleaseEditorCommands {
         identify_automatically: Rc::new(|_, _| {}),

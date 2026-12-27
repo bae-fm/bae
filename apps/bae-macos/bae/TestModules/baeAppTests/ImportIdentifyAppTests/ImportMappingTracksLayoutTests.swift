@@ -216,20 +216,14 @@ extension ImportMappingTracksLayoutTests {
     }
 
     private func sheet(associated: Bool) -> BridgeSheetGroup {
-        let reference = BridgeSheetReferenceOptions(
+        let reference = BridgeSheetLine(
             fileReference: longAudioName,
             bound: associated
                 ? BridgeMappingContainer(
                     fileId: longAudioName,
                     name: longAudioName
                 ) : nil,
-            options: [
-                BridgeSheetBindingOption(
-                    fileId: longAudioName,
-                    name: longAudioName,
-                    offer: .offered
-                )
-            ]
+            choices: .readOnOpen
         )
         return BridgeSheetGroup(
             sheetId: "descriptor.cue",
@@ -244,9 +238,9 @@ extension ImportMappingTracksLayoutTests {
                 )
                 : .unresolved(requested: [longAudioName]),
             boundAudio: reference.bound == nil
-                ? .none : .one(reference: reference),
+                ? .none : .one(line: reference),
             unboundReferences: reference.bound == nil
-                ? .one(reference: reference) : .none,
+                ? .one(line: reference) : .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )
@@ -330,7 +324,8 @@ extension ImportMappingTracksLayoutTests {
             sheetCaption: SheetCaptionActions(
                 open: { _, _ in },
                 place: { _, _ in },
-                bind: { _, _, _ in }
+                bind: { _, _, _ in },
+                choices: nil
             ),
             openImages: { _ in },
             preview: { target in

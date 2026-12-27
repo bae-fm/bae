@@ -189,6 +189,15 @@ impl BridgeImport {
         )
     }
 
+    /// The audio files that a FILE line of a CUE sheet in an import candidate's folder can play
+    /// from, showing nothing until `set_id`.
+    pub fn subscribe_sheet_line_choices(&self) -> Arc<crate::SheetLineChoicesSubscription> {
+        crate::screens::sheet_line_choices(
+            self.services.subscribe_sheet_line_choices(),
+            self.runtime.clone(),
+        )
+    }
+
     /// An invalid import folder's head, showing nothing until `set_id`.
     pub fn subscribe_invalid_candidate_head(&self) -> Arc<crate::InvalidCandidateHeadSubscription> {
         crate::screens::invalid_candidate_head(

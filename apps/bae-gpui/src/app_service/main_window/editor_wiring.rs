@@ -242,6 +242,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             ui.clone(),
             unanswered.clone(),
             self.cancel_failed.clone(),
+            self.reporter.clone(),
         );
         let search = CatalogSearchParts::new(
             handle.importer(),

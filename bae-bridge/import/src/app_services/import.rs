@@ -164,16 +164,13 @@ impl ImportServices {
 
     /// The pane's read of one part of the candidate's draft through `query`,
     /// which starts with no key.
-    fn import_candidate_part_read<Value>(
+    fn import_candidate_part_read<Value, Id>(
         &self,
-        query: coven::ReconfigurableLiveQuery<
-            Option<bae_import::CandidateKey>,
-            Option<Value>,
-            bae_import::ImportError,
-        >,
-    ) -> crate::live_reads::LiveImportCandidatePart<Value>
+        query: crate::reads::pane::PaneRead<Value, Id>,
+    ) -> bae_bridge_shared::live_reads::LiveDetail<Value, Id, bae_import::ImportError>
     where
         Value: Clone + PartialEq + Send + 'static,
+        Id: Clone + PartialEq + Send + Sync + 'static,
     {
         bae_store::live_query::LiveRead::new(
             self.library.manager().until_closed(query),
@@ -226,6 +223,10 @@ import_candidate_parts! {
     /// The audio an import of the import pane's candidate's draft leaves out.
     subscribe_import_candidate_left_out
         => LiveImportCandidateLeftOut, subscribe_left_out;
+    /// The audio files that a FILE line of a CUE sheet in the import pane can
+    /// play from, for the menu that lists them while it is open.
+    subscribe_sheet_line_choices
+        => LiveSheetLineChoices, subscribe_sheet_line_choices;
 }
 
 #[cfg(desktop)]

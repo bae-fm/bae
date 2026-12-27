@@ -7,14 +7,32 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeImport,
     BridgeImportCandidateHead, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
     BridgeLeftOutAudio, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
+    BridgeSheetLineId, BridgeSheetLineOptions,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{bridge_list_queries::values, KeyedDetailDelivery, KeyedDetailQuery};
 
+/// The read of the audio files that a FILE line of a candidate's CUE sheet can play from.
+pub trait SheetLineQueries {
+    fn sheet_line_choices(
+        &self,
+        id: BridgeSheetLineId,
+    ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError>;
+}
+
+impl SheetLineQueries for BridgeImport {
+    fn sheet_line_choices(
+        &self,
+        id: BridgeSheetLineId,
+    ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError> {
+        crate::people_reads::detail!(self.subscribe_sheet_line_choices(), id)
+    }
+}
+
 macro_rules! candidate_reads {
-    ($name:ident { $($read:ident: $value:ty),+ $(,)? }) => {
-        pub trait $name {
+    ($name:ident $(: $also:ident)? { $($read:ident: $value:ty),+ $(,)? }) => {
+        pub trait $name $(: $also)? {
             $(fn $read(&self, id: Vec<u8>) -> Result<KeyedDetailQuery<Vec<u8>, $value>, BridgeError>;)+
         }
 
@@ -29,7 +47,7 @@ macro_rules! candidate_reads {
 }
 
 candidate_reads! {
-    ImportCandidateQueries {
+    ImportCandidateQueries: SheetLineQueries {
         subscribe_import_candidate_head: BridgeImportCandidateHead,
         subscribe_import_candidate_summary: BridgeCandidateDraftSummary,
         subscribe_import_candidate_album_artists: BridgeArtistField,

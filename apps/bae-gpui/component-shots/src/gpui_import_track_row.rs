@@ -1,15 +1,16 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeDurationClock, BridgeFileAudition, BridgePreviewTarget, BridgeRawTrackEdit,
-    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
-    BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    diagnostics::BugReports, BridgeDurationClock, BridgeFileAudition, BridgePreviewTarget,
+    BridgeRawTrackEdit, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    RecordingBugReporter,
 };
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{FakeImages, FakePeople};
 use bae_gpui_release_editing::{
     AuditionActions, GpuiImportTable, ReleaseFieldWriter, ReleaseTrackTableActions,
-    SheetCaptionActions, TrackTableSetup,
+    SheetCaptionActions, SheetLineSource, TrackTableSetup,
 };
 use bae_gpui_shots_harness::Scene;
 use gpui::{div, px, AnyElement, App, Context, ParentElement, Styled, Task, Window};
@@ -134,6 +135,9 @@ pub(super) fn table_setup<T: 'static>(
             open: Rc::new(|_, _, _, _| {}),
             place: Rc::new(|_, _, _, _| {}),
             bind: Rc::new(|_, _, _, _, _| {}),
+            choices: SheetLineSource::Listed(BugReports::new(Arc::new(
+                RecordingBugReporter::default(),
+            ))),
         },
         audition: AuditionActions { preview: Rc::new(|_, _| {}), stop_preview: Rc::new(|_| {}) },
         play_track: None,

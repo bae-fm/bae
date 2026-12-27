@@ -90,7 +90,8 @@ struct ImportTableResizeTests {
             sheetCaption: SheetCaptionActions(
                 open: { _, _ in },
                 place: { _, _ in },
-                bind: { _, _, _ in }
+                bind: { _, _, _ in },
+                choices: nil
             ),
             audition: TrackAuditionActions(
                 preview: { _ in },

@@ -54,6 +54,7 @@ impl RateMenu<'_> {
             title: text!(strings, Localizable, "Rate").into_owned().into(),
             entries: entries.into(),
             accessory: None,
+            opened: None,
         })
     }
 }

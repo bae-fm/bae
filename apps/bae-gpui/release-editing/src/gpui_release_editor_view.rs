@@ -37,7 +37,7 @@ use crate::{
     ReleaseEditorActionRow, ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent,
     ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand,
     ReleaseMetadataCommand, ReleaseMetadataEditSession, ReleaseSave, ReleaseSaveRow,
-    ReleaseSessionChange, ReleaseTrackTableActions, SheetCaptionActions,
+    ReleaseSessionChange, ReleaseTrackTableActions, SheetCaptionActions, SheetLineSource,
 };
 
 mod gpui_album_edit;
@@ -585,7 +585,12 @@ where
             })
         };
         ReleaseTrackTableActions {
-            sheet_caption: SheetCaptionActions { open, place, bind },
+            sheet_caption: SheetCaptionActions {
+                open,
+                place,
+                bind,
+                choices: SheetLineSource::Listed(self.services.bugs().clone()),
+            },
             // A library release has no folder's row to audition.
             audition: AuditionActions {
                 preview: Rc::new(|_, _| {}),

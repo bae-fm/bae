@@ -68,4 +68,15 @@ struct SheetCaptionActions {
     /// Bind one of the sheet's FILE lines to an audio file, or to none: the
     /// sheet's file id, the line's text, then the audio file's id.
     let bind: (String, String, String?) -> Void
+    /// Reads the audio files a FILE line can play from, for the menu that
+    /// lists them; `nil` for a library release, whose lines list theirs.
+    let choices: SheetLineChoicesRead?
+}
+
+/// How a menu reads the choices of the FILE lines of one import candidate.
+struct SheetLineChoicesRead {
+    let candidateKey: Data
+    let open: () -> KeyedDetailQuery<BridgeSheetLineOptions, BridgeSheetLineId>
+    /// Shows why a read failed.
+    let onShowDetails: (DisplayError) -> Void
 }

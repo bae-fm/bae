@@ -15,7 +15,7 @@ use super::pane_read::{
     PaneTracksRow, PaneUnplayedFilesParams, PaneUnplayedFilesRow,
 };
 use super::*;
-use bae_import_base::folder_scanner::{SheetBindingOffer, SheetReferenceOptions};
+use bae_import_base::folder_scanner::{SheetBindingOffer, SheetBindingOption};
 use bae_import_base::mapping::{
     MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
@@ -23,6 +23,8 @@ use bae_import_base::ImportError;
 use bae_import_base::MappingContainer;
 use bae_import_base::SheetBound;
 use bae_import_base::SheetGroup;
+use bae_import_base::SheetLine;
+use bae_import_base::SheetLineChoices;
 use bae_import_base::SheetLines;
 use bae_import_base::TrackAudition;
 use bae_import_base::TrackSource;
@@ -40,7 +42,6 @@ struct AudioJson {
 struct ReferenceJson {
     file_reference: String,
     file_id: Option<String>,
-    options: Vec<OptionJson>,
 }
 
 /// Some of a sheet's FILE lines, tagged by how many there are.
@@ -50,13 +51,6 @@ enum LinesJson {
     None,
     One { reference: ReferenceJson },
     Several { references: Vec<ReferenceJson> },
-}
-
-#[derive(serde::Deserialize)]
-struct OptionJson {
-    file_id: String,
-    offer: String,
-    codec: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -151,8 +145,8 @@ fn sheet_group(sheet: SheetJson) -> Result<SheetGroup, ImportError> {
         .into_iter()
         .map(|choice| choice.decoded().map_err(internal))
         .collect::<Result<_, _>>()?;
-    let bound_audio = sheet_lines(sheet.bound_audio)?;
-    let unbound_references = sheet_lines(sheet.unbound_references)?;
+    let bound_audio = sheet_lines(sheet.bound_audio);
+    let unbound_references = sheet_lines(sheet.unbound_references);
     Ok(SheetGroup {
         sheet_id: sheet.sheet_id,
         name: sheet.name,
@@ -164,47 +158,44 @@ fn sheet_group(sheet: SheetJson) -> Result<SheetGroup, ImportError> {
     })
 }
 
-fn sheet_lines(lines: LinesJson) -> Result<SheetLines, ImportError> {
-    Ok(match lines {
+fn sheet_lines(lines: LinesJson) -> SheetLines {
+    match lines {
         LinesJson::None => SheetLines::None,
-        LinesJson::One { reference } => SheetLines::One(reference_options(reference)?),
-        LinesJson::Several { references } => SheetLines::Several(
-            references.into_iter().map(reference_options).collect::<Result<_, _>>()?,
-        ),
-    })
+        LinesJson::One { reference } => SheetLines::One(sheet_line(reference)),
+        LinesJson::Several { references } => {
+            SheetLines::Several(references.into_iter().map(sheet_line).collect())
+        }
+    }
 }
 
-/// One FILE line of a sheet, with the audio it plays and the choices the
-/// caption offers for it.
-fn reference_options(reference: ReferenceJson) -> Result<SheetReferenceOptions, ImportError> {
-    Ok(SheetReferenceOptions {
+/// One FILE line of a sheet, with the audio it plays.
+fn sheet_line(reference: ReferenceJson) -> SheetLine {
+    SheetLine {
         file_reference: reference.file_reference,
         // A folder's audio is named by its relative path, its id.
         bound: reference.file_id.map(|file_id| MappingContainer { name: file_id.clone(), file_id }),
-        options: reference
-            .options
-            .into_iter()
-            .map(|option| {
-                Ok(bae_import_base::folder_scanner::SheetBindingOption {
-                    name: option.file_id.clone(),
-                    file_id: option.file_id,
-                    offer: match (option.offer.as_str(), option.codec) {
-                        ("offered", None) => SheetBindingOffer::Offered,
-                        ("refused_timing", None) => SheetBindingOffer::RefusedTiming,
-                        ("refused_codec", Some(codec)) => SheetBindingOffer::RefusedCodec { codec },
-                        ("refused_unreadable", None) => SheetBindingOffer::RefusedUnreadable,
-                        (other, _) => {
-                            return Err(ImportError::Internal {
-                                detail: format!(
-                                    "the statement returned an unknown sheet offer {other}"
-                                ),
-                            })
-                        }
-                    },
-                })
-            })
-            .collect::<Result<Vec<_>, ImportError>>()?,
-    })
+        choices: SheetLineChoices::ReadOnOpen,
+    }
+}
+
+/// The audio file `file_id` as a choice for a FILE line, from the `offer` and
+/// `codec` the scan stored of the two.
+pub fn sheet_choice_of(
+    file_id: String,
+    offer: &str,
+    codec: Option<String>,
+) -> Result<SheetBindingOption, ImportError> {
+    let offer = match (offer, codec) {
+        ("offered", None) => SheetBindingOffer::Offered,
+        ("refused_timing", None) => SheetBindingOffer::RefusedTiming,
+        ("refused_codec", Some(codec)) => SheetBindingOffer::RefusedCodec { codec },
+        ("refused_unreadable", None) => SheetBindingOffer::RefusedUnreadable,
+        (other, _) => {
+            return Err(internal(format!("the scan stored an unknown sheet offer {other}")))
+        }
+    };
+    // A folder's audio is named by its relative path, its id.
+    Ok(SheetBindingOption { name: file_id.clone(), file_id, offer })
 }
 
 fn internal(detail: String) -> ImportError {

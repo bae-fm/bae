@@ -380,6 +380,7 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension ImportCandidateImagesSubscription: PulledSubscription {}
     extension ImportCandidateFiledAlbumSubscription: PulledSubscription {}
     extension ImportCandidateLeftOutSubscription: PulledSubscription {}
+    extension SheetLineChoicesSubscription: PulledSubscription {}
     extension InvalidCandidateHeadSubscription: PulledSubscription {}
     extension InvalidCandidateImagesSubscription: PulledSubscription {}
     extension InvalidCandidateFilesSubscription: PulledSubscription {}

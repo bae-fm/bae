@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     focus::kept_focus,
     line_width,
     shot_elements::shown_text,
-    GpuiDivider, MenuLines, Presentations,
+    GpuiDivider, Presentations,
 };
 use bae_gpui_components::{cut_words, GpuiMenuPopUp, GpuiSheetPlaceMenu, LineCut};
 use gpui::{
@@ -25,7 +25,7 @@ use gpui::{
 
 use crate::{
     import_mapping_actions::SheetCaptionActions,
-    import_sheet_binding_menu::{line_choices, line_submenus, BindLine},
+    sheet_lines_menu::{MenuSheetLines, SheetLinesMenu},
 };
 
 #[derive(IntoElement)]
@@ -67,9 +67,12 @@ impl RenderOnce for GpuiImportSheetCaption {
                 open(name.clone(), file.clone(), window, cx)
             })
         };
-        let bind: BindLine = {
-            let (bind, sheet_id) = (actions.bind.clone(), sheet.sheet_id.clone());
-            Rc::new(move |line, file, window, cx| bind(sheet_id.clone(), line, file, window, cx))
+        let menu_lines = |lines: &BridgeSheetLines| {
+            (!matches!(lines, BridgeSheetLines::None)).then(|| MenuSheetLines {
+                sheet_id: sheet.sheet_id.clone(),
+                lines: lines.clone(),
+                actions: actions.clone(),
+            })
         };
         let cue = text!(strings.read(cx), Core, "core.audio.layout.cue").into_owned();
         let format = GpuiThemeTextStyle::DETAIL
@@ -86,15 +89,14 @@ impl RenderOnce for GpuiImportSheetCaption {
             // It joins the two for the eye, and a screen reader skips it.
             .child(if direction.is_rtl() { "\u{2190}" } else { "\u{2192}" });
         let audio = SheetAudio { id: id("audio"), stack: stack.clone(), strings, theme, enabled };
-        let bound = match audio.entries(&sheet.bound_audio, bind.clone()) {
-            Some(entries) => Some(audio.bound(&sheet.bound, entries, window, cx)),
+        let bound = match menu_lines(&sheet.bound_audio) {
+            Some(lines) => Some(audio.bound(&sheet.bound, lines, window, cx)),
             // Where no line is left to bind either, the caption says what the sheet describes.
             None => matches!(sheet.unbound_references, BridgeSheetLines::None)
                 .then(|| audio.words(&sheet.bound, window, cx).into_any_element()),
         };
-        let unbound = audio
-            .entries(&sheet.unbound_references, bind)
-            .map(|entries| audio.unbound(id("unbound"), entries, cx));
+        let unbound = menu_lines(&sheet.unbound_references)
+            .map(|lines| audio.unbound(id("unbound"), lines, window, cx));
         let row = div()
             .flex()
             .items_center()
@@ -180,9 +182,9 @@ impl SheetAudio {
     fn bound(
         &self,
         bound: &BridgeSheetBound,
-        entries: MenuLines,
-        window: &Window,
-        cx: &App,
+        lines: MenuSheetLines,
+        window: &mut Window,
+        cx: &mut App,
     ) -> gpui::AnyElement {
         let value: SharedString = bound.text(self.strings.read(cx)).into();
         let words = cut_words(
@@ -193,44 +195,41 @@ impl SheetAudio {
             cx,
         );
         let room = shares_room(&value, window);
-        room.child(self.menu_button(self.id.clone(), words, value, entries, cx)).into_any_element()
+        room.child(self.menu_button(self.id.clone(), words, value, lines, window, cx))
+            .into_any_element()
     }
 
     /// The pop-up that binds the lines that play no audio.
-    fn unbound(&self, id: ElementId, entries: MenuLines, cx: &App) -> gpui::AnyElement {
+    fn unbound(
+        &self,
+        id: ElementId,
+        lines: MenuSheetLines,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> gpui::AnyElement {
         let value: SharedString =
             text!(self.strings.read(cx), Core, "ui.import.sheet.choose_audio").into_owned().into();
         let words =
             cut_words(value.clone(), LineCut::Prose, self.theme, GpuiThemeColor::WARNING, cx)
                 .flex_none();
-        self.menu_button(id, words, value, entries, cx).into_any_element()
+        self.menu_button(id, words, value, lines, window, cx).into_any_element()
     }
 
-    /// The menu that binds `lines`: one line's choices, or a submenu for each of several.
-    fn entries(&self, lines: &BridgeSheetLines, bind: BindLine) -> Option<MenuLines> {
-        let strings = self.strings.clone();
-        match lines {
-            BridgeSheetLines::None => None,
-            BridgeSheetLines::One { reference } => {
-                let reference = reference.clone();
-                Some(Rc::new(move |cx| line_choices(&reference, &bind, strings.read(cx))))
-            }
-            BridgeSheetLines::Several { references } => {
-                let references = references.clone();
-                Some(Rc::new(move |cx| line_submenus(&references, &bind, strings.read(cx))))
-            }
-        }
-    }
-
-    /// A button that shows `words` and opens `entries`, named *Audio file*.
+    /// A button that shows `words` and opens the menu that binds `lines`, named *Audio file*.
     fn menu_button(
         &self,
         id: ElementId,
         words: Div,
         value: SharedString,
-        entries: MenuLines,
-        cx: &App,
+        lines: MenuSheetLines,
+        window: &mut Window,
+        cx: &mut App,
     ) -> GpuiMenuPopUp {
+        let menu = window.use_keyed_state((id.clone(), "sheet-lines"), cx, |window, cx| {
+            SheetLinesMenu::new(self.stack.clone(), self.strings.clone(), window, cx)
+        });
+        let (first, strings) = (lines.clone(), self.strings.clone());
+        let weak = menu.downgrade();
         let label = text!(self.strings.read(cx), Localizable, "Audio file").into_owned();
         GpuiMenuPopUp {
             id,
@@ -239,7 +238,10 @@ impl SheetAudio {
             help: value,
             face: div().flex().min_w_0().rounded(ThemeRadius::CHIP).child(words),
             lit: self.theme.color(GpuiThemeColor::HOVER),
-            entries,
+            entries: Rc::new(move |cx| first.first_entries(&weak, strings.read(cx))),
+            opened: Some(Rc::new(move |id, cx| {
+                menu.update(cx, |menu, cx| menu.opened(id, lines.clone(), cx))
+            })),
             stack: self.stack.clone(),
             theme: self.theme,
             enabled: self.enabled,

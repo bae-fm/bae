@@ -38,6 +38,11 @@ pub fn write_flac(folder: &TestFolder, path: impl AsRef<Path>) {
     folder.write(path, synthetic_flac_bytes());
 }
 
+/// An MP3, whose tracks bae does not cut.
+pub fn write_mp3(folder: &TestFolder, path: impl AsRef<Path>) {
+    folder.write(path, bae_audio::test_fixtures::PLACEHOLDER_MP3);
+}
+
 /// A sheet naming one container for the whole disc, its entries a fifth of
 /// a second apart so every entry but the last has a length of its own.
 pub fn cue_sheet_text(audio_file_name: &str, count: usize) -> String {

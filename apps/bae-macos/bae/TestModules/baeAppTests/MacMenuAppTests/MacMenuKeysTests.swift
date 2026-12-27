@@ -73,6 +73,7 @@ struct MacMenuKeysTests {
         let window = try MacMenuTestWindow.open()
         defer { window.close() }
         var answers: [String] = []
+        var submenusOpened = 0
         let answer = { (title: String) in
             MacMenuItem(verbatim: title) { answers.append(title) }
         }
@@ -85,7 +86,11 @@ struct MacMenuKeysTests {
                         answers.append("Off")
                     }
                     MacMenuItem.divider
-                    MacMenuSubmenu(verbatim: "More") { answer("Inside") }
+                    MacMenuSubmenu(
+                        verbatim: "More",
+                        opened: { submenusOpened += 1 },
+                        content: { answer("Inside") }
+                    )
                 }
             )
         )
@@ -108,8 +113,10 @@ struct MacMenuKeysTests {
             MacMenuTestWindow.highlighted() == ["More"],
             "Down passes the line that is off"
         )
+        #expect(submenusOpened == 0, "a highlight opens no submenu")
         try HostedInput.dispatch(.rightArrow, in: window)
         #expect(OpenMenu.titles().contains("Inside"))
+        #expect(submenusOpened == 1)
 
         try HostedInput.dispatch(.escape, in: window)
 
@@ -288,5 +295,79 @@ extension MacMenuKeysTests {
 
         try HostedInput.dispatch(.return, in: window)
         #expect(answers == ["Inside"])
+    }
+
+    @Test(
+        "a submenu that a key opened before it had a choice highlights the first that arrives",
+        AppHost.foreground
+    )
+    func aSubmenuAKeyOpenedHighlightsTheFirstChoiceThatArrives() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        let menu = { (inside: [String], off: Bool) in
+            MacMenuTestWindow.lines {
+                MacMenuSubmenu(verbatim: "More") {
+                    for title in inside {
+                        MacMenuItem(verbatim: title, disabled: off) {}
+                    }
+                }
+            }
+        }
+        let session = try #require(
+            MacMenuTestWindow.present(over: window, menu(["Reading"], true))
+        )
+        defer { session.close(.byOpener) }
+        try HostedInput.dispatch(.downArrow, in: window)
+        try HostedInput.dispatch(.rightArrow, in: window)
+        #expect(MacMenuTestWindow.highlighted() == ["More"])
+
+        session.update(menu(["First", "Second"], false))
+        #expect(MacMenuTestWindow.highlighted() == ["More", "First"])
+
+        try HostedInput.dispatch(.downArrow, in: window)
+        session.update(menu(["Second", "Third"], false))
+        #expect(
+            MacMenuTestWindow.highlighted() == ["More", "Second"],
+            "the highlight stays on its line"
+        )
+
+        session.update(menu(["Reading"], true))
+        #expect(MacMenuTestWindow.highlighted() == ["More"])
+        session.update(menu(["Fourth", "Fifth"], false))
+        #expect(
+            MacMenuTestWindow.highlighted() == ["More", "Fourth"],
+            "the highlight passes to the first choice after the reading line"
+        )
+    }
+
+    @Test(
+        "a menu taller than the screen scrolls to the first choice that arrives",
+        AppHost.foreground
+    )
+    func aTallSubmenuScrollsToTheFirstChoiceThatArrives() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        let menu = { (refused: Int, choice: String?) in
+            MacMenuTestWindow.lines {
+                MacMenuSubmenu(verbatim: "More") {
+                    for file in 0..<refused {
+                        MacMenuItem(verbatim: "File \(file)", disabled: true) {}
+                    }
+                    if let choice { MacMenuItem(verbatim: choice) {} }
+                }
+            }
+        }
+        let session = try #require(
+            MacMenuTestWindow.present(over: window, menu(1, nil))
+        )
+        defer { session.close(.byOpener) }
+        try HostedInput.dispatch(.downArrow, in: window)
+        try HostedInput.dispatch(.rightArrow, in: window)
+
+        session.update(menu(200, "Last"))
+        #expect(MacMenuTestWindow.highlighted() == ["More", "Last"])
+        let line = try #require(OpenMenu.line("Last")).accessibilityFrame()
+        let face = try MacMenuTestWindow.face(listing: "Last")
+        #expect(face.contains(line), "\(line) is outside \(face)")
     }
 }

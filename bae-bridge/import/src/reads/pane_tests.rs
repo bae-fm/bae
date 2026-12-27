@@ -1,7 +1,11 @@
 //! The import pane's live reads of one candidate, as the apps follow them.
 
-use super::{subscribe_head, subscribe_tracks, PaneRead};
+use super::{subscribe_head, subscribe_sheet_line_choices, subscribe_tracks, PaneRead};
 use crate::reads::test_support::watched;
+use crate::types::BridgeSheetLineId;
+use bae_import::folder_scanner::{ScanItem, SheetBindingOffer, SheetBindingOption};
+use bae_import::tables::ImportTables;
+use bae_import::test_fixtures::mapping_files::{cue_sheet_text, scan, write_flac, write_mp3};
 use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::{CandidateKey, TrackAudition, TrackTableSide};
 use bae_playback::tables::PlaybackNowRow;
@@ -9,6 +13,7 @@ use bae_playback::{PlaybackChange, PreviewState};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_track_audio::PreviewTarget;
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_files::TestFolder;
 
 /// The releases in [`watched`], one track each.
 const RELEASES: [&str; 2] = ["first", "second"];
@@ -30,14 +35,18 @@ static SCANNED: KeptSeeds = KeptSeeds {
 
 /// A test's own copy of [`SCANNED`], the key of each of its releases, and the
 /// folder that holds the copy.
-async fn scanned() -> (bae_store::Store, [CandidateKey; 2], bae_util::test_files::TestFolder) {
+async fn scanned() -> (bae_store::Store, [CandidateKey; 2], TestFolder) {
     let (store, copy) = SCANNED.seeded_copy(RELEASES.len() as u64).await;
     let keys = RELEASES.map(|name| CandidateKey::folder(&watched().join(name)));
     (store, keys, copy)
 }
 
 /// The next value `read` delivers.
-async fn next<Part: Clone + PartialEq + Send + 'static>(read: &mut PaneRead<Part>) -> Option<Part> {
+async fn next<Part, Id>(read: &mut PaneRead<Part, Id>) -> Option<Part>
+where
+    Part: Clone + PartialEq + Send + 'static,
+    Id: Clone + PartialEq + Send + Sync + 'static,
+{
     tokio::time::timeout(HANG_GUARD, read.next_inline())
         .await
         .expect("the pane's read delivers a value")
@@ -119,4 +128,90 @@ async fn a_volume_change_leaves_the_track_table_unmarked() {
     playback.apply(&PlaybackChange::Volume(0.5)).await.unwrap();
 
     assert!(!tracks.is_marked_for_rerun(), "the read reads only the preview of playback's row");
+}
+
+/// The import list with one more release, which `folder` holds, and the
+/// release's key.
+async fn scanned_with(folder: &TestFolder) -> (bae_store::Store, CandidateKey, TestFolder) {
+    let (store, _, copy) = scanned().await;
+    let tables = ImportTables::new(store.clone());
+    let root = watched();
+    let candidate = bae_import::FolderCandidate {
+        path: root.join("sheet"),
+        file_root: root.join("sheet"),
+        name: "sheet".to_string(),
+        files: scan(folder.path()),
+        watched_folder_path: root.clone(),
+        scope: bae_import::ReleaseFileScope::Recursive,
+        file_edit_revision: 0,
+        relative_folder: bae_import::RelativeFolder::test("sheet"),
+        grouping: None,
+    };
+    let key = CandidateKey::folder(&candidate.path);
+    let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
+    tables.save_folder_scan_item(&root, generation, &ScanItem::Valid(candidate)).await.unwrap();
+    (store, key, copy)
+}
+
+/// The line `file_reference` of the sheet `disc.cue` of the release at `key`.
+fn line(key: &CandidateKey, file_reference: &str) -> Option<BridgeSheetLineId> {
+    Some(BridgeSheetLineId {
+        candidate_key: key.clone().into(),
+        sheet_id: "disc.cue".to_string(),
+        file_reference: file_reference.to_string(),
+    })
+}
+
+/// The file `name`, listed with `offer`.
+fn listed(name: &str, offer: SheetBindingOffer) -> SheetBindingOption {
+    SheetBindingOption { file_id: name.to_string(), name: name.to_string(), offer }
+}
+
+/// A sheet's line lists the folder's audio in the folder's order, and a line
+/// that no sheet of the folder has lists none.
+#[tokio::test]
+async fn a_sheet_line_lists_the_folders_audio_it_can_play_from() {
+    let folder = TestFolder::new();
+    write_flac(&folder, "a.flac");
+    write_flac(&folder, "b.flac");
+    folder.write("disc.cue", cue_sheet_text("b.flac", 1));
+    let (store, key, _temp) = scanned_with(&folder).await;
+
+    let mut choices = subscribe_sheet_line_choices(&store);
+    assert_eq!(next(&mut choices).await, None, "no line reads nothing");
+    choices.requests().set(line(&key, "b.flac")).unwrap();
+    let offered = ["a.flac", "b.flac"].map(|name| listed(name, SheetBindingOffer::Offered));
+    assert_eq!(next(&mut choices).await, Some(offered.into()));
+    choices.requests().set(line(&key, "c.flac")).unwrap();
+    assert_eq!(next(&mut choices).await, None);
+}
+
+/// A sheet whose tracks start after its audio ends lists that audio as refused
+/// for its times.
+#[tokio::test]
+async fn a_sheet_line_lists_audio_too_short_for_its_tracks_as_refused() {
+    let folder = TestFolder::new();
+    write_flac(&folder, "disc.flac");
+    folder.write("disc.cue", cue_sheet_text("disc.flac", 7));
+    let (store, key, _temp) = scanned_with(&folder).await;
+
+    let mut choices = subscribe_sheet_line_choices(&store);
+    choices.requests().set(line(&key, "disc.flac")).unwrap();
+    let refused = listed("disc.flac", SheetBindingOffer::RefusedTiming);
+    assert_eq!(next(&mut choices).await, Some(vec![refused]));
+}
+
+/// Audio in a format that bae cannot cut into tracks is listed as refused, with
+/// the format's name.
+#[tokio::test]
+async fn a_sheet_line_lists_audio_bae_cannot_cut_as_refused() {
+    let folder = TestFolder::new();
+    write_mp3(&folder, "disc.mp3");
+    folder.write("disc.cue", cue_sheet_text("disc.mp3", 1));
+    let (store, key, _temp) = scanned_with(&folder).await;
+
+    let mut choices = subscribe_sheet_line_choices(&store);
+    choices.requests().set(line(&key, "disc.mp3")).unwrap();
+    let refused = listed("disc.mp3", SheetBindingOffer::RefusedCodec { codec: "MP3".to_string() });
+    assert_eq!(next(&mut choices).await, Some(vec![refused]));
 }

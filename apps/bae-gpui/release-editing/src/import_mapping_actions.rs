@@ -3,7 +3,13 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeSheetPlace;
+use bae_gpui_bae_kit::{
+    diagnostics::BugReports, BridgeError, BridgeSheetLineId, BridgeSheetLineOptions,
+    BridgeSheetPlace,
+};
+use bae_gpui_bae_kit_services::KeyedDetailQuery;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_services::app_error_alert::ShowWordedError;
 use gpui::{App, Window};
 
 use crate::{AuditionActions, ReleaseFieldWriter};
@@ -39,4 +45,36 @@ pub struct SheetCaptionActions {
     pub place: PlaceSheet,
     /// Binds one of the sheet's `FILE` lines to an audio file, or to none.
     pub bind: BindSheet,
+    /// Where the menu of a `FILE` line gets the audio files that the line can play from.
+    pub choices: SheetLineSource,
+}
+
+/// Where the menu of a `FILE` line gets the audio files that the line can play from.
+#[derive(Clone)]
+pub enum SheetLineSource {
+    /// An import candidate's lines, whose choices the menu reads.
+    Read(SheetLineChoicesRead),
+    /// A library release's, each of which lists its own. The reporter takes the bug of one that
+    /// does not.
+    Listed(BugReports),
+}
+
+/// Opens the live read of what one `FILE` line can play from.
+pub type OpenSheetLineChoices = Rc<
+    dyn Fn(
+        BridgeSheetLineId,
+        &App,
+    ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError>,
+>;
+
+/// How a menu reads the choices of the `FILE` lines of one import candidate.
+#[derive(Clone)]
+pub struct SheetLineChoicesRead {
+    pub candidate_key: Vec<u8>,
+    pub open: OpenSheetLineChoices,
+    pub unanswered: UnansweredCount,
+    /// Takes the failure to cancel the read.
+    pub cancel_failed: Rc<dyn Fn(BridgeError)>,
+    /// Shows why a read failed.
+    pub show_details: ShowWordedError,
 }

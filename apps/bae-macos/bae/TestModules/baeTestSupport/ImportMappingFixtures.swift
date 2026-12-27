@@ -166,16 +166,10 @@ extension MappingFixtures {
         container: BridgeMappingContainer?,
         assigned: BridgeSheetSideChoice?
     ) -> BridgeSheetGroup {
-        let reference = BridgeSheetReferenceOptions(
+        let reference = BridgeSheetLine(
             fileReference: containerId,
             bound: container,
-            options: [
-                BridgeSheetBindingOption(
-                    fileId: containerId,
-                    name: containerId,
-                    offer: .offered
-                )
-            ]
+            choices: .readOnOpen
         )
         return BridgeSheetGroup(
             sheetId: sheetId,
@@ -183,9 +177,9 @@ extension MappingFixtures {
             bound: container.map { .describes(container: $0) }
                 ?? .unresolved(requested: [containerId]),
             boundAudio: reference.bound == nil
-                ? .none : .one(reference: reference),
+                ? .none : .one(line: reference),
             unboundReferences: reference.bound == nil
-                ? .one(reference: reference) : .none,
+                ? .one(line: reference) : .none,
             assigned: assigned,
             sideChoices: BridgeSheetSideChoice.discs(2)
         )
@@ -226,6 +220,30 @@ extension MappingFixtures {
         ],
         untitledTrackCount: 0
     )
+
+    /// The FILE lines of the sheet in `unboundLinesTable`.
+    static let unboundLines = ["First.wav", "Second.wav"]
+
+    /// The sheet has two FILE lines, and neither plays audio.
+    static let unboundLinesTable: PreviewMappingTable = {
+        var sheet = sheetGroup(container: nil, assigned: nil)
+        sheet.bound = .unresolved(requested: unboundLines)
+        sheet.unboundReferences = .several(
+            lines: unboundLines.map {
+                BridgeSheetLine(
+                    fileReference: $0,
+                    bound: nil,
+                    choices: .readOnOpen
+                )
+            }
+        )
+        return PreviewMappingTable(
+            images: [],
+            trackSides: looseContainerTrackSides,
+            files: [.sheet(sheet: sheet)],
+            untitledTrackCount: 0
+        )
+    }()
 
     /// An ignored sheet speaks for nothing either, so its container is loose
     /// audio again.

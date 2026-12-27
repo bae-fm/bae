@@ -23,7 +23,9 @@ use futures_util::future::FutureExt;
 use gpui::{App, Context, Entity, Subscription, Task, Window};
 
 use crate::{
-    import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
+    import_mapping_actions::{
+        ImportMappingActions, SheetCaptionActions, SheetLineChoicesRead, SheetLineSource,
+    },
     AuditionActions, ReleaseFieldWriter,
 };
 
@@ -426,8 +428,9 @@ impl ImportMappingFlow {
     pub(crate) fn reading_actions<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         services: &Rc<ImportMappingServices<I, P>>,
+        cx: &App,
     ) -> ImportMappingActions {
-        Self::actions(key.clone(), Self::writer(key, services), services)
+        Self::actions(key.clone(), Self::writer(key, services), services, cx)
     }
 
     /// A writer of changes to the candidate at `key`, in turn with the other writes of its
@@ -448,11 +451,12 @@ impl ImportMappingFlow {
         key: Vec<u8>,
         writer: ReleaseFieldWriter,
         services: &Rc<ImportMappingServices<I, P>>,
+        cx: &App,
     ) -> ImportMappingActions {
         let (images_services, images_key) = (services.clone(), key.clone());
         let preview_services = services.clone();
         let stop_services = services.clone();
-        let sheet_caption = Self::sheet_caption(key, &writer, services);
+        let sheet_caption = Self::sheet_caption(key, &writer, services, cx);
         ImportMappingActions {
             writer,
             sheet_caption,
@@ -477,7 +481,18 @@ impl ImportMappingFlow {
         key: Vec<u8>,
         writer: &ReleaseFieldWriter,
         services: &Rc<ImportMappingServices<I, P>>,
+        cx: &App,
     ) -> SheetCaptionActions {
+        let choices = SheetLineChoicesRead {
+            candidate_key: key.clone(),
+            open: {
+                let pane = services.pane.clone();
+                Rc::new(move |line, cx| pane.read(cx).sheet_line_choices(line))
+            },
+            unanswered: services.unanswered.clone(),
+            cancel_failed: services.pane.read(cx).cancel_failed(),
+            show_details: services.on_error.clone(),
+        };
         let open_services = services.clone();
         let (place_commit, place_writer) = (services.commit.clone(), writer.clone());
         let (bind_commit, bind_writer) = (services.commit.clone(), writer.clone());
@@ -494,6 +509,7 @@ impl ImportMappingFlow {
                     ReleaseFormChange::SheetFile { sheet_file_id, file_reference, audio_file_id };
                 Self::change_sheet(&bind_commit, &bind_writer, change, window, cx);
             }),
+            choices: SheetLineSource::Read(choices),
         }
     }
 

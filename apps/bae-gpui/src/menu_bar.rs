@@ -494,6 +494,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             title: title.into(),
             entries: entries.into(),
             accessory: None,
+            opened: None,
         })
     }
 
@@ -533,6 +534,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             title: title.into(),
             entries: entries.into(),
             accessory: None,
+            opened: None,
         })
     }
 

@@ -222,7 +222,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         ];
         let writer = ImportMappingFlow::writer(reads.key.clone(), &self.parts.mapping);
         let mapping =
-            ImportMappingFlow::actions(reads.key.clone(), writer.clone(), &self.parts.mapping);
+            ImportMappingFlow::actions(reads.key.clone(), writer.clone(), &self.parts.mapping, cx);
         let tracks = Rc::new(ReleaseTrackTableActions {
             sheet_caption: mapping.sheet_caption.clone(),
             audition: mapping.audition.clone(),

@@ -1,18 +1,20 @@
 //! The caption of one CUE sheet in the release editor's window: its sheet is the Files read's
 //! sheet row, and its controls send their changes to the fake form.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiTheme, BridgeMappingContainer, BridgeMappingFileRow,
-    BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption, BridgeSheetBound,
-    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
-    BridgeTrackSide,
+    diagnostics::BugReports, strings::Strings, theme::GpuiTheme, BridgeMappingContainer,
+    BridgeMappingFileRow, BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLines,
+    BridgeSheetSideChoice, BridgeTrackSide, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::FakeReleaseEditSnapshot;
-use bae_gpui_release_editing::{GpuiImportSheetCaption, ReleaseFieldWriter, SheetCaptionActions};
+use bae_gpui_release_editing::{
+    GpuiImportSheetCaption, ReleaseFieldWriter, SheetCaptionActions, SheetLineSource,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Context, Entity, IntoElement, Render, Window};
 use serde_json::Value;
@@ -64,6 +66,9 @@ fn actions(writer: ReleaseFieldWriter) -> SheetCaptionActions {
                 ReleaseFormChange::SheetFile { sheet_file_id, file_reference, audio_file_id };
             drop(writer.send(move |_| change, window, cx));
         }),
+        choices: SheetLineSource::Listed(BugReports::new(
+            Arc::new(RecordingBugReporter::default()),
+        )),
     }
 }
 
@@ -122,16 +127,16 @@ pub(super) fn one_line_sheet(
     bound: BridgeMappingContainer,
     options: Vec<BridgeSheetBindingOption>,
 ) -> BridgeSheetGroup {
-    let line = BridgeSheetReferenceOptions {
+    let line = BridgeSheetLine {
         file_reference: "Disc audio.wav".into(),
         bound: Some(bound.clone()),
-        options,
+        choices: BridgeSheetLineChoices::Listed { options },
     };
     BridgeSheetGroup {
         sheet_id: "disc.cue".into(),
         name: "Disc audio.cue".into(),
         bound: BridgeSheetBound::Describes { container: bound },
-        bound_audio: BridgeSheetLines::One { reference: line },
+        bound_audio: BridgeSheetLines::One { line },
         unbound_references: BridgeSheetLines::None,
         assigned: Some(disc(1)),
         side_choices: vec![disc(1), disc(2)],

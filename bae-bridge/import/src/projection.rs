@@ -673,6 +673,17 @@ impl crate::types::BridgeCandidateImages {
     }
 }
 
+impl crate::types::BridgeSheetLineOptions {
+    pub(crate) fn from_core(options: Vec<bae_import::folder_scanner::SheetBindingOption>) -> Self {
+        Self {
+            options: options
+                .into_iter()
+                .map(bae_bridge_shared::BridgeSheetBindingOption::from_core)
+                .collect(),
+        }
+    }
+}
+
 impl crate::types::BridgeLeftOutAudio {
     pub(crate) fn from_core(left_out: bae_import::LeftOutAudio) -> Self {
         Self { file_count: left_out.file_count, files: left_out.files }

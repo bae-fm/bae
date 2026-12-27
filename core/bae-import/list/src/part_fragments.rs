@@ -111,8 +111,8 @@ coven::fragment!(
 
 // The CUE sheets of the one candidate `keys` names, a row for each: the sheet
 // as the pane's caption states it (what it is bound to, the side the draft
-// puts it on, the audio each of its `FILE` lines plays and can play, and the
-// sides it can be put on) as one JSON object. Each list the captions draw on is
+// puts it on, the audio each of its `FILE` lines plays, and the sides it can be
+// put on) as one JSON object. Each list the captions draw on is
 // read once for the candidate, not again for each sheet.
 coven::fragment!(
     PaneSheets complete with keys(candidate_key BLOB) {
@@ -156,15 +156,7 @@ coven::fragment!(
         FROM side_choice_rows AS c
     ), reference_json(sheet, seq, bound, json) AS MATERIALIZED (
         SELECT r.sheet, r.seq, sa.audio IS NOT NULL,
-            json_object('file_reference', r.file_reference, 'file_id',
-            sa.audio, 'options', json((
-                SELECT json_group_array(json_object('file_id', o.audio_relative_path, 'offer',
-                    o.offer, 'codec', o.codec) ORDER BY fo.position)
-                FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetOffers AS o
-                JOIN f AS fo ON fo.relative_path = o.audio_relative_path
-                WHERE o.candidate_key = (SELECT candidate_key FROM keys)
-                    AND o.sheet_relative_path = r.sheet AND o.file_reference = r.file_reference
-            )))
+            json_object('file_reference', r.file_reference, 'file_id', sa.audio)
         FROM refs AS r
         LEFT JOIN bound AS sa ON sa.sheet = r.sheet AND sa.file_reference = r.file_reference
     ), sheet_audio_counts(sheet, count) AS (

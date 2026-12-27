@@ -1,17 +1,22 @@
 //! A face that shows what is chosen and opens the choices in a menu under it.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeOpacity};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
-    MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
+    MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, PresentationId, Presentations,
 };
 use gpui::{
     div, prelude::FluentBuilder, App, Div, ElementId, Entity, InteractiveElement, IntoElement,
     ParentElement, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement, Styled,
     Window,
 };
+
+/// What a caller does with each menu of its pop-up as the menu opens.
+pub type PopUpOpened = Rc<dyn Fn(PresentationId, &mut App)>;
 
 #[derive(IntoElement)]
 pub struct GpuiMenuPopUp {
@@ -26,6 +31,8 @@ pub struct GpuiMenuPopUp {
     /// The face's fill under the pointer and while the menu is open.
     pub lit: Rgba,
     pub entries: MenuLines,
+    /// Given each menu as it opens, for a caller that changes its lines while it is open.
+    pub opened: Option<PopUpOpened>,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
     /// A pop-up that is off dims and opens no menu.
@@ -56,10 +63,10 @@ impl RenderOnce for GpuiMenuPopUp {
         semantics.label = Some(control.label.to_string());
         semantics.enabled = enabled;
         semantics.value = Some(self.value.to_string());
-        let (entries, record) = (self.entries, opener.anchor().record());
+        let (entries, opened, record) = (self.entries, self.opened, opener.anchor().record());
         let button = control.action(view, OnReturn::PassOn, move |window, cx| {
             let lines = entries(cx);
-            opener.press(
+            let menu = opener.press(
                 |button, _| MenuRequest {
                     entries: lines,
                     kind: MenuKind::Menu,
@@ -69,6 +76,9 @@ impl RenderOnce for GpuiMenuPopUp {
                 window,
                 cx,
             );
+            if let Some((menu, opened)) = menu.zip(opened.as_ref()) {
+                opened(menu, cx);
+            }
         });
         div()
             .relative()

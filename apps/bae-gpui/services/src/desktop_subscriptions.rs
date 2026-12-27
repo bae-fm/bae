@@ -9,12 +9,13 @@ use bae_gpui_bae_kit::{
     BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScans,
     BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
     BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
-    BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSingleSelection,
-    BridgeSubsonicView, BridgeTransfersFastValueChange,
+    BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSheetLineId,
+    BridgeSheetLineOptions, BridgeSingleSelection, BridgeSubsonicView,
+    BridgeTransfersFastValueChange,
 };
 use bae_gpui_bae_kit_services::{
     read, CancelError, ImportCandidateQueries, ImportErrorReporter, InvalidCandidateQueries,
-    KeyedDetailReader, ReadError,
+    KeyedDetailQuery, KeyedDetailReader, ReadError,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
@@ -255,6 +256,19 @@ candidate_pane! {
 }
 
 impl ImportSelectionObservation {
+    /// Opens the live read of the audio files that a FILE line of a CUE sheet can play from.
+    pub fn sheet_line_choices(
+        &self,
+        id: BridgeSheetLineId,
+    ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError> {
+        self.queries.sheet_line_choices(id)
+    }
+
+    /// What takes the failure to cancel a read that this pane opened.
+    pub fn cancel_failed(&self) -> Rc<dyn Fn(BridgeError)> {
+        self.on_cancel_error.clone()
+    }
+
     /// Whether the pane's controls act on the candidate at `key`: the pane reads it, and the
     /// person still has it selected.
     pub fn is_selected(&self, key: &[u8]) -> bool {

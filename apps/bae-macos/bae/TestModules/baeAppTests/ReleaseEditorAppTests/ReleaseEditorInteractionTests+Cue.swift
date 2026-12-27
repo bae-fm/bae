@@ -276,20 +276,22 @@ enum EditorCue {
             guard
                 case .sheet(var caption, let rows) = opening.tracks?.first?.runs
                     .first,
-                case .one(var reference) = caption.boundAudio
+                case .one(var reference) = caption.boundAudio,
+                case .listed(var options) = reference.choices
             else {
                 throw EditorFixture.ScriptError(
                     "The short-file case needs a CUE sheet with one FILE reference."
                 )
             }
-            reference.options.append(
+            options.append(
                 BridgeSheetBindingOption(
                     fileId: "short.flac",
                     name: "Short clip.flac",
                     offer: .refusedTiming
                 )
             )
-            caption.boundAudio = .one(reference: reference)
+            reference.choices = .listed(options: options)
+            caption.boundAudio = .one(line: reference)
             opening.tracks = [
                 BridgeTrackTableSide(
                     side: .flat,
@@ -372,7 +374,7 @@ enum EditorCue {
             }
             reference.bound = replacement
             caption.bound = .describes(container: replacement)
-            caption.boundAudio = .one(reference: reference)
+            caption.boundAudio = .one(line: reference)
             answer.tracks = [
                 BridgeTrackTableSide(
                     side: .flat,

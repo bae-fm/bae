@@ -20,6 +20,7 @@ fn submenu(title: &str, entries: Vec<MenuEntry>) -> MenuEntry {
         title: title.to_owned().into(),
         entries: entries.into(),
         accessory: None,
+        opened: None,
     })
 }
 

@@ -4,7 +4,7 @@
 //! it, as the import writes it.
 
 use bae_catalogs::discogs::models::DiscogsRelease;
-use bae_import::folder_scanner::SheetBindingOffer;
+use bae_import::folder_scanner::{SheetBindingOffer, SheetBindingOption};
 use bae_records::source_audio::SourceAudioLayout;
 
 /// The 3-track CUE image fixture's release, as Discogs lists it.
@@ -165,11 +165,7 @@ async fn add_carried_audio(
 /// caption, its one `FILE` line and the file that line plays from.
 fn sheet_run(
     draft: &bae_import::ReleaseEditParts,
-) -> (
-    &bae_import::SheetGroup,
-    &bae_import::folder_scanner::SheetReferenceOptions,
-    &bae_import::MappingContainer,
-) {
+) -> (&bae_import::SheetGroup, &bae_import::SheetLine, &bae_import::MappingContainer) {
     let sides = draft.sides.as_deref().expect("the release has tracks");
     let [side] = sides else { panic!("the release has one side: {sides:?}") };
     let [bae_import::TrackTableRun::Sheet { sheet, .. }] = side.runs.as_slice() else {
@@ -181,6 +177,14 @@ fn sheet_run(
         panic!("the sheet's one line plays one file: {sheet:?}");
     };
     (sheet, line, container)
+}
+
+/// The audio files the editor lists for `line`.
+fn listed_choices(line: &bae_import::SheetLine) -> &[SheetBindingOption] {
+    match &line.choices {
+        bae_import::SheetLineChoices::Listed(options) => options,
+        bae_import::SheetLineChoices::ReadOnOpen => panic!("the editor lists a line's choices"),
+    }
 }
 
 /// The names the draft's Files list shows.
@@ -208,7 +212,7 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
     let opened = editor.release_edit_parts(&form).await;
     let (sheet, line, source) = sheet_run(&opened);
     assert_eq!(
-        line.options
+        listed_choices(line)
             .iter()
             .map(|option| {
                 let bound = line.bound.as_ref().map(|file| &file.file_id) == Some(&option.file_id);
@@ -347,7 +351,7 @@ async fn the_editor_offers_an_audio_file_the_cloud_stores() {
     let form = editor.open_release_edit(&release_id).await.unwrap();
     let opened = editor.release_edit_parts(&form).await;
     let (_, line, _) = sheet_run(&opened);
-    let names: Vec<_> = line.options.iter().map(|option| option.name.as_str()).collect();
+    let names: Vec<_> = listed_choices(line).iter().map(|option| option.name.as_str()).collect();
     assert_eq!(names, ["Test Album (rip).flac", "Test Album.flac"]);
 }
 
@@ -366,7 +370,8 @@ async fn a_file_shorter_than_the_sheet_is_refused() {
     let form = editor.open_release_edit(&imported.release_id).await.unwrap();
     let opened = editor.release_edit_parts(&form).await;
     let (sheet, line, source) = sheet_run(&opened);
-    let offer = line.options.iter().find(|option| option.file_id == short).unwrap().offer.clone();
+    let offer =
+        listed_choices(line).iter().find(|option| option.file_id == short).unwrap().offer.clone();
     assert_eq!(offer, SheetBindingOffer::RefusedTiming);
     let image = source.file_id.clone();
 

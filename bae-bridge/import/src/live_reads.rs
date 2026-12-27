@@ -29,6 +29,13 @@ pub type LiveImportCandidateImages = LiveImportCandidatePart<Vec<bae_import::Map
 pub type LiveImportCandidateFiledAlbum = LiveImportCandidatePart<bae_import::DraftAlbum>;
 /// The audio an import of a candidate's draft leaves out, read live by key.
 pub type LiveImportCandidateLeftOut = LiveImportCandidatePart<bae_import::LeftOutAudio>;
+/// The audio files a FILE line of a candidate's CUE sheet can play from, read
+/// live by the line.
+pub type LiveSheetLineChoices = bae_bridge_shared::live_reads::LiveDetail<
+    Vec<bae_import::folder_scanner::SheetBindingOption>,
+    crate::types::BridgeSheetLineId,
+    bae_import::ImportError,
+>;
 /// A live read of an import list's selected rows: what they hold and which
 /// actions the person can take on them. The surface changes the selected keys
 /// in place through [`LiveRead::set`].

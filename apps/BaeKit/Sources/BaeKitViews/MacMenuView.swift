@@ -239,6 +239,11 @@ import BaeKit
         /// choosing them does may be older.
         private(set) var drawn: [MacMenuEntry]
         var highlighted: Int?
+        /// The level had a highlight, or a key or VoiceOver moved into it,
+        /// and no line of it can be chosen, so the first line that can be
+        /// takes the highlight when it arrives.
+        @ObservationIgnored
+        var awaitsFirst = false
         /// The face's height when the lines don't fit the screen and the
         /// face scrolls them; nil when it shows them all.
         var scrollingHeight: CGFloat?

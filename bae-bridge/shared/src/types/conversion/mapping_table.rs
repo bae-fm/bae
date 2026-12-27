@@ -13,13 +13,19 @@ mirror_struct! {
 }
 
 mirror_struct! {
-    BridgeSheetReferenceOptions = bae_import::folder_scanner::SheetReferenceOptions,
+    BridgeSheetLine = bae_import::SheetLine,
     from_core: pub fn,
     fields: {
         file_reference,
         bound: (opt BridgeMappingContainer),
-        options: (each BridgeSheetBindingOption),
+        choices: (BridgeSheetLineChoices),
     },
+}
+
+mirror_enum! {
+    BridgeSheetLineChoices = bae_import::SheetLineChoices,
+    from_core: pub fn,
+    variants: { Listed(options: (each BridgeSheetBindingOption)), ReadOnOpen },
 }
 
 mirror_struct! {
@@ -95,8 +101,8 @@ mirror_enum! {
     from_core: pub fn,
     variants: {
         None,
-        One(reference: (BridgeSheetReferenceOptions)),
-        Several(references: (each BridgeSheetReferenceOptions)),
+        One(line: (BridgeSheetLine)),
+        Several(lines: (each BridgeSheetLine)),
     },
 }
 

@@ -5,7 +5,7 @@
 //! draft and a library release's editor's draft each hand the app this one
 //! shape, so a release reads the same before and after it is imported.
 
-use crate::folder_scanner::SheetReferenceOptions;
+use crate::folder_scanner::SheetBindingOption;
 use crate::types::RawTrackEdit;
 
 /// One side of the track table (a disc of a multi-disc set, a side of a
@@ -153,11 +153,32 @@ pub struct SheetGroup {
 pub enum SheetLines {
     /// No line, so the caption has no pop-up for them.
     None,
-    /// One line: its choices sit directly in the pop-up.
-    One(SheetReferenceOptions),
+    /// One line: the pop-up lists its choices directly.
+    One(SheetLine),
     /// Several lines: the pop-up has a submenu per line, in the sheet's
     /// order.
-    Several(Vec<SheetReferenceOptions>),
+    Several(Vec<SheetLine>),
+}
+
+/// One of a track sheet's FILE lines, as a caption states it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SheetLine {
+    pub file_reference: String,
+    /// The audio file the line plays from; `None` when it plays none.
+    pub bound: Option<MappingContainer>,
+    pub choices: SheetLineChoices,
+}
+
+/// The audio files a FILE line can play from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SheetLineChoices {
+    /// The line's own file and the files no track plays from, which depend on
+    /// the picks of the release editor's form.
+    Listed(Vec<SheetBindingOption>),
+    /// The scan stored them for the line of an import candidate's sheet. A
+    /// folder has as many as its lines times its audio files, so the menu
+    /// that lists a line's choices reads them when it opens.
+    ReadOnOpen,
 }
 
 /// What a track sheet describes, with the facts its caption shows about it.

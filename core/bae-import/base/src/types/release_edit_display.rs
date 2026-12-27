@@ -134,12 +134,12 @@ pub fn lay_out_tracks(
 
 /// The audio files a `FILE` line can play from, as the caption's Audio file
 /// pop-up offers them.
-fn reference_options(
+fn sheet_line(
     file_reference: String,
     bound: Option<crate::MappingContainer>,
     options: &[bae_records::DbSheetAudioOption],
-) -> crate::folder_scanner::SheetReferenceOptions {
-    use crate::folder_scanner::{SheetBindingOffer, SheetBindingOption, SheetReferenceOptions};
+) -> crate::SheetLine {
+    use crate::folder_scanner::{SheetBindingOffer, SheetBindingOption};
     let options = options
         .iter()
         .map(|option| SheetBindingOption {
@@ -148,7 +148,7 @@ fn reference_options(
             offer: SheetBindingOffer::of_probed(&option.content_type, option.fits),
         })
         .collect();
-    SheetReferenceOptions { file_reference, bound, options }
+    crate::SheetLine { file_reference, bound, choices: crate::SheetLineChoices::Listed(options) }
 }
 
 /// The `bound` and `bound_audio` a caption names for a sheet whose lines
@@ -158,7 +158,7 @@ fn reference_options(
 /// otherwise the one file, or how many files, `line_count` of them.
 fn bound_lines(
     line_count: u32,
-    mut lines: Vec<(crate::folder_scanner::SheetReferenceOptions, crate::MappingContainer)>,
+    mut lines: Vec<(crate::SheetLine, crate::MappingContainer)>,
     unbound: Option<&[bae_records::records::sheet_files::DbSheetLine]>,
 ) -> (crate::SheetBound, crate::SheetLines) {
     let audio = match line_count {
@@ -189,11 +189,9 @@ fn bound_lines(
 /// codec, and one shorter than the line's tracks is refused for its timing,
 /// as the import pane refuses them.
 fn sheet_captions(rows: &[&ReleaseEditTrackRow]) -> Vec<crate::SheetGroup> {
-    use crate::folder_scanner::SheetReferenceOptions;
     /// A sheet and its `FILE` lines so far, each with the file it plays
     /// from.
-    type Lines<'a> =
-        (&'a DbReleaseEditSheet, Vec<(SheetReferenceOptions, crate::MappingContainer)>);
+    type Lines<'a> = (&'a DbReleaseEditSheet, Vec<(crate::SheetLine, crate::MappingContainer)>);
     let mut sheets: Vec<Lines<'_>> = Vec::new();
     for row in rows {
         let Some(sheet) = &row.context.sheet else { continue };
@@ -209,11 +207,8 @@ fn sheet_captions(rows: &[&ReleaseEditTrackRow]) -> Vec<crate::SheetGroup> {
             continue;
         }
         let played = row.context.source.clone();
-        let line = reference_options(
-            sheet.file_reference.clone(),
-            Some(played.clone()),
-            &sheet.audio_options,
-        );
+        let line =
+            sheet_line(sheet.file_reference.clone(), Some(played.clone()), &sheet.audio_options);
         lines.push((line, played));
     }
     sheets
@@ -241,7 +236,7 @@ fn unbound_references(
     lines: Option<&[bae_records::records::sheet_files::DbSheetLine]>,
 ) -> crate::SheetLines {
     let options = |line: &bae_records::records::sheet_files::DbSheetLine| {
-        reference_options(line.file_reference.clone(), None, &line.options)
+        sheet_line(line.file_reference.clone(), None, &line.options)
     };
     match lines {
         None => crate::SheetLines::None,
@@ -267,8 +262,7 @@ pub fn sheet_without_tracks_group(
                 file_id: option.file_id.clone(),
                 name: option.name.clone(),
             };
-            let reference =
-                reference_options(line.file_reference, Some(played.clone()), &line.options);
+            let reference = sheet_line(line.file_reference, Some(played.clone()), &line.options);
             Ok((reference, played))
         })
         .collect::<Result<_, String>>()?;

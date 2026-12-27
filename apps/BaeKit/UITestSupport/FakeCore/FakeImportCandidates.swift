@@ -76,6 +76,16 @@
             )?
         >(nil)
 
+        /// The audio files a FILE line of a candidate's CUE sheet can play
+        /// from, for the menu that lists them, from the candidate as it
+        /// stands.
+        public let sheetLineOptions = Recorded<
+            (
+                @Sendable (BridgeSheetLineId, Candidate) throws ->
+                    BridgeSheetLineOptions?
+            )?
+        >(nil)
+
         private let line: OwedAnswers
         private let reads = CallLog<@Sendable (Data) -> Void>()
 
@@ -133,6 +143,40 @@
                     return BridgeCoverGallerySnapshot(
                         request: request,
                         gallery: answer(request, candidate)
+                    )
+                }
+            )
+            reads.record { key in
+                read.changed { $0.candidateKey == key }
+            }
+            return read
+        }
+
+        /// The read of the choices of one FILE line, which the test's
+        /// `sheetLineOptions` answers from the candidate the line names. A
+        /// command's write to that candidate owes the read its new answer.
+        func sheetLineChoices() -> SelectedRead<
+            BridgeSheetLineId, BridgeSheetLineChoicesSnapshot
+        > {
+            let read = SelectedRead<
+                BridgeSheetLineId, BridgeSheetLineChoicesSnapshot
+            >(
+                line: line,
+                name: "SheetLineChoicesSubscription",
+                setIdCall: "sheetLineChoices.setId",
+                awaitsFirstAnswer: true,
+                describeId: { "\($0.sheetId), \($0.fileReference)" },
+                snapshot: { [line, sheetLineOptions, candidates] id in
+                    guard let answer = sheetLineOptions.value,
+                        let candidate = candidates.value[id.candidateKey]
+                    else {
+                        throw line.fail(
+                            "The test gave no choices for \(id.fileReference)."
+                        )
+                    }
+                    return BridgeSheetLineChoicesSnapshot(
+                        id: id,
+                        value: try answer(id, candidate)
                     )
                 }
             )

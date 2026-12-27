@@ -4,6 +4,8 @@
 //! images run the statements bae-import's operations run; the other four are
 //! stated here.
 
+use crate::types::BridgeSheetLineId;
+use bae_import::folder_scanner::SheetBindingOption;
 use bae_import::import_list::mapping_rows;
 use bae_import::import_list::pane::{album_artists_of, filed_album_of, summary_of};
 use bae_import::import_list::pane_read::{
@@ -15,9 +17,10 @@ use bae_import::{
 };
 use bae_store::Store;
 
-/// A live read of one part of the pane, set to the candidate the request names.
-pub(crate) type PaneRead<Part> =
-    coven::ReconfigurableLiveQuery<Option<CandidateKey>, Option<Part>, ImportError>;
+/// A live read of one part of the pane, set to what the request names: the
+/// candidate, or one thing of it.
+pub(crate) type PaneRead<Part, Id = CandidateKey> =
+    coven::ReconfigurableLiveQuery<Option<Id>, Option<Part>, ImportError>;
 
 coven::read!(
     ShownPaneHead(key: Option<bae_import::CandidateKey>),
@@ -53,6 +56,30 @@ coven::read!(
     FROM @bae_import_list::pane_read::DraftLeftOutFiles(
         keys: (SELECT :key AS candidate_key)) AS unread
     ORDER BY unread.position
+"#
+);
+
+// The audio files the scan compared with one FILE line of a candidate's CUE
+// sheet, in the folder's order, each with whether the line can play from it.
+coven::read!(
+    ShownSheetLineChoices(
+        key: Option<bae_import::CandidateKey>,
+        sheet: Option<String>,
+        line: Option<String>,
+    ) {
+        audio_relative_path: String,
+        offer: String,
+        codec: Option<String>,
+    },
+    r#"
+    SELECT choice.audio_relative_path, choice.offer, choice.codec
+    FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetOffers AS choice
+    CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS file
+        ON file.candidate_key = choice.candidate_key
+        AND file.relative_path = choice.audio_relative_path
+    WHERE choice.candidate_key = :key
+        AND choice.sheet_relative_path = :sheet AND choice.file_reference = :line
+    ORDER BY file.position
 "#
 );
 
@@ -135,19 +162,48 @@ pub(crate) fn subscribe_left_out(store: &Store) -> PaneRead<LeftOutAudio> {
     )
 }
 
+/// The audio files that the FILE line the request names can play from, and
+/// those bae refuses for it; `None` for no line and for a line with no audio
+/// file to list.
+pub(crate) fn subscribe_sheet_line_choices(
+    store: &Store,
+) -> PaneRead<Vec<SheetBindingOption>, BridgeSheetLineId> {
+    follow(
+        store,
+        |line: Option<BridgeSheetLineId>| match line {
+            Some(line) => ShownSheetLineChoicesParams {
+                key: Some(line.candidate_key.into()),
+                sheet: Some(line.sheet_id),
+                line: Some(line.file_reference),
+            },
+            None => ShownSheetLineChoicesParams { key: None, sheet: None, line: None },
+        },
+        |rows| {
+            let choices = rows
+                .into_iter()
+                .map(|row| {
+                    mapping_rows::sheet_choice_of(row.audio_relative_path, &row.offer, row.codec)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok((!choices.is_empty()).then_some(choices))
+        },
+    )
+}
+
 /// A live read, set to no key, that runs the statement `params` makes of the
 /// key it is set to and shows what `part` makes of its rows.
-fn follow<Q, Part>(
+fn follow<Q, Part, Id>(
     store: &Store,
-    params: fn(Option<CandidateKey>) -> Q,
+    params: fn(Option<Id>) -> Q,
     part: fn(Q::Rows) -> Result<Option<Part>, ImportError>,
-) -> PaneRead<Part>
+) -> PaneRead<Part, Id>
 where
     Q: coven::LiveReads,
     Part: Clone + PartialEq + Send + 'static,
+    Id: Clone + PartialEq + Send + Sync + 'static,
 {
     store
-        .subscribe_reconfigurable(None, move |key: &Option<CandidateKey>| Ok(params(key.clone())))
+        .subscribe_reconfigurable(None, move |key: &Option<Id>| Ok(params(key.clone())))
         .process(move |_, rows| part(rows))
 }
 

@@ -420,8 +420,8 @@ async fn a_cleared_sheet_can_be_bound_again() {
         "the cleared binding left the found release unanswered"
     );
     // The pane's mapping lists the cleared sheet as a row of its own, with
-    // what its cleared line may name.
-    let options = fixture
+    // its cleared line.
+    let unbound = fixture
         .pane(&dir)
         .await
         .expect("the candidate reads back")
@@ -438,13 +438,9 @@ async fn a_cleared_sheet_can_be_bound_again() {
             _ => None,
         })
         .expect("the cleared sheet is a row of its own");
-    let crate::SheetLines::One(cleared) = &options else {
-        panic!("the cleared line alone plays no audio, got {options:?}");
-    };
     assert!(
-        cleared.options.iter().any(|option| option.file_id == "Test Album.flac"
-            && option.offer == crate::folder_scanner::SheetBindingOffer::Offered),
-        "the picker offers the container after the clear: {options:?}"
+        matches!(&unbound, crate::SheetLines::One(cleared) if cleared.bound.is_none()),
+        "the cleared line alone plays no audio, got {unbound:?}"
     );
 
     fixture

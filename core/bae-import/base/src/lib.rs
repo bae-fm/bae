@@ -82,8 +82,8 @@ pub use mapping::{
 };
 pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 pub use track_table::{
-    MappingContainer, SheetBound, SheetGroup, SheetLines, TrackArtistDisplay, TrackAudition,
-    TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
+    MappingContainer, SheetBound, SheetGroup, SheetLine, SheetLineChoices, SheetLines,
+    TrackArtistDisplay, TrackAudition, TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use triage::PendingState;

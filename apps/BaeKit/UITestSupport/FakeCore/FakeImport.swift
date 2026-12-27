@@ -368,6 +368,13 @@
                 return FakeImportCandidateReads.LeftOut(candidates)
             }
 
+            public override func subscribeSheetLineChoices()
+                -> SheetLineChoicesSubscription
+            {
+                line.record("import.subscribeSheetLineChoices")
+                return FakeImportCandidateReads.SheetLineChoices(candidates)
+            }
+
             public override func subscribeCoverGallery()
                 -> CoverGallerySubscription
             {

@@ -75,6 +75,7 @@ impl RenderOnce for GpuiSheetPlaceMenu {
             face,
             lit: theme.color(GpuiThemeColor::PRESSED),
             entries: Rc::new(move |cx| lines.entries(assign.clone(), strings.read(cx))),
+            opened: None,
             stack: self.stack,
             theme,
             enabled: self.enabled,

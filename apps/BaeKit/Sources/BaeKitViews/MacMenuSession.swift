@@ -437,12 +437,22 @@ import BaeKitConcurrency
             let openID =
                 levels.count > index + 1
                 ? model.entries[openSubmenuRows[index]].id : nil
+            // Lines that arrive in place of the highlighted one, and offer no
+            // choice yet, pass the highlight on to the first choice after them.
+            if model.highlighted != nil,
+                !entries.contains(where: \.isChoosable)
+            {
+                model.awaitsFirst = true
+            }
             model.highlighted = model.highlighted.flatMap { row in
                 let id = model.entries[row].id
                 return entries.firstIndex { $0.id == id && $0.isChoosable }
             }
             model.take(entries)
+            let awaitedFirst = model.awaitsFirst
+            if awaitedFirst { highlight(model, first: true) }
             resize(level: index)
+            if awaitedFirst { reveal(level: index) }
             guard let openID else { return }
             for (row, entry) in entries.enumerated() {
                 if case .submenu(let submenu) = entry, submenu.id == openID {
@@ -735,6 +745,7 @@ import BaeKitConcurrency
                 model.entries[$0].isChoosable
             }
             model.highlighted = first ? indices.first : indices.last
+            model.awaitsFirst = first && indices.isEmpty
         }
 
         /// Picks the highlighted line, or highlights the first line of a
@@ -829,12 +840,13 @@ import BaeKitConcurrency
             let edge =
                 layoutDirection == .rightToLeft
                 ? parentFace.minX + 4 : parentFace.maxX - 4
+            let first = entries.firstIndex { $0.isChoosable }
             let next = makeLevel(
                 entries,
                 placement: .at(NSPoint(x: edge, y: top)),
-                highlighted: reach == .keys
-                    ? entries.firstIndex { $0.isChoosable } : nil
+                highlighted: reach == .keys ? first : nil
             )
+            next.model.awaitsFirst = reach == .keys && first == nil
             // Open on the leading side when there is no room on the
             // trailing one.
             let placed = flippedIfCrowded(next, parentLevel: parentLevel)
@@ -847,6 +859,7 @@ import BaeKitConcurrency
             }
             reveal(level: levels.count - 1)
             placed.panel.show(over: parent, takesKeyboard: false)
+            submenu.opened?()
         }
 
         private func flippedIfCrowded(

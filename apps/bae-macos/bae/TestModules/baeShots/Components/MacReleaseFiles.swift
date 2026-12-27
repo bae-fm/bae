@@ -66,22 +66,22 @@ extension ShotScene {
             fileId: "Northbound.flac",
             name: "Northbound.flac"
         )
-        let line = BridgeSheetReferenceOptions(
+        let line = BridgeSheetLine(
             fileReference: container.name,
             bound: container,
-            options: [
+            choices: .listed(options: [
                 BridgeSheetBindingOption(
                     fileId: container.fileId,
                     name: container.name,
                     offer: .offered
                 )
-            ]
+            ])
         )
         return BridgeSheetGroup(
             sheetId: "Northbound.cue",
             name: "Northbound.cue",
             bound: .describes(container: container),
-            boundAudio: .one(reference: line),
+            boundAudio: .one(line: line),
             unboundReferences: .none,
             assigned: nil,
             sideChoices: BridgeSheetSideChoice.discs(1)

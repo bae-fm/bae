@@ -88,6 +88,7 @@ impl GpuiPlaylistsAddToPlaylist<'_> {
             title: text!(strings, Localizable, "Add to playlist").into_owned().into(),
             entries: entries.into(),
             accessory: None,
+            opened: None,
         }))
     }
 

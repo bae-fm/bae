@@ -1,8 +1,8 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeSheetGroup;
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeSheetGroup, RecordingBugReporter};
 use bae_gpui_fixtures::album::editor::sheet;
-use bae_gpui_release_editing::{GpuiImportSheetCaption, SheetCaptionActions};
+use bae_gpui_release_editing::{GpuiImportSheetCaption, SheetCaptionActions, SheetLineSource};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Pixels, Styled, Window};
 
@@ -58,6 +58,9 @@ fn caption(sheet: BridgeSheetGroup, window: &mut Window, cx: &mut App) -> GpuiIm
             open: Rc::new(|_, _, _, _| {}),
             place: Rc::new(|_, _, _, _| {}),
             bind: Rc::new(|_, _, _, _, _| {}),
+            choices: SheetLineSource::Listed(BugReports::new(Arc::new(
+                RecordingBugReporter::default(),
+            ))),
         },
         stack,
         strings,

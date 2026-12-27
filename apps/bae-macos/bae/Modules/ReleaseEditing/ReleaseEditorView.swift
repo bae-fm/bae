@@ -194,7 +194,8 @@ public struct ReleaseEditorView: View {
                         fileReference: fileReference,
                         audioFileId: audioFileId
                     )
-                }
+                },
+                choices: nil
             ),
             audition: TrackAuditionActions(
                 preview: { _ in },

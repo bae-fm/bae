@@ -4,17 +4,18 @@
 use super::*;
 use bae_catalogs::track_lengths::LENGTH_DISAGREEMENT_MS;
 use bae_import_base::folder_scanner::{
-    CandidateFileEdits, CategorizedFiles, SheetBindingOffer, SheetBindingOption, SheetPlace,
-    SheetPlaceEdits, SheetReferenceOptions,
+    CandidateFileEdits, CategorizedFiles, SheetPlace, SheetPlaceEdits,
 };
 use bae_import_base::mapping::mapping_tracks;
 use bae_import_base::pane::blank_candidate_draft;
-use bae_import_base::test_fixtures::mapping_files::{cue_sheet_text, scan, write_flac};
+use bae_import_base::test_fixtures::mapping_files::{cue_sheet_text, scan, write_flac, write_mp3};
 use bae_import_base::types::{AudioFile, CandidateDraft};
 use bae_import_base::watched_path::host_root;
 use bae_import_base::ImportError;
 use bae_import_base::MappingContainer;
 use bae_import_base::SheetBound;
+use bae_import_base::SheetLine;
+use bae_import_base::SheetLineChoices;
 use bae_import_base::SheetLines;
 use bae_import_base::TrackTableRow;
 use bae_import_base::TrackTableRun;
@@ -427,17 +428,13 @@ async fn a_sheet_s_entries_carry_their_starts_and_bind_to_its_slices() {
     );
     assert_eq!(
         sheet.bound_audio,
-        SheetLines::One(SheetReferenceOptions {
+        SheetLines::One(SheetLine {
             file_reference: "CDImage.flac".into(),
             bound: Some(MappingContainer {
                 file_id: "CDImage.flac".into(),
                 name: "CDImage.flac".into()
             }),
-            options: vec![SheetBindingOption {
-                file_id: "CDImage.flac".into(),
-                name: "CDImage.flac".into(),
-                offer: SheetBindingOffer::Offered,
-            }],
+            choices: SheetLineChoices::ReadOnOpen,
         })
     );
     assert_eq!(sheet.unbound_references, SheetLines::None);
@@ -771,14 +768,10 @@ async fn invalid_cue_times_are_not_reported_as_missing_audio() {
     assert_eq!(sheet.bound, SheetBound::RefusedTiming);
     assert_eq!(
         sheet.bound_audio,
-        SheetLines::One(SheetReferenceOptions {
+        SheetLines::One(SheetLine {
             file_reference: "disc.flac".into(),
             bound: Some(MappingContainer { file_id: "disc.flac".into(), name: "disc.flac".into() }),
-            options: vec![SheetBindingOption {
-                file_id: "disc.flac".into(),
-                name: "disc.flac".into(),
-                offer: SheetBindingOffer::RefusedTiming,
-            }],
+            choices: SheetLineChoices::ReadOnOpen,
         })
     );
     assert_eq!(sheet.unbound_references, SheetLines::None);
@@ -796,25 +789,21 @@ async fn partial_sheet_keeps_assigned_and_missing_references_even_without_choice
     assert_eq!(sheet.bound, SheetBound::Unresolved { requested: vec!["absent.wav".into()] });
     assert_eq!(
         sheet.bound_audio,
-        SheetLines::One(SheetReferenceOptions {
+        SheetLines::One(SheetLine {
             file_reference: "first.wav".into(),
             bound: Some(MappingContainer {
                 file_id: "first.flac".into(),
                 name: "first.flac".into()
             }),
-            options: vec![SheetBindingOption {
-                file_id: "first.flac".into(),
-                name: "first.flac".into(),
-                offer: SheetBindingOffer::Offered
-            }],
+            choices: SheetLineChoices::ReadOnOpen,
         })
     );
     assert_eq!(
         sheet.unbound_references,
-        SheetLines::One(SheetReferenceOptions {
+        SheetLines::One(SheetLine {
             file_reference: "absent.wav".into(),
             bound: None,
-            options: vec![]
+            choices: SheetLineChoices::ReadOnOpen
         })
     );
 }
@@ -822,10 +811,7 @@ async fn partial_sheet_keeps_assigned_and_missing_references_even_without_choice
 #[tokio::test]
 async fn codec_refusal_does_not_invent_a_current_assignment() {
     let tmp = TestFolder::new();
-    tmp.copy_fixture(
-        bae_audio::test_fixtures::audio_format_dir().join("placeholder-mp3.mp3"),
-        tmp.path().join("disc.mp3"),
-    );
+    write_mp3(&tmp, "disc.mp3");
     tmp.write("disc.cue", cue_sheet_text("disc.mp3", 1));
     let table = blank_table(&scan(tmp.path())).await;
     let MappingFileRow::Sheet(sheet) = &table_files(&table)[0] else {
@@ -835,14 +821,10 @@ async fn codec_refusal_does_not_invent_a_current_assignment() {
     assert_eq!(sheet.bound_audio, SheetLines::None);
     assert_eq!(
         sheet.unbound_references,
-        SheetLines::One(SheetReferenceOptions {
+        SheetLines::One(SheetLine {
             file_reference: "disc.mp3".into(),
             bound: None,
-            options: vec![SheetBindingOption {
-                file_id: "disc.mp3".into(),
-                name: "disc.mp3".into(),
-                offer: SheetBindingOffer::RefusedCodec { codec: "MP3".into() }
-            }],
+            choices: SheetLineChoices::ReadOnOpen,
         })
     );
 }
@@ -915,29 +897,21 @@ async fn a_multi_file_sheet_stays_described_when_ignored_without_probing() {
     let opens = ["first.flac", "second.flac"]
         .map(|name| bae_audio::test_reads::probes(&tmp.path().join(name)));
     let expected = vec![
-        SheetReferenceOptions {
+        SheetLine {
             file_reference: "first.wav".into(),
             bound: Some(MappingContainer {
                 file_id: "first.flac".into(),
                 name: "first.flac".into(),
             }),
-            options: vec![SheetBindingOption {
-                file_id: "first.flac".into(),
-                name: "first.flac".into(),
-                offer: SheetBindingOffer::Offered,
-            }],
+            choices: SheetLineChoices::ReadOnOpen,
         },
-        SheetReferenceOptions {
+        SheetLine {
             file_reference: "second.wav".into(),
             bound: Some(MappingContainer {
                 file_id: "second.flac".into(),
                 name: "second.flac".into(),
             }),
-            options: vec![SheetBindingOption {
-                file_id: "second.flac".into(),
-                name: "second.flac".into(),
-                offer: SheetBindingOffer::Offered,
-            }],
+            choices: SheetLineChoices::ReadOnOpen,
         },
     ];
     let table = blank_table(&files).await;

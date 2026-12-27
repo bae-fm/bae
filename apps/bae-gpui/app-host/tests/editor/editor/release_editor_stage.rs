@@ -1,13 +1,14 @@
 //! The whole release editor over a saved release's fake form.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeTrackTableSide;
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeTrackTableSide, RecordingBugReporter};
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::{
     AuditionActions, GpuiReleaseEditor, ReleaseEditorActionRow, ReleaseEditorCatalogs,
     ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup,
     ReleaseFormCommand, ReleaseSave, ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
+    SheetLineSource,
 };
 use gpui::{Context, Window};
 
@@ -31,6 +32,9 @@ fn commands() -> ReleaseEditorCommands {
                 open: Rc::new(|_, _, _, _| {}),
                 place: Rc::new(|_, _, _, _| {}),
                 bind: Rc::new(|_, _, _, _, _| {}),
+                choices: SheetLineSource::Listed(BugReports::new(Arc::new(
+                    RecordingBugReporter::default(),
+                ))),
             },
             audition: AuditionActions {
                 preview: Rc::new(|_, _| {}),

@@ -13,7 +13,7 @@ use gpui::TestAppContext;
 use super::{
     gpui_import_command_wait_tests::{clear, linked, unlink},
     gpui_import_folder_tests::{
-        drop_on_the_cover, over, sheet, sheet_sides, take_the_picture, unreadable,
+        bind_the_sheet, drop_on_the_cover, over, sheet, sheet_sides, take_the_picture, unreadable,
     },
     import_folder_stage::{FolderStage, Reads, FIRST, SECOND},
     release_table_fixtures::{one_side, track_row},
@@ -145,12 +145,6 @@ async fn an_import_pressed_while_the_shown_folder_is_read_again_runs(_cx: &mut T
 pub(super) fn place_the_sheet(stage: &mut FolderStage) {
     stage.window.input("Open the sides and discs", |input| input.click("sheet-place-disc.cue"));
     stage.window.input("Pick Disc 2", |input| input.click("menu-line-1"));
-}
-
-/// Gives the sheet of the draft's table its audio.
-pub(super) fn bind_the_sheet(stage: &mut FolderStage) {
-    stage.window.input("Open the audio choices", |input| input.click("sheet-audio-disc.cue"));
-    stage.window.input("Pick the container", |input| input.click("menu-line-0"));
 }
 
 /// The pane's changes that core got, in their order, of those `names` name.

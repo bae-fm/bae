@@ -26,6 +26,10 @@ impl DetailValue for crate::types::BridgeLeftOutAudio {
     type Core = bae_import::LeftOutAudio;
 }
 
+impl DetailValue for crate::types::BridgeSheetLineOptions {
+    type Core = Vec<bae_import::folder_scanner::SheetBindingOption>;
+}
+
 detail_subscription! {
     object: InvalidCandidateHeadSubscription,
     built by invalid_candidate_head,
@@ -120,4 +124,13 @@ detail_subscription! {
     value: crate::types::BridgeLeftOutAudio,
     id: Vec<u8> = bae_import::CandidateKey,
     read: crate::live_reads::LiveImportCandidateLeftOut,
+}
+
+detail_subscription! {
+    object: SheetLineChoicesSubscription,
+    built by sheet_line_choices,
+    snapshot: BridgeSheetLineChoicesSnapshot,
+    value: crate::types::BridgeSheetLineOptions,
+    id: crate::types::BridgeSheetLineId = crate::types::BridgeSheetLineId,
+    read: crate::live_reads::LiveSheetLineChoices,
 }

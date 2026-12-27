@@ -119,7 +119,7 @@ pub use import_list_handle::{
 };
 pub use import_reads::{
     CandidateIdentifyReads, FolderImagesQuery, ImportCandidateQueries, ImportPictureReads,
-    InvalidCandidateQueries,
+    InvalidCandidateQueries, SheetLineQueries,
 };
 pub use keyed_read::{KeyedRead, Shown};
 pub use launch_problems::LaunchProblems;

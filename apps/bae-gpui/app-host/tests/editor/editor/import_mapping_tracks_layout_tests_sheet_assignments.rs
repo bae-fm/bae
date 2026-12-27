@@ -2,8 +2,8 @@
 //! changed. Core splits the lines into the bound and the unbound.
 
 use bae_gpui_bae_kit::{
-    BridgeSheetBindingOffer, BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
-    BridgeSheetReferenceOptions,
+    BridgeSheetBindingOffer, BridgeSheetBound, BridgeSheetGroup, BridgeSheetLine,
+    BridgeSheetLineChoices, BridgeSheetLines,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::FakeReleaseEditSnapshot;
@@ -18,26 +18,34 @@ fn unchanged(_: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
 }
 
 /// The sheet's two lines: the first bound, the second bound only when `second_assigned`.
-fn assignment_references(second_assigned: bool) -> [BridgeSheetReferenceOptions; 2] {
+fn assignment_references(second_assigned: bool) -> [BridgeSheetLine; 2] {
     [
-        BridgeSheetReferenceOptions {
+        BridgeSheetLine {
             file_reference: "First.wav".into(),
             bound: Some(container("First.flac", "First.flac")),
-            options: vec![
-                offer("First.flac", "First.flac", BridgeSheetBindingOffer::Offered),
-                offer("Replacement.flac", "Replacement.flac", BridgeSheetBindingOffer::Offered),
-                offer(
-                    "Wrong.mp3",
-                    "Wrong.mp3",
-                    BridgeSheetBindingOffer::RefusedCodec { codec: "MP3".into() },
-                ),
-                offer("Short.flac", "Short.flac", BridgeSheetBindingOffer::RefusedTiming),
-            ],
+            choices: BridgeSheetLineChoices::Listed {
+                options: vec![
+                    offer("First.flac", "First.flac", BridgeSheetBindingOffer::Offered),
+                    offer("Replacement.flac", "Replacement.flac", BridgeSheetBindingOffer::Offered),
+                    offer(
+                        "Wrong.mp3",
+                        "Wrong.mp3",
+                        BridgeSheetBindingOffer::RefusedCodec { codec: "MP3".into() },
+                    ),
+                    offer("Short.flac", "Short.flac", BridgeSheetBindingOffer::RefusedTiming),
+                ],
+            },
         },
-        BridgeSheetReferenceOptions {
+        BridgeSheetLine {
             file_reference: "Second.wav".into(),
             bound: second_assigned.then(|| container("Second.flac", "Second.flac")),
-            options: vec![offer("Second.flac", "Second.flac", BridgeSheetBindingOffer::Offered)],
+            choices: BridgeSheetLineChoices::Listed {
+                options: vec![offer(
+                    "Second.flac",
+                    "Second.flac",
+                    BridgeSheetBindingOffer::Offered,
+                )],
+            },
         },
     ]
 }
@@ -48,14 +56,14 @@ fn assignment_sheet(second_assigned: bool) -> BridgeSheetGroup {
         let references = vec![first, second];
         (
             BridgeSheetBound::DescribesFiles { audio_file_count: 2 },
-            BridgeSheetLines::Several { references },
+            BridgeSheetLines::Several { lines: references },
             BridgeSheetLines::None,
         )
     } else {
         (
             BridgeSheetBound::Unresolved { requested: vec!["Second.wav".into()] },
-            BridgeSheetLines::One { reference: first },
-            BridgeSheetLines::One { reference: second },
+            BridgeSheetLines::One { line: first },
+            BridgeSheetLines::One { line: second },
         )
     };
     BridgeSheetGroup {
@@ -141,17 +149,19 @@ mod bound_cue_references_are_not_listed {
         let references = ["First", "Second"].map(|name| {
             let file = format!("{name}.flac");
             let offered = offer(&file, &file, BridgeSheetBindingOffer::Offered);
-            BridgeSheetReferenceOptions {
+            BridgeSheetLine {
                 file_reference: format!("{name}.wav"),
                 bound: Some(container(&file, &file)),
-                options: if has_offers { vec![offered] } else { Vec::new() },
+                choices: BridgeSheetLineChoices::Listed {
+                    options: if has_offers { vec![offered] } else { Vec::new() },
+                },
             }
         });
         BridgeSheetGroup {
             sheet_id: "Collection.cue".into(),
             name: "Collection.cue".into(),
             bound: BridgeSheetBound::DescribesFiles { audio_file_count: 2 },
-            bound_audio: BridgeSheetLines::Several { references: references.into() },
+            bound_audio: BridgeSheetLines::Several { lines: references.into() },
             unbound_references: BridgeSheetLines::None,
             assigned: Some(disc(1)),
             side_choices: vec![disc(1)],
