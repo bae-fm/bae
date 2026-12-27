@@ -404,8 +404,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     }
 
     /// The quality that the row of `codec` shows: the one chosen here while its write runs, else
-    /// the codec's own. Another device can change the codec while the write waits, and a bit
-    /// depth is no quality of a lossy codec, nor a bitrate of a lossless one.
+    /// the codec's own. A closed sheet's format write can change the codec while this write is
+    /// unanswered, since a reopened sheet does not wait for it, and a bit depth is no quality of
+    /// a lossy codec, nor a bitrate of a lossless one.
     fn presented_quality(&self, codec: &BridgeSaveCodec) -> BridgeSaveQuality {
         let stored = quality_of(codec);
         let shown = held_or(&self.chosen_quality, stored);
