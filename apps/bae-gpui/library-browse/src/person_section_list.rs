@@ -11,6 +11,7 @@ use bae_gpui_bae_kit_services::{
     BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads, PersonSectionEnd,
 };
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
+use url::Url;
 
 use crate::LibraryPageServices;
 
@@ -95,9 +96,31 @@ impl PersonSectionList {
     /// `most`, and the section's `shown` until the rows arrive.
     pub(crate) fn laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
         match each!(&self.rows, list => list.read(cx).section_end()) {
-            Some(PersonSectionEnd::Shown(rows)) => rows,
-            Some(PersonSectionEnd::Listed(rows)) => rows.min(section.most as usize),
+            Some(PersonSectionEnd::Shown(rows)) => *rows,
+            Some(PersonSectionEnd::Listed(rows) | PersonSectionEnd::Members { rows, .. }) => {
+                (*rows).min(section.most as usize)
+            }
             None => section.shown as usize,
+        }
+    }
+
+    /// The page the Discogs data notice of a membership section opens under the rows of one of
+    /// its views: the person's page where `on_person_page`, else the whole list. None where the
+    /// view shows no membership that Discogs named, until the rows arrive, and for a list of
+    /// another section.
+    pub(crate) fn discogs_notice_page(&self, on_person_page: bool, cx: &App) -> Option<Url> {
+        let PersonSectionRows::Members(members) = &self.rows else { return None };
+        match members.read(cx).section_end()? {
+            PersonSectionEnd::Members { discogs_pages, .. } => {
+                if on_person_page {
+                    discogs_pages.person_page.clone()
+                } else {
+                    discogs_pages.see_all.clone()
+                }
+            }
+            PersonSectionEnd::Shown(_) | PersonSectionEnd::Listed(_) => {
+                unreachable!("a delivery of a membership section names its Discogs pages")
+            }
         }
     }
 

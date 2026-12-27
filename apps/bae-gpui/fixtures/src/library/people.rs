@@ -66,6 +66,7 @@ const PICTURED: [&str; 16] = [
 pub struct Person {
     pub name: &'static str,
     bio: &'static str,
+    bio_source: BridgePersonSource,
     links: &'static [&'static str],
     also_known_as: &'static [&'static str],
     sections: Vec<Section>,
@@ -161,10 +162,17 @@ fn members_section(members: &[(&str, &str)]) -> Section {
         rows: BridgePeopleListRows::PersonMembers {
             count: rows.len() as u64,
             rows,
-            discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
+            // Discogs named the members, so the section has its data notice.
+            discogs_pages: BridgeMembershipDiscogsPages {
+                person_page: Some(DISCOGS_PAGE.parse().expect("a valid address")),
+                see_all: Some(DISCOGS_PAGE.parse().expect("a valid address")),
+            },
         },
     }
 }
+
+/// The page of the Discogs record each person of the boards links.
+const DISCOGS_PAGE: &str = "https://example.com/discogs/284731";
 
 const JUNO_BIO: &str = "Juno Vale is a singer and pianist who writes slow, close songs for voice \
 and piano. She made her first record in a borrowed church hall and has worked with the same \
@@ -189,7 +197,14 @@ const JUNO_LINKS: &[&str] = &[
 ];
 
 fn juno_with(sections: Vec<Section>) -> Person {
-    Person { name: "Juno Vale", bio: JUNO_BIO, links: JUNO_LINKS, also_known_as: &[], sections }
+    Person {
+        name: "Juno Vale",
+        bio: JUNO_BIO,
+        bio_source: BridgePersonSource::Wikipedia,
+        links: JUNO_LINKS,
+        also_known_as: &[],
+        sections,
+    }
 }
 
 pub fn juno() -> Person {
@@ -222,6 +237,7 @@ concert. They rehearse four days a week in a converted schoolroom, and they play
 whenever the music allows it. Their records of new music have been commissioned by festivals \
 across the country, and they give one open rehearsal each month. They also teach young quartets, \
 and several of their students now play in orchestras and chamber groups of their own.",
+        bio_source: BridgePersonSource::Wikipedia,
         links: &["Wikipedia", "Website", "Discogs"],
         also_known_as: &[],
         sections: vec![
@@ -247,6 +263,7 @@ of her songs on a guitar she bought second-hand as a student, and records them i
 Her live shows mix new songs with old ones, and she is known for rewriting a verse on the night. \
 She has produced records for younger singers, and she keeps a small label that releases one \
 album a year, always on vinyl first.",
+        bio_source: BridgePersonSource::Wikipedia,
         links: &["Wikipedia", "Website", "Discogs", "MusicBrainz", "Wikidata"],
         also_known_as: &["Mara Quil"],
         sections: vec![
@@ -293,6 +310,7 @@ records with the Northlight String Quartet. Her scores are known for their long,
 for leaving room for the players to breathe. She wrote her first quartet for a friend's wedding, \
 and the piece has since been played in more than thirty countries. She also arranges folk songs \
 for strings, and spends part of each year as a guest teacher at a small conservatory by the sea.",
+        bio_source: BridgePersonSource::Discogs,
         links: &["Wikipedia", "Discogs", "MusicBrainz"],
         also_known_as: &[],
         sections: vec![
@@ -355,18 +373,16 @@ fn page(person: &Person) -> FakePeopleFixtures {
         linked: vec![BridgeLinkedRecord {
             catalog: BridgeLookupCatalog::Discogs,
             record_id: "284731".into(),
-            url: "https://example.com/discogs/284731".into(),
+            url: DISCOGS_PAGE.into(),
         }],
         unlinked: vec![BridgeLookupCatalog::MusicBrainz],
     };
     fixtures.head.set(id.clone(), vec![Ok(Some(head))]);
     let text = BridgePersonShownText {
-        bio: Some(BridgePersonBio {
-            text: person.bio.into(),
-            source: BridgePersonSource::Wikipedia,
-        }),
+        bio: Some(BridgePersonBio { text: person.bio.into(), source: person.bio_source }),
         links: Some(person.links.iter().map(|name| web_link(name)).collect()),
-        discogs_page: None,
+        discogs_page: (person.bio_source == BridgePersonSource::Discogs)
+            .then(|| DISCOGS_PAGE.parse().expect("a valid address")),
     };
     fixtures.shown_text.set((id.clone(), "en-US".into()), vec![Ok(text)]);
     let sections: Vec<_> = person

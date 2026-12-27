@@ -142,6 +142,9 @@ pub struct FakePeople {
     edits: Mutex<Vec<BridgePersonEdit>>,
     /// What each person's next edits answer in place of the fixture's answer.
     edit_answers: Mutex<HashMap<String, Result<BridgePersonHead, BridgeError>>>,
+    /// The live reads of the bio, links and Discogs page each person page shows, by person and
+    /// language.
+    shown_texts: Mutex<KeyedReaders<(String, String), BridgePersonShownText>>,
     /// The live reads of the person pages, by the person or the list they read.
     sections: Mutex<KeyedReaders<String, BridgePersonSections>>,
     windows: Mutex<KeyedReaders<String, BridgePeopleListView>>,
@@ -160,6 +163,7 @@ impl FakePeople {
             kept: Mutex::default(),
             previews: Mutex::default(),
             catalog_people: Mutex::default(),
+            shown_texts: Mutex::default(),
             fixtures,
             works,
             heads: Arc::default(),
@@ -201,6 +205,12 @@ impl FakePeople {
     /// The library holds `head` from now on, which each read of that person's head hears.
     pub fn answer_head(&self, head: BridgePersonHead) {
         self.heads.lock().unwrap().publish(head.person_id.clone(), head);
+    }
+
+    /// Answer the live reads of what the person's page shows in `language` again.
+    pub fn answer_shown_text(&self, person_id: &str, language: &str, text: BridgePersonShownText) {
+        let key = (person_id.to_owned(), language.to_owned());
+        self.shown_texts.lock().unwrap().owe(&key, text);
     }
 
     /// Answer the live reads of the preview of a merge of the two again.
@@ -516,7 +526,10 @@ impl PersonReads for FakePeople {
         id: String,
         language: String,
     ) -> Result<Arc<PulledValues<BridgePersonShownText>>, BridgeError> {
-        self.read("subscribe_person_shown_text", (id, language), &self.fixtures.shown_text)
+        let (name, key) = ("subscribe_person_shown_text", (id, language));
+        let read = self.queue(name, &key, &self.fixtures.shown_text)?;
+        self.shown_texts.lock().unwrap().point(key, &read);
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 }
 

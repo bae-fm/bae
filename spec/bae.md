@@ -1731,7 +1731,7 @@ spelled it differently prints the artist's own name.
 credited person, whatever they did. Its header shows the person's main picture
 and name and, under the name, the person's other names when they
 have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
-in the library's first language. On macOS, iOS and Android, when the bio or
+in the library's first language. When the bio or
 the main picture is from
 Discogs, Discogs' data notice (§2.5, *Discogs' data notice*) ends the header,
 after the bio, opens the person's Discogs record, and takes the place of the
@@ -1811,7 +1811,7 @@ They sync and show offline like the rest of the page. A catalog states them for
 the person linked to it: MusicBrainz' member-of-band relationships with their
 instruments, else Discogs' members and groups, which name no instrument. Each row
 also keeps the catalog that named it, the one of the lookup that wrote the row
-last. On macOS, iOS and Android, *Members* and *Member of* end with Discogs'
+last. *Members* and *Member of* end with Discogs'
 data notice (§2.5, *Discogs' data notice*) when Discogs named a membership among the rows they show: the first
 five on the person's page, and each of them in the whole list that *See all*
 opens. The notice arrives with the rows and opens the Discogs record of the

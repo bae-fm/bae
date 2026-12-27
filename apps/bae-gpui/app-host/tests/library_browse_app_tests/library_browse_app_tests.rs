@@ -1,6 +1,7 @@
 mod browse_list_kept_scroll_tests;
 mod library_page_tiles_tests;
 mod merge_stage;
+mod person_discogs_notice_tests;
 mod person_edit_stage;
 mod person_editor_accessibility_tests;
 mod person_editor_interaction_tests;

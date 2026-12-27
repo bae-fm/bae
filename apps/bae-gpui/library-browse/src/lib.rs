@@ -8,11 +8,12 @@ use bae_gpui_bae_kit_services::{
     ImageCore, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
 };
 use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_library_kit::LibraryBrowseSession;
 use bae_gpui_page_heading::LibraryPageScrolls;
 use bae_gpui_picture_gallery::{PictureDialog, PictureServices};
 use bae_gpui_services::{
-    ui_store::show_link_failure,
+    ui_store::{show_link_failure, web_page_opener},
     web_links::{OpenPage, WebLinkError},
 };
 use gpui::{App, Entity, Task, Window, WindowId};
@@ -135,6 +136,13 @@ impl<S, H: ImageCore> LibraryPageServices<S, H> {
             "The person disappeared before the action on them.",
         );
         self.pictures.show_error(window, &error, cx);
+    }
+
+    /// What opens the page of a Discogs data notice: one that does not open says so in the
+    /// window's alert.
+    fn web_page_opener(&self) -> OpenWebPage {
+        let (ui, strings) = (self.pictures.ui().clone(), self.pictures.strings().clone());
+        web_page_opener(self.open_page.clone(), ui, strings)
     }
 
     /// What says in a window's alert that a link did not open.

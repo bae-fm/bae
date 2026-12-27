@@ -540,6 +540,19 @@ reason = "SwiftUI's scroll views and lazy stacks stop at their ends, choose the 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_page_gives_its_keys_to_the_page",
+]
+reason = "This test checks where the GPUI app's keys are once the notice's link leaves the page. The Mac app has no code for keys on the notice."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::a_picture_from_discogs_alone_brings_the_notice",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::members_discogs_did_not_name_have_no_notice",
+]
+reason = "The GPUI page builds the rows under its header and under Members itself, so these tests check which of them it builds."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_list_interaction_tests.rs::a_row_answers_the_keyboard",
 ]
 reason = "The Mac's row is a SwiftUI button, which answers Tab and Space with no code of bae's, and a GPUI row handles them itself."
@@ -5064,10 +5077,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::aBioFromAnotherSourceHasNoDiscogsNotice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::seeAllHasTheNoticeForMembersThePageDoesNotShow",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::theDiscogsNoticeOpensThePageWithTheData",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::theMembersDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::aPickedDiscogsBioBringsTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::fieldsWithNoDiscogsPageHaveNoNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::theFieldsNoticeOpensTheRecordPage",

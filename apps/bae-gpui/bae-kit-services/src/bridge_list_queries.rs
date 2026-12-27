@@ -1,21 +1,24 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeAlbumGridWindowGroup, BridgeError, BridgeRowsOnScreen,
+    diagnostics::BugReports, BridgeAlbumGridWindowGroup, BridgeError, BridgeMembershipDiscogsPages,
+    BridgeRowsOnScreen,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 
 /// Where a section of a person's page ends, as a delivery of its list's rows says.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum PersonSectionEnd {
     /// The page shows the list's first rows, this many.
     Shown(usize),
-    /// The section has this many rows.
+    /// An album or role section of this many albums.
     Listed(usize),
+    /// A membership section of `rows` people, with where its Discogs data notice leads.
+    Members { rows: usize, discogs_pages: BridgeMembershipDiscogsPages },
 }
 
 /// What a delivery of a list's rows says beside them, by the kind of list.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum BesideRows<Mark = ()> {
     /// A list whose window says nothing beside its rows.
     Nothing,
@@ -34,7 +37,7 @@ pub enum BesideRows<Mark = ()> {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ListViewDelivery<Row, Mark = ()> {
     pub start: usize,
     pub rows: Vec<Row>,

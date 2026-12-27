@@ -58,20 +58,24 @@ const BIO: &str = "Juno Vale is a singer and pianist who writes slow, close song
 enum State {
     AlbumsAndARole,
     OtherNames,
+    DiscogsNotice,
     Members,
     NoPicture,
     MenuOpen,
     SectionHeadingHeld,
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.person-page.albums-and-a-role", |w, cx| {
         draw(State::AlbumsAndARole, px(864.), w, cx)
     }),
     component("gpui.component.person-page.other-names", |w, cx| {
         draw(State::OtherNames, px(286.), w, cx)
     }),
-    component("gpui.component.person-page.members", |w, cx| draw(State::Members, px(466.), w, cx)),
+    component("gpui.component.person-page.discogs-notice", |w, cx| {
+        draw(State::DiscogsNotice, px(303.), w, cx)
+    }),
+    component("gpui.component.person-page.members", |w, cx| draw(State::Members, px(483.), w, cx)),
     component("gpui.component.person-page.no-picture", |w, cx| {
         draw(State::NoPicture, px(286.), w, cx)
     }),
@@ -289,7 +293,8 @@ fn fixtures(state: State, images: &FakeImages, scale: f32) -> FakePeopleFixtures
             link(BridgeLinkSite::Website, "https://example.invalid/website"),
             link(BridgeLinkSite::Discogs, "https://example.invalid/discogs"),
         ]),
-        discogs_page: None,
+        discogs_page: (state == State::DiscogsNotice)
+            .then(|| "https://example.invalid/discogs".parse().expect("a valid address")),
     };
     fixtures.shown_text.set((PERSON.into(), "en-US".into()), vec![Ok(shown)]);
 
@@ -362,7 +367,12 @@ fn sections(
             answer(images, "Northlight String Quartet", ThemeSize::ROW_ARTWORK, scale);
             let rows = BridgePeopleListRows::PersonMembers {
                 count: 2,
-                discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
+                discogs_pages: BridgeMembershipDiscogsPages {
+                    person_page: Some(
+                        "https://example.invalid/discogs".parse().expect("a valid address"),
+                    ),
+                    see_all: None,
+                },
                 rows: vec![
                     member("Northlight String Quartet", "Piano", true),
                     member("The Low Hours", "Voice and piano", false),
@@ -406,7 +416,7 @@ fn sections(
             fixtures.lists.set(key(&kind), vec![Ok(rows)]);
             vec![section(kind, 8)]
         }
-        State::OtherNames | State::NoPicture | State::MenuOpen => Vec::new(),
+        State::OtherNames | State::DiscogsNotice | State::NoPicture | State::MenuOpen => Vec::new(),
     }
 }
 

@@ -186,9 +186,12 @@ pub(crate) fn merge_candidates(
 /// a person's page.
 fn beside_rows(rows: &BridgePeopleListRows) -> BesideRows {
     let end = match rows {
-        BridgePeopleListRows::Albums { count, .. }
-        | BridgePeopleListRows::PersonMembers { count, .. } => {
-            PersonSectionEnd::Listed(*count as usize)
+        BridgePeopleListRows::Albums { count, .. } => PersonSectionEnd::Listed(*count as usize),
+        BridgePeopleListRows::PersonMembers { count, discogs_pages, .. } => {
+            PersonSectionEnd::Members {
+                rows: *count as usize,
+                discogs_pages: discogs_pages.clone(),
+            }
         }
         BridgePeopleListRows::PersonWorks { shown, .. } => PersonSectionEnd::Shown(*shown as usize),
         BridgePeopleListRows::ComposerPage { .. }

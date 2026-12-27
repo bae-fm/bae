@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_views::{
     GpuiNotice, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
     VisiblePositions,
 };
-use bae_gpui_components::{Artwork, ArtworkMask};
+use bae_gpui_components::{Artwork, ArtworkMask, GpuiDiscogsDataNotice};
 use bae_gpui_library_kit::{
     LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
 };
@@ -46,7 +46,8 @@ const BIO_LINES: usize = 4;
 #[derive(Clone, PartialEq)]
 pub(crate) enum Row {
     Head,
-    Bio,
+    /// The end of the header: the bio and Discogs' data notice.
+    HeadEnd,
     /// The section's title and person over its whole list.
     Title(BridgePersonSectionKind),
     Heading(BridgePersonSectionKind),
@@ -57,7 +58,8 @@ pub(crate) enum Row {
         kind: BridgePersonSectionKind,
         index: usize,
     },
-    /// The space under a section's rows.
+    /// What is under a section's rows: the notice of a membership section, and on the preview
+    /// the space before the next section.
     SectionEnd(BridgePersonSectionKind),
 }
 
@@ -77,12 +79,12 @@ fn element_key(kind: &BridgePersonSectionKind) -> String {
 }
 
 impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
-    /// The rows the preview shows: the header, the bio and each section's first rows.
+    /// The rows the preview shows: the header with its end and each section's first rows.
     pub(crate) fn preview_rows(&self, cx: &Context<Self>) -> Vec<Row> {
         let reader = self.shown.reader.read(cx);
         let mut rows = vec![Row::Head];
-        if reader.shown_text().is_some_and(|text| text.bio.is_some()) {
-            rows.push(Row::Bio);
+        if self.has_head_end(cx) {
+            rows.push(Row::HeadEnd);
         }
         let Some(columns) = self.columns else { return rows };
         let Some(sections) = reader.sections() else { return rows };
@@ -132,8 +134,15 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 positions
             };
             rows.extend((0..count).map(|index| Row::Item { kind: kind.clone(), index }));
+            rows.push(Row::SectionEnd(kind.clone()));
         }
         rows
+    }
+
+    /// Whether the header ends with the bio or with Discogs' data notice.
+    fn has_head_end(&self, cx: &Context<Self>) -> bool {
+        let text = self.shown.reader.read(cx).shown_text();
+        text.is_some_and(|text| text.bio.is_some() || text.discogs_page.is_some())
     }
 
     /// The row at `index` of the list that shows.
@@ -160,12 +169,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let frame = if last { frame.pb(GpuiLibraryPage::INSET) } else { frame };
         let content = match row {
             Row::Head => {
-                let reader = self.shown.reader.read(cx);
-                let has_bio = reader.shown_text().is_some_and(|text| text.bio.is_some());
-                let below = if has_bio { ThemeSpace::EDGE } else { ThemeSpace::SECTION };
+                let below =
+                    if self.has_head_end(cx) { ThemeSpace::EDGE } else { ThemeSpace::SECTION };
                 div().pb(below).child(self.head(theme, window, cx)).into_any_element()
             }
-            Row::Bio => self.bio(theme, cx),
+            Row::HeadEnd => self.head_end(theme, cx),
             Row::Title(kind) => self.title(&kind, theme, cx),
             Row::Heading(kind) => div()
                 .pb(ThemeSpace::GROUP)
@@ -176,7 +184,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 let reporter = reporters.iter().find(|(other, _)| *other == kind);
                 self.item(&kind, index, reporter.map(|(_, reporter)| reporter), window, cx)
             }
-            Row::SectionEnd(_) => div().h(ThemeSpace::SECTION).into_any_element(),
+            Row::SectionEnd(kind) => self.section_end(&kind, theme, cx),
         };
         frame.child(content).into_any_element()
     }
@@ -354,30 +362,45 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             .into_any_element()
     }
 
-    /// The bio cut at four lines, with where it came from.
-    fn bio(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
+    /// The bio cut at four lines with where it came from, and Discogs' data notice while the
+    /// bio or the main picture is Discogs'.
+    fn head_end(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
         let text = self.shown.reader.read(cx).shown_text();
-        let bio =
-            text.and_then(|text| text.bio.as_ref()).expect("the bio's row is built from the bio");
-        let strings = self.services.pictures.strings().read(cx);
-        let credit = credit(bio.source, strings);
-        let text = SharedString::from(bio.text.clone());
-        let page = cx.weak_entity();
-        let more = GpuiCutText {
-            text,
-            lines: BIO_LINES,
-            expanded: self.shown.bio_expanded,
-            more: "person-bio-more".into(),
-            more_label: text!(strings, Localizable, "More").into_owned().into(),
-            expand: Rc::new(move |_, cx| {
-                // A released page has no bio to show whole.
-                page.update_unless_released(cx, |page, cx| {
-                    page.shown.bio_expanded = true;
-                    cx.notify();
-                });
-            }),
+        let text = text.expect("the header's end is built from the shown text");
+        let (bio, page) = (text.bio.clone(), text.discogs_page.clone());
+        let bio = bio.map(|bio| {
+            let strings = self.services.pictures.strings().read(cx);
+            (SharedString::from(bio.text), credit(bio.source, strings))
+        });
+        let bio = bio.map(|(text, credit)| {
+            let strings = self.services.pictures.strings().read(cx);
+            let more_label = text!(strings, Localizable, "More").into_owned().into();
+            let page = cx.weak_entity();
+            let cut = GpuiCutText {
+                text,
+                lines: BIO_LINES,
+                expanded: self.shown.bio_expanded,
+                more: "person-bio-more".into(),
+                more_label,
+                expand: Rc::new(move |_, cx| {
+                    // A released page has no bio to show whole.
+                    page.update_unless_released(cx, |page, cx| {
+                        page.shown.bio_expanded = true;
+                        cx.notify();
+                    });
+                }),
+                theme,
+            };
+            (cut, credit)
+        });
+        let (cut, credit) = bio.map_or((None, None), |(cut, credit)| (Some(cut), credit));
+        let notice = page.map(|page| GpuiDiscogsDataNotice {
+            id: "person-head-discogs-data-notice".into(),
+            page,
+            on_stage: false,
             theme,
-        };
+            open: self.services.web_page_opener(),
+        });
         GpuiThemeTextStyle::BODY
             .styled_div(true)
             .max_w(BIO_WIDTH)
@@ -385,14 +408,43 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             .flex()
             .flex_col()
             .gap(ThemeSpace::INLINE)
-            .child(more)
-            .child(
+            .children(cut)
+            .children(credit.map(|credit| {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                    .child(shown_text(credit, cx)),
-            )
+                    .child(shown_text(credit, cx))
+            }))
+            .children(notice)
             .into_any_element()
+    }
+
+    /// Discogs' data notice under the rows of a membership section, when Discogs named a
+    /// membership the view shows, and on the preview the space before the next section.
+    fn section_end(
+        &self,
+        kind: &BridgePersonSectionKind,
+        theme: GpuiTheme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let on_person_page = self.shown.see_all.is_none();
+        let page = self
+            .list_index(kind)
+            .and_then(|index| self.shown.lists[index].1.discogs_notice_page(on_person_page, cx));
+        let notice = page.map(|page| {
+            let notice = GpuiDiscogsDataNotice {
+                id: ElementId::Name(
+                    format!("person-{}-discogs-data-notice", element_key(kind)).into(),
+                ),
+                page,
+                on_stage: false,
+                theme,
+                open: self.services.web_page_opener(),
+            };
+            div().pt(ThemeSpace::INLINE).child(notice)
+        });
+        let below = if on_person_page { ThemeSpace::SECTION } else { px(0.) };
+        div().children(notice).child(div().h(below)).into_any_element()
     }
 
     /// The notice of a section whose first read failed: boxed in the preview, centered where
@@ -617,13 +669,13 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     }
 }
 
-/// The line under a bio that says where it came from.
-fn credit(source: BridgePersonSource, strings: &Strings) -> SharedString {
-    match source {
+/// The line under a bio that says where it came from; none for Discogs, whose data notice says
+/// so.
+fn credit(source: BridgePersonSource, strings: &Strings) -> Option<SharedString> {
+    let words = match source {
         BridgePersonSource::Wikipedia => text!(strings, Localizable, "From Wikipedia"),
-        BridgePersonSource::Discogs => text!(strings, Core, "ui.gpui.person.from_discogs"),
+        BridgePersonSource::Discogs => return None,
         BridgePersonSource::MusicBrainz => text!(strings, Localizable, "From MusicBrainz"),
-    }
-    .into_owned()
-    .into()
+    };
+    Some(words.into_owned().into())
 }

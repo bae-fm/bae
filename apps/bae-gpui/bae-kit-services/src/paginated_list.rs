@@ -649,8 +649,8 @@ where
 
     /// Where the latest window's answer ends the section of a person's page that the list is,
     /// as [`BesideRows::PersonSection`]; None until a window answers.
-    pub fn section_end(&self) -> Option<PersonSectionEnd> {
-        self.window.as_ref().map(|window| match window.beside {
+    pub fn section_end(&self) -> Option<&PersonSectionEnd> {
+        self.window.as_ref().map(|window| match &window.beside {
             BesideRows::PersonSection(end) => end,
             _ => panic!("a delivery of a person's section says where the section ends"),
         })
