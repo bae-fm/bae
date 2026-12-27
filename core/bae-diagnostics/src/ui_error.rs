@@ -6,6 +6,7 @@ mod reset;
 mod retry;
 pub use class::UiErrorClass;
 
+use crate::{ErrorFields, TypedError};
 use serde::{Deserialize, Serialize};
 
 /// The kind of diagnostic failure. The UI shows one generic localized line per
@@ -332,17 +333,29 @@ impl UiError {
 /// A caller's own error, with the category a surface words it in: what a
 /// crate gets back from code it calls through a function or trait whose error
 /// type it cannot name, such as the opening of a picture's original for a
-/// tile cut, or the fetch of a person's picture.
+/// tile cut, or the fetch of a person's picture. A bug's report describes it
+/// as it describes the caller's error.
 #[derive(Debug)]
 pub struct CategorizedError {
     pub category: UiErrorCategory,
-    source: Box<dyn std::error::Error + Send + Sync>,
+    source: Box<dyn DescribedError>,
+}
+
+/// An error that a bug's report can describe.
+trait DescribedError: std::error::Error + TypedError + Send + Sync {}
+
+impl<E: std::error::Error + TypedError + Send + Sync> DescribedError for E {}
+
+impl TypedError for CategorizedError {
+    fn record(&self, fields: &mut ErrorFields) {
+        self.source.record(fields);
+    }
 }
 
 impl CategorizedError {
     pub fn new(
         category: UiErrorCategory,
-        source: impl std::error::Error + Send + Sync + 'static,
+        source: impl std::error::Error + TypedError + Send + Sync + 'static,
     ) -> Self {
         Self { category, source: Box::new(source) }
     }

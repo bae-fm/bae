@@ -1,6 +1,8 @@
 use super::*;
+use bae_catalogs::person_fill::PictureFetchError;
 use bae_catalogs::remote_image::RemoteImageFailure;
 use bae_catalogs::test_image_host::{cover_png, RemoteImageHost};
+use bae_diagnostics::CategorizedError;
 
 /// A test store of the local cache's part, which the returned folder holds.
 async fn test_store() -> (Store, bae_util::test_files::TestFolder) {
@@ -29,6 +31,31 @@ async fn held(store: &Store) -> (u64, u64) {
 
 fn image(byte: u8) -> DiskImageEntry {
     DiskImageEntry::Image(RemoteImage { bytes: vec![byte; 400], content_type: ContentType::Jpeg })
+}
+
+/// A person's picture that the cache could not keep names each step in its
+/// report, and the database's code.
+#[test]
+fn a_full_database_reaches_a_picture_failures_report() {
+    let full =
+        rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_FULL), None);
+    let error = ImageCacheError::Store(DbError::Sqlite(full));
+    let failure = PictureFetchError::Image(CategorizedError::new(error.category(), error));
+
+    let fields: Vec<_> = ErrorFields::of(&failure).iter().collect();
+
+    assert_eq!(
+        fields,
+        [
+            (
+                "kind",
+                "PictureFetchError::Image > ImageCacheError::Store > bae_store::DbError::Sqlite \
+                 > rusqlite::Error::SqliteFailure"
+                    .to_string()
+            ),
+            ("sqlite_code", rusqlite::ffi::SQLITE_FULL.to_string()),
+        ]
+    );
 }
 
 #[tokio::test]

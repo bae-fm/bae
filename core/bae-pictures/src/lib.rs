@@ -18,6 +18,7 @@ mod turn;
 #[cfg(libvips)]
 mod vips;
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 pub use bae_types::picture_step::PictureStep;
 pub use bae_types::picture_turn::PictureTurn;
 pub use copy::{make_copy, make_copy_of_bytes, CopyFormat, PictureCopy};
@@ -46,6 +47,16 @@ pub enum PicturesError {
     /// reads.
     #[error("the picture's job was cancelled")]
     Cancelled,
+}
+
+impl TypedError for PicturesError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, PicturesError { Read, Write, Vips, NoLibvips, Cancelled }));
+        match self {
+            Self::Read(error) | Self::Write(error) => error.record(fields),
+            Self::Vips(_) | Self::NoLibvips | Self::Cancelled => {}
+        }
+    }
 }
 
 #[cfg(all(test, libvips))]

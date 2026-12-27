@@ -50,6 +50,8 @@ bae-catalogs = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 # Encodes the pictures the tile tests cut.
 png = { workspace = true }
+# A full database, for the report of a picture the cache could not keep.
+rusqlite = { workspace = true }
 
 [features]
 # The caches over a temporary folder, for the tests of crates that hold them.

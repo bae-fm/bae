@@ -69,7 +69,7 @@ impl TypedError for CatalogError {
             Self::Wikidata(error) => fields.cause(error),
             Self::Discogs(error) => fields.cause(error),
             Self::InvalidKey(error) => fields.cause(error),
-            Self::RemoteImage(error) => fields.cause(error),
+            Self::RemoteImage(error) => error.record(fields),
             Self::DiscogsNotConfigured | Self::SourceData { .. } => {}
         }
     }

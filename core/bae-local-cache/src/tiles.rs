@@ -55,8 +55,8 @@ impl TypedError for TilesError {
             TilesError { Open, Pictures, Store, Task, Shared, Panicked, NoTile, Missing }
         ));
         match self {
-            Self::Open(error) => fields.cause(error),
-            Self::Pictures(error) => fields.cause(error),
+            Self::Open(error) => error.record(fields),
+            Self::Pictures(error) => error.record(fields),
             Self::Store(error) => error.record(fields),
             Self::Task(failed) => failed.record(fields),
             Self::Shared(error) => error.record(fields),

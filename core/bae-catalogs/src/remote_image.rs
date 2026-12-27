@@ -2,6 +2,7 @@
 //! behind each cover with its downscaled copies, and the download of an image
 //! from its host.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type::ContentType;
 
 mod archive;
@@ -31,6 +32,13 @@ pub struct RemoteImageError {
     /// The service, by its own name ([`service_of`]).
     pub service: String,
     pub failure: RemoteImageFailure,
+}
+
+impl TypedError for RemoteImageError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(name RemoteImageError));
+        self.failure.record(fields);
+    }
 }
 
 impl RemoteImageError {
@@ -75,6 +83,16 @@ pub enum RemoteImageFailure {
     /// person picked an address nothing had said holds an image.
     #[error("no image is served at {url}")]
     NoImage { url: String },
+}
+
+impl TypedError for RemoteImageFailure {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, RemoteImageFailure { Unusable, Transport, Status, NoImage }));
+        match self {
+            Self::Transport { error, .. } => fields.cause(error),
+            Self::Unusable { .. } | Self::Status { .. } | Self::NoImage { .. } => {}
+        }
+    }
 }
 
 impl std::fmt::Debug for RemoteImageError {

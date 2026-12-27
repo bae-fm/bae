@@ -1,5 +1,6 @@
 //! The ways starting a cast fails, and the class a surface words each in.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::task_failure::TaskFailed;
 
 use crate::airplay::UnreadableSetting;
@@ -84,6 +85,61 @@ pub(crate) enum CastError {
     /// this one connected. Playback stayed where it was.
     #[error("the cast was called off before it started")]
     CalledOff,
+}
+
+impl TypedError for CastError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            CastError {
+                Disabled,
+                DeviceNotFound,
+                Connect,
+                Serving,
+                AirPlayPairingFailed,
+                AirPlayLockedOut,
+                AirPlayBusy,
+                AirPlayBackOff,
+                AirPlayNotPairing,
+                AirPlayFull,
+                AirPlayUnreachable,
+                AirPlayHomeOnly,
+                AirPlayAdminsOnly,
+                AirPlayOwnerOnly,
+                AirPlayEncryptionUnsupported,
+                AirPlayUnreadableSettings,
+                PairingKeys,
+                KeptPairingUnreadable,
+                Internal,
+                Setting,
+                DeviceName,
+                CalledOff,
+            }
+        ));
+        match self {
+            Self::PairingKeys(error) => fields.cause(error),
+            Self::Internal(failed) => failed.record(fields),
+            Self::Setting(error) | Self::DeviceName(error) => error.record(fields),
+            Self::Disabled
+            | Self::DeviceNotFound
+            | Self::Connect(_)
+            | Self::Serving(_)
+            | Self::AirPlayPairingFailed { .. }
+            | Self::AirPlayLockedOut { .. }
+            | Self::AirPlayBusy { .. }
+            | Self::AirPlayBackOff { .. }
+            | Self::AirPlayNotPairing { .. }
+            | Self::AirPlayFull { .. }
+            | Self::AirPlayUnreachable { .. }
+            | Self::AirPlayHomeOnly { .. }
+            | Self::AirPlayAdminsOnly { .. }
+            | Self::AirPlayOwnerOnly { .. }
+            | Self::AirPlayEncryptionUnsupported
+            | Self::AirPlayUnreadableSettings(_)
+            | Self::KeptPairingUnreadable(_)
+            | Self::CalledOff => {}
+        }
+    }
 }
 
 impl CastError {

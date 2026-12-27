@@ -8,7 +8,7 @@ use bae_catalogs::person_fill::PictureImages;
 use bae_catalogs::remote_image::{
     send_image_request, ImageResponse, RemoteImage, RemoteImageError,
 };
-use bae_diagnostics::Diagnostics;
+use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_store::{DbError, Store};
 use bae_util::content_type::ContentType;
 use bae_util::http::Http;
@@ -37,6 +37,17 @@ pub enum ImageCacheError {
     /// an address.
     #[error("the image cache's table failed: {0}")]
     Store(DbError),
+}
+
+impl TypedError for ImageCacheError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, ImageCacheError { Image, Task, Store }));
+        match self {
+            Self::Image(error) => error.record(fields),
+            Self::Task(failed) => failed.record(fields),
+            Self::Store(error) => error.record(fields),
+        }
+    }
 }
 
 impl std::fmt::Debug for ImageCacheError {

@@ -591,6 +591,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_baeium": [
@@ -598,6 +599,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_linux": [
@@ -605,6 +607,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows": [
@@ -612,6 +615,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -619,6 +623,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:tokio-1.53.3",
         ],
         "//conditions:default": [],

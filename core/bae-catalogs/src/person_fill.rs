@@ -318,7 +318,7 @@ impl TypedError for PictureFetchError {
         fields.kind(error_kind!(self, PictureFetchError { Catalog, Image, Resize }));
         match self {
             Self::Catalog(error) => error.record(fields),
-            Self::Image(error) => fields.cause(error),
+            Self::Image(error) => error.record(fields),
             Self::Resize(error) => error.record(fields),
         }
     }

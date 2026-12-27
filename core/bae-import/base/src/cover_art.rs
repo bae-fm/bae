@@ -145,7 +145,7 @@ impl TypedError for PictureError {
         match self {
             Self::Open { error, .. } => error.record(fields),
             Self::ModifiedTime(error) => error.record(fields),
-            Self::Pictures(error) => fields.cause(error),
+            Self::Pictures(error) => error.record(fields),
             Self::Task(failed) => failed.record(fields),
             Self::Db(error) => error.record(fields),
             Self::NoArt(refusal) => refusal.record(fields),
