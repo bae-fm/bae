@@ -551,7 +551,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 _,
             ) => {
                 if let Some(PendingOpen { edition, .. }) = self.opens.drain(..).next_back() {
-                    show_folder_without_library(cx, edition, &self.reporter);
+                    show_folder_without_library(cx, edition, &self.strings);
                 }
             }
         }

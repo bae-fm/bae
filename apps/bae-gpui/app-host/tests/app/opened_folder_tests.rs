@@ -51,9 +51,11 @@ async fn opening_app(library: FakeLibrary) -> FakeApp {
     app
 }
 
-/// Expects one window beside the app's, which says to open a library first, and that core was
-/// given no folder. Then closes that notice.
-fn assert_no_library_reported(app: &mut FakeApp) {
+const NO_LIBRARY: [&str; 2] = ["No library open", "Open a library, then add the folder again."];
+
+/// Expects one window beside the app's, which says `said`, that a library is to be opened first,
+/// and that core was given no folder. Then closes that notice.
+fn assert_no_library_reported(app: &mut FakeApp, said: [&str; 2]) {
     let main = app.root.window_id();
     let mut beside = app.cx.windows();
     beside.retain(|window| window.window_id() != main);
@@ -62,8 +64,8 @@ fn assert_no_library_reported(app: &mut FakeApp) {
     let words = notice.painted_words();
     // A notice keeps its last two words on one line, with a no-break space between them.
     let words: Vec<_> = words.iter().map(|said| said.replace('\u{a0}', " ")).collect();
-    for expected in ["No library open", "Open a library, then add the folder again."] {
-        assert!(words.iter().any(|said| said == expected), "{expected}: {words:?}");
+    for expected in said {
+        assert!(words.iter().any(|word| word == expected), "{expected}: {words:?}");
     }
     assert!(app.host.line.arguments("add_watched_folder").is_empty());
     notice.click("launch-close");
@@ -107,7 +109,21 @@ async fn folder_of_a_failed_opening_is_reported(_cx: &mut TestAppContext) {
     app.host.line.release("open_library");
     app.settle().unwrap();
 
-    assert_no_library_reported(&mut app);
+    assert_no_library_reported(&mut app, NO_LIBRARY);
+    app.finish();
+}
+
+#[gpui::test]
+async fn folder_on_the_welcome_is_reported_in_the_apps_language(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open_in(FakeBridgeHost::empty_device(), "pl").await;
+    app.settle().unwrap();
+
+    LaunchFolder::new().open(&mut app);
+    app.settle().unwrap();
+
+    let said =
+        ["Nie otwarto żadnej biblioteki", "Otwórz bibliotekę, a potem dodaj folder ponownie."];
+    assert_no_library_reported(&mut app, said);
     app.finish();
 }
 
@@ -119,7 +135,7 @@ async fn folder_on_the_welcome_is_reported(_cx: &mut TestAppContext) {
     LaunchFolder::new().open(&mut app);
     app.settle().unwrap();
 
-    assert_no_library_reported(&mut app);
+    assert_no_library_reported(&mut app, NO_LIBRARY);
     app.finish();
 }
 
@@ -133,7 +149,7 @@ async fn folder_of_a_closing_library_is_reported(_cx: &mut TestAppContext) {
     app.settle().unwrap();
 
     assert_eq!(app.host.line.call_count("close_library"), 1);
-    assert_no_library_reported(&mut app);
+    assert_no_library_reported(&mut app, NO_LIBRARY);
     app.finish();
 }
 
@@ -148,7 +164,7 @@ async fn folder_of_a_failed_close_is_reported(_cx: &mut TestAppContext) {
     LaunchFolder::new().open(&mut app);
     app.settle().unwrap();
 
-    assert_no_library_reported(&mut app);
+    assert_no_library_reported(&mut app, NO_LIBRARY);
     assert_eq!(app.shown_error_detail().as_deref(), Some("database busy"));
     app.finish();
 }

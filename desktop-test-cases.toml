@@ -195,6 +195,12 @@ reason = "The Windows and Linux app checks for its own updates, and the Mac app 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/app/opened_folder_tests.rs::folder_on_the_welcome_is_reported_in_the_apps_language",
+]
+reason = "A notice of the Windows and Linux app has a window that takes its words from the strings bae gives it, and the Mac app's words all come from the one bundle that macOS localizes."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::activation_during_the_launch_read_still_opens_the_first_library",
 ]
 reason = "The Mac app reads its libraries again on activation once a library is open, and the Windows and Linux menu bar reads them again during the launch too."

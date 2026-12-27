@@ -80,11 +80,11 @@ fn notice_fonts_loaded(reporter: &diagnostics::Reporter, loaded: std::io::Result
 pub(super) fn show_folder_without_library(
     cx: &mut App,
     edition: Edition,
-    reporter: &diagnostics::Reporter,
+    strings: &gpui::Entity<Strings>,
 ) {
-    let strings = notice_strings(reporter);
+    let strings = strings.read(cx);
     let copy = NoticeCopy::new(
-        &strings,
+        strings,
         text!(strings, Core, "ui.folder_open.no_library.title"),
         text!(strings, Core, "ui.folder_open.no_library"),
         None,
