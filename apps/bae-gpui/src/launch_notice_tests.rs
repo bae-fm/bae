@@ -56,6 +56,7 @@ fn reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener() {
 /// Opens a notice as the running app does. The folder keeps the preferences it follows.
 async fn open_test_notice(
     cx: &mut TestAppContext,
+    dismiss: Option<Dismiss>,
 ) -> (VisualTestContext, ViewWorkCounter, tempfile::TempDir) {
     let preferences = install_test_appearance(cx);
     let counter = cx.update(ViewWorkCounter::install);
@@ -67,7 +68,7 @@ async fn open_test_notice(
         .update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
-            open_notice(cx, Edition::Bae, copy, GpuiWindowTheme::observe, false, None)
+            open_notice(cx, Edition::Bae, copy, GpuiWindowTheme::observe, false, dismiss)
         })
         .await
         .unwrap();
@@ -90,7 +91,7 @@ fn click(cx: &mut VisualTestContext, counter: &ViewWorkCounter, control: &'stati
 
 #[gpui::test]
 async fn launch_details_reveals_the_causes(cx: &mut TestAppContext) {
-    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx, None).await;
     assert!(notice.debug_bounds("alert-causes").is_none());
     click(&mut notice, &counter, "launch-details");
     assert!(notice.debug_bounds("alert-causes").is_some());
@@ -98,7 +99,7 @@ async fn launch_details_reveals_the_causes(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn launch_copy_copies_the_causes(cx: &mut TestAppContext) {
-    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx, None).await;
     click(&mut notice, &counter, "launch-details");
     click(&mut notice, &counter, "alert-copy");
     assert_eq!(
@@ -109,14 +110,31 @@ async fn launch_copy_copies_the_causes(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn launch_close_dismisses_the_notice(cx: &mut TestAppContext) {
-    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx, None).await;
+    click(&mut notice, &counter, "launch-close");
+    assert!(cx.windows().is_empty());
+}
+
+#[gpui::test]
+async fn launch_close_closes_a_notice_whose_dismissal_is_not_kept(cx: &mut TestAppContext) {
+    let dismiss: Dismiss = Rc::new(|| Err(io::Error::other("The disk is full").into()));
+    let (mut notice, counter, _preferences) = open_test_notice(cx, Some(dismiss)).await;
+    click(&mut notice, &counter, "launch-close");
+    let window = cx.windows()[0].downcast::<LaunchNotice>().expect("the notice stays open");
+    window
+        .read_with(cx, |notice, _| {
+            assert!(notice.copy.recovery.ends_with("Could not save that change."));
+            assert_eq!(notice.copy.cause.as_deref(), Some("Reply timed out\nThe disk is full"));
+        })
+        .unwrap();
+
     click(&mut notice, &counter, "launch-close");
     assert!(cx.windows().is_empty());
 }
 
 #[gpui::test]
 async fn an_open_notice_follows_a_chosen_appearance(cx: &mut TestAppContext) {
-    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx, None).await;
     let dark = GpuiAppearance { mode: GpuiAppearanceMode::Dark, ..GpuiAppearance::default() };
     let choosing = cx.clone();
     counted(cx, &counter, WorkBudget::discrete("Choose the dark theme"), || {

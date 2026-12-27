@@ -400,7 +400,7 @@ async fn stage_newest(
                             edition,
                             reporter,
                             version,
-                            move || service.dismiss_failure(),
+                            move || Ok(service.dismiss_failure()?),
                         )
                     });
                 }

@@ -26,6 +26,9 @@ use crate::{
     window_frame,
 };
 
+/// Saves that the person closed a notice, so that no later launch shows it again.
+type Dismiss = Rc<dyn Fn() -> Result<(), Box<dyn Error>>>;
+
 pub fn show_launch_error(
     edition: Edition,
     error: &LaunchError,
@@ -106,7 +109,7 @@ pub(super) fn show_update_failure(
     edition: Edition,
     reporter: &diagnostics::Reporter,
     version: String,
-    dismiss: impl Fn() -> bool + 'static,
+    dismiss: impl Fn() -> Result<(), Box<dyn Error>> + 'static,
 ) {
     let copy = NoticeCopy::from_failed_update(&notice_strings(reporter), &version);
     let opening =
@@ -168,7 +171,7 @@ fn open_notice(
     copy: NoticeCopy,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     bundled_fonts: bool,
-    dismiss: Option<Rc<dyn Fn() -> bool>>,
+    dismiss: Option<Dismiss>,
 ) -> Task<gpui::Result<WindowHandle<LaunchNotice>>> {
     focus::bind_keys(cx);
     let options = notice_window_options(edition, cx);
@@ -183,15 +186,15 @@ fn notice_root(
     copy: NoticeCopy,
     theme: Entity<GpuiWindowTheme>,
     bundled_fonts: bool,
-    dismiss: Option<Rc<dyn Fn() -> bool>>,
+    dismiss: Option<Dismiss>,
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::Entity<LaunchNotice> {
     crate::window_titles::set_window_title(window, edition.name(), cx);
-    if let Some(dismiss) = dismiss.clone() {
-        window.on_window_should_close(cx, move |_, _| dismiss());
-    }
-    cx.new(|cx| LaunchNotice::new(copy, theme, bundled_fonts, dismiss, window, cx))
+    let notice = cx.new(|cx| LaunchNotice::new(copy, theme, bundled_fonts, dismiss, window, cx));
+    let closing = notice.clone();
+    window.on_window_should_close(cx, move |_, cx| closing.update(cx, LaunchNotice::may_close));
+    notice
 }
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -233,6 +236,8 @@ struct NoticeCopy {
     close: SharedString,
     details: SharedString,
     copy: SharedString,
+    /// What the notice says once its dismissal could not be saved.
+    not_saved: SharedString,
     cause: Option<SharedString>,
     /// The direction that the words read in.
     direction: TextDirection,
@@ -297,6 +302,16 @@ impl NoticeCopy {
         )
     }
 
+    /// Say that the dismissal was not saved, with `error` among the details.
+    fn say_not_saved(&mut self, error: &dyn Error) {
+        self.recovery = format!("{}\n\n{}", self.recovery, self.not_saved).into();
+        let causes = error_causes(error);
+        self.cause = Some(match &self.cause {
+            Some(cause) => format!("{cause}\n{causes}").into(),
+            None => causes,
+        });
+    }
+
     fn new(
         strings: &Strings,
         title: Cow<'static, str>,
@@ -309,6 +324,7 @@ impl NoticeCopy {
             close: text!(strings, Localizable, "Close").into_owned().into(),
             details: text!(strings, Localizable, "Details").into_owned().into(),
             copy: text!(strings, Localizable, "Copy details").into_owned().into(),
+            not_saved: text!(strings, Core, "ui.gpui.settings.not_saved").into_owned().into(),
             cause,
             direction: TextDirection::translated(strings),
         }
@@ -334,21 +350,34 @@ struct LaunchNotice {
     details_focus: FocusHandle,
     copy_focus: FocusHandle,
     details_visible: bool,
-    dismiss: Option<Rc<dyn Fn() -> bool>>,
+    /// None once the notice has nothing left to save.
+    dismiss: Option<Dismiss>,
 }
 
 impl LaunchNotice {
-    fn close(&self, window: &mut Window) {
-        if self.dismiss.as_ref().is_none_or(|dismiss| dismiss()) {
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.may_close(cx) {
             window.remove_window();
         }
+    }
+
+    /// Save the dismissal and say whether the window may close now. When it can't be saved, the
+    /// notice stays to say so, and the next close closes it with nothing saved, so a later
+    /// launch shows it again.
+    fn may_close(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(dismiss) = self.dismiss.take() else { return true };
+        let Err(error) = dismiss() else { return true };
+        diagnostics::log_failure("Dismiss a notice", error.as_ref());
+        self.copy.say_not_saved(error.as_ref());
+        cx.notify();
+        false
     }
 
     fn new(
         copy: NoticeCopy,
         theme: Entity<GpuiWindowTheme>,
         bundled_fonts: bool,
-        dismiss: Option<Rc<dyn Fn() -> bool>>,
+        dismiss: Option<Dismiss>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -383,7 +412,7 @@ impl Render for LaunchNotice {
             let focus = self.copy_focus.clone();
             GpuiErrorDetails::new(causes, None, copy, focus, self.copy.direction)
         });
-        let close = cx.listener(|view, _: &(), window, _| view.close(window));
+        let close = cx.listener(|view, _: &(), window, cx| view.close(window, cx));
         let mut actions = vec![GpuiAlertButton::new(
             Control::new("launch-close", self.copy.close.clone(), &self.close_focus),
             AlertButtonRole::Action,
@@ -416,7 +445,7 @@ impl Render for LaunchNotice {
             ),
             &self.root_focus,
         )
-        .on_action(cx.listener(|view, _: &CloseWindow, window, _| view.close(window)));
+        .on_action(cx.listener(|view, _: &CloseWindow, window, cx| view.close(window, cx)));
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         shot_root(root, cx)
     }

@@ -422,15 +422,12 @@ impl UpdateService {
         self.0.borrow_mut().failed_attempt = Some(failure);
     }
 
-    fn dismiss_failure(&self) -> bool {
+    fn dismiss_failure(&self) -> Result<(), UpdateError> {
         let mut state = self.0.borrow_mut();
-        if let Some(failure) = state.failed_attempt.as_mut() {
-            if let Err(error) = failure.dismiss() {
-                diagnostics::log_failure("Dismiss the update installation failure", &error);
-                return false;
-            }
+        match state.failed_attempt.as_mut() {
+            Some(failure) => failure.dismiss(),
+            None => Ok(()),
         }
-        true
     }
 
     /// End the check of `token`. False when a quit cancelled it.
