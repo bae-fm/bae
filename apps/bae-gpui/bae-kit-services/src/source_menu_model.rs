@@ -1,6 +1,7 @@
 use bae_bridge_people::{
     BridgeLinksMenu, BridgeLinksRowState, BridgePersonSource, BridgeTextMenu, BridgeTextRowState,
 };
+use url::Url;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum SourceMenuLine<V> {
@@ -21,6 +22,9 @@ pub struct SourceMenuRow<V> {
 pub struct SourceMenuModel<V> {
     pub rows: Vec<SourceMenuRow<V>>,
     pub unreachable: Option<Vec<BridgePersonSource>>,
+    /// The page the Discogs data notice at the menu's end opens, none while no row shows a
+    /// value from Discogs.
+    pub discogs_page: Option<Url>,
 }
 
 macro_rules! menu {
@@ -42,6 +46,7 @@ macro_rules! menu {
                         })
                         .collect(),
                     unreachable: menu.unreachable,
+                    discogs_page: menu.discogs_page,
                 }
             }
         }

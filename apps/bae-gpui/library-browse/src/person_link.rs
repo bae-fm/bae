@@ -13,7 +13,9 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet, GpuiButton,
     GpuiSpinner, Presentations, WindowAction,
 };
-use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
+use bae_gpui_components::{
+    GpuiDiscogsDataNotice, GpuiSheet, GpuiSheetFooter, OpenWebPage, SheetHeading, SheetLayout,
+};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_picture_gallery::PictureServices;
 use gpui::{
@@ -28,8 +30,8 @@ const WIDTH: Pixels = px(480.);
 /// The tallest the matches draw before they scroll.
 const RESULTS_HEIGHT: Pixels = px(260.);
 
-/// A field with the person's name, the artists a catalog lists under it, and *Link*, which links
-/// the person to the one picked.
+/// A field with the person's name, the artists a catalog lists under it, Discogs' data notice
+/// under Discogs' matches, and *Link*, which links the person to the one picked.
 pub(crate) struct GpuiLibraryPersonLink<S, H> {
     services: PictureServices<S, H>,
     stack: Entity<Presentations>,
@@ -43,6 +45,8 @@ pub(crate) struct GpuiLibraryPersonLink<S, H> {
     presented: Option<EntitySheet>,
     cancel: FocusHandle,
     link: FocusHandle,
+    /// Opens the page of the matches' Discogs data notice.
+    open_web_page: OpenWebPage,
     _name_events: Subscription,
 }
 
@@ -54,11 +58,13 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         person_id: String,
         person_name: String,
         catalog: BridgeLookupCatalog,
+        open_web_page: OpenWebPage,
         window: &mut Window,
         cx: &mut App,
     ) {
         let sheet = cx.new(|cx| {
-            Self::new(services, stack.clone(), person_id, person_name, catalog, window, cx)
+            let stack = stack.clone();
+            Self::new(services, stack, person_id, person_name, catalog, open_web_page, window, cx)
         });
         let focus = sheet.read(cx).name.focus_handle(cx);
         let presented =
@@ -72,6 +78,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         person_id: String,
         person_name: String,
         catalog: BridgeLookupCatalog,
+        open_web_page: OpenWebPage,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -114,6 +121,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             presented: None,
             cancel: cx.focus_handle(),
             link: cx.focus_handle(),
+            open_web_page,
             _name_events: events,
         };
         sheet.start_search(cx);
@@ -229,6 +237,21 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         .into_any_element()
     }
 
+    /// Discogs' data notice, which opens the search page that has the matches Discogs found.
+    fn discogs_data_notice(&self, cx: &App) -> Option<AnyElement> {
+        let Ok(BridgeCatalogSearchState::Found { discogs_page, .. }) = self.search.answer()? else {
+            return None;
+        };
+        let notice = GpuiDiscogsDataNotice {
+            id: "person-link-discogs-data-notice".into(),
+            page: discogs_page.clone()?,
+            on_stage: false,
+            theme: self.services.theme().read(cx).theme(),
+            open: self.open_web_page.clone(),
+        };
+        Some(notice.into_any_element())
+    }
+
     /// The matches' place: a spinner while the catalog searches, the artists it found, or why it
     /// found none.
     fn results(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -286,6 +309,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPerson
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let results = self.results(window, cx);
+        let notice = self.discogs_data_notice(cx);
         div()
             .w_full()
             .flex()
@@ -299,5 +323,6 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPerson
                     .overflow_y_scroll()
                     .children(results),
             )
+            .children(notice)
     }
 }

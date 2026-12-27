@@ -130,12 +130,19 @@ pub(crate) fn menu_line(
         ),
         MenuEntry::Item(item) => {
             let on = highlighted && item.enabled;
+            let (role, native) = if item.link {
+                (Role::MenuItem, "menuitem")
+            } else {
+                (Role::MenuItemRadio, "menuitemradio")
+            };
             let detail = item.detail.as_ref();
             let reading = detail == Some(&MenuDetail::Reading);
             let color = if on {
                 theme.color(GpuiThemeColor::ON_FILL)
             } else if !item.enabled && !reading {
                 theme.color(GpuiThemeColor::TEXT_TERTIARY)
+            } else if item.link {
+                secondary
             } else {
                 theme.color(GpuiThemeColor::TEXT_PRIMARY)
             };
@@ -147,6 +154,9 @@ pub(crate) fn menu_line(
                 secondary
             };
             let words = match detail {
+                None if item.link => GpuiThemeTextStyle::DETAIL
+                    .styled_div(true)
+                    .child(shown_text(item.title.clone(), cx)),
                 None => div().child(match item.stars {
                     Some(rating) => labelled_image(
                         "rating",
@@ -192,9 +202,11 @@ pub(crate) fn menu_line(
                 .child(mark(item.checked, color))
                 .child(words)
                 .children(keys)
-                .role(Role::MenuItemRadio)
+                .role(role)
                 .aria_label(item.title.clone())
-                .aria_toggled(if item.checked { Toggled::True } else { Toggled::False })
+                .when(!item.link, |view| {
+                    view.aria_toggled(if item.checked { Toggled::True } else { Toggled::False })
+                })
                 .when_some(detail_words(detail), |view, words| view.aria_description(words))
                 .when_some(item.shortcut.clone(), |view, keys| view.aria_keyshortcuts(keys))
                 .when(on, |view| view.aria_active_descendant().aria_selected(true));
@@ -202,7 +214,7 @@ pub(crate) fn menu_line(
                 view,
                 enabled: item.enabled,
                 submenu: false,
-                semantics: semantics("menuitemradio", item.enabled),
+                semantics: semantics(native, item.enabled),
             }
         }
         MenuEntry::Submenu(submenu) => {

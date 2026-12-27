@@ -95,6 +95,10 @@ pub struct FakePeopleFixtures {
 
 type DetailQueue<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
 type HeadQueue = DetailQueue<String, BridgePersonHead>;
+type EditTextReaders = KeyedReaders<
+    BridgePersonEditTextRequest,
+    KeyedDetailDelivery<BridgePersonEditTextRequest, BridgePersonEditText>,
+>;
 
 #[derive(Default)]
 struct PersonHeads {
@@ -136,9 +140,12 @@ pub struct FakePeople {
     kept: Mutex<KeyedReaders<(String, String), bool>>,
     previews: Mutex<KeyedReaders<(String, String), Option<BridgeMergePreview>>>,
     catalog_people: Mutex<KeyedReaders<String, BridgeCatalogPeopleState>>,
+    catalog_searches: Mutex<KeyedReaders<(BridgeLookupCatalog, String), BridgeCatalogSearchState>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
+    /// The live reads of the person editor's text, by what each asks for.
+    edit_texts: Arc<Mutex<EditTextReaders>>,
     edits: Mutex<Vec<BridgePersonEdit>>,
     /// What each person's next edits answer in place of the fixture's answer.
     edit_answers: Mutex<HashMap<String, Result<BridgePersonHead, BridgeError>>>,
@@ -163,10 +170,12 @@ impl FakePeople {
             kept: Mutex::default(),
             previews: Mutex::default(),
             catalog_people: Mutex::default(),
+            catalog_searches: Mutex::default(),
             shown_texts: Mutex::default(),
             fixtures,
             works,
             heads: Arc::default(),
+            edit_texts: Arc::default(),
             edits: Mutex::default(),
             edit_answers: Mutex::default(),
             sections: Mutex::default(),
@@ -213,6 +222,17 @@ impl FakePeople {
         self.shown_texts.lock().unwrap().owe(&key, text);
     }
 
+    /// Answer the live reads of the person editor's text for `request` again, as a write of the
+    /// person elsewhere does.
+    pub fn answer_edit_text(
+        &self,
+        request: BridgePersonEditTextRequest,
+        text: BridgePersonEditText,
+    ) {
+        let delivery = KeyedDetailDelivery { id: Some(request.clone()), value: Some(text) };
+        self.edit_texts.lock().unwrap().owe(&request, delivery);
+    }
+
     /// Answer the live reads of the preview of a merge of the two again.
     pub fn answer_preview(
         &self,
@@ -228,6 +248,17 @@ impl FakePeople {
     /// linked one of their records does.
     pub fn answer_catalog_people(&self, name: &str, answer: BridgeCatalogPeopleState) {
         self.catalog_people.lock().unwrap().owe(&name.to_owned(), answer);
+    }
+
+    /// Answer the live reads of `catalog`'s search for `name` again, as a new answer of the
+    /// catalog does.
+    pub fn answer_catalog_search(
+        &self,
+        catalog: BridgeLookupCatalog,
+        name: &str,
+        answer: BridgeCatalogSearchState,
+    ) {
+        self.catalog_searches.lock().unwrap().owe(&(catalog, name.to_owned()), answer);
     }
 
     /// Answer the edits of `person_id` with `answer` from now on.
@@ -540,10 +571,12 @@ impl PersonEditorReads for FakePeople {
     ) -> Result<KeyedDetailQuery<BridgePersonEditTextRequest, BridgePersonEditText>, BridgeError>
     {
         let fixtures = self.fixtures.clone();
+        let readers = self.edit_texts.clone();
         let name = "subscribe_person_edit_text";
         self.detail(name, request, move |request, read| {
             let answers = fixtures.editor.text.get(name, request)?;
             owe_details(read, request, answers);
+            readers.lock().unwrap().point(request.clone(), read);
             Ok(())
         })
     }
@@ -632,7 +665,9 @@ impl PersonSources for FakePeople {
         let call = "subscribe_catalog_artist_search";
         self.line
             .open_read(call, &format!("{key:?}"), || {
-                self.read(call, key, &self.fixtures.editor.catalog_search)
+                let read = self.queue(call, &key, &self.fixtures.editor.catalog_search)?;
+                self.catalog_searches.lock().unwrap().point(key, &read);
+                Ok(PulledValues::map(read, std::convert::identity))
             })
             .await
     }

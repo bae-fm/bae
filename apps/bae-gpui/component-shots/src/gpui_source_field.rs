@@ -82,6 +82,7 @@ fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElem
         matches!(menu, Menu::Answered).then_some(BridgePersonSource::Wikipedia),
         String::clone,
         Rc::new(|_, _: &String, _, _| {}),
+        Rc::new(|_, _, _| {}),
         &strings,
     );
     let face = gpui_menu::face(entries, None, MenuKind::PopUp, cx);
@@ -107,6 +108,7 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
         Menu::Asking => Some(SourceMenuModel {
             rows: rows([SourceMenuLine::Asking, SourceMenuLine::Asking, SourceMenuLine::Asking]),
             unreachable: None,
+            discogs_page: None,
         }),
         Menu::Answered => Some(SourceMenuModel {
             rows: rows([
@@ -119,9 +121,14 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
                 SourceMenuLine::Nothing,
             ]),
             unreachable: None,
+            discogs_page: Some(
+                "https://www.discogs.com/artist/1".parse().expect("a valid address"),
+            ),
         }),
-        Menu::Offline => {
-            Some(SourceMenuModel { rows: Vec::new(), unreachable: Some(sources.into()) })
-        }
+        Menu::Offline => Some(SourceMenuModel {
+            rows: Vec::new(),
+            unreachable: Some(sources.into()),
+            discogs_page: None,
+        }),
     }
 }

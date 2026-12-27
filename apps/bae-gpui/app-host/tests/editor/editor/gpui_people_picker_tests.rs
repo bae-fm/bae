@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeLookupCatalog, BridgePeopleListCount,
     BridgePeopleListRows, BridgePeopleListView,
 };
-use bae_gpui_components::GpuiPickList;
+use bae_gpui_components::{GpuiPickList, OpenWebPage};
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_release_editing::GpuiPeoplePicker;
@@ -52,7 +52,8 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
         change_album_people,
         move |setup, window, cx| {
             let field = setup.form.snapshot().album_artists.clone();
-            let (services, people) = setup.people_services_keeping(fixtures, cx);
+            let open: OpenWebPage = Rc::new(|page, _, _| panic!("no test opens {page}"));
+            let (services, people) = setup.people_services_keeping(fixtures, open, cx);
             assert!(kept.set(people).is_ok(), "the window builds its part once");
             let on_edit = setup.album_credits_edit();
             let on_close = Rc::new(move |_: &mut gpui::Window, _: &mut gpui::App| {

@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    bridge_discogs_data_notice,
     bridge_words::{SourceNamed, SourceNames},
     strings::Strings,
     text,
@@ -12,7 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel};
 use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiMenuItem, MenuDetail, MenuEntry};
-use bae_gpui_components::SelectableText;
+use bae_gpui_components::{OpenWebPage, SelectableText};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, ElementId, IntoElement, ParentElement,
     RenderOnce, SharedString, Styled, Window,
@@ -81,7 +82,8 @@ pub type PickSource<V> = Rc<dyn Fn(BridgePersonSource, &V, &mut Window, &mut App
 
 /// The lines of the menu of a source field: a row for each source with its value under its name,
 /// a source with nothing for the field or that needs a key off, one line that names the sources
-/// core could not reach, and a spinner until core has answered (`model` is none). `shown` words
+/// core could not reach, last Discogs' data notice as a link that `open` opens while a row shows
+/// a value from Discogs, and a spinner until core has answered (`model` is none). `shown` words
 /// a value for its row, and `checked` is the source the field's value came from.
 pub fn source_menu_lines<V: Clone + 'static>(
     field: PersonField,
@@ -89,6 +91,7 @@ pub fn source_menu_lines<V: Clone + 'static>(
     checked: Option<BridgePersonSource>,
     shown: impl Fn(&V) -> String,
     pick: PickSource<V>,
+    open: OpenWebPage,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
     let Some(model) = model else { return vec![MenuEntry::Waiting] };
@@ -125,6 +128,11 @@ pub fn source_menu_lines<V: Clone + 'static>(
         .collect();
     if let Some(unreachable) = model.unreachable {
         entries.push(MenuEntry::Note(field.offline(&unreachable, strings)));
+    }
+    if let Some(page) = model.discogs_page {
+        let words = bridge_discogs_data_notice();
+        let item = GpuiMenuItem::link(words, move |window, cx| open(page.clone(), window, cx));
+        entries.extend([MenuEntry::Divider, MenuEntry::Item(item)]);
     }
     entries
 }

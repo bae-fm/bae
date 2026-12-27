@@ -395,6 +395,16 @@ reason = "The Mac sends core each picture dropped on the cover, and core refuses
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_dropdown_leaves_its_keys_in_it",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_page_gives_its_keys_to_the_page",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_pictures_gives_its_keys_to_the_sheet",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_editor_gives_its_keys_to_the_sheet",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_link_sheet_gives_its_keys_to_the_sheet",
+]
+reason = "These tests check where the GPUI app's keys are once the notice's link leaves a screen. The Mac app has no code for keys on the notice."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_search_after_one_person_reads_the_rows_listed",
 ]
 reason = "SwiftUI tells the Mac's dropdown which rows appear, and the GPUI app computes which rows its dropdown will list."
@@ -537,13 +547,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::rows_cover_their_albums",
 ]
 reason = "SwiftUI's scroll views and lazy stacks stop at their ends, choose the rows to build and measure them, and the GPUI app computes a list's rows itself."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_page_gives_its_keys_to_the_page",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_discogs_notice_tests.rs::a_discogs_notice_that_leaves_the_pictures_gives_its_keys_to_the_sheet",
-]
-reason = "These tests check where the GPUI app's keys are once the notice's link leaves a screen. The Mac app has no code for keys on the notice."
 
 [[one_app]]
 tests = [
@@ -5078,14 +5081,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::aPickedDiscogsBioBringsTheNotice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::fieldsWithNoDiscogsPageHaveNoNotice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::theFieldsNoticeOpensTheRecordPage",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PersonEditingAppTests/PersonEditorInteractionTests+Discogs.swift::theLinkSheetsNoticeOpensTheSearchPage",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aDroppedRowThatComesBackShowsAboveTheOthers",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aRefusedDropAtTheTopSpringsBack",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::anEntryThatArrivesUnderItsPlaceholderGoesOnFromItsPicture",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::peopleWithNoDiscogsPageHaveNoNotice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::theArrowKeysPassOverTheNotice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::theDiscogsNoticeOpensTheSearchPage",
 ]

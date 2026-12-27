@@ -20,7 +20,8 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, ButtonKind, EntitySheet, GpuiButton, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{
-    GpuiModalHeader, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter, Segment, SheetLayout,
+    GpuiDiscogsDataNotice, GpuiModalHeader, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter,
+    Segment, SheetLayout,
 };
 use bae_gpui_picture_gallery::{
     GpuiPictureSections, KeptPictures, PICTURE_SECTIONS_HEIGHT, PICTURE_SECTIONS_WIDTH,
@@ -125,8 +126,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         };
         let mut field = |field| {
             let (pictures, stack) = (services.pictures.clone(), services.stack.clone());
-            let id = person_id.clone();
-            let menu = cx.new(|cx| GpuiSourceFieldMenu::new(field, id, pictures, stack, cx));
+            let (id, open) = (person_id.clone(), services.web_page_opener());
+            let menu = cx.new(|cx| GpuiSourceFieldMenu::new(field, id, pictures, stack, open, cx));
             cx.subscribe(&menu, |editor, _, picked: &SourcePicked, cx| editor.pick(picked, cx))
                 .detach();
             menu
@@ -276,16 +277,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
     /// Give each field's menu the request of the text shown and the source of its value.
     fn follow_fields(&mut self, cx: &mut Context<Self>) {
         let Some((request, text)) = &self.text else { return };
-        let edit = self.draft.text_edit(&text.language);
-        let name = self.draft.name.as_ref().and_then(|name| name.source).or(text.name_source);
-        let bio = edit
-            .and_then(|edit| edit.bio.as_ref())
-            .and_then(|bio| bio.picked)
-            .or_else(|| text.bio.as_ref().map(|bio| bio.source));
-        let links = edit
-            .and_then(|edit| edit.links.as_ref())
-            .and_then(|links| links.source)
-            .or(text.links_source);
+        let name = self.draft.name_source(text);
+        let bio = self.draft.bio_source(text);
+        let links = self.draft.links_source(text);
         for (menu, checked) in [(&self.name, name), (&self.bio, bio), (&self.links, links)] {
             menu.update(cx, |menu, cx| menu.follow(request.clone(), checked, cx));
         }
@@ -384,6 +378,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             self.person_id.clone(),
             person_name,
             catalog,
+            self.services.web_page_opener(),
             window,
             cx,
         );
@@ -417,7 +412,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         }
     }
 
-    /// The name, the language control, the bio and the links, which the text read fills.
+    /// The name, the language control, the bio and the links, which the text read fills, and
+    /// Discogs' data notice after them while one shows a value from Discogs.
     fn fields(
         &self,
         name: &str,
@@ -459,9 +455,20 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         let name = field(PersonField::Name, name, &self.name);
         let bio = field(PersonField::Bio, bio, &self.bio);
         let links = field(PersonField::Links, links.unwrap_or_default(), &self.links);
+        let notice = self.draft.discogs_page(text).map(|page| {
+            GpuiDiscogsDataNotice {
+                id: "person-edit-discogs-data-notice".into(),
+                page: page.clone(),
+                on_stage: false,
+                theme,
+                open: self.services.web_page_opener(),
+            }
+            .into_any_element()
+        });
         let mut rows = vec![name];
         rows.extend(self.language_control(theme, window, cx));
         rows.extend([bio, links]);
+        rows.extend(notice);
         rows
     }
 

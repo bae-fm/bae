@@ -212,6 +212,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             self.pictures.images().clone(),
             self.pictures.unanswered().clone(),
             Rc::new(move |text| library.artist_search(text)),
+            self.open_web_page.clone(),
         )
     }
 

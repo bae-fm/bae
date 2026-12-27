@@ -108,7 +108,8 @@ pub fn change_album_people(form: &mut FakeReleaseEditSnapshot, change: &ReleaseF
     form.album_artists = field_of(&bridge_credits_after(people, edit.clone()));
 }
 
-/// What a people picker reads with, over `fixtures`.
+/// What a people picker reads with, over `fixtures`. A test that opens a web page from the
+/// picker takes [`people_services_over`], which records it.
 pub fn people_services(
     line: OwedAnswers,
     images: ImageStore<FakeImages>,
@@ -119,7 +120,8 @@ pub fn people_services(
     cx: &mut App,
 ) -> PeoplePickerServices<FakePeople, FakeImages> {
     let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
-    people_services_over(people, images, theme, strings, unanswered, cx)
+    let open: OpenWebPage = Rc::new(|page, _, _| panic!("no test opens {page}"));
+    people_services_over(people, images, theme, strings, unanswered, open, cx)
 }
 
 /// What a people picker reads with, over the fake core's `people`, which a test changes.
@@ -129,6 +131,7 @@ pub fn people_services_over(
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     unanswered: UnansweredCount,
+    open_web_page: OpenWebPage,
     cx: &mut App,
 ) -> PeoplePickerServices<FakePeople, FakeImages> {
     let alert = cx.new(AppErrorAlert::new);
@@ -147,7 +150,7 @@ pub fn people_services_over(
             .clone()
             .artist_search(text, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
-    PeoplePickerServices::new(pictures, images, unanswered, artist_search)
+    PeoplePickerServices::new(pictures, images, unanswered, artist_search, open_web_page)
 }
 
 /// What an album picker reads with: a library that finds no album.
@@ -212,8 +215,13 @@ pub fn saved_release_parts(
             .clone()
             .artist_search(text, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
-    let people =
-        PeoplePickerServices::new(pictures, images.clone(), unanswered.clone(), artist_search);
+    let people = PeoplePickerServices::new(
+        pictures,
+        images.clone(),
+        unanswered.clone(),
+        artist_search,
+        Rc::new(|page, _, _| panic!("no test opens {page}")),
+    );
     let pages_line = line.clone();
     let album_search = Rc::new(move |_| {
         let pages = PullQueue::new(&pages_line, "subscribe_list_page");

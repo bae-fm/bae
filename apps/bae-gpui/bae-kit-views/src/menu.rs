@@ -44,6 +44,9 @@ pub struct GpuiMenuItem {
     pub detail: Option<MenuDetail>,
     /// The keys that do the same as picking the line, shown at its end.
     pub shortcut: Option<SharedString>,
+    /// Whether the line opens a web page, which shows its title as a link's words, in detail
+    /// type and the secondary colour.
+    pub link: bool,
     pub choose: WindowAction,
 }
 
@@ -61,8 +64,17 @@ impl GpuiMenuItem {
             stars: None,
             detail: None,
             shortcut: None,
+            link: false,
             choose: Rc::new(choose),
         }
+    }
+
+    /// A line that opens a web page, which `open` does.
+    pub fn link(
+        words: impl Into<SharedString>,
+        open: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self { link: true, ..Self::new(words, open) }
     }
 
     /// Say which choice a line stands for whose title changes while its menu is open.
@@ -187,6 +199,7 @@ pub fn pop_up_entries<V: Clone + PartialEq + 'static>(
                     stars: None,
                     detail: option.detail,
                     shortcut: None,
+                    link: false,
                     choose: Rc::new(move |window, cx| choose(&value, window, cx)),
                 })
             }

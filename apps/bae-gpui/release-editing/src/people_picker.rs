@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, CatalogSaysLine, SourceNames},
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize, ThemeSpace},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogPeopleState,
     BridgeCatalogPerson, BridgeCatalogSays, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
     BridgeError, BridgeExistingPerson, BridgePersonAssignment, BridgePersonStanding, ImageTurn,
@@ -22,7 +22,10 @@ use bae_gpui_bae_kit_views::{
     focus::kept_focus, keep_anchor, resize_run, search_failure, splice_changed, top_anchor,
     view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
+use bae_gpui_components::{
+    Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiPickList, GpuiSearchSection, OpenWebPage,
+    PickListContent,
+};
 use bae_gpui_form_fields::TextEditor;
 use bae_gpui_library_kit::{
     GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
@@ -30,8 +33,8 @@ use bae_gpui_library_kit::{
 };
 use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
 use gpui::{
-    AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement, Render,
-    SharedString, Subscription, Task, WeakEntity, Window,
+    div, AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement,
+    ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity, Window,
 };
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
@@ -51,6 +54,8 @@ pub struct PeoplePickerServices<S, H> {
     unanswered: UnansweredCount,
     /// Opens the live list of the library's people that a text finds.
     artist_search: ArtistSearchOpener,
+    /// Opens the page of the catalogs' Discogs data notice.
+    open_web_page: OpenWebPage,
 }
 
 /// Opens the live list of the library's people that a text finds.
@@ -58,14 +63,16 @@ pub type ArtistSearchOpener = Rc<dyn Fn(String) -> BridgeListQueries<BridgeArtis
 
 impl<S, H> PeoplePickerServices<S, H> {
     /// `images` loads the library people's pictures, `unanswered` counts the reads that have not
-    /// answered, and `artist_search` opens the list of the people that a text finds.
+    /// answered, `artist_search` opens the list of the people that a text finds, and
+    /// `open_web_page` opens the page of a Discogs data notice.
     pub fn new(
         pictures: PictureServices<S, H>,
         images: ImageStore<H>,
         unanswered: UnansweredCount,
         artist_search: ArtistSearchOpener,
+        open_web_page: OpenWebPage,
     ) -> Self {
-        Self { pictures, images, unanswered, artist_search }
+        Self { pictures, images, unanswered, artist_search, open_web_page }
     }
 
     pub(crate) fn theme(&self) -> &Entity<GpuiWindowTheme> {
@@ -84,6 +91,7 @@ impl<S, H> Clone for PeoplePickerServices<S, H> {
             images: self.images.clone(),
             unanswered: self.unanswered.clone(),
             artist_search: self.artist_search.clone(),
+            open_web_page: self.open_web_page.clone(),
         }
     }
 }
@@ -123,7 +131,11 @@ struct LibraryPart {
 enum CatalogRow {
     Loading,
     Failure,
-    Person { record_id: String },
+    Person {
+        record_id: String,
+    },
+    /// Discogs' data notice, after the people while Discogs found one of them.
+    DiscogsDataNotice,
 }
 
 impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
@@ -427,10 +439,14 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         } else {
             match self.catalogs.answer() {
                 Some(Err(_)) => vec![CatalogRow::Failure],
-                Some(Ok(BridgeCatalogPeopleState::Answered { people, .. })) => people
-                    .iter()
-                    .map(|person| CatalogRow::Person { record_id: person.found.record_id.clone() })
-                    .collect(),
+                Some(Ok(BridgeCatalogPeopleState::Answered { people, discogs_page, .. })) => {
+                    let people = people.iter().map(|person| CatalogRow::Person {
+                        record_id: person.found.record_id.clone(),
+                    });
+                    people
+                        .chain(discogs_page.as_ref().map(|_| CatalogRow::DiscogsDataNotice))
+                        .collect()
+                }
                 Some(Ok(BridgeCatalogPeopleState::Searching)) | None => vec![CatalogRow::Loading],
             }
         };
@@ -452,9 +468,19 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         }
         match self.catalogs.answer() {
             Some(Err(error)) => self.failure("people-catalogs-failure", error, window, cx),
-            Some(Ok(BridgeCatalogPeopleState::Answered { people, .. })) => {
-                let person = people[index - library.rows].clone();
-                self.catalog_person(person, window, cx)
+            Some(Ok(BridgeCatalogPeopleState::Answered { people, discogs_page, .. })) => {
+                if let Some(person) = people.get(index - library.rows) {
+                    return self.catalog_person(person.clone(), window, cx);
+                }
+                let page = discogs_page.clone().expect("only the notice follows the people");
+                let notice = GpuiDiscogsDataNotice {
+                    id: "people-catalogs-discogs-data-notice".into(),
+                    page,
+                    on_stage: false,
+                    theme: self.theme(cx),
+                    open: self.services.open_web_page.clone(),
+                };
+                div().p(ThemeSpace::RELATED).child(notice).into_any_element()
             }
             Some(Ok(BridgeCatalogPeopleState::Searching)) | None => {
                 self.row("people-catalogs-loading".into(), LibraryRowFace::Loading, window, cx)

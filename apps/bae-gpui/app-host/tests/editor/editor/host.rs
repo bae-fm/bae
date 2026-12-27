@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageStore, ReleaseEditForm, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_components::{EditingCommitCommands, OpenWebPage};
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakePeople, FakePeopleFixtures, FakeReleaseEdit,
     FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
@@ -89,7 +89,8 @@ impl PartSetup {
         fixtures: FakePeopleFixtures,
         cx: &mut App,
     ) -> PeoplePickerServices<FakePeople, FakeImages> {
-        self.people_services_keeping(fixtures, cx).0
+        let open: OpenWebPage = Rc::new(|page, _, _| panic!("no test opens {page}"));
+        self.people_services_keeping(fixtures, open, cx).0
     }
 
     /// What a people picker reads with, over the fake core of `fixtures`, which the test keeps
@@ -97,12 +98,21 @@ impl PartSetup {
     pub(super) fn people_services_keeping(
         &self,
         fixtures: FakePeopleFixtures,
+        open_web_page: OpenWebPage,
         cx: &mut App,
     ) -> (PeoplePickerServices<FakePeople, FakeImages>, Arc<FakePeople>) {
         let people = Arc::new(FakePeople::new(self.line.clone(), Arc::new(fixtures)));
         let (theme, strings) = (self.theme.clone(), self.strings.clone());
         let (images, unanswered) = (self.images.clone(), self.unanswered.clone());
-        let services = people_services_over(people.clone(), images, theme, strings, unanswered, cx);
+        let services = people_services_over(
+            people.clone(),
+            images,
+            theme,
+            strings,
+            unanswered,
+            open_web_page,
+            cx,
+        );
         (services, people)
     }
 }

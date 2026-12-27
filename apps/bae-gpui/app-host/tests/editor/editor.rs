@@ -13,6 +13,7 @@ mod gpui_import_folder_switch_tests;
 mod gpui_import_folder_tests;
 mod gpui_import_identify_tests;
 mod gpui_import_write_wait_tests;
+mod gpui_people_picker_discogs_notice_tests;
 mod gpui_people_picker_tests;
 mod host;
 mod import_folder_stage;

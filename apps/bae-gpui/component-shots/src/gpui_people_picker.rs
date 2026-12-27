@@ -224,7 +224,11 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
                 cataloged("Mara Quinn", BridgeCatalogSays::Discogs { thumbnail: Some(thumbnail) }),
             ],
             unreachable: None,
-            discogs_page: None,
+            discogs_page: Some(
+                "https://www.discogs.com/search/?q=Mara&type=artist"
+                    .parse()
+                    .expect("a valid address"),
+            ),
         }),
         Catalogs::OutOfReach => Ok(BridgeCatalogPeopleState::Answered {
             people: Vec::new(),
@@ -285,7 +289,7 @@ pub(super) fn services(
             .clone()
             .artist_search(text, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
-    PeoplePickerServices::new(pictures, images, unanswered, artist_search)
+    PeoplePickerServices::new(pictures, images, unanswered, artist_search, Rc::new(|_, _, _| ()))
 }
 
 fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {

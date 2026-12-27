@@ -15,6 +15,7 @@ use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, MenuEntry, MenuKind,
     MenuPlacement, MenuRequest, PopUpButtonFace, PopUpFace, PresentationId, Presentations,
 };
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_picture_gallery::PictureServices;
 use gpui::{
     div, App, Context, ElementId, Entity, EventEmitter, FocusHandle, IntoElement, ParentElement,
@@ -47,6 +48,8 @@ pub(crate) struct GpuiSourceFieldMenu<S, H> {
     /// The source the field's value came from.
     checked: Option<BridgePersonSource>,
     menus: AsyncSubscriptionReader<BridgePersonSourceMenus>,
+    /// Opens the page of the menu's Discogs data notice.
+    open_web_page: OpenWebPage,
     /// The open menu, and the window it is open in.
     open: Option<(PresentationId, WindowId)>,
     anchor: AnchorBounds,
@@ -66,6 +69,7 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
         person_id: String,
         services: PictureServices<S, H>,
         stack: Entity<Presentations>,
+        open_web_page: OpenWebPage,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe_self(Self::show_lines).detach();
@@ -77,6 +81,7 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
             request: BridgePersonEditTextRequest { person_id, language: None },
             checked: None,
             menus: AsyncSubscriptionReader::default(),
+            open_web_page,
             open: None,
             anchor: AnchorBounds::default(),
             focus: cx.focus_handle(),
@@ -163,6 +168,7 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
                 Rc::new(move |source, urls: &Vec<String>, _, cx| {
                     pick(source, SourceValue::Links(urls.clone()), cx)
                 }),
+                self.open_web_page.clone(),
                 strings,
             ),
         }
@@ -182,6 +188,7 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
             self.checked,
             String::clone,
             Rc::new(move |source, text: &String, _, cx| pick(source, value(text.clone()), cx)),
+            self.open_web_page.clone(),
             strings,
         )
     }

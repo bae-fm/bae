@@ -1704,7 +1704,7 @@ years, stored with the person's data), and is empty when it says nothing. A
 catalog's person is drawn as the same row, with no mark of which catalog found
 them: MusicBrainz's with no picture and its disambiguation, country and years,
 Discogs' with its thumbnail and an empty second line, since Discogs' search
-says nothing in words. On macOS, when Discogs found one of the people listed,
+says nothing in words. When Discogs found one of the people listed,
 Discogs' data notice (§2.5, *Discogs' data notice*) is the last line of the
 catalogs' people. The notice names Discogs once for the list, is a link and no
 person to pick, and opens Discogs' search page for the typed name, which has
@@ -1912,7 +1912,7 @@ has no row: the menu says in one line which sources, naming every one of them
 ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
 and the field stays as it is. Switching the language asks the sources
 again. The editor has no *Edited* choice and no note that a source has changed.
-On macOS, iOS and Android, while the name, or the bio or the links of the
+While the name, or the bio or the links of the
 language shown, have a value from Discogs, one Discogs data notice (§2.5,
 *Discogs' data notice*) follows those fields, and an open menu that shows a
 value from Discogs ends with the notice too. Each opens the person's Discogs
@@ -1957,7 +1957,7 @@ Linux, closing the sheet leaves a link running, and one that fails after the
 sheet closed shows why in an alert. While it searches, the list shows that it
 is loading; Discogs without a stored key shows that it needs the key, and a
 catalog bae can't reach shows that bae can't reach it, each in the list's
-place. On macOS, iOS and Android, under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
+place. Under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
 notice*) opens Discogs' search page for the name searched, since each match has
 a page of its own. Another person who already links that record merges with this one,
 because one id is one artist; the page keeps the name of the person with the
