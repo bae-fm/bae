@@ -312,6 +312,7 @@ fn gallery_of(
     }
     let total = bae_store::query::to_u32(walk.total, "a picker's total")?;
     let shown = BridgeCoverShown::of(&groups, total, focus);
+    let keeps_discogs_line = groups.iter().any(|group| group.discogs_page.is_some());
     Ok(BridgeCoverGallery {
         fetch: match fetched {
             None => BridgeCoverFetch::NotFetched,
@@ -320,6 +321,7 @@ fn gallery_of(
         },
         groups,
         shows_strip: total > 1,
+        keeps_discogs_line,
         shown,
     })
 }

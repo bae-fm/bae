@@ -238,6 +238,7 @@ extension ImportPaneLookupTests {
                     fetch: .linked,
                     groups: [],
                     showsStrip: false,
+                    keepsDiscogsLine: false,
                     shown: nil
                 )
             }
@@ -335,6 +336,7 @@ extension ImportPaneLookupTests {
                 )
             ],
             showsStrip: true,
+            keepsDiscogsLine: false,
             shown: nil
         )
         .shown(focus: request.focus)

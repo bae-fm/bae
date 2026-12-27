@@ -209,7 +209,7 @@ private fun GalleryContent(
             }
 
             value != null && shown != null && pictures != null -> {
-                GalleryPager(value.showsStrip, shown, pictures, onFocus = gallery.focus)
+                GalleryPager(value.showsStrip, value.keepsDiscogsLine, shown, pictures, onFocus = gallery.focus)
             }
 
             result is LiveValue.Current -> {
@@ -242,6 +242,7 @@ private fun GalleryContent(
 @Composable
 private fun BoxScope.GalleryPager(
     showsStrip: Boolean,
+    keepsDiscogsLine: Boolean,
     shown: BridgeReleaseShown,
     pictures: GalleryPictures,
     onFocus: (BridgeCoverKey) -> Unit,
@@ -274,7 +275,7 @@ private fun BoxScope.GalleryPager(
         }
     }
     val discogs =
-        if (pictures.hasDiscogsPicture) LightboxDiscogsLine(bridgeDiscogsDataNotice(), shown.discogsPage) else null
+        if (keepsDiscogsLine) LightboxDiscogsLine(bridgeDiscogsDataNotice(), shown.discogsPage) else null
     GalleryFoot(
         pictures = pictures,
         shown = shown.picture.key,

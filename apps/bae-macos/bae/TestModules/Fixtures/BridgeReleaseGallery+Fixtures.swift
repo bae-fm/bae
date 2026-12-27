@@ -50,6 +50,7 @@ extension BridgeReleaseGallery {
             waiting: false,
             cover: pictures.first { $0.choice == .cover }?.key,
             showsStrip: pictures.count > 1,
+            keepsDiscogsLine: discogsPage != nil,
             shown: nil
         )
     }

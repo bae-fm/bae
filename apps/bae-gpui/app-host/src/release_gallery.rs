@@ -84,6 +84,7 @@ pub fn gallery(samples: &[Sample], focus: &BridgeCoverKey) -> BridgeReleaseGalle
         waiting: false,
         cover: cover.map(|sample| sample.picture.key.clone()),
         shows_strip: samples.len() > 1,
+        keeps_discogs_line: false,
         shown: None,
     };
     show(&mut gallery, focus);

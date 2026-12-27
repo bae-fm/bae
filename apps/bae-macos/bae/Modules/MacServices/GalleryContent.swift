@@ -80,6 +80,8 @@ public struct GalleryContent: Equatable {
     public var isWaiting: Bool
     /// Whether the lightbox shows its strip.
     var showsStrip: Bool
+    /// Whether the lightbox keeps the line for Discogs' data notice.
+    var keepsDiscogsLine: Bool
     public var shown: GalleryShown?
 
     /// Where the lightbox stands, or nothing while the gallery shows none.
@@ -99,10 +101,8 @@ public struct GalleryContent: Equatable {
                 current: $0.picture,
                 neighbors: $0.neighbors,
                 showsStrip: showsStrip,
-                discogsLine: .of(
-                    sourcePages: groups.map(\.discogsPage),
-                    page: $0.discogsPage
-                )
+                discogsLine: keepsDiscogsLine
+                    ? LightboxDiscogsLine(page: $0.discogsPage) : nil
             )
         }
     }
@@ -153,6 +153,7 @@ extension GalleryContent {
             catalogLinked: gallery.catalogLinked,
             isWaiting: gallery.waiting,
             showsStrip: gallery.showsStrip,
+            keepsDiscogsLine: gallery.keepsDiscogsLine,
             shown: gallery.shown.map { shown in
                 GalleryShown(
                     picture: Self.picture(
@@ -210,6 +211,7 @@ extension GalleryContent {
             catalogLinked: gallery.fetch != .unlinked,
             isWaiting: false,
             showsStrip: gallery.showsStrip,
+            keepsDiscogsLine: gallery.keepsDiscogsLine,
             shown: gallery.shown.map { shown in
                 GalleryShown(
                     picture: Self.picture(

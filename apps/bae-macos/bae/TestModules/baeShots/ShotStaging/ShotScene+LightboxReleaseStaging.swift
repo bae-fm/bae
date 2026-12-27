@@ -86,7 +86,8 @@ extension ShotScene {
                 + [group(.releaseFiles, filePictures(cover: cover))]
                 + (embedded ? [group(.embedded, embeddedPictures)] : [])
                 + (catalogs == .stored ? catalogGroups : []),
-            cover: cover
+            cover: cover,
+            keepsDiscogsLine: catalogs == .stored
         )
         gallery.catalogLinked = catalogs != .unlinked
         if catalogs == .awaited {
@@ -98,7 +99,8 @@ extension ShotScene {
 
     static func releaseGallery(
         groups: [BridgeReleasePictureGroup],
-        cover: BridgeCoverKey
+        cover: BridgeCoverKey,
+        keepsDiscogsLine: Bool
     ) -> BridgeReleaseGallery {
         BridgeReleaseGallery(
             groups: groups,
@@ -107,6 +109,7 @@ extension ShotScene {
             waiting: false,
             cover: cover,
             showsStrip: true,
+            keepsDiscogsLine: keepsDiscogsLine,
             shown: nil
         )
     }

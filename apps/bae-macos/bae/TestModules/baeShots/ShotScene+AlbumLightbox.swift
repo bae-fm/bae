@@ -116,7 +116,8 @@ extension ShotScene {
                     waiting: true
                 ),
             ],
-            cover: cover
+            cover: cover,
+            keepsDiscogsLine: false
         )
         gallery.pending = ["Discogs"]
         gallery.waiting = true

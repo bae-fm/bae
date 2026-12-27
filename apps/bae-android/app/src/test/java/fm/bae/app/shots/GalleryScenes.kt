@@ -112,6 +112,7 @@ internal fun boardGallery(
             groups = drawn,
             cover = flat.first { it.choice == BridgeCoverChoice.Cover }.key,
             showsStrip = flat.size > 1,
+            keepsDiscogsLine = false,
             shown = null,
         )
     val focus =

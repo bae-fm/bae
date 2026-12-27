@@ -233,6 +233,7 @@ extension LibraryArtworkBrowserTests {
                 waiting: false,
                 cover: .saved,
                 showsStrip: false,
+                keepsDiscogsLine: false,
                 shown: nil
             )
         )
@@ -284,6 +285,7 @@ extension LibraryArtworkBrowserTests {
             waiting: false,
             cover: .saved,
             showsStrip: true,
+            keepsDiscogsLine: false,
             shown: nil
         )
     }

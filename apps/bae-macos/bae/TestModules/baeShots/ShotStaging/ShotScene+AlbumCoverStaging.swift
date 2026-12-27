@@ -49,6 +49,7 @@ extension ShotScene {
             waiting: !listed,
             cover: cover,
             showsStrip: files.count + catalog.count > 1 || !listed,
+            keepsDiscogsLine: !catalog.isEmpty,
             shown: nil
         )
     }

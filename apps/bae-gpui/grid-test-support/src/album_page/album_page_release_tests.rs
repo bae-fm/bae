@@ -57,6 +57,7 @@ fn gallery() -> BridgeReleaseGallery {
         waiting: false,
         cover: Some(BridgeCoverKey::Saved),
         shows_strip: false,
+        keeps_discogs_line: false,
         shown: Some(BridgeReleaseShown {
             picture,
             group: BridgeGalleryGroupKind::Cover,

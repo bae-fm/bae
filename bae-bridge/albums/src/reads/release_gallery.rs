@@ -459,6 +459,7 @@ fn gallery_of(
     let total = bae_store::query::to_u32(row.total, "a gallery's total")?;
     let cover = cover_key(&groups);
     let shown = BridgeReleaseShown::of(&groups, total, focus);
+    let keeps_discogs_line = groups.iter().any(|group| group.discogs_page.is_some());
     Ok(BridgeReleaseGallery {
         groups,
         #[cfg(desktop)]
@@ -469,6 +470,7 @@ fn gallery_of(
         waiting: row.waiting,
         cover,
         shows_strip: total > 1 || row.waiting,
+        keeps_discogs_line,
         shown,
     })
 }

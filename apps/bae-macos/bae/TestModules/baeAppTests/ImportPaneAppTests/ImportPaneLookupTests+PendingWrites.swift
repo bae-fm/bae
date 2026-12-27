@@ -441,6 +441,7 @@ extension ImportPaneLookupTests {
                     fetch: .unlinked,
                     groups: [],
                     showsStrip: false,
+                    keepsDiscogsLine: false,
                     shown: nil
                 )
             }

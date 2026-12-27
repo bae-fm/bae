@@ -89,6 +89,9 @@ pub struct BridgeReleaseGallery {
     pub cover: Option<BridgeCoverKey>,
     /// Whether the lightbox shows its strip.
     pub shows_strip: bool,
+    /// Whether the lightbox keeps the line of Discogs' data notice under each
+    /// picture's name, as it does when a group has the notice.
+    pub keeps_discogs_line: bool,
     pub shown: Option<BridgeReleaseShown>,
 }
 

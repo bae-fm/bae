@@ -294,6 +294,7 @@ async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
             catalog_linked: false,
             cover: None,
             shows_strip: false,
+            keeps_discogs_line: false,
             shown: None,
         }
     );
@@ -671,6 +672,7 @@ async fn the_discogs_group_opens_the_page_of_the_releases_discogs_record() {
     let gallery = read(&db).await;
 
     assert_eq!(group_page(&gallery, &discogs_group()).as_deref(), Some(RECORD_PAGE));
+    assert!(gallery.keeps_discogs_line);
     let other_pages: Vec<_> = gallery
         .groups
         .iter()
@@ -718,6 +720,7 @@ async fn a_discogs_picture_with_no_page_to_open_has_no_notice() {
     let gallery = read(&db).await;
 
     assert_eq!(group_page(&gallery, &discogs_group()), None);
+    assert!(!gallery.keeps_discogs_line);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -754,6 +757,7 @@ async fn a_phones_saved_cover_from_discogs_has_the_page() {
 
     let page = group_page(&gallery, &BridgeGalleryGroupKind::Cover);
     assert_eq!(page.as_deref(), Some(RECORD_PAGE));
+    assert!(gallery.keeps_discogs_line);
 }
 
 /// A release's image file as the gallery lists it, its cover or not.

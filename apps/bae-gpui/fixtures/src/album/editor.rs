@@ -178,6 +178,7 @@ pub fn choosing_a_cover(catalog_linked: bool) -> FakeBridgeHost {
         waiting: false,
         cover: Some(cover.clone()),
         shows_strip: true,
+        keeps_discogs_line: false,
         shown: None,
     };
     show(&mut gallery, &cover);

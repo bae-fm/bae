@@ -35,6 +35,7 @@ struct CoverGalleryStateTests {
                 fetch: .notFetched,
                 groups: [],
                 showsStrip: false,
+                keepsDiscogsLine: false,
                 shown: nil
             )
         )

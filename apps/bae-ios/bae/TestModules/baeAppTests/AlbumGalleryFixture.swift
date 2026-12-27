@@ -29,6 +29,7 @@ enum AlbumGalleryFixture {
                     pictures: [sleeve, insert]
                 )
             ],
+            keepsDiscogsLine: false,
             for: request
         )
     }
@@ -54,6 +55,7 @@ enum AlbumGalleryFixture {
                         pictures: [insert]
                     ),
                 ],
+                keepsDiscogsLine: true,
                 for: request
             )
         }
@@ -61,6 +63,7 @@ enum AlbumGalleryFixture {
 
     private static func gallery(
         _ groups: [BridgeReleasePictureGroup],
+        keepsDiscogsLine: Bool,
         for request: BridgeReleaseGalleryRequest
     ) -> BridgeReleaseGallery {
         precondition(request.releaseId == releaseId)
@@ -68,6 +71,7 @@ enum AlbumGalleryFixture {
             groups: groups,
             cover: sleeve.key,
             showsStrip: true,
+            keepsDiscogsLine: keepsDiscogsLine,
             shown: nil
         )
         .shown(focus: request.focus)

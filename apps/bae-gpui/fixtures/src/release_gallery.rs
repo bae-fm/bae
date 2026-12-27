@@ -220,6 +220,7 @@ pub fn release_gallery(
         waiting,
         cover: Some(cover.clone()),
         shows_strip: true,
+        keeps_discogs_line: false,
         shown: None,
     };
     show(&mut gallery, &cover);

@@ -261,6 +261,7 @@ async fn keeps_use_as_cover_with_no_picture(_cx: &mut TestAppContext) {
         waiting: false,
         cover: None,
         shows_strip: false,
+        keeps_discogs_line: false,
         shown: None,
     };
     sheet.reads.answer(request(None), Some(empty));
@@ -434,7 +435,13 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
         pictures: pictures.to_vec(),
     }];
     let shown = BridgeCoverShown::of(&groups, 2, None);
-    BridgeCoverGallery { fetch: BridgeCoverFetch::Linked, groups, shows_strip: true, shown }
+    BridgeCoverGallery {
+        fetch: BridgeCoverFetch::Linked,
+        groups,
+        shows_strip: true,
+        keeps_discogs_line: false,
+        shown,
+    }
 }
 
 /// A folder's cover that changes while the sheet is open moves the Cover chip to the new cover,

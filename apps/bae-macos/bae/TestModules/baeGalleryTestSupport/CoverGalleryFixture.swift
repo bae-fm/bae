@@ -97,6 +97,7 @@ struct CoverGalleryFixture: View {
             ]
             .filter { !$0.pictures.isEmpty },
             showsStrip: true,
+            keepsDiscogsLine: remote.first?.discogsPage != nil,
             shown: nil
         )
     }

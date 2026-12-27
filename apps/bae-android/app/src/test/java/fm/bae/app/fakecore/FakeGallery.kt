@@ -64,6 +64,7 @@ internal object ReleaseGalleryPictures {
                 groups = groups,
                 cover = pictures.first().key,
                 showsStrip = pictures.size > 1,
+                keepsDiscogsLine = discogsCover != null,
                 shown = null,
             )
         return gallery.copy(shown = bridgeFakeReleaseGalleryShown(gallery, focus))

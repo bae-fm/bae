@@ -827,6 +827,7 @@ enum EditorMedia {
             waiting: false,
             cover: front.key,
             showsStrip: true,
+            keepsDiscogsLine: false,
             shown: nil
         )
         .shown(focus: request.focus)

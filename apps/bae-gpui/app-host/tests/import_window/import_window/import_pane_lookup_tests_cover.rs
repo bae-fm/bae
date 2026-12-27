@@ -44,7 +44,13 @@ fn gallery(focus: Option<&str>) -> BridgeCoverGallery {
         pictures: vec![cover("front", FIRST), cover("back", SECOND)],
     }];
     let shown = BridgeCoverShown::of(&groups, 2, focus.map(file_key).as_ref());
-    BridgeCoverGallery { fetch: BridgeCoverFetch::Linked, groups, shows_strip: true, shown }
+    BridgeCoverGallery {
+        fetch: BridgeCoverFetch::Linked,
+        groups,
+        shows_strip: true,
+        keeps_discogs_line: false,
+        shown,
+    }
 }
 
 fn request(focus: Option<&str>) -> BridgeCoverGalleryRequest {

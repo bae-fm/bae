@@ -307,8 +307,13 @@ impl FolderStage {
             .allow_draws(3, "GPUI draws the press, the release and the sheet");
         self.window.counted(opening, |input| input.click("release-editor-cover"));
         let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
-        let gallery =
-            BridgeCoverGallery { fetch, groups: Vec::new(), shows_strip: false, shown: None };
+        let gallery = BridgeCoverGallery {
+            fetch,
+            groups: Vec::new(),
+            shows_strip: false,
+            keeps_discogs_line: false,
+            shown: None,
+        };
         let answering = WorkBudget::discrete("The sheet's pictures answer")
             .allow_draws(2, "GPUI draws the answer and the sheet's height for it");
         self.window.app.counted(answering, |_| {

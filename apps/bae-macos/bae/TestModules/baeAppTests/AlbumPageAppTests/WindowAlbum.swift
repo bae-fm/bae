@@ -146,6 +146,7 @@ enum WindowAlbum {
             waiting: false,
             cover: picture.key,
             showsStrip: false,
+            keepsDiscogsLine: false,
             shown: .init(
                 picture: picture,
                 group: .cover,

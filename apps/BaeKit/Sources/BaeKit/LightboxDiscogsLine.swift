@@ -11,15 +11,4 @@ public struct LightboxDiscogsLine: Equatable, Sendable {
     public init(page: URL?) {
         self.page = page
     }
-
-    /// The line of a lightbox whose sources open `sourcePages` with their
-    /// notices, while it shows an image that opens `page`; none where no
-    /// source is from Discogs.
-    public static func of(
-        sourcePages: [URL?],
-        page: URL?
-    ) -> LightboxDiscogsLine? {
-        sourcePages.contains { $0 != nil }
-            ? LightboxDiscogsLine(page: page) : nil
-    }
 }

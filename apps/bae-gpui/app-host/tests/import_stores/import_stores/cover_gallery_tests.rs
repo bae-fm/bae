@@ -24,6 +24,7 @@ fn gallery() -> BridgeCoverGallery {
         fetch: BridgeCoverFetch::NotFetched,
         groups: Vec::new(),
         shows_strip: false,
+        keeps_discogs_line: false,
         shown: None,
     }
 }

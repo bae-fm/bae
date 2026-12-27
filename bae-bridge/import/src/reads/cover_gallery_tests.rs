@@ -231,6 +231,7 @@ async fn a_picker_s_discogs_pictures_name_the_page_that_lists_them() {
 
     let discogs = &gallery.groups[0];
     assert_eq!(discogs.discogs_page, Some(release.clone()));
+    assert!(gallery.keeps_discogs_line);
     assert_eq!(
         discogs.pictures.iter().map(|cover| cover.discogs_page.clone()).collect::<Vec<_>>(),
         [Some(release), Some(master)]

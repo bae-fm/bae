@@ -92,6 +92,7 @@ enum BoardGallery {
             groups: drawn,
             cover: drawn.flatMap(\.pictures).first { $0.choice == .cover }?.key,
             showsStrip: total > 1,
+            keepsDiscogsLine: drawn.contains { $0.kind == .cover },
             shown: nil
         )
     }
