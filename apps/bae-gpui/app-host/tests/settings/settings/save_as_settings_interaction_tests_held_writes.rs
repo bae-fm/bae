@@ -16,6 +16,82 @@ use super::save_as_settings_interaction_tests::{
 use super::Settings;
 
 #[gpui::test]
+async fn choosing_the_first_format_again_while_its_change_runs_writes_it(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        answer_wav(stored, "WAV");
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("flac".into(), BridgeSaveFormat::Flac), vec![Ok(flac())]);
+    });
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_format");
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("up");
+    settings.app.settle().expect("the menu marks FLAC");
+
+    let budget =
+        WorkBudget::discrete("choosing_the_first_format_again_while_its_change_runs_writes_it")
+            .allow_draws(7, "the key, the chosen format, and each write's answers");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        // The second change waits for the first.
+        assert_eq!(line.call_count("change_save_preset_format"), 1);
+        line.release("change_save_preset_format");
+    });
+
+    let formats = settings.writes("change_save_preset_format");
+    assert_eq!(formats, ["flac, Wav, 0", "flac, Flac, 0"]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "FLAC");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_the_first_rate_again_while_its_change_runs_writes_it(_cx: &mut TestAppContext) {
+    let mut settings = open_format(two_formats(), "save-format-mp3").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_quality");
+    // From 320 kbps to 192, three lines up.
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("up up up");
+    settings.app.settle().expect("the menu marks 192 kbps");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down down down");
+    settings.app.settle().expect("the menu marks 320 kbps");
+
+    let budget =
+        WorkBudget::discrete("choosing_the_first_rate_again_while_its_change_runs_writes_it")
+            .allow_draws(7, "the key, the chosen rate, and each write's answers");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        // The second change waits for the first.
+        assert_eq!(line.call_count("change_save_preset_quality"), 1);
+        line.release("change_save_preset_quality");
+    });
+
+    let rates = [192, 320]
+        .map(|bitrate_kbps| quality_change("mp3", BridgeSaveQuality::BitrateKbps { bitrate_kbps }));
+    assert_eq!(settings.writes("change_save_preset_quality"), rates);
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
+    settings.finish();
+}
+
+#[gpui::test]
 async fn a_name_typed_back_while_a_rename_runs_is_written(_cx: &mut TestAppContext) {
     let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
     settings.read_aloud();
@@ -102,6 +178,39 @@ async fn a_name_sent_while_a_rename_runs_is_written_after_the_window_closes(
 
     let renames = [renaming("flac", "Car FLAC"), renaming("flac", "Car")];
     assert_eq!(settings.writes("rename_save_preset"), renames);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_read_of_the_older_name_leaves_the_typed_name_in_its_field(_cx: &mut TestAppContext) {
+    let mut settings = send_a_name_and_hold(FakeLibrary::new("library-1")).await;
+    type_name(&mut settings, "FLAC");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    let line = settings.app.host.line.clone();
+
+    let budget =
+        WorkBudget::discrete("a_read_of_the_older_name_leaves_the_typed_name_in_its_field")
+            .allow_draws(6, "the older name's row, the key, and each write's answers");
+    settings.interaction(budget, |window| {
+        // Core stores the first name, and its reads arrive before that write returns.
+        line.release("rename_save_preset");
+        line.hand_on("rename_save_preset");
+        window.visual.run_until_parked();
+        while line.hand_on("subscribe_save_preset") || line.hand_on("subscribe_saving") {
+            window.visual.run_until_parked();
+        }
+        // The pane's row shows that the read has arrived.
+        assert!(window.painted_texts().iter().any(|(words, _)| words == "Car FLAC"));
+        assert_eq!(window.accessible_node("TextInput", "Name")["aria"]["value"], "FLAC");
+        window.shortcut("enter");
+    });
+
+    let renames = [renaming("flac", "Car FLAC"), renaming("flac", "FLAC")];
+    assert_eq!(settings.writes("rename_save_preset"), renames);
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
+    let row = words_in(&mut settings, "save-format-flac");
+    assert!(row.contains(&"FLAC".to_string()), "{row:?}");
     settings.finish();
 }
 
@@ -450,6 +559,35 @@ async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContex
     assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn return_sends_a_name_again_once_its_write_returned(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the write returns");
+    // Another writer puts the first name back.
+    let elsewhere = settings.app.host.opened_settings();
+    let executor = settings.app.cx.foreground_executor().clone();
+    executor
+        .spawn(async move {
+            let changed = elsewhere.stored.rename_save_preset("flac".into(), "FLAC".into());
+            changed.await.expect("the other change is stored");
+        })
+        .detach();
+    settings.app.settle().expect("the field shows the other name");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
+    type_name(&mut settings, "Car FLAC");
+
+    let budget = WorkBudget::discrete("return_sends_a_name_again_once_its_write_returned")
+        .allow_draws(4, "the key, the new name's row and the write's return");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    let renames = ["Car FLAC", "FLAC", "Car FLAC"].map(|name| renaming("flac", name));
+    assert_eq!(settings.writes("rename_save_preset"), renames);
     settings.finish();
 }
 

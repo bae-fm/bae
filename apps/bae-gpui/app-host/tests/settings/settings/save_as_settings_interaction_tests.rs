@@ -357,6 +357,27 @@ async fn a_failed_rename_keeps_the_typed_name_and_can_be_sent_again(_cx: &mut Te
 }
 
 #[gpui::test]
+async fn a_rename_that_fails_as_the_editor_closes_is_sent_once(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+    let line = &settings.app.host.line;
+    line.refuse_next("rename_save_preset", BridgeError::config("The disk is full"));
+
+    let budget = WorkBudget::discrete("a_rename_that_fails_as_the_editor_closes_is_sent_once")
+        .allow_draws(8, "the press, the release, the closed sheet, the failure and its alert");
+    settings.interaction(budget, |window| window.click("save-format-done"));
+
+    assert!(settings.window.alert_message().is_some());
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the alert closes");
+    assert_eq!(settings.window.alert_message(), None);
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car FLAC")]);
+    assert!(settings.window.visual.debug_bounds("save-format-done").is_none());
+    settings.finish();
+}
+
+#[gpui::test]
 async fn choosing_a_codec_stores_the_typed_name_first(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
     library.script_saving = Some(|stored| answer_wav(stored, "Car FLAC"));
