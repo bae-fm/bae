@@ -2519,8 +2519,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeBridgeHostTests.swift::aDeviceListsItsLibraries",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeBridgeHostTests.swift::anEmptyDeviceListsNoLibraries",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeBridgeHostTests.swift::anUnfakedCallStops",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeSettlingLimitTests.swift::answersWithoutEndGiveUp",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeSettlingLimitTests.swift::eachAnswerStartsTheLimitAgain",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/HandlelessFakeTests.swift::aHandlelessFakeReachingCoreStops",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ManualClockTests.swift::cancelledTasksSleepIsNotBegun",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ManualClockTests.swift::cancelledWaitThrows",

@@ -176,8 +176,9 @@ extension Wait {
     /// Hands on the fake's answers until the app settles, then checks
     /// `condition` once. Throws `Unsettled` naming `what` when `seconds` pass
     /// after the last answer, or the app asks for more answers than a wait
-    /// takes (`FakeSettling.Limit`). `libraryChange` names the open, close or
-    /// reset of a library that the app runs, nil while it runs none.
+    /// takes (`FakeSettling.Limit`). `clock` times each answer. `libraryChange`
+    /// names the open, close or reset of a library that the app runs, nil while
+    /// it runs none.
     @MainActor
     static func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
@@ -190,17 +191,28 @@ extension Wait {
         waitForWindow: (
             @MainActor (ContinuousClock.Instant) async throws -> Void
         )? = nil,
-        libraryChange: (@MainActor () -> String?)? = nil
+        libraryChange: (@MainActor () -> String?)? = nil,
+        clock: @MainActor () -> ContinuousClock.Instant = { .now }
     ) async throws {
-        var limit = FakeSettling.Limit(.seconds(seconds), for: lineOfAnswers)
+        var limit = FakeSettling.Limit(
+            .seconds(seconds),
+            for: lineOfAnswers,
+            began: clock()
+        )
+        // When the wait gives up, on the computer's clock, on which its waits
+        // sleep.
+        func deadline() -> ContinuousClock.Instant {
+            let now = clock()
+            return .now.advanced(by: now.duration(to: limit.current(at: now)))
+        }
         do {
             try await waitForSettlement(
                 what,
                 window: window,
-                before: { limit.current() },
+                before: { deadline() },
                 source: (file, line),
                 reading: {
-                    try await waitForWindow?(limit.current())
+                    try await waitForWindow?(deadline())
                     // A library change may wait on the fake's answers, so the
                     // wait hands them on first and reads the change once the
                     // fake owes nothing.

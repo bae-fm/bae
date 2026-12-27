@@ -9,10 +9,13 @@ import Testing
 @Suite("FakeSettling.Limit")
 struct FakeSettlingLimitTests {
     @Test("the app gets the whole limit again after each answer")
-    func eachAnswerStartsTheLimitAgain() async throws {
+    func theAppGetsTheWholeLimitAgainAfterEachAnswer() async throws {
         let line = OwedAnswers()
-        var limit = FakeSettling.Limit(.seconds(5), for: line)
-        let end = limit.current()
+        let start = ContinuousClock.now
+        func after(_ seconds: Int) -> ContinuousClock.Instant {
+            start.advanced(by: .seconds(seconds))
+        }
+        var limit = FakeSettling.Limit(.seconds(5), for: line, began: start)
         let read = PullQueue<String>(
             line: line,
             arguments: .nothing,
@@ -21,21 +24,26 @@ struct FakeSettlingLimitTests {
         let reader = Task { try await read.next() }
         read.owe("first")
         try await Wait.until { line.readersWaiting == 1 }
-        #expect(limit.current() == end)
+        #expect(limit.current(at: after(1)) == after(5))
 
         #expect(line.handOnNext())
 
-        let later = limit.current()
-        #expect(later > end)
-        #expect(limit.current() == later)
+        #expect(limit.current(at: after(2)) == after(7))
+        #expect(limit.current(at: after(3)) == after(7))
         _ = try await reader.value
         read.cancel()
     }
 
     @Test("a wait that hands on more answers than it takes runs out")
-    func answersWithoutEndGiveUp() async throws {
+    func aWaitThatHandsOnMoreAnswersThanItTakesRunsOut() async throws {
         let line = OwedAnswers()
-        var limit = FakeSettling.Limit(.seconds(5), for: line, mostAnswers: 1)
+        let start = ContinuousClock.now
+        var limit = FakeSettling.Limit(
+            .seconds(5),
+            for: line,
+            mostAnswers: 1,
+            began: start
+        )
         let read = PullQueue<String>(
             line: line,
             arguments: .nothing,
@@ -51,7 +59,7 @@ struct FakeSettlingLimitTests {
             #expect(line.handOnNext())
         }
 
-        #expect(limit.current() < ContinuousClock.now)
+        #expect(limit.current(at: start.advanced(by: .seconds(1))) == start)
         let looping = try #require(line.openReads.first).subscription
         #expect(
             limit.atTheEnd("busy")

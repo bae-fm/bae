@@ -20,7 +20,8 @@
         /// `mostAnswers`. Each answer that the line hands on gives the app
         /// the whole duration again, so the time that a chain of answers
         /// takes together does not run the wait out. The count ends the wait
-        /// of an app that asks for answers without end.
+        /// of an app that asks for answers without end. The caller reads the
+        /// clock.
         public struct Limit {
             private let duration: Duration
             private let line: OwedAnswers
@@ -33,26 +34,31 @@
             public init(
                 _ duration: Duration,
                 for line: OwedAnswers,
-                mostAnswers: Int = 1000
+                mostAnswers: Int = 1000,
+                began: ContinuousClock.Instant = .now
             ) {
                 self.duration = duration
                 self.line = line
                 self.mostAnswers = mostAnswers
-                began = .now
+                self.began = began
                 answersBefore = line.answersHandedOn
                 handedOn = answersBefore
                 end = began.advanced(by: duration)
             }
 
-            /// The end of the wait, as of the last answer handed on: the
-            /// wait's start once it has handed on more than `mostAnswers`,
-            /// so that it runs out at its next check, as at a deadline.
-            public mutating func current() -> ContinuousClock.Instant {
+            /// The end of the wait, which this reads at `now`: `duration`
+            /// after the reading that first saw the last answer handed on.
+            /// Once the wait has handed on more than `mostAnswers`, the end
+            /// is the wait's start, so that it runs out at its next check, as
+            /// at a deadline.
+            public mutating func current(
+                at now: ContinuousClock.Instant = .now
+            ) -> ContinuousClock.Instant {
                 if askedWithoutEnd { return began }
-                let now = line.answersHandedOn
-                if now != handedOn {
-                    handedOn = now
-                    end = .now.advanced(by: duration)
+                let answered = line.answersHandedOn
+                if answered != handedOn {
+                    handedOn = answered
+                    end = now.advanced(by: duration)
                 }
                 return end
             }

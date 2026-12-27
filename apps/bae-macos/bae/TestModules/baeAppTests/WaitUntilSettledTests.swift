@@ -1,4 +1,7 @@
 import AppKit
+import BaeKit
+import BaeKitStore
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -6,7 +9,8 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// `Wait.untilSettled` over a window that a test moves on the display.
+/// `Wait.untilSettled` over a window that a test moves on the display, and
+/// over the fake core's answers.
 @MainActor
 @Suite("Wait.untilSettled")
 struct WaitUntilSettledTests {
@@ -98,6 +102,73 @@ struct WaitUntilSettledTests {
             try await Wait.untilSettled(window: window, core: nil)
             #expect(!window.isVisible || window.frame.isEmpty)
         }
+    }
+
+    @Test("each answer of the fake has the whole limit")
+    func interactionHarnessGivesEachAnswerTheWholeLimit() async throws {
+        try await GridHost.alone {
+            let line = OwedAnswers()
+            defer { line.close() }
+            let window = Self.unshownWindow()
+            let start = ContinuousClock.now
+            let passed = Recorded(Duration.zero)
+            let command = UnansweredCommand.task(counting: line.unanswered) {
+                for _ in 0..<3 {
+                    do { try await line.call("slow") {} }
+                    catch { return false }
+                    passed.change { $0 += .seconds(40) }
+                }
+                return true
+            }
+
+            try await Wait.untilSettled(
+                window: window,
+                fake: line,
+                within: 60,
+                clock: { start.advanced(by: passed.value) }
+            )
+
+            #expect(await command.value)
+            // Twice the 60 seconds that one answer has.
+            #expect(passed.value == .seconds(120))
+        }
+    }
+
+    @Test("a wait gives up on answers without end")
+    func interactionHarnessGivesUpOnAnswersWithoutEnd() async throws {
+        try await GridHost.alone {
+            let line = OwedAnswers()
+            let window = Self.unshownWindow()
+            let command = UnansweredCommand.task(counting: line.unanswered) {
+                while true {
+                    do { try await line.call("again") {} }
+                    catch { return }
+                }
+            }
+
+            let failure = await #expect(throws: Wait.Unsettled.self) {
+                try await Wait.untilSettled(window: window, fake: line)
+            }
+            line.close()
+            await command.value
+
+            let busy = try #require(failure).busy
+            #expect(busy.contains("more than 1000 answers"))
+            #expect(busy.hasSuffix("again, again"))
+        }
+    }
+
+    /// A window that no display shows, which gets no frames, so that a wait
+    /// reads its work at each idle of the main run loop.
+    private static func unshownWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: .zero,
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        return window
     }
 
     /// Return once AppKit says that somebody sees `window`, when `isSeen`,
