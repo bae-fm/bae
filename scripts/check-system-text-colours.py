@@ -20,6 +20,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from app_folders import BAEKIT, MAC
 from source_tokens import Token, listed_files, tokenize
 
 HIERARCHY = {"secondary", "tertiary", "quaternary", "quinary"}
@@ -35,7 +36,7 @@ STYLE_CALLS = {
     "overlay",
 }
 STYLE_LABELS = {"tint", "color", "foregroundColor", "textColor"}
-SCOPES = ("apps/BaeKit/Sources/", "apps/bae-macos/bae/Modules/")
+SCOPES = (BAEKIT, MAC)
 EXEMPT = {"apps/BaeKit/Sources/BaeKit/Theme.swift"}
 
 

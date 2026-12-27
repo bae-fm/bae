@@ -27,6 +27,7 @@ SWIFT_HELPER = CHECK.APPS[0].helper
 KOTLIN_HELPER = CHECK.APPS[1].helper
 SWIFT_VIEW = "apps/bae-macos/bae/Modules/Views/FixtureScreen.swift"
 KOTLIN_VIEW = "apps/bae-android/app/src/main/java/fm/bae/app/ui/FixtureScreen.kt"
+IOS_VIEW = "apps/bae-ios/bae/Modules/Views/FixtureScreen.swift"
 BRIDGE_HANDLE = f"{CHECK.BRIDGE_ROOT}/handle/fixture_screen.rs"
 
 
@@ -199,6 +200,25 @@ class ScreenPullTests(unittest.TestCase):
                 CHECK.check(root),
                 [
                     f"{SWIFT_VIEW}:5: pulls subscription.next() itself; a "
+                    f"screen reads through {SWIFT_HELPER}"
+                ],
+            )
+
+    def test_an_iphone_screen_pulling_itself_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copied_tree(root)
+            self.write(
+                root,
+                IOS_VIEW,
+                "func follow(_ subscription: QueueSubscription) async throws {\n"
+                "    _ = try await subscription.next()\n"
+                "}\n",
+            )
+            self.assertEqual(
+                CHECK.check(root),
+                [
+                    f"{IOS_VIEW}:2: pulls subscription.next() itself; a "
                     f"screen reads through {SWIFT_HELPER}"
                 ],
             )

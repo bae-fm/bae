@@ -48,12 +48,17 @@ def gpui_packages():
 def files_under(folder, kind):
     """The filegroups of `kind` of the package `folder` and every package
     inside it, for a check that reads a folder whose subfolders are their own
-    packages, such as the Android app's source folders."""
-    return [
+    packages, such as the Android app's source folders. Fails when no such
+    package has a file of `kind`, so that a check does not read nothing after
+    the folder's code moves."""
+    files = [
         "//%s:check_srcs_%s" % (package, kind)
         for package, held in PACKAGES.items()
         if (package == folder or package.startswith(folder + "/")) and kind in held
     ]
+    if not files:
+        fail("no package under %s holds a %s file: name the folder that has the code" % (folder, kind))
+    return files
 
 # The Swift of the BaeKit modules that the Mac and iPhone apps link.
 _BAEKIT_SWIFT_FOLDERS = [

@@ -39,6 +39,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from app_folders import BAEKIT_UI_TEST_SUPPORT, IOS_TESTS, MAC_TESTS
 from rust_modules import listed_targets, normalized, reached_files, workspace_targets
 from source_tokens import Token, listed_files, tokenize
 
@@ -51,11 +52,7 @@ RUST_NAMES = {("BridgeHost", "new")}
 SWIFT_HANDLE_LABELS = {"unsafeFromHandle", "noHandle"}
 KOTLIN_HANDLE_ARGUMENTS = {"NoHandle"}
 KOTLIN_TEST_SOURCE_SETS = ("androidTest",)
-SWIFT_TEST_ROOTS = (
-    "apps/bae-macos/bae/TestModules/",
-    "apps/bae-ios/bae/TestModules/",
-    "apps/BaeKit/UITestSupport/",
-)
+SWIFT_TEST_ROOTS = (MAC_TESTS, IOS_TESTS, BAEKIT_UI_TEST_SUPPORT)
 
 
 # Rust

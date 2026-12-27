@@ -7,10 +7,12 @@ import json
 import re
 import sys
 
+from app_folders import ANDROID, BAEKIT_ROOT, IOS_ROOT, MAC_ROOT
+
 
 def reject_detached_async_bridge_calls(root: Path, violations: list[str]) -> None:
     pattern = re.compile(r"Task\.detached(?:\([^)]*\))?\s*\{")
-    swift_roots = ("apps/BaeKit", "apps/bae-macos", "apps/bae-ios")
+    swift_roots = (BAEKIT_ROOT, MAC_ROOT, IOS_ROOT)
     for path in sorted(
         swift_path
         for base in swift_roots
@@ -53,8 +55,7 @@ def reject_android_async_worker_wrappers(
     method_pattern = re.compile(
         r"\b(" + "|".join(map(re.escape, sorted(async_exports))) + r")\s*\("
     )
-    android_root = root / "apps" / "bae-android" / "app" / "src" / "main"
-    for path in sorted(android_root.rglob("*.kt")):
+    for path in sorted((root / ANDROID).rglob("*.kt")):
         source = path.read_text()
         masked = mask_non_code(source)
         for found in pattern.finditer(masked):

@@ -23,6 +23,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from app_folders import ANDROID, ANDROID_FAST_VALUES, BAEKIT, IOS, MAC
 from source_tokens import (
     Package,
     Token,
@@ -46,7 +47,7 @@ APPS = (
     AppSources(
         "swift",
         ".swift",
-        ("apps/BaeKit/Sources", "apps/bae-macos/bae/Modules", "apps/bae-ios/bae/bae"),
+        (BAEKIT, MAC, IOS),
         (
             "apps/BaeKit/Sources/BaeKitStore/LatestValues.swift",
             "apps/BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift",
@@ -55,7 +56,7 @@ APPS = (
     AppSources(
         "kotlin",
         ".kt",
-        ("apps/bae-android/app/src/main", "apps/bae-android/fastvalues/src/main"),
+        (ANDROID, ANDROID_FAST_VALUES),
         (
             "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt",
             "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt",

@@ -34,6 +34,7 @@ import re
 import sys
 from pathlib import Path
 
+from app_folders import ANDROID_CODE
 from source_tokens import (
     Package,
     Token,
@@ -44,7 +45,7 @@ from source_tokens import (
     tokenize,
 )
 
-SOURCES = "apps/bae-android/app/src/main/java/fm/bae/app/"
+SOURCES = ANDROID_CODE
 
 NO_NODE = "it runs effects and emits no node"
 CONTENT = "it emits the content its caller passes it, with no node of its own"

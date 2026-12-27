@@ -3,7 +3,7 @@
 count its SwiftUI work.
 
 Every struct in the Mac app's sources (apps/bae-macos/bae/Modules), the iOS app's
-(apps/bae-ios/bae/bae) and BaeKit's (apps/BaeKit/Sources) that conforms to
+(apps/bae-ios/bae/Modules) and BaeKit's (apps/BaeKit/Sources) that conforms to
 `View` declares `@CountsBody(<its name>.self) private var countsBody`, which
 in debug builds counts each run of the view's body when the body reads it, and
 its body ends with `.countsLayout(countsBody)`, which counts each size,
@@ -27,6 +27,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from app_folders import BAEKIT, IOS, MAC as APP
 from source_tokens import (
     Package,
     Token,
@@ -36,9 +37,6 @@ from source_tokens import (
     tokenize,
 )
 
-APP = "apps/bae-macos/bae/Modules/"
-IOS = "apps/bae-ios/bae/Modules/"
-BAEKIT = "apps/BaeKit/Sources/"
 SOURCES = (APP, IOS, BAEKIT)
 
 SECTION = "its body is a section, whose header the form or list draws"

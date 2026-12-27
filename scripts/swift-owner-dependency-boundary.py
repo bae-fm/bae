@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+from app_folders import BAEKIT, IOS, MAC
+
 
 CAPABILITY_TYPES = {
     "AppHandle",
@@ -239,15 +241,10 @@ final class Owner {
 
 
 def swift_files(root: Path) -> list[Path]:
-    source_roots = (
-        root / "apps" / "BaeKit" / "Sources",
-        root / "apps" / "bae-ios" / "bae" / "Modules",
-        root / "apps" / "bae-macos" / "bae" / "Modules",
-    )
     return sorted(
         path
-        for source_root in source_roots
-        for path in source_root.rglob("*.swift")
+        for source_root in (BAEKIT, IOS, MAC)
+        for path in (root / source_root).rglob("*.swift")
     )
 
 

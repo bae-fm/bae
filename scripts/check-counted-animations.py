@@ -3,7 +3,7 @@
 debug count sees.
 
 Every SwiftUI animation in the Mac app's sources (apps/bae-macos/bae/Modules), the
-iOS app's (apps/bae-ios/bae/bae) and BaeKit's (apps/BaeKit/Sources) starts through
+iOS app's (apps/bae-ios/bae/Modules) and BaeKit's (apps/BaeKit/Sources) starts through
 `withCountedAnimation` or `.countedAnimation(_:value:)`, which in debug builds
 count it until SwiftUI removes it (an animation that repeats until its view
 goes starts through `withRepeatingAnimation`, which no count sees), so a test that waits for the app to settle knows when the views
@@ -27,9 +27,10 @@ import argparse
 import sys
 from pathlib import Path
 
+from app_folders import BAEKIT, IOS, MAC
 from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
-SOURCES = ("apps/bae-macos/bae/Modules/", "apps/bae-ios/bae/Modules/", "apps/BaeKit/Sources/")
+SOURCES = (MAC, IOS, BAEKIT)
 # The file of `commitCountedTransaction`, the one caller of
 # `CATransaction.setCompletionBlock`.
 COUNTED_TRANSACTION = "apps/BaeKit/Sources/BaeKitViews/RunningAnimations.swift"

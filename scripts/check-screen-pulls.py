@@ -36,6 +36,14 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from app_folders import (
+    ANDROID,
+    ANDROID_FAST_VALUES,
+    ANDROID_SCREEN_SUBSCRIPTION,
+    BAEKIT,
+    IOS,
+    MAC,
+)
 from source_tokens import (
     Package,
     Token,
@@ -160,17 +168,13 @@ APPS = (
     AppSources(
         "swift",
         ".swift",
-        ("apps/BaeKit/Sources", "apps/bae-macos/bae/Modules", "apps/bae-ios/bae/bae"),
+        (BAEKIT, MAC, IOS),
         "apps/BaeKit/Sources/BaeKitStore/ScreenSubscription.swift",
     ),
     AppSources(
         "kotlin",
         ".kt",
-        (
-            "apps/bae-android/app/src/main",
-            "apps/bae-android/fastvalues/src/main",
-            "apps/bae-android/screensubscription/src/main",
-        ),
+        (ANDROID, ANDROID_FAST_VALUES, ANDROID_SCREEN_SUBSCRIPTION),
         "apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription/ScreenSubscription.kt",
     ),
 )
@@ -197,6 +201,9 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
     ),
     ("apps/bae-ios/bae/Modules/IosLibrary/LiveReadContainer.swift", "asks"): (
         "Retry's asks to open a read again, which a read container's task reads"
+    ),
+    ("apps/bae-ios/bae/Modules/IosComponents/IosKeptListRow.swift", "rows"): (
+        "the scrolls and row changes of a List, which keeping its top row reads"
     ),
 }
 

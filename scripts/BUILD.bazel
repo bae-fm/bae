@@ -63,6 +63,7 @@ exports_files([
 py_library(
     name = "checker_modules",
     srcs = [
+        "app_folders.py",
         "rust_modules.py",
         "source_tokens.py",
         "swift_index.py",
@@ -382,6 +383,19 @@ package_tests(
         "swift",
     ],
     packages = app_packages(),
+)
+
+# Each folder of the apps' code that the checks name in app_folders.py has a
+# source file. The check reads every app's Swift and Kotlin, since a check's
+# test reads one package's files.
+check_sh_test(
+    name = "app_folders",
+    args = ["--root=."],
+    data = files_under("apps", "swift") + files_under("apps", "kt"),
+    script = checker_program(
+        name = "app_folders",
+        main = "check-app-folders.py",
+    ),
 )
 
 checker_program(
@@ -822,6 +836,12 @@ checker_py_test(
     name = "uniffi_boundary_test",
     data = ["check-uniffi-runtime-boundary.py"],
     main = "tests/check-uniffi-runtime-boundary-test.py",
+)
+
+checker_py_test(
+    name = "app_folders_test",
+    data = ["check-app-folders.py"],
+    main = "tests/check-app-folders-test.py",
 )
 
 checker_py_test(

@@ -30,6 +30,7 @@ KOTLIN_ATTACH = "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/Lat
 KOTLIN_STEPS_ATTACH = "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt"
 KOTLIN_ATTACH_API = f"{KOTLIN_ATTACH}, {KOTLIN_STEPS_ATTACH}"
 SWIFT_VIEW = "apps/bae-macos/bae/Modules/Views/FixtureStream.swift"
+IOS_VIEW = "apps/bae-ios/bae/Modules/Views/FixtureStream.swift"
 KOTLIN_VIEW = "apps/bae-android/app/src/main/java/fm/bae/app/ui/FixtureStream.kt"
 
 
@@ -66,6 +67,19 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
                 BOUNDARY.check(root),
                 [
                     f"{SWIFT_VIEW}:4: touches the bridge's FastValueStream, "
+                    f"which only {SWIFT_ATTACH_API} may"
+                ],
+            )
+
+    def test_an_iphone_view_naming_the_stream_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copied_tree(root)
+            self.write(root, IOS_VIEW, "let stream: FastValueStream\n")
+            self.assertEqual(
+                BOUNDARY.check(root),
+                [
+                    f"{IOS_VIEW}:1: touches the bridge's FastValueStream, "
                     f"which only {SWIFT_ATTACH_API} may"
                 ],
             )
