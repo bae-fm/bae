@@ -1,8 +1,14 @@
+import BaeKitViews
 import SwiftUI
+
+/// The part of a `CoverSectionFlow` that takes a row of its own.
+enum CoverSectionPiece: Sendable {
+    case footer
+}
 
 /// Lays out views left to right and wraps to the next row at the width it is
 /// given, each view at its own width, as a section's tiles are: a booklet
-/// spread is twice as wide as a front cover. The view marked as the section's
+/// spread is twice as wide as a front cover. The view that is the section's
 /// footer takes a row of its own, `footerSpacing` under the row before it.
 struct CoverSectionFlow: Layout {
     var spacing: CGFloat
@@ -59,7 +65,8 @@ struct CoverSectionFlow: Layout {
         var row = Row(spacingAbove: rowSpacing)
         for index in subviews.indices {
             let size = subviews[index].sizeThatFits(.unspecified)
-            if subviews[index][IsCoverSectionFooter.self] {
+            let piece = subviews[index][LayoutPieceKey.self]
+            if piece as? CoverSectionPiece == .footer {
                 if !row.items.isEmpty { rows.append(row) }
                 rows.append(
                     Row(
@@ -88,15 +95,4 @@ struct CoverSectionFlow: Layout {
         if !row.items.isEmpty { rows.append(row) }
         return rows
     }
-}
-
-extension View {
-    /// Marks this view as the footer of its `CoverSectionFlow`.
-    func coverSectionFooter() -> some View {
-        layoutValue(key: IsCoverSectionFooter.self, value: true)
-    }
-}
-
-private struct IsCoverSectionFooter: LayoutValueKey {
-    static let defaultValue = false
 }

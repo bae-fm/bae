@@ -104,7 +104,7 @@ struct MacCoverGallery: View {
                             }
                             if let page = group.discogsPage {
                                 MacDiscogsDataNotice(page: page)
-                                    .coverSectionFooter()
+                                    .layoutPiece(CoverSectionPiece.footer)
                             }
                         }
                         .padding(.horizontal, ThemeSpace.section)
