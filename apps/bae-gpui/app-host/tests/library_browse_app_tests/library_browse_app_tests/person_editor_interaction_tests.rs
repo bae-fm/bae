@@ -227,6 +227,12 @@ fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext)
     stage.close();
 }
 
+/// Whether a menu is open with no line.
+fn shows_empty_menu(stage: &mut PersonStage) -> bool {
+    let visual = &mut stage.window.visual;
+    visual.debug_bounds("menu-face-0").is_some() && visual.debug_bounds("menu-line-0").is_none()
+}
+
 /// A person who links no record has no source rows, and the arrow keys move over none.
 #[gpui::test]
 fn the_arrow_keys_pass_over_a_source_menu_with_no_rows(cx: &mut TestAppContext) {
@@ -237,12 +243,15 @@ fn the_arrow_keys_pass_over_a_source_menu_with_no_rows(cx: &mut TestAppContext) 
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     stage.press(Role::Text, "Wikipedia", cx);
+    assert!(shows_empty_menu(&mut stage));
 
-    stage.window.shortcut("down");
-    stage.window.shortcut("up");
-    stage.settle(cx);
-
-    assert!(editing(&mut stage));
+    for key in ["down", "up"] {
+        stage.work.take();
+        stage.window.shortcut(key);
+        stage.settle(cx);
+        person_edit_press("person-source-menu-arrow").check(&stage.work.take()).unwrap();
+        assert!(shows_empty_menu(&mut stage), "{key}");
+    }
     stage.close();
 }
 
