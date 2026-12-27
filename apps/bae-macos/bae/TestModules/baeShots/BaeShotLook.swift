@@ -20,7 +20,7 @@ struct BaeShotLook: ShotLook {
     }
 }
 
-/// bae's look for one render: its preferences suite and its stack of layers.
+/// bae's look for one render: its preferences and its stack of layers.
 @MainActor
 private final class BaeShotDressing: ShotDressing {
     private static let mode = AppearanceMode.dark
@@ -28,7 +28,6 @@ private final class BaeShotDressing: ShotDressing {
     private static let accent = AccentChoice.pink
 
     let rootView: AnyView
-    private let defaults: ScratchDefaults
     private let modals: ModalWindows
     private weak var window: NSWindow?
 
@@ -37,7 +36,6 @@ private final class BaeShotDressing: ShotDressing {
         defaults.set(Self.mode.rawValue, forKey: "appearance.mode")
         defaults.set(Self.accent.rawValue, forKey: "appearance.accent")
         defaults.set(Self.tone.rawValue, forKey: "appearance.tone")
-        self.defaults = defaults
 
         // The bugs a shot's views report go to the crash reporter, which no
         // shot starts.
@@ -126,9 +124,9 @@ private final class BaeShotDressing: ShotDressing {
             }
     }
 
-    func undress() {
-        defaults.removePersistentDomain(forName: defaults.suite)
-    }
+    /// Nothing outlives the render: its preferences are in memory, and go
+    /// with the views that read them.
+    func undress() {}
 
     /// The index of the first element of the player, which the window's
     /// content holds after everything but an open menu: the part of the window
