@@ -372,7 +372,7 @@
                 -> SheetLineChoicesSubscription
             {
                 line.record("import.subscribeSheetLineChoices")
-                return FakeImportCandidateReads.SheetLineChoices(candidates)
+                return FakeSheetLineChoicesRead(candidates)
             }
 
             public override func subscribeCoverGallery()

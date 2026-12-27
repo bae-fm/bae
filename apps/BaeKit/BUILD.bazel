@@ -372,6 +372,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeQueueStatus.swift",
         "UITestSupport/FakeCore/Reads/FakeScanningFolders.swift",
         "UITestSupport/FakeCore/Reads/FakeRatingSystems.swift",
+        "UITestSupport/FakeCore/Reads/FakeSheetLineChoicesRead.swift",
         "UITestSupport/FakeCore/Reads/FakeSyncIndicator.swift",
         "UITestSupport/FakeCore/Reads/FakeSyncStatus.swift",
         "UITestSupport/FakeCore/Reads/FakeSyncing.swift",
