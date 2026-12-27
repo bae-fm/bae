@@ -198,11 +198,8 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             Rc::new(move |release| Box::pin(importer.clone().refresh_release_covers(release)))
         };
         let open_page: OpenPage = Rc::new(open_website);
-        let open_web_page: OpenWebPage = {
-            let open_page = open_page.clone();
-            let (ui, strings) = (ui.clone(), strings.clone());
-            Rc::new(move |url, window, cx| open_link(&open_page, url, &ui, &strings, window, cx))
-        };
+        let open_web_page: OpenWebPage =
+            ui_store::web_page_opener(open_page.clone(), ui.clone(), strings.clone());
         let covers = CoverServices::new(
             images.clone(),
             ui.clone(),
@@ -516,24 +513,4 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         );
         cx.new(|cx| GpuiMainWindow::new(views, layout, window, cx))
     }
-}
-
-/// Opens the page at `url`, and shows a failure in `window`.
-fn open_link(
-    open_page: &OpenPage,
-    url: url::Url,
-    ui: &Entity<bae_gpui_services::ui_store::UiStore>,
-    strings: &Entity<bae_gpui_bae_kit::strings::Strings>,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let opening = open_page(url, window, cx);
-    let (ui, strings) = (ui.clone(), strings.clone());
-    let window_id = window.window_handle().window_id();
-    cx.spawn(async move |cx| {
-        if let Err(error) = opening.await {
-            cx.update(|cx| ui_store::show_link_failure(&ui, &strings, window_id, error, cx));
-        }
-    })
-    .detach();
 }

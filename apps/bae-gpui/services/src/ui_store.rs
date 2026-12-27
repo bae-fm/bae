@@ -2,6 +2,7 @@ use std::{
     borrow::Cow,
     collections::{BTreeSet, HashMap},
     future::Future,
+    rc::Rc,
 };
 
 use bae_gpui_bae_kit::{
@@ -12,13 +13,14 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::DeviceCutOffStep;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, WindowId};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, Window, WindowId};
+use url::Url;
 
 use crate::{
     app_error_alert::{AlertPress, AppErrorAlert},
     held_requests::HeldRequests,
     picked_tracks::PickedTracks,
-    web_links::WebLinkError,
+    web_links::{OpenPage, WebLinkError},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -624,6 +626,25 @@ pub fn show_link_failure(
 ) {
     let line = failure.message(strings.read(cx)).into_owned();
     ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
+}
+
+/// What opens a web page from a window, which shows in its alert a page that does not open.
+pub fn web_page_opener(
+    open_page: OpenPage,
+    ui: Entity<UiStore>,
+    strings: Entity<Strings>,
+) -> Rc<dyn Fn(Url, &mut Window, &mut App)> {
+    Rc::new(move |url, window, cx| {
+        let opened = open_page(url, window, cx);
+        let (ui, strings) = (ui.clone(), strings.clone());
+        let window = window.window_handle().window_id();
+        // Detached: the task is the launch, which closing what asked for it must not stop.
+        cx.spawn(async move |cx| {
+            let Err(failure) = opened.await else { return };
+            cx.update(|cx| show_link_failure(&ui, &strings, window, failure, cx));
+        })
+        .detach();
+    })
 }
 
 /// [show_error], with the error's line worded by `reword`.

@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{
     link_under_pointer, GpuiIconButton, HoverLink, IconButtonLook, LinkBox, OpenWebPage,
 };
-use bae_gpui_services::{ui_store::show_link_failure, web_links::OpenPage};
+use bae_gpui_services::{ui_store::web_page_opener, web_links::OpenPage};
 use gpui::{
     div, px, AnyElement, App, AppContext, Bounds, Context, Div, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement,
@@ -117,18 +117,8 @@ impl InfoPopover {
     /// Opens a link's page. The popover may close before the system answers, and a failure still
     /// shows in the window.
     fn open_link(&self) -> OpenWebPage {
-        let (open_page, ui, strings) =
-            (self.open_page.clone(), self.parts.ui.clone(), self.parts.strings.clone());
-        Rc::new(move |url, window, cx| {
-            let opened = open_page(url, window, cx);
-            let (ui, strings) = (ui.clone(), strings.clone());
-            let window = window.window_handle().window_id();
-            cx.spawn(async move |cx| {
-                let Err(failure) = opened.await else { return };
-                cx.update(|cx| show_link_failure(&ui, &strings, window, failure, cx));
-            })
-            .detach();
-        })
+        let (ui, strings) = (self.parts.ui.clone(), self.parts.strings.clone());
+        web_page_opener(self.open_page.clone(), ui, strings)
     }
 }
 
