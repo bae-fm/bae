@@ -39,6 +39,7 @@ use crate::{
     cloud_home_setup::{cloud_home_setup, restore_code_printer},
     gpui_settings_sync::{GpuiSettingsSync, SyncPageParts},
     gpui_settings_sync_setup::PrintRestoreCode,
+    save_preset_editor::SavePresetEditors,
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
     settings_automation::GpuiSettingsAutomation,
@@ -160,6 +161,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     config: ConfigStore,
     import: ImportPaneCalls<H>,
     outputs: Entity<Outputs<H::Outputs>>,
+    editors: SavePresetEditors<H::Outputs>,
 ) -> MakePane {
     let (people_parts, people_library) = (parts.clone(), library.clone());
     let people_page: MakePeoplePage = Rc::new(move |back, window, cx| {
@@ -241,7 +243,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
         }
         SettingsPage::SaveAs => {
             let pane = cx.new(|cx| {
-                GpuiSettingsSaveAs::new(parts.clone(), config.clone(), outputs.clone(), window, cx)
+                let formats = (outputs.clone(), editors.clone());
+                GpuiSettingsSaveAs::new(parts.clone(), config.clone(), formats, window, cx)
             });
             Some(Pane::Titled(pane.into()))
         }
@@ -325,6 +328,7 @@ impl GpuiSettingsWindow {
         device_storage: Entity<DeviceStorageStore>,
         import: ImportPaneCalls<H>,
         outputs: Entity<Outputs<H::Outputs>>,
+        editors: SavePresetEditors<H::Outputs>,
         images: ImageStore<H>,
         choose_picture: ChoosePicture,
         open_folder: OpenFolder,
@@ -436,6 +440,7 @@ impl GpuiSettingsWindow {
             stores.config_store().clone(),
             import,
             outputs,
+            editors,
         );
         let page = navigation.read(cx).selected_page();
         // The window takes the keys before the pane is made, so that a pane can take them.

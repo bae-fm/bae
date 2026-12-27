@@ -10,8 +10,8 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::save_as_settings_interaction_tests::{
-    answer_wav, flac, mp3, open_format, quality_change, renaming, sixteen_bits, two_formats,
-    type_name, wav, words_in,
+    answer_wav, flac, mp3, open_format, open_pane, quality_change, renaming, sixteen_bits,
+    two_formats, type_name, wav, words_in,
 };
 use super::Settings;
 
@@ -445,55 +445,6 @@ async fn a_format_picked_back_while_it_waits_holds_the_quality(_cx: &mut TestApp
 }
 
 #[gpui::test]
-async fn a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth(
-    _cx: &mut TestAppContext,
-) {
-    let mut library = two_formats();
-    library.script_saving = Some(|stored: &FakeStoredSettings| {
-        let codec = BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource };
-        let wav = BridgeSavePreset { codec, ..mp3() };
-        let mut formats = stored.formats.lock().unwrap();
-        formats.set(("mp3".into(), BridgeSaveFormat::Wav), vec![Ok(wav)]);
-    });
-    let mut settings = open_format(library, "save-format-mp3").await;
-    let line = settings.app.host.line.clone();
-    line.hold("change_save_preset_quality");
-    settings.window.click("save-format-bitrate");
-    settings.app.settle().expect("the menu opens");
-    settings.window.shortcut("up");
-    settings.app.settle().expect("the menu marks the line");
-    settings.window.shortcut("enter");
-    settings.app.cx.run_until_parked();
-    let elsewhere = settings.app.host.opened_settings();
-    let executor = settings.app.cx.foreground_executor().clone();
-
-    let budget =
-        WorkBudget::discrete("a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth")
-            .allow_draws(2, "the list's row and the sheet's rows of the new codec");
-    settings.interaction(budget, |window| {
-        executor
-            .spawn(async move {
-                let format = BridgeSaveFormat::Wav;
-                let changed =
-                    elsewhere.stored.change_save_preset_format("mp3".into(), format, "0".into());
-                changed.await.expect("the other change is stored");
-            })
-            .detach();
-        window.visual.run_until_parked();
-        line.hand_on("change_save_preset_format");
-        window.visual.run_until_parked();
-        while line.hand_on("subscribe_save_preset") {
-            window.visual.run_until_parked();
-        }
-    });
-
-    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "Same as source");
-    line.release("change_save_preset_quality");
-    settings.app.settle().expect("core refuses the bitrate");
-    settings.finish();
-}
-
-#[gpui::test]
 async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
     library.script_saving = Some(|stored| answer_wav(stored, "Car FLAC"));
@@ -607,5 +558,183 @@ async fn choosing_a_codec_sends_a_failed_name_again(_cx: &mut TestAppContext) {
     assert_eq!(calls, [("rename_save_preset", renamed.as_str()), changed]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    settings.finish();
+}
+
+/// Closes the open sheet, shows another page and then Save as again, and opens the sheet of the
+/// format whose row is `row`.
+fn open_again_after_another_page(settings: &mut Settings, row: &'static str) {
+    settings.window.shortcut("escape");
+    settings.app.cx.run_until_parked();
+    for pane in ["settings-pane-0", "settings-pane-6"] {
+        settings.window.click(pane);
+        settings.app.settle().expect("the page shows");
+    }
+    settings.window.click(row);
+    settings.app.settle().expect("the format's sheet shows");
+}
+
+#[gpui::test]
+async fn a_sheet_opened_again_shows_the_format_still_being_written(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = BridgeSaveCodec::OpusOgg { bitrate_kbps: 192 };
+        let opus = BridgeSavePreset { codec, ..mp3() };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("mp3".into(), BridgeSaveFormat::OpusOgg), vec![Ok(opus)]);
+    });
+    let mut settings = open_format(library, "save-format-mp3").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_format");
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down down");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    open_again_after_another_page(&mut settings, "save-format-mp3");
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "Opus");
+
+    line.release("change_save_preset_format");
+    settings.app.settle().expect("the sheet shows the new codec");
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "192 kbps");
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("up");
+    let budget = WorkBudget::discrete("a_sheet_opened_again_shows_the_format_still_being_written")
+        .allow_draws(3, "the key, the chosen rate and core's answer");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    let rate = BridgeSaveQuality::BitrateKbps { bitrate_kbps: 160 };
+    assert_eq!(settings.writes("change_save_preset_quality"), [quality_change("mp3", rate)]);
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "160 kbps");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_rate_chosen_in_a_sheet_opened_again_waits_for_the_one_before(_cx: &mut TestAppContext) {
+    let mut settings = open_format(two_formats(), "save-format-mp3").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_quality");
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("up up up");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    open_again_after_another_page(&mut settings, "save-format-mp3");
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "192 kbps");
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+
+    let budget =
+        WorkBudget::discrete("a_rate_chosen_in_a_sheet_opened_again_waits_for_the_one_before")
+            .allow_draws(5, "the key, the chosen rate, and each write's answers");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        // The second change waits for the closed sheet's.
+        assert_eq!(line.call_count("change_save_preset_quality"), 1);
+        line.release("change_save_preset_quality");
+    });
+
+    let rates = [192, 224]
+        .map(|bitrate_kbps| quality_change("mp3", BridgeSaveQuality::BitrateKbps { bitrate_kbps }));
+    assert_eq!(settings.writes("change_save_preset_quality"), rates);
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "224 kbps");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_sheet_opened_again_shows_the_name_still_being_written(_cx: &mut TestAppContext) {
+    let mut settings = send_a_name_and_hold(FakeLibrary::new("library-1")).await;
+    let line = settings.app.host.line.clone();
+
+    let budget = WorkBudget::discrete("a_sheet_opened_again_shows_the_name_still_being_written")
+        .allow_draws(3, "the sheet closing, and the press and release that open it again");
+    settings.interaction(budget, |window| {
+        window.shortcut("escape");
+        window.visual.run_until_parked();
+        window.click("save-format-flac");
+        window.visual.run_until_parked();
+    });
+
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    line.release("rename_save_preset");
+    settings.app.settle().expect("core answers the name");
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "Car FLAC")]);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_sheet_opened_again_after_a_name_is_refused_shows_the_stored_name(
+    _cx: &mut TestAppContext,
+) {
+    let mut settings = open_format(two_formats(), "save-format-flac").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("rename_save_preset");
+    line.hold("change_save_preset_quality");
+    type_name(&mut settings, "MP3");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    // The bit depth waits for the name, and keeps the format's editor after core refuses the
+    // name.
+    settings.window.click("save-format-bit-depth");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    settings.window.shortcut("escape");
+    settings.app.cx.run_until_parked();
+    line.release("rename_save_preset");
+    settings.app.settle().expect("core refuses the name");
+    assert!(settings.texts().contains(&"Another format has this name.".to_string()));
+    // The alert's OK.
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the alert closes");
+    let budget =
+        WorkBudget::discrete("a_sheet_opened_again_after_a_name_is_refused_shows_the_stored_name")
+            .allow_draws(2, "the press and release that open it again");
+    settings.interaction(budget, |window| window.click("save-format-flac"));
+
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
+    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "16-bit");
+    line.release("change_save_preset_quality");
+    settings.app.settle().expect("core answers the bit depth");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_new_format_opened_from_its_row_before_the_add_returns_has_one_sheet(
+    _cx: &mut TestAppContext,
+) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = flac().codec;
+        let added = BridgeSavePreset { id: "flac-2".into(), name: "FLAC (2)".into(), codec };
+        stored.new_presets.lock().unwrap().set("0".into(), vec![Ok(added)]);
+    });
+    let mut settings = open_pane(library).await;
+    let line = settings.app.host.line.clone();
+    settings.window.click("save-format-add");
+    settings.app.cx.run_until_parked();
+    // The write stores and the pane takes the new list, and the write has yet to return.
+    for operation in ["add_new_save_preset", "subscribe_saving"] {
+        assert!(line.hand_on(operation), "core owes no answer of {operation}");
+        settings.app.cx.run_until_parked();
+    }
+    settings.window.click("save-format-flac-2");
+
+    settings.app.settle().expect("core answers the add and the format's read");
+
+    let budget = WorkBudget::discrete(
+        "a_new_format_opened_from_its_row_before_the_add_returns_has_one_sheet",
+    )
+    .allow_draws(3, "the press, the release and the sheet closing");
+    settings.interaction(budget, |window| window.click("save-format-done"));
+
+    assert!(settings.window.visual.debug_bounds("save-format-done").is_none());
     settings.finish();
 }

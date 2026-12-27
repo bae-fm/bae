@@ -34,7 +34,7 @@ use bae_gpui_services::{
 };
 use bae_gpui_settings_window::{
     BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibraryRename,
-    LibrarySettingsStores, ServerPaneStores, SettingsPaneParts, SyncPageApp,
+    LibrarySettingsStores, SavePresetEditors, ServerPaneStores, SettingsPaneParts, SyncPageApp,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{App, AppContext, BackgroundExecutor, Entity, Subscription, Task, Window, WindowId};
@@ -70,6 +70,9 @@ pub(super) struct AppService<H: DesktopServices> {
     /// The save formats' reads and writes and the export queue's controls, one for every
     /// window, made by the first that needs it.
     outputs: OnceCell<Entity<Outputs<H::Outputs>>>,
+    /// The editor of each save format that has a sheet or an unanswered write, which the
+    /// library's Settings windows share.
+    save_preset_editors: SavePresetEditors<H::Outputs>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
     /// The wait for core to decide that this copy must reset, once the library shows.
@@ -258,6 +261,7 @@ impl<H: DesktopServices> AppService<H> {
             reporter,
             import_calls,
             outputs: OnceCell::new(),
+            save_preset_editors: SavePresetEditors::default(),
             unanswered,
             discogs_check,
             copy_reset_wait: None,
@@ -640,6 +644,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 self.device_storage.clone(),
                 self.import_calls.clone(),
                 outputs,
+                self.save_preset_editors.clone(),
                 self.images.clone(),
                 choose_picture,
                 open_folder,

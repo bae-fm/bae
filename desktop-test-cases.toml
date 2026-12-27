@@ -1107,12 +1107,6 @@ reason = "On Windows and Linux, a page's heading returns the keyboard to the row
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_codec_changed_elsewhere_while_a_bitrate_waits_shows_its_bit_depth",
-]
-reason = "The Mac's bit depth row and bitrate row each keep their own chosen value, and the GPUI editor keeps one value for both."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_first_half_of_the_first_chips_name_goes_before_it",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_first_half_of_the_last_chips_name_goes_before_it",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_second_half_of_the_first_chips_name_goes_after_it",
@@ -5026,6 +5020,11 @@ tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::the_list_sums_how_far_core_moved_its_top_row",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_name_sent_while_a_rename_runs_is_written_after_the_window_closes",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_new_format_opened_from_its_row_before_the_add_returns_has_one_sheet",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_rate_chosen_in_a_sheet_opened_again_waits_for_the_one_before",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_sheet_opened_again_after_a_name_is_refused_shows_the_stored_name",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_sheet_opened_again_shows_the_format_still_being_written",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_sheet_opened_again_shows_the_name_still_being_written",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",

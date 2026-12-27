@@ -81,6 +81,7 @@ pub use info_tip::GpuiInfoTip;
 pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use picture_row::{ChoosePicture, PictureAnswer};
+pub use save_preset_editor::SavePresetEditors;
 pub use setting_toggle_row::SettingToggleRow;
 pub use settings_about::BuildStamp;
 pub use settings_add_device::GpuiSettingsAddDevice;

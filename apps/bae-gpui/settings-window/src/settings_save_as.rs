@@ -27,7 +27,7 @@ use gpui::{
 use crate::{
     name_pieces::{self, NamePiece},
     pane_column::pane_column,
-    save_preset_editor::SavePresetEditor,
+    save_preset_editor::{SavePresetEditor, SavePresetEditors},
     setting_toggle_row::SettingToggleRow,
     setting_write::{held_or, SettingWrite},
     settings_pane_parts::SettingsPaneParts,
@@ -49,7 +49,8 @@ pub(crate) struct GpuiSettingsSaveAs<C: OutputCalls> {
     chosen_cover_file: Option<HeldWhileWriting<bool>>,
     chosen_loudness_tags: Option<HeldWhileWriting<bool>>,
     add: FocusHandle,
-    /// The sheet of the format being edited, which the window's stack keeps.
+    editors: SavePresetEditors<C>,
+    /// The editor of the sheet the pane opened last.
     editor: Option<WeakEntity<SavePresetEditor<C>>>,
     _subscriptions: [Subscription; 7],
 }
@@ -58,7 +59,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
     pub(crate) fn new(
         parts: SettingsPaneParts,
         store: ConfigStore,
-        outputs: Entity<Outputs<C>>,
+        (outputs, editors): (Entity<Outputs<C>>, SavePresetEditors<C>),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -111,6 +112,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             chosen_cover_file: None,
             chosen_loudness_tags: None,
             add: cx.focus_handle(),
+            editors,
             editor: None,
             _subscriptions: subscriptions,
         };
@@ -156,8 +158,8 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
     }
 
     fn edit(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
-        let editor =
-            SavePresetEditor::present(id, self.parts.clone(), self.outputs.clone(), window, cx);
+        let (parts, outputs) = (self.parts.clone(), self.outputs.clone());
+        let editor = SavePresetEditor::present(&self.editors, id, parts, outputs, window, cx);
         self.editor = Some(editor.downgrade());
     }
 

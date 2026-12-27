@@ -1,7 +1,7 @@
 //! The sheet that edits one save format, drawn from the format's own live read. Each control
 //! writes as the person changes it, and the sheet closes when the format no longer exists.
 
-use std::{future::Future, mem, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
@@ -34,7 +34,8 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, SharedString, Styled, Window, WindowId,
+    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, WeakEntity, Window,
+    WindowId,
 };
 
 use crate::{
@@ -96,7 +97,27 @@ impl PresentedFormat {
     }
 }
 
+/// The editor of each save format that has one, by the format's id, which the library's
+/// Settings windows share. A format's unanswered writes keep its editor, so a sheet opened again
+/// meanwhile shows what the person chose there, and its writes wait for those.
+pub struct SavePresetEditors<C: OutputCalls>(EditorsById<C>);
+
+type EditorsById<C> = Rc<RefCell<HashMap<String, WeakEntity<SavePresetEditor<C>>>>>;
+
+impl<C: OutputCalls> Clone for SavePresetEditors<C> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<C: OutputCalls> Default for SavePresetEditors<C> {
+    fn default() -> Self {
+        Self(Rc::default())
+    }
+}
+
 pub(crate) struct SavePresetEditor<C: OutputCalls> {
+    /// The parts of the window of the sheet opened last.
     parts: SettingsPaneParts,
     outputs: Entity<Outputs<C>>,
     /// The window the sheet is over.
@@ -118,20 +139,29 @@ pub(crate) struct SavePresetEditor<C: OutputCalls> {
     /// The quality chosen here, while its write has not returned.
     chosen_quality: Option<HeldWhileWriting<BridgeSaveQuality>>,
     sheet: Option<EntitySheet>,
+    /// The subscriptions to the name field and to the words and colours of the sheet's window.
+    followed: Vec<Subscription>,
     done: FocusHandle,
     format_focus: FocusHandle,
     quality_focus: FocusHandle,
 }
 
 impl<C: OutputCalls> SavePresetEditor<C> {
-    /// Opens the sheet of the format with the id `id` over the window.
+    /// Opens the sheet of the format with the id `id` over the window, on the editor that
+    /// `editors` has of the format, or on a new one.
     pub(crate) fn present(
+        editors: &SavePresetEditors<C>,
         id: String,
         parts: SettingsPaneParts,
         outputs: Entity<Outputs<C>>,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<Self> {
+        let kept = editors.0.borrow().get(&id).and_then(WeakEntity::upgrade);
+        // The person can open a format they added from its row before core answers the add.
+        if let Some(editor) = kept.as_ref().filter(|editor| editor.read(cx).is_over(window, cx)) {
+            return editor.clone();
+        }
         let label = text!(parts.strings.read(cx), Localizable, "Name").into_owned();
         let options = EditorOptions {
             id: "save-format-name".into(),
@@ -139,9 +169,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             placeholder: SharedString::default(),
             input: InputKind::Text,
         };
+        let text = kept.as_ref().map_or_else(String::new, |editor| editor.read(cx).latest_name());
         let name = BoxedField::editor(
             options,
-            String::new(),
+            text,
             parts.strings.clone(),
             parts.theme.clone(),
             window,
@@ -150,47 +181,81 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         name.update(cx, |name, _| name.set_submit_handler());
         let presentations = parts.presentations.clone();
         let handle = window.window_handle();
-        let editor =
-            cx.new(|cx: &mut Context<Self>| {
-                cx.subscribe_in(&name, window, |editor, _, event: &EditorEvent, window, cx| {
-                    match event {
-                        EditorEvent::Edited { .. } => cx.notify(),
-                        EditorEvent::Submitted => editor.commit_name(window, cx),
-                        EditorEvent::Blurred => editor.name_left(window, cx),
-                        EditorEvent::Escaped => {}
-                    }
-                })
-                .detach();
-                // The field's text changes as the person types and as the read answers.
-                cx.observe(&name, |editor, _, cx| editor.mark_name(cx)).detach();
-                cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
-                cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
-                let mut editor = Self {
-                    parts,
-                    outputs,
-                    window: handle,
-                    id,
-                    preset: None,
-                    failed: None,
-                    read: ScreenSubscription::default(),
-                    name: name.clone(),
-                    names: NameWrites::default(),
-                    writes: SerialCommands::default(),
-                    chosen_format: None,
-                    chosen_quality: None,
-                    sheet: None,
-                    done: cx.focus_handle(),
-                    format_focus: cx.focus_handle(),
-                    quality_focus: cx.focus_handle(),
-                };
-                editor.follow(cx);
+        let editor = match kept {
+            Some(editor) => {
+                editor.update(cx, |editor, _| {
+                    (editor.parts, editor.window, editor.name) = (parts, handle, name);
+                });
                 editor
-            });
+            }
+            None => {
+                let editor = cx.new(|cx: &mut Context<Self>| {
+                    let mut editor = Self {
+                        parts,
+                        outputs,
+                        window: handle,
+                        id: id.clone(),
+                        preset: None,
+                        failed: None,
+                        read: ScreenSubscription::default(),
+                        name,
+                        names: NameWrites::default(),
+                        writes: SerialCommands::default(),
+                        chosen_format: None,
+                        chosen_quality: None,
+                        sheet: None,
+                        followed: Vec::new(),
+                        done: cx.focus_handle(),
+                        format_focus: cx.focus_handle(),
+                        quality_focus: cx.focus_handle(),
+                    };
+                    editor.follow(cx);
+                    editor
+                });
+                editors.0.borrow_mut().insert(id, editor.downgrade());
+                editor
+            }
+        };
+        editor.update(cx, |editor, cx| editor.follow_window(window, cx));
         let focus = editor.read(cx).done.clone();
         let sheet =
             EntitySheet::open(&presentations, &editor, focus, Self::face, Self::close, window, cx);
         editor.update(cx, |editor, _| editor.sheet = Some(sheet));
         editor
+    }
+
+    /// Whether the editor's sheet is open over `window`.
+    fn is_over(&self, window: &Window, cx: &App) -> bool {
+        self.window == window.window_handle()
+            && self.sheet.as_ref().is_some_and(|sheet| sheet.is_open(cx))
+    }
+
+    /// The name a new sheet's field starts with: the one core is writing, else the stored one,
+    /// which is empty until the read answers.
+    fn latest_name(&self) -> String {
+        match (&self.names.sent, &self.preset) {
+            (Some(SentName::Unanswered(name)), _) => name.clone(),
+            (_, Some(preset)) => preset.name.clone(),
+            (_, None) => String::new(),
+        }
+    }
+
+    /// Follows the name field and the words and colours of the sheet's window.
+    fn follow_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.followed = vec![
+            cx.subscribe_in(&self.name, window, |editor, _, event: &EditorEvent, window, cx| {
+                match event {
+                    EditorEvent::Edited { .. } => cx.notify(),
+                    EditorEvent::Submitted => editor.commit_name(window, cx),
+                    EditorEvent::Blurred => editor.name_left(window, cx),
+                    EditorEvent::Escaped => {}
+                }
+            }),
+            // The field's text changes as the person types and as the read answers.
+            cx.observe(&self.name, |editor, _, cx| editor.mark_name(cx)),
+            cx.observe(&self.parts.strings, |_, _, cx| cx.notify()),
+            cx.observe(&self.parts.theme, |_, _, cx| cx.notify()),
+        ];
     }
 
     /// Follows the live read of the format, which closes the sheet once the format is gone.
@@ -316,9 +381,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         cx.notify();
     }
 
-    /// Sends the write that `write` builds once the sheet's writes before it have returned, so
-    /// that core ends with what the person did last. The waiting write keeps the editor, which
-    /// `write` takes the outputs from, so it also runs once the sheet or its window has closed.
+    /// Sends the write that `write` builds once the format's writes before it have returned, so
+    /// that core ends with what the person did last. The answer keeps the editor until the write
+    /// returns, so the write also runs once the sheet or its window has closed, and a sheet of
+    /// the format opened meanwhile uses this editor.
     fn in_turn<T: 'static, E: 'static, W>(
         &self,
         write: impl FnOnce(&Self, &App) -> W + 'static,
@@ -328,7 +394,13 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         W: Future<Output = Result<T, E>> + 'static,
     {
         let editor = cx.entity();
-        self.writes.push_answering(move |cx| write(editor.read(cx), cx), cx)
+        let kept = editor.clone();
+        let answer = self.writes.push_answering(move |cx| write(editor.read(cx), cx), cx);
+        async move {
+            let answered = answer.await;
+            drop(kept);
+            answered
+        }
     }
 
     /// Takes core's answer to the name numbered `count`, and answers whether the sheet shows
@@ -344,10 +416,10 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         if count != self.names.count {
             return true;
         }
+        self.names.sent = None;
         if !self.sheet.as_ref().is_some_and(|sheet| sheet.is_open(cx)) {
             return false;
         }
-        self.names.sent = None;
         let refused = taken.then_some(name);
         if self.names.refused != refused {
             self.names.refused = refused;
@@ -404,17 +476,11 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     }
 
     /// The quality that the row of `codec` shows: the one chosen here while its write runs, else
-    /// the codec's own. A closed sheet's format write can change the codec while this write is
-    /// unanswered, since a reopened sheet does not wait for it, and a bit depth is no quality of
-    /// a lossy codec, nor a bitrate of a lossless one.
+    /// the codec's own. A chosen quality is one that `codec` takes: the format's writes run one
+    /// at a time, the row takes no choice while a change of format is unanswered, and a write
+    /// returns once the sheet's read has what it wrote.
     fn presented_quality(&self, codec: &BridgeSaveCodec) -> BridgeSaveQuality {
-        let stored = quality_of(codec);
-        let shown = held_or(&self.chosen_quality, stored);
-        if mem::discriminant(&shown) == mem::discriminant(&stored) {
-            shown
-        } else {
-            stored
-        }
+        held_or(&self.chosen_quality, quality_of(codec))
     }
 
     fn choose_quality(&mut self, quality: BridgeSaveQuality, cx: &mut Context<Self>) {

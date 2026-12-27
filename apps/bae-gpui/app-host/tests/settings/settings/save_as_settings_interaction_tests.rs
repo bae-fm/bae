@@ -37,7 +37,7 @@ pub(super) fn two_formats() -> FakeLibrary {
 }
 
 /// The Settings window of `library` on its Save as pane.
-async fn open_pane(library: FakeLibrary) -> Settings {
+pub(super) async fn open_pane(library: FakeLibrary) -> Settings {
     let mut settings = Settings::open(library).await;
     // A field tells its owner that it was left in the active window.
     settings.window.visual.update(|window, _| window.activate_window());
