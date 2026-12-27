@@ -107,7 +107,7 @@ extension ImportPaneLookupTests {
         try await ImportPaneFixture.open(
             pictureBytes: BoardArtwork.gradient(named: "Import pane cover")
         ) { fake in
-            Self.offerCovers(in: fake, fetch: .unlinked)
+            Self.offerCovers(in: fake, catalogLinked: false)
             fake.candidateCoverRefreshFailure.change {
                 $0 = .Diagnostic(
                     category: .catalogLookupFailed(
@@ -235,7 +235,7 @@ extension ImportPaneLookupTests {
         fake.candidates.gallery.change {
             $0 = { _, _ in
                 BridgeCoverGallery(
-                    fetch: .linked,
+                    catalogLinked: true,
                     groups: [],
                     showsStrip: false,
                     keepsDiscogsLine: false,
@@ -248,21 +248,21 @@ extension ImportPaneLookupTests {
     /// A fake whose folder has the front cover, whose picker offers the
     /// folder's two image files, and whose cover write takes `back`.
     nonisolated static func offerCovers(in fake: FakeImport) {
-        offerCovers(in: fake, fetch: .linked)
+        offerCovers(in: fake, catalogLinked: true)
     }
 
-    /// The same, where the last lookup of the catalogs' pictures left
-    /// `fetch`.
+    /// The same, where `catalogLinked` says whether a catalog links the
+    /// folder.
     nonisolated static func offerCovers(
         in fake: FakeImport,
-        fetch: BridgeCoverFetch
+        catalogLinked: Bool
     ) {
         fake.candidates.candidates.change {
             $0[ImportPaneFixture.key]?.summary?.cover = front.picture.image
         }
         fake.candidates.gallery.change {
             $0 = { request, candidate in
-                gallery(request, of: candidate, fetch: fetch)
+                gallery(request, of: candidate, catalogLinked: catalogLinked)
             }
         }
         fake.candidates.write.change {
@@ -314,7 +314,7 @@ extension ImportPaneLookupTests {
     nonisolated static func gallery(
         _ request: BridgeCoverGalleryRequest,
         of candidate: FakeImportCandidates.Candidate,
-        fetch: BridgeCoverFetch
+        catalogLinked: Bool
     ) -> BridgeCoverGallery {
         let saved = candidate.summary?.cover
         let covers = [front, back]
@@ -326,7 +326,7 @@ extension ImportPaneLookupTests {
                 return picture
             }
         return BridgeCoverGallery(
-            fetch: fetch,
+            catalogLinked: catalogLinked,
             groups: [
                 BridgeCoverGroup(
                     kind: .releaseFiles,

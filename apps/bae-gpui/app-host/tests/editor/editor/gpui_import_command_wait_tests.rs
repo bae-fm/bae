@@ -2,8 +2,8 @@
 //! the draft, a pick from Find online included, and the changes made while that import waits.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCatalogApplyStep, BridgeCoverFetch, BridgeMetadataPresentation,
-    BridgeNeedsYouReason, BridgePaneOutcome, BridgeReleaseRecord,
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeMetadataPresentation, BridgeNeedsYouReason,
+    BridgePaneOutcome, BridgeReleaseRecord,
 };
 use bae_gpui_components::ProgressStep;
 use bae_gpui_work_budgets::WorkBudget;
@@ -515,7 +515,7 @@ async fn an_import_waits_for_a_kept_draft(_cx: &mut TestAppContext) {
 
 /// Opens the Change cover sheet of a draft linked to no catalog, and goes to Find online from it.
 fn find_release(stage: &mut FolderStage) {
-    stage.open_cover_sheet(BridgeCoverFetch::Unlinked);
+    stage.open_cover_sheet(false);
     stage.open_find_online("Find release", "cover-find-release");
 }
 

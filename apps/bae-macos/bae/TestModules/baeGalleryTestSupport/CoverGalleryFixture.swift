@@ -80,7 +80,7 @@ struct CoverGalleryFixture: View {
         files: [BridgeGalleryCover]
     ) -> BridgeCoverGallery {
         BridgeCoverGallery(
-            fetch: .linked,
+            catalogLinked: true,
             groups: [
                 BridgeCoverGroup(
                     kind: .catalog(sourceName: "Discogs"),

@@ -208,7 +208,7 @@ extension GalleryContent {
                     discogsPage: group.discogsPage
                 )
             },
-            catalogLinked: gallery.fetch != .unlinked,
+            catalogLinked: gallery.catalogLinked,
             isWaiting: false,
             showsStrip: gallery.showsStrip,
             keepsDiscogsLine: gallery.keepsDiscogsLine,

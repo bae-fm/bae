@@ -1,8 +1,8 @@
 //! Discogs' data notice on the Change cover sheet and its lightbox.
 
 use bae_gpui_bae_kit::{
-    bridge_discogs_data_notice, BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery,
-    BridgeCoverGroup, BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown,
+    bridge_discogs_data_notice, BridgeCoverChoice, BridgeCoverGallery, BridgeCoverGroup,
+    BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown,
     BridgeGalleryCover, BridgeGalleryGroupKind, BridgeReleaseGallery,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -171,7 +171,7 @@ fn candidate_gallery(focus: Option<&BridgeCoverKey>) -> BridgeCoverGallery {
     ];
     let shown = BridgeCoverShown::of(&groups, 2, focus);
     BridgeCoverGallery {
-        fetch: BridgeCoverFetch::Linked,
+        catalog_linked: true,
         groups,
         shows_strip: true,
         keeps_discogs_line: true,

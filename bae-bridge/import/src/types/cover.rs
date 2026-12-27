@@ -1,18 +1,5 @@
 use super::BridgeCoverKey;
 
-/// What this device knows of the catalog covers of the import candidate a
-/// picker shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeCoverFetch {
-    /// No fetch has stored an answer yet.
-    NotFetched,
-    /// The candidate names no catalog release, so there is nothing to offer.
-    Unlinked,
-    /// The candidate names a catalog release, and the last fetch stored the
-    /// covers its catalogs offered, which can be none.
-    Linked,
-}
-
 /// What names a cover in a candidate's picker, which the app words.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverItemLabel {
@@ -71,7 +58,10 @@ pub struct BridgeCoverShown {
 /// candidate's own cover, or the first.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverGallery {
-    pub fetch: BridgeCoverFetch,
+    /// Whether a catalog links the candidate: false once a fetch of its
+    /// covers found none linking it, and true before a fetch answers for its
+    /// link.
+    pub catalog_linked: bool,
     pub groups: Vec<BridgeCoverGroup>,
     /// Whether the lightbox shows its strip.
     pub shows_strip: bool,

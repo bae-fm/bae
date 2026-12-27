@@ -1,9 +1,9 @@
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, Title},
     strings::Strings,
-    text, BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverImageType,
-    BridgeCoverItemLabel, BridgeCoverKey, BridgeGalleryCover, BridgeGalleryGroupKind,
-    BridgeGalleryNeighbours, BridgePictureName, BridgeReleaseGallery, BridgeReleasePicture,
+    text, BridgeCoverChoice, BridgeCoverGallery, BridgeCoverImageType, BridgeCoverItemLabel,
+    BridgeCoverKey, BridgeGalleryCover, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
+    BridgePictureName, BridgeReleaseGallery, BridgeReleasePicture,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use url::Url;
@@ -190,7 +190,7 @@ impl GalleryContent {
                 })
                 .collect(),
             pending: Vec::new(),
-            catalog_linked: gallery.fetch != BridgeCoverFetch::Unlinked,
+            catalog_linked: gallery.catalog_linked,
             waiting: false,
             shows_strip: gallery.shows_strip,
             keeps_discogs_line: gallery.keeps_discogs_line,

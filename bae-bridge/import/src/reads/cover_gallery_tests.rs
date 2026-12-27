@@ -4,8 +4,8 @@
 
 use super::subscribe_cover_gallery;
 use crate::types::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
-    BridgeCoverItemLabel, BridgeCoverShown, BridgeGalleryCover,
+    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup, BridgeCoverItemLabel,
+    BridgeCoverShown, BridgeGalleryCover,
 };
 use bae_bridge_shared::{
     BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
@@ -92,8 +92,9 @@ fn file_key(name: &str) -> BridgeCoverKey {
 }
 
 /// A scanned folder with two images and no link: the picker lists the images,
-/// no catalog's group, no fetch, and shows the image the request focused,
-/// else the first.
+/// no catalog's group, and shows the image the request focused, else the
+/// first. With no fetch yet, the picker does not say that no catalog links
+/// the folder.
 #[tokio::test]
 async fn a_picker_lists_the_folder_s_images_and_shows_the_focused_one() {
     let (store, temp) = library().await;
@@ -108,7 +109,7 @@ async fn a_picker_lists_the_folder_s_images_and_shows_the_focused_one() {
     let unfocused = read(&store, &key, None).await;
     let focused = read(&store, &key, Some(file_key("cover.jpg"))).await;
 
-    assert_eq!(unfocused.fetch, BridgeCoverFetch::NotFetched);
+    assert!(unfocused.catalog_linked);
     assert!(unfocused.shows_strip);
     assert_eq!(
         unfocused.groups.iter().map(|group| (&group.kind, group.count)).collect::<Vec<_>>(),
@@ -198,7 +199,7 @@ async fn a_picker_lists_the_fetched_covers_first_and_shows_the_chosen_one() {
 
     let gallery = read(&store, &tagged.key, None).await;
 
-    assert_eq!(gallery.fetch, BridgeCoverFetch::Linked);
+    assert!(gallery.catalog_linked);
     let catalog = covers(&gallery, |kind| matches!(kind, BridgeGalleryGroupKind::Catalog { .. }));
     assert_eq!(
         catalog.into_iter().map(|cover| cover.key).collect::<Vec<_>>(),
@@ -237,6 +238,23 @@ async fn a_picker_s_discogs_pictures_name_the_page_that_lists_them() {
         [Some(release), Some(master)]
     );
     assert_eq!(gallery.groups[1].discogs_page, None, "the embedded pictures are no catalog's");
+}
+
+/// A fetch of a folder that no catalog release links says so.
+#[tokio::test]
+async fn a_picker_says_that_no_catalog_links_an_unlinked_folder() {
+    let (store, temp) = library().await;
+    let tables = ImportTables::new(store.clone());
+    let root = temp.path().join("watched");
+    let scanned = candidate(&root, "Album", &["cover.jpg"]);
+    let (key, content_hash) = (scanned.key(), scanned.files.content_hash());
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
+    tables.save_folder_scan_item(&root, generation, &ScanItem::Valid(scanned)).await.unwrap();
+
+    tables.replace_candidate_covers(&content_hash, None).await.unwrap();
+
+    assert!(!read(&store, &key, None).await.catalog_linked);
 }
 
 /// The picker reads only its candidate's rows, so coven reruns its query for

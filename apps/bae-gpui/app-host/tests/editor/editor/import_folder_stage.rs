@@ -5,7 +5,7 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeCandidateDraftSummary, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
+    BridgeCandidateDraftSummary, BridgeCoverGallery, BridgeCoverGalleryRequest,
     BridgeCoverImageSource, BridgeError, BridgeMetadataPresentation, BridgePictureFit,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
@@ -306,15 +306,15 @@ impl FolderStage {
         });
     }
 
-    /// Clicks the cover, and answers the sheet's read of its pictures with none, `fetch` saying
-    /// whether core looked any up.
-    pub(super) fn open_cover_sheet(&mut self, fetch: BridgeCoverFetch) {
+    /// Clicks the cover, and answers the sheet's read of its pictures with none, `catalog_linked`
+    /// saying whether a catalog links the folder.
+    pub(super) fn open_cover_sheet(&mut self, catalog_linked: bool) {
         let opening = WorkBudget::discrete("Change cover")
             .allow_draws(3, "GPUI draws the press, the release and the sheet");
         self.window.counted(opening, |input| input.click("release-editor-cover"));
         let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
         let gallery = BridgeCoverGallery {
-            fetch,
+            catalog_linked,
             groups: Vec::new(),
             shows_strip: false,
             keeps_discogs_line: false,

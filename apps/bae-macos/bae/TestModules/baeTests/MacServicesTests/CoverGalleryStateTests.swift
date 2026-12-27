@@ -32,7 +32,7 @@ struct CoverGalleryStateTests {
         reads.emit(
             id: GalleryRequest(key),
             value: BridgeCoverGallery(
-                fetch: .notFetched,
+                catalogLinked: true,
                 groups: [],
                 showsStrip: false,
                 keepsDiscogsLine: false,

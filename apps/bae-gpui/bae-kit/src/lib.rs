@@ -213,10 +213,10 @@ pub use bae_bridge_import::{
     BridgeWatchedFolder, BridgeWatchedFolderScanStatus, ImportFastValueStream, ImportList,
 };
 pub use bae_bridge_import::{
-    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalogFailure, BridgeCoverFetch,
-    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverGroup,
-    BridgeCoverItemLabel, BridgeCoverShown, BridgeDraftReleaseLines, BridgeFailureLines,
-    BridgeFolderCheck, BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
+    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalogFailure, BridgeCoverGallery,
+    BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverGroup, BridgeCoverItemLabel,
+    BridgeCoverShown, BridgeDraftReleaseLines, BridgeFailureLines, BridgeFolderCheck,
+    BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
     BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
     BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgeMediumConflict,
     BridgePaneCommand, BridgePaneFailure, BridgePaneOutcome, BridgeSearchCards, BridgeSearchHead,

@@ -3,11 +3,11 @@
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeAudioFile, BridgeCandidateCards,
     BridgeCandidateDraftSummary, BridgeCandidateImportStatus, BridgeCandidateRuntimeSnapshot,
-    BridgeCandidateStage, BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch,
-    BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit, BridgeError, BridgeErrorCategory,
-    BridgeIdentifyState, BridgeImportCandidateHead, BridgeLookupCatalog, BridgeLookupRef,
-    BridgeMappingFileRow, BridgeMappingImage, BridgeMetadataPresentation, BridgeMetadataProvenance,
-    BridgePaneCommand, BridgePaneFailure, BridgePressingLink, BridgeReleaseLink, BridgeSheetPlace,
+    BridgeCandidateStage, BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCreditPlace,
+    BridgeCredited, BridgeCreditsEdit, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
+    BridgeImportCandidateHead, BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFileRow,
+    BridgeMappingImage, BridgeMetadataPresentation, BridgeMetadataProvenance, BridgePaneCommand,
+    BridgePaneFailure, BridgePressingLink, BridgeReleaseLink, BridgeSheetPlace,
     BridgeShownIdentifyState, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackChange,
     BridgeTrackSide, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
@@ -822,7 +822,7 @@ async fn a_picture_dragged_from_another_candidate_sends_no_call(_cx: &mut TestAp
 async fn a_click_on_the_cover_opens_its_sheet_for_the_candidate(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
 
-    stage.open_cover_sheet(BridgeCoverFetch::NotFetched);
+    stage.open_cover_sheet(true);
 
     assert!(stage.window.paints("Change cover"));
     stage.finish();

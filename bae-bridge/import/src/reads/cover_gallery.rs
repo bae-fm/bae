@@ -4,8 +4,8 @@
 //! draft chose.
 
 use crate::types::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot,
-    BridgeCoverGroup, BridgeCoverItemLabel, BridgeCoverShown, BridgeGalleryCover,
+    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverGroup,
+    BridgeCoverItemLabel, BridgeCoverShown, BridgeGalleryCover,
 };
 use bae_bridge_shared::{
     BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
@@ -64,11 +64,11 @@ coven::fragment!(
 "#
 );
 
-// The gallery of the candidate `:key`. `fetched` is whether the last fetch of
-// its covers found it linked, NULL with no fetch for its link. The candidate's
-// own cover is the one its draft chose.
+// The gallery of the candidate `:key`. `catalog_linked` is whether the last
+// fetch of its covers found it linked, and true with no fetch for its link.
+// The candidate's own cover is the one its draft chose.
 coven::read!(
-    CandidateGallery(key: bae_import::CandidateKey) { fetched: Option<bool> },
+    CandidateGallery(key: bae_import::CandidateKey) { catalog_linked: bool },
     r#"
     WITH scanned AS (
         SELECT scan.*
@@ -107,9 +107,11 @@ coven::read!(
             AS picture
         WHERE picture.candidate_key = :key
     )
-    SELECT (SELECT standing.linked
-            FROM @bae_import_tables::import_state::cover_fetch::CandidateCoverFetchStanding(
-                keys: (SELECT :key AS candidate_key)) AS standing) AS fetched,
+    SELECT COALESCE(
+               (SELECT standing.linked
+                FROM @bae_import_tables::import_state::cover_fetch::CandidateCoverFetchStanding(
+                    keys: (SELECT :key AS candidate_key)) AS standing),
+               TRUE) AS catalog_linked,
            walk.*
     FROM @crate::reads::cover_gallery::PickerWalk(
         items: (
@@ -276,7 +278,7 @@ fn gallery_of(
     row: CandidateGalleryRow,
     focus: Option<&BridgeCoverKey>,
 ) -> Result<BridgeCoverGallery, DbError> {
-    let CandidateGalleryRow { fetched, walk } = row;
+    let CandidateGalleryRow { catalog_linked, walk } = row;
     let mut groups = Vec::<BridgeCoverGroup>::new();
     for group in parsed::<Vec<CatalogJson>>("a picker's catalogs", &walk.remote)? {
         let pictures = covers(group.covers, candidate)?;
@@ -314,11 +316,7 @@ fn gallery_of(
     let shown = BridgeCoverShown::of(&groups, total, focus);
     let keeps_discogs_line = groups.iter().any(|group| group.discogs_page.is_some());
     Ok(BridgeCoverGallery {
-        fetch: match fetched {
-            None => BridgeCoverFetch::NotFetched,
-            Some(false) => BridgeCoverFetch::Unlinked,
-            Some(true) => BridgeCoverFetch::Linked,
-        },
+        catalog_linked,
         groups,
         shows_strip: total > 1,
         keeps_discogs_line,

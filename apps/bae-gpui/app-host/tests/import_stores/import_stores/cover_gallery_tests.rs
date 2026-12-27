@@ -4,8 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverKey, BridgeError,
-    BridgeErrorCategory,
+    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverKey, BridgeError, BridgeErrorCategory,
 };
 use bae_gpui_bae_kit_services::ImportPictureReads;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -21,7 +20,7 @@ const KEY: &[u8] = b"candidate";
 
 fn gallery() -> BridgeCoverGallery {
     BridgeCoverGallery {
-        fetch: BridgeCoverFetch::NotFetched,
+        catalog_linked: true,
         groups: Vec::new(),
         shows_strip: false,
         keeps_discogs_line: false,

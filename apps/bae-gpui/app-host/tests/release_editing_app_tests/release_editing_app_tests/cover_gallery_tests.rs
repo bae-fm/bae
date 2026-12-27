@@ -2,10 +2,9 @@
 
 use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGroup, BridgeCoverImageType,
-    BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown, BridgeError, BridgeErrorCategory,
-    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure, BridgePictureName,
-    BridgeReleaseGallery,
+    BridgeCoverGallery, BridgeCoverGroup, BridgeCoverImageType, BridgeCoverItemLabel,
+    BridgeCoverKey, BridgeCoverShown, BridgeError, BridgeErrorCategory, BridgeGalleryCover,
+    BridgeGalleryGroupKind, BridgeLookupFailure, BridgePictureName, BridgeReleaseGallery,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::{
@@ -433,7 +432,7 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
     }];
     let shown = BridgeCoverShown::of(&groups, 2, None);
     BridgeCoverGallery {
-        fetch: BridgeCoverFetch::Linked,
+        catalog_linked: true,
         groups,
         shows_strip: true,
         keeps_discogs_line: false,

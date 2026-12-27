@@ -436,7 +436,7 @@ extension ImportPaneLookupTests {
         fake.candidates.gallery.change {
             $0 = { _, _ in
                 BridgeCoverGallery(
-                    fetch: .unlinked,
+                    catalogLinked: false,
                     groups: [],
                     showsStrip: false,
                     keepsDiscogsLine: false,

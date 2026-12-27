@@ -5,10 +5,10 @@ use bae_gpui_app_host::{
     import_fixtures::candidate_summary,
 };
 use bae_gpui_bae_kit::{
-    BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
-    BridgeCoverGroup, BridgeCoverImageSource, BridgeCoverItemLabel, BridgeCoverKey,
-    BridgeCoverSelection, BridgeCoverShown, BridgeGalleryCover, BridgeGalleryGroupKind,
-    BridgePictureFit, BridgePictureSlot,
+    BridgeCoverChoice, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
+    BridgeCoverImageSource, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverSelection,
+    BridgeCoverShown, BridgeGalleryCover, BridgeGalleryGroupKind, BridgePictureFit,
+    BridgePictureSlot,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_fake_core::FakeImages;
@@ -45,7 +45,7 @@ fn gallery(focus: Option<&str>) -> BridgeCoverGallery {
     }];
     let shown = BridgeCoverShown::of(&groups, 2, focus.map(file_key).as_ref());
     BridgeCoverGallery {
-        fetch: BridgeCoverFetch::Linked,
+        catalog_linked: true,
         groups,
         shows_strip: true,
         keeps_discogs_line: false,
