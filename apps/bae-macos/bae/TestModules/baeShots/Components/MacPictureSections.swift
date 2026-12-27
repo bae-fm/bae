@@ -42,7 +42,8 @@ extension ShotScene {
         let person = "Juno Vale"
         let kept = PicturesShot.keptPictures(
             of: person,
-            count: shot.keptCount
+            count: shot.keptCount,
+            discogsCopy: shot.discogsCopy
         )
         let asked = AskedReads()
         let answers = UnansweredCount()

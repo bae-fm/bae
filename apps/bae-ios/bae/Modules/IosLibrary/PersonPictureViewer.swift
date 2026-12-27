@@ -52,21 +52,31 @@ struct PersonPictureViewer: View {
                         }
                     }
                 }
-            case .source(let source, let url):
+            case .source(let source, let url, let discogsPage):
+                // Discogs' data notice stands in place of the line that says
+                // where the picture is from; Keep says it is not kept.
+                let from: Text? =
+                    discogsPage == nil ? Text("From \(source.name), not kept") : nil
                 LiveReadContainer(key: url, open: { reads.sourcePictureKept(personId, url) }) {
                     state,
                     retry in
                     switch state {
                     case .failed(let error):
                         viewer(
-                            from: Text("From \(source.name), not kept"),
+                            from: from,
+                            discogsPage: discogsPage,
                             actions: [.init(label: Text("Retry"), run: retry)]
                         ) { IosRemotePicture(address: url, cornerRadius: 0) }
                         .task { messages.show(error) }
                     case .reading:
-                        sourceViewer(source, url: url, isKept: nil)
+                        sourceViewer(from: from, discogsPage: discogsPage, url: url, isKept: nil)
                     case .read(let isKept):
-                        sourceViewer(source, url: url, isKept: isKept)
+                        sourceViewer(
+                            from: from,
+                            discogsPage: discogsPage,
+                            url: url,
+                            isKept: isKept
+                        )
                     }
                 }
             }
@@ -75,11 +85,18 @@ struct PersonPictureViewer: View {
     }
 
     private func viewer<Picture: View>(
-        from: Text,
+        from: Text?,
+        discogsPage: URL? = nil,
         actions: [IosPictureViewer<Picture>.Action],
         @ViewBuilder picture: () -> Picture
     ) -> some View {
-        IosPictureViewer(from: from, actions: actions, onClose: { dismiss() }, picture: picture)
+        IosPictureViewer(
+            from: from,
+            discogsPage: discogsPage,
+            actions: actions,
+            onClose: { dismiss() },
+            picture: picture
+        )
     }
 
     private func keptViewer(_ picture: BridgePersonPicture) -> some View {
@@ -87,6 +104,7 @@ struct PersonPictureViewer: View {
         let (personId, remove, setMain) = (personId, writes.removePicture, writes.setMainPicture)
         return viewer(
             from: Text("Kept in your library"),
+            discogsPage: picture.discogsPage,
             actions: [
                 .init(label: Text("Remove")) {
                     dismiss()
@@ -109,13 +127,15 @@ struct PersonPictureViewer: View {
     /// The viewer of a source's picture; `isKept` is nil until the read
     /// answers.
     private func sourceViewer(
-        _ source: BridgeFetchedSource,
+        from: Text?,
+        discogsPage: URL?,
         url: String,
         isKept: Bool?
     ) -> some View {
         let (personId, keep) = (personId, writes.keepSourcePicture)
         return viewer(
-            from: Text("From \(source.name), not kept"),
+            from: from,
+            discogsPage: discogsPage,
             actions: [
                 .init(label: isKept == true ? Text("Kept") : Text("Keep"), off: isKept != false) {
                     messages.perform("keep a picture of person \(personId)") {

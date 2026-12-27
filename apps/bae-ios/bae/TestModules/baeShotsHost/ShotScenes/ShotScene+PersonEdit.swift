@@ -76,13 +76,15 @@ extension ShotScene {
                             pictureId: "1",
                             image: BoardArtwork.keptPicture(of: head.name, index: 1),
                             isMain: true,
-                            originUrl: nil
+                            originUrl: nil,
+                            discogsPage: nil
                         ),
                         BridgePersonPicture(
                             pictureId: "2",
                             image: BoardArtwork.keptPicture(of: head.name, index: 2),
                             isMain: false,
-                            originUrl: nil
+                            originUrl: nil,
+                            discogsPage: nil
                         ),
                     ],
                     keptSources: [],

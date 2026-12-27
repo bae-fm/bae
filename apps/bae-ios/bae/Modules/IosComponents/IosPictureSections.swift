@@ -7,7 +7,8 @@ import SwiftUI
 /// pictures and one for each linked source that shows pictures, each
 /// headed by its count, three pictures to a row. bae fetches a source's
 /// pictures as the sheet opens and never stores them; a source's picture
-/// the library keeps a copy of carries the Kept chip. A source that needs a
+/// the library keeps a copy of carries the Kept chip, and Discogs' data
+/// notice ends the Discogs section. A source that needs a
 /// key says so in its section's place, and one line under the sections
 /// says which sources are still asked and which bae can't reach. A tap
 /// opens a picture (`IosPictureViewer`).
@@ -21,13 +22,16 @@ public struct IosPictureSections: View {
     /// sections.
     let sources: AsyncSubscriptionReader<BridgePersonSourcePictures>
     let openKept: (BridgePersonPicture) -> Void
-    let openSource: (BridgeFetchedSource, BridgeSourcePicture) -> Void
+    /// Opens a source's picture, with the page its Discogs data notice opens
+    /// when the source is Discogs.
+    let openSource: (BridgeFetchedSource, BridgeSourcePicture, URL?) -> Void
 
     public init(
         kept: BridgePersonPictures?,
         sources: AsyncSubscriptionReader<BridgePersonSourcePictures>,
         openKept: @escaping (BridgePersonPicture) -> Void,
-        openSource: @escaping (BridgeFetchedSource, BridgeSourcePicture) -> Void
+        openSource:
+            @escaping (BridgeFetchedSource, BridgeSourcePicture, URL?) -> Void
     ) {
         self.kept = kept
         self.sources = sources
@@ -89,12 +93,12 @@ public struct IosPictureSections: View {
         case .needsKey:
             IosListHeading(name)
             line(Text("Needs a key"))
-        case .pictures(let pictures, let count):
+        case .pictures(let pictures, let count, let discogsPage):
             IosListHeading(name, count: Int(count))
             grid {
                 ForEach(pictures, id: \.url) { picture in
                     Button {
-                        openSource(section.source, picture)
+                        openSource(section.source, picture, discogsPage)
                     } label: {
                         PictureTile(
                             size: Self.tileSize,
@@ -108,6 +112,9 @@ public struct IosPictureSections: View {
                         picture.kept ? Text("Kept") : Text("From \(section.source.name), not kept")
                     )
                 }
+            }
+            if let discogsPage {
+                IosDiscogsDataNotice(page: discogsPage)
             }
         }
     }

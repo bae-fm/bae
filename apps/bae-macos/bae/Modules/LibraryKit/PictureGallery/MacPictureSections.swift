@@ -30,6 +30,9 @@ public struct MacPictureSections: View {
     public struct SourcePicture: Hashable {
         let source: BridgeFetchedSource
         let url: String
+        /// The page its Discogs data notice opens, for a picture from
+        /// Discogs.
+        let discogsPage: URL?
     }
 
     @Environment(PersonEditorReads.self)

@@ -24,7 +24,8 @@
               }
               return h('div', { key: section.name, className: 'bae-m-cgal-sec' },
                 h('div', { className: 'bae-m-cgal-head' }, section.name, h('span', { className: 'bae-muted', style: { fontWeight: 'var(--type-body-weight)' } }, String(section.count))),
-                h('div', { className: 'bae-m-cgal-row' }, tiles));
+                h('div', { className: 'bae-m-cgal-row' }, tiles),
+                props.discogsNotice && section.name === 'Discogs' ? h('div', { className: 'bae-m-cgal-notice' }, h(P.DiscogsDataNotice)) : null);
             }),
             props.remote === 'fetching' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(P.Spinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
             props.remote === 'offline' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null)),
@@ -36,7 +37,8 @@
       return h('div', { className: 'bae-m-cgal-right' },
         h(PictureTile, { title: title, variant: picture.variant, size: 300, preview: true }),
         h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, title),
-        h('div', { className: 'bae-muted bae-m-detail' }, picture.caption),
+        picture.caption ? h('div', { className: 'bae-muted bae-m-detail' }, picture.caption) : null,
+        picture.notice ? h(P.DiscogsDataNotice) : null,
         h('div', { className: 'bae-m-pgal-acts' }, picture.kept
           ? [h(P.Button, { key: 'r' }, 'Remove'), h(P.Button, { key: 'm', kind: 'primary', off: picture.main }, 'Use as main')]
           : h(P.Button, { kind: 'primary', off: picture.copied }, picture.copied ? 'Kept' : 'Keep')));

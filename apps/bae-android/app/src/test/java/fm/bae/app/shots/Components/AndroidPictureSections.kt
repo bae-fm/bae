@@ -34,6 +34,6 @@ private fun Sections(
 ) = Portraits {
     Column(modifier = Modifier.width(412.dp)) {
         KeptPictureGrid(pictures = rememberUpdatedState(kept), onOpen = {})
-        SourceSections(sources, onOpen = { _, _ -> })
+        SourceSections(sources, onOpen = { _, _, _ -> }, discogsDataNotice = shotWording.discogsDataNotice)
     }
 }

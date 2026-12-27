@@ -23,6 +23,9 @@ import Testing
 /// and VoiceOver says which picture is picked. A kept picture offers Use as
 /// main and Remove, a source's picture offers Keep, and Add picture… keeps a
 /// picked file.
+///
+/// Spec, §2.5, *Discogs' data notice*: the notice ends the Discogs section and
+/// shows under a picture from Discogs picked in the sheet.
 @MainActor
 @Suite("A person's pictures sheet")
 struct PersonPicturesInteractionTests {
@@ -38,9 +41,90 @@ struct PersonPicturesInteractionTests {
                 pictureId: $0,
                 image: nil,
                 isMain: $0 == "main-picture",
-                originUrl: nil
+                originUrl: nil,
+                discogsPage: nil
             )
         }
+    private static let discogsAddress = "https://www.discogs.com/artist/1"
+
+    @Test("The notice under the Discogs section opens the page with the data")
+    func theDiscogsSectionsNoticeOpensThePage() async throws {
+        let page = try #require(URL(string: Self.discogsAddress))
+        try await withPictures(
+            sections: [
+                Self.section(.discogs, Self.discogs, discogsPage: page)
+            ]
+        ) { run, pictures in
+            let link = try #require(
+                try AccessibilityTree.layerNodes(in: pictures)
+                    .first { $0.names.contains(bridgeDiscogsDataNotice()) }
+            )
+
+            try await run.interact(.personPictures(.openDiscogsNotice)) {
+                try run.press(LayerControl(window: pictures, node: link))
+            } check: {
+                #expect(run.openedLinks.addresses == [page])
+            }
+        }
+    }
+
+    @Test("A picked Discogs picture shows the notice, not where it is from")
+    func aPickedDiscogsPictureShowsTheNotice() async throws {
+        let page = try #require(URL(string: Self.discogsAddress))
+        try await withPictures(
+            sections: [
+                Self.section(.discogs, Self.discogs, discogsPage: page)
+            ]
+        ) { run, pictures in
+            try await run.pick(
+                0,
+                of: "Discogs",
+                in: pictures,
+                offering: "Keep"
+            )
+
+            // One under the section and one under the picked picture.
+            let words = try run.layerWords(in: pictures)
+            #expect(
+                words.filter { $0 == bridgeDiscogsDataNotice() }.count == 2
+            )
+            #expect(!words.contains("From Discogs, not kept"))
+        }
+    }
+
+    @Test("Only a kept picture copied from Discogs shows the notice")
+    func aKeptDiscogsPictureShowsTheNotice() async throws {
+        let page = try #require(URL(string: Self.discogsAddress))
+        var kept = Self.twoKept
+        kept[1].discogsPage = page
+        try await withPictures(
+            kept: kept,
+            sections: [Self.section(.commons, Self.commons)]
+        ) { run, pictures in
+            try await run.pick(
+                0,
+                of: Self.keptName,
+                in: pictures,
+                offering: "Remove"
+            )
+            #expect(
+                !(try run.layerWords(in: pictures))
+                    .contains(bridgeDiscogsDataNotice())
+            )
+
+            try await run.pick(
+                1,
+                of: Self.keptName,
+                in: pictures,
+                offering: "Remove"
+            )
+            try await run.settled()
+
+            let words = try run.layerWords(in: pictures)
+            #expect(words.contains(bridgeDiscogsDataNotice()))
+            #expect(words.contains(Self.keptName))
+        }
+    }
 
     @Test("A click on a kept picture picks it")
     func clickPicksAKeptPicture() async throws {
@@ -489,13 +573,15 @@ extension PersonPicturesInteractionTests {
     private static func section(
         _ source: BridgeFetchedSource,
         _ url: String,
-        kept: Bool = false
+        kept: Bool = false,
+        discogsPage: URL? = nil
     ) -> BridgePictureSection {
         BridgePictureSection(
             source: source,
             state: .pictures(
                 pictures: [BridgeSourcePicture(url: url, kept: kept)],
-                count: 1
+                count: 1,
+                discogsPage: discogsPage
             )
         )
     }

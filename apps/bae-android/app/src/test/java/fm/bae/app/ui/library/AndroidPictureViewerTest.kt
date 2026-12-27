@@ -38,7 +38,7 @@ class AndroidPictureViewerTest {
                 fetchSourcePictureBytes = { throw IOException("The source picture did not arrive") },
                 dispatcher = Dispatchers.Unconfined,
             )
-        val picture = ViewedPicture.Source(BridgeFetchedSource.DISCOGS, "https://example.test/picture.jpg")
+        val picture = ViewedPicture.Source(BridgeFetchedSource.COMMONS, "https://example.test/picture.jpg", discogsPage = null)
         val failure = LiveValue.Failed(DisplayError("Could not check whether your library keeps this picture."))
         compose.setContent {
             TestTheme {
@@ -57,7 +57,7 @@ class AndroidPictureViewerTest {
         }
 
         compose.onNodeWithContentDescription("Could not load image").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("From Discogs, not kept").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("From Wikimedia Commons, not kept").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Retry").performScrollTo().assertIsDisplayed()
     }
 }

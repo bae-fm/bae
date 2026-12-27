@@ -171,6 +171,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             ..SourceValues::default()
         })
     };
+    let discogs_page = url::Url::parse("https://www.discogs.com/artist/510001").unwrap();
     // The library's answer for the addresses the snapshot shows, in order.
     let kept = [
         ("https://img.test/one.jpg".to_string(), false),
@@ -184,15 +185,19 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             SourceState::Answered(SourceValues::default()),
         ]),
         &kept,
+        Some(&discogs_page),
     );
     assert_eq!(
         shown.sections,
         [PictureSection {
             source: FetchedSource::Discogs,
-            state: PicturesState::Pictures(vec![
-                SourcePicture { url: "https://img.test/one.jpg".into(), kept: false },
-                SourcePicture { url: "https://img.test/two.jpg".into(), kept: true },
-            ])
+            state: PicturesState::Pictures {
+                pictures: vec![
+                    SourcePicture { url: "https://img.test/one.jpg".into(), kept: false },
+                    SourcePicture { url: "https://img.test/two.jpg".into(), kept: true },
+                ],
+                discogs_page: Some(discogs_page.clone()),
+            }
         }]
     );
     assert!(shown.unreachable.is_none());
@@ -205,6 +210,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             SourceState::Unreachable,
         ]),
         &[],
+        Some(&discogs_page),
     );
     assert_eq!(
         waiting.sections,
@@ -221,6 +227,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             SourceState::Asking,
         ]),
         &[],
+        Some(&discogs_page),
     );
     assert_eq!(asking.asking, Some(vec![FetchedSource::Commons, FetchedSource::Discogs]));
     assert!(asking.sections.is_empty(), "a source still asked has no section");
@@ -233,7 +240,47 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             SourceState::Unreachable,
         ]),
         &[],
+        Some(&discogs_page),
     );
     assert!(offline.sections.is_empty());
     assert_eq!(offline.unreachable, Some(vec![FetchedSource::Commons, FetchedSource::Discogs]));
+}
+
+/// Only Discogs' section names the Discogs page.
+#[test]
+fn only_the_discogs_section_names_the_discogs_page() {
+    let pictures = |url: &str| {
+        SourceState::Answered(SourceValues {
+            pictures: vec![url.to_string()],
+            ..SourceValues::default()
+        })
+    };
+    let discogs_page = url::Url::parse("https://www.discogs.com/artist/510001").unwrap();
+
+    let shown = SourcePictureSections::of(
+        &snapshot([
+            SourceState::Asking,
+            pictures("https://img.test/one.jpg"),
+            SourceState::Asking,
+            pictures("https://img.test/two.jpg"),
+        ]),
+        &[
+            ("https://img.test/two.jpg".to_string(), false),
+            ("https://img.test/one.jpg".to_string(), false),
+        ],
+        Some(&discogs_page),
+    );
+
+    let pages: Vec<_> = shown
+        .sections
+        .into_iter()
+        .map(|section| match section.state {
+            PicturesState::Pictures { discogs_page, .. } => (section.source, discogs_page),
+            PicturesState::NeedsKey => panic!("both sources answered"),
+        })
+        .collect();
+    assert_eq!(
+        pages,
+        [(FetchedSource::Commons, None), (FetchedSource::Discogs, Some(discogs_page))]
+    );
 }

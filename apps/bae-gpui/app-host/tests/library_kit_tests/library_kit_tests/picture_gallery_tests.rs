@@ -51,7 +51,13 @@ impl BugReporter for NoBugs {
 }
 
 fn picture(id: &str, is_main: bool) -> BridgePersonPicture {
-    BridgePersonPicture { picture_id: id.into(), image: None, is_main, origin_url: None }
+    BridgePersonPicture {
+        picture_id: id.into(),
+        image: None,
+        is_main,
+        origin_url: None,
+        discogs_page: None,
+    }
 }
 
 fn pictures(listed: &[(&str, bool)]) -> BridgePersonPictures {
@@ -73,7 +79,7 @@ fn section(source: BridgeFetchedSource, url: &str) -> BridgePictureSection {
     let pictures = vec![BridgeSourcePicture { url: url.into(), kept: false }];
     BridgePictureSection {
         source,
-        state: BridgePictureSectionState::Pictures { pictures, count: 1 },
+        state: BridgePictureSectionState::Pictures { pictures, count: 1, discogs_page: None },
     }
 }
 
@@ -502,6 +508,7 @@ async fn a_tile_is_named_by_its_source_and_chip(_cx: &mut TestAppContext) {
             state: BridgePictureSectionState::Pictures {
                 pictures: vec![BridgeSourcePicture { url: DISCOGS.into(), kept: true }],
                 count: 1,
+                discogs_page: None,
             },
         }],
         asking: None,

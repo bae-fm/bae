@@ -192,7 +192,7 @@ where
             let title = source.source.name(strings).into_owned().into();
             match &source.state {
                 BridgePictureSectionState::NeedsKey => rows.push(Row::NeedsKey { title }),
-                BridgePictureSectionState::Pictures { pictures, count } => {
+                BridgePictureSectionState::Pictures { pictures, count, .. } => {
                     section(&mut rows, title, *count, Some(index), pictures.len())
                 }
             }

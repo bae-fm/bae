@@ -20,6 +20,8 @@ enum PersonPicturesInteraction: Hashable, Sendable {
     /// A click on Use as main in the pictures sheet makes the kept picture the
     /// person's main picture.
     case useMainPersonPicture
+    /// A click on the notice about Discogs' data opens the page with the data.
+    case openDiscogsNotice
     /// A click on Done in the pictures sheet closes it.
     case closePersonPictures
 }

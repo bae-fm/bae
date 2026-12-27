@@ -52,7 +52,8 @@
                         pictureId: id,
                         image: nil,
                         isMain: pictures.isEmpty,
-                        originUrl: originUrl
+                        originUrl: originUrl,
+                        discogsPage: nil
                     )
                 )
             }

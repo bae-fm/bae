@@ -115,6 +115,9 @@ pub enum BridgePictureSectionState {
         /// How many pictures the source shows, which its section's heading
         /// counts.
         count: u32,
+        /// The page of the Discogs record the person links, which the
+        /// section's data notice opens; none for every other source.
+        discogs_page: Option<url::Url>,
     },
     /// The source is Discogs, which is not asked without a stored key.
     NeedsKey,
@@ -164,17 +167,20 @@ impl BridgePersonSourcePictures {
                     source: BridgeFetchedSource::from_core(section.source),
                     state: match section.state {
                         PicturesState::NeedsKey => BridgePictureSectionState::NeedsKey,
-                        PicturesState::Pictures(pictures) => BridgePictureSectionState::Pictures {
-                            count: u32::try_from(pictures.len())
-                                .expect("a source shows fewer than 2^32 pictures"),
-                            pictures: pictures
-                                .into_iter()
-                                .map(|picture| BridgeSourcePicture {
-                                    url: picture.url,
-                                    kept: picture.kept,
-                                })
-                                .collect(),
-                        },
+                        PicturesState::Pictures { pictures, discogs_page } => {
+                            BridgePictureSectionState::Pictures {
+                                discogs_page,
+                                count: u32::try_from(pictures.len())
+                                    .expect("a source shows fewer than 2^32 pictures"),
+                                pictures: pictures
+                                    .into_iter()
+                                    .map(|picture| BridgeSourcePicture {
+                                        url: picture.url,
+                                        kept: picture.kept,
+                                    })
+                                    .collect(),
+                            }
+                        }
                     },
                 })
                 .collect(),

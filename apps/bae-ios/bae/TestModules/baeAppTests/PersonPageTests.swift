@@ -277,11 +277,50 @@ extension PersonPageTests {
         )
         XCTAssertNotNil(screen.find(.button("Keep")))
         XCTAssertNotNil(screen.find(.button("Close")))
+        XCTAssertNil(screen.find(.any(starting: "Data provided by Discogs.")))
         assertCall(
             "subscribeSourcePictureKept",
             Fixture.artistId + ", " + Fixture.sourceAddress,
             in: library
         )
+    }
+
+    @objc
+    func testTheDiscogsNoticesOnPicturesOpenTheirPage() async throws {
+        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
+        var kept = Fixture.pictures
+        kept.pictures[1].discogsPage = page
+        var opened: [URL] = []
+        let library = fakeLibrary(
+            pictures: kept,
+            sourcePictures: Fixture.discogsSources(page: page)
+        )
+        let screen = try await HostedScreen.fakeSheet(
+            IosLibraryPersonPictures(personId: Fixture.artistId),
+            in: library,
+            openURL: { opened.append($0) },
+            for: self
+        )
+        try await screen.untilSettled()
+        let notice = HostedQuery.any(starting: "Data provided by Discogs.")
+
+        try await screen.checkWork(.openDiscogsPageFromPersonPictures) {
+            try await screen.tap(notice)
+        }
+        XCTAssertEqual(opened, [page])
+
+        try await screen.tap(.button("From Discogs, not kept"))
+        try await screen.untilSettled()
+        XCTAssertNil(screen.find(.text("From Discogs, not kept")))
+        try await screen.tap(notice)
+        XCTAssertEqual(opened, [page, page])
+        try await screen.tap(.button("Close"))
+        try await screen.untilSettled()
+
+        try await openSecondKeptPicture(on: screen)
+        XCTAssertNotNil(screen.find(.text("Kept in your library")))
+        try await screen.tap(notice)
+        XCTAssertEqual(opened, [page, page, page])
     }
 
     @objc
@@ -642,11 +681,13 @@ extension PersonPageTests {
 
     private func fakeLibrary(
         artist: FakePerson = Fixture.artistPage,
-        composer: FakePerson = Fixture.composerPage
+        composer: FakePerson = Fixture.composerPage,
+        pictures: BridgePersonPictures = Fixture.pictures,
+        sourcePictures: BridgePersonSourcePictures = Fixture.sources
     ) -> FakeLibrary {
         var editedArtist = artist
-        editedArtist.pictures = Fixture.pictures
-        editedArtist.sourcePictures = Fixture.sources
+        editedArtist.pictures = pictures
+        editedArtist.sourcePictures = sourcePictures
         return FakeLibrary(
             handle: FakeAppHandle(
                 albumRows: Fixture.listedAlbums,

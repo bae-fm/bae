@@ -40,7 +40,8 @@ extension ShotScene {
                                 index: index
                             ),
                             isMain: index == main,
-                            originUrl: nil
+                            originUrl: nil,
+                            discogsPage: nil
                         )
                     },
                 onBrowse: {}

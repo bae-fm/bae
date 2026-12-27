@@ -1,8 +1,10 @@
 package fm.bae.app.ui.library
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,7 @@ import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.ButtonAlign
 import fm.bae.app.ui.components.ButtonKind
@@ -37,6 +40,7 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgePersonPicture
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /** The viewer's controls sit 48 points from its top and bottom edges. */
 private val VIEWER_INSET = 48.dp
@@ -50,6 +54,8 @@ sealed interface ViewedPicture {
     class Source(
         val source: BridgeFetchedSource,
         val address: String,
+        /** The page its Discogs data notice opens, for a picture from Discogs. */
+        val discogsPage: Uri?,
     ) : ViewedPicture
 }
 
@@ -88,7 +94,8 @@ enum class PictureAct {
 /**
  * One picture over black, filling the screen's width, with where it is from under it and its actions at the foot: a
  * kept picture offers Remove and Use as main, which the main picture lacks, and a source's picture offers Keep, which
- * reads Kept, off, once the library holds a copy ([kept] reads that, and a failed read shows with Retry).
+ * reads Kept, off, once the library holds a copy ([kept] reads that, and a failed read shows with Retry). A picture
+ * from Discogs has Discogs' data notice under it, whose words [discogsDataNotice] gives.
  */
 @Composable
 fun AndroidPictureViewer(
@@ -97,6 +104,7 @@ fun AndroidPictureViewer(
     onRetryKept: () -> Unit,
     onClose: () -> Unit,
     onAct: (PictureAct) -> Unit,
+    discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
 ) {
     val actionsArrangement = if (viewed is ViewedPicture.Kept) Arrangement.SpaceBetween else Arrangement.Center
     Layout(
@@ -108,7 +116,7 @@ fun AndroidPictureViewer(
                 modifier = Modifier.padding(start = ThemeSpace.related, top = VIEWER_INSET),
                 tone = IconTone.ON_FILL,
             )
-            ViewerPicture(viewed)
+            ViewerPicture(viewed, discogsDataNotice)
             Row(
                 modifier =
                     Modifier
@@ -144,7 +152,10 @@ fun AndroidPictureViewer(
 
 /** The picture and its source caption stay together at the center of the viewer. */
 @Composable
-private fun ViewerPicture(viewed: ViewedPicture) {
+private fun ViewerPicture(
+    viewed: ViewedPicture,
+    discogsDataNotice: () -> String,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().countsLayout("ViewerPicture"),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,27 +171,55 @@ private fun ViewerPicture(viewed: ViewedPicture) {
             iconPadding = ThemeSpace.edge,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
         )
-        Text(
-            text =
-                when (viewed) {
-                    is ViewedPicture.Kept -> {
-                        stringResource(R.string.person_pictures_kept_where)
-                    }
+        ViewerCaption(viewed, discogsDataNotice)
+    }
+}
 
-                    is ViewedPicture.Source -> {
-                        val source = viewed.source.siteName()
-                        stringResource(R.string.person_pictures_from, source)
-                    }
-                },
-            style = ThemeText.detail.style,
-            color = BaeTheme.colors.onFillSecondary,
-            modifier =
-                if (viewed is ViewedPicture.Kept) {
-                    Modifier.align(Alignment.Start).padding(horizontal = ThemeSpace.edge)
+/**
+ * Where the picture is from, and Discogs' data notice under a picture from Discogs. For a source's picture from Discogs
+ * the notice stands in place of that line; Keep says it is not kept.
+ */
+@Composable
+private fun ColumnScope.ViewerCaption(
+    viewed: ViewedPicture,
+    discogsDataNotice: () -> String,
+) {
+    val discogsPage =
+        when (viewed) {
+            is ViewedPicture.Kept -> viewed.picture.discogsPage
+            is ViewedPicture.Source -> viewed.discogsPage
+        }
+    val words =
+        when (viewed) {
+            is ViewedPicture.Kept -> {
+                stringResource(R.string.person_pictures_kept_where)
+            }
+
+            is ViewedPicture.Source -> {
+                if (discogsPage ==
+                    null
+                ) {
+                    stringResource(R.string.person_pictures_from, viewed.source.siteName())
                 } else {
-                    Modifier
-                },
-        )
+                    null
+                }
+            }
+        }
+    val side = if (viewed is ViewedPicture.Kept) Alignment.Start else Alignment.CenterHorizontally
+    Column(
+        modifier = Modifier.align(side).countsLayout("ViewerCaption"),
+        horizontalAlignment = side,
+    ) {
+        if (words != null) {
+            Text(
+                text = words,
+                style = ThemeText.detail.style,
+                color = BaeTheme.colors.onFillSecondary,
+                modifier =
+                    if (viewed is ViewedPicture.Kept) Modifier.padding(horizontal = ThemeSpace.edge) else Modifier,
+            )
+        }
+        discogsPage?.let { AndroidDiscogsDataNotice(words = discogsDataNotice(), page = it, onStage = true) }
     }
 }
 

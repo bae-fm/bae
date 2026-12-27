@@ -4,12 +4,14 @@ import Foundation
 
 @testable import Fixtures
 @testable import PictureGallery
+@testable import ShotsHarness
 
 /// The pictures sheet's states the boards draw, and what core hands the
 /// sheet in each, which both the person page's scenes and
 /// `MacPictureSections`'s rows read.
 enum PicturesShot {
-    case sources, kept, fetching, offline, added, main, copyAlreadyKept
+    case sources, commons, kept, fetching, offline, added, main,
+        copyAlreadyKept
 
     /// The picture the person just added with Add picture…, when the
     /// board shows one.
@@ -18,26 +20,34 @@ enum PicturesShot {
     /// How many pictures the person keeps in the state.
     var keptCount: Int { self == .added ? 3 : 2 }
 
+    /// The kept picture the board draws as copied from Discogs.
+    var discogsCopy: String? { self == .kept ? "2" : nil }
+
     /// The source pictures the library keeps a copy of in the state: the
     /// third Discogs picture where the board names it as copied.
     var keptSources: Set<String> {
         switch self {
         case .sources, .kept, .copyAlreadyKept: [Self.address(.discogs, 3)]
-        case .fetching, .offline, .added, .main: []
+        case .commons, .fetching, .offline, .added, .main: []
         }
     }
 
-    /// The pictures kept for `person`, the first of them main.
-    static func keptPictures(of person: String, count: Int)
-        -> [BridgePersonPicture]
-    {
+    /// The pictures kept for `person`, the first of them main, and the one
+    /// named `discogsCopy` copied from Discogs.
+    static func keptPictures(
+        of person: String,
+        count: Int,
+        discogsCopy: String?
+    ) -> [BridgePersonPicture] {
         (1...count)
             .map { index in
                 BridgePersonPicture(
                     pictureId: String(index),
                     image: BoardArtwork.keptPicture(of: person, index: index),
                     isMain: index == 1,
-                    originUrl: nil
+                    originUrl: nil,
+                    discogsPage: discogsCopy == String(index)
+                        ? ShotScene.boardDiscogsPage : nil
                 )
             }
     }
@@ -47,6 +57,14 @@ enum PicturesShot {
     func pick(among kept: [BridgePersonPicture]) -> MacPictureSections.Pick {
         switch self {
         case .sources: Self.sourcePick(1)
+        case .commons:
+            .source(
+                MacPictureSections.SourcePicture(
+                    source: .commons,
+                    url: Self.address(.commons, 1),
+                    discogsPage: nil
+                )
+            )
         case .copyAlreadyKept: Self.sourcePick(3)
         case .kept: .kept(pictureId: kept[1].pictureId)
         case .fetching, .offline, .main: .kept(pictureId: kept[0].pictureId)
@@ -71,7 +89,9 @@ enum PicturesShot {
                                 kept: keptSources.contains(address)
                             )
                         },
-                    count: UInt32(count)
+                    count: UInt32(count),
+                    discogsPage: source == .discogs
+                        ? ShotScene.boardDiscogsPage : nil
                 )
             )
         }
@@ -119,7 +139,8 @@ enum PicturesShot {
         .source(
             MacPictureSections.SourcePicture(
                 source: .discogs,
-                url: address(.discogs, index)
+                url: address(.discogs, index),
+                discogsPage: ShotScene.boardDiscogsPage
             )
         )
     }

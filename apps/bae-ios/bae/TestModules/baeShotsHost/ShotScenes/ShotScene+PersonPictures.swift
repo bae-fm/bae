@@ -14,10 +14,10 @@ extension ShotScene {
     static let personPicturesScenes: [ShotScene] = [
         ShotScene(id: "ios.library.person-pictures") { pictures(.sources) },
         ShotScene(id: "ios.library.person-pictures.kept-open") {
-            pictures(.sources, viewed: .kept(pictureId: "2"))
+            pictures(.sources, viewed: .kept(pictureId: "2"), discogsCopy: "2")
         },
         ShotScene(id: "ios.library.person-pictures.source-open") {
-            pictures(.sources, viewed: .source(.discogs, url: address(.discogs, 1)))
+            pictures(.sources, viewed: discogsViewed(1))
         },
         ShotScene(id: "ios.library.person-pictures.offline") { pictures(.offline) },
         ShotScene(id: "ios.library.person.link") { linking() },
@@ -32,7 +32,7 @@ extension ShotScene {
         var sourcePictureCount: Int {
             ShotScene.sourceSections(self, kept: "").sections
                 .map {
-                    if case .pictures(let pictures, _) = $0.state {
+                    if case .pictures(let pictures, _, _) = $0.state {
                         pictures.count
                     }
                     else {
@@ -48,15 +48,22 @@ extension ShotScene {
         "file:///shots/\(source.name)/\(index).png"
     }
 
+    /// The `index`th Discogs picture, opened.
+    static func discogsViewed(_ index: Int) -> IosLibraryPersonPictures.Viewed {
+        .source(.discogs, url: address(.discogs, index), discogsPage: BoardDetails.discogsPage)
+    }
+
     /// Juno Vale's pictures sheet over her page, with a picture opened when
     /// `viewed` is set.
     /// The library keeps `keptCount` of her pictures, and a copy of the
-    /// Discogs picture at `copied` when there is one.
+    /// Discogs picture at `copied` when there is one; the one named
+    /// `discogsCopy` came from Discogs.
     static func pictures(
         _ shot: PicturesShot,
         viewed: IosLibraryPersonPictures.Viewed? = nil,
         keptCount: Int = 2,
-        copied: String? = address(.discogs, 3)
+        copied: String? = address(.discogs, 3),
+        discogsCopy: String? = nil
     ) -> ShotStage {
         let page = BoardPerson.juno
         let fetched = Recorded(Set<String>())
@@ -69,6 +76,7 @@ extension ShotScene {
                     in: library,
                     keptCount: keptCount,
                     copied: copied,
+                    discogsCopy: discogsCopy,
                     fetched: fetched
                 )
             },
@@ -88,7 +96,14 @@ extension ShotScene {
     ) -> ShotStage {
         let library = ShotLibrary()
         let fetched = Recorded(Set<String>())
-        answerPictures(shot, in: library, keptCount: keptCount, copied: copied, fetched: fetched)
+        answerPictures(
+            shot,
+            in: library,
+            keptCount: keptCount,
+            copied: copied,
+            discogsCopy: nil,
+            fetched: fetched
+        )
         let sources = library.personSources
         let answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
         let personId = BoardPerson.juno.head.personId
@@ -105,7 +120,7 @@ extension ShotScene {
                 kept: BridgePersonPictures(pictures: kept, count: UInt32(kept.count)),
                 sources: answers,
                 openKept: { _ in },
-                openSource: { _, _ in }
+                openSource: { _, _, _ in }
             )
             .environment(sources)
             .environment(library.messages)
@@ -119,8 +134,11 @@ extension ShotScene {
     }
 
     /// The first `count` of Juno Vale's three kept pictures, the first the
-    /// main one.
-    private static func keptPictures(_ count: Int) -> [BridgePersonPicture] {
+    /// main one, and the one named `discogsCopy` copied from Discogs.
+    private static func keptPictures(
+        _ count: Int,
+        discogsCopy: String? = nil
+    ) -> [BridgePersonPicture] {
         let name = BoardPerson.juno.head.name
         return (1...3)
             .map { index in
@@ -128,7 +146,8 @@ extension ShotScene {
                     pictureId: "\(index)",
                     image: BoardArtwork.keptPicture(of: name, index: index),
                     isMain: index == 1,
-                    originUrl: nil
+                    originUrl: nil,
+                    discogsPage: discogsCopy == "\(index)" ? BoardDetails.discogsPage : nil
                 )
             }
             .prefix(count)
@@ -144,12 +163,13 @@ extension ShotScene {
         in library: ShotLibrary,
         keptCount: Int,
         copied: String?,
+        discogsCopy: String?,
         fetched: Recorded<Set<String>>
     ) {
         let name = BoardPerson.juno.head.name
         library.personEditorReads = .fixed(
             editText: { _ in nil },
-            pictures: keptPictures(keptCount),
+            pictures: keptPictures(keptCount, discogsCopy: discogsCopy),
             keptSources: copied.map { [$0] } ?? [],
             merge: (candidates: [], preview: nil),
             answers: library.answers
@@ -180,7 +200,8 @@ extension ShotScene {
                             let url = address(source, $0)
                             return BridgeSourcePicture(url: url, kept: url == kept)
                         },
-                    count: UInt32(count)
+                    count: UInt32(count),
+                    discogsPage: source == .discogs ? BoardDetails.discogsPage : nil
                 )
             )
         }

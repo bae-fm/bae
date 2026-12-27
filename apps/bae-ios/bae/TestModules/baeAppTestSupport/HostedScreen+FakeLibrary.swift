@@ -19,6 +19,7 @@ extension HostedScreen {
         _ root: some View,
         in library: FakeLibrary,
         playbackScreens: PlaybackScreens = PlaybackScreens(),
+        openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: (any Clock<Duration>)? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
@@ -29,7 +30,7 @@ extension HostedScreen {
                 content: root.overlay { SessionAlertContainer() }
             ),
             in: library,
-            customize: environment(openURL: nil, debounceClock: debounceClock),
+            customize: environment(openURL: openURL, debounceClock: debounceClock),
             for: test
         )
     }
@@ -39,12 +40,14 @@ extension HostedScreen {
     static func fakeSheet(
         _ sheet: some View,
         in library: FakeLibrary,
+        openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: (any Clock<Duration>)? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         try await fakeView(
             PresentedSheet(sheet: sheet),
             in: library,
+            openURL: openURL,
             debounceClock: debounceClock,
             for: test
         )

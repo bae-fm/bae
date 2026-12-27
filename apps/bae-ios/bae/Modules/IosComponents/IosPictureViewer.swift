@@ -28,18 +28,23 @@ public struct IosPictureViewer<Picture: View>: View {
         }
     }
 
-    private let from: Text
+    private let from: Text?
+    private let discogsPage: URL?
     private let actions: [Action]
     private let onClose: () -> Void
     private let picture: Picture
 
+    /// `from` says where the picture is from, under it; a picture from
+    /// Discogs has `discogsPage`, which its data notice opens there.
     public init(
-        from: Text,
+        from: Text?,
+        discogsPage: URL?,
         actions: [Action],
         onClose: @escaping () -> Void,
         @ViewBuilder picture: () -> Picture
     ) {
         self.from = from
+        self.discogsPage = discogsPage
         self.actions = actions
         self.onClose = onClose
         self.picture = picture()
@@ -52,9 +57,16 @@ public struct IosPictureViewer<Picture: View>: View {
                 .accessibilityHidden(true)
             VStack(spacing: ThemeSpace.group) {
                 picture
-                from
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.onFillSecondary)
+                VStack(spacing: 0) {
+                    if let from {
+                        from
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.onFillSecondary)
+                    }
+                    if let discogsPage {
+                        IosDiscogsDataNotice(page: discogsPage, onStage: true)
+                    }
+                }
             }
             .frame(maxHeight: .infinity)
             closeButton

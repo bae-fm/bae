@@ -139,11 +139,25 @@ pub(crate) fn head_discogs_page(
     picture_origin: Option<String>,
     discogs_artist_id: Option<String>,
 ) -> Result<Option<url::Url>, DbError> {
-    let origin =
-        bae_store::url_column::decode("person_images.origin_url", picture_origin.as_deref())?;
-    let from_discogs = bio.is_some_and(|bio| bio.source == bae_records::PersonSource::Discogs)
-        || origin.is_some_and(|origin| bae_catalogs::remote_image::served_by_discogs(&origin));
-    discogs_artist_id.filter(|_| from_discogs).map(|id| discogs_record_page(&id)).transpose()
+    let discogs_picture = from_discogs_address(picture_origin)?;
+    let discogs_bio = bio.is_some_and(|bio| bio.source == bae_records::PersonSource::Discogs);
+    discogs_page_beside(discogs_bio || discogs_picture, discogs_artist_id)
+}
+
+/// Whether the kept picture that names `origin` as the address it came from
+/// was copied from Discogs.
+pub(crate) fn from_discogs_address(origin: Option<String>) -> Result<bool, DbError> {
+    let origin = bae_store::url_column::decode("person_images.origin_url", origin.as_deref())?;
+    Ok(origin.is_some_and(|origin| bae_catalogs::remote_image::served_by_discogs(&origin)))
+}
+
+/// The page of the Discogs record a person links, for a part of a screen that
+/// `shows_discogs` data.
+pub(crate) fn discogs_page_beside(
+    shows_discogs: bool,
+    discogs_artist_id: Option<String>,
+) -> Result<Option<url::Url>, DbError> {
+    discogs_artist_id.filter(|_| shows_discogs).map(|id| discogs_record_page(&id)).transpose()
 }
 
 /// The address of the page of the Discogs artist `id`.

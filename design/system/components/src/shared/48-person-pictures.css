@@ -18,6 +18,10 @@
 .bae-pp-ios .bae-pp-viewer-where { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-viewer-where { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-android.bae-pp-viewer-kept .bae-pp-viewer-where { align-self: flex-start; margin-inline: var(--space-edge); }
+/* The caption and Discogs' data notice read as one block, in the colour of words over black. */
+.bae-pp-viewer-from { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
+.bae-pp-android.bae-pp-viewer-kept .bae-pp-viewer-from { align-items: flex-start; }
+.bae-pp-viewer .bae-pd-discogs { color: var(--on-fill-secondary); }
 .bae-pp-viewer-acts { position: absolute; bottom: 48px; left: 24px; right: 24px; display: flex; justify-content: space-between; }
 .bae-pp-android.bae-pp-viewer-kept .bae-pp-viewer-acts { inset-inline: var(--space-edge); }
 .bae-pp-ios .bae-pp-viewer-acts { bottom: 69px; left: 16px; right: 16px; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }

@@ -27,7 +27,8 @@ extension ShotScene {
                         pictureId: String(number),
                         image: BoardArtwork.keptPicture(of: "Juno Vale", index: number),
                         isMain: number == main,
-                        originUrl: nil
+                        originUrl: nil,
+                        discogsPage: nil
                     )
                 },
             browse: {},

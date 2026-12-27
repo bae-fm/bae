@@ -127,8 +127,8 @@ extension ShotScene {
 
     }
 
-    /// The Discogs page the boards' open album took its values from.
-    static let boardDiscogsPage = PreviewData.record(.discogs, "discogs-1").url
+    /// The Discogs page the boards' data notices open.
+    nonisolated static let boardDiscogsPage = PreviewData.record(.discogs, "discogs-1").url
 
     /// The board's open album, "Low Tide Hours", with the cover its tile
     /// and its page draw.

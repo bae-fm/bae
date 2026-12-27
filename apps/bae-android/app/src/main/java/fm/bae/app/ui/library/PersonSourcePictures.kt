@@ -1,5 +1,6 @@
 package fm.bae.app.ui.library
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import fm.bae.app.R
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidSearchSection
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.work.countsLayout
@@ -22,19 +24,24 @@ import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.BridgePictureSection
 import uniffi.bae_bridge_people.BridgePictureSectionState
 import uniffi.bae_bridge_people.BridgeSourcePicture
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /**
  * The sections of the sources that show pictures, then the one line with a spinner that names the sources still asked,
- * and the one line that names the sources bae cannot reach.
+ * and the one line that names the sources bae cannot reach. [discogsDataNotice] gives the words of the notice that ends
+ * the Discogs section. [onOpen] takes a picture's source and, for one from Discogs, the page its notice opens.
  */
 @Composable
 fun SourceSections(
     shown: BridgePersonSourcePictures,
-    onOpen: (BridgeFetchedSource, BridgeSourcePicture) -> Unit,
+    onOpen: (BridgeFetchedSource, BridgeSourcePicture, Uri?) -> Unit,
+    discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
 ) {
     shown.sections.forEach { section ->
         key(section.source) {
-            SourcePictures(section) { onOpen(section.source, it) }
+            SourcePictures(section, discogsDataNotice) { picture, discogsPage ->
+                onOpen(section.source, picture, discogsPage)
+            }
         }
     }
     shown.asking?.let { asking ->
@@ -51,12 +58,13 @@ fun SourceSections(
 /**
  * One source's section as core hands it: its name and count, then its pictures with the Kept chip on those the
  * library holds a copy of, or the words that say it needs a key. A source still asked has no section: the fetching
- * line after the sections names it.
+ * line after the sections names it. Discogs' data notice ends the Discogs section.
  */
 @Composable
 internal fun SourcePictures(
     section: BridgePictureSection,
-    onOpen: (BridgeSourcePicture) -> Unit,
+    discogsDataNotice: () -> String,
+    onOpen: (BridgeSourcePicture, Uri?) -> Unit,
 ) {
     val name = section.source.siteName()
     when (val state = section.state) {
@@ -68,10 +76,11 @@ internal fun SourcePictures(
                         content = ImageContent.SourcePicture(picture.url),
                         size = PICTURE_TILE,
                         badge = PictureBadge.KEPT.takeIf { picture.kept },
-                        modifier = Modifier.opens { onOpen(picture) },
+                        modifier = Modifier.opens { onOpen(picture, state.discogsPage) },
                     )
                 }
             }
+            state.discogsPage?.let { AndroidDiscogsDataNotice(words = discogsDataNotice(), page = it) }
         }
 
         BridgePictureSectionState.NeedsKey -> {

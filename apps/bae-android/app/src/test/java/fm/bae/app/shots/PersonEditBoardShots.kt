@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
@@ -101,11 +102,12 @@ class PersonEditBoardShots : BaeBoardShot() {
             Portraits {
                 ScreenScene {
                     AndroidPictureViewer(
-                        ViewedPicture.Kept(kept(2, isMain = false)),
+                        ViewedPicture.Kept(kept(2, isMain = false, discogsPage = DISCOGS_PAGE)),
                         kept = { null },
                         onRetryKept = {},
                         onClose = {},
                         onAct = {},
+                        discogsDataNotice = shotWording.discogsDataNotice,
                     )
                 }
             }
@@ -123,6 +125,7 @@ class PersonEditBoardShots : BaeBoardShot() {
                         onRetryKept = {},
                         onClose = {},
                         onAct = {},
+                        discogsDataNotice = shotWording.discogsDataNotice,
                     )
                 }
             }
@@ -177,8 +180,15 @@ internal fun sourcePicture(look: Int) = "https://example.test/pictures/$look.jpg
 private val COMMONS_PICTURES = listOf(4, 5, 6).map(::sourcePicture)
 private val DISCOGS_PICTURES = listOf(7, 3, 8, 2).map(::sourcePicture)
 
+/** The page the board's Discogs data notices open. */
+private val DISCOGS_PAGE get() = Uri.parse("https://example.test/discogs/284731")
+
 /** The picture at [position], counting from one in the board's Discogs section. */
-internal fun previewDiscogsPicture(position: Int) = ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[position - 1])
+internal fun previewDiscogsPicture(position: Int) =
+    ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[position - 1], DISCOGS_PAGE)
+
+/** The first picture of the board's Wikimedia Commons section. */
+internal fun previewCommonsPicture() = ViewedPicture.Source(BridgeFetchedSource.COMMONS, COMMONS_PICTURES.first(), discogsPage = null)
 
 private val languages =
     listOf(BridgeEditLanguage("en", "English", selected = true), BridgeEditLanguage("sv", "Svenska", selected = false))
@@ -220,11 +230,13 @@ private val linkSites =
 private fun kept(
     number: Int,
     isMain: Boolean,
+    discogsPage: Uri? = null,
 ) = BridgePersonPicture(
     pictureId = "picture-$number",
     image = PreviewData.imageRef("Juno Vale $number"),
     isMain = isMain,
     originUrl = null,
+    discogsPage = discogsPage,
 )
 
 private fun pictures() = BridgePersonPictures(pictures = listOf(kept(1, isMain = true), kept(2, isMain = false)), count = 2u)
@@ -272,6 +284,7 @@ private fun section(
     BridgePictureSectionState.Pictures(
         urls.mapIndexed { index, url -> BridgeSourcePicture(url, kept = index == keptIndex) },
         urls.size.toUInt(),
+        discogsPage = DISCOGS_PAGE.takeIf { source == BridgeFetchedSource.DISCOGS },
     ),
 )
 
@@ -377,7 +390,7 @@ private fun Pictures(sources: BridgePersonSourcePictures) {
         onClose = {},
         onAdd = {},
         onOpen = {},
-        sources = { SourceSections(sources, onOpen = { _, _ -> }) },
+        sources = { SourceSections(sources, onOpen = { _, _, _ -> }, discogsDataNotice = shotWording.discogsDataNotice) },
     )
 }
 
@@ -405,3 +418,6 @@ internal fun previewKeptPicture(
     number: Int,
     isMain: Boolean,
 ) = kept(number, isMain)
+
+/** A kept picture, not the main one, that was copied from Discogs. */
+internal fun previewKeptDiscogsPicture(number: Int) = kept(number, isMain = false, discogsPage = DISCOGS_PAGE)

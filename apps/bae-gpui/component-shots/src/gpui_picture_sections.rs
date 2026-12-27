@@ -152,6 +152,7 @@ pub(super) fn services(
             image: Some(image),
             is_main: place == sample.main,
             origin_url: None,
+            discogs_page: None,
         };
         let answer = vec![Ok(Some(picture.clone()))];
         editor.picture.set((PERSON.into(), picture.picture_id.clone()), answer);
@@ -172,7 +173,11 @@ pub(super) fn services(
             editor.kept.set((PERSON.into(), url.clone()), vec![Ok(copied)]);
             pictures.push(BridgeSourcePicture { url, kept: copied });
         }
-        let state = BridgePictureSectionState::Pictures { pictures, count: count as u32 };
+        let state = BridgePictureSectionState::Pictures {
+            pictures,
+            count: count as u32,
+            discogs_page: None,
+        };
         sections.push(BridgePictureSection { source, state });
     }
     let asked: Vec<_> = SOURCES.iter().map(|(source, _)| *source).collect();

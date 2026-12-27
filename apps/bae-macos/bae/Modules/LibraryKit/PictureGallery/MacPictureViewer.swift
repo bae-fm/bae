@@ -67,11 +67,7 @@ struct MacPictureViewer: View {
                     keepsLast: true,
                     content: { answer in
                         if let answer {
-                            sourceDetail(
-                                answer.id.source,
-                                url: answer.id.url,
-                                kept: answer.value
-                            )
+                            sourceDetail(answer.id, kept: answer.value)
                         }
                     }
                 )
@@ -81,18 +77,21 @@ struct MacPictureViewer: View {
         }
     }
 
+    /// A source's picture. Discogs' data notice stands in place of the line
+    /// that says where a picture is from; Keep says it is not kept.
     private func sourceDetail(
-        _ source: BridgeFetchedSource,
-        url: String,
+        _ picked: MacPictureSections.SourcePicture,
         kept: Bool
     ) -> some View {
         pickedPicture(
-            RemotePicture(address: url),
-            from: Text("From \(source.name), not kept")
+            RemotePicture(address: picked.url),
+            from: picked.discogsPage == nil
+                ? Text("From \(picked.source.name), not kept") : nil,
+            discogsPage: picked.discogsPage
         ) {
             MacKeepSourcePictureButton(
                 personId: personId,
-                url: url,
+                url: picked.url,
                 kept: kept
             )
         }
@@ -105,7 +104,8 @@ struct MacPictureViewer: View {
                 pointSize: Self.detailSize,
                 cornerRadius: nil
             ),
-            from: Text("Kept in your library")
+            from: Text("Kept in your library"),
+            discogsPage: picture.discogsPage
         ) {
             MacButton("Remove") {
                 pick = nil
@@ -118,11 +118,12 @@ struct MacPictureViewer: View {
         }
     }
 
-    /// The picked picture large, under it the person's name and where the
-    /// picture is from, then its actions.
+    /// The picked picture large, under it the person's name, where the
+    /// picture is from and Discogs' data notice, then its actions.
     private func pickedPicture(
         _ picture: some View,
-        from source: Text,
+        from source: Text?,
+        discogsPage: URL?,
         @ViewBuilder actions: () -> some View
     ) -> some View {
         VStack(alignment: .center, spacing: ThemeSpace.compact) {
@@ -131,9 +132,14 @@ struct MacPictureViewer: View {
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.cover))
             Text(verbatim: personName)
                 .themeText(.heading)
-            source
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
+            if let source {
+                source
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if let discogsPage {
+                MacDiscogsDataNotice(page: discogsPage)
+            }
             HStack(spacing: ThemeSpace.related) { actions() }
                 .padding(.top, ThemeSpace.group)
         }

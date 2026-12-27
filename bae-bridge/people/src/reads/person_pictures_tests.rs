@@ -67,6 +67,43 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         .is_none());
 }
 
+/// A kept picture copied from Discogs names the page of the Discogs record the
+/// person links; one from Wikimedia Commons or from a file names none.
+#[tokio::test]
+async fn a_kept_picture_from_discogs_names_the_discogs_page() {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    RecordsFixture::new()
+        .artist(PERSON, "Person Name")
+        .catalog_ids(PERSON, Some("510001"), None)
+        .write(&test_records(&db))
+        .await;
+    let records = test_records(&db);
+    let origins =
+        [Some("https://i.discogs.com/p.jpg"), Some("https://upload.wikimedia.org/p.jpg"), None];
+    let mut ids = Vec::new();
+    for (bytes, origin) in [b"one", b"two", b"six"].into_iter().zip(origins) {
+        let origin = origin.map(str::to_string);
+        ids.push(records.keep_person_picture(PERSON, bytes.to_vec(), origin).await.unwrap());
+    }
+
+    let kept = subscribe_person_pictures(&db, PERSON).next_inline().await.unwrap().unwrap();
+    let one = subscribe_person_picture(&db, PERSON, &ids[0])
+        .next_inline()
+        .await
+        .unwrap()
+        .unwrap()
+        .expect("the person keeps the picture");
+
+    let page = "https://www.discogs.com/artist/510001";
+    let pages: Vec<_> = kept
+        .pictures
+        .iter()
+        .map(|picture| picture.discogs_page.as_ref().map(url::Url::as_str))
+        .collect();
+    assert_eq!(pages, [Some(page), None, None]);
+    assert_eq!(one.discogs_page.map(String::from).as_deref(), Some(page));
+}
+
 /// A source picture is kept once a kept picture copies its address.
 #[tokio::test]
 async fn a_source_picture_is_kept_once_a_picture_copies_its_address() {

@@ -27,7 +27,8 @@ enum PersonEditorFixture {
             pictureId: id,
             image: nil,
             isMain: isMain,
-            originUrl: nil
+            originUrl: nil,
+            discogsPage: nil
         )
     }
 

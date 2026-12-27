@@ -77,6 +77,9 @@ internal class PersonPageModel(
     val texts = mutableMapOf<String, PersonText>()
     val shownTextReads = mutableMapOf<String, Delivery<BridgePersonShownText>>()
     val sourcePictureReads = Delivery<BridgePersonSourcePictures>()
+
+    /** The page of the Discogs section's notice; none while the person has no such section. */
+    var discogsSectionPage: Uri? = null
     val pictures = mutableListOf<BridgePersonPicture>()
     val sectionReads = Delivery<BridgePersonSections>()
     val sectionLists = mutableMapOf<BridgePersonSectionKind, PersonSectionReads>()
@@ -553,14 +556,37 @@ internal class PersonPages(
         page: PersonPageModel,
         keptUrls: Iterable<String> = page.pictureOrigins,
     ) {
-        val sections =
+        val commons =
             if (page.head.linked.none { it.recordId == BAND_RECORD }) {
-                emptyList()
+                null
             } else {
-                val picture = BridgeSourcePicture(SOURCE_PICTURE, SOURCE_PICTURE in keptUrls)
-                listOf(BridgePictureSection(BridgeFetchedSource.COMMONS, BridgePictureSectionState.Pictures(listOf(picture), 1u)))
+                sourceSection(BridgeFetchedSource.COMMONS, SOURCE_PICTURE, keptUrls, discogsPage = null)
             }
-        page.sourcePictureReads.publish(BridgePersonSourcePictures(sections, null, null))
+        val discogs =
+            page.discogsSectionPage?.let { sourceSection(BridgeFetchedSource.DISCOGS, DISCOGS_SOURCE_PICTURE, keptUrls, it) }
+        page.sourcePictureReads.publish(BridgePersonSourcePictures(listOfNotNull(commons, discogs), null, null))
+    }
+
+    private fun sourceSection(
+        source: BridgeFetchedSource,
+        address: String,
+        keptUrls: Iterable<String>,
+        discogsPage: Uri?,
+    ): BridgePictureSection {
+        val picture = BridgeSourcePicture(address, address in keptUrls)
+        return BridgePictureSection(source, BridgePictureSectionState.Pictures(listOf(picture), 1u, discogsPage))
+    }
+
+    /** Gives the person a Discogs section, and a picture kept from Discogs, whose notices open [discogsPage]. */
+    fun showDiscogsPictures(
+        id: String,
+        discogsPage: Uri,
+    ) = synchronized(this) {
+        val page = personForWrite(id)
+        page.discogsSectionPage = discogsPage
+        addPicture(id, DISCOGS_SOURCE_PICTURE)
+        page.pictures[page.pictures.lastIndex] = page.pictures.last().copy(discogsPage = discogsPage)
+        picturesChanged(id, page)
     }
 
     fun subscribeSourceKept(
@@ -582,7 +608,7 @@ internal class PersonPages(
     fun sourcePictureBytes(url: String): ByteArray =
         synchronized(this) {
             recorded += PersonCall.SourcePictureBytes(url)
-            check(url == SOURCE_PICTURE) { "sourcePictureBytes has no picture for $url" }
+            check(url == SOURCE_PICTURE || url == DISCOGS_SOURCE_PICTURE) { "sourcePictureBytes has no picture for $url" }
             personPictureJpeg
         }
 
@@ -617,7 +643,7 @@ internal class PersonPages(
         val page = personForWrite(id)
         val pictureId = "person-picture-${++nextPicture}"
         val image = BridgeImageRef(pictureId, pictureId, BridgeLibraryImageType.PERSON_PICTURE)
-        page.pictures += BridgePersonPicture(pictureId, image, page.pictures.isEmpty(), origin)
+        page.pictures += BridgePersonPicture(pictureId, image, page.pictures.isEmpty(), origin, discogsPage = null)
         picturesChanged(id, page)
         origin?.let { sourceKeptReads[id to it]?.publish(true) }
         return pictureId
@@ -928,6 +954,7 @@ internal class PersonPages(
     companion object {
         private const val OTHER_RECORD = "mb-teaspoon"
         const val SOURCE_PICTURE = "https://example.test/harbor-choir.jpg"
+        const val DISCOGS_SOURCE_PICTURE = "https://example.test/harbor-choir-discogs.jpg"
         private const val WIKIPEDIA_URL = "https://en.wikipedia.org/wiki/Harbor_Kettle_Choir"
     }
 }

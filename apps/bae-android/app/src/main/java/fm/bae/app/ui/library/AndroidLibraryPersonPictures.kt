@@ -128,7 +128,9 @@ internal fun AndroidLibraryPersonPictures(
             sources.value?.let { shown ->
                 SourceSections(
                     shown = shown,
-                    onOpen = { source, picture -> opened.value = ViewedPicture.Source(source, picture.url) },
+                    onOpen = { source, picture, discogsPage ->
+                        opened.value = ViewedPicture.Source(source, picture.url, discogsPage)
+                    },
                 )
             }
         },

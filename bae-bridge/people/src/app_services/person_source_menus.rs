@@ -108,8 +108,14 @@ impl SourceMenus {
 /// Where one source's pictures stand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PicturesState {
-    /// The pictures the source shows, in its order.
-    Pictures(Vec<SourcePicture>),
+    /// The source's pictures.
+    Pictures {
+        /// The pictures, in the source's order.
+        pictures: Vec<SourcePicture>,
+        /// The page of the Discogs record the person links, when the source
+        /// is Discogs.
+        discogs_page: Option<url::Url>,
+    },
     NeedsKey,
 }
 
@@ -161,8 +167,13 @@ impl SourcePictureSections {
     /// one that answered with none have no section. `kept` is the library's
     /// answer for the addresses [`Self::addresses`] gives of `snapshot`, one
     /// row for each picture in the same order, with whether a picture kept
-    /// for the person copies it.
-    pub fn of(snapshot: &SourcesSnapshot, kept: &[(String, bool)]) -> Self {
+    /// for the person copies it. `discogs_page` is the page of the Discogs
+    /// record the person links, none when they link none.
+    pub fn of(
+        snapshot: &SourcesSnapshot,
+        kept: &[(String, bool)],
+        discogs_page: Option<&url::Url>,
+    ) -> Self {
         let mut sections = Vec::new();
         let mut asking = Vec::new();
         let mut unreachable = Vec::new();
@@ -179,12 +190,16 @@ impl SourcePictureSections {
                     continue;
                 }
                 SourceState::Answered(values) if values.pictures.is_empty() => continue,
-                SourceState::Answered(values) => PicturesState::Pictures(
-                    rows.by_ref()
+                SourceState::Answered(values) => PicturesState::Pictures {
+                    pictures: rows
+                        .by_ref()
                         .take(values.pictures.len())
                         .map(|(url, kept)| SourcePicture { url: url.clone(), kept: *kept })
                         .collect(),
-                ),
+                    discogs_page: discogs_page
+                        .filter(|_| *source == FetchedSource::Discogs)
+                        .cloned(),
+                },
             };
             sections.push(PictureSection { source: *source, state });
         }

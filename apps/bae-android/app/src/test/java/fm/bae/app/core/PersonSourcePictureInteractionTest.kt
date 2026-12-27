@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.PeopleFakeApp
@@ -48,12 +50,29 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
             action = { compose.onNode(pictureTile).performClick() },
             shows = {
                 compose.onNodeWithText("From Wikimedia Commons, not kept").assertIsDisplayed()
+                compose.onNodeWithText("Data provided by Discogs.").assertDoesNotExist()
                 compose.onNodeWithText("Keep").assertIsEnabled()
                 assertEquals(
                     listOf(PersonCall.SourcePictureKept(personId(HARBOR_ARTIST), PersonPages.SOURCE_PICTURE)),
                     peoplePages.calls.filterIsInstance<PersonCall.SourcePictureKept>(),
                 )
             },
+        )
+    }
+
+    @Test
+    fun aTapOnTheDiscogsNoticesOfThePicturesOpensTheirPage() {
+        val notice = "Data provided by Discogs."
+        val page = "https://www.discogs.com/artist/1"
+        compose.onNodeWithText(notice).assertDoesNotExist()
+        peoplePages.showDiscogsPictures(personId(HARBOR_ARTIST), Uri.parse(page))
+        compose.waitUntilShows(hasText(notice))
+        compose.waitForIdle()
+
+        perform(
+            Interaction.OPEN_PICTURES_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText(notice).performScrollTo().performClick() },
+            shows = { assertEquals(page, compose.openedAddress()) },
         )
     }
 

@@ -526,6 +526,9 @@ enum class Interaction(
     /** Keep on a source's picture keeps it. */
     KEEP_SOURCE_PICTURE,
 
+    /** A tap on the Discogs data notice on the pictures screen opens its page. */
+    OPEN_PICTURES_DISCOGS_NOTICE,
+
     /** A tap on a member's row on a band's page opens the member's page. */
     OPEN_MEMBER_FROM_BAND,
 

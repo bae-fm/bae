@@ -17,8 +17,12 @@ class AndroidPictureViewerShots : BaeBoardShot() {
         component("android.component.picture-viewer.source-picture") { Viewer(previewDiscogsPicture(1)) }
 
     @Test
+    fun androidComponentPictureViewerCommonsPicture() =
+        component("android.component.picture-viewer.commons-picture") { Viewer(previewCommonsPicture()) }
+
+    @Test
     fun androidComponentPictureViewerKeptPicture() =
-        component("android.component.picture-viewer.kept-picture") { Viewer(ViewedPicture.Kept(previewKeptPicture(2, isMain = false))) }
+        component("android.component.picture-viewer.kept-picture") { Viewer(ViewedPicture.Kept(previewKeptDiscogsPicture(2))) }
 
     @Test
     fun androidComponentPictureViewerMainPicture() =
@@ -41,6 +45,7 @@ private fun Viewer(
             onRetryKept = {},
             onClose = {},
             onAct = {},
+            discogsDataNotice = shotWording.discogsDataNotice,
         )
     }
 }

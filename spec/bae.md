@@ -1843,7 +1843,13 @@ platform, a phone included. **Keep** copies a source's picture into
 the library, and shows *Kept*, off, once the library holds a copy; the copy
 is the kept picture that names the source picture's address, and a Keep from
 another source's address, or a picture added from a file, leaves a source
-picture unkept. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
+picture unkept. The Discogs section ends with Discogs' data notice (§2.5,
+*Discogs' data notice*). The picture the person picks or opens shows the notice
+too when it is from Discogs: a source's picture shows it in place of the line
+that says where the picture is from, and a kept picture that bae copied from
+Discogs shows it under *Kept in your library*. A kept picture's thumbnail shows
+none, since picking or opening the picture shows the notice. Each of these
+notices opens the person's Discogs record. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
 On Android, the person can scroll the picture viewer when the picture and
 its controls need more room.
 **Add picture…** opens the system's file or photo picker. In the Windows and

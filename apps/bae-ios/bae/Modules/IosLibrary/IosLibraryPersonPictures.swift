@@ -22,7 +22,7 @@ struct IosLibraryPersonPictures: View {
     /// shows at an address.
     enum Viewed: Hashable, Identifiable {
         case kept(pictureId: String)
-        case source(BridgeFetchedSource, url: String)
+        case source(BridgeFetchedSource, url: String, discogsPage: URL?)
 
         var id: Self { self }
     }
@@ -69,7 +69,9 @@ struct IosLibraryPersonPictures: View {
                             kept: kept.value,
                             sources: answers,
                             openKept: { viewed = .kept(pictureId: $0.pictureId) },
-                            openSource: { viewed = .source($0, url: $1.url) }
+                            openSource: {
+                                viewed = .source($0, url: $1.url, discogsPage: $2)
+                            }
                         )
                     }
                 }

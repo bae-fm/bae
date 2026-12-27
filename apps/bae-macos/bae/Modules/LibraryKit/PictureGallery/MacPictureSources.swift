@@ -11,13 +11,15 @@ import SwiftUI
 let pictureTileSize: CGFloat = 112
 
 /// A titled section of the pictures sheet: its name with how many pictures
-/// it lists after it, over a grid of tiles.
+/// it lists after it, over a grid of tiles, and after them Discogs' data
+/// notice when the pictures are Discogs'.
 struct PictureSection<Tiles: View>: View {
     @CountsBody(PictureSection.self)
     private var countsBody
 
     let title: Text
     var count: UInt32?
+    var discogsPage: URL?
     @ViewBuilder
     let tiles: () -> Tiles
 
@@ -46,6 +48,9 @@ struct PictureSection<Tiles: View>: View {
                 alignment: .leading,
                 spacing: ThemeSpace.section
             ) { tiles() }
+            if let discogsPage {
+                MacDiscogsDataNotice(page: discogsPage)
+            }
         }
         .countsLayout(countsBody)
     }
@@ -118,10 +123,14 @@ struct MacPictureSources: View {
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
             }
-        case .pictures(let pictures, let count):
-            PictureSection(title: title, count: count) {
+        case .pictures(let pictures, let count, let discogsPage):
+            PictureSection(
+                title: title,
+                count: count,
+                discogsPage: discogsPage
+            ) {
                 ForEach(pictures, id: \.url) { picture in
-                    tile(section.source, picture)
+                    tile(section.source, picture, discogsPage)
                 }
             }
         }
@@ -129,11 +138,16 @@ struct MacPictureSources: View {
 
     private func tile(
         _ source: BridgeFetchedSource,
-        _ picture: BridgeSourcePicture
+        _ picture: BridgeSourcePicture,
+        _ discogsPage: URL?
     ) -> some View {
         let url = picture.url
         let tile = MacPictureSections.Pick.source(
-            MacPictureSections.SourcePicture(source: source, url: url)
+            MacPictureSections.SourcePicture(
+                source: source,
+                url: url,
+                discogsPage: discogsPage
+            )
         )
         let picked = pick == tile
         return ZStack {

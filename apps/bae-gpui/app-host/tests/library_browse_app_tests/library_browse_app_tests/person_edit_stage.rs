@@ -120,6 +120,7 @@ pub(super) fn kept_pictures(pictures: &[(&str, bool)]) -> BridgePersonPictures {
         image: None,
         is_main,
         origin_url: None,
+        discogs_page: None,
     };
     let pictures: Vec<_> = pictures.iter().map(kept).collect();
     let count = u32::try_from(pictures.len()).expect("a few pictures");

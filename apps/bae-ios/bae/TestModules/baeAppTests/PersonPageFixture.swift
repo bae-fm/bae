@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import FakeCore
+import Foundation
 
 enum PersonPageFixture {
     static let artistId = "brennil-arvethe"
@@ -182,13 +183,15 @@ extension PersonPageFixture {
                 pictureId: "studio-portrait",
                 image: nil,
                 isMain: true,
-                originUrl: nil
+                originUrl: nil,
+                discogsPage: nil
             ),
             BridgePersonPicture(
                 pictureId: "stage-portrait",
                 image: nil,
                 isMain: false,
-                originUrl: nil
+                originUrl: nil,
+                discogsPage: nil
             ),
         ],
         count: 2
@@ -199,13 +202,31 @@ extension PersonPageFixture {
                 source: .commons,
                 state: .pictures(
                     pictures: [BridgeSourcePicture(url: sourceAddress, kept: false)],
-                    count: 1
+                    count: 1,
+                    discogsPage: nil
                 )
             )
         ],
         asking: nil,
         unreachable: nil
     )
+    /// One picture of Discogs', in a section whose notice opens `page`.
+    static func discogsSources(page: URL) -> BridgePersonSourcePictures {
+        BridgePersonSourcePictures(
+            sections: [
+                BridgePictureSection(
+                    source: .discogs,
+                    state: .pictures(
+                        pictures: [BridgeSourcePicture(url: sourceAddress, kept: false)],
+                        count: 1,
+                        discogsPage: page
+                    )
+                )
+            ],
+            asking: nil,
+            unreachable: nil
+        )
+    }
     static let menus = BridgePersonSourceMenus(
         name: BridgeTextMenu(
             rows: [

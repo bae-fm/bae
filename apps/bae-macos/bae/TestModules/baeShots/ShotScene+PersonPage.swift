@@ -398,6 +398,7 @@ extension ShotScene {
     private static func personEditor(
         _ person: BoardPerson,
         keptPictures: Int = 2,
+        discogsCopy: String? = nil,
         keptSources: Set<String> = [],
         asked: AskedReads,
         picturesAsked: AskedReads,
@@ -410,7 +411,8 @@ extension ShotScene {
             },
             pictures: PicturesShot.keptPictures(
                 of: person.name,
-                count: keptPictures
+                count: keptPictures,
+                discogsCopy: discogsCopy
             ),
             keptSources: keptSources,
             merge: (candidates: mergeCandidates, preview: mergePreview(person)),
@@ -434,6 +436,16 @@ extension ShotScene {
             }
             else {
                 2
+            }
+        }
+
+        /// The kept picture the board draws as copied from Discogs.
+        var discogsCopy: String? {
+            if case .pictures(let shot) = self {
+                shot.discogsCopy
+            }
+            else {
+                nil
             }
         }
 
@@ -509,6 +521,7 @@ extension ShotScene {
         let editorReads = personEditor(
             person,
             keptPictures: modal?.keptPictures ?? 2,
+            discogsCopy: modal?.discogsCopy,
             keptSources: modal?.keptSources ?? [],
             asked: editorAsked,
             picturesAsked: picturesAsked,
@@ -645,7 +658,8 @@ extension ShotScene {
         let name = person.name
         let kept = PicturesShot.keptPictures(
             of: name,
-            count: shot.keptCount
+            count: shot.keptCount,
+            discogsCopy: shot.discogsCopy
         )
         uiStore.presentSheet { _ in
             MacLibraryPersonEdit(

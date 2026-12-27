@@ -146,7 +146,7 @@ impl PeopleServices {
         self.watch_person_sources(
             person_id,
             text,
-            |snapshot, text: &Option<BridgePersonEditText>| {
+            |snapshot, text: &Option<BridgePersonEditText>, _discogs_page| {
                 text.as_ref().map(|text| SourceMenus::of(snapshot, &text.language))
             },
         )
@@ -171,20 +171,21 @@ impl PeopleServices {
             Vec::new(),
             SourcePictureSections::addresses,
         );
-        self.watch_person_sources(person_id, kept, |snapshot, kept: &KeptFlags| {
-            Some(SourcePictureSections::of(snapshot, kept))
+        self.watch_person_sources(person_id, kept, |snapshot, kept: &KeptFlags, discogs_page| {
+            Some(SourcePictureSections::of(snapshot, kept, discogs_page))
         })
         .await
     }
 
     /// Ask the sources the records `person_id` links lead to what they say of
     /// the person, bios in each of the library's languages, and pull what they
-    /// say together with the live `library` read as `shown` turns them.
+    /// say together with the live `library` read as `shown` turns them, which
+    /// also takes the page of the Discogs record the person links.
     async fn watch_person_sources<L, V>(
         &self,
         person_id: &str,
         library: impl LibraryRead<SourcesSnapshot, L> + 'static,
-        shown: impl Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync + 'static,
+        shown: impl Fn(&SourcesSnapshot, &L, Option<&url::Url>) -> Option<V> + Send + Sync + 'static,
     ) -> Result<SourcesWatch<L, V>, PersonCatalogError>
     where
         L: Clone + Send + 'static,
@@ -202,6 +203,9 @@ impl PeopleServices {
                 })
                 .map(|record| record.record_id.clone())
         };
+        let discogs_page = record(LookupCatalog::Discogs)
+            .map(|id| crate::reads::person_text::discogs_record_page(&id))
+            .transpose()?;
         let request = PersonSourcesRequest {
             musicbrainz: record(LookupCatalog::MusicBrainz),
             discogs: record(LookupCatalog::Discogs),
@@ -217,7 +221,9 @@ impl PeopleServices {
             async move { session.ask_person_sources(request, &sender).await },
             on_panic,
         )?;
-        Ok(AnswerWatch::new(states, stop, panics, library, shown))
+        Ok(AnswerWatch::new(states, stop, panics, library, move |snapshot, read| {
+            shown(snapshot, read, discogs_page.as_ref())
+        }))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the

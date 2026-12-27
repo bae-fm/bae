@@ -36,12 +36,18 @@ coven::read!(
                 crate::reads::person_pictures::image(listed.picture_id, listed.picture_version),
             is_main = listed.picture_is_main,
             origin_url = listed.picture_origin_url,
+            discogs_page: Option<url::Url> =
+                crate::reads::person_pictures::discogs_page(
+                    listed.picture_origin_url, discogs_artist_id
+                )?,
         },
         count: u32 = checked counted.pictures,
     },
     r#"
-    SELECT listed.*, counted.*
+    SELECT listed.*, counted.*, named.discogs_artist_id
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS named
+      ON named.person_id = asked.shown_person_id
     JOIN @bae_records::records::person_pictures::KeptPersonPicture AS kept
       ON kept.picture_person = asked.shown_person_id
     JOIN @crate::reads::person_pictures::ListedKeptPicture AS listed
@@ -62,10 +68,16 @@ coven::read!(
             crate::reads::person_pictures::image(listed.picture_id, listed.picture_version),
         is_main = listed.picture_is_main,
         origin_url = listed.picture_origin_url,
+        discogs_page: Option<url::Url> =
+            crate::reads::person_pictures::discogs_page(
+                listed.picture_origin_url, discogs_artist_id
+            )?,
     },
     r#"
-    SELECT listed.*
+    SELECT listed.*, named.discogs_artist_id
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS named
+      ON named.person_id = asked.shown_person_id
     JOIN @bae_records::records::person_pictures::KeptPersonPicture AS kept
       ON kept.picture_person = asked.shown_person_id
     JOIN @crate::reads::person_pictures::ListedKeptPicture AS listed
@@ -97,6 +109,16 @@ pub(crate) fn image(
     version: Option<String>,
 ) -> Option<bae_bridge_shared::BridgeImageRef> {
     bae_records::person_picture_ref(&picture_id, version)
+}
+
+/// The page of the Discogs record the person links, beside a kept picture that
+/// was copied from Discogs.
+pub(crate) fn discogs_page(
+    origin_url: Option<String>,
+    discogs_artist_id: Option<String>,
+) -> Result<Option<url::Url>, DbError> {
+    let from_discogs = crate::reads::person_text::from_discogs_address(origin_url)?;
+    crate::reads::person_text::discogs_page_beside(from_discogs, discogs_artist_id)
 }
 
 /// Follow the pictures kept for `artist`, in the order they were kept.

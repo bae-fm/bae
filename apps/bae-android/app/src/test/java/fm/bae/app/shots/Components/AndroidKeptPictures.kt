@@ -19,7 +19,13 @@ class AndroidKeptPicturesShots : BaeBoardShot() {
 private fun Kept(main: Int) {
     val pictures =
         (1..2).map { number ->
-            BridgePersonPicture("picture-$number", PreviewData.imageRef("Juno Vale $number"), number == main, originUrl = null)
+            BridgePersonPicture(
+                "picture-$number",
+                PreviewData.imageRef("Juno Vale $number"),
+                number == main,
+                originUrl = null,
+                discogsPage = null,
+            )
         }
     Portraits { InScreenColumn(ThemeSpace.section) { AndroidKeptPictures(pictures, onBrowse = {}, onAdd = {}) } }
 }
