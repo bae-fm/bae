@@ -22,7 +22,8 @@ import BaeKitStore
                 @escaping @Sendable (BridgePersonSectionKind)
                 -> [BridgeAlbumAppearance] = { _ in [] },
             members: [BridgePersonMember] = [],
-            membersDiscogs: MembershipDiscogsPages = MembershipDiscogsPages(),
+            membersDiscogs: BridgeMembershipDiscogsPages =
+                BridgeMembershipDiscogsPages(personPage: nil, seeAll: nil),
             works: [BridgePersonWork] = []
         ) -> PersonReads {
             let answers = UnansweredCount()

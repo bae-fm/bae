@@ -30,4 +30,13 @@ enum PersonEditorInteraction: Hashable, Sendable {
     case openSourceMenuBeforeLanguage
     /// A click on Save that core refuses shows why over the editor.
     case refusePersonSave
+    /// A click on the notice about Discogs' data after the fields opens the
+    /// person's Discogs page.
+    case openFieldsDiscogsNotice
+    /// A press on the notice that ends a source menu opens the person's
+    /// Discogs page.
+    case openMenuDiscogsNotice
+    /// A click on the notice under the Link sheet's matches opens Discogs'
+    /// search page.
+    case openLinkDiscogsNotice
 }

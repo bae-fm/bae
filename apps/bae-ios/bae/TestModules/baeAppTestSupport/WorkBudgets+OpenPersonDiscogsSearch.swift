@@ -1,6 +1,6 @@
 extension WorkBudgets {
     static let openPersonDiscogsSearchExceptions = exceptions(
-        of: .openPersonDiscogsSearch,
+        of: .personDiscogs(.openSearchWithNoKey),
         [
             (
                 "Presenting or dismissing the sheet updates the editor’s field environment under it.",

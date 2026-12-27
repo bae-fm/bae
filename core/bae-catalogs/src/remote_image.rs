@@ -13,8 +13,7 @@ pub use archive::{musicbrainz_gallery, musicbrainz_group_gallery};
 pub use covers::{musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover};
 pub use covers::{
     offered_covers, preferred_cover, served_by_discogs, service_of, CoverImageType, CoverLabel,
-    CoverService,
-    CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet, ARCHIVE,
+    CoverService, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet, ARCHIVE,
 };
 pub use fetch::{send_image_request, ImageResponse};
 

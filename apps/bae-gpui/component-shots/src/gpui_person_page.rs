@@ -6,11 +6,12 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditRole,
-    BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite, BridgeOtherName,
-    BridgePeopleList, BridgePeopleListRows, BridgePersonBio, BridgePersonHead, BridgePersonMember,
-    BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonSource, BridgePersonWork, BridgePictureFit, BridgeTermLabel,
-    BridgeWebLink, BridgeWorkSummary, RecordingBugReporter,
+    BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite,
+    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleList, BridgePeopleListRows,
+    BridgePersonBio, BridgePersonHead, BridgePersonMember, BridgePersonRoleKey,
+    BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
+    BridgePersonSource, BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink,
+    BridgeWorkSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -361,8 +362,7 @@ fn sections(
             answer(images, "Northlight String Quartet", ThemeSize::ROW_ARTWORK, scale);
             let rows = BridgePeopleListRows::PersonMembers {
                 count: 2,
-                discogs_page: None,
-                see_all_discogs_page: None,
+                discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
                 rows: vec![
                     member("Northlight String Quartet", "Piano", true),
                     member("The Low Hours", "Voice and piano", false),

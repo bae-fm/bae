@@ -62,7 +62,7 @@ enum BoardPerson {
         let albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]]
         let people: [BridgePersonSectionKind: [BridgePersonMember]]
         /// Where the notice under the members or bands leads.
-        let membersDiscogs: MembershipDiscogsPages
+        let membersDiscogs: BridgeMembershipDiscogsPages
         let works: [BridgePersonWork]
     }
 
@@ -237,9 +237,9 @@ enum BoardPerson {
 
     /// Where the notice under the members or bands leads, when Discogs named
     /// them.
-    private static func membersDiscogs(fromDiscogs: Bool) -> MembershipDiscogsPages {
+    private static func membersDiscogs(fromDiscogs: Bool) -> BridgeMembershipDiscogsPages {
         let page = fromDiscogs ? BoardDetails.discogsPage : nil
-        return MembershipDiscogsPages(personPage: page, seeAll: page)
+        return BridgeMembershipDiscogsPages(personPage: page, seeAll: page)
     }
 
     /// The rows of a Works section: each work by `composer`, a part set in

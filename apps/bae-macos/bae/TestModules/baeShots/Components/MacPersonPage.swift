@@ -50,6 +50,12 @@ extension ShotScene {
             shows: "Wikipedia"
         ),
         personPageComponent(
+            "mac.component.person-page.discogs-notice",
+            previewPerson(pictureFromDiscogs: true),
+            height: 420,
+            shows: "Data provided by Discogs."
+        ),
+        personPageComponent(
             "mac.component.person-page.members",
             previewPerson(
                 sections: [
@@ -112,6 +118,7 @@ extension ShotScene {
     private static func previewPerson(
         sections: [BoardPerson.Section] = [],
         hasPicture: Bool = true,
+        pictureFromDiscogs: Bool = false,
         membersFromDiscogs: Bool = false
     ) -> BoardPerson {
         BoardPerson(
@@ -122,6 +129,7 @@ extension ShotScene {
             list: [],
             sections: sections,
             hasPicture: hasPicture,
+            pictureFromDiscogs: pictureFromDiscogs,
             membersFromDiscogs: membersFromDiscogs
         )
     }

@@ -191,8 +191,12 @@ fn the_pickers_answer_names_the_discogs_search_while_it_lists_a_discogs_person()
     assert_eq!(page(&found).as_deref(), Some(searched));
     assert_eq!(page(&none_from_discogs), None);
     // The people the library doesn't hold decide whether the notice shows.
-    assert_eq!(page(&found.showing(found.people()[..1].to_vec())), None);
-    assert_eq!(page(&found.showing(found.people()[1..].to_vec())).as_deref(), Some(searched));
+    let listed = |from_discogs| {
+        let people = found.people()[..1].to_vec();
+        found.showing(ShownCatalogPeople { people, from_discogs })
+    };
+    assert_eq!(page(&listed(false)), None);
+    assert_eq!(page(&listed(true)).as_deref(), Some(searched));
 }
 
 /// Picking a catalog's person credits a new person by the catalog's name for

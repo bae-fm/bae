@@ -179,7 +179,7 @@ public struct PersonReads: Sendable {
                 bugReporter: bugReporter,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
-                guard case .personMembers(let members, _, _, _) = rows else {
+                guard case .personMembers(let members, _, _) = rows else {
                     return nil
                 }
                 return members

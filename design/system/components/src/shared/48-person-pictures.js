@@ -53,7 +53,7 @@
   function pictureViewerPhone(p, props) {
     var picture = selectedPicture(props);
     var where = picture.caption ? h('div', { className: 'bae-pp-viewer-where' }, picture.caption) : null;
-    var from = picture.notice ? h('div', { className: 'bae-pp-viewer-from' }, where, phoneDiscogsDataNotice(p.platform)) : where;
+    var from = picture.notice ? h('div', { className: 'bae-pp-viewer-from' }, where, phoneDiscogsDataNotice(p.platform, true)) : where;
     return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform, picture.kept && 'bae-pp-viewer-kept') },
       p.StatusBar ? h('div', { className: 'bae-pp-viewer-status' }, h(p.StatusBar, { onfill: true })) : null,
       h('div', { className: 'bae-pp-viewer-top' }, h(p.Close)),

@@ -380,16 +380,10 @@ impl PeopleServices {
             ),
             |crate::reads::person_members::PersonMemberSectionWindow {
                  section: crate::reads::person_page::SectionWindow { read, count },
-                 discogs_page,
-                 see_all_discogs_page,
+                 discogs_pages,
              }| {
                 crate::lists::ListWindowValue::of(read, |rows| {
-                    crate::lists::ListRows::PersonMembers {
-                        rows,
-                        count,
-                        discogs_page,
-                        see_all_discogs_page,
-                    }
+                    crate::lists::ListRows::PersonMembers { rows, count, discogs_pages }
                 })
             },
         )

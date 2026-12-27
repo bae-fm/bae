@@ -7,6 +7,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baePeopleTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// Spec, §2.3, *Editing a person*, and §2.5, *Discogs' data notice*: the notice
 /// follows the fields while one shows a value from Discogs, ends a menu that
@@ -28,12 +29,14 @@ extension PersonEditorInteractionTests {
                 try AccessibilityTree.layerNodes(in: editor)
                     .first { $0.names.contains(bridgeDiscogsDataNotice()) }
             )
-            try run.press(LayerControl(window: editor, node: node))
-
-            try await run.settled("the notice to open its page") {
-                run.openedLinks.addresses == [page]
+            try await run.interact(
+                .personEditor(.openFieldsDiscogsNotice)
+            ) {
+                try run.press(LayerControl(window: editor, node: node))
+            } check: {
+                #expect(run.openedLinks.addresses == [page])
+                #expect(editor.isVisible)
             }
-            #expect(editor.isVisible)
         }
     }
 
@@ -59,10 +62,17 @@ extension PersonEditorInteractionTests {
             try await run.settled("the menu to end with the notice") {
                 OpenMenu.line(bridgeDiscogsDataNotice()) != nil
             }
-            try OpenMenu.press(bridgeDiscogsDataNotice())
-            try await run.settled("the menu's notice to open its page") {
-                run.openedLinks.addresses == [page]
+            let over = try await run.overBudget(
+                .personEditor(.openMenuDiscogsNotice),
+                settling: "the menu's notice to open its page",
+                until: {
+                    OpenMenu.lines() == nil
+                        && run.openedLinks.addresses == [page]
+                }
+            ) {
+                try OpenMenu.press(bridgeDiscogsDataNotice())
             }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 
             try run.press(try run.popUp(showing: "Wikipedia", in: editor))
             try await run.settled("the menu to list the sources") {
@@ -107,12 +117,12 @@ extension PersonEditorInteractionTests {
                 try AccessibilityTree.layerNodes(in: sheet)
                     .first { $0.names.contains(bridgeDiscogsDataNotice()) }
             )
-            try run.press(LayerControl(window: sheet, node: notice))
-
-            try await run.settled("the notice to open its page") {
-                run.openedLinks.addresses == [page]
+            try await run.interact(.personEditor(.openLinkDiscogsNotice)) {
+                try run.press(LayerControl(window: sheet, node: notice))
+            } check: {
+                #expect(run.openedLinks.addresses == [page])
+                #expect(editor.attachedSheet === sheet)
             }
-            #expect(editor.attachedSheet === sheet)
         }
     }
 }

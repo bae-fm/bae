@@ -8,6 +8,7 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.plainCreditText
+import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonMember
 import uniffi.bae_bridge_people.BridgePersonSection
@@ -93,8 +94,7 @@ internal object PeopleLibrary {
         BridgePeopleListRows.PersonMembers(
             listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano"))),
             1uL,
-            discogsPage,
-            discogsPage,
+            BridgeMembershipDiscogsPages(discogsPage, discogsPage),
         ),
     )
 

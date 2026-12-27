@@ -5,7 +5,8 @@
 //! of a page, and its length counts them.
 
 use crate::reads::person_page::SectionWindow;
-use crate::reads::person_text::discogs_record_page;
+use crate::reads::person_text::discogs_page_beside;
+use crate::types::BridgeMembershipDiscogsPages;
 use bae_records::records::person_members::PersonMembershipEntry;
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
@@ -161,11 +162,7 @@ pub(crate) fn instruments(entry: PersonMembershipEntry) -> Result<Vec<String>, D
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct PersonMemberSectionWindow {
     pub(crate) section: SectionWindow<BridgePersonMember>,
-    /// The page of the person's Discogs record, when Discogs named a
-    /// membership the person's page shows in the section.
-    pub(crate) discogs_page: Option<url::Url>,
-    /// The same for the section's whole list, which See all shows.
-    pub(crate) see_all_discogs_page: Option<url::Url>,
+    pub(crate) discogs_pages: BridgeMembershipDiscogsPages,
 }
 
 /// Follow one window of the membership section `side` of `artist`'s page: the
@@ -195,19 +192,17 @@ pub(crate) fn subscribe_person_member_window(
             // No row for a person the library no longer holds, whose section
             // is empty.
             let named_by = named_by.into_iter().next();
-            let page = |shows_discogs: fn(&PersonMembersNamedByRow) -> bool| {
-                named_by
-                    .as_ref()
-                    .filter(|row| shows_discogs(row))
-                    .and_then(|row| row.discogs_artist_id.as_deref())
-                    .map(discogs_record_page)
-                    .transpose()
+            let discogs_pages = match named_by {
+                Some(row) => BridgeMembershipDiscogsPages {
+                    person_page: discogs_page_beside(
+                        row.among_shown,
+                        row.discogs_artist_id.clone(),
+                    )?,
+                    see_all: discogs_page_beside(row.among_all, row.discogs_artist_id)?,
+                },
+                None => BridgeMembershipDiscogsPages { person_page: None, see_all: None },
             };
-            Ok(PersonMemberSectionWindow {
-                section,
-                discogs_page: page(|row| row.among_shown)?,
-                see_all_discogs_page: page(|row| row.among_all)?,
-            })
+            Ok(PersonMemberSectionWindow { section, discogs_pages })
         })
 }
 

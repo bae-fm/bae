@@ -444,8 +444,10 @@
                     return .personMembers(
                         rows: members,
                         count: UInt64(members.count),
-                        discogsPage: nil,
-                        seeAllDiscogsPage: nil
+                        discogsPages: BridgeMembershipDiscogsPages(
+                            personPage: nil,
+                            seeAll: nil
+                        )
                     )
                 case .albums, .role:
                     let albums = person.albums[section] ?? []
@@ -687,8 +689,10 @@
                 .personMembers(
                     rows: members,
                     count: UInt64(count ?? members.count),
-                    discogsPage: discogsPage,
-                    seeAllDiscogsPage: seeAllDiscogsPage
+                    discogsPages: BridgeMembershipDiscogsPages(
+                        personPage: discogsPage,
+                        seeAll: seeAllDiscogsPage
+                    )
                 ),
                 of: .personSection(personId: personId, section: section)
             )

@@ -1,6 +1,5 @@
 package fm.bae.app.data
 
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +12,7 @@ import uniffi.bae_bridge_album_grid.BridgeAlbumGridWindowGroup
 import uniffi.bae_bridge_album_grid.bridgeAlbumGridWindowSection
 import uniffi.bae_bridge_albums.BridgeAlbumsListCount
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
+import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
 import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
@@ -33,18 +33,9 @@ sealed interface PersonSectionEnd {
     /** A membership section of [rows] people, with where its Discogs data notice leads. */
     data class Members(
         val rows: Int,
-        val discogs: MembershipDiscogsPages,
+        val discogs: BridgeMembershipDiscogsPages,
     ) : PersonSectionEnd
 }
-
-/**
- * The pages a membership section's Discogs data notice opens, one for each view of the section; null where the view
- * shows no membership Discogs named. [personPage] is for the rows the person's page shows, [seeAll] for the whole list.
- */
-data class MembershipDiscogsPages(
-    val personPage: Uri? = null,
-    val seeAll: Uri? = null,
-)
 
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].

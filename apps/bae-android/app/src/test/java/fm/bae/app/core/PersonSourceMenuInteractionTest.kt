@@ -19,6 +19,7 @@ import fm.bae.app.PeopleFakeApp
 import fm.bae.app.WIKIPEDIA_BIO
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.PersonNoticeInteraction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,9 +66,11 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         sourceButton(Field.BIO).performClick()
         compose.waitUntilShows(hasText(DISCOGS_BIO))
 
-        compose.onNodeWithText(notice).performClick()
-        compose.waitForIdle()
-        assertEquals(recordPage, compose.openedAddress())
+        perform(
+            PersonNoticeInteraction.OPEN_SOURCE_MENU_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText(notice).performClick() },
+            shows = { assertEquals(recordPage, compose.openedAddress()) },
+        )
 
         // The picked bio is Discogs', so the notice then follows the fields.
         compose.onNodeWithText(DISCOGS_BIO).performClick()

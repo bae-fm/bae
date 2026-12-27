@@ -3,7 +3,7 @@
 //! library person links: the catalogs' answer, pulled with a live read of
 //! which of the people it found the library doesn't hold.
 
-use bae_catalogs::artist_search::{CatalogPeopleState, CatalogPerson};
+use bae_catalogs::artist_search::{CatalogPeopleState, ShownCatalogPeople};
 
 use super::answer_watch::{ask_panics, AnswerWatch, AskedRead};
 use super::*;
@@ -11,7 +11,7 @@ use super::*;
 /// Where the catalogs' search for a typed name stands, pulled as it answers
 /// and as the library comes to link or stops linking the records it found.
 pub(crate) type CatalogPeopleWatch =
-    AnswerWatch<CatalogPeopleState, Vec<CatalogPerson>, CatalogPeopleState>;
+    AnswerWatch<CatalogPeopleState, ShownCatalogPeople, CatalogPeopleState>;
 
 impl PeopleServices {
     /// Search the catalogs this device asks (MusicBrainz, and Discogs with a
@@ -51,7 +51,7 @@ impl PeopleServices {
             Vec::new(),
             |state: &CatalogPeopleState| state.people().to_vec(),
         );
-        Ok(AnswerWatch::new(states, stop, panics, unheld, |state, unheld: &Vec<CatalogPerson>| {
+        Ok(AnswerWatch::new(states, stop, panics, unheld, |state, unheld: &ShownCatalogPeople| {
             Some(state.showing(unheld.clone()))
         }))
     }

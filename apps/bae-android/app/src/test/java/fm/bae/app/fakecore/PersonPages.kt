@@ -22,6 +22,7 @@ import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_people.BridgeLinksMenu
 import uniffi.bae_bridge_people.BridgeLinksMenuRow
 import uniffi.bae_bridge_people.BridgeLinksRowState
+import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePerson
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -122,7 +123,7 @@ internal class PersonSectionReads {
                 }
 
                 BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
-                    BridgePeopleListRows.PersonMembers(emptyList(), 0uL, null, null)
+                    BridgePeopleListRows.PersonMembers(emptyList(), 0uL, BridgeMembershipDiscogsPages(null, null))
                 }
             }
         val size =
@@ -912,7 +913,7 @@ internal class PersonPages(
                             } else {
                                 PersonSectionModel(
                                     BridgePersonSection(kind, count, count, 5uL, false),
-                                    BridgePeopleListRows.PersonMembers(members, count, null, null),
+                                    BridgePeopleListRows.PersonMembers(members, count, BridgeMembershipDiscogsPages(null, null)),
                                 )
                             }
                         }

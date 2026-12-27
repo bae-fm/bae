@@ -37,10 +37,7 @@ internal fun sectionEnd(rows: BridgePeopleListRows): PersonSectionEnd? =
         }
 
         is BridgePeopleListRows.PersonMembers -> {
-            PersonSectionEnd.Members(
-                rows.count.toInt(),
-                MembershipDiscogsPages(personPage = rows.discogsPage, seeAll = rows.seeAllDiscogsPage),
-            )
+            PersonSectionEnd.Members(rows.count.toInt(), rows.discogsPages)
         }
 
         is BridgePeopleListRows.PersonWorks -> {

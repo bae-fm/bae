@@ -379,8 +379,7 @@ enum Interaction: Hashable {
     case openDiscogsPageFromAlbumDetails
     /// Tapping a catalog's link in the details opens its page.
     case openCatalogPageFromAlbumDetails
-    case openDiscogsPageFromPersonHead
-    case openDiscogsPageFromPersonPictures
+    case personDiscogs(PersonDiscogsInteraction)
     /// Tapping the cover opens the release’s pictures.
     case openAlbumGallery
     /// Tapping the Discogs data notice of the release’s pictures opens its
@@ -480,8 +479,6 @@ enum Interaction: Hashable {
     case closePersonPictureViewer
     /// Tapping a MusicBrainz link opens its catalog address.
     case openPersonTrustedLink
-    /// Choosing Link Discogs shows that the phone needs a key.
-    case openPersonDiscogsSearch
     /// Tapping Keep saves a source picture and shows Kept.
     case keepSourcePersonPicture
     /// Tapping Remove closes the viewer and removes its tile.

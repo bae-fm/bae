@@ -79,6 +79,9 @@ struct BoardPerson {
     /// Whether the person's bio came from Discogs, whose notice the page
     /// shows in its place of a source line.
     var bioFromDiscogs = false
+    /// Whether the person's main picture came from Discogs, whose notice the
+    /// page's head then has.
+    var pictureFromDiscogs = false
     /// Whether Discogs named the person's members or bands, which puts its
     /// notice under them.
     var membersFromDiscogs = false
@@ -460,7 +463,8 @@ extension ShotScene {
                         source: person.bioFromDiscogs ? .discogs : .wikipedia
                     ),
                 links: person.links.isEmpty ? nil : person.webLinks,
-                discogsPage: person.bioFromDiscogs ? boardDiscogsPage : nil
+                discogsPage: person.bioFromDiscogs || person.pictureFromDiscogs
+                    ? boardDiscogsPage : nil
             ),
             albums: { kind in
                 onAlbums()
@@ -475,7 +479,7 @@ extension ShotScene {
                         instruments: [member.plays]
                     )
                 },
-            membersDiscogs: MembershipDiscogsPages(
+            membersDiscogs: BridgeMembershipDiscogsPages(
                 personPage: person.membersFromDiscogs ? boardDiscogsPage : nil,
                 seeAll: person.membersFromDiscogs ? boardDiscogsPage : nil
             ),

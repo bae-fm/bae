@@ -15,6 +15,12 @@ extension ShotScene {
             component("ios.component.source-field.name") {
                 sourceField(.name, "Juno Vale", source: .discogs)
             },
+            component("ios.component.source-field.discogs-notice") {
+                VStack(alignment: .leading, spacing: 0) {
+                    sourceField(.name, "Juno Vale", source: .discogs)
+                    IosDiscogsDataNotice(page: BoardDetails.discogsPage, inset: 0)
+                }
+            },
             component("ios.component.source-field.bio") {
                 sourceField(.bio, bio)
             },

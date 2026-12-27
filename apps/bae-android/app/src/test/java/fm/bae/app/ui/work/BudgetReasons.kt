@@ -27,6 +27,10 @@ internal const val CARD_FOR_EACH_SQUARE =
     "the count answers before the rows, so the grid composes a card for each square it showed first, " +
         "and fewer cards than squares fit the screen"
 
+/** Why a press in an open source menu asks each row its width three times. */
+internal const val MENU_WINDOW_MEASURES_AT_PRESS =
+    "the press lays out the menu's window, which Android measures three times, and each measure asks each row its width"
+
 /** Why a menu may run twice in one interaction. */
 internal const val MENU_OPENS_AND_CLOSES = "the menu opens and then closes, and runs once for each"
 

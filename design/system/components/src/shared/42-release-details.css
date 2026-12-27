@@ -39,6 +39,9 @@
 .bae-pd-links { display: flex; flex-direction: column; padding-top: var(--space-section); }
 .bae-pd-notice { padding: var(--space-compact) var(--space-edge) 0; }
 .bae-pd-notice-kept { visibility: hidden; }
+.bae-pd-notice-inset-none { padding-inline: 0; }
+.bae-pd-notice-inset-related { padding-inline: var(--space-related); }
+.bae-pd-notice-inset-field { padding-inline: var(--space-field-inset); }
 /* The notice about data from Discogs: a link in the detail style, with no underline. */
 .bae-pd-discogs { display: block; width: fit-content; max-width: 100%; text-align: start; color: var(--text-secondary); cursor: pointer; }
 .bae-pd-discogs-ios { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }

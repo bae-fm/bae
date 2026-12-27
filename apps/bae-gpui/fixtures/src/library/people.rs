@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeCountLabel, BridgeCreditRole,
-    BridgeLinkSite, BridgeLinkedRecord, BridgeLookupCatalog, BridgeOtherName, BridgePeopleList,
-    BridgePeopleListRows, BridgePersonBio, BridgePersonHead, BridgePersonMember,
-    BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonSource, BridgePersonWork, BridgeTermLabel, BridgeWebLink,
-    BridgeWorkSummary,
+    BridgeLinkSite, BridgeLinkedRecord, BridgeLookupCatalog, BridgeMembershipDiscogsPages,
+    BridgeOtherName, BridgePeopleList, BridgePeopleListRows, BridgePersonBio, BridgePersonHead,
+    BridgePersonMember, BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind,
+    BridgePersonSections, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
+    BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
 };
 use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
 
@@ -161,8 +161,7 @@ fn members_section(members: &[(&str, &str)]) -> Section {
         rows: BridgePeopleListRows::PersonMembers {
             count: rows.len() as u64,
             rows,
-            discogs_page: None,
-            see_all_discogs_page: None,
+            discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
         },
     }
 }

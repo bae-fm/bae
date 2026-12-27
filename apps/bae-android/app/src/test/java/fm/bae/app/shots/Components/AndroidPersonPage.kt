@@ -46,6 +46,12 @@ class AndroidPersonPageShots : BaeBoardShot() {
         component("android.component.person-page.other-names") { Page(height = 520, head = previewPersonHead(listOf("J. Vale"))) }
 
     @Test
+    fun androidComponentPersonPageDiscogsNotice() =
+        component("android.component.person-page.discogs-notice") {
+            Page(height = 520, discogsPage = Uri.parse("https://example.test/discogs/284731"))
+        }
+
+    @Test
     fun androidComponentPersonPageMembers() =
         component("android.component.person-page.members") {
             Page(
@@ -112,6 +118,7 @@ class AndroidPersonPageShots : BaeBoardShot() {
 private fun Page(
     height: Int,
     head: BridgePersonHead = previewPersonHead(),
+    discogsPage: Uri? = null,
     sections: List<PersonSectionShown> = emptyList(),
     scrolledPastFirstSection: Dp? = null,
 ) {
@@ -124,7 +131,7 @@ private fun Page(
             AndroidPersonPage(
                 head = head,
                 bio = rememberUpdatedState(previewPersonBio),
-                discogsPage = rememberUpdatedState(null),
+                discogsPage = rememberUpdatedState(discogsPage),
                 links = rememberUpdatedState(previewPersonLinks),
                 sections = sections,
                 state = state,

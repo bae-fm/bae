@@ -812,7 +812,7 @@ extension PersonPageTests {
     @objc
     func testLinkDiscogsShowsThatThePhoneNeedsAKey() async throws {
         let (library, screen) = try await editor(.throughMore)
-        try await screen.checkWork(.openPersonDiscogsSearch) {
+        try await screen.checkWork(.personDiscogs(.openSearchWithNoKey)) {
             try await screen.tap(.button("Link Discogs…"))
         }
         XCTAssertNotNil(screen.find(.text("Needs a key")))

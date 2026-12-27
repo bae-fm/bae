@@ -418,8 +418,8 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
     let (start, rows) = match rows {
         BridgePeopleListRows::Albums { rows, count } => part!(rows, Albums, count),
         BridgePeopleListRows::PersonWorks { rows, shown } => part!(rows, PersonWorks, shown),
-        BridgePeopleListRows::PersonMembers { rows, count, discogs_page, see_all_discogs_page } => {
-            part!(rows, PersonMembers, count, discogs_page, see_all_discogs_page)
+        BridgePeopleListRows::PersonMembers { rows, count, discogs_pages } => {
+            part!(rows, PersonMembers, count, discogs_pages)
         }
         BridgePeopleListRows::PersonMerge { rows } => part!(rows, PersonMerge),
         BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),

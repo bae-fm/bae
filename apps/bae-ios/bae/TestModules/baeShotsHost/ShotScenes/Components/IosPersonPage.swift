@@ -15,6 +15,11 @@ extension ShotScene {
     /// boards draw the whole page.
     static let iosPersonPageScenes: [ShotScene] = [
         personPage("ios.component.person-page.other-names", height: 520, aka: "J. Vale"),
+        personPage(
+            "ios.component.person-page.discogs-notice",
+            height: 520,
+            discogsPage: BoardDetails.discogsPage
+        ),
         personPage("ios.component.person-page.members", height: 760) {
             Section {
                 memberRow("Northlight String Quartet", "Piano")
@@ -55,6 +60,7 @@ extension ShotScene {
         picture: Bool = true,
         links: Bool = true,
         scrolled: CGFloat = 0,
+        discogsPage: URL? = nil,
         @ViewBuilder sections: () -> Sections
     ) -> ShotScene {
         let sections = sections()
@@ -65,6 +71,7 @@ extension ShotScene {
             if !picture { head.picture = nil }
             head.alsoKnownAs = aka.map { [BridgeOtherName(key: $0, name: $0)] }
             var shown = page.shownText
+            shown.discogsPage = discogsPage
             // The preview links three of her sites.
             shown.links =
                 links
@@ -93,9 +100,12 @@ extension ShotScene {
         _ id: String,
         height: CGFloat,
         aka: String? = nil,
-        picture: Bool = true
+        picture: Bool = true,
+        discogsPage: URL? = nil
     ) -> ShotScene {
-        personPage(id, height: height, aka: aka, picture: picture) { EmptyView() }
+        personPage(id, height: height, aka: aka, picture: picture, discogsPage: discogsPage) {
+            EmptyView()
+        }
     }
 
     private static func albumRow(_ title: String, _ subtitle: String) -> some View {

@@ -57,12 +57,8 @@ pub enum BridgePeopleListRows {
         rows: Vec<crate::types::BridgePersonMember>,
         /// How many people the section has.
         count: u64,
-        /// The page of the person's Discogs record, which the section's
-        /// Discogs data notice on the person's page opens: absent when Discogs
-        /// named none of the memberships the page shows.
-        discogs_page: Option<url::Url>,
-        /// The same for the section's whole list, which See all shows.
-        see_all_discogs_page: Option<url::Url>,
+        /// The pages the section's Discogs data notices open.
+        discogs_pages: crate::types::BridgeMembershipDiscogsPages,
     },
     ArtistSearch {
         rows: Vec<crate::types::BridgeArtistSearchResult>,

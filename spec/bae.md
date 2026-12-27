@@ -1704,7 +1704,7 @@ years, stored with the person's data), and is empty when it says nothing. A
 catalog's person is drawn as the same row, with no mark of which catalog found
 them: MusicBrainz's with no picture and its disambiguation, country and years,
 Discogs' with its thumbnail and an empty second line, since Discogs' search
-says nothing in words. When Discogs found one of the people listed,
+says nothing in words. On macOS, when Discogs found one of the people listed,
 Discogs' data notice (§2.5, *Discogs' data notice*) is the last line of the
 catalogs' people. The notice names Discogs once for the list, is a link and no
 person to pick, and opens Discogs' search page for the typed name, which has
@@ -1731,7 +1731,8 @@ spelled it differently prints the artist's own name.
 credited person, whatever they did. Its header shows the person's main picture
 and name and, under the name, the person's other names when they
 have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
-in the library's first language. When the bio or the main picture is from
+in the library's first language. On macOS, iOS and Android, when the bio or
+the main picture is from
 Discogs, Discogs' data notice (§2.5, *Discogs' data notice*) ends the header,
 after the bio, opens the person's Discogs record, and takes the place of the
 source line of a bio from Discogs. The page then has the links of the bio's
@@ -1810,8 +1811,8 @@ They sync and show offline like the rest of the page. A catalog states them for
 the person linked to it: MusicBrainz' member-of-band relationships with their
 instruments, else Discogs' members and groups, which name no instrument. Each row
 also keeps the catalog that named it, the one of the lookup that wrote the row
-last. *Members* and *Member of* end with Discogs' data notice (§2.5, *Discogs'
-data notice*) when Discogs named a membership among the rows they show: the first
+last. On macOS, iOS and Android, *Members* and *Member of* end with Discogs'
+data notice (§2.5, *Discogs' data notice*) when Discogs named a membership among the rows they show: the first
 five on the person's page, and each of them in the whole list that *See all*
 opens. The notice arrives with the rows and opens the Discogs record of the
 person whose page it is. Storing
@@ -1847,13 +1848,13 @@ platform, a phone included. **Keep** copies a source's picture into
 the library, and shows *Kept*, off, once the library holds a copy; the copy
 is the kept picture that names the source picture's address, and a Keep from
 another source's address, or a picture added from a file, leaves a source
-picture unkept. The Discogs section ends with Discogs' data notice (§2.5,
-*Discogs' data notice*). The picture the person picks or opens shows the notice
-too when it is from Discogs: a source's picture shows it in place of the line
-that says where the picture is from, and a kept picture that bae copied from
-Discogs shows it under *Kept in your library*. A kept picture's thumbnail shows
-none, since picking or opening the picture shows the notice. Each of these
-notices opens the person's Discogs record. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
+picture unkept. On macOS, iOS and Android, the Discogs section ends with
+Discogs' data notice (§2.5, *Discogs' data notice*), and the picture the person
+picks or opens shows the notice too when it is from Discogs: a source's picture
+shows it in place of the line that says where the picture is from, and a kept
+picture that bae copied from Discogs shows it under *Kept in your library*. A
+kept picture's thumbnail shows none, since picking or opening the picture shows
+the notice. Each of these notices opens the person's Discogs record. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
 On Android, the person can scroll the picture viewer when the picture and
 its controls need more room.
 **Add picture…** opens the system's file or photo picker. In the Windows and
@@ -1910,11 +1911,12 @@ stores no key, so on a phone Discogs always needs it. A source bae can't reach
 has no row: the menu says in one line which sources, naming every one of them
 ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
 and the field stays as it is. Switching the language asks the sources
-again. The editor has no *Edited* choice and no note that a source has changed. While
-the name, or the bio or the links of the language shown, have a value from
-Discogs, one Discogs data notice (§2.5, *Discogs' data notice*) follows those
-fields. An open menu that shows a value from Discogs ends with the notice too.
-Each opens the person's Discogs record.
+again. The editor has no *Edited* choice and no note that a source has changed.
+On macOS, iOS and Android, while the name, or the bio or the links of the
+language shown, have a value from Discogs, one Discogs data notice (§2.5,
+*Discogs' data notice*) follows those fields, and an open menu that shows a
+value from Discogs ends with the notice too. Each opens the person's Discogs
+record.
 The write holds only what the person changed, so a field they left alone stays
 as the library holds it. On Windows and Linux, the editor keeps pending changes
 while the library updates its fields. If saving fails, the editor shows the
@@ -1955,7 +1957,7 @@ Linux, closing the sheet leaves a link running, and one that fails after the
 sheet closed shows why in an alert. While it searches, the list shows that it
 is loading; Discogs without a stored key shows that it needs the key, and a
 catalog bae can't reach shows that bae can't reach it, each in the list's
-place. Under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
+place. On macOS, iOS and Android, under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
 notice*) opens Discogs' search page for the name searched, since each match has
 a page of its own. Another person who already links that record merges with this one,
 because one id is one artist; the page keeps the name of the person with the

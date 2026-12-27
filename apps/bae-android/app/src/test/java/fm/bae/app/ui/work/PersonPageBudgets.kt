@@ -92,6 +92,34 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AndroidPersonPage", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 3, PERSON_PAGE_SAVED),
             WorkBudgets.Exception("PersonPageOf", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 3, PERSON_PAGE_SAVED),
             WorkBudgets.Exception("AndroidLibraryPerson", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_SAVED),
+            WorkBudgets.Exception(
+                "AndroidDiscogsDataNotice",
+                PersonNoticeInteraction.OPEN_SOURCE_MENU_DISCOGS_NOTICE,
+                Work.INTRINSICS,
+                3,
+                MENU_WINDOW_MEASURES_AT_PRESS,
+            ),
+            WorkBudgets.Exception(
+                "AndroidMenuEntry",
+                PersonNoticeInteraction.OPEN_SOURCE_MENU_DISCOGS_NOTICE,
+                Work.INTRINSICS,
+                9,
+                MENU_WINDOW_MEASURES_AT_PRESS,
+            ),
+            WorkBudgets.Exception(
+                "GivesRow",
+                PersonNoticeInteraction.OPEN_SOURCE_MENU_DISCOGS_NOTICE,
+                Work.INTRINSICS,
+                9,
+                MENU_WINDOW_MEASURES_AT_PRESS,
+            ),
+            WorkBudgets.Exception(
+                "SourceRow",
+                PersonNoticeInteraction.OPEN_SOURCE_MENU_DISCOGS_NOTICE,
+                Work.INTRINSICS,
+                9,
+                MENU_WINDOW_MEASURES_AT_PRESS,
+            ),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

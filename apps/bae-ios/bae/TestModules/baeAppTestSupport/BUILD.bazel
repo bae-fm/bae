@@ -31,6 +31,7 @@ bae_ios_swift_test_library(
         "MacAppKit.swift",
         "MacMenuRow.swift",
         "MacTestDisplay.swift",
+        "PersonDiscogsInteraction.swift",
         "PlayerFixture.swift",
         "WorkBudgets.swift",
         "WorkBudgets+AlbumPageReadAgain.swift",

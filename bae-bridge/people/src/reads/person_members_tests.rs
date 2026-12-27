@@ -10,6 +10,9 @@ use bae_records::test_fixtures::test_records;
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 
+/// The Discogs artist `PERSON` links, whose members Discogs names.
+const PERSON_DISCOGS_ID: &str = "9";
+
 /// The Discogs artist `OTHER` links.
 const OTHER_DISCOGS_ID: &str = "3";
 
@@ -23,6 +26,17 @@ fn member(id: &str, name: &str, instruments: &[&str]) -> CatalogMembership {
     }
 }
 
+/// The library [`seeded`] makes, with `PERSON` linking a Discogs record, as a
+/// person Discogs names members of does.
+async fn seeded_band() -> (Store, bae_util::test_files::TestFolder) {
+    let (db, tmp) = seeded().await;
+    test_records(&db)
+        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, PERSON_DISCOGS_ID)
+        .await
+        .unwrap();
+    (db, tmp)
+}
+
 /// Store `members` as the members of `PERSON`.
 async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
     let memberships = FilledMemberships { members: Some(members), bands: None };
@@ -33,7 +47,7 @@ async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
 /// The person `PERSON` as a band of three members: `OTHER`, whom other
 /// credits name, and two no other credit names.
 async fn band() -> (Store, bae_util::test_files::TestFolder) {
-    let (db, tmp) = seeded().await;
+    let (db, tmp) = seeded_band().await;
     test_records(&db)
         .link_person_catalog_record_for_test(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
@@ -92,17 +106,14 @@ async fn notice_pages(db: &Store) -> (Option<String>, Option<String>) {
     .result
     .unwrap();
     let address = |page: Option<url::Url>| page.map(String::from);
-    (address(window.discogs_page), address(window.see_all_discogs_page))
+    let pages = window.discogs_pages;
+    (address(pages.person_page), address(pages.see_all))
 }
 
 #[tokio::test]
 async fn a_section_names_the_bands_discogs_page_while_it_shows_a_membership_discogs_named() {
-    let (db, _tmp) = seeded().await;
-    test_records(&db)
-        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, "9")
-        .await
-        .unwrap();
-    let page = Some("https://www.discogs.com/artist/9".to_string());
+    let (db, _tmp) = seeded_band().await;
+    let page = Some(format!("https://www.discogs.com/artist/{PERSON_DISCOGS_ID}"));
     let from_musicbrainz = |name: &str| CatalogMembership {
         catalog: LookupCatalog::MusicBrainz,
         ..member(&format!("mb-{name}"), name, &[])

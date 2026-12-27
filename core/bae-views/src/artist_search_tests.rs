@@ -1,6 +1,7 @@
 //! Which of the people a catalog found the library doesn't hold.
 
 use crate::*;
+use bae_catalogs::artist_search::ShownCatalogPeople;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
@@ -45,7 +46,13 @@ async fn the_unheld_people_read_follows_the_artists_that_link_them() {
     }
     assert_eq!(
         event.result.unwrap(),
-        [person(LookupCatalog::MusicBrainz, "mb-2"), person(LookupCatalog::Discogs, "d-9")]
+        ShownCatalogPeople {
+            people: vec![
+                person(LookupCatalog::MusicBrainz, "mb-2"),
+                person(LookupCatalog::Discogs, "d-9"),
+            ],
+            from_discogs: true,
+        }
     );
 
     RecordsFixture::new()
@@ -59,5 +66,11 @@ async fn the_unheld_people_read_follows_the_artists_that_link_them() {
         .unwrap()
         .result
         .unwrap();
-    assert_eq!(unheld, [person(LookupCatalog::Discogs, "d-9")]);
+    assert_eq!(
+        unheld,
+        ShownCatalogPeople {
+            people: vec![person(LookupCatalog::Discogs, "d-9")],
+            from_discogs: true,
+        }
+    );
 }

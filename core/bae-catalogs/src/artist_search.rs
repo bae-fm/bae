@@ -139,6 +139,15 @@ impl CatalogPerson {
     }
 }
 
+/// The people the catalogs found that an artist picker lists, as the read of
+/// which of them the library doesn't hold answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownCatalogPeople {
+    pub people: Vec<CatalogPerson>,
+    /// Whether Discogs found one of them.
+    pub from_discogs: bool,
+}
+
 /// Where the catalogs' search for the name typed into an artist picker
 /// stands, as the picker shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -167,6 +176,9 @@ impl CatalogPeopleState {
     ) -> Self {
         let mut answers: Vec<_> = answers.into_iter().collect();
         answers.sort_by_key(|(catalog, _)| *catalog);
+        let discogs_found = answers.iter().any(|(catalog, answer)| {
+            *catalog == LookupCatalog::Discogs && matches!(answer, Ok(found) if !found.is_empty())
+        });
         let mut people = Vec::new();
         let mut unreachable = Vec::new();
         for (catalog, answer) in answers {
@@ -183,21 +195,20 @@ impl CatalogPeopleState {
                 }
             }
         }
-        let discogs_page = LookupCatalog::Discogs.discogs_search_page(name);
-        Self::Answered { people: Vec::new(), unreachable, discogs_page }.showing(people)
+        let discogs_page =
+            LookupCatalog::Discogs.discogs_search_page(name).filter(|_| discogs_found);
+        Self::Answered { people, unreachable, discogs_page }
     }
 
     /// The answer with `shown`, some of the people it found, as its people:
     /// it keeps Discogs' search page only while one of them is Discogs'. A
     /// search still running stays as it is.
-    pub fn showing(&self, shown: Vec<CatalogPerson>) -> Self {
+    pub fn showing(&self, shown: ShownCatalogPeople) -> Self {
         match self {
             Self::Searching => Self::Searching,
             Self::Answered { unreachable, discogs_page, .. } => Self::Answered {
-                discogs_page: discogs_page.clone().filter(|_| {
-                    shown.iter().any(|person| person.catalog == LookupCatalog::Discogs)
-                }),
-                people: shown,
+                discogs_page: discogs_page.clone().filter(|_| shown.from_discogs),
+                people: shown.people,
                 unreachable: unreachable.clone(),
             },
         }

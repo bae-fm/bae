@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// What the artist dropdown's searches ask and show as the person types.
 /// Spec §2.3, the artist dropdown.
@@ -175,8 +176,12 @@ struct PeoplePickerTests {
                     .first { $0.names.contains(bridgeDiscogsDataNotice()) }
             )
             let notice = LayerControl(window: dropdown, node: node)
-            try run.press(notice)
-
+            let over = try await run.overBudget(
+                .releaseEditor(.openCatalogPeopleDiscogsNotice)
+            ) {
+                try run.press(notice)
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             try await run.settled("the notice to open its page") {
                 run.openedLinks.addresses == [page]
             }

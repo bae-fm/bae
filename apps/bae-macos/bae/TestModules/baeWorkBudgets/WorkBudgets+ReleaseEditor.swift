@@ -11,6 +11,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case addLibraryReleaseArtist
     /// A suggested person's row credits them in place of a new one.
     case creditSuggestedPerson
+    /// A click on Discogs' notice under the catalogs' people opens its search
+    /// page.
+    case openCatalogPeopleDiscogsNotice
     /// Details in the artist dropdown opens why the catalogs' read failed.
     case openArtistCatalogsFailureDetails
     /// Details in the album picker opens why its search failed.

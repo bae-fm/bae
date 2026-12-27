@@ -146,8 +146,12 @@ extension WorkBudgets {
         .openWorkFromAlbumDetails: 112,
         .openDiscogsPageFromAlbumDetails: 0,
         .openCatalogPageFromAlbumDetails: 0,
-        .openDiscogsPageFromPersonHead: 0,
-        .openDiscogsPageFromPersonPictures: 0,
+        .personDiscogs(.openHeadNotice): 0,
+        .personDiscogs(.openPicturesNotice): 0,
+        .personDiscogs(.openMembersNotice): 0,
+        .personDiscogs(.openEditorNotice): 0,
+        .personDiscogs(.openSourceMenuNotice): 0,
+        .personDiscogs(.openLinkSheetNotice): 0,
         .openAlbumGallery: 71,
         .openDiscogsPageFromAlbumGallery: 0,
         .pickAlbumPicture: 6,
@@ -207,7 +211,7 @@ extension WorkBudgets {
         // A run of PersonPageTests asks 90 questions, and a whole launch of
         // baeAppTests on CI asked 94: more of the link sheet's frame (IosSheet,
         // PersonLinkSheet) and fewer of the views in it. The cause is unknown.
-        .openPersonDiscogsSearch: 94,
+        .personDiscogs(.openSearchWithNoKey): 94,
         .keepSourcePersonPicture: 0,
         .removeKeptPersonPicture: 13,
         .setMainPersonPicture: 3,

@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.library.AndroidSourceField
 import fm.bae.app.ui.library.EditField
@@ -30,6 +32,21 @@ class AndroidSourceFieldShots : BaeBoardShot() {
     fun androidComponentSourceFieldName() =
         component("android.component.source-field.name") {
             Field("Name", "Juno Vale", "Discogs")
+        }
+
+    @Test
+    fun androidComponentSourceFieldDiscogsNotice() =
+        component("android.component.source-field.discogs-notice") {
+            InScreenColumn(ThemeSpace.section) {
+                Column {
+                    AndroidSourceField("Name", "Juno Vale", "Discogs", expanded = false, onExpand = {}) {}
+                    AndroidDiscogsDataNotice(
+                        words = shotWording.discogsDataNotice(),
+                        page = Uri.parse("https://example.test/discogs/284731"),
+                        inset = 0.dp,
+                    )
+                }
+            }
         }
 
     @Test

@@ -1,6 +1,6 @@
 package fm.bae.app.ui.work
 
-/** An interaction that a work budget counts, one entry of [Interaction] or [QueueInteraction]. */
+/** An interaction that a work budget counts, one entry of [Interaction], [QueueInteraction] or [PersonNoticeInteraction]. */
 sealed interface BudgetedInteraction {
     val countsWork: Boolean get() = true
 }
@@ -396,9 +396,6 @@ enum class Interaction(
 
     /** More under a person's bio shows the whole bio. */
     SHOW_MORE_BIO,
-
-    /** A tap on a Discogs data notice of a person, on their page, pictures screen or editor, opens its page. */
-    OPEN_PERSON_DISCOGS_NOTICE,
 
     /** A tap on a Wikipedia link opens it at once. */
     OPEN_SITE_LINK,

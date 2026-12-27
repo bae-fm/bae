@@ -30,7 +30,7 @@ impl LibraryViews {
         &self,
     ) -> coven::ReconfigurableLiveQuery<
         Vec<bae_catalogs::artist_search::CatalogPerson>,
-        Vec<bae_catalogs::artist_search::CatalogPerson>,
+        bae_catalogs::artist_search::ShownCatalogPeople,
         bae_store::DbError,
     > {
         self.store
@@ -43,7 +43,8 @@ impl LibraryViews {
                 })
             })
             .process(|_, rows| {
-                rows.into_iter()
+                let people = rows
+                    .into_iter()
                     .map(|row| {
                         // json_each gives each element of the array the read
                         // was asked with, which the request's encoding wrote.
@@ -57,7 +58,12 @@ impl LibraryViews {
                             source,
                         })
                     })
-                    .collect()
+                    .collect::<Result<Vec<bae_catalogs::artist_search::CatalogPerson>, DbError>>(
+                    )?;
+                let from_discogs = people
+                    .iter()
+                    .any(|person| person.catalog == bae_catalogs::catalog::LookupCatalog::Discogs);
+                Ok(bae_catalogs::artist_search::ShownCatalogPeople { people, from_discogs })
             })
     }
 }

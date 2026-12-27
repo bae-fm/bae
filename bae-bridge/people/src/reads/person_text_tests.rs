@@ -2,6 +2,7 @@
 //! editor shows, one library language at a time.
 
 use super::*;
+use bae_catalogs::catalog::LookupCatalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
@@ -254,6 +255,11 @@ async fn the_shown_text_follows_the_device_language() {
 #[tokio::test]
 async fn an_exact_tag_beats_a_primary_subtag() {
     let (db, _tmp) = seeded().await;
+    // The British bio is Discogs', which takes their Discogs record.
+    test_records(&db)
+        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, "510001")
+        .await
+        .unwrap();
     set_languages(&db, &["de", "en-GB", "en"]).await;
     test_records(&db)
         .edit_person(PERSON, edit_with(vec![english_bio(), british_bio()]))

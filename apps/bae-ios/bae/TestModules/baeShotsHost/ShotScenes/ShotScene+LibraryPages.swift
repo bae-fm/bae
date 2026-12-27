@@ -222,7 +222,7 @@ extension ShotScene {
     /// which has all of `rows`, with where its Discogs notice leads.
     private static func membershipSection(
         _ rows: [BridgePersonMember],
-        discogs: MembershipDiscogsPages,
+        discogs: BridgeMembershipDiscogsPages,
         in shot: ShotLibrary
     ) -> BridgeListQueries<BridgePersonMember> {
         shot.awaited(

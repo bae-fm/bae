@@ -21,6 +21,7 @@ import fm.bae.app.WIKIPEDIA_BIO
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.PersonNoticeInteraction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,10 +80,11 @@ class PersonLinkInteractionTest : CatalogInteraction() {
         compose.onNodeWithText(link).performClick()
         finishSearch(HARBOR_ARTIST)
 
-        compose.onNodeWithText("Data provided by Discogs.").performClick()
-        compose.waitForIdle()
-
-        assertEquals(searchPage, compose.openedAddress())
+        perform(
+            PersonNoticeInteraction.OPEN_PERSON_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText("Data provided by Discogs.").performClick() },
+            shows = { assertEquals(searchPage, compose.openedAddress()) },
+        )
     }
 
     @Test

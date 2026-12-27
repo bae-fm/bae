@@ -538,10 +538,10 @@ pub(super) fn below(
         }
         (
             PersonMembers { rows: mut above, count: added, .. },
-            PersonMembers { rows, count, discogs_page, see_all_discogs_page },
+            PersonMembers { rows, count, discogs_pages },
         ) => {
             above.extend(rows);
-            PersonMembers { rows: above, count: added + count, discogs_page, see_all_discogs_page }
+            PersonMembers { rows: above, count: added + count, discogs_pages }
         }
         (PersonWorks { rows: mut above, .. }, PersonWorks { rows, shown }) => {
             above.extend(rows);

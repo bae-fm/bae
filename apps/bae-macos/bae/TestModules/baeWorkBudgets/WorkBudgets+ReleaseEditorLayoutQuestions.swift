@@ -85,6 +85,7 @@ extension WorkBudgets {
         // records line goes, so the card lays it out again.
         .releaseEditor(.unlinkReleaseRecords): 164,
         .releaseEditor(.openDiscogsNotice): 0,
+        .releaseEditor(.openCatalogPeopleDiscogsNotice): 0,
         // The editor lays out the replaced form, then again as the head read
         // drops Discogs' data notice.
         .releaseEditor(.resetReleaseToFileMetadata): 310,

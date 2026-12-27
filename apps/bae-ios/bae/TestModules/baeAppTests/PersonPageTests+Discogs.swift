@@ -20,7 +20,7 @@ extension PersonPageTests {
         var opened: [URL] = []
         let (_, screen) = try await artistPage(page: person, openURL: { opened.append($0) })
         XCTAssertNil(screen.find(.text("From Discogs")))
-        try await screen.checkWork(.openDiscogsPageFromPersonHead) {
+        try await screen.checkWork(.personDiscogs(.openHeadNotice)) {
             try await screen.tap(.any(starting: "Data provided by Discogs."))
         }
         XCTAssertEqual(opened, [page])
@@ -47,7 +47,9 @@ extension PersonPageTests {
             discogsPage: page
         )
         try await screen.untilSettled("the members' notice") { screen.find(notice) != nil }
-        try await screen.tap(notice)
+        try await screen.checkWork(.personDiscogs(.openMembersNotice)) {
+            try await screen.tap(notice)
+        }
         XCTAssertEqual(opened, [page])
     }
 
@@ -64,14 +66,18 @@ extension PersonPageTests {
         let notice = HostedQuery.any(starting: "Data provided by Discogs.")
         try await screen.untilSettled("the editor's notice") { screen.find(notice) != nil }
 
-        try await screen.tap(notice)
+        try await screen.checkWork(.personDiscogs(.openEditorNotice)) {
+            try await screen.tap(notice)
+        }
         XCTAssertEqual(opened, [page])
 
         // The bio's menu shows a Discogs value, so it ends with the notice too.
         let bio = try XCTUnwrap(screen.all(.button("Source")).dropFirst().first)
         try await screen.activate(bio)
         try await screen.untilSettled("the bio's menu") { screen.all(notice).count == 2 }
-        try await screen.activate(try XCTUnwrap(screen.all(notice).first))
+        try await screen.checkWork(.personDiscogs(.openSourceMenuNotice)) {
+            try await screen.activate(try XCTUnwrap(screen.all(notice).first))
+        }
         XCTAssertEqual(opened, [page, page])
     }
 
@@ -104,7 +110,9 @@ extension PersonPageTests {
 
         try await typeCatalogQuery(on: screen, clock: clock)
         try await screen.untilSettled("the matches' notice") { screen.find(notice) != nil }
-        try await screen.tap(notice)
+        try await screen.checkWork(.personDiscogs(.openLinkSheetNotice)) {
+            try await screen.tap(notice)
+        }
         XCTAssertEqual(opened, [page])
     }
 
@@ -127,7 +135,7 @@ extension PersonPageTests {
         try await screen.untilSettled()
         let notice = HostedQuery.any(starting: "Data provided by Discogs.")
 
-        try await screen.checkWork(.openDiscogsPageFromPersonPictures) {
+        try await screen.checkWork(.personDiscogs(.openPicturesNotice)) {
             try await screen.tap(notice)
         }
         XCTAssertEqual(opened, [page])

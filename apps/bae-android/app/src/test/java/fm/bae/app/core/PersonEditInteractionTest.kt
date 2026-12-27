@@ -17,6 +17,7 @@ import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.PeopleFakeApp
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.PersonNoticeInteraction
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -89,7 +90,7 @@ class PersonEditInteractionTest : PersonInteraction() {
         compose.onNodeWithText(NOTICE).performScrollTo()
         compose.waitForIdle()
         perform(
-            Interaction.OPEN_PERSON_DISCOGS_NOTICE,
+            PersonNoticeInteraction.OPEN_PERSON_DISCOGS_NOTICE,
             action = { compose.onNodeWithText(NOTICE).performClick() },
             shows = { assertEquals(RECORD_PAGE, compose.openedAddress()) },
         )

@@ -156,12 +156,18 @@ pub(crate) fn from_discogs_address(origin: Option<String>) -> Result<bool, DbErr
 }
 
 /// The page of the Discogs record a person links, for a part of a screen that
-/// `shows_discogs` data.
+/// `shows_discogs` data. Each write that gives a person data from Discogs needs
+/// their record, so a person shown with that data and none is damaged.
 pub(crate) fn discogs_page_beside(
     shows_discogs: bool,
     discogs_artist_id: Option<String>,
 ) -> Result<Option<url::Url>, DbError> {
-    linked_discogs_page(discogs_artist_id.filter(|_| shows_discogs))
+    if !shows_discogs {
+        return Ok(None);
+    }
+    let id = discogs_artist_id
+        .ok_or_else(|| DbError::unreadable("people.discogs_artist_id", None::<&str>))?;
+    discogs_record_page(&id).map(Some)
 }
 
 /// The page of the Discogs record a person links, none when they link none.

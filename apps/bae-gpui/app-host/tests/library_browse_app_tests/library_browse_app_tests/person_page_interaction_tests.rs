@@ -5,10 +5,10 @@ use bae_gpui_bae_kit::{
     strings::LocalePreferences,
     text,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows,
-    BridgePersonBio, BridgePersonMember, BridgePersonSection, BridgePersonSectionKind,
-    BridgePersonSections, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
-    BridgeWebLink,
+    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgeMembershipDiscogsPages,
+    BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
+    BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
+    BridgePersonSource, BridgePersonWork, BridgeWebLink,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -410,8 +410,7 @@ fn a_member_opens_their_page(cx: &mut TestAppContext) {
     let rows = BridgePeopleListRows::PersonMembers {
         rows: vec![member],
         count: 1,
-        discogs_page: None,
-        see_all_discogs_page: None,
+        discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
     };
     fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
     let mut stage = PersonStage::open(fixtures, cx);
@@ -485,8 +484,7 @@ fn members(first: usize, count: usize) -> BridgePeopleListRows {
     BridgePeopleListRows::PersonMembers {
         count: rows.len() as u64,
         rows,
-        discogs_page: None,
-        see_all_discogs_page: None,
+        discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
     }
 }
 
@@ -730,8 +728,7 @@ fn a_first_window_shorter_than_its_section_leaves_the_section_its_places(cx: &mu
     let first = BridgePeopleListRows::PersonMembers {
         rows,
         count: 5,
-        discogs_page: None,
-        see_all_discogs_page: None,
+        discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
     };
     let mut stage = works_above_bands(members_section(5), first, cx);
     let under = stage.tops("Member of");

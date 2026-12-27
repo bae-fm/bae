@@ -33,6 +33,9 @@ extension WorkBudgets {
         .personPictures(.useMainPersonPicture): 3,
         // The sheet leaves without laying out.
         .personPictures(.openDiscogsNotice): 0,
+        .personEditor(.openFieldsDiscogsNotice): 0,
+        .personEditor(.openMenuDiscogsNotice): 0,
+        .personEditor(.openLinkDiscogsNotice): 0,
         .personPictures(.closePersonPictures): 0,
         // The search field and the sheet's two buttons answer most of the
         // questions, in the three turns in which the sheet attaches and the

@@ -18,6 +18,7 @@ import fm.bae.app.PeopleFakeApp
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.fakecore.PersonPages
 import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.PersonNoticeInteraction
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -70,7 +71,7 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
         compose.waitForIdle()
 
         perform(
-            Interaction.OPEN_PERSON_DISCOGS_NOTICE,
+            PersonNoticeInteraction.OPEN_PERSON_DISCOGS_NOTICE,
             action = { compose.onNodeWithText(notice).performScrollTo().performClick() },
             shows = { assertEquals(page, compose.openedAddress()) },
         )
