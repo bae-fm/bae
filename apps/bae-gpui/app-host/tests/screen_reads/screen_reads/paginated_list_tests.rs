@@ -564,6 +564,31 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
     });
 }
 
+/// A list replaced before its first rows arrive has no rows of the old request to retain, so it
+/// counts nothing until the new request's count arrives.
+#[gpui::test]
+fn replacing_a_list_with_no_rows_forgets_its_count(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.show_count(200, 200);
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.position_count(), 200));
+
+    let (replacement, queries) = Probe::new(&test.line);
+    test.list.update(cx, |list, cx| list.replace(queries, cx));
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.count().map(|count| count.rows), None);
+        assert_eq!(list.position_count(), 0);
+    });
+
+    replacement.deliver(vec!["new"], 1);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"new"));
+        assert_eq!(list.position_count(), 1);
+    });
+}
+
 #[gpui::test]
 fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
     let test = TestList::new(cx);

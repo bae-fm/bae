@@ -243,6 +243,10 @@ where
         drop(self.suspend());
         if self.window.is_some() {
             self.replacement = Some(Replacement::Waiting);
+        } else {
+            // With no rows to retain, the count goes with the request it answered.
+            self.count = None;
+            self.displayed_count = None;
         }
         self.open_reads(cx);
     }
