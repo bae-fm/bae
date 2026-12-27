@@ -287,6 +287,14 @@ pub fn records_of_json(json: &str) -> Result<Vec<bae_catalogs::records::ReleaseR
         .collect()
 }
 
+/// The one record the JSON object `json` states, written as each record of
+/// [`records_of_json`]'s document is.
+pub(super) fn record_of_json(json: &str) -> Result<bae_catalogs::records::ReleaseRecord, DbError> {
+    let record: StoredRecord = serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json("a release's record", json, error))?;
+    record_of(record).map_err(|reason| DbError::unreadable("a release's record", reason))
+}
+
 /// Every catalog's description of a release, in the order surfaces list
 /// catalogs: none for a release the library does not hold.
 pub fn get_release_records_on(

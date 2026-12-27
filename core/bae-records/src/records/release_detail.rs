@@ -98,15 +98,15 @@ impl ReleaseDetail {
 }
 
 // The record that a release's cover from Discogs points at: the release's
-// Discogs record when its cover came from Discogs, else none, as a JSON array
-// for [`crate::records::read::records_of_json`].
+// Discogs record when its cover came from Discogs, else none, as a JSON object
+// for [`crate::records::read::record_of_json`].
 coven::fragment!(
-    DiscogsCoverRecord complete { discogs_cover_record: String },
+    DiscogsCoverRecord complete { discogs_cover_record: Option<String> },
     r#"
     SELECT release.id AS discogs_cover_release_id,
-        (SELECT json_group_array(json_object(
+        (SELECT json_object(
                     'catalog', record.catalog, 'key', record.key, 'kind', record.kind,
-                    'album_key', record.album_key))
+                    'album_key', record.album_key)
          FROM release_records AS record
          JOIN covers AS picture ON picture.id = record.release_id
          WHERE record.release_id = release.id AND record.catalog = 'discogs'
@@ -128,7 +128,7 @@ coven::fragment!(
         records: String,
         cover_version: Option<String>,
         discogs_page: Option<String>,
-        discogs_cover_record: String,
+        discogs_cover_record: Option<String>,
     },
     r#"
     SELECT rel.id AS pressing_release_id, held.album_id, held.year, held.country,
@@ -163,14 +163,14 @@ coven::fragment!(
 /// shows none.
 fn discogs_notice_page(
     values_page: Option<url::Url>,
-    cover_record: &str,
+    cover_record: Option<&str>,
 ) -> Result<Option<url::Url>, DbError> {
     if values_page.is_some() {
         return Ok(values_page);
     }
-    Ok(super::read::records_of_json(cover_record)?
-        .first()
-        .map(bae_catalogs::records::ReleaseRecord::page))
+    cover_record
+        .map(|record| super::read::record_of_json(record).map(|record| record.page()))
+        .transpose()
 }
 
 /// The release facts needed to word a Details header.
@@ -204,7 +204,7 @@ impl ReleasePressing {
             .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
         let discogs_notice_page = discogs_notice_page(
             bae_store::url_column::decode("releases.discogs_page", self.discogs_page.as_deref())?,
-            &self.discogs_cover_record,
+            self.discogs_cover_record.as_deref(),
         )?;
         Ok(DbReleasePressing {
             year: self.year,
@@ -226,7 +226,7 @@ coven::fragment!(
     AlbumPageRelease complete {
         release_number: Option<i64>,
         image_count: i64,
-        discogs_cover_record: String,
+        discogs_cover_record: Option<String>,
     },
     r#"
     SELECT rel.id AS page_release_id, held.*,
@@ -279,8 +279,10 @@ impl AlbumPageRelease {
             self.cover_source_file,
             self.cover_embedded_picture,
         );
-        let discogs_notice_page =
-            discogs_notice_page(release.discogs_page.clone(), &self.discogs_cover_record)?;
+        let discogs_notice_page = discogs_notice_page(
+            release.discogs_page.clone(),
+            self.discogs_cover_record.as_deref(),
+        )?;
         Ok(DbAlbumPageRelease {
             discogs_notice_page,
             total_duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
