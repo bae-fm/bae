@@ -9871,9 +9871,10 @@ Later reads load what they need again.
 
 **Closing a library** stops the desktop's servers, then playback, saving where
 it was, then identification, import and sync, and then the library's store. A
-close waits for no import to run to its end: it cancels each import that has
-not begun writing its release, as *Cancel all* does (§3.7), and an import that
-is writing its release finishes the write. A
+close waits for no catalog's answer and for no import to run to its end: it
+gives up each identification whose answer is not yet being written, and it
+cancels each import that has not begun writing its release, as *Cancel all*
+does (§3.7). An import that is writing its release finishes the write. A
 close the app shows reports each step as it starts: stopping the desktop's
 servers, stopping playback, stopping identification and import, stopping sync
 once its running pass ends, ending the library's background work, and closing

@@ -562,6 +562,42 @@ async fn a_disc_id_lead_is_applied_from_its_answer_without_asking_for_the_releas
     );
 }
 
+/// A stop of the queue ends a settle that waits for its pick's cover: the
+/// download is dropped, and the abandoned answer stores no verdict.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_ends_a_settle_that_waits_for_its_picks_cover() {
+    let fixture = Fixture::new("cover-held").await;
+    let dir = fixture.disc_id_candidate("Album");
+    let probed = fixture.probed_total_ms(&dir);
+    let mut release: serde_json::Value =
+        serde_json::from_str(&mb_release_json("mb-held-1", "rg-held-1", &[probed, 0]))
+            .expect("the release fixture parses");
+    release["cover-art-archive"]["front"] = serde_json::json!(true);
+    let mut discid: serde_json::Value =
+        serde_json::from_str(&discid_json("mb-held-1", "rg-held-1", &[probed, 0]))
+            .expect("the disc ID fixture parses");
+    discid["releases"][0]["cover-art-archive"]["front"] = serde_json::json!(true);
+    fixture.provider.hold("/release/mb-held-1/front");
+    fixture.provider.route("/release/mb-held-1/front", 200, cover_png());
+    fixture.provider.route("/discid/", 200, discid.to_string());
+    fixture.provider.route("/release/mb-held-1?", 200, release.to_string());
+    fixture.scan(1).await;
+    fixture.identification();
+    fixture.provider.wait_for_request("/release/mb-held-1/front", 1).await;
+
+    let identification = fixture.identification().clone();
+    let stopped = bae_util::test_spawn::on_blocking_pool(move || identification.stop());
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop waits for no cover");
+
+    assert!(fixture.identified_for(&dir).await.is_none(), "an abandoned answer stores no verdict");
+    assert_eq!(
+        fixture.identification_status(&crate::CandidateKey::folder(&dir)).await,
+        None,
+        "nothing is identifying the candidate once the queue has stopped"
+    );
+    fixture.provider.release();
+}
+
 /// The cover host failing while the run's pick is applied stores the run as
 /// a lookup that failed on the cover, naming the catalog that offered it:
 /// nothing of the pick is applied, the row stands as a lookup error to

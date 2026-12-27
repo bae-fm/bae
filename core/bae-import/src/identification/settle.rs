@@ -135,6 +135,35 @@ async fn settle_verdict(
     state: IdentifyState,
     token: &CancellationToken,
 ) -> Settled {
+    // What comes before the write reads the store and fetches the pick's
+    // cover from its catalog, and writes nothing. A cancel ends the settle
+    // there, as `save` ends one that reaches its write cancelled, so a stop
+    // of the queue waits for no catalog.
+    let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
+    let VerdictToSave { verdict, signals, pick, releases } = match read {
+        None => return Settled::Abandoned,
+        Some(Err(settled)) => return settled,
+        Some(Ok(to_save)) => to_save,
+    };
+    save(context, token, run, candidate, &verdict, signals, pick, releases).await
+}
+
+/// A terminal verdict with what its write stores beside it.
+struct VerdictToSave {
+    verdict: TerminalVerdict,
+    signals: bae_identify::signals::Signals,
+    pick: Option<crate::tables::VerdictPick>,
+    releases: Vec<bae_catalogs::source_release::SourceRelease>,
+}
+
+/// Read what the write of one candidate's terminal state stores, or say why
+/// no write runs.
+async fn verdict_to_save(
+    context: &Context,
+    candidate: &FolderCandidate,
+    run: IdentifyRunId,
+    state: IdentifyState,
+) -> Result<VerdictToSave, Settled> {
     let audio = state.read_audio();
     // The text the run judged its rows against, which the verdict does not
     // keep: what the pick's year falls back on.
@@ -148,15 +177,15 @@ async fn settle_verdict(
     let signals = match context.import.candidate_run_signals(&candidate.key(), run).await {
         Ok(Some(signals)) => signals,
         Ok(None) => {
-            return Settled::Unwritable {
+            return Err(Settled::Unwritable {
                 error: format!("{} reached a verdict with no settled signals", candidate.key()),
-            }
+            })
         }
-        Err(error) => return Settled::Unwritable { error: error.to_string() },
+        Err(error) => return Err(Settled::Unwritable { error: error.to_string() }),
     };
     let settled_lead = match settle_lead(context, &verdict, &releases, &text).await {
         Ok(settled_lead) => settled_lead,
-        Err(settled) => return settled,
+        Err(settled) => return Err(settled),
     };
 
     let pick = match settled_lead {
@@ -181,11 +210,11 @@ async fn settle_verdict(
                     releases.extend(stored);
                     metadata.map(|metadata| crate::tables::VerdictPick { link, metadata })
                 }
-                Err(settled) => return settled,
+                Err(settled) => return Err(settled),
             }
         }
     };
-    save(context, token, run, candidate, &verdict, signals, pick, releases).await
+    Ok(VerdictToSave { verdict, signals, pick, releases })
 }
 
 /// The draft the picked release reads into, with the cover it is read with,
