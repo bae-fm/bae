@@ -88,9 +88,10 @@ struct FakeBridgeHostTests {
     @Test("a call no test fakes stops, naming the host and the call")
     func anUnfakedCallStops() async throws {
         let result = await #expect(
-            processExitsWith: .signal(SIGTRAP),
+            processExitsWith: .exitCode(StoppedProcess.exitCode),
             observing: [\.standardErrorContent]
         ) {
+            StoppedProcess.exitAtTrap()
             FakeBridgeHost()
                 .setOauthClients(
                     clients: BridgeOAuthClients(

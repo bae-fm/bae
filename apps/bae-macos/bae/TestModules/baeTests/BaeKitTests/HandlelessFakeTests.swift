@@ -2,6 +2,8 @@ import BaeKit
 import Foundation
 import Testing
 
+@testable import baeTestSupport
+
 /// A fake built with `init(noHandle:)` has no core object behind it. One that
 /// reaches core through a method it doesn't override stops with a Swift
 /// precondition naming its class and that method, rather than faulting in
@@ -13,9 +15,10 @@ struct HandlelessFakeTests {
     )
     func aHandlelessFakeReachingCoreStops() async throws {
         let result = await #expect(
-            processExitsWith: .signal(SIGTRAP),
+            processExitsWith: .exitCode(StoppedProcess.exitCode),
             observing: [\.standardErrorContent]
         ) {
+            StoppedProcess.exitAtTrap()
             try await AppHandle(noHandle: AppHandle.NoHandle())
                 .releaseMemory()
         }

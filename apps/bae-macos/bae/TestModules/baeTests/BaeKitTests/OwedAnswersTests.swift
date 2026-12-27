@@ -185,9 +185,10 @@ struct OwedAnswersTests {
     @Test("a read made off the main thread stops, naming itself")
     func aReadMadeOffTheMainThreadStops() async throws {
         let result = await #expect(
-            processExitsWith: .signal(SIGTRAP),
+            processExitsWith: .exitCode(StoppedProcess.exitCode),
             observing: [\.standardErrorContent]
         ) {
+            StoppedProcess.exitAtTrap()
             let line = OwedAnswers()
             await Task.detached {
                 _ = PullQueue<Int>(

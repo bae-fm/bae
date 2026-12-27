@@ -28,6 +28,7 @@ bae_swift_test_library(
         "PngFixture.swift",
         "SnapshotTestSupport.swift",
         "SnapshotTestSupport+Accent.swift",
+        "StoppedProcess.swift",
         "StorageManagerPreviewScene.swift",
         "StringCatalog.swift",
         "TemporaryFolders.swift",
