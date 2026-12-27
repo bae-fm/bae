@@ -1,5 +1,6 @@
 use super::avio::{
     avio_write_callback, avio_write_seek_callback, free_custom_avio_context, WriteAvioContext,
+    WriteSink,
 };
 use super::{av_err_str, DecodedSink, AVIO_BUFFER_SIZE};
 use bae_util::audio_container::AudioContainer;
@@ -530,6 +531,17 @@ impl OpenEncoder {
     }
 }
 
+/// Why an encode didn't finish.
+#[derive(Debug, thiserror::Error)]
+pub enum EncodeError {
+    /// The sink failed a write or a flush, as a full disk does.
+    #[error("writing the encoded audio failed: {0}")]
+    Write(#[source] std::io::Error),
+    /// The encoder refused its input or failed, or the encode was cancelled.
+    #[error("{0}")]
+    Encode(String),
+}
+
 /// PCM in → encoded bytes out, one frame at a time, as a [`DecodedSink`]: the
 /// decode's `on_format` opens the codec and muxer and writes the header, each
 /// `on_samples` chunk fills frames and drains packets into the output sink, and
@@ -568,7 +580,7 @@ impl StreamingEncoder {
         out: Box<dyn WriteSeek>,
         cancel: Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
-        Self::new(format, WriteAvioContext::Seekable(out), true, cancel)
+        Self::new(format, WriteSink::Seekable(out), true, cancel)
     }
 
     /// Encode a streaming-safe format into a non-seekable sink (a socket). No
@@ -578,16 +590,17 @@ impl StreamingEncoder {
         out: Box<dyn std::io::Write + Send>,
         cancel: Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
-        Self::new(format.into(), WriteAvioContext::Streaming(out), false, cancel)
+        Self::new(format.into(), WriteSink::Streaming(out), false, cancel)
     }
 
     fn new(
         format: EncodeFormat,
-        sink: WriteAvioContext,
+        sink: WriteSink,
         seekable_sink: bool,
         cancel: Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
-        Self { open: None, format, sink: Box::new(sink), seekable_sink, cancel, error: None }
+        let sink = Box::new(WriteAvioContext::new(sink));
+        Self { open: None, format, sink, seekable_sink, cancel, error: None }
     }
 
     /// The first failure recorded during the stream, if any. Lets a driver
@@ -750,8 +763,17 @@ impl StreamingEncoder {
 
     /// Flush the codec, drain the resampler tail, write the trailer, and flush
     /// the sink. Surfaces the first error recorded during the stream, and fails
-    /// on a cancelled encode (no trailer is written in either case).
-    pub fn finish(mut self) -> Result<(), String> {
+    /// on a cancelled encode (no trailer is written in either case). A sink
+    /// that failed a write or a flush is the failure, whatever FFmpeg reported.
+    pub fn finish(mut self) -> Result<(), EncodeError> {
+        let encoded = self.finish_stream();
+        match self.sink.take_write_error() {
+            Some(error) => Err(EncodeError::Write(error)),
+            None => encoded.map_err(EncodeError::Encode),
+        }
+    }
+
+    fn finish_stream(&mut self) -> Result<(), String> {
         use ffmpeg_sys_next::*;
 
         if let Some(error) = self.error.take() {
@@ -810,7 +832,7 @@ impl StreamingEncoder {
         // Free the muxer (and its AVIO over the sink) before flushing and
         // dropping the sink itself.
         drop(open);
-        self.sink.flush().map_err(|e| format!("Failed to flush encode sink: {e}"))?;
+        self.sink.flush();
 
         debug!("Encoded {} stream finished", self.format.label());
         Ok(())
@@ -909,7 +931,7 @@ pub fn encode_i32(
     );
     encoder.on_format(sample_rate, channels);
     encoder.on_samples(samples);
-    encoder.finish()?;
+    encoder.finish().map_err(|e| e.to_string())?;
     let cursor = StdArc::try_unwrap(shared.0).map_err(|shared| {
         format!("encode sink still shared after finish ({} holders)", StdArc::strong_count(&shared))
     })?;

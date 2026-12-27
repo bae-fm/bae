@@ -49,7 +49,7 @@ pub use decode::{decode_audio, decode_audio_to_sink};
 pub use decode::{decode_audio_streaming, decode_audio_to_sink_with_seek};
 #[cfg(any(test, feature = "test-utils"))]
 pub use encode::encode_i32;
-pub use encode::{EncodeFormat, StreamEncodeFormat, StreamingEncoder};
+pub use encode::{EncodeError, EncodeFormat, StreamEncodeFormat, StreamingEncoder};
 #[cfg(desktop)]
 pub use probe::seek_landing::{seek_landing_bytes, SEEK_LANDING_PLACES};
 pub use probe::{probe_audio, ProbeError, ProbeResult};

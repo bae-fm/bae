@@ -374,7 +374,7 @@ impl SaveService {
                     )?;
                     // `finish` closes the muxer and drops the file handle,
                     // so the tag writer reads a fully-flushed file.
-                    encoder.finish()?;
+                    encoder.finish().map_err(|e| e.to_string())?;
                     Ok(())
                 })
             }

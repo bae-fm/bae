@@ -341,24 +341,54 @@ pub(super) unsafe extern "C" fn file_avio_seek_callback(
 /// Xing/LAME, RIFF/FORM sizes); a streaming sink (a socket) cannot seek, and
 /// no seek callback is installed over it, so FFmpeg takes the muxer's
 /// streaming path.
-pub(super) enum WriteAvioContext {
+pub(super) enum WriteSink {
     Seekable(Box<dyn crate::encode::WriteSeek>),
     Streaming(Box<dyn Write + Send>),
 }
 
+/// An encode's sink, and the first write or flush of it that failed. FFmpeg's
+/// own error names none of the sink's, and a write it buffered fails after the
+/// call that made it returned, so the encoder reads the failure here.
+pub(super) struct WriteAvioContext {
+    sink: WriteSink,
+    write_error: Option<std::io::Error>,
+}
+
 impl WriteAvioContext {
-    fn write_all(&mut self, buf: &[u8]) -> std::io::Result<()> {
-        match self {
-            Self::Seekable(sink) => sink.write_all(buf),
-            Self::Streaming(sink) => sink.write_all(buf),
+    pub(super) fn new(sink: WriteSink) -> Self {
+        Self { sink, write_error: None }
+    }
+
+    fn write_all(&mut self, buf: &[u8]) -> bool {
+        let written = match &mut self.sink {
+            WriteSink::Seekable(sink) => sink.write_all(buf),
+            WriteSink::Streaming(sink) => sink.write_all(buf),
+        };
+        self.keep(written)
+    }
+
+    pub(super) fn flush(&mut self) {
+        let flushed = match &mut self.sink {
+            WriteSink::Seekable(sink) => sink.flush(),
+            WriteSink::Streaming(sink) => sink.flush(),
+        };
+        self.keep(flushed);
+    }
+
+    /// Whether `result` succeeded; its error is kept when it is the first.
+    fn keep(&mut self, result: std::io::Result<()>) -> bool {
+        match result {
+            Ok(()) => true,
+            Err(e) => {
+                warn!("writing to the encode sink failed: {e}");
+                self.write_error.get_or_insert(e);
+                false
+            }
         }
     }
 
-    pub(super) fn flush(&mut self) -> std::io::Result<()> {
-        match self {
-            Self::Seekable(sink) => sink.flush(),
-            Self::Streaming(sink) => sink.flush(),
-        }
+    pub(super) fn take_write_error(&mut self) -> Option<std::io::Error> {
+        self.write_error.take()
     }
 }
 
@@ -371,12 +401,10 @@ pub(super) unsafe extern "C" fn avio_write_callback(
     let size = buf_size as usize;
     let input = std::slice::from_raw_parts(buf, size);
 
-    match ctx.write_all(input) {
-        Ok(()) => buf_size,
-        Err(e) => {
-            warn!("AVIO write callback failed for {size} byte(s): {e}");
-            -1
-        }
+    if ctx.write_all(input) {
+        buf_size
+    } else {
+        -1
     }
 }
 
@@ -389,9 +417,9 @@ pub(super) unsafe extern "C" fn avio_write_seek_callback(
     whence: c_int,
 ) -> i64 {
     let ctx = &mut *(opaque as *mut WriteAvioContext);
-    let sink = match ctx {
-        WriteAvioContext::Seekable(sink) => sink,
-        WriteAvioContext::Streaming(_) => {
+    let sink = match &mut ctx.sink {
+        WriteSink::Seekable(sink) => sink,
+        WriteSink::Streaming(_) => {
             warn!("AVIO seek invoked on a streaming (non-seekable) encode sink");
             return -1;
         }

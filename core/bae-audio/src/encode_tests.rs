@@ -380,7 +380,37 @@ fn encoder_rejects_a_pcm_shape_change_mid_stream() {
     encoder.on_format(48_000, 2); // a second track probes to a different rate
     assert!(encoder.error().is_some(), "the shape change must be recorded when it happens");
     let err = encoder.finish().expect_err("finish must surface the shape change");
-    assert!(err.contains("PCM shape changed"), "unexpected error: {err}");
+    assert!(err.to_string().contains("PCM shape changed"), "unexpected error: {err}");
+}
+
+/// A sink that fails a write fails `finish` with the sink's own error, which
+/// FFmpeg's error text doesn't name.
+#[test]
+fn a_sink_that_cannot_write_fails_the_encode_with_its_error() {
+    init();
+
+    struct FullDisk;
+    impl std::io::Write for FullDisk {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::StorageFull.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let mut encoder = StreamingEncoder::streaming(
+        StreamEncodeFormat::PcmWav { bits_per_sample: 16 },
+        Box::new(FullDisk),
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    encoder.on_format(44_100, 2);
+    encoder.on_samples(&[0i32; 88]);
+    let error = encoder.finish().expect_err("nothing was written");
+    let EncodeError::Write(error) = error else {
+        panic!("the sink's error is the failure: {error}");
+    };
+    assert_eq!(error.kind(), std::io::ErrorKind::StorageFull);
 }
 
 /// A streaming (non-seekable) WAV encode is a valid WAV of unknown length: the
