@@ -40,6 +40,14 @@ enum ListRead {
     Sections,
 }
 
+/// The window's open read, and what the list last told it.
+struct OpenWindow<Row, Mark> {
+    query: ListViewQuery<Row, Mark>,
+    /// The rows on screen the read last heard of; None once core moved the row the list keeps,
+    /// so that the next report reaches the read whatever it names.
+    reported: Option<BridgeRowsOnScreen>,
+}
+
 enum Replacement<Row, Extra, Mark> {
     Waiting,
     Rows(ListViewDelivery<Row, Mark>),
@@ -67,7 +75,7 @@ impl<Row: 'static, Extra: 'static, Sections: 'static, Mark: 'static>
 /// One live window and independent count and section reads.
 pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     queries: BridgeListQueries<Row, Extra, Sections, Mark>,
-    view: Option<ListViewQuery<Row, Mark>>,
+    view: Option<OpenWindow<Row, Mark>>,
     /// The rows the window's read is to mark.
     marks: Vec<Mark>,
     /// The marks whose rows the list's observers draw from. The other marks
@@ -92,7 +100,6 @@ pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     /// has not answered since, the latest last.
     failed_reads: Vec<(ListRead, BridgeError)>,
     viewport: Range<usize>,
-    reported: Option<BridgeRowsOnScreen>,
     kept: Option<KeptTopRow>,
     /// How many rows further down the list core has moved the row it keeps, summed over the
     /// answers. A view that records a place with the sum finds the row again as far down as the
@@ -140,7 +147,6 @@ where
             initial_error: None,
             failed_reads: Vec::new(),
             viewport: 0..1,
-            reported: None,
             kept: None,
             top_row_moved_by: 0,
             placed_by_answers: None,
@@ -247,7 +253,6 @@ where
         self.view = None;
         self.replacement = None;
         self.fresh_window = false;
-        self.reported = None;
         self.waiting.release_all();
         [self.rows_read.stop(), self.count_read.stop(), self.sections_read.stop()]
     }
@@ -304,21 +309,20 @@ where
         let range = self.viewport.clone();
         let shown = self.on_screen(&range);
         match (self.queries.view)(shown) {
-            Ok(view) => {
+            Ok(query) => {
                 let on_cancel_error = self.on_cancel_error.clone();
                 self.rows_read.start_with_context(
-                    view.values.clone(),
+                    query.values.clone(),
                     &self.unanswered,
                     cx,
                     Self::take_rows,
                     |list| list.waiting.release_all(),
                     move |error| on_cancel_error(error),
                 );
-                self.reported = Some(shown);
                 if !self.marks.is_empty() {
-                    (view.set_marks)(self.marks.clone());
+                    (query.set_marks)(self.marks.clone());
                 }
-                self.view = Some(view);
+                self.view = Some(OpenWindow { query, reported: Some(shown) });
             }
             Err(error) => self.failed(ListRead::Rows, error, cx),
         }
@@ -461,7 +465,9 @@ where
             let position = self.viewport.start.saturating_add_signed(moved_by as isize);
             kept.moved_to = Some(position);
             self.viewport = position..position + self.viewport.len();
-            self.reported = None;
+            if let Some(view) = &mut self.view {
+                view.reported = None;
+            }
         }
     }
 
@@ -557,7 +563,7 @@ where
             return;
         }
         if let Some(view) = &self.view {
-            (view.set_marks)(marks.clone());
+            (view.query.set_marks)(marks.clone());
         }
         self.marks = marks;
     }
@@ -708,7 +714,6 @@ where
     }
 
     fn report(&mut self) {
-        let Some(view) = &self.view else { return };
         let mut visible = self.viewport.clone();
         if let Some(count) = self.requested_count() {
             visible.end = visible.end.min(count.rows);
@@ -717,9 +722,9 @@ where
             return;
         }
         let shown = self.on_screen(&visible);
-        if self.reported != Some(shown) {
-            (view.set_visible)(shown);
-            self.reported = Some(shown);
+        if let Some(view) = self.view.as_mut().filter(|view| view.reported != Some(shown)) {
+            (view.query.set_visible)(shown);
+            view.reported = Some(shown);
         }
     }
 
