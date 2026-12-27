@@ -6,6 +6,7 @@ import Testing
 
 @testable import MacComponents
 @testable import MacServices
+@testable import ShotsHarness
 @testable import WelcomeScreen
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -21,6 +22,7 @@ struct MacWelcomeResizeTests {
     @Test("Resizing the window builds the welcome content no more often")
     func resizeBuildsNoContent() async throws {
         let recorder = MotionRecorder()
+        let listings = WelcomeListings()
         let view = MacWelcomeHome(
             loadError: nil,
             canDeleteActiveLibrary: true,
@@ -34,7 +36,7 @@ struct MacWelcomeResizeTests {
             restoreCodes: { _, _, _ in EmptyView() },
             onScanCode: {},
             onEnterCode: {},
-            listings: WelcomeListings()
+            listings: listings
         )
         .environment(LibrarySetup.stub())
         .environment(PreviewData.welcomeRemovals())
@@ -45,6 +47,12 @@ struct MacWelcomeResizeTests {
             view,
             size: Self.size
         ) { window, host in
+            // An empty list of codes changes no frame, so a still screen may
+            // yet wait for it.
+            try await Wait.until {
+                listings.localLibraries.value != nil
+                    && listings.savedCodes.list.value != nil
+            }
             try await SnapshotTestSupport.settle(host)
             let before = try recorder.viewWork.bodies(of: "MacWelcomeHome")
             try await HostedResize.narrow(window, steps: 30, stride: 10)
