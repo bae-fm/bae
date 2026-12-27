@@ -209,7 +209,8 @@ private final class PlacementBugReporter: BridgeBugReporter {
         self.handler = handler
     }
 
-    func report(operation: String, detail: String) {
+    func report(operation: String, detail: String, fields _: [BridgeErrorField])
+    {
         handler(operation, detail)
     }
 
@@ -218,6 +219,6 @@ private final class PlacementBugReporter: BridgeBugReporter {
         detail: String,
         addresses _: [UInt64]
     ) {
-        report(operation: operation, detail: detail)
+        report(operation: operation, detail: detail, fields: [])
     }
 }

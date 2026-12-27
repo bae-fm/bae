@@ -267,7 +267,7 @@ private final class PageScrollBugReporter: BridgeBugReporter {
         reported.withLock { $0 }
     }
 
-    func report(operation _: String, detail _: String) {
+    func report(operation _: String, detail _: String, fields _: [BridgeErrorField]) {
         reported.withLock { $0 = true }
     }
 
@@ -276,7 +276,7 @@ private final class PageScrollBugReporter: BridgeBugReporter {
         detail: String,
         addresses _: [UInt64]
     ) {
-        report(operation: operation, detail: detail)
+        report(operation: operation, detail: detail, fields: [])
     }
 }
 
