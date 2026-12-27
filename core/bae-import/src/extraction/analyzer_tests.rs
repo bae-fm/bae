@@ -57,7 +57,7 @@ fn a_detector_payload_that_is_no_code_is_left_out() {
 fn an_unreadable_images_report_has_none_of_its_text() {
     let error = ArtworkUnreadable { detail: "the decoder refused back.jpg".to_string() };
 
-    let fields: Vec<_> = ErrorFields::of(&error).iter().collect();
+    let fields = ErrorFields::of(&error).recorded();
 
     assert_eq!(fields, [("kind", "ArtworkUnreadable".to_string())]);
 }

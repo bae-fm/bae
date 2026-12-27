@@ -157,10 +157,8 @@ async fn clicking_more_shows_the_saved_detail(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn refused_detail_restores_the_stored_choice(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
-    library.config_edit = Err(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test write refusal".into(),
-    });
+    library.config_edit =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "Test write refusal"));
     let mut settings = Settings::open(library).await;
     assert_eq!(settings.node("RadioButton", "Less")["aria"]["toggled"], "True");
     settings.app.host.line.hold("set_album_head_detail");

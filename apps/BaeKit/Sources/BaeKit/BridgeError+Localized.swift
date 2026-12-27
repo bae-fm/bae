@@ -65,7 +65,7 @@ extension BridgeError {
     /// happens to be blank, and it used to open the error alert with an empty
     /// message.
     public var localizedLine: String? {
-        if case .Diagnostic(let category, _) = self {
+        if case .Diagnostic(let category, _, _) = self {
             return category.localizedLine
         }
         guard let key = bridgeErrorLineKey(error: self) else { return nil }
@@ -73,7 +73,7 @@ extension BridgeError {
     }
 
     var localizedCastRefusal: (receiver: String, line: String)? {
-        guard case .Diagnostic(let category, _) = self,
+        guard case .Diagnostic(let category, _, _) = self,
             let refusal = bridgeErrorCategoryAirplayRefusal(category: category)
         else { return nil }
         return (refusal.receiver, refusal.localizedLine)
@@ -92,7 +92,7 @@ extension BridgeError {
     /// read, when this error says so: listing the joins and restores fails
     /// with it until the app discards that installation. Core's answer.
     public var unreadableInstallationLibraryId: String? {
-        guard case .Diagnostic(let category, _) = self,
+        guard case .Diagnostic(let category, _, _) = self,
             case .unfinishedInstallationUnreadable(let libraryId) = category
         else { return nil }
         return libraryId
@@ -108,7 +108,7 @@ extension BridgeError {
     /// Whether core files this error under the internal category: a bug of
     /// bae's own.
     public var isBug: Bool {
-        guard case .Diagnostic(.internal, _) = self else { return false }
+        guard case .Diagnostic(.internal, _, _) = self else { return false }
         return true
     }
 }

@@ -26,10 +26,10 @@ impl CoverGallerySubscription {
         focus: Option<bae_bridge_shared::BridgeCoverKey>,
     ) -> Result<(), BridgeError> {
         if matches!(focus, Some(bae_bridge_shared::BridgeCoverKey::Saved)) {
-            return Err(BridgeError::Diagnostic {
-                category: bae_bridge_shared::BridgeErrorCategory::Internal,
-                detail: "a candidate's picker has no saved cover to focus".to_string(),
-            });
+            return Err(BridgeError::diagnostic(
+                bae_bridge_shared::BridgeErrorCategory::Internal,
+                "a candidate's picker has no saved cover to focus",
+            ));
         }
         let request =
             candidate_key.map(|candidate_key| BridgeCoverGalleryRequest { candidate_key, focus });

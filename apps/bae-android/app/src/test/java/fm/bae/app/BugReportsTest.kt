@@ -1,5 +1,7 @@
 package fm.bae.app
 
+import android.system.ErrnoException
+import android.system.OsConstants
 import io.sentry.Scope
 import io.sentry.SentryOptions
 import io.sentry.android.core.IDebugImagesLoader
@@ -17,7 +19,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
-import uniffi.bae_bridge.BridgeErrorField
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeErrorField
+import uniffi.bae_bridge_shared.BridgeException
 import java.io.IOException
 
 private const val PRIVATE_PATH = "/fixture/private.flac"
@@ -95,6 +99,35 @@ class BugReportsTest {
         assertTrue(printed, printed.contains("java.io.IOException"))
         assertEquals(error.stackTrace.first(), sent.stackTrace.first())
         assertEquals("read a fixture", event.getExtra("operation"))
+    }
+
+    @Test
+    fun aBridgeErrorsEventHasTheFieldsCoreGaveIt() {
+        val error =
+            BridgeException.Diagnostic(
+                BridgeErrorCategory.DatabaseBusy,
+                "database is locked: $PRIVATE_PATH",
+                listOf(BridgeErrorField("kind", "bae_store::DbError::Sqlite"), BridgeErrorField("sqlite_code", "5")),
+            )
+
+        val event = appBugEvent("read a fixture", error)
+
+        assertEquals(mapOf("kind" to "bae_store::DbError::Sqlite", "sqlite_code" to "5"), event.contexts["error"])
+    }
+
+    @Test
+    fun aPlatformErrorsEventHasItsTypesAndSystemErrorAndNoneOfItsText() {
+        val error = IOException("cannot open $PRIVATE_PATH", ErrnoException(PRIVATE_PATH, OsConstants.EACCES))
+
+        val event = appBugEvent("read a fixture", error)
+
+        assertEquals(
+            mapOf(
+                "kind" to "java.io.IOException > android.system.ErrnoException",
+                "system_error" to OsConstants.EACCES.toString(),
+            ),
+            event.contexts["error"],
+        )
     }
 
     @Test

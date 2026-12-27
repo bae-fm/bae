@@ -192,7 +192,7 @@ fn a_copy_that_finds_its_id_in_use_says_so() {
         reason: coven::ResetReason::DeviceIdInUse,
         unsent: coven::UnsentWork { writes: 2, files: 1 },
     };
-    let Some(UiError::Diagnostic { category, detail }) = alone(state).failure() else {
+    let Some(UiError::Diagnostic { category, detail, .. }) = alone(state).failure() else {
         panic!("a state that needs a reset is a failure");
     };
     assert_eq!(category, bae_diagnostics::UiErrorCategory::DeviceResetRequired);
@@ -254,6 +254,7 @@ fn a_failed_retry_answers_with_the_failure_the_status_shows() {
         matches!(&offline, SyncRetryOutcome::Failed(UiError::Diagnostic {
             category: C::Network,
             detail,
+            ..
         }) if detail == UNREACHABLE_S3),
         "{offline:?}"
     );
@@ -365,10 +366,7 @@ fn a_retry_that_could_not_run_says_why() {
 fn an_offline_status_names_every_layer_of_its_cause() {
     assert_eq!(
         alone(offline()).failure(),
-        Some(UiError::Diagnostic {
-            category: bae_diagnostics::UiErrorCategory::Network,
-            detail: UNREACHABLE_S3.to_string(),
-        })
+        Some(UiError::diagnostic(bae_diagnostics::UiErrorCategory::Network, UNREACHABLE_S3))
     );
 }
 
@@ -380,7 +378,7 @@ fn a_new_sync_failure_is_logged_once() {
     let syncing = alone(moving());
     let failed = alone(offline());
     let logged = failed.failure_to_log(Some(&syncing)).expect("the new failure is logged");
-    let UiError::Diagnostic { category, detail } = &logged;
+    let UiError::Diagnostic { category, detail, .. } = &logged;
     assert_eq!(*category, bae_diagnostics::UiErrorCategory::Network);
     assert_eq!(detail, UNREACHABLE_S3);
     assert_eq!(failed.failure_to_log(Some(&failed)), None);
@@ -406,12 +404,10 @@ fn a_blocked_slot_surfaces_the_error_that_blocked_it() {
     };
     assert_eq!(
         blocked(Some(UNREACHABLE_S3)).failure(),
-        Some(UiError::Diagnostic {
-            category: bae_diagnostics::UiErrorCategory::Storage(
-                coven::StorageFailure::QuotaExceeded
-            ),
-            detail: UNREACHABLE_S3.to_string(),
-        })
+        Some(UiError::diagnostic(
+            bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::QuotaExceeded),
+            UNREACHABLE_S3
+        ))
     );
     let Some(UiError::Diagnostic { category, .. }) = blocked(None).failure() else {
         panic!("a slot blocked since before the library opened shows its reason");

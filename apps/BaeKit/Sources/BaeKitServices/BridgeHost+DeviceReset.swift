@@ -101,7 +101,7 @@ extension BridgeError {
     /// Whether a reset that failed with this error offers Sign in again: the
     /// provider refused the sign-in the reset started from.
     public var offersSignIn: Bool {
-        if case .Diagnostic(category: .signedOut, detail: _) = self {
+        if case .Diagnostic(category: .signedOut, detail: _, fields: _) = self {
             true
         }
         else {

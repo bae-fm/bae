@@ -143,7 +143,13 @@ impl BridgeInviteInfo {
 }
 #[uniffi::export]
 pub fn decode_code_info(code: String) -> Result<BridgeCodeInfo, BridgeError> {
-    Ok(match bae_app_base::sync::decode_code_info(&code).map_err(BridgeError::config)? {
+    let info = bae_app_base::sync::decode_code_info(&code).map_err(|error| {
+        BridgeError::categorized(
+            bae_diagnostics::UiErrorCategory::Config,
+            &bae_diagnostics::ByCause(&error),
+        )
+    })?;
+    Ok(match info {
         coven::CodeInfo::Pairing(pairing) => {
             BridgeCodeInfo::Pairing { metadata: BridgeCodeMetadata::from_core(pairing.metadata) }
         }

@@ -64,6 +64,14 @@ pub use tokio_util::sync::CancellationToken;
 pub struct TemporaryDirectoryError(#[from] coven::TemporaryDirectoryError);
 
 #[cfg(any(target_os = "android", bae_phone))]
+impl bae_diagnostics::TypedError for TemporaryDirectoryError {
+    fn record(&self, fields: &mut bae_diagnostics::ErrorFields) {
+        fields.kind(bae_diagnostics::error_kind!(name TemporaryDirectoryError));
+        fields.cause(&self.0);
+    }
+}
+
+#[cfg(any(target_os = "android", bae_phone))]
 impl TemporaryDirectoryError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         bae_diagnostics::UiErrorCategory::Config

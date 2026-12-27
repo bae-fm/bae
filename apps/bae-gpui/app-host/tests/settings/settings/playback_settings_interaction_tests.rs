@@ -230,10 +230,10 @@ async fn a_replaced_loudness_write_shows_no_failure(_cx: &mut TestAppContext) {
     settings.window.click("settings-loudness-track");
     settings.app.cx.run_until_parked();
     // The first write to return, the replaced one, is refused.
-    settings.app.host.libraries[0].refuse_next_settings_write(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test write refusal".into(),
-    });
+    settings.app.host.libraries[0].refuse_next_settings_write(BridgeError::diagnostic(
+        BridgeErrorCategory::Config,
+        "Test write refusal",
+    ));
 
     settings.app.host.line.release("set_loudness");
     settings.app.settle().expect("both writes return");
@@ -249,10 +249,10 @@ async fn a_replaced_loudness_write_shows_no_failure(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_refused_loudness_write_shows_why(_cx: &mut TestAppContext) {
     let mut settings = open_pane(library(|_| ())).await;
-    settings.app.host.libraries[0].refuse_next_settings_write(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test write refusal".into(),
-    });
+    settings.app.host.libraries[0].refuse_next_settings_write(BridgeError::diagnostic(
+        BridgeErrorCategory::Config,
+        "Test write refusal",
+    ));
 
     settings.window.click("settings-loudness-off");
     settings.app.settle().expect("the refused write returns");

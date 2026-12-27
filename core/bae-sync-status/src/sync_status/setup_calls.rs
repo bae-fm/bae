@@ -96,9 +96,9 @@ impl AccessKeyOutcome {
             {
                 Self::Refused
             }
-            Err(error) => Self::Failed(bae_diagnostics::UiError::diagnostic(
+            Err(error) => Self::Failed(bae_diagnostics::UiError::of(
                 bae_diagnostics::use_access_key_category(&error),
-                error,
+                &bae_diagnostics::ByCause(&error),
             )),
         }
     }

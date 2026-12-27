@@ -694,10 +694,7 @@ async fn removing_takes_the_entry_off(_cx: &mut TestAppContext) {
 }
 
 fn busy() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "Test read failure".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "Test read failure")
 }
 
 #[gpui::test]

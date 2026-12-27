@@ -139,7 +139,7 @@ async fn failed_pick(error: BridgeError) -> BrowserStage {
 }
 
 fn diagnostic(category: BridgeErrorCategory, detail: &str) -> BridgeError {
-    BridgeError::Diagnostic { category, detail: detail.into() }
+    BridgeError::diagnostic(category, detail)
 }
 
 #[gpui::test]

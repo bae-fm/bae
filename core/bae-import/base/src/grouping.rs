@@ -124,12 +124,21 @@ pub enum GroupingBlock {
     Unbuildable { detail: String },
 }
 
+bae_diagnostics::kind_only_error!(GroupingBlock {
+    SourceChanged,
+    SourceGone,
+    FolderFilesTaken,
+    FolderFilesContested,
+    FolderFilesDownloading,
+    Unbuildable,
+});
+
 impl GroupingBlock {
     /// This block as a surface states it: its own line when the person can
     /// act on it, the generic import failure when its releases make no
     /// release, and its text as the untranslated detail.
     pub fn ui_error(&self) -> bae_diagnostics::UiError {
-        bae_diagnostics::UiError::diagnostic(self.category(), self)
+        bae_diagnostics::UiError::of(self.category(), self)
     }
 
     /// The class a surface words this block in: its own line when the

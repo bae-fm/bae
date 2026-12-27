@@ -161,10 +161,8 @@ async fn confirming_deletes_after_another_window_selects_a_pane(_cx: &mut TestAp
 #[gpui::test]
 async fn retry_reads_the_storage_again(_cx: &mut TestAppContext) {
     let mut settings = storage(false).await;
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "The storage cannot be read.".into(),
-    };
+    let failure =
+        BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The storage cannot be read.");
     let line = failure.localized_line(&english()).expect("a busy read says why");
     settings.app.host.libraries[0].fail_device_storage(failure);
     settings.app.settle().expect("the failed measurement shows");

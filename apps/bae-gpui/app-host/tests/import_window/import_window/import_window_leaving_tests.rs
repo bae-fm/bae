@@ -52,10 +52,10 @@ async fn a_pane_save_refused_after_switching_shows(_cx: &mut TestAppContext) {
     stage.answer(imported_release(ALBUM));
     stage.draw_alerts();
     stage.editing.answer_saves(|_, _| {
-        Err(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::TrackDataWouldBeLost,
-            detail: "The save deletes track data.".into(),
-        })
+        Err(BridgeError::diagnostic(
+            BridgeErrorCategory::TrackDataWouldBeLost,
+            "The save deletes track data.",
+        ))
     });
     stage.app.host.line.hold("save_release_edit");
     stage.click("Save", "release-editor-identify-save", 0);

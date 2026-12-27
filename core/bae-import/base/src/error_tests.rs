@@ -231,7 +231,7 @@ async fn a_musicbrainz_lookup_names_its_cause(http: bae_util::http::Http, cause:
         .await
         .expect_err("nothing answers there");
     assert!(matches!(error, MusicBrainzError::Network(_)), "{error}");
-    let bae_diagnostics::UiError::Diagnostic { category, detail } =
+    let bae_diagnostics::UiError::Diagnostic { category, detail, .. } =
         ImportError::from(error).ui_error();
     assert_eq!(
         category,
@@ -260,7 +260,7 @@ async fn a_discogs_transport_failure_names_its_cause_in_the_detail_a_surface_sho
         .await
         .expect_err("no route takes the request");
     assert!(matches!(error, bae_catalogs::discogs::client::DiscogsError::Transport(_)), "{error}");
-    let bae_diagnostics::UiError::Diagnostic { category, detail } =
+    let bae_diagnostics::UiError::Diagnostic { category, detail, .. } =
         ImportError::from(error).ui_error();
     assert_eq!(
         category,

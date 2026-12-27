@@ -310,21 +310,30 @@ pub enum GroupingBlockReason {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UiError {
     /// A diagnostic failure. The UI shows a generic per-category line; `detail`
-    /// is the opaque Rust error chain, never translated.
-    Diagnostic { category: UiErrorCategory, detail: String },
+    /// is the opaque Rust error chain, never translated, and `fields` are
+    /// what a bug's report may say of the error.
+    Diagnostic { category: UiErrorCategory, detail: String, fields: ErrorFields },
 }
 
 impl UiError {
-    /// A diagnostic error in the given category, with the underlying error's
-    /// `Display` text as the opaque, log-only detail. bae's and coven's errors
-    /// each print their cause in their own message, so that text is the whole
-    /// chain. Walking `source()` instead would print what a message leaves out
-    /// on purpose: coven's S3 error keeps the SDK's unredacted error as its
-    /// source, with whole URLs and the provider's reply, which can echo
-    /// credentials.
-    pub fn diagnostic(category: UiErrorCategory, detail: impl std::fmt::Display) -> Self {
-        Self::Diagnostic { category, detail: detail.to_string() }
+    /// `error` in the given category: its `Display` text as the opaque,
+    /// log-only detail, and the fields a bug's report reads from it. bae's and
+    /// coven's errors each print their cause in their own message, so that
+    /// text is the whole chain. Walking `source()` instead would print what a
+    /// message leaves out on purpose: coven's S3 error keeps the SDK's
+    /// unredacted error as its source, with whole URLs and the provider's
+    /// reply, which can echo credentials.
+    pub fn of<E: TypedError + ?Sized>(category: UiErrorCategory, error: &E) -> Self {
+        Self::Diagnostic { category, detail: error.to_string(), fields: ErrorFields::of(error) }
     }
+
+    /// A failure that core has only as text, in the given category: a bug's
+    /// report has no field of it.
+    pub fn diagnostic(category: UiErrorCategory, detail: impl std::fmt::Display) -> Self {
+        Self::Diagnostic { category, detail: detail.to_string(), fields: ErrorFields::default() }
+    }
+
+    /// An import's failure that core has only as text.
     pub fn import(detail: impl std::fmt::Display) -> Self {
         Self::diagnostic(UiErrorCategory::Import, detail)
     }

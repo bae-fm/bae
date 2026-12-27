@@ -391,6 +391,7 @@ impl TypedError for ImportError {
             Self::Identity(refusal) => refusal.record(fields),
             Self::CandidateMoved(refusal) => refusal.record(fields),
             Self::Provenance { contradiction, .. } => contradiction.record(fields),
+            Self::GroupingBlocked { reason } => reason.record(fields),
             Self::WatchedFolder(error) => error.record(fields),
             Self::Database(error) => error.record(fields),
             Self::Rollback { operation, .. } => operation.record(fields),
@@ -414,7 +415,6 @@ impl TypedError for ImportError {
             | Self::FilesAlreadyImported { .. }
             | Self::AlbumGone { .. }
             | Self::ImportWriting
-            | Self::GroupingBlocked { .. }
             | Self::LibraryChanged
             | Self::SheetBinding { .. }
             | Self::Watch { .. }
@@ -685,7 +685,7 @@ impl ImportError {
     /// words in the person's language, and its own text as the untranslated
     /// detail.
     pub fn ui_error(&self) -> bae_diagnostics::UiError {
-        bae_diagnostics::UiError::diagnostic(self.category(), self)
+        bae_diagnostics::UiError::of(self.category(), self)
     }
 
     /// The class a surface words this failure in. Expected refusals and

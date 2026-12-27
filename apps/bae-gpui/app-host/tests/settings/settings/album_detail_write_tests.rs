@@ -19,10 +19,10 @@ async fn replaced_refusal_reports_error(_cx: &mut TestAppContext) {
     assert_eq!(settings.node_now("RadioButton", "Less")["aria"]["toggled"], "True");
 
     // The first write to return, the replaced one, is refused.
-    settings.app.host.libraries[0].refuse_next_settings_write(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test write refusal".into(),
-    });
+    settings.app.host.libraries[0].refuse_next_settings_write(BridgeError::diagnostic(
+        BridgeErrorCategory::Config,
+        "Test write refusal",
+    ));
     settings.app.host.line.release(WRITE);
     settings.app.settle().expect("both writes return");
 

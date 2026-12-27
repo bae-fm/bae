@@ -310,7 +310,7 @@ impl BridgeCatalogPeopleState {
 
 impl From<crate::PersonCatalogError> for bae_bridge_shared::BridgeError {
     fn from(error: crate::PersonCatalogError) -> Self {
-        bae_bridge_shared::BridgeError::categorized(error.category(), error)
+        bae_bridge_shared::BridgeError::categorized(error.category(), &error)
     }
 }
 

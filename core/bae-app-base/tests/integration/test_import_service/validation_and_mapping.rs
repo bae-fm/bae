@@ -336,13 +336,13 @@ async fn a_release_listing_more_tracks_is_refused_and_changes_nothing() {
     );
     assert_eq!(
         error.ui_error(),
-        bae_diagnostics::UiError::Diagnostic {
-            category: bae_diagnostics::UiErrorCategory::MetadataTrackCount {
+        bae_diagnostics::UiError::of(
+            bae_diagnostics::UiErrorCategory::MetadataTrackCount {
                 folder_tracks: 12,
                 release_tracks: release_tracks as u32,
             },
-            detail: error.to_string(),
-        }
+            &error,
+        )
     );
     let after = candidate_pane(&f, &candidate_key).await;
     assert_eq!(

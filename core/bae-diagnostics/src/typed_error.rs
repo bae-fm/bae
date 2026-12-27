@@ -1,7 +1,7 @@
 //! What a bug's report says of its error: typed fields, none of which can
 //! hold the error's text. The text stays in the device's log.
 
-use std::fmt;
+use std::{borrow::Cow, fmt};
 
 use crate::TelemetryValue;
 
@@ -88,8 +88,8 @@ macro_rules! kind_only_error {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ErrorFields {
     /// The error and each typed cause, outermost first.
-    kinds: Vec<ErrorKind>,
-    values: Vec<(&'static str, String)>,
+    kinds: Vec<Cow<'static, str>>,
+    values: Vec<(Cow<'static, str>, String)>,
 }
 
 impl ErrorFields {
@@ -102,30 +102,56 @@ impl ErrorFields {
 
     /// Add the next kind of the chain: the error's own, then its causes'.
     pub fn kind(&mut self, kind: ErrorKind) {
-        self.kinds.push(kind);
+        self.kinds.push(Cow::Borrowed(kind.0));
     }
 
     /// Record a field. A name that has a value keeps it, so the outermost
     /// error's value wins. Only a [`TelemetryValue`] can be a field.
     pub fn set(&mut self, name: &'static str, value: &impl TelemetryValue) {
-        if self.values.iter().any(|(recorded, _)| *recorded == name) {
-            return;
-        }
         let value = match value.record() {
             serde_json::Value::String(text) => text,
             other => other.to_string(),
         };
-        self.values.push((name, value));
+        self.keep(Cow::Borrowed(name), value);
+    }
+
+    /// Add one field that core recorded and handed an app as text, which the
+    /// app reports back: `kind` adds its chain of kinds, and another name
+    /// keeps its value as [`Self::set`] does. Text from anywhere else is no
+    /// field.
+    pub fn carry(&mut self, name: &str, value: &str) {
+        if name == "kind" {
+            self.kinds.push(Cow::Owned(value.to_string()));
+        } else {
+            self.keep(Cow::Owned(name.to_string()), value.to_string());
+        }
+    }
+
+    fn keep(&mut self, name: Cow<'static, str>, value: String) {
+        if !self.values.iter().any(|(recorded, _)| *recorded == name) {
+            self.values.push((name, value));
+        }
     }
 
     /// Each field's name and value as text: `kind`, the chain of kinds, then
     /// the others as they were recorded.
-    pub fn iter(&self) -> impl Iterator<Item = (&'static str, String)> + '_ {
-        let kind = (!self.kinds.is_empty()).then(|| {
-            let names: Vec<_> = self.kinds.iter().map(|kind| kind.0).collect();
-            ("kind", names.join(" > "))
-        });
-        kind.into_iter().chain(self.values.iter().cloned())
+    pub fn iter(&self) -> impl Iterator<Item = (&str, String)> + '_ {
+        let kind = (!self.kinds.is_empty()).then(|| ("kind", self.kinds.join(" > ")));
+        let values = self.values.iter().map(|(name, value)| (name.as_ref(), value.clone()));
+        kind.into_iter().chain(values)
+    }
+
+    /// The fields that core's code recorded, under the names its code gave
+    /// them, for a test that keeps them past the report. A field carried back
+    /// from an app has no such name.
+    #[cfg(any(test, feature = "recording-bug-reporter"))]
+    pub fn recorded(&self) -> Vec<(&'static str, String)> {
+        let name = |name: &str| match self.values.iter().find(|(kept, _)| kept == name) {
+            Some((Cow::Borrowed(name), _)) => *name,
+            None if name == "kind" => "kind",
+            _ => panic!("a test reads a carried field: {name}"),
+        };
+        self.iter().map(|(field, value)| (name(field), value)).collect()
     }
 }
 
@@ -133,6 +159,22 @@ impl ErrorFields {
 /// Windows and ENOSPC elsewhere, for a test that makes such an error.
 #[cfg(any(test, feature = "test-utils"))]
 pub const FULL_DISK_SYSTEM_ERROR: i32 = if cfg!(windows) { 112 } else { 28 };
+
+/// An error of a type with no [`TypedError`], such as one of coven's: a report
+/// of it has the fields of the first error in its chain that has them.
+pub struct ByCause<T>(pub T);
+
+impl<T: fmt::Display> fmt::Display for ByCause<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl<T: std::error::Error + 'static> TypedError for ByCause<&T> {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.cause(self.0);
+    }
+}
 
 /// Text that stays on the device, such as bae's own account of what broke: a
 /// report of it has no field.

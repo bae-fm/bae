@@ -315,7 +315,7 @@ pub fn pane_failure_of(
 ) -> Result<PaneFailure, DbError> {
     Ok(PaneFailure {
         command: command_of(command)?,
-        error: UiError::Diagnostic { category: category_of(category)?, detail },
+        error: UiError::diagnostic(category_of(category)?, detail),
     })
 }
 
@@ -378,7 +378,8 @@ impl ImportTables {
                 let Some(PaneFailure { command, error }) = failure else {
                     return Ok(delete_pane_failure(sql, &content_hash)?);
                 };
-                let UiError::Diagnostic { category, detail } = error;
+                // The row keeps the failure as text, so its fields end here.
+                let UiError::Diagnostic { category, detail, fields: _ } = error;
                 let affected = sql.run(&UpsertPaneFailureParams {
                     content_hash: &content_hash,
                     command: command_column(command),

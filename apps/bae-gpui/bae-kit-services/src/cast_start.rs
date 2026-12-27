@@ -262,7 +262,7 @@ impl CastStart {
 
 /// `error` as a receiver's refusal of a cast, when core says it is one.
 fn receiver_refusal(error: &BridgeError) -> Option<Refusal> {
-    let BridgeError::Diagnostic { category, detail } = error else { return None };
+    let BridgeError::Diagnostic { category, detail, .. } = error else { return None };
     let receiver = bridge_error_category_airplay_refusal(category.clone())?.receiver;
     Some(Refusal { receiver, category: category.clone(), detail: detail.clone() })
 }

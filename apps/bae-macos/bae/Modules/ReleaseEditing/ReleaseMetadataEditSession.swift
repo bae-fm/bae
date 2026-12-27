@@ -285,7 +285,7 @@ public final class ReleaseMetadataEditSession {
                     onSuccess(saved.albumId)
                 }
             }
-            catch BridgeError.Diagnostic(.trackDataWouldBeLost, _)
+            catch BridgeError.Diagnostic(.trackDataWouldBeLost, _, _)
             where presence.isPresented {
                 finish(serial)
                 asksToDeleteTrackData = true

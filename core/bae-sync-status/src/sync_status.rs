@@ -168,10 +168,8 @@ impl From<coven::RetryOutcome> for SyncRetryOutcome {
 fn pass_failure(failure: &coven::PassFailure) -> UiError {
     use bae_diagnostics::UiErrorCategory as C;
     match failure {
-        coven::PassFailure::Offline { error } => UiError::diagnostic(C::Network, error),
-        coven::PassFailure::Failed { error } => {
-            UiError::diagnostic(sync_failure_category(error), error)
-        }
+        coven::PassFailure::Offline { error } => UiError::of(C::Network, error.as_ref()),
+        coven::PassFailure::Failed { error } => UiError::of(sync_failure_category(error), error),
         coven::PassFailure::Blocked { slot, reason, error } => {
             waiting_failure(&coven::PendingSubject::Slot(*slot), reason, error.as_deref())
         }
@@ -303,9 +301,10 @@ impl SyncStatusSnapshot {
         match (&self.coven.state, failure) {
             // Storage signed the device out: the provider is the problem the
             // person reads, and the cause's error stays the detail.
-            (coven::SyncState::SignedOut { provider, .. }, UiError::Diagnostic { detail, .. }) => {
-                Some(UiError::diagnostic(C::SignedOut(*provider), detail))
-            }
+            (
+                coven::SyncState::SignedOut { provider, .. },
+                UiError::Diagnostic { detail, fields, .. },
+            ) => Some(UiError::Diagnostic { category: C::SignedOut(*provider), detail, fields }),
             (_, failure) => Some(failure),
         }
     }

@@ -277,7 +277,8 @@ public final class StorageFolderBrowser {
             }
             catch BridgeError.Diagnostic(
                 category: .storage(failure: .alreadyExists),
-                detail: _
+                detail: _,
+                fields: _
             ) {
                 self.isNameTaken = true
                 return listing
@@ -290,7 +291,7 @@ public final class StorageFolderBrowser {
     /// from.
     public func place(_ error: any Error) -> Bool {
         guard
-            case .Diagnostic(.storage(.ownLocationRequired), _) = error
+            case .Diagnostic(.storage(.ownLocationRequired), _, _) = error
                 as? BridgeError,
             let selected
         else { return false }

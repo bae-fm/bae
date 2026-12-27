@@ -486,7 +486,7 @@ async fn a_start_that_fails_reports_the_step_that_failed() {
 
     output_start_failed(&diagnostics, "Start the audio output", None, &error);
 
-    let fields: Vec<_> = bugs.report_fields()[0].iter().collect();
+    let fields = bugs.report_fields()[0].recorded();
     let kind = "PlaybackError::AudioOutput > AudioError::Unexpected > AudioFault::TestStreamBuild";
     assert_eq!(fields, [("kind", kind.to_string())]);
 }

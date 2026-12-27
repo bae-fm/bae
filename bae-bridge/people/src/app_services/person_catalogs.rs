@@ -8,6 +8,7 @@ use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
 use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead};
 
@@ -33,6 +34,34 @@ pub(crate) enum PersonCatalogError {
     /// The language is no language tag.
     #[error(transparent)]
     InvalidLanguage(#[from] bae_util::name_key::InvalidLanguage),
+}
+
+impl TypedError for PersonCatalogError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            PersonCatalogError {
+                Database,
+                PersonMissing,
+                Catalog,
+                #[cfg(desktop)]
+                Session,
+                Image,
+                Library,
+                InvalidLanguage,
+            }
+        ));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::Catalog(error) => error.record(fields),
+            #[cfg(desktop)]
+            Self::Session(error) => error.record(fields),
+            Self::Image(error) => error.record(fields),
+            Self::Library(error) => error.record(fields),
+            Self::InvalidLanguage(error) => error.record(fields),
+            Self::PersonMissing(_) => {}
+        }
+    }
 }
 
 /// The menus of a person's editor, pulled as the sources answer and as the

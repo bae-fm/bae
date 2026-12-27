@@ -35,9 +35,7 @@ fn failures_are_told_with_their_cause(cx: &mut TestAppContext) {
     f.settle(cx);
     source.read_with(cx, |source, _| {
         let failure = source.failure().unwrap();
-        assert!(matches!(failure, LightboxFailure::Read(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::Internal, detail,
-        }) if detail == "no tile"));
+        assert!(matches!(failure, LightboxFailure::Read(BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, detail, .. }) if detail == "no tile"));
         assert!(!failure.offers_retry());
     });
     let fresh =

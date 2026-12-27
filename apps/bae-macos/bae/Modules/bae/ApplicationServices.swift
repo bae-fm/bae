@@ -23,6 +23,7 @@ private func baeAppDir(environment: [String: String]) -> BridgeAppDir {
         return try BridgeAppDir(home: home)
     }
     catch {
+        BaeCrashReporting.describeCrash(over: error)
         preconditionFailure(
             "bae's directory under \(home) could not be created: \(error)"
         )

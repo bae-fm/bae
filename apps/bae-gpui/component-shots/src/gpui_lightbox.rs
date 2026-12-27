@@ -231,10 +231,9 @@ fn answer_stage(capture: &Capture) {
         // Held, so never handed on.
         Stage::Loading => return,
         Stage::Failed => Ok(None),
-        Stage::FailedWithDetails => Err(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::DatabaseBusy,
-            detail: "database is locked".to_owned(),
-        }),
+        Stage::FailedWithDetails => {
+            Err(BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "database is locked"))
+        }
     };
     capture.gallery.fake.answer_image(
         &current.image,

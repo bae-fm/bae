@@ -1,5 +1,6 @@
 //! Personal ratings and ordered playlists shared through coven's owner tables.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 pub use bae_types::stars::Stars;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,6 +88,27 @@ pub enum CollectionError {
     Profile(#[from] crate::profiles::ProfileError),
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
+}
+
+impl TypedError for CollectionError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            CollectionError {
+                EmptyName,
+                PlaylistGone,
+                PlaylistEntryGone,
+                NotOwner,
+                Profile,
+                Database,
+            }
+        ));
+        match self {
+            Self::Profile(error) => error.record(fields),
+            Self::Database(error) => error.record(fields),
+            Self::EmptyName | Self::PlaylistGone | Self::PlaylistEntryGone | Self::NotOwner => {}
+        }
+    }
 }
 
 impl From<bae_store::BlankName> for CollectionError {

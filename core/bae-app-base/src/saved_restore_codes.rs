@@ -1,6 +1,8 @@
 //! The restore codes saved for the person, and which of them a device offers
 //! to restore.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+
 /// The restore codes saved for the person (iCloud Keychain on Apple, this
 /// phone's Block Store on Android) for libraries not already in `coven`, this
 /// device's installation: a library this device has is opened, not restored.
@@ -32,6 +34,16 @@ pub enum SavedRestoreCodesError {
     Keychain(#[from] Box<coven::BootstrapError>),
     #[error(transparent)]
     Stores(#[from] Box<coven::StoreListError>),
+}
+
+impl TypedError for SavedRestoreCodesError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SavedRestoreCodesError { Keychain, Stores }));
+        match self {
+            Self::Keychain(error) => fields.cause(error.as_ref()),
+            Self::Stores(error) => fields.cause(error.as_ref()),
+        }
+    }
 }
 
 impl SavedRestoreCodesError {

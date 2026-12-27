@@ -1,5 +1,6 @@
 package fm.bae.app
 
+import android.system.ErrnoException
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.sentry.IScope
 import io.sentry.ScopesAdapter
@@ -18,7 +19,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import uniffi.bae_bridge.BridgeBugReporter
-import uniffi.bae_bridge.BridgeErrorField
+import uniffi.bae_bridge_shared.BridgeErrorField
+import uniffi.bae_bridge_shared.BridgeException
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
@@ -35,7 +37,8 @@ private const val HEXADECIMAL = 16
  *
  * A report's operation is text from the code, which the event names. Its error,
  * and what the operation is about, such as a row's id, go to the log in full;
- * the event has neither the error's messages nor what the operation is about.
+ * the event has the error's fields ([errorFields]), and neither its messages
+ * nor what the operation is about.
  */
 class BugReports {
     private val channel = Channel<Unit>(Channel.UNLIMITED)
@@ -90,7 +93,7 @@ fun described(
 
 /**
  * The event of a bug the app's own code found in [operation]: an [AppBug] in
- * place of [error].
+ * place of [error], and as its context `error` the error's fields.
  */
 fun appBugEvent(
     operation: String,
@@ -99,8 +102,39 @@ fun appBugEvent(
     val event = SentryEvent(AppBug(error))
     event.level = SentryLevel.ERROR
     event.setExtra("operation", operation)
+    val fields = errorFields(error)
+    if (fields.isNotEmpty()) {
+        event.contexts.put("error", fields)
+    }
     return event
 }
+
+/**
+ * The fields that say what kind of failure [error] is, with none of its text. A
+ * bridge diagnostic has those core gave it, which are none when core had the
+ * failure only as text. Any other error has its class and those of its causes,
+ * and the system error number when one of them has it.
+ */
+private fun errorFields(error: Throwable): Map<String, String> {
+    if (error is BridgeException.Diagnostic) {
+        return error.fields.associate { it.name to it.value }
+    }
+    val kind = causeChain(error).joinToString(" > ") { it.javaClass.name }
+    return listOfNotNull("kind" to kind, systemError(error)?.let { "system_error" to it.toString() }).toMap()
+}
+
+/** [error] and its causes, outermost first, up to where a chain comes back to one it passed. */
+private fun causeChain(error: Throwable): Sequence<Throwable> {
+    val seen = mutableSetOf<Throwable>()
+    return generateSequence(error) { it.cause }.takeWhile(seen::add)
+}
+
+/** The system error number of [error], or of the first of its causes that has one. */
+fun systemError(error: Throwable): Int? =
+    causeChain(error)
+        .filterIsInstance<ErrnoException>()
+        .firstOrNull()
+        ?.errno
 
 /**
  * A bug the app's own code reported, as the exception Sentry records. An

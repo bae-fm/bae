@@ -169,7 +169,7 @@ impl BridgeBootstrapResult {
                     library: Arc::new(crate::OpenedLibrary::new(handle, host)),
                     error: BridgeError::categorized(
                         bae_diagnostics::bootstrap_category(&failure),
-                        failure,
+                        &bae_diagnostics::ByCause(&failure),
                     ),
                 })
             }
@@ -203,9 +203,9 @@ impl BridgeBootstrapResult {
                 )) => Ok(Self::CallUnderWay),
                 coven::BootstrapError::Published { handle, source } => Ok(Self::Published {
                     library: Arc::new(crate::OpenedLibrary::new(handle, host)),
-                    error: BridgeError::categorized(category, source),
+                    error: BridgeError::categorized(category, &bae_diagnostics::ByCause(&source)),
                 }),
-                error => Err(BridgeError::categorized(category, error)),
+                error => Err(BridgeError::categorized(category, &bae_diagnostics::ByCause(&error))),
             },
         }
     }

@@ -10831,48 +10831,51 @@ the editor shows the read's error.
   guarantee, it logs the bug with its causes. Development builds of the
   Windows and Linux app keep bugs and panics in the local log. When crash
   reporting is enabled, bae sends the platform's crash reporter a non-fatal
-  event naming the operation. A panic counts as a bug on the thread where
-  it occurs. bae reports each panic once, with its
-  stack, the operation it interrupted, or "work outside every catch", and
-  the file, line and column where it began. The report of a panic has the
-  instruction addresses of the panicking thread's stack, and the crash
-  reporter finds each address's function, file and line in the symbols that
-  the release uploads.
-  An error's or a panic's message can contain music paths, tag values and
+  event naming the operation. A panic counts as a bug on the thread where it
+  occurs. bae reports each panic once, with its stack, the operation it
+  interrupted, or "work outside every catch", and the file, line and column
+  where it began. The report of a panic has the instruction addresses of the
+  panicking thread's stack, and the crash reporter finds each address's
+  function, file and line in the symbols that the release uploads. An
+  error's or a panic's message can contain music paths, tag values and
   credentials, so the event of a bug or a panic that bae's core finds never
   has that text, and neither does the event of a bug that an app's own code
-  finds. Such a bug's event has a fixed description, or one that bae wrote for
-  upload, and a panic's event says where the panic began. The event of a bug
-  that bae's core finds also says what kind of failure it was, in fields that
-  can have no text from the error: the error's type and those of its causes,
-  SQLite's result code, the system's error number, and the place in the code
-  that found the bug. The event has the fields that the error gives. When an
-  app's own
-  code reports an error, the event also names the error's type. The Windows and
-  Linux app's event names no type when the report is of a wrong value, such as
-  an address that isn't a web address, when the code has the error only as
-  text, or when a failure to draw returns an error with no type of its own. On
-  the Mac, iPhone and Android, the event of a bug has a stack: that of the
-  error that the Android app's own code reports, and otherwise that of the
-  thread that reported the bug. It also names the app's release, edition and
-  commit. The device's log keeps the full text, and a panic's stack as text.
-  When the Mac, iPhone or Android app
-  crashes, the crash event has the type of the exception or signal, the numbers
-  of a signal and the stack. On Android the event also has the types of the
-  exception's causes, and the system's error number when the exception or one
-  of its causes has one. The event has no message, because the message of an
-  exception or of the Swift runtime can contain the same private text. The
-  device's own crash log keeps the message. When the Mac
-  or iOS app finds that the web address of a library's folder is not a URL, its
-  event leaves the address out, and the device's log keeps it.
+  finds. Such a bug's event has a fixed description, or one that bae wrote
+  for upload, and a panic's event says where the panic began. The event of a
+  bug that bae's core or an app's own code finds also says what kind of
+  failure it was, in fields that can have no text from the error: the
+  error's type and those of its causes, SQLite's result code, the system's
+  error number, and the place in the code that found the bug. The event has
+  the fields that the error gives. An error that the platform gives, such as
+  a file error, gives its type and its code: on the Mac and iPhone the
+  domain and code that the system gives the error, and on each platform the
+  system's error number when the error has one. When an app's own code
+  reports an error, the event's description also names the error's type. The
+  Windows and Linux app's event names no type when the report is of a wrong
+  value, such as an address that isn't a web address, when the code has the
+  error only as text, or when a failure to draw returns an error with no
+  type of its own. On the Mac, iPhone and Android, the event of a bug has a
+  stack: that of the error that the Android app's own code reports, and
+  otherwise that of the thread that reported the bug. It also names the
+  app's release, edition and commit. When the Mac or iPhone app stops itself
+  because it could not start its library host or create bae's folder, the
+  crash event also has the fields of that error. The device's log keeps the
+  full text, and a panic's stack as text. When the Mac, iPhone or Android
+  app crashes, the crash event has the type of the exception or signal, the
+  numbers of a signal and the stack. On Android the event also has the types
+  of the exception's causes, and the system's error number when the
+  exception or one of its causes has one. The event has no message, because
+  the message of an exception or of the Swift runtime can contain the same
+  private text. The device's own crash log keeps the message. When the Mac
+  or iOS app finds that the web address of a library's folder is not a URL,
+  its event leaves the address out, and the device's log keeps it.
   Identification also reports each input it leaves out (§3.3) this way,
   naming the step, such as reading a rip log's Disc ID. The event gives the
   reason in the same fields, with the file's format and whether its watched
-  folder is on a network drive, and no path, file name or tag text, since the
-  names of the person's music stay on the device, while bae's log line there
-  has the path and the
-  whole error. bae reports a panic while reading an input once, as it does
-  every panic.
+  folder is on a network drive, and no path, file name or tag text, since
+  the names of the person's music stay on the device, while bae's log line
+  there has the path and the whole error. bae reports a panic while reading
+  an input once, as it does every panic.
 - **Windows and Linux crash reports.** The primary process of the full release
   sends native crash dumps and non-fatal bug reports to the same crash
   reporter. A bug report includes the operation, its description, the fields of

@@ -315,6 +315,16 @@ pub enum ReleaseEditLoadError {
     MissingFormRow { track_id: String },
 }
 
+bae_diagnostics::kind_only_error!(ReleaseEditLoadError {
+    MissingAudioFormat,
+    MultipleAudioFormats,
+    MissingMainSegment,
+    MultipleMainSegments,
+    MissingSourceFile,
+    MissingSourceAudio,
+    MissingFormRow,
+});
+
 impl ReleaseEditTrackContext {
     /// The library's facts about the track `entry`, from the audio it
     /// records.

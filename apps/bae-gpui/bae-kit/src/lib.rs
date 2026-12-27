@@ -73,8 +73,9 @@ pub use bae_bridge::{
     BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryRemoval,
     BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeTelemetryEvent,
     BridgeUnfinishedRemoval, BugReporter, CauseChain, ErrorFields, FastValueStream, OpenedLibrary,
-    PanicDetails,
+    PanicDetails, TypedError,
 };
+pub use bae_bridge::{error_kind, BridgeErrorField};
 pub use bae_bridge::{
     BridgeDay, BridgeHistoryMember, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,
 };

@@ -5,6 +5,7 @@
 //! The lists that keep a sort key beside each name write those keys again
 //! with their own triggers on `name_sort`, in the write that changes it.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::DbError;
 use bae_store::WriteStatements as _;
 use bae_util::name_key::{InvalidLanguage, NameKeys, DATA_VERSION};
@@ -17,6 +18,16 @@ pub enum SortLanguageError {
     Invalid(#[from] InvalidLanguage),
     #[error(transparent)]
     Database(#[from] DbError),
+}
+
+impl TypedError for SortLanguageError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SortLanguageError { Invalid, Database }));
+        match self {
+            Self::Invalid(error) => error.record(fields),
+            Self::Database(error) => error.record(fields),
+        }
+    }
 }
 
 // The language this device orders names in, as the one `name_sort` row holds

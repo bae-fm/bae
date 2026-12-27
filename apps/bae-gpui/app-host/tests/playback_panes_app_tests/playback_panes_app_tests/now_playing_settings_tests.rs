@@ -194,10 +194,10 @@ async fn a_failed_volume_write_shows_the_stored_level(_cx: &mut TestAppContext) 
             Volume::set_volume(sources, 0.8, false, cx);
             sources.playback = Arc::new(FakePlayback {
                 line: sources.playback.line.clone(),
-                write: Some(Err(BridgeError::Diagnostic {
-                    category: BridgeErrorCategory::Internal,
-                    detail: "the store is full".into(),
-                })),
+                write: Some(Err(BridgeError::diagnostic(
+                    BridgeErrorCategory::Internal,
+                    "the store is full",
+                ))),
                 play: None,
                 settings: None,
             });

@@ -92,6 +92,19 @@ pub enum BootstrapError {
     KeychainEntitlementMissing(coven::KeychainError),
 }
 
+bae_diagnostics::kind_only_error!(BootstrapError {
+    LibraryNotFound,
+    Config,
+    Database,
+    Busy,
+    Damaged,
+    Internal,
+    ReplacementUnfinished,
+    DeletionUnfinished,
+    KeyringUnavailable,
+    KeychainEntitlementMissing,
+});
+
 /// Why reading the storage key state failed, as a bootstrap outcome.
 ///
 /// Coven types a keychain that refused *right now* apart from every other
@@ -133,7 +146,7 @@ impl BootstrapError {
             Self::KeyringUnavailable => C::KeyringLocked,
             Self::KeychainEntitlementMissing(_) => C::KeychainEntitlementMissing,
         };
-        Ok(bae_diagnostics::UiError::diagnostic(category, self))
+        Ok(bae_diagnostics::UiError::of(category, self))
     }
 
     /// A step of the open that failed in the database or over it, with

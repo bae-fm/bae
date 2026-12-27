@@ -4,7 +4,9 @@ use bae_gpui_services::oauth_linking::OAuthLinking;
 /// The text of the configuration error that rejects `settings`.
 fn rejection(settings: &[u8]) -> String {
     match OAuthLinking::parse(settings) {
-        Err(BridgeError::Diagnostic { category: BridgeErrorCategory::Config, detail }) => detail,
+        Err(BridgeError::Diagnostic { category: BridgeErrorCategory::Config, detail, .. }) => {
+            detail
+        }
         Err(error) => panic!("{error}"),
         Ok(_) => panic!("the settings are rejected"),
     }

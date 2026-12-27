@@ -47,6 +47,7 @@ public enum BaeHost {
             return try construct()
         }
         catch {
+            BaeCrashReporting.describeCrash(over: error)
             preconditionFailure("The host could not start: \(error)")
         }
     }

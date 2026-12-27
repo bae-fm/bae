@@ -216,7 +216,7 @@ impl LibraryManager {
         last: Option<&bae_sync_status::SyncStatusSnapshot>,
         snapshot: &bae_sync_status::SyncStatusSnapshot,
     ) {
-        if let Some(bae_diagnostics::UiError::Diagnostic { category, detail }) =
+        if let Some(bae_diagnostics::UiError::Diagnostic { category, detail, .. }) =
             snapshot.failure_to_log(last)
         {
             tracing::warn!(?category, "sync failure: {detail}");

@@ -1,5 +1,6 @@
 //! Why a release editor's read, apply or save, or a metadata edit, failed.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::DbError;
 
 /// Why a release editor's work, or an edit of a release's metadata or
@@ -66,6 +67,50 @@ pub enum ReleaseEditError {
     /// A refused write whose rollback or byte removal failed too.
     #[error("{operation}; cleanup also failed: {cleanup}")]
     Cleanup { operation: Box<ReleaseEditError>, cleanup: Box<ReleaseEditError> },
+}
+
+impl TypedError for ReleaseEditError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            ReleaseEditError {
+                Database,
+                Import,
+                Edit,
+                Load,
+                NoAlbumArtist,
+                ReleaseMissing,
+                AlbumMissing,
+                TrackCountChanged,
+                Stale,
+                TrackDataWouldBeLost,
+                ChangedDuringEdit,
+                PeopleChanged,
+                Identity,
+                PersonLookup,
+                Unfinished,
+                Cleanup,
+            }
+        ));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::Import(error) => error.record(fields),
+            Self::Edit(error) => error.record(fields),
+            Self::Load(error) => error.record(fields),
+            Self::Identity(refusal) => refusal.record(fields),
+            Self::PersonLookup(failed) => failed.record(fields),
+            Self::Unfinished(failed) => failed.record(fields),
+            Self::Cleanup { operation, .. } => operation.record(fields),
+            Self::NoAlbumArtist { .. }
+            | Self::ReleaseMissing { .. }
+            | Self::AlbumMissing { .. }
+            | Self::TrackCountChanged { .. }
+            | Self::Stale { .. }
+            | Self::TrackDataWouldBeLost { .. }
+            | Self::ChangedDuringEdit { .. }
+            | Self::PeopleChanged => {}
+        }
+    }
 }
 
 impl ReleaseEditError {

@@ -1,4 +1,5 @@
 use super::LocalePreferences;
+use crate::{error_kind, ErrorFields, TypedError};
 
 /// A failed operating-system locale query.
 #[derive(Debug)]
@@ -22,6 +23,13 @@ impl std::fmt::Display for LocaleReadError {
 impl std::error::Error for LocaleReadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         Some(&self.source)
+    }
+}
+
+impl TypedError for LocaleReadError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(name LocaleReadError));
+        self.source.record(fields);
     }
 }
 

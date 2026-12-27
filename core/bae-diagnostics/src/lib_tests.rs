@@ -609,7 +609,7 @@ impl BugReporter for UploadedReports {
         self.0.lock().expect("uploads mutex poisoned").push(UploadedReport {
             operation: operation.to_string(),
             detail: detail.to_string(),
-            fields: fields.iter().collect(),
+            fields: fields.recorded(),
         });
     }
 

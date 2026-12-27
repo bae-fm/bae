@@ -8,10 +8,8 @@ use super::Settings;
 #[gpui::test]
 async fn an_error_reported_to_the_settings_window_opens_its_alert(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
-    library.config_edit = Err(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test write refusal".into(),
-    });
+    library.config_edit =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "Test write refusal"));
     let mut settings = Settings::open(library).await;
     settings.read_aloud();
     assert_eq!(settings.window.alert_message(), None);

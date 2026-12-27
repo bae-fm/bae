@@ -12,6 +12,7 @@
 use crate::LibraryError;
 use bae_app_dir::{AppDir, AppDirError, RemovalLock};
 use bae_diagnostics::Diagnostics;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use std::collections::{BTreeSet, HashSet};
 use tracing::warn;
 
@@ -44,6 +45,22 @@ pub enum LibraryRemovalError {
     /// [`finish_removals`] completes it.
     #[error("the store was removed, but deleting this device's files for it failed: {0}")]
     Unfinished(#[source] LibraryError),
+}
+
+impl TypedError for LibraryRemovalError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            LibraryRemovalError { Stop, Record, Store, Closing, Unfinished }
+        ));
+        match self {
+            Self::Stop(error) | Self::Record(error) | Self::Unfinished(error) => {
+                error.record(fields)
+            }
+            Self::Store(error) => fields.cause(error.as_ref()),
+            Self::Closing { discard, .. } => fields.cause(discard.as_ref()),
+        }
+    }
 }
 
 impl LibraryRemovalError {

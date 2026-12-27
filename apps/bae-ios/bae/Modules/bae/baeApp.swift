@@ -101,7 +101,7 @@ struct BaeApp: App {
             // A keychain that won't open stops the launch as its own step, so
             // it never reads as bae failing to set itself up.
             let step: FailedStep =
-                if case BridgeError.Diagnostic(category: .keyring, detail: _) =
+                if case BridgeError.Diagnostic(category: .keyring, detail: _, fields: _) =
                     error
                 {
                     .secureStorage

@@ -24,6 +24,8 @@ pub enum BridgeArtworkUnreadable {
     Unreadable { detail: String },
 }
 
+bae_diagnostics::kind_only_error!(name BridgeArtworkUnreadable);
+
 /// A transfer line's bar, as the line's latest read left it.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeActivityBar {

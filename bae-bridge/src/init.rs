@@ -1,9 +1,13 @@
 use std::{sync::Arc, time::Duration};
 
+pub use bae_bridge_shared::BridgeErrorField;
+
 /// The reporter an app's tests read bugs back from.
 #[cfg(feature = "recording-bug-reporter")]
 pub use bae_diagnostics::RecordingBugReporter;
-pub use bae_diagnostics::{stack_addresses, BugReporter, ErrorFields, PanicDetails};
+pub use bae_diagnostics::{
+    error_kind, stack_addresses, BugReporter, ErrorFields, PanicDetails, TypedError,
+};
 use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,
     Screen, TelemetryEvent,
@@ -34,13 +38,6 @@ pub trait BridgeBugReporter: Send + Sync {
     fn report_panic(&self, operation: String, detail: String, addresses: Vec<u64>);
 }
 
-/// One field of a bug's report: its name and its value as text.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeErrorField {
-    pub name: String,
-    pub value: String,
-}
-
 /// Core's view of the platform's [`BridgeBugReporter`].
 struct PlatformBugReporter(Box<dyn BridgeBugReporter>);
 
@@ -59,10 +56,7 @@ impl PlatformBugReporter {
 
 impl BugReporter for PlatformBugReporter {
     fn report(&self, operation: &str, detail: &str, fields: &ErrorFields) {
-        let fields = fields
-            .iter()
-            .map(|(name, value)| BridgeErrorField { name: name.to_string(), value })
-            .collect();
+        let fields = BridgeErrorField::all_from_core(fields);
         self.tell(operation, |platform| {
             platform.report(operation.to_string(), detail.to_string(), fields)
         });

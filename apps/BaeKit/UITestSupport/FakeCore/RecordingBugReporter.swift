@@ -2,13 +2,17 @@
     import BaeKit
     import BaeKitStore
 
-    /// A bug reporter a test reads: it keeps the operation and the detail of
-    /// each bug reported to it, in the order they came, from whatever thread
-    /// found it.
+    /// A bug reporter a test reads: it keeps the operation, the detail and the
+    /// error's fields of each bug reported to it, in the order they came, from
+    /// whatever thread found it.
     public final class RecordingBugReporter: BridgeBugReporter, Sendable {
-        private let reported = Recorded<[(operation: String, detail: String)]>(
-            []
-        )
+        private struct Report: Sendable {
+            let operation: String
+            let detail: String
+            let fields: [BridgeErrorField]
+        }
+
+        private let reported = Recorded<[Report]>([])
 
         public init() {}
 
@@ -18,12 +22,15 @@
         /// The detail of each bug reported so far.
         public var details: [String] { reported.value.map(\.detail) }
 
+        /// The fields of each bug reported so far.
+        public var fields: [[BridgeErrorField]] { reported.value.map(\.fields) }
+
         public func report(
             operation: String,
             detail: String,
-            fields _: [BridgeErrorField]
+            fields: [BridgeErrorField]
         ) {
-            record(operation, detail)
+            record(Report(operation: operation, detail: detail, fields: fields))
         }
 
         public func reportPanic(
@@ -31,11 +38,11 @@
             detail: String,
             addresses _: [UInt64]
         ) {
-            record(operation, detail)
+            record(Report(operation: operation, detail: detail, fields: []))
         }
 
-        private func record(_ operation: String, _ detail: String) {
-            reported.change { $0.append((operation, detail)) }
+        private func record(_ report: Report) {
+            reported.change { $0.append(report) }
         }
     }
 #endif

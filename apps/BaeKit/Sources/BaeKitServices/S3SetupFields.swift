@@ -68,7 +68,8 @@ public final class S3SetupFields {
     /// which the step shows at the top.
     public func place(_ error: any Error) -> Bool {
         guard
-            case .Diagnostic(.storage(let failure), _) = error as? BridgeError,
+            case .Diagnostic(.storage(let failure), _, _) = error
+                as? BridgeError,
             let shown = DisplayError(error)
         else { return false }
         let field: Field
@@ -83,7 +84,9 @@ public final class S3SetupFields {
 
     /// The refusal of the access key `error` is, nil for any other failure.
     public static func keyRejection(_ error: any Error) -> KeyRejection? {
-        guard case .Diagnostic(.storage(let failure), _) = error as? BridgeError
+        guard
+            case .Diagnostic(.storage(let failure), _, _) = error
+                as? BridgeError
         else { return nil }
         switch failure {
         case .authentication: return .notAccepted

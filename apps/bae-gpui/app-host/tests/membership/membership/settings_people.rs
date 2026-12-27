@@ -19,7 +19,7 @@ use crate::FakeApp;
 pub(super) const BEN_ROW: &str = "person-4a1f2c3d-0000-4000-8000-000000000002";
 
 pub(super) fn refusal() -> BridgeError {
-    BridgeError::Diagnostic { category: BridgeErrorCategory::Config, detail: "Test refusal".into() }
+    BridgeError::diagnostic(BridgeErrorCategory::Config, "Test refusal")
 }
 
 /// What the app says of [`refusal`].

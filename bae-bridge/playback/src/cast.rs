@@ -65,7 +65,7 @@ forward! { BridgePlayback: save this => {
         this.library.cast_output().cast_to(&device_id, prompt).await.map_err(|error| match error {
             CastStartError::CalledOff => BridgeError::Cancelled,
             CastStartError::Failed(error) => {
-                BridgeError::categorized(error.category.clone(), error)
+                BridgeError::categorized(error.category.clone(), &error)
             }
         })
     }

@@ -42,7 +42,8 @@ fn a_full_database_reaches_a_picture_failures_report() {
     let error = ImageCacheError::Store(DbError::Sqlite(full));
     let failure = PictureFetchError::Image(CategorizedError::new(error.category(), error));
 
-    let fields: Vec<_> = ErrorFields::of(&failure).iter().collect();
+    let recorded = ErrorFields::of(&failure);
+    let fields: Vec<_> = recorded.iter().collect();
 
     assert_eq!(
         fields,

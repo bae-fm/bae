@@ -495,10 +495,10 @@ impl SectionStage {
                 .map(|key| BridgeSelectionActionFailure {
                     candidate_key: key.to_vec(),
                     name: "Folder".into(),
-                    error: BridgeError::Diagnostic {
-                        category: BridgeErrorCategory::Import,
-                        detail: "the metadata would not clear".into(),
-                    },
+                    error: BridgeError::diagnostic(
+                        BridgeErrorCategory::Import,
+                        "the metadata would not clear",
+                    ),
                 })
                 .collect();
             fixtures.action.set((request(), action, keys), vec![Ok(failures)]);

@@ -1,10 +1,10 @@
 package fm.bae.app.session
 
 import android.content.Context
-import android.system.ErrnoException
 import fm.bae.app.BaeLogger
 import fm.bae.app.BuildConfig
 import fm.bae.app.configuredBuildString
+import fm.bae.app.systemError
 import io.sentry.Sentry
 import io.sentry.SentryEvent
 import io.sentry.SentryLevel
@@ -68,18 +68,7 @@ object BaeCrashReporting {
     private fun withoutCrashText(event: SentryEvent): SentryEvent {
         if (event.level != SentryLevel.FATAL) return event
         event.exceptions?.forEach { it.value = null }
-        systemError(event.throwable)?.let { event.contexts.put("error", mapOf("system_error" to it)) }
+        event.throwable?.let(::systemError)?.let { event.contexts.put("error", mapOf("system_error" to it)) }
         return event
-    }
-
-    /** The system error number of [thrown], or of the first of its causes that has one. */
-    private fun systemError(thrown: Throwable?): Int? {
-        // A chain of causes can loop.
-        val seen = mutableSetOf<Throwable>()
-        return generateSequence(thrown) { it.cause }
-            .takeWhile(seen::add)
-            .filterIsInstance<ErrnoException>()
-            .firstOrNull()
-            ?.errno
     }
 }

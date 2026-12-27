@@ -169,7 +169,7 @@ pub fn reporting_inputs() -> (FolderInputs, std::sync::Arc<bae_diagnostics::Reco
 pub fn report_fields(
     bugs: &bae_diagnostics::RecordingBugReporter,
 ) -> Vec<Vec<(&'static str, String)>> {
-    bugs.report_fields().iter().map(|fields| fields.iter().collect()).collect()
+    bugs.report_fields().iter().map(ErrorFields::recorded).collect()
 }
 
 #[cfg(test)]

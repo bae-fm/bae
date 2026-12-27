@@ -97,7 +97,7 @@ impl Transfers {
             .map(|(release_id, error)| RefusedUpload {
                 album_title: titles.remove(&release_id),
                 release_id,
-                error: bae_diagnostics::UiError::diagnostic(error.category(), error),
+                error: bae_diagnostics::UiError::of(error.category(), &error),
             })
             .collect();
         Ok(UploadReleasesOutcome::Partial { receipt, refusals })

@@ -18,10 +18,7 @@ fn running(url: &str) -> BridgeServerStatus {
 }
 
 fn refusal() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test configuration refusal".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::Config, "Test configuration refusal")
 }
 
 /// A library whose MCP server is on at its default port, running.
@@ -251,10 +248,10 @@ async fn retry_reads_the_mcp_status_again(_cx: &mut TestAppContext) {
     let mut settings = open_automation(FakeLibrary::new("library-1")).await;
     assert!(shows(&mut settings, "Disabled"));
     let servers = settings.app.host.libraries[0].servers.clone();
-    servers.fail_mcp_status(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "The status cannot be read.".into(),
-    });
+    servers.fail_mcp_status(BridgeError::diagnostic(
+        BridgeErrorCategory::DatabaseBusy,
+        "The status cannot be read.",
+    ));
     settings.app.settle().expect("the failure shows");
     servers.set_mcp_status(BridgeServerStatus::Disabled);
     let retry = button(&mut settings, "Retry");

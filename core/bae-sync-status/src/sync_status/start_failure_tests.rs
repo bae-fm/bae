@@ -8,7 +8,7 @@ use bae_store::test_fixtures::temp_db;
 use coven::{DropboxAccess, OAuthAccess, StorageFailure as F};
 
 fn failure(category: C) -> UiError {
-    UiError::Diagnostic { category, detail: "the start failed".to_string() }
+    UiError::diagnostic(category, "the start failed")
 }
 
 /// The failed start the store reads back.

@@ -350,8 +350,17 @@ fn discarding_an_installation_that_is_not_there_is_refused() {
     }
 }
 
-fn diagnostic(category: bae_bridge_shared::BridgeErrorCategory) -> BridgeError {
-    BridgeError::Diagnostic { category, detail: "x".into() }
+/// What a damaged library's failed open carries: the error's text for the
+/// person, and its type for a report.
+fn damaged() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: bae_bridge_shared::BridgeErrorCategory::DatabaseDamaged,
+        detail: "x".into(),
+        fields: vec![bae_bridge_shared::BridgeErrorField {
+            name: "kind".into(),
+            value: "BootstrapError::Damaged".into(),
+        }],
+    }
 }
 
 /// Each failed open becomes the `BridgeOpenError` case that names what the
@@ -368,7 +377,7 @@ fn a_failed_open_names_what_the_app_offers_next() {
     };
     assert_eq!(
         crossed(OpenFailure::ResetFromCloud(BootstrapError::Damaged("x".into()))),
-        ("reset", None, diagnostic(C::DatabaseDamaged))
+        ("reset", None, damaged())
     );
     assert_eq!(
         crossed(OpenFailure::Failed(BootstrapError::ReplacementUnfinished(
@@ -393,7 +402,7 @@ fn a_failed_open_names_what_the_app_offers_next() {
     );
     assert_eq!(
         crossed(OpenFailure::Failed(BootstrapError::Damaged("x".into()))),
-        ("failed", None, diagnostic(C::DatabaseDamaged))
+        ("failed", None, damaged())
     );
     assert!(matches!(
         crossed(OpenFailure::Failed(BootstrapError::LibraryNotFound("library".into()))),

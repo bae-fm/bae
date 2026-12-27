@@ -190,10 +190,10 @@ async fn a_second_removal_adds_to_the_first(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_refused_removal_fades_the_row_in(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open_with(all_covered(1..=3), None, |fake| {
-        fake.queue_edit = Some(Err(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::Database,
-            detail: "Test removal refusal".into(),
-        }));
+        fake.queue_edit = Some(Err(BridgeError::diagnostic(
+            BridgeErrorCategory::Database,
+            "Test removal refusal",
+        )));
     })
     .await;
     queue.decode_covers();
@@ -242,10 +242,8 @@ async fn a_dropped_row_moves_from_its_old_place(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_refused_move_takes_the_row_back_on_the_spring(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open_with(all_covered(1..=4), None, |fake| {
-        fake.queue_move = Some(Err(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::Database,
-            detail: "Test move refusal".into(),
-        }));
+        fake.queue_move =
+            Some(Err(BridgeError::diagnostic(BridgeErrorCategory::Database, "Test move refusal")));
     })
     .await;
     queue.decode_covers();

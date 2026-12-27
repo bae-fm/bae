@@ -8,6 +8,7 @@
 
 mod auth;
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::configure_store;
 use tokio::sync::watch;
 
@@ -17,6 +18,16 @@ pub enum RestoreFromCodeError {
     Cancelled,
     #[error("restore failed: {0}")]
     Restore(#[source] Box<coven::BootstrapError>),
+}
+
+impl TypedError for RestoreFromCodeError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, RestoreFromCodeError { Cancelled, Restore }));
+        match self {
+            Self::Restore(error) => fields.cause(error.as_ref()),
+            Self::Cancelled => {}
+        }
+    }
 }
 
 impl RestoreFromCodeError {

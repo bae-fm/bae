@@ -47,10 +47,7 @@ async fn save_as_opens_the_save_panel(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn playlist_read_details_shows_the_cause(_cx: &mut TestAppContext) {
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "Test read failure".into(),
-    };
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "Test read failure");
     let cause = failure.display_error(&english()).expect("a failed read has a line").line;
     let mut stage = Stage::open(one_side(4, BridgeTrackRating::Hidden), |library| {
         playlists(library);

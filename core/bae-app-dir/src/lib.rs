@@ -384,10 +384,11 @@ impl AppDir {
                     Ok(storage) => LibraryState::Openable(storage),
                     Err(error) => {
                         tracing::warn!(store = %store.id, %error, "a library's settings can't be read");
-                        LibraryState::Unreadable(bae_diagnostics::UiError::diagnostic(
-                            bae_diagnostics::sync_category(&error),
-                            format_args!("Storage error: {error}"),
-                        ))
+                        LibraryState::Unreadable(bae_diagnostics::UiError::Diagnostic {
+                            category: bae_diagnostics::sync_category(&error),
+                            detail: format!("Storage error: {error}"),
+                            fields: bae_diagnostics::ErrorFields::of(&error),
+                        })
                     }
                 },
             };

@@ -4472,12 +4472,15 @@ reason = "GPUI checks in several tests what one Mac test checks."
 [[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AppBugTests.swift::aReportHasNoneOfItsErrorsText",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AppBugTests.swift::aReportOfABridgeErrorHasItsFields",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AppBugTests.swift::aReportOfAPlatformErrorHasItsTypeAndCodes",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AppBugTests.swift::aReportOfASwiftErrorHasNoneOfItsValues",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/BaeCrashReportingTests.swift::aBugReportKeepsItsOperation",
 ]
 gpui = [
     "apps/bae-gpui/src/diagnostics_tests.rs::bug_reports_preserve_operation_and_privacy",
 ]
-reason = "The Mac app checks in one test that a report keeps its operation and in another that it has none of its error's text, and one GPUI test checks both."
+reason = "The Mac app checks in several tests that a report keeps its operation, has its error's fields and has none of its error's text, and one GPUI test checks these."
 
 [[pair]]
 mac = [

@@ -24,8 +24,10 @@ impl BridgeAppDir {
     /// fails when it cannot.
     #[uniffi::constructor]
     pub fn new(home: String) -> Result<Arc<Self>, BridgeError> {
-        let inner = bae_app_dir::AppDir::under_home(std::path::Path::new(&home))
-            .map_err(BridgeError::config)?;
+        let inner =
+            bae_app_dir::AppDir::under_home(std::path::Path::new(&home)).map_err(|error| {
+                BridgeError::categorized(bae_diagnostics::UiErrorCategory::Config, &error)
+            })?;
         Ok(Arc::new(Self { inner }))
     }
 }
@@ -39,7 +41,9 @@ impl BridgeAppDir {
     /// removed with what it holds once the host built over it ends.
     #[uniffi::constructor]
     pub fn temporary() -> Result<Arc<Self>, BridgeError> {
-        let inner = bae_app_dir::AppDir::temporary().map_err(BridgeError::config)?;
+        let inner = bae_app_dir::AppDir::temporary().map_err(|error| {
+            BridgeError::categorized(bae_diagnostics::UiErrorCategory::Config, &error)
+        })?;
         Ok(Arc::new(Self { inner }))
     }
 }

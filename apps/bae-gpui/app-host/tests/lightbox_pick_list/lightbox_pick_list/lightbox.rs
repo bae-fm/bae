@@ -373,10 +373,7 @@ const PAIR: &[&str] = &["front", "back"];
 const THREE: &[&str] = &["front", "middle", "back"];
 /// A failure that the lightbox offers to Retry.
 fn busy() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "busy".to_owned(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "busy")
 }
 
 /// A point of the stage beside a square picture.
@@ -574,10 +571,7 @@ async fn a_lone_picture_has_no_arrows_or_strip(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn core_failures_keep_their_error(_cx: &mut TestAppContext) {
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Internal,
-        detail: "no".to_owned(),
-    };
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Internal, "no");
     let mut stage = Stage::failing(Err(failure)).await;
     assert!(stage.texts().contains(&"Could not load the image".to_owned()));
     assert!(!stage.has("lightbox-retry"));

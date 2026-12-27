@@ -9,7 +9,7 @@ use super::{
 };
 
 fn diagnostic(category: Category, detail: &str) -> BridgeError {
-    BridgeError::Diagnostic { category, detail: detail.into() }
+    BridgeError::diagnostic(category, detail)
 }
 
 #[test]

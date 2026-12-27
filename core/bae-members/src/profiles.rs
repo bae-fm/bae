@@ -1,6 +1,7 @@
 //! Profiles belong to coven members; private data belongs to their
 //! self-only circle.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::{DbError, Store};
 use bae_store::{ReadContext, WriteContext};
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
@@ -166,6 +167,17 @@ pub enum ProfileError {
     EmptyName,
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
+}
+
+impl TypedError for ProfileError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields
+            .kind(error_kind!(self, ProfileError { NotRegistered, Missing, EmptyName, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotRegistered | Self::Missing | Self::EmptyName => {}
+        }
+    }
 }
 
 /// A bug the store carried back, which the store reported as it returned;

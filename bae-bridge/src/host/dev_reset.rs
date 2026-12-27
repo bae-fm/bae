@@ -63,11 +63,12 @@ impl BridgeHost {
                 &crate::screens::ClosingFeed::new(None).steps(),
             )
             .await
-            .map_err(|error| {
-                BridgeError::categorized(
-                    error.category(),
-                    format!("dev reset: removing library {store} didn't finish: {error}"),
-                )
+            .map_err(|error| BridgeError::Diagnostic {
+                category: bae_bridge_shared::BridgeErrorCategory::from_core(error.category()),
+                detail: format!("dev reset: removing library {store} didn't finish: {error}"),
+                fields: bae_bridge_shared::BridgeErrorField::all_from_core(
+                    &bae_diagnostics::ErrorFields::of(&error),
+                ),
             })?;
             removed.insert(store);
         }
@@ -89,12 +90,17 @@ impl BridgeHost {
         steps.uncounted(Step::ForgettingDeviceSecrets);
         tracing::info!("dev reset: deleting this device's secrets");
         self.coven.delete_device_secrets().map_err(|error| {
-            BridgeError::categorized(bae_diagnostics::key_category(&error), error)
+            BridgeError::categorized(
+                bae_diagnostics::key_category(&error),
+                &bae_diagnostics::ByCause(&error),
+            )
         })?;
 
         steps.uncounted(Step::ClearingAppData);
         tracing::info!("dev reset: emptying bae's directory");
-        self.app_dir.clear().map_err(BridgeError::internal)?;
+        self.app_dir.clear().map_err(|error| {
+            BridgeError::categorized(bae_diagnostics::UiErrorCategory::Internal, &error)
+        })?;
 
         steps.uncounted(Step::CreatingLibrary);
         let name = bae_bridge_shared::from_app::name(&profile.library_name)?;

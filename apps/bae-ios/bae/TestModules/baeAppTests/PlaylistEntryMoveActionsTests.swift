@@ -99,7 +99,7 @@ final class PlaylistEntryMoveActionsTests: HostedTestCase {
             library.calls(startingWith: "playlistEntries.setId"),
             [RecordedCall("playlistEntries.setId", playlist)]
         )
-        if case .Diagnostic(_, let detail) = refusal {
+        if case .Diagnostic(_, let detail, _) = refusal {
             // The alert with the failure covers the list.
             _ = try await screen.element(.any(containing: detail))
             try await screen.settledTap(.button("OK"))

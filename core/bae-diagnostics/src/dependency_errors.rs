@@ -414,6 +414,31 @@ impl TypedError for coven::SyncError {
     }
 }
 
+impl TypedError for coven::SyncFailure {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            coven::SyncFailure {
+                UpdateRequired,
+                Removed,
+                DeviceIdInUse,
+                Storage,
+                Operation,
+                Other,
+            }
+        ));
+        match self {
+            // `source` would give the `Arc`, which `cause` can't name.
+            Self::Storage(error) => error.record(fields),
+            Self::Other(error) => fields.cause(error.as_ref()),
+            Self::UpdateRequired(_)
+            | Self::Removed(_)
+            | Self::DeviceIdInUse(_)
+            | Self::Operation(_) => {}
+        }
+    }
+}
+
 impl TypedError for coven::FileReadError {
     fn record(&self, fields: &mut ErrorFields) {
         fields.kind(error_kind!(
@@ -621,6 +646,28 @@ impl<R: TypedError> TypedError for bae_store::WriteError<R> {
                 fields.kind(error_kind!(name bae_store::WriteError::FileCleanup));
                 write.record(fields);
             }
+        }
+    }
+}
+
+crate::kind_only_error!(name bae_util::name_key::InvalidLanguage);
+
+impl TypedError for bae_util::worker_thread::WorkerEnd {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, bae_util::worker_thread::WorkerEnd { Returned, Panicked }));
+        match self {
+            Self::Panicked(bug) => bug.record(fields),
+            Self::Returned => {}
+        }
+    }
+}
+
+impl TypedError for bae_util::name_key::TagListError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, bae_util::name_key::TagListError { Invalid, Repeated }));
+        match self {
+            Self::Invalid(error) => error.record(fields),
+            Self::Repeated(_) => {}
         }
     }
 }

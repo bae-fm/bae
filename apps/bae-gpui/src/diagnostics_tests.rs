@@ -280,7 +280,9 @@ fn a_release_names_the_telemetry_stamps_it_lacks() {
 fn bug_reports_preserve_operation_and_privacy() {
     use std::{sync::mpsc, thread};
 
-    use bae_gpui_bae_kit::{diagnostics::AppBug, BugReporter, ErrorFields};
+    use bae_gpui_bae_kit::{
+        diagnostics::AppBug, BridgeErrorCategory, BridgeErrorField, BugReporter, ErrorFields,
+    };
 
     use super::{BugEvent, CrashCapture};
 
@@ -293,7 +295,7 @@ fn bug_reports_preserve_operation_and_privacy() {
     struct Sent {
         operation: String,
         detail: String,
-        fields: Vec<(&'static str, String)>,
+        fields: Vec<(String, String)>,
         addresses: Vec<usize>,
     }
 
@@ -304,7 +306,7 @@ fn bug_reports_preserve_operation_and_privacy() {
                 .send(Sent {
                     operation: event.operation.into(),
                     detail: event.detail.into(),
-                    fields: event.fields.iter().collect(),
+                    fields: event.fields.iter().map(|(name, value)| (name.into(), value)).collect(),
                     addresses: event.addresses.into(),
                 })
                 .unwrap();
@@ -319,7 +321,7 @@ fn bug_reports_preserve_operation_and_privacy() {
         let printed = read_terminal(&mut log_child(
             "diagnostics::tests::bug_reports_preserve_operation_and_privacy",
         ));
-        assert_eq!(printed.matches("The GPUI app reported a bug").count(), 1, "{printed}");
+        assert_eq!(printed.matches("The GPUI app reported a bug").count(), 3, "{printed}");
         assert!(printed.contains(PRIVATE), "{printed}");
         return;
     }
@@ -337,24 +339,49 @@ fn bug_reports_preserve_operation_and_privacy() {
     let error = io::Error::other(PRIVATE);
     let bug = AppBug::of_error("The desktop message could not be resolved", &error);
     reporter.bug_reports().report(APP, bug);
+    let field =
+        |name: &str, value: &str| BridgeErrorField { name: name.into(), value: value.into() };
+    let locked = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::DatabaseBusy,
+        detail: format!("database is locked: {PRIVATE}"),
+        fields: vec![field("kind", "bae_store::DbError::Sqlite"), field("sqlite_code", "5")],
+    };
+    let bug = AppBug::of_error("The row could not be saved", &locked);
+    reporter.bug_reports().report("Save a row", bug);
+    // The second error of every system says that a file is not there.
+    let absent = io::Error::from_raw_os_error(2);
+    let bug = AppBug::of_error("The file could not be read", &absent);
+    reporter.bug_reports().report("Stat a file", bug);
     assert!(std::panic::catch_unwind(|| panic!("{PRIVATE}")).is_err());
     drop(guard);
 
     let mut reports: Vec<_> = receive.try_iter().collect();
-    assert_eq!(reports.len(), 4, "{reports:?}");
+    assert_eq!(reports.len(), 6, "{reports:?}");
     reports.sort_by(|left, right| left.operation.cmp(&right.operation));
     assert_eq!(reports[0].operation, BUG);
     assert_eq!(reports[0].detail, DETAIL);
     assert_eq!(reports[1].operation, "Read the library");
-    assert_eq!(reports[1].fields, [("system_error", "28".to_owned())]);
+    let sent = |name: &str, value: &str| (name.to_owned(), value.to_owned());
+    assert_eq!(reports[1].fields, [sent("system_error", "28")]);
     assert_eq!(reports[2].operation, APP);
     let type_name = std::any::type_name::<io::Error>();
     assert_eq!(
         reports[2].detail,
         format!("The desktop message could not be resolved ({type_name})")
     );
-    assert_eq!(reports[3].operation, "work outside every catch");
-    assert!(reports[3].detail.contains("diagnostics_tests.rs:"), "{}", reports[3].detail);
+    assert_eq!(reports[2].fields, [sent("kind", "std::io::ErrorKind::Other")]);
+    assert_eq!(reports[3].operation, "Save a row");
+    assert_eq!(
+        reports[3].fields,
+        [sent("kind", "bae_store::DbError::Sqlite"), sent("sqlite_code", "5")]
+    );
+    assert_eq!(reports[4].operation, "Stat a file");
+    assert_eq!(
+        reports[4].fields,
+        [sent("kind", "std::io::ErrorKind::NotFound"), sent("system_error", "2")]
+    );
+    assert_eq!(reports[5].operation, "work outside every catch");
+    assert!(reports[5].detail.contains("diagnostics_tests.rs:"), "{}", reports[5].detail);
     for Sent { operation, detail, fields, addresses } in reports {
         assert!(!addresses.is_empty(), "{operation}");
         assert!(!operation.contains(PRIVATE));

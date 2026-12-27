@@ -435,7 +435,7 @@ final class HeldReleaseEditForm {
             }
         }
         catch {
-            if case .Diagnostic(.internal, _) = error as? BridgeError {
+            if case .Diagnostic(.internal, _, _) = error as? BridgeError {
                 logger.reportBug(
                     operation: "pick a CUE sheet's place",
                     detail: AppBug(

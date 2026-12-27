@@ -173,10 +173,8 @@ async fn a_track_queued_twice_moves_by_its_own_entry(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_refused_move_puts_the_row_back(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open_with(entries(&["a", "b", "c"]), None, |fake| {
-        fake.queue_move = Some(Err(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::Database,
-            detail: "Test move refusal".into(),
-        }));
+        fake.queue_move =
+            Some(Err(BridgeError::diagnostic(BridgeErrorCategory::Database, "Test move refusal")));
     })
     .await;
     queue.window.app.host.line.hold("reorder_entry");
@@ -249,10 +247,10 @@ async fn a_playing_from_row_dropped_on_up_next_adds_its_track(_cx: &mut TestAppC
 /// The queue whose read of what's playing from failed.
 async fn failed_read() -> QueueWindow {
     QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
-        fake.upcoming = Some(FakeUpcomingAnswer::Fails(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::DatabaseBusy,
-            detail: "Test read failure".into(),
-        }));
+        fake.upcoming = Some(FakeUpcomingAnswer::Fails(BridgeError::diagnostic(
+            BridgeErrorCategory::DatabaseBusy,
+            "Test read failure",
+        )));
     })
     .await
 }
@@ -824,10 +822,7 @@ async fn a_drop_between_unread_rows(_cx: &mut TestAppContext) {
         fake.upcoming = Some(FakeUpcomingAnswer::FailsAfter {
             entries: entries(&["a", "b", "c", "d"]),
             read: 2,
-            error: BridgeError::Diagnostic {
-                category: BridgeErrorCategory::DatabaseBusy,
-                detail: "Test read failure".into(),
-            },
+            error: BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "Test read failure"),
         });
     })
     .await;

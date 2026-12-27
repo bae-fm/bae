@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_services::{
-    qr_code_decoder::qr_payload,
+    qr_code_decoder::{qr_payload, QrDecodeError},
     scanner_camera::{CameraFailure, CameraFrames, ScannerCamera},
 };
 use gpui::{
@@ -170,11 +170,7 @@ impl GpuiWelcomeAddCodeScanning {
 
     /// The decoder failed on a picture, though each picture either reads or
     /// shows no code.
-    fn picture_unreadable(
-        &mut self,
-        error: impl std::error::Error + 'static,
-        cx: &mut Context<Self>,
-    ) {
+    fn picture_unreadable(&mut self, error: QrDecodeError, cx: &mut Context<Self>) {
         let bug = AppBug::of_error("A camera picture could not be read for a code", &error);
         let failure = BridgeError::internal(&bug);
         self.bug_reporter.report("Read a camera picture for a code", bug);

@@ -33,7 +33,7 @@ impl BridgeHost {
     ) -> Result<Vec<coven::SavedRestoreEntry>, BridgeError> {
         bae_app_base::saved_restore_codes(&self.coven, &self.diagnostics)
             .await
-            .map_err(|error| BridgeError::categorized(error.category(), error))
+            .map_err(|error| BridgeError::categorized(error.category(), &error))
     }
 
     /// Delete `store`'s saved restore code, on the caller's task.
@@ -43,7 +43,10 @@ impl BridgeHost {
     ) -> Result<(), BridgeError> {
         self.coven.forget_saved_restore_code(store).await.map_err(|error| {
             let error = coven::task::reported(&self.diagnostics, error);
-            BridgeError::categorized(bae_diagnostics::bootstrap_category(&error), error)
+            BridgeError::categorized(
+                bae_diagnostics::bootstrap_category(&error),
+                &bae_diagnostics::ByCause(&error),
+            )
         })
     }
 }
@@ -363,7 +366,7 @@ impl BridgeHost {
                             .map(|join| Arc::new(BridgeUnfinishedJoin { join }))
                             .collect()
                     })
-                    .map_err(|error| BridgeError::categorized(error.category(), error))
+                    .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
     }
@@ -384,7 +387,7 @@ impl BridgeHost {
                 )
                 .await
                 .map(|join| join.map(|join| Arc::new(BridgeUnfinishedJoin { join })))
-                .map_err(|error| BridgeError::categorized(error.category(), error))
+                .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
     }
@@ -410,7 +413,7 @@ impl BridgeHost {
                     &self.diagnostics,
                 )
                 .await
-                .map_err(|error| BridgeError::categorized(error.category(), error))
+                .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
     }
@@ -460,7 +463,7 @@ impl BridgeHost {
                             .map(|restore| Arc::new(BridgeUnfinishedRestore { restore }))
                             .collect()
                     })
-                    .map_err(|error| BridgeError::categorized(error.category(), error))
+                    .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
     }

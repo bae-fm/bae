@@ -64,10 +64,7 @@ fn cover() -> BridgeRemoteCover {
 
 /// The library's refusal of a command or a read, with its cause.
 fn library_refusal() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Database,
-        detail: "the store is locked".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::Database, "the store is locked")
 }
 
 fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board {

@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
 };
 
-use crate::{BugReporter, CauseChain, ErrorFields};
+use crate::{BugReporter, CauseChain, ErrorFields, TypedError};
 
 /// What the app's code says of a bug.
 pub struct AppBug {
@@ -22,10 +22,12 @@ pub struct AppBug {
 /// What the log adds to a bug's description.
 enum LocalDetail {
     Text(String),
-    /// The error the bug is of. Its type's name leaves the device with the description.
+    /// The error the bug is of. Its type's name leaves the device with the description, and its
+    /// fields, which have none of its text.
     Error {
         type_name: &'static str,
         text: String,
+        fields: ErrorFields,
     },
 }
 
@@ -36,9 +38,11 @@ impl AppBug {
     }
 
     /// A bug that `error` is: its text and causes stay on the device.
-    pub fn of_error<E: Error + 'static>(detail: &'static str, error: &E) -> Self {
+    pub fn of_error<E: Error + TypedError + 'static>(detail: &'static str, error: &E) -> Self {
         let text = CauseChain(error).to_string();
-        Self { detail, local: Some(LocalDetail::Error { type_name: type_name::<E>(), text }) }
+        let fields = ErrorFields::of(error);
+        let local = LocalDetail::Error { type_name: type_name::<E>(), text, fields };
+        Self { detail, local: Some(local) }
     }
 
     /// The part of the bug that leaves the device.
@@ -46,6 +50,14 @@ impl AppBug {
         match &self.local {
             Some(LocalDetail::Error { type_name, .. }) => format!("{} ({type_name})", self.detail),
             Some(LocalDetail::Text(_)) | None => self.detail.to_owned(),
+        }
+    }
+
+    /// What the report says of the bug's error: none, when the bug is of no error.
+    fn fields(&self) -> ErrorFields {
+        match &self.local {
+            Some(LocalDetail::Error { fields, .. }) => fields.clone(),
+            Some(LocalDetail::Text(_)) | None => ErrorFields::default(),
         }
     }
 }
@@ -84,7 +96,7 @@ impl BugReports {
         let bug = bug.into();
         let backtrace = Backtrace::force_capture();
         tracing::error!(target: "bae_gpui", operation, detail = %bug, %backtrace, "The GPUI app reported a bug");
-        self.0.report(operation, &bug.upload_description(), &ErrorFields::default());
+        self.0.report(operation, &bug.upload_description(), &bug.fields());
     }
 }
 

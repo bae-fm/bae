@@ -261,7 +261,7 @@ impl StartFailure {
     /// Why the last attempt to start sync failed.
     pub(super) fn into_error(self) -> Result<UiError, DbError> {
         let category = self.category()?;
-        Ok(UiError::Diagnostic { category, detail: self.detail })
+        Ok(UiError::diagnostic(category, self.detail))
     }
 
     fn category(&self) -> Result<UiErrorCategory, DbError> {
@@ -349,7 +349,8 @@ impl SyncStatus {
         &self,
         failure: UiError,
     ) -> Result<(), StartFailureRecordError> {
-        let UiError::Diagnostic { category, detail } = failure;
+        // The row keeps the failure as text, so its fields end here.
+        let UiError::Diagnostic { category, detail, fields: _ } = failure;
         let row = FailureColumns::of(&category)?.row(detail);
         self.store
             .change_host_tables(move |rows| {

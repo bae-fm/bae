@@ -483,10 +483,7 @@ impl QueueWindow {
 
     /// Core could not read its queue status.
     pub(super) fn fail_status_read(&mut self) {
-        let error = BridgeError::Diagnostic {
-            category: BridgeErrorCategory::DatabaseBusy,
-            detail: "Test read failure".into(),
-        };
+        let error = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "Test read failure");
         let store = self.store.clone();
         self.window
             .app

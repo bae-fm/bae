@@ -237,9 +237,7 @@ pub fn make_ben_admin(
 
 /// Has each write to the library's people fail from here on.
 pub fn refuse_writes(members: &FakeMemberSettings) {
-    let refusal = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "the fixture refuses the write".into(),
-    };
+    let refusal =
+        BridgeError::diagnostic(BridgeErrorCategory::Config, "the fixture refuses the write");
     members.replies.lock().expect("the replies are unpoisoned").write = Err(refusal);
 }

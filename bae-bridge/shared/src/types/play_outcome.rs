@@ -58,7 +58,7 @@ pub fn bridge_play_outcome_key(outcome: &BridgePlayOutcome) -> Option<String> {
 /// shows it in the Internal category.
 impl From<bae_playback::SetVolumeError> for super::BridgeError {
     fn from(error: bae_playback::SetVolumeError) -> Self {
-        Self::categorized(error.category(), error)
+        Self::categorized(error.category(), &error)
     }
 }
 
@@ -68,7 +68,7 @@ impl From<bae_playback::QueueEditError> for super::BridgeError {
     fn from(error: bae_playback::QueueEditError) -> Self {
         match error {
             bae_playback::QueueEditError::Queue(error) => error.into(),
-            error => Self::categorized(error.category(), error),
+            error => Self::categorized(error.category(), &error),
         }
     }
 }
@@ -81,7 +81,7 @@ impl From<bae_playback::PlayError> for super::BridgeError {
         match error {
             bae_playback::PlayError::Queue(error) => error.into(),
             gone @ (bae_playback::PlayError::Stopped(_) | bae_playback::PlayError::Ended(_)) => {
-                Self::diagnostic(super::BridgeErrorCategory::Internal, gone)
+                Self::categorized(bae_diagnostics::UiErrorCategory::Internal, &gone)
             }
         }
     }

@@ -120,6 +120,14 @@ public final class CoreBugReporter: BridgeBugReporter, Sendable {
         fields: [BridgeErrorField]
     ) {
         scope.setExtra(value: operation, key: "operation")
+        setErrorContext(scope, fields: fields)
+    }
+
+    /// Puts the `fields` of an error on `scope` as the context `error`.
+    static func setErrorContext(
+        _ scope: Scope,
+        fields: [BridgeErrorField]
+    ) {
         guard !fields.isEmpty else { return }
         scope.setContext(
             value: Dictionary(
@@ -203,8 +211,22 @@ public final class BugReports: Observable, Sendable {
         reporter.report(
             operation: "\(operation)",
             detail: bug.uploadDescription,
-            fields: []
+            fields: bug.fields
         )
+    }
+}
+
+extension BaeCrashReporting {
+    /// Call this before stopping the process over `error`: it puts the error's
+    /// fields on the process's scope, which the SDK writes into the crash's
+    /// report. The report has none of the error's text.
+    public static func describeCrash(over error: any Error) {
+        SentrySDK.configureScope { scope in
+            CoreBugReporter.setErrorContext(
+                scope,
+                fields: AppBug.errorFields(of: error)
+            )
+        }
     }
 }
 

@@ -30,7 +30,10 @@ impl BridgeLibraryRemoval {
         match removal {
             Ok(()) => Ok(Self::Removed),
             Err(error @ E::Unfinished(_)) => Ok(Self::Unfinished {
-                removal: BridgeUnfinishedRemoval::new(error.category(), &error, true),
+                removal: BridgeUnfinishedRemoval::new(
+                    BridgeError::categorized(error.category(), &error),
+                    true,
+                ),
             }),
             Err(error @ (E::Stop(_) | E::Record(_) | E::Store(_) | E::Closing { .. })) => {
                 Err(BridgeError::categorized(error.category(), &error))
@@ -40,18 +43,8 @@ impl BridgeLibraryRemoval {
 }
 
 impl BridgeUnfinishedRemoval {
-    pub(crate) fn new(
-        category: bae_diagnostics::UiErrorCategory,
-        why: &dyn std::fmt::Display,
-        files_remain: bool,
-    ) -> Self {
-        Self {
-            error: BridgeError::diagnostic(
-                bae_bridge_shared::BridgeErrorCategory::from_core(category),
-                why,
-            ),
-            files_remain,
-        }
+    pub(crate) fn new(error: BridgeError, files_remain: bool) -> Self {
+        Self { error, files_remain }
     }
 }
 

@@ -353,7 +353,7 @@ impl BridgePlayback {
                 self.library.playback().save_state().await.map_err(|error| match error {
                     SaveStateError::Write(error) => BridgeError::from(error),
                     SaveStateError::Stopped(_) => {
-                        BridgeError::diagnostic(BridgeErrorCategory::Internal, error)
+                        BridgeError::categorized(bae_diagnostics::UiErrorCategory::Internal, &error)
                     }
                 })
             })

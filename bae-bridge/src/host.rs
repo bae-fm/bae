@@ -321,7 +321,9 @@ impl BridgeHost {
             .thread_stack_size(16 * 1024 * 1024)
             .enable_all()
             .build()
-            .map_err(BridgeError::internal)?;
+            .map_err(|error| {
+                BridgeError::categorized(bae_diagnostics::UiErrorCategory::Internal, &error)
+            })?;
         let operations =
             bae_bridge_shared::OperationRuntime::new(runtime.handle().clone(), diagnostics.clone());
         Ok(Arc::new(Self {
@@ -545,8 +547,10 @@ impl BridgeHost {
                 .await?;
                 Ok(removal.map(|removal| {
                     crate::BridgeUnfinishedRemoval::new(
-                        removal.category(),
-                        &removal,
+                        BridgeError::diagnostic(
+                            bae_bridge_shared::BridgeErrorCategory::from_core(removal.category()),
+                            &removal,
+                        ),
                         removal.files_remain(),
                     )
                 }))
@@ -770,7 +774,7 @@ impl BridgeHost {
 #[uniffi::export]
 pub fn set_temporary_directory(directory: String) -> Result<(), BridgeError> {
     bae_app_base::set_temporary_directory(std::path::Path::new(&directory))
-        .map_err(|error| BridgeError::categorized(error.category(), error))
+        .map_err(|error| BridgeError::categorized(error.category(), &error))
 }
 
 /// Open the library `library_id`, writing the open's steps into `opening`'s
@@ -821,10 +825,10 @@ fn installation(
 ) -> Result<coven::Coven, BridgeError> {
     app_dir.coven(diagnostics.bug_sink(), files).map_err(|error| {
         diagnostics.event(TelemetryEvent::KeyringInitFailed {});
-        BridgeError::Diagnostic {
-            category: bae_bridge_shared::BridgeErrorCategory::Keyring,
-            detail: error.to_string(),
-        }
+        BridgeError::categorized(
+            bae_diagnostics::UiErrorCategory::Keyring,
+            &bae_diagnostics::ByCause(&error),
+        )
     })
 }
 

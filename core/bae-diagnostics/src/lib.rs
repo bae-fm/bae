@@ -51,7 +51,7 @@ pub use resized_image::ResizeError;
 pub use telemetry::*;
 #[cfg(any(test, feature = "test-utils"))]
 pub use typed_error::FULL_DISK_SYSTEM_ERROR;
-pub use typed_error::{ErrorFields, ErrorKind, LocalDetail, TypedError};
+pub use typed_error::{ByCause, ErrorFields, ErrorKind, LocalDetail, TypedError};
 pub use ui_error::{
     CategorizedError, GroupingBlockReason, LookupFailure, UiError, UiErrorCategory, UiErrorClass,
 };

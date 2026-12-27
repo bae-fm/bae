@@ -5,10 +5,10 @@ use super::{strings, LocalizedFailure};
 use crate::strings::Strings;
 
 fn refused() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::CandidateImportInProgress,
-        detail: "the import is already running".into(),
-    }
+    BridgeError::diagnostic(
+        BridgeErrorCategory::CandidateImportInProgress,
+        "the import is already running",
+    )
 }
 
 fn line(command: BridgePaneCommand, strings: &Strings) -> String {
@@ -54,10 +54,8 @@ fn reading_file_tags_says_so() {
 #[test]
 fn the_cause_stays() {
     let strings = strings("en-US");
-    let error = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Database,
-        detail: "the lookups could not be saved".into(),
-    };
+    let error =
+        BridgeError::diagnostic(BridgeErrorCategory::Database, "the lookups could not be saved");
     let failure = BridgePaneFailure { command: BridgePaneCommand::ChangeLookups, error };
 
     let shown = failure.display_error(&strings).expect("pane failure");

@@ -139,10 +139,7 @@ async fn cancels_dropping_track_data(_cx: &mut TestAppContext) {
 }
 
 fn track_data_lost() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::TrackDataWouldBeLost,
-        detail: "1 track".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::TrackDataWouldBeLost, "1 track")
 }
 
 #[gpui::test]
@@ -185,10 +182,10 @@ async fn resets_to_file_metadata(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn refuses_to_reset_missing_file_metadata(_cx: &mut TestAppContext) {
-    let missing = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Import,
-        detail: "track-1.flac is not on this device, so bae can't read its tags".into(),
-    };
+    let missing = BridgeError::diagnostic(
+        BridgeErrorCategory::Import,
+        "track-1.flac is not on this device, so bae can't read its tags",
+    );
     let line = error_line(&missing);
     let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
         editing.file_tags_failure.replace(Some(missing));
@@ -258,11 +255,11 @@ async fn clears_metadata(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn refuses_to_save_cleared_metadata(_cx: &mut TestAppContext) {
-    let refusal = || BridgeError::Diagnostic {
-        category: BridgeErrorCategory::InvalidEdit {
-            reason: BridgeValidationReason::EmptyAlbumTitle,
-        },
-        detail: "The album has no title.".into(),
+    let refusal = || {
+        BridgeError::diagnostic(
+            BridgeErrorCategory::InvalidEdit { reason: BridgeValidationReason::EmptyAlbumTitle },
+            "The album has no title.",
+        )
     };
     let mut editor = SavedEditor::open_answering(form(), cleared, move |editing| {
         editing.answer_saves(move |_, _| Err(refusal()))
@@ -277,9 +274,11 @@ async fn refuses_to_save_cleared_metadata(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn refuses_to_save_changed_release(_cx: &mut TestAppContext) {
-    let stale = || BridgeError::Diagnostic {
-        category: BridgeErrorCategory::ReleaseChangedSinceOpened,
-        detail: "The release changed after the editor opened.".into(),
+    let stale = || {
+        BridgeError::diagnostic(
+            BridgeErrorCategory::ReleaseChangedSinceOpened,
+            "The release changed after the editor opened.",
+        )
     };
     let mut editor = SavedEditor::open_answering(form(), changed, move |editing| {
         editing.answer_saves(move |_, _| Err(stale()))
@@ -298,10 +297,10 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
     let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
         editing.answer_saves(|_, _| {
             let reason = BridgeValidationReason::EmptyAlbumTitle;
-            Err(BridgeError::Diagnostic {
-                category: BridgeErrorCategory::InvalidEdit { reason },
-                detail: "The album has no title.".into(),
-            })
+            Err(BridgeError::diagnostic(
+                BridgeErrorCategory::InvalidEdit { reason },
+                "The album has no title.",
+            ))
         })
     })
     .await;

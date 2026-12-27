@@ -171,7 +171,7 @@ async fn retry_reads_the_files_again(_cx: &mut TestAppContext) {
     let storage = sheet.storage.clone();
     sheet.actions.stage.counted(storage_sheet_answer("Fail the files' read"), |_| {
         let category = BridgeErrorCategory::DatabaseBusy;
-        let busy = BridgeError::Diagnostic { category, detail: "database is locked".into() };
+        let busy = BridgeError::diagnostic(category, "database is locked");
         storage.release_files_read().owe(Err(busy));
     });
     assert!(!sheet.shows("release-file-table"));

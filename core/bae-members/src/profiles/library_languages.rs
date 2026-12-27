@@ -3,6 +3,7 @@
 //! anyone else's write on every device (an admin-only table).
 
 use super::*;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::WriteStatements;
 
 /// The language the library's first write sets.
@@ -38,6 +39,17 @@ pub enum LibraryLanguageError {
     Tags(#[from] bae_util::name_key::TagListError),
     #[error(transparent)]
     Database(bae_store::DbError),
+}
+
+impl TypedError for LibraryLanguageError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, LibraryLanguageError { NotAdmin, Empty, Tags, Database }));
+        match self {
+            Self::Tags(error) => error.record(fields),
+            Self::Database(error) => error.record(fields),
+            Self::NotAdmin | Self::Empty => {}
+        }
+    }
 }
 
 impl From<DbError> for LibraryLanguageError {

@@ -1,5 +1,6 @@
 use super::*;
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::live_results::UndeliveredChanges;
 
 use bae_util::worker_thread::{WorkerEnd, WorkerThread};
@@ -52,6 +53,17 @@ pub enum PlayError {
     Ended(#[source] WorkerEnd),
 }
 
+impl TypedError for PlayError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, PlayError { Queue, Stopped, Ended }));
+        match self {
+            Self::Queue(error) => error.record(fields),
+            Self::Ended(end) => end.record(fields),
+            Self::Stopped(_) => {}
+        }
+    }
+}
+
 /// Where a play command's answer goes.
 pub(crate) type PlayReply = oneshot::Sender<Result<PlayOutcome, PlayError>>;
 
@@ -62,6 +74,16 @@ pub enum SaveStateError {
     Write(#[from] bae_store::DbError),
     #[error("The playback service stopped before it answered the save")]
     Stopped(#[from] oneshot::error::RecvError),
+}
+
+impl TypedError for SaveStateError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SaveStateError { Write, Stopped }));
+        match self {
+            Self::Write(error) => error.record(fields),
+            Self::Stopped(_) => {}
+        }
+    }
 }
 
 /// Why a queue command failed. A command naming an entry the queue no longer
@@ -80,6 +102,17 @@ pub enum QueueEditError {
     /// down, or ended on a bug reported as it happened.
     #[error("the playback service had ended")]
     Ended(#[source] WorkerEnd),
+}
+
+impl TypedError for QueueEditError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, QueueEditError { Queue, Stopped, Ended }));
+        match self {
+            Self::Queue(error) => error.record(fields),
+            Self::Ended(end) => end.record(fields),
+            Self::Stopped(_) => {}
+        }
+    }
 }
 
 impl QueueEditError {
@@ -114,6 +147,16 @@ pub enum SetVolumeError {
     /// the volume.
     #[error("playback stopped storing what it does before it stored the volume")]
     NotStored,
+}
+
+impl TypedError for SetVolumeError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SetVolumeError { NotANumber, Stopped, Ended, NotStored }));
+        match self {
+            Self::Ended(end) => end.record(fields),
+            Self::NotANumber(_) | Self::Stopped(_) | Self::NotStored => {}
+        }
+    }
 }
 
 impl SetVolumeError {

@@ -105,9 +105,7 @@ impl BridgePeople {
     ) -> Result<Arc<crate::PersonShownTextSubscription>, BridgeError> {
         Ok(crate::screens::person_shown_text(
             self.services.subscribe_person_shown_text(&person_id, &device_language).map_err(
-                |error| {
-                    BridgeError::diagnostic(bae_bridge_shared::BridgeErrorCategory::Config, error)
-                },
+                |error| BridgeError::categorized(bae_diagnostics::UiErrorCategory::Config, &error),
             )?,
             self.runtime.clone(),
         ))

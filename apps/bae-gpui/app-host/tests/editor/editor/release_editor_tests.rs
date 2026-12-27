@@ -173,10 +173,10 @@ fn deletes_track_data(editing: &FakeReleaseEditing) -> Rc<RefCell<Vec<String>>> 
     editing.answer_saves(move |form, accepts_track_data_loss| {
         given.borrow_mut().push(form.values.album_title.clone());
         if !accepts_track_data_loss {
-            return Err(BridgeError::Diagnostic {
-                category: BridgeErrorCategory::TrackDataWouldBeLost,
-                detail: "2 tracks".into(),
-            });
+            return Err(BridgeError::diagnostic(
+                BridgeErrorCategory::TrackDataWouldBeLost,
+                "2 tracks",
+            ));
         }
         let mut written = form.clone();
         written.changed = false;

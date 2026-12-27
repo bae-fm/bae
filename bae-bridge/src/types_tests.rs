@@ -134,7 +134,7 @@ mod conversion_roundtrip {
         let taken =
             GroupingBlock::FolderFilesTaken { folder: "Album".into(), release: "Disc 1".into() };
         let refused = BridgeError::from(ImportError::GroupingBlocked { reason: taken.clone() });
-        let BridgeError::Diagnostic { category, detail } = &refused else {
+        let BridgeError::Diagnostic { category, detail, fields } = &refused else {
             panic!("a block is a diagnostic with its own line: {refused:?}");
         };
         assert_eq!(
@@ -146,7 +146,19 @@ mod conversion_roundtrip {
             "core.import.grouping.folder_files_taken"
         );
         assert!(detail.contains("Album") && detail.contains("Disc 1"), "{detail}");
-        assert_eq!(BridgeError::from(&taken), refused);
+        let BridgeError::Diagnostic { category: alone, detail: alone_detail, .. } =
+            BridgeError::from(&taken)
+        else {
+            panic!("a block is a diagnostic with its own line");
+        };
+        assert_eq!((&alone, &alone_detail), (category, detail));
+        assert_eq!(
+            fields[..],
+            [crate::BridgeErrorField {
+                name: "kind".into(),
+                value: "ImportError::GroupingBlocked > GroupingBlock::FolderFilesTaken".into(),
+            }]
+        );
 
         let unbuildable =
             BridgeError::from(&GroupingBlock::Unbuildable { detail: "no playable tracks".into() });
@@ -178,6 +190,26 @@ fn a_database_fault_is_not_prefixed_twice() {
         panic!("diagnostic")
     };
     assert_eq!(detail, expected);
+}
+
+/// An app reports a bug of the bridge's error with the fields of the error
+/// behind it.
+#[test]
+fn a_database_error_crosses_with_its_fields() {
+    let full_disk = std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR);
+    let BridgeError::Diagnostic { fields, .. } =
+        BridgeError::from(bae_store::DbError::Io(full_disk))
+    else {
+        panic!("diagnostic")
+    };
+    let field = |name: &str, value: String| crate::BridgeErrorField { name: name.into(), value };
+    assert_eq!(
+        fields,
+        [
+            field("kind", "bae_store::DbError::Io > std::io::ErrorKind::StorageFull".into()),
+            field("system_error", bae_diagnostics::FULL_DISK_SYSTEM_ERROR.to_string()),
+        ]
+    );
 }
 
 /// A database failure holding a bug, which its owner reported as it

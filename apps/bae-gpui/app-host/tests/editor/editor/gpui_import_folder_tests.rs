@@ -36,10 +36,7 @@ const ROW_GONE: &str =
     "Could not change that track: That row no longer exists, so bae did not save your text.";
 
 pub(super) fn unreadable() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Import,
-        detail: "the disc would not read".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::Import, "the disc would not read")
 }
 
 /// The pane on Find online, listing the matches.
@@ -378,10 +375,8 @@ async fn title_typed_in_a_row_that_goes_is_refused(
     stage.window.input("Focus the unnamed row", |input| input.click("track-title-track-2"));
     stage.type_text("Hidden Track");
     assert!(stage.calls("change_candidate_track").is_empty());
-    let gone = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::TypedRowGone,
-        detail: "the draft has no such row".into(),
-    };
+    let gone =
+        BridgeError::diagnostic(BridgeErrorCategory::TypedRowGone, "the draft has no such row");
     stage.window.app.host.line.refuse_next("change_candidate_track", gone);
 
     stage.window.app.counted(import_pane_remove_typed_track(), |_| {

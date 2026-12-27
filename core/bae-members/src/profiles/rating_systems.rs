@@ -6,6 +6,7 @@
 use super::*;
 use crate::collections::Stars;
 use crate::profiles::TrackRating;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::WriteStatements;
 
 /// How the library shows the ratings of albums, or of tracks. Each person's
@@ -73,6 +74,16 @@ pub enum RatingSystemError {
     NotAdmin,
     #[error(transparent)]
     Database(bae_store::DbError),
+}
+
+impl TypedError for RatingSystemError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, RatingSystemError { NotAdmin, Database }));
+        match self {
+            Self::Database(error) => error.record(fields),
+            Self::NotAdmin => {}
+        }
+    }
 }
 
 impl From<DbError> for RatingSystemError {

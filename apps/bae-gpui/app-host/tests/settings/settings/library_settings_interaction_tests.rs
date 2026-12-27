@@ -65,17 +65,11 @@ fn synced_library() -> FakeLibrary {
 }
 
 fn busy() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "Test busy read".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "Test busy read")
 }
 
 fn refusal() -> BridgeError {
-    BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test write refusal".into(),
-    }
+    BridgeError::diagnostic(BridgeErrorCategory::Config, "Test write refusal")
 }
 
 /// The Settings window of `library` on its Library pane.

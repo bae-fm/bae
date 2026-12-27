@@ -1,4 +1,5 @@
 use super::super::*;
+use bae_diagnostics::{ErrorFields, TypedError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSortDirection {
@@ -67,22 +68,66 @@ pub enum BridgeError {
     NotFound { entity: BridgeEntityKind, id: String },
     /// A diagnostic failure. The UI shows a generic per-category line; `detail`
     /// is the opaque Rust error chain for logs / a copyable disclosure, never
-    /// translated.
+    /// translated. `fields` are what a bug's report may say of the error, and
+    /// are empty when core has the failure only as text.
     #[error("{category:?}: {detail}")]
-    Diagnostic { category: BridgeErrorCategory, detail: String },
+    Diagnostic {
+        category: BridgeErrorCategory,
+        detail: String,
+        #[uniffi(default)]
+        fields: Vec<BridgeErrorField>,
+    },
+}
+
+/// One field of a bug's report: its name and its value as text.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeErrorField {
+    pub name: String,
+    pub value: String,
+}
+
+/// An app reports a bug of the bridge's error with the fields core gave it.
+impl TypedError for BridgeError {
+    fn record(&self, fields: &mut ErrorFields) {
+        if let BridgeError::Diagnostic { fields: recorded, .. } = self {
+            for field in recorded {
+                fields.carry(&field.name, &field.value);
+            }
+        }
+    }
+}
+
+impl BridgeErrorField {
+    pub fn all_from_core(fields: &ErrorFields) -> Vec<Self> {
+        fields.iter().map(|(name, value)| Self { name: name.to_string(), value }).collect()
+    }
 }
 
 impl BridgeError {
+    /// A failure that the caller has only as text: a bug's report has no
+    /// field of it.
     pub fn diagnostic(category: BridgeErrorCategory, detail: impl std::fmt::Display) -> Self {
-        BridgeError::Diagnostic { category, detail: detail.to_string() }
+        BridgeError::Diagnostic { category, detail: detail.to_string(), fields: Vec::new() }
     }
-    /// A core failure in the class core gave it, `category`, with `detail`
-    /// as its untranslated text.
-    pub fn categorized(
+    /// A core failure in the class core gave it, `category`.
+    pub fn categorized<E: TypedError + ?Sized>(
         category: bae_diagnostics::UiErrorCategory,
-        detail: impl std::fmt::Display,
+        error: &E,
     ) -> Self {
-        Self::diagnostic(BridgeErrorCategory::from_core(category), detail)
+        Self::from_core(bae_diagnostics::UiError::of(category, error))
+    }
+    /// A core failure in the class `category`, whose detail names a database
+    /// fault once.
+    pub fn of_fault(
+        category: bae_diagnostics::UiErrorCategory,
+        error: impl DatabaseFault + TypedError,
+    ) -> Self {
+        let fields = BridgeErrorField::all_from_core(&ErrorFields::of(&error));
+        BridgeError::Diagnostic {
+            category: BridgeErrorCategory::from_core(category),
+            detail: error.database_fault(),
+            fields,
+        }
     }
     /// A failed database read or write, carrying the fault alone.
     ///
@@ -96,10 +141,18 @@ impl BridgeError {
     /// the bug it is, and any other as what the database met: busy,
     /// damaged or refused.
     pub fn database_query(
-        error: impl DatabaseFault + bae_store::database_failure::FailedDatabaseCall,
+        error: impl DatabaseFault + bae_store::database_failure::FailedDatabaseCall + TypedError,
     ) -> Self {
         let category = bae_diagnostics::database_category(&error);
-        Self::categorized(category, error.database_fault())
+        Self::of_fault(category, error)
+    }
+    pub fn from_core(error: bae_diagnostics::UiError) -> Self {
+        let bae_diagnostics::UiError::Diagnostic { category, detail, fields } = error;
+        BridgeError::Diagnostic {
+            category: BridgeErrorCategory::from_core(category),
+            detail,
+            fields: BridgeErrorField::all_from_core(&fields),
+        }
     }
     pub fn config(detail: impl std::fmt::Display) -> Self {
         Self::diagnostic(BridgeErrorCategory::Config, detail)
@@ -113,7 +166,9 @@ impl BridgeError {
     pub fn unfinished(reported: bae_util::task_failure::TaskFailed) -> Self {
         match reported {
             bae_util::task_failure::TaskFailed::Shutdown(_) => Self::ShuttingDown,
-            panicked @ bae_util::task_failure::TaskFailed::Panicked(_) => Self::internal(panicked),
+            panicked @ bae_util::task_failure::TaskFailed::Panicked(_) => {
+                Self::categorized(bae_diagnostics::UiErrorCategory::Internal, &panicked)
+            }
         }
     }
 }
@@ -165,7 +220,7 @@ pub fn bridge_error_line_key(error: &BridgeError) -> Option<String> {
 pub fn bridge_error_shown_detail(error: &BridgeError) -> Option<String> {
     match error {
         BridgeError::Cancelled | BridgeError::ShuttingDown | BridgeError::NotFound { .. } => None,
-        BridgeError::Diagnostic { category, detail } => {
+        BridgeError::Diagnostic { category, detail, .. } => {
             category.detail_adds_to_line().then(|| detail.clone())
         }
     }
@@ -201,18 +256,6 @@ pub fn bridge_error_retry_can_help(error: &BridgeError) -> bool {
 // bridge can't police a pinned crate's field list — and stay dotted reads.
 // =========================================================================
 
-mirror_enum! {
-    /// `Cancelled` and `NotFound` are the bridge's own: core reports a
-    /// cancellation through the operation's result rather than as a `UiError`,
-    /// and the only missing entity anyone is told about — the library the
-    /// bootstrap could not open — is found before a `UiError` exists.
-    BridgeError = bae_diagnostics::UiError,
-    from_core: pub fn,
-    variants: {
-        Diagnostic { category: (BridgeErrorCategory), detail },
-    },
-}
-
 /// A failed config read or write, in the class core gave it: a setting the
 /// person can fix, or a write that never finished.
 /// A subscription's end is the caller's cancellation; a failed read is a
@@ -232,7 +275,7 @@ impl From<bae_records::SortLanguageError> for BridgeError {
     fn from(error: bae_records::SortLanguageError) -> Self {
         match error {
             bae_records::SortLanguageError::Invalid(error) => {
-                BridgeError::diagnostic(BridgeErrorCategory::Config, error)
+                BridgeError::categorized(bae_diagnostics::UiErrorCategory::Config, &error)
             }
             bae_records::SortLanguageError::Database(error) => error.into(),
         }
@@ -241,7 +284,7 @@ impl From<bae_records::SortLanguageError> for BridgeError {
 
 impl From<bae_preferences::PreferencesError> for BridgeError {
     fn from(error: bae_preferences::PreferencesError) -> Self {
-        BridgeError::categorized(error.category(), error)
+        BridgeError::categorized(error.category(), &error)
     }
 }
 
@@ -249,7 +292,7 @@ impl From<bae_preferences::PreferencesError> for BridgeError {
 /// gave it.
 impl From<bae_preferences::SecretError> for BridgeError {
     fn from(error: bae_preferences::SecretError) -> Self {
-        BridgeError::categorized(error.category(), error)
+        BridgeError::categorized(error.category(), &error)
     }
 }
 
@@ -257,38 +300,28 @@ impl From<bae_preferences::SecretError> for BridgeError {
 #[cfg(desktop)]
 impl From<bae_import::ReleaseEditError> for BridgeError {
     fn from(error: bae_import::ReleaseEditError) -> Self {
-        let category = error.category();
-        let detail = match error {
-            bae_import::ReleaseEditError::Database(error) => error.database_fault(),
-            error => error.to_string(),
-        };
-        BridgeError::categorized(category, detail)
+        BridgeError::of_fault(error.category(), error)
     }
 }
 
 /// A transfer, an export or a save that failed, in the class core gave it.
 impl From<bae_transfers::TransferError> for BridgeError {
     fn from(error: bae_transfers::TransferError) -> Self {
-        let category = error.category();
-        let detail = match error {
-            bae_transfers::TransferError::Database(error) => error.database_fault(),
-            error => error.to_string(),
-        };
-        BridgeError::categorized(category, detail)
+        BridgeError::of_fault(error.category(), error)
     }
 }
 
 /// A library image that could not be read, in the class core gave it.
 impl From<bae_records::ImageReadError> for BridgeError {
     fn from(error: bae_records::ImageReadError) -> Self {
-        BridgeError::categorized(error.category(), error)
+        BridgeError::categorized(error.category(), &error)
     }
 }
 
 /// A failed read or write of bae's directory, in the class core gave it.
 impl From<bae_app_dir::AppDirError> for BridgeError {
     fn from(error: bae_app_dir::AppDirError) -> Self {
-        BridgeError::categorized(error.category(), error)
+        BridgeError::categorized(error.category(), &error)
     }
 }
 
@@ -329,14 +362,13 @@ impl From<bae_app_base::LibraryError> for BridgeError {
         ) {
             return BridgeError::Cancelled;
         }
-        let category = error.category();
-        BridgeError::categorized(category, error.database_fault())
+        BridgeError::of_fault(error.category(), error)
     }
 }
 
 impl From<coven::StoreCreationError> for BridgeError {
     fn from(error: coven::StoreCreationError) -> Self {
-        BridgeError::categorized(bae_diagnostics::creation_category(&error), error)
+        BridgeError::categorized(bae_diagnostics::creation_category(&error), &error)
     }
 }
 
@@ -401,6 +433,25 @@ impl DatabaseFault for bae_store::DbError {
                 coven::CovenError::Database(inner) => inner.to_string(),
                 other => other.to_string(),
             },
+            other => other.to_string(),
+        }
+    }
+}
+
+#[cfg(desktop)]
+impl DatabaseFault for bae_import::ReleaseEditError {
+    fn database_fault(self) -> String {
+        match self {
+            Self::Database(error) => error.database_fault(),
+            other => other.to_string(),
+        }
+    }
+}
+
+impl DatabaseFault for bae_transfers::TransferError {
+    fn database_fault(self) -> String {
+        match self {
+            Self::Database(error) => error.database_fault(),
             other => other.to_string(),
         }
     }

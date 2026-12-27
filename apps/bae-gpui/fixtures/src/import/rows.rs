@@ -355,10 +355,10 @@ pub(super) fn found(northbound: Northbound, list: FoundList) -> Vec<BridgeImport
     let failed = Row {
         placement: BridgeTriagePlacement::Failed,
         import_status: Some(BridgeTriageImportStatus::Error {
-            error: BridgeError::Diagnostic {
-                category: BridgeErrorCategory::Import,
-                detail: "Could not read 03 Second Floor.flac".into(),
-            },
+            error: BridgeError::diagnostic(
+                BridgeErrorCategory::Import,
+                "Could not read 03 Second Floor.flac",
+            ),
         }),
         ..Row::pending(
             Folder::PaperLanterns,

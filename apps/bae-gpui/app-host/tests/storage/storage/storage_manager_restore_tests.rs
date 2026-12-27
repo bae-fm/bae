@@ -12,10 +12,7 @@ use crate::{component_window::enabled_within, test_strings::english};
 /// waits for the file.
 #[gpui::test]
 async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
-    let refusal = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Config,
-        detail: "Test refusal".into(),
-    };
+    let refusal = BridgeError::diagnostic(BridgeErrorCategory::Config, "Test refusal");
     let waiting = waiting_for("Track.flac", vec![file("track")]);
     let mut test = InspectorTest::open(waiting).await;
     test.handle.sync().replies.lock().unwrap().outbox = Err(refusal.clone());

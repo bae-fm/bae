@@ -7,7 +7,7 @@ use bae_import::ImportError;
 fn unexpected_import_data_is_distinct_from_domain_refusals() {
     let error = ImportError::CoverArt { detail: "unsupported image decoder".into() };
     let expected_detail = error.to_string();
-    let BridgeError::Diagnostic { category, detail } = BridgeError::from(error) else {
+    let BridgeError::Diagnostic { category, detail, .. } = BridgeError::from(error) else {
         panic!("unexpected data must retain a diagnostic");
     };
     assert_eq!(detail, expected_detail);
@@ -26,7 +26,7 @@ fn a_catalog_answer_bae_cannot_read_names_the_catalog() {
         )),
     ] {
         let expected_detail = error.to_string();
-        let BridgeError::Diagnostic { category, detail } = BridgeError::from(error) else {
+        let BridgeError::Diagnostic { category, detail, .. } = BridgeError::from(error) else {
             panic!("an unreadable answer must retain a diagnostic");
         };
         assert_eq!(detail, expected_detail);
@@ -41,7 +41,7 @@ fn a_catalog_answer_bae_cannot_read_names_the_catalog() {
 fn internal_import_failure_retains_its_category() {
     let error = ImportError::Internal { detail: "missing prepared bytes".into() };
     assert!(matches!(BridgeError::from(error), BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Internal, detail
+        category: BridgeErrorCategory::Internal, detail, ..
     } if detail.contains("missing prepared bytes")));
 }
 
@@ -224,15 +224,14 @@ async fn actual_artwork_data_failure_reaches_the_bridge_with_its_detail() {
     );
     let detail = error.to_string();
     assert!(detail.contains("not a valid image"), "{detail}");
+    let BridgeError::Diagnostic { category, detail: crossed, .. } = BridgeError::from(error) else {
+        panic!("diagnostic")
+    };
     assert_eq!(
-        BridgeError::from(error),
-        BridgeError::Diagnostic {
-            category: BridgeErrorCategory::CatalogAnswerUnreadable {
-                catalog: "images.example".to_string(),
-            },
-            detail,
-        }
+        category,
+        BridgeErrorCategory::CatalogAnswerUnreadable { catalog: "images.example".to_string() }
     );
+    assert_eq!(crossed, detail);
     server.await.unwrap();
 }
 
@@ -240,8 +239,7 @@ async fn actual_artwork_data_failure_reaches_the_bridge_with_its_detail() {
 /// a cancellation or a library that isn't there.
 #[test]
 fn retry_helps_only_where_core_says_it_can() {
-    let diagnostic =
-        |category| BridgeError::Diagnostic { category, detail: "the database's fault".into() };
+    let diagnostic = |category| BridgeError::diagnostic(category, "the database's fault");
     assert!(bridge_error_retry_can_help(&diagnostic(BridgeErrorCategory::DatabaseBusy)));
     assert!(!bridge_error_retry_can_help(&diagnostic(BridgeErrorCategory::DatabaseDamaged)));
     assert!(bridge_error_retry_can_help(&diagnostic(BridgeErrorCategory::Storage {

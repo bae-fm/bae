@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
 /// Setting this person's avatar failed: the picked image, or the
 /// profile's write.
@@ -8,6 +9,16 @@ pub enum AvatarError {
     Resize(#[from] bae_diagnostics::ResizeError),
     #[error(transparent)]
     Profile(#[from] ProfileError),
+}
+
+impl TypedError for AvatarError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, AvatarError { Resize, Profile }));
+        match self {
+            Self::Resize(error) => error.record(fields),
+            Self::Profile(error) => error.record(fields),
+        }
+    }
 }
 
 impl AvatarError {

@@ -176,7 +176,7 @@ extension MacImportIdentify {
         -> DisplayError?
     {
         guard let displayed = DisplayError(error) else { return nil }
-        if case BridgeError.Diagnostic(let category, _) = error,
+        if case BridgeError.Diagnostic(let category, _, _) = error,
             case .metadataTrackCount = category
         {
             return displayed

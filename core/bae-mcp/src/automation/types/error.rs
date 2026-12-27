@@ -131,7 +131,8 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
 impl From<bae_diagnostics::UiError> for AutomationError {
     fn from(value: bae_diagnostics::UiError) -> Self {
         use bae_diagnostics::{UiError, UiErrorCategory};
-        let UiError::Diagnostic { category, detail } = value;
+        // An MCP answer is no bug's report: it has no use for the fields.
+        let UiError::Diagnostic { category, detail, fields: _ } = value;
         match category {
             UiErrorCategory::Database
             | UiErrorCategory::DatabaseBusy

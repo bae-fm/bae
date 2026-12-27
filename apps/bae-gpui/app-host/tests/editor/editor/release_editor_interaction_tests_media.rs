@@ -62,10 +62,7 @@ async fn a_failed_document_read_says_why(_cx: &mut TestAppContext) {
         let part = view.read(cx).expect("the window is open").part.read(cx);
         (part.alert.clone(), part.answer.clone())
     });
-    *answer.borrow_mut() = Err(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "busy".into(),
-    });
+    *answer.borrow_mut() = Err(BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "busy"));
 
     fixture.input("Open the log", |window| window.click("release-file-rip.log"));
 

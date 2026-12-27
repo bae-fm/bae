@@ -244,10 +244,7 @@ pub fn selection_offers(counts: &[(BridgeCandidateAction, u64)]) -> Vec<BridgeSe
 pub fn unreadable_list() -> FakeLibrary {
     let mut library = library();
     watching(&mut library, Vec::new(), FakeCandidates::default(), &[]);
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "database is locked".into(),
-    };
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "database is locked");
     library.import_list.pages.set(request(BridgeTriageTab::Pending), vec![Err(failure)]);
     library
 }
@@ -266,10 +263,10 @@ pub fn remove_discogs_key(library: &mut FakeLibrary) {
 /// Has core refuse the read of Northbound's cover at the size the lightbox of a window `width`
 /// points wide asks for, at a scale of two, as a file that it may not open.
 pub fn refuse_cover(host: &FakeBridgeHost, width: u32) {
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Import,
-        detail: "opening cover.jpg failed: permission denied".into(),
-    };
+    let failure = BridgeError::diagnostic(
+        BridgeErrorCategory::Import,
+        "opening cover.jpg failed: permission denied",
+    );
     let source = BridgeCoverImageSource::Local { file: rows::scanned("Northbound") };
     let images = &host.libraries[0].images;
     images.answer_picture(source, width * 2, BridgePictureFit::Contain, Err(failure));

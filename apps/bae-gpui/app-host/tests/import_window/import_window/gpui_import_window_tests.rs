@@ -485,10 +485,8 @@ async fn keeps_the_editor_of_a_release_that_moves_to_another_album(_cx: &mut Tes
 #[gpui::test]
 async fn retries_the_read_of_an_imported_release(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Import,
-        detail: "the release would not read".into(),
-    };
+    let failure =
+        BridgeError::diagnostic(BridgeErrorCategory::Import, "the release would not read");
     stage.editing.open_failure.replace(Some(failure));
     stage.select(&[FIRST]);
     stage.answer(imported_release(ALBUM));

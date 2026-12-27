@@ -356,10 +356,8 @@ async fn leaving_the_pane_leaves_the_key_saving(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_saved_key_that_cannot_be_read_offers_retry(_cx: &mut TestAppContext) {
     let library = fixture::saved_key(BridgeDiscogsTokenStatus::Unvalidated);
-    library.discogs.lock().unwrap().read_refusal = Some(BridgeError::Diagnostic {
-        category: BridgeErrorCategory::KeyringLocked,
-        detail: "The keyring is locked".into(),
-    });
+    library.discogs.lock().unwrap().read_refusal =
+        Some(BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The keyring is locked"));
     let mut settings = open_import(library).await;
     let shown = settings.texts();
     assert!(

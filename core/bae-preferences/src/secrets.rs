@@ -2,6 +2,7 @@
 //! server's password, which this device keeps in its keychain through coven's
 //! host secrets and never in the `preferences` row.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::Store;
 
 /// The keychain name of the MCP server's bearer token.
@@ -17,6 +18,16 @@ pub enum SecretError {
     Keyring(#[from] coven::KeyError),
     #[error(transparent)]
     Unfinished(#[from] bae_util::task_failure::TaskFailed),
+}
+
+impl TypedError for SecretError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SecretError { Keyring, Unfinished }));
+        match self {
+            Self::Keyring(error) => fields.cause(error),
+            Self::Unfinished(failed) => failed.record(fields),
+        }
+    }
 }
 
 impl SecretError {
