@@ -7,10 +7,13 @@ use std::{
     time::Duration,
 };
 
+use bae_gpui::diagnostics::{BugEvent, CrashCapture};
+use bae_gpui_bae_kit::ErrorFields;
 use object::Object;
 use serde_json::Value;
 
 mod native_capture;
+mod release_diagnostics;
 
 const CHILD_TEST: &str = "BAE_TEST_NATIVE_CRASH";
 const ARGUMENT: &str = "synthetic-private-crash-argument";
@@ -102,6 +105,83 @@ fn a_bug_with_no_field_has_no_error_context() {
     assert!(child.wait().unwrap().success());
     assert!(event["contexts"]["bug"].is_object(), "{event}");
     assert!(event["contexts"].get("error").is_none(), "{event}");
+}
+
+#[test]
+fn a_release_with_no_stamps_starts_no_capture() {
+    let error = release_diagnostics::start_capture().err().unwrap();
+    assert_eq!(
+        error.to_string(),
+        "The release did not set BAE_SENTRY_DSN, BAE_VERSION, BAE_GIT_COMMIT"
+    );
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "Crashpad needs its own temporary database")]
+fn the_release_sends_a_bug_with_its_errors_fields() {
+    if let Some(session) = child_session() {
+        let mut fields = ErrorFields::default();
+        fields.set("system_error", &28);
+        let mut capture: Box<dyn CrashCapture> = Box::new(session);
+        capture.capture(BugEvent {
+            operation: "Read an index",
+            detail: "The index entry was invalid",
+            fields: &fields,
+            addresses: &[crash as *const () as usize],
+        });
+        capture.close().unwrap();
+        return;
+    }
+
+    let database = tempfile::tempdir().unwrap();
+    let receiver = TcpListener::bind("127.0.0.1:0").unwrap();
+    let test = "the_release_sends_a_bug_with_its_errors_fields";
+    let mut child = test_child(test, database.path(), &receiver);
+    let (envelope, event) = receive_event(&receiver);
+    assert!(child.wait().unwrap().success());
+    assert!(envelope.contains("Read an index"), "{envelope}");
+    assert!(envelope.contains("The index entry was invalid"), "{envelope}");
+    assert_eq!(event["contexts"]["error"]["system_error"], "28", "{event}");
+    let frames = event["threads"]["values"][0]["stacktrace"]["frames"].as_array().unwrap();
+    assert_eq!(frames.len(), 1, "{event}");
+}
+
+#[test]
+#[cfg(unix)]
+#[expect(clippy::disallowed_methods, reason = "the test reads a temporary directory")]
+fn the_crash_database_is_a_private_folder_in_the_home_directory() {
+    use std::os::unix::fs::MetadataExt;
+    let home = tempfile::tempdir().unwrap();
+    let database = release_diagnostics::crash_database(Some(home.path().into())).unwrap();
+    assert_eq!(database, home.path().join(".bae-crashes"));
+    assert_eq!(fs::metadata(database).unwrap().mode() & 0o777, 0o700);
+}
+
+#[test]
+#[cfg(windows)]
+fn the_crash_database_is_a_folder_in_local_app_data() {
+    let local_app_data = tempfile::tempdir().unwrap();
+    let parent = local_app_data.path().into();
+    let database = release_diagnostics::crash_database(Some(parent)).unwrap();
+    assert_eq!(database, local_app_data.path().join("bae-crashes"));
+    assert!(database.is_dir());
+}
+
+#[cfg(unix)]
+const NO_DATABASE_PARENT: &str = "Could not find the home directory for crash reports";
+#[cfg(windows)]
+const NO_DATABASE_PARENT: &str = "Could not find the local app data directory for crash reports";
+
+#[test]
+fn a_relative_parent_folder_has_no_crash_database() {
+    let error = release_diagnostics::crash_database(Some("relative".into())).unwrap_err();
+    assert_eq!(error.to_string(), NO_DATABASE_PARENT);
+}
+
+#[test]
+fn an_unset_parent_folder_has_no_crash_database() {
+    let error = release_diagnostics::crash_database(None).unwrap_err();
+    assert_eq!(error.to_string(), NO_DATABASE_PARENT);
 }
 
 /// The envelope that the session posts, and the bug's event in it.

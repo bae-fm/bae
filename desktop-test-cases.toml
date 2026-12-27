@@ -1718,9 +1718,15 @@ reason = "macOS gives a running app one language, and the Windows and Linux app 
 tests = [
     "apps/bae-gpui/src/diagnostics_tests.rs::crash_close_waits_for_the_active_callback",
     "apps/bae-gpui/src/diagnostics_tests.rs::crash_initialization_failure_leaves_local_logging_available",
+    "apps/bae-gpui/src/native_crash_tests.rs::a_relative_parent_folder_has_no_crash_database",
+    "apps/bae-gpui/src/native_crash_tests.rs::a_release_with_no_stamps_starts_no_capture",
+    "apps/bae-gpui/src/native_crash_tests.rs::an_unset_parent_folder_has_no_crash_database",
     "apps/bae-gpui/src/native_crash_tests.rs::native_crash_matches_the_module",
+    "apps/bae-gpui/src/native_crash_tests.rs::the_crash_database_is_a_folder_in_local_app_data",
+    "apps/bae-gpui/src/native_crash_tests.rs::the_crash_database_is_a_private_folder_in_the_home_directory",
+    "apps/bae-gpui/src/native_crash_tests.rs::the_release_sends_a_bug_with_its_errors_fields",
 ]
-reason = "The Sentry SDK reports the Mac app's crashes, and the Windows and Linux app runs Crashpad's handler and sends its reports itself."
+reason = "The Sentry SDK reports the Mac app's crashes, and the Windows and Linux app makes its own crash database, runs Crashpad's handler and sends its reports itself."
 
 [[one_app]]
 tests = [

@@ -1,8 +1,14 @@
-use std::{env, io, path::PathBuf};
+use std::{env, ffi::OsString, io, path::PathBuf};
 
 use bae_gpui::diagnostics::{self, BugEvent, CrashBuild, CrashCapture};
 
 use crate::native_capture::Session;
+
+/// The variable that names the folder the crash database is in.
+#[cfg(target_os = "linux")]
+const DATABASE_PARENT: &str = "HOME";
+#[cfg(windows)]
+const DATABASE_PARENT: &str = "LOCALAPPDATA";
 
 pub(super) fn start_capture() -> io::Result<Option<Box<dyn CrashCapture>>> {
     let build = CrashBuild::stamped(
@@ -10,7 +16,7 @@ pub(super) fn start_capture() -> io::Result<Option<Box<dyn CrashCapture>>> {
         option_env!("BAE_VERSION"),
         option_env!("BAE_GIT_COMMIT"),
     )?;
-    let database = crash_database()?;
+    let database = crash_database(env::var_os(DATABASE_PARENT))?;
     let session = Session::start(&database, build.dsn, build.version, build.commit)?;
     Ok(Some(Box::new(session)))
 }
@@ -30,8 +36,8 @@ impl CrashCapture for Session {
 }
 
 #[cfg(target_os = "linux")]
-fn crash_database() -> io::Result<PathBuf> {
-    let directory = env::var_os("HOME")
+pub(super) fn crash_database(home: Option<OsString>) -> io::Result<PathBuf> {
+    let directory = home
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .ok_or_else(|| io::Error::other("Could not find the home directory for crash reports"))?
@@ -42,8 +48,8 @@ fn crash_database() -> io::Result<PathBuf> {
 
 #[cfg(windows)]
 #[expect(clippy::disallowed_methods, reason = "the crash database is outside the library")]
-fn crash_database() -> io::Result<PathBuf> {
-    let directory = env::var_os("LOCALAPPDATA")
+pub(super) fn crash_database(local_app_data: Option<OsString>) -> io::Result<PathBuf> {
+    let directory = local_app_data
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .ok_or_else(|| {

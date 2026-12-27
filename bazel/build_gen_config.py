@@ -638,6 +638,7 @@ rust_binary(
     stamp = 1,
     rustc_env = MEMBER_RUSTC_ENV,
     rustc_env_files = ["//apps/bae-gpui/native:release.env"],
+    lint_config = ":lints",
     rustc_flags = ["--cfg=bae_release"] + select({
         config: []
         for config in _BAEIUM_RELEASES
@@ -676,7 +677,11 @@ rust_binary(
 
 rust_test(
     name = "native_crash_tests",
-    srcs = ["src/native_capture.rs", "src/native_crash_tests.rs"],
+    srcs = [
+        "src/native_capture.rs",
+        "src/native_crash_tests.rs",
+        "src/release_diagnostics.rs",
+    ],
     crate_root = "src/native_crash_tests.rs",
     edition = "2021",
     lint_config = ":lints",
@@ -688,6 +693,8 @@ rust_test(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     deps = [
+        ":bae-gpui",
+        "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
         "@crates//:flate2-1.1.10",
         "@crates//:libloading-0.8.9",
         "@crates//:object-0.40.0",
