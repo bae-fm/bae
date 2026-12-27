@@ -470,9 +470,10 @@ async fn reduced_motion_shows_the_end_at_once(_cx: &mut TestAppContext) {
     finish(queue, "remove_entry");
 }
 
-#[gpui::test]
-async fn rows_at_rest_stand_where_the_model_has_them(_cx: &mut TestAppContext) {
-    let mut queue = open_with_context(1..=2, Some(3..=6)).await;
+/// Check that the list draws each of the six entries' rows where the model has
+/// it.
+#[track_caller]
+fn rows_stand_where_the_model_has_them(queue: &mut QueueWindow) {
     let table = queue.laid_out();
     let view = queue.window.input.visual.debug_bounds("queue-table").expect("the table shows");
     let mut entries = 0;
@@ -486,5 +487,42 @@ async fn rows_at_rest_stand_where_the_model_has_them(_cx: &mut TestAppContext) {
         entries += 1;
     }
     assert_eq!(entries, 6);
+}
+
+#[gpui::test]
+async fn rows_at_rest_stand_where_the_model_has_them(_cx: &mut TestAppContext) {
+    let mut queue = open_with_context(1..=2, Some(3..=6)).await;
+    rows_stand_where_the_model_has_them(&mut queue);
+    queue.finish();
+}
+
+/// At 175%, GPUI draws a row's 53 points as 93 device pixels.
+#[gpui::test]
+async fn rows_at_175_percent_stand_where_the_model_has_them(_cx: &mut TestAppContext) {
+    let mut queue = open_with_context(1..=2, Some(3..=6)).await;
+    queue.window.input.scale(1.75);
+    queue.settle();
+    rows_stand_where_the_model_has_them(&mut queue);
+    queue.finish();
+}
+
+/// At 125%, a row that starts at the list's foot is on screen by the model's
+/// sums, by less than a float's rounding, and the list draws none of it.
+#[gpui::test]
+async fn a_row_that_starts_at_the_lists_foot_leaves_with_no_bug(_cx: &mut TestAppContext) {
+    let mut queue = open(1..=8).await;
+    queue.window.input.scale(1.25);
+    queue.settle();
+    let table = queue.laid_out();
+    let taller = table.rows()[5].top - table.view_height;
+    let mut window = queue.window.input.visual.update(|window, _| window.viewport_size());
+    window.height += px(taller as f32);
+    queue.window.input.resize(window);
+    queue.settle();
+    let table = queue.laid_out();
+    let shows = table.view_height - table.rows()[5].top;
+    assert!(shows > 0. && shows < 0.001, "{shows} of the row at the foot shows");
+    queue.give_up_next(all_covered([9, 1, 2, 3, 4, 5, 6, 7, 8]));
+    queue.frames();
     queue.finish();
 }

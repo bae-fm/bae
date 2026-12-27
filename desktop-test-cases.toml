@@ -811,6 +811,8 @@ reason = "The Windows and Linux queue draws a row that leaves the screen from th
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_row_that_starts_at_the_lists_foot_leaves_with_no_bug",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::rows_at_175_percent_stand_where_the_model_has_them",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::rows_at_rest_stand_where_the_model_has_them",
 ]
 reason = "The Windows and Linux queue works out its rows' tops from their heights for the shared model, and AppKit's table gives the Mac queue its rows' tops."

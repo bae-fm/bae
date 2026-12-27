@@ -82,7 +82,7 @@ const MEASURED: [QueueRow; 3] = [
 ];
 
 /// Where a row's height is kept in [`QueueMotion`]; none for an entry's row,
-/// which is [`PITCH`] tall.
+/// which is [`PITCH`] tall, to the device pixel.
 fn height_slot(row: QueueRow) -> Option<usize> {
     MEASURED.iter().position(|measured| *measured == row)
 }
@@ -172,14 +172,16 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// The table as the list draws it now, in a view `view_height` tall.
-    fn laid_out(&self, view_height: Pixels, cx: &App) -> BridgeQueueTable {
+    fn laid_out(&self, view_height: Pixels, window: &Window, cx: &App) -> BridgeQueueTable {
         let height = |row| {
             let slot = height_slot(row).expect("a heading or the failure");
             self.motion.heights[slot].expect("each heading and failure of the table is measured")
         };
         let top = self.list.logical_scroll_top();
+        // GPUI draws a height as a whole number of device pixels.
+        let pitch = window.pixel_snap(PITCH);
         // No more rows than this are on screen at once.
-        let screen = (view_height / PITCH).ceil() as usize + MEASURED.len();
+        let screen = (view_height / pitch).ceil() as usize + MEASURED.len();
         let mut parts = Vec::new();
         let entries = |lane, near: Range<usize>| {
             let (start, count) = self.rows.lane(lane).expect("a lane the table has");
@@ -202,7 +204,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             BridgeQueuePart::Entries {
                 lane,
                 count: super::bridge_place(count - hidden),
-                row_height: points(PITCH),
+                row_height: points(pitch),
                 read,
             }
         };
@@ -229,7 +231,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let mut table = BridgeQueueTable {
             offset: 0.,
             view_height: points(view_height),
-            space_after: points(ThemeSpace::RELATED),
+            space_after: points(window.pixel_snap(ThemeSpace::RELATED)),
             parts,
         };
         let above = top.item_ix - self.motion.hidden_before(top.item_ix);
@@ -269,7 +271,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             return;
         }
         self.measure_heights(view.width, window, cx);
-        let after = self.laid_out(view.height, cx);
+        let after = self.laid_out(view.height, window, cx);
         let Some(last) = &self.motion.last else { return };
         if last.table.parts == after.parts {
             return;
@@ -288,9 +290,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
         let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(&after));
         springs.rekey(&before, &now, &after.rows_before(&last.table));
-        let Some(motion) = bridge_queue_motion(last.table.clone(), after.clone(), replaced) else {
+        let Some(mut motion) = bridge_queue_motion(last.table.clone(), after.clone(), replaced)
+        else {
             return;
         };
+        // The model and the list round their sums of heights apart, so the model
+        // can have a row leave from the foot that the list starts there and draws
+        // none of. A row that the list draws starts a device pixel or more above.
+        let foot = last.table.view_height - 0.5 / f64::from(window.scale_factor());
+        motion.leaving.retain(|leaving| leaving.from < foot);
         let look = |key: &RowKey| {
             last.looks.iter().find(|(of, _)| of == key).map(|(_, look)| look.clone())
         };
@@ -340,8 +348,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let foot = self.list.viewport_bounds().bottom();
         while let Some(bounds) = self.list.bounds_for_item(item).filter(|b| b.top() < foot) {
             if let Some(slot) = self.rows.row(item).and_then(height_slot) {
-                let padding =
-                    if item + 1 == self.rows.len() { ThemeSpace::RELATED } else { px(0.) };
+                let last = item + 1 == self.rows.len();
+                let padding = if last { window.pixel_snap(ThemeSpace::RELATED) } else { px(0.) };
                 self.motion.heights[slot] = Some(points(bounds.size.height - padding));
             }
             on_screen.push(item);
@@ -374,7 +382,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 Some((key, look))
             })
             .collect();
-        let table = self.laid_out(view_height, cx);
+        let table = self.laid_out(view_height, window, cx);
         let drawn = DrawnRows::of(&table);
         if let Some(last) = self.motion.last.as_ref().filter(|_| !self.motion.changed) {
             let by = drawn.offset - last.table.drawn_offset();
