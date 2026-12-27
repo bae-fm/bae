@@ -13,6 +13,7 @@
 //! its title, file count, and size — is read with the queue, so an edit to the
 //! release shows on its row while it waits.
 
+use bae_diagnostics::UiError;
 use bae_types::count_label::CountLabel;
 use std::collections::BTreeMap;
 
@@ -22,7 +23,7 @@ use std::collections::BTreeMap;
 pub enum ReleaseQueueState<Progress> {
     Queued,
     Active { progress: Progress },
-    Failed { error: String },
+    Failed { error: UiError },
 }
 
 /// A release to queue, with what its queue carries for it.

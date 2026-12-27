@@ -36,7 +36,10 @@ extension ShotScene {
             glassHarborRow(
                 1,
                 status: .downloadFailed(
-                    error: "The network connection was lost."
+                    error: .Diagnostic(
+                        category: .network,
+                        detail: "The network connection was lost."
+                    )
                 )
             ),
             .storage
@@ -100,7 +103,10 @@ extension ShotScene {
             glassHarborRow(
                 1,
                 status: .moveToThisDeviceFailed(
-                    error: "The network connection was lost."
+                    error: .Diagnostic(
+                        category: .network,
+                        detail: "The network connection was lost."
+                    )
                 )
             ),
             .storage

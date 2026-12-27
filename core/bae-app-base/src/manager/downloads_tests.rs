@@ -125,7 +125,10 @@ async fn a_pin_of_a_local_release_fails_with_covens_refusal() {
         )
     })
     .await;
-    let bae_transfers::DownloadPhase::Failed { error } = &failed.rows[0].op.state else {
+    let bae_transfers::DownloadPhase::Failed {
+        error: bae_diagnostics::UiError::Diagnostic { detail: error, .. },
+    } = &failed.rows[0].op.state
+    else {
         unreachable!()
     };
     assert!(error.contains("is only on device"), "coven's refusal names the device: {error}");
@@ -258,7 +261,7 @@ async fn a_queued_pin_shows_queued_and_a_failed_one_its_error() {
                 Some(DownloadEntry {
                     kind: DownloadKind::Pin,
                     step: DownloadStep::Failed {
-                        error: "the network connection was lost".to_string()
+                        error: internal_failure("the network connection was lost")
                     }
                 })
             ),
@@ -616,6 +619,11 @@ async fn finish_download(
         .await
 }
 
+/// A failure with `detail` as its causes.
+fn internal_failure(detail: &str) -> bae_diagnostics::UiError {
+    bae_diagnostics::UiError::diagnostic(bae_diagnostics::UiErrorCategory::Internal, detail)
+}
+
 /// Fail the download queue's entry for `release_id` with `error`.
 pub(super) async fn fail_download(
     manager: &LibraryManager,
@@ -623,9 +631,10 @@ pub(super) async fn fail_download(
     error: String,
 ) -> Result<bool, bae_store::DbError> {
     let release_id = release_id.to_string();
+    let failure = internal_failure(&error);
     manager
         .store
-        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &release_id, &error))
+        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &release_id, &failure))
         .await
 }
 

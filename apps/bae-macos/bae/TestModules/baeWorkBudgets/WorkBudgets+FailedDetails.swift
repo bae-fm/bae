@@ -3,6 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let failedDetailsExceptions =
         openDetailsWhoseReadFailsExceptions + showDetailsFailureCausesExceptions
+        + showPinFailureDetailsExceptions
 
     private static let openDetailsWhoseReadFailsExceptions = exceptions(
         of: .details(.openWhoseReadFails),
@@ -19,6 +20,16 @@ extension WorkBudgets {
 
     private static let showDetailsFailureCausesExceptions = exceptions(
         of: .details(.showFailureCauses),
+        [
+            (
+                "the Details button redraws for its pressed state and release",
+                ["MacBorderlessButtonStyle.Face": [.body: 2]]
+            )
+        ]
+    )
+
+    private static let showPinFailureDetailsExceptions = exceptions(
+        of: .storageAction(.showPinFailureDetails),
         [
             (
                 "the Details button redraws for its pressed state and release",

@@ -9,11 +9,15 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.fakecore.PinCall
-import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.AlbumPinInteraction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+
+private const val FULL_DISK_CAUSE = "No space left on device (os error 28)"
 
 /**
  * The person's interactions with pinning the album's release and unpinning it from its page, in the app's own
@@ -46,7 +50,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
 
     /** Pins the release while pins fail, which the page shows as a failed pin, then lets pins succeed again. */
     private fun failAPin() {
-        pinning.failure = "No space left on the device"
+        pinning.failure = BridgeException.Diagnostic(BridgeErrorCategory.DiskFull, FULL_DISK_CAUSE)
         compose.chooseAlbumOption("Pin")
         compose.waitForText("Could not pin")
         pinning.failure = null
@@ -73,7 +77,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         pausePinning()
         compose.openAlbumOptions()
         perform(
-            Interaction.PIN_ALBUM,
+            AlbumPinInteraction.PIN_ALBUM,
             action = { compose.onNodeWithText("Pin").performClick() },
             shows = {
                 compose.waitForText("Queued to pin")
@@ -90,12 +94,25 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         compose.chooseAlbumOption("Pin")
         compose.waitForText("Queued to pin")
         perform(
-            Interaction.CANCEL_ALBUM_PIN,
+            AlbumPinInteraction.CANCEL_ALBUM_PIN,
             action = { compose.onNodeWithText("Cancel").performClick() },
             shows = { compose.waitUntilGone(hasText("Queued to pin")) },
         )
         menuOffers("Pin")
         assertCalls(PinCall.QueuePins(listOf(release)), PinCall.CancelDownload(release))
+    }
+
+    @Test
+    fun detailsShowsWhyThePinFailed() {
+        openTheAlbumsPage()
+        failAPin()
+        perform(
+            AlbumPinInteraction.SHOW_ALBUM_PIN_FAILURE_DETAILS,
+            action = { compose.onNodeWithText("Details").performClick() },
+            // The causes panel leads with the category's line, which the notice's own title leaves out.
+            shows = { compose.waitForText("There is no space left. Free up some space.\n$FULL_DISK_CAUSE") },
+        )
+        assertCalls(PinCall.QueuePins(listOf(release)))
     }
 
     @Test
@@ -105,7 +122,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         // A running pin changes state on its own time, so the count stops at the queued pin.
         pausePinning()
         perform(
-            Interaction.RETRY_ALBUM_PIN,
+            AlbumPinInteraction.RETRY_ALBUM_PIN,
             action = { compose.onNodeWithText("Retry").performClick() },
             shows = {
                 compose.waitForText("Queued to pin")
@@ -122,7 +139,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         openTheAlbumsPage()
         failAPin()
         perform(
-            Interaction.CANCEL_FAILED_ALBUM_PIN,
+            AlbumPinInteraction.CANCEL_FAILED_ALBUM_PIN,
             action = { compose.onNodeWithText("Cancel").performClick() },
             shows = { compose.waitUntilGone(hasText("Could not pin")) },
         )
@@ -135,7 +152,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         openTheAlbumsPage(pinned = true)
         compose.openAlbumOptions()
         perform(
-            Interaction.ASK_TO_UNPIN,
+            AlbumPinInteraction.ASK_TO_UNPIN,
             action = { compose.onNodeWithText("Unpin").performClick() },
             shows = {
                 compose.onNodeWithText("Unpin this release?").assertIsDisplayed()
@@ -149,7 +166,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
     fun theBoxStopsTheAskingWhenTicked() {
         askToUnpin()
         perform(
-            Interaction.TICK_STOP_ASKING_TO_UNPIN,
+            AlbumPinInteraction.TICK_STOP_ASKING_TO_UNPIN,
             action = { compose.onNodeWithText("Do not show this again").performClick() },
             shows = { compose.onNodeWithText("Do not show this again").assertIsOn() },
         )
@@ -162,7 +179,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         askToUnpin()
         compose.clickText("Do not show this again")
         perform(
-            Interaction.CANCEL_UNPIN,
+            AlbumPinInteraction.CANCEL_UNPIN,
             action = { compose.onNodeWithText("Cancel").performClick() },
             shows = { compose.onNodeWithText("Unpin this release?").assertDoesNotExist() },
         )
@@ -176,7 +193,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
     fun unpinInTheQuestionUnpinsTheRelease() {
         askToUnpin()
         perform(
-            Interaction.UNPIN_ALBUM,
+            AlbumPinInteraction.UNPIN_ALBUM,
             action = { compose.onNodeWithText("Unpin").performClick() },
             shows = { compose.waitUntilGone(hasText("Unpin this release?")) },
         )
@@ -196,7 +213,7 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         compose.openAlbumOptions()
         compose.waitForText("Unpin")
         perform(
-            Interaction.UNPIN_ALBUM_WITHOUT_ASKING,
+            AlbumPinInteraction.UNPIN_ALBUM_WITHOUT_ASKING,
             action = { compose.onNodeWithText("Unpin").performClick() },
             shows = { compose.onNodeWithText("Unpin this release?").assertDoesNotExist() },
         )

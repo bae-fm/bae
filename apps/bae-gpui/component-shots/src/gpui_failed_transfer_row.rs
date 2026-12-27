@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState,
-    BridgeInspectedRelease, BridgeQueuedRelease,
+    theme::GpuiWindowTheme, BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError,
+    BridgeErrorCategory, BridgeInspectedRelease, BridgeQueuedRelease,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -52,7 +52,7 @@ fn release() -> BridgeInspectedRelease {
 
 /// The board's release, whose download of `kind` failed.
 pub(super) fn download(kind: BridgeDownloadKind) -> FailedTransfer {
-    let error = "The connection was lost.".to_owned();
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, "The connection was lost.");
     let operation = BridgeDownloadOp {
         release_id: "release".into(),
         kind,

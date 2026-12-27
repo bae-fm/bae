@@ -22,7 +22,12 @@ extension ShotScene {
         ),
         outputRow(
             "mac.component.output-row.failed",
-            state: .failed(error: "The destination folder is not writable."),
+            state: .failed(
+                error: .Diagnostic(
+                    category: .export,
+                    detail: "The destination folder is not writable."
+                )
+            ),
             height: 150
         ),
         outputRow(

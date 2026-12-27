@@ -92,7 +92,7 @@ struct MacOutputRow: View {
             MacNotice(
                 title: String(localized: "Export failed"),
                 advice: localizedCoreString("ui.storage.export_retry"),
-                error: DisplayError(line: error),
+                error: DisplayError(error),
                 look: .quiet,
                 action: ErrorAction("Cancel this export", perform: onCancel),
                 buttons: .below

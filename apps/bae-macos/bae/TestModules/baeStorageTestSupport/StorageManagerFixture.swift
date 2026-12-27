@@ -93,7 +93,9 @@ enum StorageManagerFixture {
     }
 
     /// An export of `local` that failed with `error`.
-    static func failedExport(error: String) -> BridgeStorageInspectorTransfer {
+    static func failedExport(error: BridgeError)
+        -> BridgeStorageInspectorTransfer
+    {
         .output(
             operation: BridgeOutputOp(
                 releaseId: local.id,

@@ -70,7 +70,12 @@ extension PreviewData {
             totalSize: 512_000_000,
             release: BridgeQueuedRelease(title: "Album Title C"),
             createdAt: queuedAt(minutesAgo: 8),
-            state: .failed(error: "The network connection was lost.")
+            state: .failed(
+                error: .Diagnostic(
+                    category: .network,
+                    detail: "The network connection was lost."
+                )
+            )
         ),
     ]
 
@@ -151,7 +156,12 @@ extension PreviewData {
             totalSize: 512_000_000,
             release: BridgeQueuedRelease(title: "Album Title C"),
             createdAt: queuedAt(minutesAgo: 9),
-            state: .failed(error: "Destination folder is not writable."),
+            state: .failed(
+                error: .Diagnostic(
+                    category: .network,
+                    detail: "Destination folder is not writable."
+                )
+            ),
             kind: .export
         ),
     ]
@@ -380,7 +390,11 @@ extension PreviewData {
                             ? .pinning(step: .queued)
                             : failed
                                 ? .downloadFailed(
-                                    error: "The network connection was lost"
+                                    error: .Diagnostic(
+                                        category: .network,
+                                        detail:
+                                            "The network connection was lost"
+                                    )
                                 )
                                 : isRemote
                                     ? (pinned ? .pinned : .inStorage)

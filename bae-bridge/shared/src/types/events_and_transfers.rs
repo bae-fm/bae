@@ -15,18 +15,18 @@ pub enum BridgeUploadStep {
 /// of it. Its Storage sheet states the change on its way as one of these.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeStorageRowStatus {
-    /// The download queue holds a pin of it failed, with the error.
+    /// The download queue holds a pin of it failed, with why.
     DownloadFailed {
-        error: String,
+        error: crate::BridgeError,
     },
     /// Its move to the cloud failed because this file's original changed
     /// since import; cancelling the release's transition ends the move.
     MoveFailed {
         file_name: String,
     },
-    /// The download queue holds a move-to-this-device of it failed, with the error.
+    /// The download queue holds a move-to-this-device of it failed, with why.
     MoveToThisDeviceFailed {
-        error: String,
+        error: crate::BridgeError,
     },
     /// Files of it are in this device's upload queue.
     Uploading {

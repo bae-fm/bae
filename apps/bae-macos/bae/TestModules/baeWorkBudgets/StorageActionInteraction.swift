@@ -17,6 +17,8 @@ enum StorageActionInteraction: Hashable, Sendable {
     case confirmMoveReleaseToCloud
     /// Pin on a release whose pin failed queues the pin again.
     case retryFailedPin
+    /// Details on a failed pin's notice opens the alert with its causes.
+    case showPinFailureDetails
     /// Move to This Mac… asks for the folder to move the files into.
     case askWhereToMoveToThisMac
     /// Export… asks for the folder to copy the files into.

@@ -195,11 +195,7 @@ private struct IosStoragePinningRows: View {
             .active(downloadStore.downloadProgress(forRelease: op.releaseId))
         case .failed(let error):
             .failed(
-                onDetails: {
-                    messages.show(
-                        DisplayError(line: String(localized: "Could not pin"), detail: error)
-                    )
-                },
+                onDetails: { messages.show(error) },
                 onRetry: {
                     messages.perform("retry download") {
                         try await downloads.retryDownload(op.releaseId)

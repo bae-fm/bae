@@ -4,11 +4,11 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, StatusTone, StorageActionWords, StorageWords},
+    bridge_words::{LocalizedFailure, StatusTone, StorageActionWords, StorageWords},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
+    BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
     BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
@@ -152,7 +152,7 @@ impl GpuiStorageBand {
         &self,
         id: &'static str,
         title: SharedString,
-        error: &str,
+        error: &BridgeError,
         focus: &FocusHandle,
         theme: GpuiTheme,
         strings: &Strings,
@@ -161,14 +161,9 @@ impl GpuiStorageBand {
         let heading = NoticeHeading::Titled { title: title.clone(), advice: None, listed: vec![] };
         let look = NoticeLook::Filled(Default::default());
         let mut notice = GpuiNotice::new(id, heading, StatusTone::Danger, look);
-        notice.details = notice_details(
-            DisplayError::new(error.to_owned()),
-            title,
-            None,
-            focus,
-            &self.presentations,
-            &self.chips.strings,
-        );
+        notice.details = error.display_error(strings).and_then(|error| {
+            notice_details(error, title, None, focus, &self.presentations, &self.chips.strings)
+        });
         notice.element(theme, strings, cx)
     }
 

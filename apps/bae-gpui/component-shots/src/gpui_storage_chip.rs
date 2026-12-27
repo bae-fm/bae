@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeDownloadEntryStep, BridgeStorageRowStatus, BridgeUploadStep,
+    theme::ThemeSpace, BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory,
+    BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_cells::{GpuiStorageChip, StorageChipRelease};
@@ -42,6 +43,11 @@ fn moving(release: &'static str, step: BridgeDownloadEntryStep) -> Chip {
 
 const FAILURE: &str = "The network connection was lost.";
 
+/// The failure that a failed transfer's row carries.
+fn failure() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::Internal, FAILURE)
+}
+
 pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.storage-chip.at-rest", |window, cx| {
         draw(
@@ -65,7 +71,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         )
     }),
     component("gpui.component.storage-chip.download-failed", |window, cx| {
-        let status = BridgeStorageRowStatus::DownloadFailed { error: FAILURE.to_owned() };
+        let status = BridgeStorageRowStatus::DownloadFailed { error: failure() };
         draw(vec![at_rest(status)], window, cx)
     }),
     component("gpui.component.storage-chip.move-failed", |window, cx| {
@@ -73,7 +79,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         draw(vec![at_rest(BridgeStorageRowStatus::MoveFailed { file_name })], window, cx)
     }),
     component("gpui.component.storage-chip.could-not-move-to-this-mac", |window, cx| {
-        let status = BridgeStorageRowStatus::MoveToThisDeviceFailed { error: FAILURE.to_owned() };
+        let status = BridgeStorageRowStatus::MoveToThisDeviceFailed { error: failure() };
         draw(vec![at_rest(status)], window, cx)
     }),
     component("gpui.component.storage-chip.queued", |window, cx| {

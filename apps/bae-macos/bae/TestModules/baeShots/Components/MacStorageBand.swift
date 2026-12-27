@@ -85,7 +85,7 @@ extension ShotScene {
         _ id: String,
         state: BridgeReleaseStorageState = .inStorage(pinned: false),
         download: BridgeReleaseDownloadStatus? = nil,
-        moveError: String? = nil,
+        moveError: BridgeError? = nil,
         change: BridgeStorageRowStatus? = nil,
         playability: BridgeReleasePlayability = .playable,
         height: CGFloat

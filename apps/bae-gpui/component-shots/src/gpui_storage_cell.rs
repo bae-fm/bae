@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, BridgeDownloadEntryStep, BridgeStorageRow, BridgeStorageRowStatus,
-    BridgeUploadStep,
+    strings::DesktopTimeZone, BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory,
+    BridgeStorageRow, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageStore};
 use bae_gpui_fake_core::{fake_storage_row, FakeImages, OwedAnswers};
@@ -34,6 +34,11 @@ fn field_recordings(release: &str, step: BridgeUploadStep) -> BridgeStorageRow {
 
 const FAILURE: &str = "The network connection was lost.";
 
+/// The failure that a failed transfer's row carries.
+fn failure() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::Internal, FAILURE)
+}
+
 pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.storage-cell.text", |window, cx| {
         draw(StorageTableColumn::Artist, glass_harbor(InStorage), px(380.), window, cx)
@@ -56,7 +61,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.storage-cell.storage-failed", |window, cx| {
         draw(
             StorageTableColumn::Storage,
-            glass_harbor(DownloadFailed { error: FAILURE.to_owned() }),
+            glass_harbor(DownloadFailed { error: failure() }),
             px(380.),
             window,
             cx,
@@ -135,7 +140,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.storage-cell.move-to-this-device-failed", |window, cx| {
         draw(
             StorageTableColumn::Storage,
-            glass_harbor(MoveToThisDeviceFailed { error: FAILURE.to_owned() }),
+            glass_harbor(MoveToThisDeviceFailed { error: failure() }),
             px(380.),
             window,
             cx,

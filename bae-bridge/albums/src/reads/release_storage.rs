@@ -6,7 +6,7 @@
 use crate::types::{
     BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageState,
 };
-use bae_bridge_shared::{BridgeMessage, BridgeOtherDevice, BridgeStorageRowStatus};
+use bae_bridge_shared::{BridgeError, BridgeMessage, BridgeOtherDevice, BridgeStorageRowStatus};
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_records::UploadStep;
 use bae_store::{DbError, Store};
@@ -34,7 +34,7 @@ coven::read!(
             crate::reads::release_storage::shows_transfer_lines(storage, actions, download)?,
         download_status: Option<crate::types::BridgeReleaseDownloadStatus> =
             crate::reads::release_storage::download_status(storage, actions, download)?,
-        move_to_this_device_error: Option<String> =
+        move_to_this_device_error: Option<bae_bridge_shared::BridgeError> =
             crate::reads::release_storage::move_to_this_device_error(download)?,
     },
     r#"
@@ -118,7 +118,7 @@ pub(crate) fn shows_transfer_lines(
 
 pub(crate) fn move_to_this_device_error(
     download: Option<QueuedDownloadEntry>,
-) -> Result<Option<String>, DbError> {
+) -> Result<Option<BridgeError>, DbError> {
     Ok(failed_move_error(entry(download)?.as_ref()))
 }
 
@@ -139,12 +139,12 @@ fn transfer_lines_show(uploading: bool, download: Option<&BridgeReleaseDownloadS
 /// The error of the release's failed move to this device, from its entry in
 /// the download queue; `None` when the entry is not a move-to-this-device that
 /// failed, or there is none. A waiting or running move is the band's `change`.
-fn failed_move_error(download: Option<&DownloadEntry>) -> Option<String> {
+fn failed_move_error(download: Option<&DownloadEntry>) -> Option<BridgeError> {
     match download {
         Some(DownloadEntry {
             kind: DownloadKind::MoveToThisDevice,
             step: DownloadStep::Failed { error },
-        }) => Some(error.clone()),
+        }) => Some(BridgeError::from_core(error.clone())),
         _ => None,
     }
 }
@@ -168,7 +168,7 @@ fn release_download_status(
             DownloadStep::Queued => BridgeReleaseDownloadStatus::Queued,
             DownloadStep::Running => BridgeReleaseDownloadStatus::Downloading,
             DownloadStep::Failed { error } => {
-                BridgeReleaseDownloadStatus::Failed { error: error.clone() }
+                BridgeReleaseDownloadStatus::Failed { error: BridgeError::from_core(error.clone()) }
             }
         }),
         // Making the release local is not this control's to show.

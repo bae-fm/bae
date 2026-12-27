@@ -12,9 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
@@ -109,7 +110,7 @@ fun AndroidPinControl(
                 AndroidNotice(
                     title = stringResource(R.string.pin_failed),
                     advice = null,
-                    error = DisplayError(status.error),
+                    error = LocalContext.current.displayError(status.error),
                     action = ErrorAction(stringResource(R.string.retry), onClick = onRetry),
                     look = NoticeLook.QUIET,
                 )

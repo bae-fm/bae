@@ -43,7 +43,9 @@ impl crate::types::BridgeDownloadState {
         match state {
             bae_transfers::DownloadPhase::Queued => Self::Queued,
             bae_transfers::DownloadPhase::Active { progress: () } => Self::Active,
-            bae_transfers::DownloadPhase::Failed { error } => Self::Failed { error },
+            bae_transfers::DownloadPhase::Failed { error } => {
+                Self::Failed { error: bae_bridge_shared::BridgeError::from_core(error) }
+            }
         }
     }
 }
@@ -56,7 +58,9 @@ impl crate::types::BridgeOutputState {
         match state {
             OutputPhase::Queued => BridgeOutputState::Queued,
             OutputPhase::Active { progress: () } => BridgeOutputState::Active,
-            OutputPhase::Failed { error } => BridgeOutputState::Failed { error },
+            OutputPhase::Failed { error } => BridgeOutputState::Failed {
+                error: bae_bridge_shared::BridgeError::from_core(error),
+            },
         }
     }
 }

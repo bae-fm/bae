@@ -9,6 +9,7 @@ use crate::release_queue::{
     QueueWait, ReleaseQueueCounts, ReleaseQueueOp, ReleaseQueueProgress, ReleaseQueueRow,
 };
 use crate::release_queue::{QueuedRelease, ReleaseQueueEntry, ReleaseQueueState};
+use bae_diagnostics::{category_of, UiError};
 use bae_records::records::fragments::{AlbumTitle, ReleaseAlbum};
 use bae_store::ReadContext;
 use bae_store::{statement_row, DbError};
@@ -18,7 +19,7 @@ coven::fragment!(
     DownloadQueueRow complete { file_count: u64, total_size: u64, kind: crate::DownloadKind },
     r#"
     SELECT kept.position, kept.release_id, kept.created_at, kept.file_count, kept.total_size,
-           kept.state, kept.error, kept.kind, kept.target_dir
+           kept.state, kept.category, kept.error, kept.kind, kept.target_dir
     FROM download_queue AS kept
 "#
 );
@@ -37,7 +38,7 @@ coven::fragment!(
     OutputQueueRow complete { file_count: u64, total_size: u64 },
     r#"
     SELECT kept.position, kept.release_id, kept.created_at, kept.file_count, kept.total_size,
-           kept.state, kept.error, kept.target_dir, kept.kind, kept.preset,
+           kept.state, kept.category, kept.error, kept.target_dir, kept.kind, kept.preset,
            kept.filename_pattern, kept.folder_pattern, kept.extras
     FROM output_queue AS kept
 "#
@@ -153,24 +154,33 @@ coven::read!(
 "#
 );
 
-/// The phase of the entry of `release_id` from its stored `state` and
-/// `error`.
+/// The phase of the entry of `release_id` from its stored `state`, `category`
+/// and `error`.
 pub fn entry_phase(
     release_id: &str,
     state: &str,
+    category: Option<String>,
     error: Option<String>,
 ) -> Result<ReleaseQueueState<()>, DbError> {
-    phase(state, error).map_err(|problem| unreadable_entry(release_id, problem))
+    phase(state, category, error).map_err(|problem| unreadable_entry(release_id, problem))
 }
 
-/// An entry's phase from its stored `state` and `error`, or what of them no
-/// writer here stores together.
-fn phase(state: &str, error: Option<String>) -> Result<ReleaseQueueState<()>, String> {
-    match (state, error) {
-        ("queued", None) => Ok(ReleaseQueueState::Queued),
-        ("active", None) => Ok(ReleaseQueueState::Active { progress: () }),
-        ("failed", Some(error)) => Ok(ReleaseQueueState::Failed { error }),
-        (state, error) => Err(format!("queue state {state:?} with error {error:?}")),
+/// An entry's phase from its stored `state`, `category` and `error`, or what
+/// of them no writer here stores together.
+fn phase(
+    state: &str,
+    category: Option<String>,
+    error: Option<String>,
+) -> Result<ReleaseQueueState<()>, String> {
+    match (state, category, error) {
+        ("queued", None, None) => Ok(ReleaseQueueState::Queued),
+        ("active", None, None) => Ok(ReleaseQueueState::Active { progress: () }),
+        ("failed", Some(category), Some(error)) => Ok(ReleaseQueueState::Failed {
+            error: UiError::diagnostic(category_of(&category)?, error),
+        }),
+        (state, category, error) => {
+            Err(format!("queue state {state:?} with category {category:?} and error {error:?}"))
+        }
     }
 }
 
@@ -237,6 +247,7 @@ struct StoredEntry {
     file_count: u64,
     total_size: u64,
     state: String,
+    category: Option<String>,
     error: Option<String>,
 }
 
@@ -252,7 +263,7 @@ impl StoredEntry {
     ) -> Result<ReleaseQueueRow<P, ()>, DbError> {
         let unreadable = |problem| unreadable_entry(&self.release_id, problem);
         let payload = payload.map_err(unreadable)?;
-        let state = phase(&self.state, self.error).map_err(unreadable)?;
+        let state = phase(&self.state, self.category, self.error).map_err(unreadable)?;
         let release = queued_release(&self.release_id, release, album)?;
         Ok(ReleaseQueueRow {
             op: ReleaseQueueOp {
@@ -292,6 +303,7 @@ impl DownloadQueueRow {
             file_count: self.file_count,
             total_size: self.total_size,
             state: self.state,
+            category: self.category,
             error: self.error,
         }
         .into_row(payload, release, album)
@@ -328,6 +340,7 @@ impl OutputQueueRow {
             file_count: self.file_count,
             total_size: self.total_size,
             state: self.state,
+            category: self.category,
             error: self.error,
         }
         .into_row(payload, release, album)

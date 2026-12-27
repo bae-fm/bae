@@ -91,7 +91,10 @@ extension ShotScene {
         },
     ]
 
-    private static let connectionLost = "The network connection was lost."
+    private static let connectionLost = .Diagnostic(
+        category: .network,
+        detail: "The network connection was lost."
+    )
 
     /// Glass Harbor's files with the cover and the cue sheet.
     private static let glassHarborFiles: [(String, UInt64)] = [

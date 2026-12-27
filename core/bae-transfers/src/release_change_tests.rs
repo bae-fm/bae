@@ -34,7 +34,12 @@ fn a_waiting_or_running_download_is_on_its_way() {
 
 #[test]
 fn a_failed_download_and_a_release_at_rest_have_no_change_on_its_way() {
-    let failed = pin(DownloadStep::Failed { error: "offline".to_string() });
+    let failed = pin(DownloadStep::Failed {
+        error: bae_diagnostics::UiError::diagnostic(
+            bae_diagnostics::UiErrorCategory::Internal,
+            "offline",
+        ),
+    });
     assert_eq!(ReleaseChange::of_release(None, Some(&failed)), None);
     assert_eq!(ReleaseChange::of_release(None, None), None);
 }

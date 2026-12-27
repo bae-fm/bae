@@ -7,8 +7,8 @@ use std::{
 use bae_gpui_bae_kit::{
     diagnostics::{AppBug, BugReports},
     theme::GpuiWindowTheme,
-    BridgeOutputKind, BridgeOutputOp, BridgeOutputState, BridgeQueuedRelease,
-    BridgeTransfersFastValue, RecordingBugReporter,
+    BridgeError, BridgeErrorCategory, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
+    BridgeQueuedRelease, BridgeTransfersFastValue, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::output_store::OutputStore;
@@ -31,8 +31,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
         draw(BridgeOutputState::Active, BridgeOutputKind::Export, window, cx)
     }),
     component("gpui.component.output-row.failed", |window, cx| {
-        let failed =
-            BridgeOutputState::Failed { error: "The destination folder is not writable.".into() };
+        let error = BridgeError::diagnostic(
+            BridgeErrorCategory::Internal,
+            "The destination folder is not writable.",
+        );
+        let failed = BridgeOutputState::Failed { error };
         draw(failed, BridgeOutputKind::Export, window, cx)
     }),
     component("gpui.component.output-row.save", |window, cx| {

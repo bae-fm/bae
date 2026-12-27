@@ -1,12 +1,20 @@
 use super::*;
 use crate::download_snapshot::DownloadRequest;
 use crate::release_queue::ReleaseQueueState;
+use crate::{OutputKind, OutputRequest};
+use bae_diagnostics::{UiError, UiErrorCategory};
 use std::collections::BTreeMap;
 
 const RELEASE_A: &str = "0252dedb-ee39-4547-8803-438dbeb57a64";
 const RELEASE_B: &str = "64e79a1f-404a-4c34-809a-a3cb44bf1942";
 
 async fn queue() -> (QueuedReleases<DownloadRequest, u8>, bae_util::test_files::TestFolder) {
+    queue_of::<DownloadRequest>().await
+}
+
+/// A queue over a library that holds both releases.
+async fn queue_of<Extra: QueuedPayload>(
+) -> (QueuedReleases<Extra, u8>, bae_util::test_files::TestFolder) {
     let tmp = bae_util::test_files::TestFolder::new();
     let db = Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock)).await;
     // The queue takes only releases the library holds.
@@ -61,15 +69,6 @@ async fn until(
     }
 }
 
-/// How an entry's work failed: as it says, or by panicking.
-#[derive(Debug, thiserror::Error)]
-enum WorkError {
-    #[error("{0}")]
-    Failed(String),
-    #[error(transparent)]
-    Panicked(#[from] TaskFailed),
-}
-
 /// Each outcome the worker reported: the release, and its failure.
 #[derive(Default)]
 struct OutcomeLog {
@@ -98,8 +97,8 @@ fn worker<Start, StartFut, Fut>(
 ) -> (tokio::task::JoinHandle<()>, Outcomes)
 where
     Start: FnMut(ReleaseQueueEntry<DownloadRequest>, Ending) -> StartFut + Send + 'static,
-    StartFut: Future<Output = Result<(u8, RunningOp<Fut>), WorkError>> + Send,
-    Fut: Future<Output = Result<Finished, WorkError>> + Send,
+    StartFut: Future<Output = Result<(u8, RunningOp<Fut>), TransferError>> + Send,
+    Fut: Future<Output = Result<Finished, TransferError>> + Send,
 {
     let done: Outcomes = Arc::default();
     let worker_queue = queue.clone();
@@ -111,7 +110,8 @@ where
                 "Test",
                 move |entry, active| start(entry, Ending { queue: ending.clone(), active }),
                 move |release_id, result| {
-                    recorded.push(release_id, result.map_err(|error: &WorkError| error.to_string()))
+                    recorded
+                        .push(release_id, result.map_err(|error: &TransferError| error.to_string()))
                 },
                 |label, error| panic!("{label}: the queue's table failed: {error}"),
                 |failed| panic!("an entry's work panicked: {failed}"),
@@ -158,16 +158,16 @@ impl Ending {
     fn spawned(
         self,
         task: tokio::task::JoinHandle<()>,
-    ) -> RunningOp<impl Future<Output = Result<Finished, WorkError>>> {
+    ) -> RunningOp<impl Future<Output = Result<Finished, TransferError>>> {
         let abort = task.abort_handle();
         RunningOp::new(abort, async move {
             match task.await {
                 Ok(()) => {}
                 Err(join_error) if join_error.is_cancelled() => {
-                    return Err(WorkError::Failed("cancelled".to_string()))
+                    return Err(TransferError::Storage("cancelled".to_string()))
                 }
                 Err(join_error) => {
-                    return Err(WorkError::Failed(format!("task panicked: {join_error}")))
+                    return Err(TransferError::Storage(format!("task panicked: {join_error}")))
                 }
             }
             self.finish().await
@@ -175,13 +175,13 @@ impl Ending {
     }
 
     /// End the entry in a write of its own.
-    async fn finish(self) -> Result<Finished, WorkError> {
+    async fn finish(self) -> Result<Finished, TransferError> {
         let Ending { queue, active } = self;
         queue
             .store
             .call(move |sql| active.finish_on(sql))
             .await
-            .map_err(|error| WorkError::Failed(error.to_string()))
+            .map_err(|error| TransferError::Storage(error.to_string()))
     }
 }
 
@@ -216,8 +216,10 @@ async fn a_panicking_operation_marks_the_release_failed_with_the_panic() {
         until(&queue, |rows| matches!(rows.first(), Some((_, ReleaseQueueState::Failed { .. }))))
             .await;
     task.abort();
-    let ReleaseQueueState::Failed { error } = &rows[0].1 else { unreachable!() };
-    assert!(error.contains("panicked"), "the failure names the panic, got: {error}");
+    let ReleaseQueueState::Failed { error: UiError::Diagnostic { detail, .. } } = &rows[0].1 else {
+        unreachable!()
+    };
+    assert!(detail.contains("panicked"), "the failure names the panic, got: {detail}");
 }
 
 /// An entry whose work panics in the worker itself fails, the panic is
@@ -252,7 +254,8 @@ async fn an_entry_that_panics_fails_and_the_next_one_runs() {
                     }
                 },
                 move |release_id, result| {
-                    recorded.push(release_id, result.map_err(|error: &WorkError| error.to_string()))
+                    recorded
+                        .push(release_id, result.map_err(|error: &TransferError| error.to_string()))
                 },
                 |label, error| panic!("{label}: the queue's table failed: {error}"),
                 move |failed| {
@@ -301,7 +304,7 @@ async fn a_cancel_before_the_start_aborts_the_work() {
             Ok((
                 0,
                 RunningOp::new(abort, async {
-                    Err(WorkError::Failed("aborted before it ran".to_string()))
+                    Err(TransferError::Storage("aborted before it ran".to_string()))
                 }),
             ))
         }
@@ -427,4 +430,94 @@ async fn a_pause_while_running_stops_the_work_and_a_resume_runs_it_again() {
     task.abort();
     assert_eq!(starts.load(std::sync::atomic::Ordering::SeqCst), 2);
     assert!(phases(&queue).await.is_empty());
+}
+
+/// The failure the queue's reads give of `entry` once the worker's start of it
+/// failed with `error`.
+async fn kept_failure<Extra: QueuedPayload>(
+    entry: ReleaseQueueEntry<Extra>,
+    error: TransferError,
+) -> (UiErrorCategory, String) {
+    let (queue, _tmp) = queue_of::<Extra>().await;
+    queue.enqueue_all(vec![entry]).await.unwrap();
+    let worker_queue = queue.clone();
+    let task = bae_util::test_spawn::task(async move {
+        let mut error = Some(error);
+        worker_queue
+            .run_serial(
+                "Test",
+                move |_entry, _active| {
+                    let error = error.take().expect("the queue's one entry starts once");
+                    std::future::ready(Err::<
+                        (u8, RunningOp<std::future::Pending<Result<Finished, TransferError>>>),
+                        _,
+                    >(error))
+                },
+                |_release_id, _result| {},
+                |label, error| panic!("{label}: the queue's table failed: {error}"),
+                |failed| panic!("an entry's work panicked: {failed}"),
+            )
+            .await
+    });
+    let mut values = queue.subscribe();
+    let failure = loop {
+        let snapshot = values.next_inline().await.expect("the query stays open").unwrap();
+        if let ReleaseQueueState::Failed { error } = &snapshot.rows[0].op.state {
+            break error.clone();
+        }
+    };
+    task.abort();
+    let UiError::Diagnostic { category, detail, .. } = failure;
+    (category, detail)
+}
+
+fn export(release_id: &str) -> ReleaseQueueEntry<OutputRequest> {
+    ReleaseQueueEntry {
+        release_id: release_id.to_string(),
+        created_at: 0,
+        payload: OutputRequest { kind: OutputKind::Export, target_dir: "/exports".into() },
+    }
+}
+
+fn full_disk() -> TransferError {
+    TransferError::Io(std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR))
+}
+
+fn offline() -> TransferError {
+    TransferError::file_read(
+        "pin release",
+        coven::FileReadError::Storage(coven::StorageError::from(coven::StorageFailure::Network)),
+    )
+}
+
+#[tokio::test]
+async fn a_full_disk_download_reads_back_with_its_category() {
+    assert_eq!(
+        kept_failure(entry(RELEASE_A), full_disk()).await,
+        (UiErrorCategory::DiskFull, full_disk().to_string())
+    );
+}
+
+#[tokio::test]
+async fn an_offline_download_reads_back_with_its_category() {
+    assert_eq!(
+        kept_failure(entry(RELEASE_A), offline()).await,
+        (UiErrorCategory::Storage(coven::StorageFailure::Network), offline().to_string())
+    );
+}
+
+#[tokio::test]
+async fn a_full_disk_export_reads_back_with_its_category() {
+    assert_eq!(
+        kept_failure(export(RELEASE_A), full_disk()).await,
+        (UiErrorCategory::DiskFull, full_disk().to_string())
+    );
+}
+
+#[tokio::test]
+async fn an_offline_export_reads_back_with_its_category() {
+    assert_eq!(
+        kept_failure(export(RELEASE_A), offline()).await,
+        (UiErrorCategory::Storage(coven::StorageFailure::Network), offline().to_string())
+    );
 }

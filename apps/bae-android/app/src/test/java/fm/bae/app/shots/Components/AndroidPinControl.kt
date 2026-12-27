@@ -24,7 +24,7 @@ class AndroidPinControlShots : BaeBoardShot() {
     @Test
     fun androidComponentPinControlFailed() =
         component("android.component.pin-control.failed") {
-            Control(BridgeReleaseDownloadStatus.Failed("Network unreachable"))
+            Control(BridgeReleaseDownloadStatus.Failed(networkUnreachable))
         }
 }
 

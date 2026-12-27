@@ -15,7 +15,7 @@ struct StorageBandValues: Sendable {
     let unplayableLine: String?
     let downloadStatus: BridgeReleaseDownloadStatus?
     /// The error of a failed move to This Mac, nil when none failed.
-    let moveToThisDeviceError: String?
+    let moveToThisDeviceError: BridgeError?
 
     init(_ band: BridgeReleaseStorageBand) {
         storageState = band.storageState
@@ -100,14 +100,14 @@ struct MacStorageBand: View {
             MacNotice(
                 title: BridgeDownloadKind.pin.failedLabel,
                 advice: nil,
-                error: DisplayError(line: error)
+                error: DisplayError(error)
             )
         }
         if let error = storage.moveToThisDeviceError {
             MacNotice(
                 title: BridgeDownloadKind.moveToThisDevice.failedLabel,
                 advice: nil,
-                error: DisplayError(line: error)
+                error: DisplayError(error)
             )
         }
     }

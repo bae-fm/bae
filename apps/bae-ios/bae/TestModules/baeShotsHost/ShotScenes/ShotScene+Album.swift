@@ -63,7 +63,11 @@ extension ShotScene {
         },
         ShotScene(id: "ios.album.page.pin-failed") {
             albumPage(
-                BoardAlbum.lowTideHours.pinning(.failed(error: "The cloud did not answer."))
+                BoardAlbum.lowTideHours.pinning(
+                    .failed(
+                        error: .Diagnostic(category: .network, detail: "The cloud did not answer.")
+                    )
+                )
             )
         },
         ShotScene(id: "ios.album.page.upload-queued") {

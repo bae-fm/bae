@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::ReleaseStorageState::*;
 use BridgeReleaseDownloadStatus as Status;
 use ReleaseStorageAction::*;
@@ -8,6 +9,16 @@ const NOT_PINNED: bae_records::ReleaseStorageState = InStorage { pinned: false }
 
 fn entry(kind: DownloadKind, step: DownloadStep) -> DownloadEntry {
     DownloadEntry { kind, step }
+}
+
+/// A failure with `detail` as its causes.
+fn failure(detail: &str) -> UiError {
+    UiError::diagnostic(UiErrorCategory::Internal, detail)
+}
+
+/// That failure as the bridge carries it.
+fn told(detail: &str) -> BridgeError {
+    BridgeError::from_core(failure(detail))
 }
 
 /// A pin's entry in the queue decides the control, whatever the release's
@@ -31,11 +42,11 @@ a_pin_entry_decides_the_control! {
     a_running_pin_decides_the_control_unpinned: NOT_PINNED, DownloadStep::Running => Status::Downloading;
     a_running_pin_decides_the_control_pinned: PINNED, DownloadStep::Running => Status::Downloading;
     a_failed_pin_decides_the_control_unpinned: NOT_PINNED,
-        DownloadStep::Failed { error: "read failed".to_string() }
-        => Status::Failed { error: "read failed".to_string() };
+        DownloadStep::Failed { error: failure("read failed") }
+        => Status::Failed { error: told("read failed") };
     a_failed_pin_decides_the_control_pinned: PINNED,
-        DownloadStep::Failed { error: "read failed".to_string() }
-        => Status::Failed { error: "read failed".to_string() };
+        DownloadStep::Failed { error: failure("read failed") }
+        => Status::Failed { error: told("read failed") };
 }
 
 /// A move-to-this-device's entry is not the download control's to show, and the
@@ -57,13 +68,13 @@ macro_rules! a_move_to_this_device_entry {
 a_move_to_this_device_entry! {
     a_waiting_move_has_no_error: DownloadStep::Queued => None;
     a_running_move_has_no_error: DownloadStep::Running => None;
-    a_failed_move_carries_its_error: DownloadStep::Failed { error: "disk full".to_string() }
-        => Some("disk full".to_string());
+    a_failed_move_carries_its_error: DownloadStep::Failed { error: failure("disk full") }
+        => Some(told("disk full"));
 }
 
 #[test]
 fn a_failed_pin_is_no_failed_move() {
-    let pin = entry(DownloadKind::Pin, DownloadStep::Failed { error: "disk full".to_string() });
+    let pin = entry(DownloadKind::Pin, DownloadStep::Failed { error: failure("disk full") });
     assert_eq!(failed_move_error(Some(&pin)), None);
 }
 
@@ -114,7 +125,7 @@ transfer_lines! {
     the_transfer_lines_show_while_files_upload: true, None => true;
     the_transfer_lines_show_while_a_pin_waits: false, Some(Status::Queued) => true;
     the_transfer_lines_show_while_a_pin_runs: false, Some(Status::Downloading) => true;
-    the_transfer_lines_show_when_a_pin_failed: false, Some(Status::Failed { error: "no".to_string() }) => true;
+    the_transfer_lines_show_when_a_pin_failed: false, Some(Status::Failed { error: told("no") }) => true;
     the_transfer_lines_hide_with_nothing_to_show: false, None => false;
     the_transfer_lines_hide_for_an_available_pin: false, Some(Status::Available) => false;
     the_transfer_lines_hide_for_a_downloaded_release: false, Some(Status::Downloaded) => false;

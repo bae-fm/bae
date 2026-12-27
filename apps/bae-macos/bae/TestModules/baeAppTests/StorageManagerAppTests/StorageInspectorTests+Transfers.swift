@@ -40,7 +40,7 @@ extension StorageInspectorTests {
     func cancelRemovesAFailedExport() async throws {
         try await Self.press(
             "Cancel this export",
-            on: StorageManagerFixture.failedExport(error: "refused"),
+            on: StorageManagerFixture.failedExport(error: Self.lost),
             sends: "cancelOutput",
             counting: .cancelFailedExport
         )
@@ -50,7 +50,7 @@ extension StorageInspectorTests {
     func cancelRemovesAFailedPin() async throws {
         try await Self.press(
             "Cancel",
-            on: Self.pin(.failed(error: "Lost")),
+            on: Self.pin(.failed(error: Self.lost)),
             sends: "cancelDownload",
             counting: .cancelFailedPin
         )
@@ -74,12 +74,18 @@ extension StorageInspectorTests {
     func retryRetriesAFailedPin() async throws {
         try await Self.press(
             "Retry",
-            on: Self.pin(.failed(error: "Lost")),
+            on: Self.pin(.failed(error: Self.lost)),
             sends: "retryDownload",
             leaving: [Self.pin(.queued)],
             counting: .retryPin
         )
     }
+
+    /// The failure of the transfers whose buttons these tests press.
+    private static let lost = BridgeError.Diagnostic(
+        category: .network,
+        detail: "Lost"
+    )
 
     /// The release's pin in `state`, with its counts while it waits or runs.
     private static func pin(_ state: BridgeDownloadState)

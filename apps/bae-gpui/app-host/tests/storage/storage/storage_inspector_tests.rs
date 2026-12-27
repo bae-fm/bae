@@ -2,8 +2,8 @@ use std::any::type_name;
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    BridgeDownloadState, BridgeFileProblem, BridgeFileUpload, BridgeOutputState,
-    BridgePendingReason, BridgePendingWait, BridgeStorageInspectorFile,
+    BridgeDownloadState, BridgeError, BridgeErrorCategory, BridgeFileProblem, BridgeFileUpload,
+    BridgeOutputState, BridgePendingReason, BridgePendingWait, BridgeStorageInspectorFile,
     BridgeStorageInspectorTransfer, BridgeUploadFileState,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
@@ -16,6 +16,13 @@ use super::inspector_window::{
     InspectorTest, RELEASE,
 };
 use super::window_stage::hand_on;
+
+const FULL_DISK_CAUSE: &str = "No space left on device (os error 28)";
+
+/// A transfer's failure for a full disk.
+fn full_disk() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::DiskFull, FULL_DISK_CAUSE)
+}
 
 /// A waiting file's help tag says why it waits, which its row's name leaves out. A stopped
 /// file's name already says what its help tag does.
@@ -181,25 +188,25 @@ async fn cancel_cancels_a_running_pin(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn retry_retries_a_failed_pin(_cx: &mut TestAppContext) {
-    let failed = pin(BridgeDownloadState::Failed { error: "Lost".into() });
+    let failed = pin(BridgeDownloadState::Failed { error: full_disk() });
     press(failed, "storage-failed-download-action", "retry_download").await;
 }
 
 #[gpui::test]
 async fn cancel_removes_a_failed_pin(_cx: &mut TestAppContext) {
-    let failed = pin(BridgeDownloadState::Failed { error: "Lost".into() });
+    let failed = pin(BridgeDownloadState::Failed { error: full_disk() });
     press(failed, "storage-failed-download-cancel", "cancel_download").await;
 }
 
 #[gpui::test]
 async fn cancel_removes_a_failed_export(_cx: &mut TestAppContext) {
-    let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
+    let failed = export(BridgeOutputState::Failed { error: full_disk() });
     press(failed, "storage-cancel-output", "cancel_output").await;
 }
 
 #[gpui::test]
 async fn failed_export_cancels_from_its_notice(_cx: &mut TestAppContext) {
-    let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
+    let failed = export(BridgeOutputState::Failed { error: full_disk() });
     let mut test = pressed(failed, "storage-output-notice-cancel", "cancel_output").await;
     test.counted_delivery("The export is cancelled", inspector(Vec::new(), vec![file("track")]));
     assert!(!test.view.paints("Export failed"));
@@ -209,20 +216,23 @@ async fn failed_export_cancels_from_its_notice(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn failed_export_opens_its_error_behind_details(_cx: &mut TestAppContext) {
-    let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
+    let failed = export(BridgeOutputState::Failed { error: full_disk() });
     let mut test = InspectorTest::open(inspector(vec![failed], vec![file("track")])).await;
     assert!(test.view.paints("Export failed"));
     assert!(test.view.paints("Cancel it, then try again."));
     let words = test.view.input.painted_words();
-    assert!(!words.iter().any(|words| words.contains("Disk")), "{words:?}");
+    assert!(!words.iter().any(|words| words.contains(FULL_DISK_CAUSE)), "{words:?}");
     let budget = WorkBudget::discrete("Show a failed export's details")
         .allow_draws(3, "The alert draws its bundled icon when the image decoder delivers it");
     test.view.counted(budget, |window| window.click("storage-output-notice-details"));
     assert!(test.view.input.visual.debug_bounds("alert-causes").is_some());
-    assert!(test.view.paints("Disk full"));
+    let causes = format!("There is no space left. Free up some space.\n{FULL_DISK_CAUSE}");
+    // The alert keeps the last two words of each line together with a no-break space.
+    let words = test.view.input.painted_words();
+    assert!(words.iter().any(|words| words.replace('\u{a0}', " ") == causes), "{words:?}");
     test.view.input.click("alert-copy");
     let copied = test.view.input.visual.read_from_clipboard().and_then(|item| item.text());
-    assert_eq!(copied.as_deref(), Some("Disk full"));
+    assert_eq!(copied, Some(causes));
     assert!(test.view.app.host.line.arguments("cancel_output").is_empty());
     test.finish();
 }

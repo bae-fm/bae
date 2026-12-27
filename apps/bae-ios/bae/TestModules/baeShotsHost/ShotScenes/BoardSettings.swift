@@ -143,7 +143,12 @@ enum BoardSettings {
             "Late Arrivals",
             files: 10,
             megabytes: 344,
-            state: .failed(error: "Dropbox answered 503: service unavailable")
+            state: .failed(
+                error: .Diagnostic(
+                    category: .network,
+                    detail: "Dropbox answered 503: service unavailable"
+                )
+            )
         ),
         pin("dropped", nil, files: 4, megabytes: 120, state: .queued),
     ]

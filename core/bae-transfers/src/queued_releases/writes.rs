@@ -6,6 +6,7 @@ use crate::download_snapshot::DownloadRequest;
 use crate::output_snapshot::OutputRequest;
 #[cfg(desktop)]
 use crate::{output_snapshot::OutputKind, release_queue::ReleaseQueueEntry};
+use bae_diagnostics::{category_column, UiError};
 #[cfg(desktop)]
 use bae_store::DbError;
 use bae_store::WriteContext;
@@ -26,13 +27,17 @@ pub trait QueueWrites: Sized {
     fn activate_on(sql: &WriteContext<'_>, release_id: &str) -> rusqlite::Result<usize>;
     /// Take out the active entry.
     fn finish_on(sql: &WriteContext<'_>, release_id: &str) -> rusqlite::Result<usize>;
-    /// Fail a queued or active entry with `error`.
-    fn fail_on(sql: &WriteContext<'_>, release_id: &str, error: &str) -> rusqlite::Result<usize>;
-    /// Fail the active entry with `error`.
+    /// Fail a queued or active entry with `failure`.
+    fn fail_on(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        failure: &UiError,
+    ) -> rusqlite::Result<usize>;
+    /// Fail the active entry with `failure`.
     fn fail_active_on(
         sql: &WriteContext<'_>,
         release_id: &str,
-        error: &str,
+        failure: &UiError,
     ) -> rusqlite::Result<usize>;
     /// Queue every failed entry again.
     fn retry_all_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize>;
@@ -72,16 +77,30 @@ impl QueueWrites for DownloadRequest {
         sql.run(&FinishDownloadParams { release: release_id })
     }
 
-    fn fail_on(sql: &WriteContext<'_>, release_id: &str, error: &str) -> rusqlite::Result<usize> {
-        sql.run(&FailDownloadParams { release: release_id, error })
+    fn fail_on(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        failure: &UiError,
+    ) -> rusqlite::Result<usize> {
+        let UiError::Diagnostic { category, detail, .. } = failure;
+        sql.run(&FailDownloadParams {
+            release: release_id,
+            category: category_column(category.clone()),
+            error: detail,
+        })
     }
 
     fn fail_active_on(
         sql: &WriteContext<'_>,
         release_id: &str,
-        error: &str,
+        failure: &UiError,
     ) -> rusqlite::Result<usize> {
-        sql.run(&FailActiveDownloadParams { release: release_id, error })
+        let UiError::Diagnostic { category, detail, .. } = failure;
+        sql.run(&FailActiveDownloadParams {
+            release: release_id,
+            category: category_column(category.clone()),
+            error: detail,
+        })
     }
 
     fn retry_all_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize> {
@@ -146,16 +165,30 @@ impl QueueWrites for OutputRequest {
         sql.run(&FinishOutputParams { release: release_id })
     }
 
-    fn fail_on(sql: &WriteContext<'_>, release_id: &str, error: &str) -> rusqlite::Result<usize> {
-        sql.run(&FailOutputParams { release: release_id, error })
+    fn fail_on(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        failure: &UiError,
+    ) -> rusqlite::Result<usize> {
+        let UiError::Diagnostic { category, detail, .. } = failure;
+        sql.run(&FailOutputParams {
+            release: release_id,
+            category: category_column(category.clone()),
+            error: detail,
+        })
     }
 
     fn fail_active_on(
         sql: &WriteContext<'_>,
         release_id: &str,
-        error: &str,
+        failure: &UiError,
     ) -> rusqlite::Result<usize> {
-        sql.run(&FailActiveOutputParams { release: release_id, error })
+        let UiError::Diagnostic { category, detail, .. } = failure;
+        sql.run(&FailActiveOutputParams {
+            release: release_id,
+            category: category_column(category.clone()),
+            error: detail,
+        })
     }
 
     fn retry_all_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize> {
@@ -231,7 +264,7 @@ coven::write!(
       ON storage.release_id = requested.value
     WHERE NOT storage.pinned
     ORDER BY requested.key
-    ON CONFLICT (release_id) DO UPDATE SET state = 'queued', error = NULL,
+    ON CONFLICT (release_id) DO UPDATE SET state = 'queued', category = NULL, error = NULL,
         file_count = excluded.file_count, total_size = excluded.total_size,
         kind = 'pin', target_dir = NULL
     WHERE download_queue.state = 'failed'
@@ -253,7 +286,7 @@ coven::write!(
     JOIN @bae_records::release_storage::ReleaseStorage AS storage
       ON storage.release_id = requested.value
     ORDER BY requested.key
-    ON CONFLICT (release_id) DO UPDATE SET state = 'queued', error = NULL,
+    ON CONFLICT (release_id) DO UPDATE SET state = 'queued', category = NULL, error = NULL,
         file_count = excluded.file_count, total_size = excluded.total_size,
         kind = 'move_to_this_device', target_dir = excluded.target_dir
     WHERE download_queue.state = 'failed'
@@ -289,51 +322,51 @@ coven::write!(
 );
 
 coven::write!(
-    FailDownload(release: &'p str, error: &'p str),
+    FailDownload(release: &'p str, category: String, error: &'p str),
     r#"
-    UPDATE download_queue SET state = 'failed', error = :error
+    UPDATE download_queue SET state = 'failed', category = :category, error = :error
     WHERE release_id = :release AND state IN ('queued', 'active')
 "#
 );
 
 coven::write!(
-    FailOutput(release: &'p str, error: &'p str),
+    FailOutput(release: &'p str, category: String, error: &'p str),
     r#"
-    UPDATE output_queue SET state = 'failed', error = :error
+    UPDATE output_queue SET state = 'failed', category = :category, error = :error
     WHERE release_id = :release AND state IN ('queued', 'active')
 "#
 );
 
 coven::write!(
-    FailActiveDownload(release: &'p str, error: &'p str),
+    FailActiveDownload(release: &'p str, category: String, error: &'p str),
     r#"
-    UPDATE download_queue SET state = 'failed', error = :error
+    UPDATE download_queue SET state = 'failed', category = :category, error = :error
     WHERE release_id = :release AND state = 'active'
 "#
 );
 
 coven::write!(
-    FailActiveOutput(release: &'p str, error: &'p str),
+    FailActiveOutput(release: &'p str, category: String, error: &'p str),
     r#"
-    UPDATE output_queue SET state = 'failed', error = :error
+    UPDATE output_queue SET state = 'failed', category = :category, error = :error
     WHERE release_id = :release AND state = 'active'
 "#
 );
 
 coven::write!(
     RetryFailedDownloads,
-    r#"UPDATE download_queue SET state = 'queued', error = NULL WHERE state = 'failed'"#
+    r#"UPDATE download_queue SET state = 'queued', category = NULL, error = NULL WHERE state = 'failed'"#
 );
 
 coven::write!(
     RetryFailedOutputs,
-    r#"UPDATE output_queue SET state = 'queued', error = NULL WHERE state = 'failed'"#
+    r#"UPDATE output_queue SET state = 'queued', category = NULL, error = NULL WHERE state = 'failed'"#
 );
 
 coven::write!(
     RetryFailedDownload(release: &'p str),
     r#"
-    UPDATE download_queue SET state = 'queued', error = NULL
+    UPDATE download_queue SET state = 'queued', category = NULL, error = NULL
     WHERE release_id = :release AND state = 'failed'
 "#
 );
@@ -341,7 +374,7 @@ coven::write!(
 coven::write!(
     RetryFailedOutput(release: &'p str),
     r#"
-    UPDATE output_queue SET state = 'queued', error = NULL
+    UPDATE output_queue SET state = 'queued', category = NULL, error = NULL
     WHERE release_id = :release AND state = 'failed'
 "#
 );

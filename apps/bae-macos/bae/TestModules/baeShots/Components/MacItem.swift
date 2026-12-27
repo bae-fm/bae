@@ -24,7 +24,12 @@ extension ShotScene {
                     totalSize: 356_000_000,
                     release: BridgeQueuedRelease(title: "Glass Harbor"),
                     createdAt: 0,
-                    state: .failed(error: "The network connection was lost.")
+                    state: .failed(
+                        error: .Diagnostic(
+                            category: .network,
+                            detail: "The network connection was lost."
+                        )
+                    )
                 )
                 VStack(spacing: 0) {
                     itemFile("01 Harbor Lights.flac", size: 34_100_000)

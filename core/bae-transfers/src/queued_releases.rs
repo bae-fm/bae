@@ -11,6 +11,8 @@ use crate::download_snapshot::DownloadRequest;
 use crate::release_queue::ReleaseQueueEntry;
 #[cfg(any(desktop, test, feature = "test-utils"))]
 use crate::release_queue::ReleaseQueueSnapshot;
+use crate::transfers::TransferError;
+use bae_diagnostics::UiError;
 use bae_store::DbError;
 use bae_store::Store;
 use bae_store::WriteContext;
@@ -432,7 +434,7 @@ where
     /// - An entry whose `start`, work or `on_done` panics hands its bug to
     ///   `bug` and fails as any failure does; the worker goes on to the next
     ///   entry.
-    pub async fn run_serial<Error, Start, StartFut, Fut, Done, StoreFailed, ReportBug>(
+    pub async fn run_serial<Start, StartFut, Fut, Done, StoreFailed, ReportBug>(
         &self,
         label: &'static str,
         mut start: Start,
@@ -440,16 +442,15 @@ where
         store_failed: StoreFailed,
         bug: ReportBug,
     ) where
-        Error: From<TaskFailed> + std::fmt::Display,
         Start: FnMut(ReleaseQueueEntry<Extra>, ActiveEntry<Extra>) -> StartFut,
-        StartFut: Future<Output = Result<(Progress, RunningOp<Fut>), Error>>,
-        Fut: Future<Output = Result<Finished, Error>>,
-        Done: FnMut(&str, Result<(), &Error>),
+        StartFut: Future<Output = Result<(Progress, RunningOp<Fut>), TransferError>>,
+        Fut: Future<Output = Result<Finished, TransferError>>,
+        Done: FnMut(&str, Result<(), &TransferError>),
         StoreFailed: Fn(&str, &DbError),
         ReportBug: Fn(Bug) -> Bug,
     {
-        let failed = |panic: Bug| -> Error { TaskFailed::Panicked(bug(panic)).into() };
-        let mut done = |release_id: &str, result: Result<(), &Error>| {
+        let failed = |panic: Bug| -> TransferError { TaskFailed::Panicked(bug(panic)).into() };
+        let mut done = |release_id: &str, result: Result<(), &TransferError>| {
             if let Err(panic) = caught_sync(label, || on_done(release_id, result)) {
                 bug(panic);
             }
@@ -491,10 +492,11 @@ where
                 Ok(started) => started,
                 Err(error) => {
                     error!("{label} failed for release {release_id}: {error}");
-                    let (failed_id, message) = (release_id.clone(), error.to_string());
+                    let (failed_id, failure) =
+                        (release_id.clone(), UiError::of(error.category(), &error));
                     match store
                         .call(move |sql| {
-                            tables::fail_queued_release_on::<Extra>(sql, &failed_id, &message)
+                            tables::fail_queued_release_on::<Extra>(sql, &failed_id, &failure)
                         })
                         .await
                     {
@@ -538,10 +540,10 @@ where
                 // The operation's own write ended the entry.
                 Ok(Finished(())) => Ok(true),
                 Err(error) => {
-                    let message = error.to_string();
+                    let failure = UiError::of(error.category(), error);
                     store
                         .call(move |sql| {
-                            tables::fail_active_release_on::<Extra>(sql, &left_id, &message)
+                            tables::fail_active_release_on::<Extra>(sql, &left_id, &failure)
                         })
                         .await
                 }

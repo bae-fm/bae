@@ -191,7 +191,12 @@ struct AlbumPageStorageActionTests {
             band(
                 .inStorage(pinned: false),
                 actions: [.pin],
-                download: .failed(error: "The download stopped")
+                download: .failed(
+                    error: .Diagnostic(
+                        category: .network,
+                        detail: "The download stopped"
+                    )
+                )
             ),
             then: band(
                 .inStorage(pinned: false),
@@ -244,6 +249,44 @@ struct AlbumPageStorageActionTests {
 /// What the person asked for outlives the sheet and the page they asked it
 /// on.
 extension AlbumPageStorageActionTests {
+    @Test("Details on a failed pin's notice opens its line and causes")
+    func detailsShowsWhyThePinFailed() async throws {
+        let cause = "No space left on device (os error 28)"
+        try await Self.open(
+            band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .failed(
+                    error: .Diagnostic(category: .diskFull, detail: cause)
+                )
+            )
+        ) { run, sheet in
+            let details = try await run.layerControl(
+                named: "Details",
+                "Details"
+            )
+            let over = try await run.overBudget(
+                .storageAction(.showPinFailureDetails),
+                settling: "the error to show",
+                until: { sheet.attachedSheet != nil }
+            ) {
+                try run.press(details)
+            }
+            let alert = try #require(sheet.attachedSheet)
+            let words = try run.alertWords(in: alert)
+            for said in [
+                "There is no space left. Free up some space.", cause,
+            ] {
+                #expect(
+                    words.contains { $0.contains(said) },
+                    "\(said): \(words)"
+                )
+            }
+            #expect(run.calls("queuePinReleases").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("A move that fails after the sheet closes shows Transfer failed")
     func closingTheSheetLeavesTheMoveRunning() async throws {
         try await Self.open(band(.onOneDevice, actions: [.upload])) {

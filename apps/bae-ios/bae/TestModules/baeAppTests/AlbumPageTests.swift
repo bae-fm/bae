@@ -136,7 +136,11 @@ final class AlbumPageTests: HostedTestCase {
         let (library, screen) = try await albumScreen(
             pages: [
                 AlbumPageFixture.page(
-                    storage: AlbumPageFixture.storage(.failed(error: "The download failed."))
+                    storage: AlbumPageFixture.storage(
+                        .failed(
+                            error: .Diagnostic(category: .network, detail: "The download failed.")
+                        )
+                    )
                 )
             ],
             change: .storage(AlbumPageFixture.storage(.queued))

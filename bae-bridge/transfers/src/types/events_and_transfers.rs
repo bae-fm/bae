@@ -109,7 +109,7 @@ pub enum BridgeOutboxFeeds {
 pub enum BridgeDownloadState {
     Queued,
     Active,
-    Failed { error: String },
+    Failed { error: bae_bridge_shared::BridgeError },
 }
 
 /// Byte progress for the active download, and how fast it has gone since it
@@ -202,7 +202,7 @@ pub struct BridgeDownloadProgress {
 pub enum BridgeOutputState {
     Queued,
     Active,
-    Failed { error: String },
+    Failed { error: bae_bridge_shared::BridgeError },
 }
 
 /// What a queued output produces; a save carries its preset's name as it was

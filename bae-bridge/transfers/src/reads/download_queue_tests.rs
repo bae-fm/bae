@@ -10,6 +10,11 @@ use bae_transfers::tables::worker_moves;
 use bae_transfers::{DownloadRequest, Downloads, ReleaseQueueEntry};
 
 /// The key of the entry at `position`.
+/// A failure with `detail` as its causes.
+fn internal_failure(detail: &str) -> bae_diagnostics::UiError {
+    bae_diagnostics::UiError::diagnostic(bae_diagnostics::UiErrorCategory::Internal, detail)
+}
+
 async fn key_at(db: &Store, position: u64) -> Option<OrderKey> {
     download_key_at(db, position).await.unwrap()
 }
@@ -153,7 +158,8 @@ async fn the_counts_say_whether_any_entry_or_failure_is_held() {
     assert_eq!(held().await, (true, false));
 
     let failed = releases[0].clone();
-    db.call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failed, "offline"))
+    let failure = internal_failure("offline");
+    db.call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failed, &failure))
         .await
         .unwrap();
     assert_eq!(held().await, (true, true));
@@ -194,7 +200,8 @@ async fn a_window_shows_each_entry_in_its_phase() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let releases = queue_pins(&db, 2).await;
     let failed = releases[1].clone();
-    db.call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failed, "refused"))
+    let failure = internal_failure("refused");
+    db.call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failed, &failure))
         .await
         .unwrap();
     let read = subscribe_download_window(&db, ListWindow::top(10))
@@ -206,6 +213,11 @@ async fn a_window_shows_each_entry_in_its_phase() {
     let phases: Vec<_> = read.rows.into_iter().map(|(row, _key)| row.state).collect();
     assert_eq!(
         phases,
-        vec![BridgeDownloadState::Queued, BridgeDownloadState::Failed { error: "refused".into() }]
+        vec![
+            BridgeDownloadState::Queued,
+            BridgeDownloadState::Failed {
+                error: bae_bridge_shared::BridgeError::from_core(internal_failure("refused"))
+            }
+        ]
     );
 }

@@ -7,6 +7,7 @@ use crate::queued_releases::tables::{
     self, DownloadBatchRowsParams, DownloadQueueOrderParams, QueuedPayload,
 };
 use crate::release_queue::{ReleaseQueueEntry, ReleaseQueueState};
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::*;
 use bae_store::*;
@@ -43,10 +44,16 @@ async fn finish_queued_release<P: QueuedPayload>(
 async fn fail_queued_release<P: QueuedPayload>(
     db: &Store,
     release_id: &str,
-    error: String,
+    error: &str,
 ) -> Result<bool, DbError> {
     let release_id = release_id.to_string();
-    db.call(move |sql| tables::fail_queued_release_on::<P>(sql, &release_id, &error)).await
+    let failure = refused(error);
+    db.call(move |sql| tables::fail_queued_release_on::<P>(sql, &release_id, &failure)).await
+}
+
+/// A failure with `detail` as its causes.
+fn refused(detail: &str) -> UiError {
+    UiError::diagnostic(UiErrorCategory::Internal, detail)
 }
 
 async fn retry_failed_releases<P: QueuedPayload>(db: &Store) -> Result<bool, DbError> {
@@ -150,9 +157,7 @@ async fn retrying_one_release_leaves_the_other_failed() {
     let (db, _tmp) = library_of_releases().await;
     enqueue_releases(&db, vec![download(RELEASE_A), download(RELEASE_B)]).await.unwrap();
     for release in [RELEASE_A, RELEASE_B] {
-        assert!(fail_queued_release::<DownloadRequest>(&db, release, "refused".to_string())
-            .await
-            .unwrap());
+        assert!(fail_queued_release::<DownloadRequest>(&db, release, "refused").await.unwrap());
     }
 
     assert!(retry_failed_release::<DownloadRequest>(&db, RELEASE_A).await.unwrap());
@@ -164,7 +169,7 @@ async fn retrying_one_release_leaves_the_other_failed() {
         downloads(&db).await,
         vec![
             (RELEASE_A.to_string(), ReleaseQueueState::Queued),
-            (RELEASE_B.to_string(), ReleaseQueueState::Failed { error: "refused".to_string() }),
+            (RELEASE_B.to_string(), ReleaseQueueState::Failed { error: refused("refused") }),
         ]
     );
 }
@@ -188,19 +193,15 @@ async fn an_entry_starts_fails_retries_and_finishes() {
         Some(download(RELEASE_A)),
         "the active entry is taken before the queued one"
     );
-    assert!(fail_queued_release::<DownloadRequest>(
-        &db,
-        RELEASE_A,
-        "the cloud refused".to_string()
-    )
-    .await
-    .unwrap());
+    assert!(fail_queued_release::<DownloadRequest>(&db, RELEASE_A, "the cloud refused")
+        .await
+        .unwrap());
     assert_eq!(
         downloads(&db).await,
         vec![
             (
                 RELEASE_A.to_string(),
-                ReleaseQueueState::Failed { error: "the cloud refused".to_string() }
+                ReleaseQueueState::Failed { error: refused("the cloud refused") }
             ),
             (RELEASE_B.to_string(), ReleaseQueueState::Queued),
         ]
@@ -490,9 +491,7 @@ async fn the_download_batch_holds_each_kind_until_it_has_none_waiting() {
     assert!(cancel_queued_release::<DownloadRequest>(&db, RELEASE_B).await.unwrap());
     assert_eq!(download_batch(&db).await, everything, "a pin still waits");
 
-    assert!(fail_queued_release::<DownloadRequest>(&db, RELEASE_C, "refused".to_string())
-        .await
-        .unwrap());
+    assert!(fail_queued_release::<DownloadRequest>(&db, RELEASE_C, "refused").await.unwrap());
     assert_eq!(
         download_batch(&db).await,
         vec![batched("move_to_this_device", RELEASE_Z)],

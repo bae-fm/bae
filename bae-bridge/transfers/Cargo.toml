@@ -35,6 +35,7 @@ uniffi = { workspace = true, features = ["tokio"] }
 [dev-dependencies]
 bae-app-base = { workspace = true, features = ["test-utils"] }
 bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-diagnostics = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
 bae-transfers = { workspace = true }

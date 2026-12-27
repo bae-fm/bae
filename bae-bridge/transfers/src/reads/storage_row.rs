@@ -2,7 +2,7 @@
 //! storage state shows.
 
 use crate::types::{BridgeAlbum, BridgeReleaseSummary, BridgeStorageRowStatus};
-use bae_bridge_shared::{BridgeMediaCount, BridgeReleaseStorageAction};
+use bae_bridge_shared::{BridgeError, BridgeMediaCount, BridgeReleaseStorageAction};
 use bae_records::records::fragments::AlbumSummary;
 use bae_records::release_storage::ReleaseStorage;
 use bae_records::UploadStep;
@@ -141,10 +141,12 @@ fn status_of(
             Some(DownloadEntry { kind, step: DownloadStep::Failed { error } }),
             _,
         ) => match kind {
-            DownloadKind::Pin => BridgeStorageRowStatus::DownloadFailed { error },
-            DownloadKind::MoveToThisDevice => {
-                BridgeStorageRowStatus::MoveToThisDeviceFailed { error }
+            DownloadKind::Pin => {
+                BridgeStorageRowStatus::DownloadFailed { error: BridgeError::from_core(error) }
             }
+            DownloadKind::MoveToThisDevice => BridgeStorageRowStatus::MoveToThisDeviceFailed {
+                error: BridgeError::from_core(error),
+            },
         },
         (StoragePlace::Failed, _, Some(file_name)) => {
             BridgeStorageRowStatus::MoveFailed { file_name }

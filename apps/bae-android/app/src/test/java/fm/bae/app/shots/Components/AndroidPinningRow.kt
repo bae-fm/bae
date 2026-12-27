@@ -27,7 +27,7 @@ class AndroidPinningRowShots : BaeBoardShot() {
     fun androidComponentPinningRowFailed() =
         component("android.component.pinning-row.failed") {
             PinningRow(
-                previewDownload("rel-3", "Glass Harbor", 9UL, 356_000_000UL, BridgeDownloadState.Failed("Network unreachable")),
+                previewDownload("rel-3", "Glass Harbor", 9UL, 356_000_000UL, BridgeDownloadState.Failed(networkUnreachable)),
             )
         }
 

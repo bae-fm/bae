@@ -105,7 +105,9 @@ pub(super) fn automation_output_snapshot(
                 OutputState::Active { progress } => {
                     AutomationOutputState::Active { percent: progress }
                 }
-                OutputState::Failed { error } => AutomationOutputState::Failed { error },
+                OutputState::Failed {
+                    error: bae_diagnostics::UiError::Diagnostic { detail, .. },
+                } => AutomationOutputState::Failed { error: detail },
             };
             let kind = match op.payload.kind {
                 OutputKind::Export => AutomationOutputKind::Export,

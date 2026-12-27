@@ -16,15 +16,20 @@ import fm.bae.app.ui.storage.DownloadsEmpty
 import fm.bae.app.ui.storage.DownloadsList
 import org.junit.Test
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgeDownloadState
+
+/** Why a pin failed on a board that shows a failed one. */
+internal val networkUnreachable = BridgeException.Diagnostic(BridgeErrorCategory.Network, "Network unreachable")
 
 /** The shots of the android.storage.pinning.* boards: the Pinning screen with a queue, with a failure, and empty. */
 class PinningBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumPagePinFailed() =
         shot("android.album.page.pin-failed") {
-            AlbumPinning(BridgeReleaseDownloadStatus.Failed("Network unreachable"))
+            AlbumPinning(BridgeReleaseDownloadStatus.Failed(networkUnreachable))
         }
 
     @Test
@@ -69,7 +74,7 @@ class PinningBoardShots : BaeBoardShot() {
                     summary = "1 failed · 1 queued to pin",
                     ops =
                         listOf(
-                            op("rel-1", "Late Arrivals", 10UL, 344_000_000UL, BridgeDownloadState.Failed("Network unreachable")),
+                            op("rel-1", "Late Arrivals", 10UL, 344_000_000UL, BridgeDownloadState.Failed(networkUnreachable)),
                             op("rel-2", null, 4UL, 120_000_000UL, BridgeDownloadState.Queued),
                         ),
                 )

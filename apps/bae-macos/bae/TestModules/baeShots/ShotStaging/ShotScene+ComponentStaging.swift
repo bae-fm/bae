@@ -722,7 +722,10 @@ extension ShotScene {
         }
     }
 
-    public static let moveFailure = "The network connection was lost."
+    public static let moveFailure = BridgeError.Diagnostic(
+        category: .network,
+        detail: "The network connection was lost."
+    )
 
     /// A file of a release, named `name`: audio when it has an `audio`
     /// format, else the `kind` it names.

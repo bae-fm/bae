@@ -21,6 +21,7 @@ use crate::release_queue::ReleaseQueueEntry;
 use crate::release_queue::ReleaseQueueRow;
 #[cfg(any(desktop, test, feature = "test-utils"))]
 use crate::release_queue::ReleaseQueueSnapshot;
+use bae_diagnostics::UiError;
 use bae_store::{DbError, Store, WriteStatements};
 use bae_store::{ReadContext, WriteContext};
 
@@ -349,24 +350,24 @@ pub(crate) fn finish_queued_release_on<P: QueuedPayload>(
 }
 
 /// `release_id`'s entry failed, starting or running: it stays listed
-/// with `error` until retried. `false` when it had already left.
+/// with `failure` until retried. `false` when it had already left.
 pub(crate) fn fail_queued_release_on<P: QueuedPayload>(
     sql: &WriteContext<'_>,
     release_id: &str,
-    error: &str,
+    failure: &UiError,
 ) -> Result<bool, DbError> {
-    Ok(P::fail_on(sql, release_id, error)? > 0)
+    Ok(P::fail_on(sql, release_id, failure)? > 0)
 }
 
 /// The running work of `release_id`'s entry failed: it stays listed with
-/// `error` until retried. `false` when the entry is no longer active, having
+/// `failure` until retried. `false` when the entry is no longer active, having
 /// left the queue or gone back to queued when a pause stopped its work.
 pub(crate) fn fail_active_release_on<P: QueuedPayload>(
     sql: &WriteContext<'_>,
     release_id: &str,
-    error: &str,
+    failure: &UiError,
 ) -> Result<bool, DbError> {
-    Ok(P::fail_active_on(sql, release_id, error)? > 0)
+    Ok(P::fail_active_on(sql, release_id, failure)? > 0)
 }
 
 /// Queue every failed entry again, in its place; `true` when any had
@@ -478,13 +479,13 @@ pub mod worker_moves {
         finish_queued_release_on::<P>(sql, release_id)
     }
 
-    /// Fail `release_id`'s entry with `error`, as the worker does on failure.
+    /// Fail `release_id`'s entry with `failure`, as the worker does on failure.
     pub fn fail_on<P: QueuedPayload>(
         sql: &WriteContext<'_>,
         release_id: &str,
-        error: &str,
+        failure: &UiError,
     ) -> Result<bool, DbError> {
-        fail_queued_release_on::<P>(sql, release_id, error)
+        fail_queued_release_on::<P>(sql, release_id, failure)
     }
 }
 

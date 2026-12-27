@@ -119,7 +119,7 @@ struct MacFailedTransferRow: View {
                 MacNotice(
                     title: op.kind.failedLabel,
                     advice: nil,
-                    error: DisplayError(line: error),
+                    error: DisplayError(error),
                     look: .quiet,
                     action: ErrorAction(perform: onRetry)
                 )

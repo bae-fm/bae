@@ -17,6 +17,7 @@ coven::fragment!(
         output_folder: Vec<u8>,
         preset: json<Option<bae_preferences::SavePreset>>,
         entry_state: String,
+        entry_category: Option<String>,
         entry_error: Option<String>,
     }
     record BridgeOutputOp {
@@ -29,14 +30,20 @@ coven::fragment!(
             crate::reads::transfer_rows::release(release_id, held, album)?,
         created_at,
         state: crate::types::BridgeOutputState =
-            crate::reads::output_rows::output_state(release_id, entry_state, entry_error)?,
+            crate::reads::output_rows::output_state(
+                release_id,
+                entry_state,
+                entry_category,
+                entry_error,
+            )?,
         kind: crate::types::BridgeOutputKind =
             crate::reads::output_rows::output_kind(preset),
     },
     r#"
     SELECT entry.release_id, entry.file_count, entry.total_size, entry.created_at,
            entry.target_dir AS output_folder, entry.preset,
-           entry.state AS entry_state, entry.error AS entry_error, held.*, album.*
+           entry.state AS entry_state, entry.category AS entry_category,
+           entry.error AS entry_error, held.*, album.*
     FROM @bae_transfers::queued_releases::rows::OutputQueueRow AS entry
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
            ON held.release_id = entry.release_id
@@ -48,9 +55,10 @@ coven::fragment!(
 pub(crate) fn output_state(
     release_id: String,
     state: String,
+    category: Option<String>,
     error: Option<String>,
 ) -> Result<BridgeOutputState, DbError> {
-    Ok(BridgeOutputState::from_core(rows::entry_phase(&release_id, &state, error)?))
+    Ok(BridgeOutputState::from_core(rows::entry_phase(&release_id, &state, category, error)?))
 }
 
 /// The chosen folder as text.

@@ -4,7 +4,7 @@ use std::any::Any;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, StorageActionWords, StorageWords},
+    bridge_words::{BridgeText, LocalizedFailure, StorageActionWords, StorageWords},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
         AppearanceColor, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity,
         ThemeRadius, ThemeSpace,
     },
-    BridgeDownloadEntryStep, BridgeDownloadKind, BridgeReleaseStorageAction,
+    BridgeDownloadEntryStep, BridgeDownloadKind, BridgeError, BridgeReleaseStorageAction,
     BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::{
@@ -70,8 +70,8 @@ enum Word {
 /// What failed, as the help tag of *Error* says it.
 #[derive(Clone, PartialEq)]
 enum Failure {
-    /// The error a download failed with.
-    Download(String),
+    /// The error a download failed with, whose line the tag says.
+    Download(BridgeError),
     /// The file whose original changed, which stopped the move to the cloud.
     Changed(String),
 }
@@ -260,25 +260,27 @@ impl Word {
             Self::Waiting(file) => {
                 Some(text!(strings, Localizable, "Waiting for %@", file).into_owned().into())
             }
-            Self::Error(failure) => Some(failure.text(strings)),
+            Self::Error(failure) => failure.text(strings),
             _ => None,
         }
     }
 }
 
 impl Failure {
-    fn text(&self, strings: &Strings) -> SharedString {
-        match self {
-            Self::Download(error) => error.clone(),
-            Self::Changed(file) => text!(
-                strings,
-                Localizable,
-                "Could not move: %@ changed after you imported it.",
-                file
-            )
-            .into_owned(),
-        }
-        .into()
+    fn text(&self, strings: &Strings) -> Option<SharedString> {
+        Some(
+            match self {
+                Self::Download(error) => return error.localized_line(strings).map(Into::into),
+                Self::Changed(file) => text!(
+                    strings,
+                    Localizable,
+                    "Could not move: %@ changed after you imported it.",
+                    file
+                )
+                .into_owned(),
+            }
+            .into(),
+        )
     }
 }
 

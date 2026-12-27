@@ -5525,9 +5525,9 @@ while bae sends files, with byte progress; *Pinning* with download
 progress; *Moving* with download progress for a move to This Mac (§4.4);
 *Queued* for an upload, pin or move that waits its turn; *Local*, *Pinned*
 or *Cloud* at rest.
-On desktop, the help tag of *Error* says what failed, naming the file whose
-original changed after import for a move to the cloud, and the help tag of
-*Waiting* names the file the upload waits for.
+On desktop, the help tag of *Error* shows the failure's line (§9.6), and for a
+move to the cloud names the file whose original changed after import, and the
+help tag of *Waiting* names the file the upload waits for.
 The inspector says the rest for the selected
 release: how many files are queued, moving or done, with Cancel; for a failed
 pin, *Could not pin*, and for a failed move to This Mac, *Could not move to
@@ -5713,8 +5713,8 @@ usable network, and goes on when it returns; a
 platform that cannot tell holds nothing back. What holds the queue back,
 Paused or Waiting for network, shows once where the queue shows: in place of
 its rate in Storage Manager, on the Activity panel's Pinning
-and Moving to This Mac lines and on the phones' Pinning screen, never on a release. A pin that fails stays in the queue with its error,
-nothing of it pinned, and its row sorts first, reading Error, with Could not pin in the inspector; one that breaks on a bug fails the
+and Moving to This Mac lines and on the phones' Pinning screen, never on a release. A pin that fails stays in the queue with its category
+and causes (§9.6), nothing of it pinned, and its row sorts first, reading Error, with Could not pin in the inspector; one that breaks on a bug fails the
 same way, reported as one, and the queue goes on to the next. The queue's
 Retry queues every failed pin again, each in its place; a release's own Retry
 queues only that release's failed pin. The phones' Pinning screen offers Pause
@@ -6029,7 +6029,8 @@ stays in it, with its error, until it is cancelled. On macOS, Windows and
 Linux, Storage Manager's inspector shows what a release's entry waits to do or
 does, *Queued to export*, *Queued to save*, *Exporting* or *Saving* with its
 percent, and a failed one says *Export failed* and *Cancel it, then try
-again.*, with the error behind *Details* and a *Cancel this export* button. One
+again.*, with the category's line and the causes behind *Details* (§9.6) and a
+*Cancel this export* button. One
 that breaks on a bug fails the same way, reported as one, and the queue goes on
 to the next. A save keeps the format and save settings it was
 queued with, so editing them changes nothing already queued. Either reads files
@@ -12741,9 +12742,9 @@ write commits, so the release and the row naming it land in either order.
 | Table | Holds |
 |---|---|
 | `release_queues` | whether the pin queue and the export and save queue are paused |
-| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, or failed with its error (§4.3, §4.4) |
+| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, or failed with its category and causes (§4.3, §4.4) |
 | `download_batch` | release and kind the download queue has held since that kind last had none waiting or downloading, which the Activity panel's Pinning and Moving to This Mac lines count (§6.4) |
-| `output_queue` | release queued to export or save, in the order queued: its folder, a BLOB of coven's bytes for its path, export or save with its format and save settings captured whole, the release's file count and total size when it was queued, and queued, writing, or failed with its error (§4.6) |
+| `output_queue` | release queued to export or save, in the order queued: its folder, a BLOB of coven's bytes for its path, export or save with its format and save settings captured whole, the release's file count and total size when it was queued, and queued, writing, or failed with its category and causes (§4.6) |
 
 The download queue keeps its entries and its pause across restarts; the export
 queue opens empty and running.

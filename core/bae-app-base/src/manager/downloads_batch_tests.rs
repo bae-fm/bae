@@ -203,7 +203,10 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
             bae_transfers::tables::worker_moves::fail_on::<bae_transfers::DownloadRequest>(
                 sql,
                 &failed,
-                "the network connection was lost",
+                &bae_diagnostics::UiError::diagnostic(
+                    bae_diagnostics::UiErrorCategory::Internal,
+                    "the network connection was lost",
+                ),
             )
         })
         .await

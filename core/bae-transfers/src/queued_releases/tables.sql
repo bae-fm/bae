@@ -24,11 +24,15 @@ CREATE TABLE IF NOT EXISTS download_queue (
     file_count INTEGER NOT NULL CHECK (file_count >= 0),
     total_size INTEGER NOT NULL CHECK (total_size >= 0),
     state      TEXT NOT NULL CHECK (state IN ('queued', 'active', 'failed')),
+    -- Why a failed entry failed: the failure's category, as
+    -- `bae_diagnostics::category_column` writes it, and its causes.
+    category   TEXT,
     error      TEXT,
     kind       TEXT NOT NULL CHECK (kind IN ('pin', 'move_to_this_device')),
     -- A move-to-this-device's folder, as coven's bytes for the path
     -- (`coven::path_bytes`); the release goes in a folder of its own below it.
     target_dir BLOB,
+    CHECK ((state = 'failed') = (category IS NOT NULL)),
     CHECK ((state = 'failed') = (error IS NOT NULL)),
     CHECK ((kind = 'move_to_this_device') = (target_dir IS NOT NULL))
 ) STRICT;
@@ -87,6 +91,8 @@ CREATE TABLE IF NOT EXISTS output_queue (
     file_count INTEGER NOT NULL CHECK (file_count >= 0),
     total_size INTEGER NOT NULL CHECK (total_size >= 0),
     state      TEXT NOT NULL CHECK (state IN ('queued', 'active', 'failed')),
+    -- As in `download_queue`.
+    category   TEXT,
     error      TEXT,
     -- coven's bytes for the folder's path (`coven::path_bytes`).
     target_dir BLOB NOT NULL,
@@ -99,6 +105,7 @@ CREATE TABLE IF NOT EXISTS output_queue (
     filename_pattern TEXT,
     folder_pattern   TEXT,
     extras          TEXT,
+    CHECK ((state = 'failed') = (category IS NOT NULL)),
     CHECK ((state = 'failed') = (error IS NOT NULL)),
     CHECK ((kind = 'save') = (preset IS NOT NULL)),
     CHECK ((kind = 'save') = (filename_pattern IS NOT NULL)),

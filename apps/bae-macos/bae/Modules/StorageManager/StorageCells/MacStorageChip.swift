@@ -39,7 +39,7 @@ public struct MacStorageChip: View {
             switch status {
             case .downloadFailed(let error), .moveToThisDeviceFailed(let error):
                 StorageWord("Error", tone: .danger)
-                    .help(error)
+                    .help(error.localizedDescription)
             case .moveFailed(let fileName):
                 StorageWord("Error", tone: .danger)
                     .help(

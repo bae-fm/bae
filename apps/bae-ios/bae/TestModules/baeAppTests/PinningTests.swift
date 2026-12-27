@@ -79,10 +79,12 @@ final class PinningTests: HostedTestCase {
         }
 
         XCTAssertNotNil(screen.find(.button("OK")))
-        XCTAssertNotNil(
-            screen.find(.any(containing: "The storage provider refused the download.")),
-            screen.elements.map(\.label).joined(separator: " / ")
-        )
+        for shown in ["There is no space left. Free up some space.", Self.fullDiskCause] {
+            XCTAssertNotNil(
+                screen.find(.any(containing: shown)),
+                screen.elements.map(\.label).joined(separator: " / ")
+            )
+        }
     }
 
     func testCancelSendsTheReleaseInThatRow() async throws {
@@ -163,6 +165,8 @@ final class PinningTests: HostedTestCase {
         )
     }
 
+    private static let fullDiskCause = "No space left on device (os error 28)"
+
     private func oweQueuedPin(in library: FakeLibrary) {
         library.handle.fakeTransfers.oweDownloadCounts(counts())
         library.handle.fakeTransfers.oweDownloadRows([row(failed: false)])
@@ -176,7 +180,9 @@ final class PinningTests: HostedTestCase {
             totalSize: 120_000_000,
             release: BridgeQueuedRelease(title: "The Window Above the Workshop"),
             createdAt: 1,
-            state: failed ? .failed(error: "The storage provider refused the download.") : .queued
+            state: failed
+                ? .failed(error: .Diagnostic(category: .diskFull, detail: Self.fullDiskCause))
+                : .queued
         )
     }
 

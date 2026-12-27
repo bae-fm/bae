@@ -78,7 +78,10 @@ extension ShotScene {
 
     /// The board's fifth release, Glass Harbor, whose pin failed.
     private static func pinFailedStage() -> ShotStage {
-        let error = "The network connection was lost."
+        let error = .Diagnostic(
+            category: .network,
+            detail: "The network connection was lost."
+        )
         let rows = boardStorageRows.map { row in
             var row = row
             if row.id == "rel-row-5" {

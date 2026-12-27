@@ -1,6 +1,9 @@
 //! A release's entry in this device's download queue, as every reader of it
 //! shows it: what it does and where it stands.
 
+use crate::queued_releases::rows::entry_phase;
+use crate::release_queue::ReleaseQueueState;
+use bae_diagnostics::UiError;
 use bae_types::release_storage::ReleaseStorageAction;
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
 
@@ -51,7 +54,7 @@ pub enum DownloadStep {
     /// Downloading.
     Running,
     /// Stopped by its error, until retried.
-    Failed { error: String },
+    Failed { error: UiError },
 }
 
 /// Where a download that has not failed stands.
@@ -78,7 +81,7 @@ impl DownloadStep {
 coven::fragment!(
     QueuedDownloadEntry complete,
     r#"
-    SELECT queued.release_id, queued.kind, queued.state, queued.error
+    SELECT queued.release_id, queued.kind, queued.state, queued.category, queued.error
     FROM download_queue AS queued
 "#
 );
@@ -90,15 +93,12 @@ impl QueuedDownloadEntry {
             .into_iter()
             .find(|kind| kind.key() == self.kind)
             .ok_or_else(|| bae_store::DbError::unreadable("a download's kind", &self.kind))?;
-        let step = match self.state.as_str() {
-            "queued" => DownloadStep::Queued,
-            "active" => DownloadStep::Running,
-            "failed" => DownloadStep::Failed {
-                error: self.error.clone().ok_or_else(|| {
-                    bae_store::DbError::unreadable("a failed download's error", None::<String>)
-                })?,
-            },
-            _ => return Err(bae_store::DbError::unreadable("a download's state", &self.state)),
+        let phase =
+            entry_phase(&self.release_id, &self.state, self.category.clone(), self.error.clone())?;
+        let step = match phase {
+            ReleaseQueueState::Queued => DownloadStep::Queued,
+            ReleaseQueueState::Active { progress: () } => DownloadStep::Running,
+            ReleaseQueueState::Failed { error } => DownloadStep::Failed { error },
         };
         Ok(DownloadEntry { kind, step })
     }

@@ -2,8 +2,9 @@ use std::rc::Rc;
 
 use bae_gpui_album_page::{GpuiStorageBand, StorageBandActions};
 use bae_gpui_bae_kit::{
-    BridgeDownloadEntryStep, BridgeMessage, BridgeMessageArg, BridgeReleaseDownloadStatus,
-    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeMessage, BridgeMessageArg,
+    BridgeReleaseDownloadStatus, BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fixtures::album::storage::resting;
@@ -14,6 +15,11 @@ use crate::scenes::{component, preview, ComponentDraw};
 use crate::storage_preview::chip_parts;
 
 const FAILURE: &str = "The network connection was lost.";
+
+/// The failure that a failed transfer's row carries.
+fn failure() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::Internal, FAILURE)
+}
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
     component("gpui.component.storage-band.in-cloud", |window, cx| draw(cloud(), window, cx)),
@@ -44,7 +50,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         draw(downloading(BridgeReleaseDownloadStatus::Downloading, change, true), window, cx)
     }),
     component("gpui.component.storage-band.pin-failed", |window, cx| {
-        let failed = BridgeReleaseDownloadStatus::Failed { error: FAILURE.to_owned() };
+        let failed = BridgeReleaseDownloadStatus::Failed { error: failure() };
         draw(downloading(failed, None, false), window, cx)
     }),
     component("gpui.component.storage-band.queued-to-move-to-this-mac", |window, cx| {
@@ -58,7 +64,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         draw(moving(change), window, cx)
     }),
     component("gpui.component.storage-band.could-not-move-to-this-mac", |window, cx| {
-        let move_to_this_device_error = Some(FAILURE.to_owned());
+        let move_to_this_device_error = Some(failure());
         draw(BridgeReleaseStorageBand { move_to_this_device_error, ..cloud() }, window, cx)
     }),
     component("gpui.component.storage-band.why", |window, cx| {

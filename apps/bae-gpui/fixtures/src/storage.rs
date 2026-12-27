@@ -6,16 +6,16 @@ use std::{sync::Arc, time::Duration};
 use bae_gpui_bae_kit::{
     bridge_media_terms, BridgeCountLabel, BridgeCoverImageSource, BridgeDownloadEntryStep,
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeDownloadTransferProgress,
-    BridgeFile, BridgeFileDownload, BridgeFileKind, BridgeFileProblem, BridgeFileUpload,
-    BridgeHeldStorageSelection, BridgeImageRef, BridgeInspectedRelease, BridgeLibraryImageType,
-    BridgeMediaCount, BridgeMedium, BridgeMoveToThisDeviceFileProgress,
-    BridgeMoveToThisDeviceProgress, BridgePictureFit, BridgeQueuedRelease, BridgeReleaseQueueRun,
-    BridgeReleaseStorageAction, BridgeReleaseUpload, BridgeReleaseUploadTransfer,
-    BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
-    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
-    BridgeTransferCount, BridgeTransferStage, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadFileState, BridgeUploadQueueRun,
-    BridgeUploadStep, BridgeUploadTransfer,
+    BridgeError, BridgeErrorCategory, BridgeFile, BridgeFileDownload, BridgeFileKind,
+    BridgeFileProblem, BridgeFileUpload, BridgeHeldStorageSelection, BridgeImageRef,
+    BridgeInspectedRelease, BridgeLibraryImageType, BridgeMediaCount, BridgeMedium,
+    BridgeMoveToThisDeviceFileProgress, BridgeMoveToThisDeviceProgress, BridgePictureFit,
+    BridgeQueuedRelease, BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeReleaseUpload,
+    BridgeReleaseUploadTransfer, BridgeStorageInspector, BridgeStorageInspectorFile,
+    BridgeStorageInspectorTransfer, BridgeStorageRow, BridgeStorageRowStatus,
+    BridgeStorageSelection, BridgeStorageSoleRelease, BridgeTransferCount, BridgeTransferStage,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
+    BridgeUploadFileState, BridgeUploadQueueRun, BridgeUploadStep, BridgeUploadTransfer,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{
@@ -110,10 +110,17 @@ fn cover(release: &Listed) -> BridgeImageRef {
     }
 }
 
+/// The failure of a transfer that the storage provider refused.
+fn refused() -> BridgeError {
+    BridgeError::diagnostic(
+        BridgeErrorCategory::Internal,
+        "The storage provider refused the request",
+    )
+}
+
 fn row(release: &Listed) -> BridgeStorageRow {
     use BridgeReleaseStorageAction::{MoveToThisDevice, Pin, Unpin, Upload};
     let first_file = || format!("01 {}.flac", release.title);
-    let refused = || "The storage provider refused the request".to_string();
     let (status, actions) = match release.at {
         At::Cloud => (BridgeStorageRowStatus::InStorage, vec![Pin, MoveToThisDevice]),
         At::Local => (BridgeStorageRowStatus::OnOneDevice, vec![Upload]),
@@ -638,9 +645,7 @@ impl StorageBoard {
     fn download_failed(kind: BridgeDownloadKind, at: At) -> Self {
         let board = Self::with("Glass Harbor", at);
         let release = board.listed("Glass Harbor");
-        let state = BridgeDownloadState::Failed {
-            error: "The storage provider refused the request".into(),
-        };
+        let state = BridgeDownloadState::Failed { error: refused() };
         let transfers = vec![download(&release, kind, state, Vec::new())];
         board.inspecting(inspector(transfers, files(&GLASS_HARBOR, |_| FileAt::Rest)))
     }

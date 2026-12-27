@@ -142,7 +142,9 @@ pub async fn move_to_this_device_and_wait(
     })
     .await;
     match queue.rows.into_iter().find_map(|row| match row.op.state {
-        bae_transfers::DownloadPhase::Failed { error } => Some(error),
+        bae_transfers::DownloadPhase::Failed {
+            error: bae_diagnostics::UiError::Diagnostic { detail, .. },
+        } => Some(detail),
         _ => None,
     }) {
         Some(error) => Err(error),

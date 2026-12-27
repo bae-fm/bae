@@ -18,6 +18,7 @@ coven::fragment!(
         created_at: i64,
         download_kind: bae_transfers::DownloadKind,
         entry_state: String,
+        entry_category: Option<String>,
         entry_error: Option<String>,
     }
     record BridgeDownloadOp {
@@ -30,12 +31,18 @@ coven::fragment!(
             crate::reads::transfer_rows::release(release_id, held, album)?,
         created_at,
         state: crate::types::BridgeDownloadState =
-            crate::reads::transfer_rows::download_state(release_id, entry_state, entry_error)?,
+            crate::reads::transfer_rows::download_state(
+                release_id,
+                entry_state,
+                entry_category,
+                entry_error,
+            )?,
     },
     r#"
     SELECT entry.position AS queued_place, entry.release_id, entry.file_count, entry.total_size,
            entry.created_at, entry.kind AS download_kind,
-           entry.state AS entry_state, entry.error AS entry_error, held.*, album.*
+           entry.state AS entry_state, entry.category AS entry_category,
+           entry.error AS entry_error, held.*, album.*
     FROM @bae_transfers::queued_releases::rows::DownloadQueueRow AS entry
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
            ON held.release_id = entry.release_id
@@ -58,7 +65,8 @@ pub(crate) fn release(
 pub(crate) fn download_state(
     release_id: String,
     state: String,
+    category: Option<String>,
     error: Option<String>,
 ) -> Result<BridgeDownloadState, DbError> {
-    Ok(BridgeDownloadState::from_core(rows::entry_phase(&release_id, &state, error)?))
+    Ok(BridgeDownloadState::from_core(rows::entry_phase(&release_id, &state, category, error)?))
 }

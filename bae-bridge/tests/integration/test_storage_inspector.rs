@@ -158,13 +158,13 @@ async fn a_failed_pin_shows_no_file_pins() {
     shown_until(&inspector, |value| value.files.iter().all(|file| file.download.is_some())).await;
 
     let failing = release_id.clone();
+    let failure = bae_diagnostics::UiError::diagnostic(
+        bae_diagnostics::UiErrorCategory::Internal,
+        "the network connection was lost",
+    );
     assert!(library
         .store()
-        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(
-            sql,
-            &failing,
-            "the network connection was lost"
-        ))
+        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failing, &failure))
         .await
         .unwrap());
     let failed =

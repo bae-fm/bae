@@ -24,7 +24,7 @@ pub enum BridgeReleaseDownloadStatus {
     /// `FastValueStream`.
     Downloading,
     Failed {
-        error: String,
+        error: bae_bridge_shared::BridgeError,
     },
     Available,
 }

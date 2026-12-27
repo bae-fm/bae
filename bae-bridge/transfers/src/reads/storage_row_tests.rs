@@ -3,6 +3,8 @@
 
 use super::status_of;
 use crate::types::{BridgeDownloadEntryStep, BridgeStorageRowStatus, BridgeUploadStep};
+use bae_bridge_shared::BridgeError;
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::UploadStep;
 use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
 use bae_views::fragments::StoragePlace;
@@ -15,8 +17,13 @@ fn queued(kind: DownloadKind) -> Option<DownloadEntry> {
     entry(kind, DownloadStep::Queued)
 }
 
+/// A failure with `detail` as its causes.
+fn failure(detail: &str) -> UiError {
+    UiError::diagnostic(UiErrorCategory::Internal, detail)
+}
+
 fn failed(kind: DownloadKind, error: &str) -> Option<DownloadEntry> {
-    entry(kind, DownloadStep::Failed { error: error.to_string() })
+    entry(kind, DownloadStep::Failed { error: failure(error) })
 }
 
 /// The download queue's place shows a pin or a move-to-this-device by its
@@ -66,7 +73,9 @@ fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
     );
     assert_eq!(
         status_of(StoragePlace::Failed, failed(DownloadKind::Pin, "offline"), None, None),
-        Ok(BridgeStorageRowStatus::DownloadFailed { error: "offline".to_string() })
+        Ok(BridgeStorageRowStatus::DownloadFailed {
+            error: BridgeError::from_core(failure("offline"))
+        })
     );
     assert_eq!(
         status_of(
@@ -75,7 +84,9 @@ fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
             None,
             None
         ),
-        Ok(BridgeStorageRowStatus::MoveToThisDeviceFailed { error: "disk full".to_string() })
+        Ok(BridgeStorageRowStatus::MoveToThisDeviceFailed {
+            error: BridgeError::from_core(failure("disk full"))
+        })
     );
 }
 
@@ -117,6 +128,8 @@ fn a_failed_move_names_the_file_that_changed() {
             None,
             Some("a.flac".to_string())
         ),
-        Ok(BridgeStorageRowStatus::DownloadFailed { error: "offline".to_string() })
+        Ok(BridgeStorageRowStatus::DownloadFailed {
+            error: BridgeError::from_core(failure("offline"))
+        })
     );
 }

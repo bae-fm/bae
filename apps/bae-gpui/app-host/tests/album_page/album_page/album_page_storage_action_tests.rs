@@ -3,8 +3,9 @@
 use std::path::PathBuf;
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadEntryStep, BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
-    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeStorageRowStatus,
+    BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeReleaseDownloadStatus,
+    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeStorageRowStatus,
 };
 use bae_gpui_services::file_panels::FilePanel;
 use bae_gpui_work_budgets::{storage_sheet_press, WorkBudget};
@@ -100,8 +101,22 @@ async fn move_to_cloud_on_the_question_moves(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn details_shows_why_the_pin_failed(_cx: &mut TestAppContext) {
+    let cause = "No space left on device (os error 28)";
+    let error = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, cause);
+    let failed = BridgeReleaseDownloadStatus::Failed { error };
+    let mut sheet = Sheet::open(pin_standing_at(failed)).await;
+    sheet.click("Show a failed pin's details", "storage-pin-failed-details");
+    let causes = format!("There is no space left. Free up some space.\n{cause}");
+    // The alert keeps the last two words of each line together with a no-break space.
+    let words = sheet.words();
+    assert!(words.iter().any(|words| words.replace('\u{a0}', " ") == causes), "{words:?}");
+    sheet.finish();
+}
+
+#[gpui::test]
 async fn pin_retries_the_failed_pin(_cx: &mut TestAppContext) {
-    let error = "The download stopped".to_owned();
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, "The download stopped");
     let failed = BridgeReleaseDownloadStatus::Failed { error };
     let mut sheet = Sheet::open(pin_standing_at(failed)).await;
     assert!(sheet.words().iter().any(|word| word == "Could not pin"));

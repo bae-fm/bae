@@ -41,8 +41,8 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.ADD_ALBUM_TO_QUEUE, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.ADD_TRACK_TO_QUEUE, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.ASK_TO_DELETE_ALBUM, 3, MEASURED),
-            WorkBudgets.FrameException(Interaction.ASK_TO_UNPIN, 3, MEASURED),
-            WorkBudgets.FrameException(Interaction.CANCEL_FAILED_ALBUM_PIN, 3, MEASURED),
+            WorkBudgets.FrameException(AlbumPinInteraction.ASK_TO_UNPIN, 3, MEASURED),
+            WorkBudgets.FrameException(AlbumPinInteraction.CANCEL_FAILED_ALBUM_PIN, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.HEART_ALBUM, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_ALBUM_OPTIONS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_CATALOG_LINK_WITH_NO_APP, 13, NOTICE_SCROLLS_INTO_VIEW),
@@ -57,6 +57,7 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.PLAY_TRACK_FROM_MENU, 5, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
             WorkBudgets.FrameException(Interaction.PLAY_TRACK_NEXT, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.SET_PRIMARY_RELEASE, 5, MEASURED),
+            WorkBudgets.FrameException(AlbumPinInteraction.SHOW_ALBUM_PIN_FAILURE_DETAILS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.SHUFFLE_ALBUM, 5, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
             WorkBudgets.FrameException(Interaction.UNHEART_ALBUM, 4, MEASURED),
         )

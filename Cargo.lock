@@ -1317,6 +1317,7 @@ dependencies = [
  "bae-bridge-shared",
  "bae-catalogs",
  "bae-desktop-cfg",
+ "bae-diagnostics",
  "bae-fragments-build",
  "bae-mirror",
  "bae-preferences",

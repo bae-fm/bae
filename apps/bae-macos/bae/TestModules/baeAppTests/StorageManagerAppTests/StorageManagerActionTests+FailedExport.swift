@@ -13,7 +13,7 @@ import Testing
 /// A failed export in the inspector. Spec §4.6: its notice says *Export
 /// failed*, with the error behind *Details* and a *Cancel this export* button.
 extension StorageManagerActionTests {
-    @Test("Details on a failed export's notice opens the error behind it")
+    @Test("Details on a failed export's notice opens its line and causes")
     func failedExportOpensItsErrorBehindDetails() async throws {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
@@ -21,7 +21,7 @@ extension StorageManagerActionTests {
                 let shown = try run.texts().map(\.text)
                 #expect(shown.contains("Export failed"))
                 #expect(shown.contains("Cancel it, then try again."))
-                #expect(!run.shownWords().contains(Self.exportError))
+                #expect(!run.shownWords().contains(Self.exportCause))
                 let details = try run.control("Details")
                 let over = try await run.overBudget(
                     .storageManager(.showExportFailureDetails),
@@ -31,10 +31,16 @@ extension StorageManagerActionTests {
                     try run.click(centerOf: details)
                 }
                 let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains(Self.exportError) }
-                )
+                let words = try run.alertWords(in: alert)
+                for said in [
+                    "There is no space left. Free up some space.",
+                    Self.exportCause,
+                ] {
+                    #expect(
+                        words.contains { $0.contains(said) },
+                        "\(said): \(words)"
+                    )
+                }
                 #expect(run.calls("cancelOutput").isEmpty)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -83,8 +89,12 @@ extension StorageManagerActionTests {
         }
     }
 
-    private static let exportError =
-        "the fixture's destination refused the write"
+    private static let exportCause =
+        "No space left on device (os error 28)"
+    private static let exportError = BridgeError.Diagnostic(
+        category: .diskFull,
+        detail: exportCause
+    )
 
     /// Selects the first release and hands its inspector an export of it that
     /// failed.

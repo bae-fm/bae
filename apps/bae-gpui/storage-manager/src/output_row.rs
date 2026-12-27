@@ -4,12 +4,12 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::{percent_points, queued_files_text, DisplayError, OutputWords, StatusTone},
+    bridge_words::{percent_points, queued_files_text, LocalizedFailure, OutputWords, StatusTone},
     strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
+    BridgeError, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
 };
 use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_store::{LatestSource, ValueFollowing};
@@ -127,7 +127,7 @@ impl GpuiOutputRow<'_> {
     /// The notice of a failed entry, which stays in the queue until it is cancelled.
     fn failure(
         &self,
-        error: &str,
+        error: &BridgeError,
         theme: GpuiTheme,
         entity: &Entity<Strings>,
         cx: &App,
@@ -136,14 +136,16 @@ impl GpuiOutputRow<'_> {
         let title: SharedString = text!(strings, Localizable, "Export failed").into_owned().into();
         let advice: SharedString =
             text!(strings, Core, "ui.storage.export_retry").into_owned().into();
-        let details = notice_details(
-            DisplayError::new(error.to_owned()),
-            title.clone(),
-            Some(advice.clone()),
-            &self.details_focus,
-            &self.presentations,
-            entity,
-        );
+        let details = error.display_error(strings).and_then(|error| {
+            notice_details(
+                error,
+                title.clone(),
+                Some(advice.clone()),
+                &self.details_focus,
+                &self.presentations,
+                entity,
+            )
+        });
         let cancel = Control::new(
             "storage-output-notice-cancel",
             text!(strings, Localizable, "Cancel this export").into_owned(),

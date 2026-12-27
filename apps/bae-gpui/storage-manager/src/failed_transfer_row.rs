@@ -1,9 +1,11 @@
 use bae_gpui_bae_kit::{
-    bridge_words::{queued_files_text, DisplayError, DownloadWords, StatusTone, StorageWords},
+    bridge_words::{
+        queued_files_text, DisplayError, DownloadWords, LocalizedFailure, StatusTone, StorageWords,
+    },
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeDownloadKind, BridgeDownloadOp, BridgeInspectedRelease,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeError, BridgeInspectedRelease,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, GpuiDivider, GpuiNotice, NoticeAction, NoticeButtons,
@@ -20,7 +22,7 @@ use crate::{queue_row::row_line, QueueRow};
 /// A transfer that stopped.
 pub enum FailedTransfer {
     /// A pin or a move to this computer that failed with `error`, and what Retry does.
-    Download { operation: BridgeDownloadOp, error: String, retry: WindowAction },
+    Download { operation: BridgeDownloadOp, error: BridgeError, retry: WindowAction },
     /// An upload of `release` that waits for the file `missing`, whose original is gone, and
     /// what Restore source file does.
     UploadWaiting { release: BridgeInspectedRelease, missing: String, restore: WindowAction },
@@ -143,7 +145,7 @@ impl GpuiFailedTransferRow {
                     StatusTone::Danger,
                     NoticeButtons::Inline,
                     button(retry, press.clone()),
-                    Some(DisplayError::new(error.clone())),
+                    error.display_error(strings),
                 )
             }
             FailedTransfer::UploadWaiting { missing, restore: press, .. } => {

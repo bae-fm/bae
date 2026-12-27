@@ -16,9 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.displayError
 import fm.bae.app.factSeparator
 import fm.bae.app.formatFileSize
 import fm.bae.app.requireDisplayableByteCount
@@ -134,7 +134,7 @@ private fun DownloadRowState(
             AndroidNotice(
                 title = stringResource(R.string.pin_failed),
                 advice = null,
-                error = DisplayError(state.error),
+                error = LocalContext.current.displayError(state.error),
                 action = ErrorAction(stringResource(R.string.retry), onClick = onRetry),
                 look = NoticeLook.QUIET,
                 modifier = Modifier.countsLayout("DownloadRowState"),

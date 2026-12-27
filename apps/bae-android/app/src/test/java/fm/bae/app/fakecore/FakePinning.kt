@@ -5,6 +5,7 @@ import fm.bae.app.ui.PreviewData
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeReleaseStorageState
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseStorageAction
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
@@ -84,7 +85,7 @@ internal class FakePinning(
 
     /** Why a pin that runs fails, or null while pins that run succeed. */
     @Volatile
-    var failure: String? = null
+    var failure: BridgeException? = null
 
     private val recorded = mutableListOf<PinCall>()
 

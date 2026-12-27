@@ -56,7 +56,7 @@ struct ReleaseTransferLines: View {
             .downloading(progress: downloadStore.downloadProgress(forRelease: releaseId))
         case .failed(let error):
             .failed(
-                details: { messages.show(DisplayError(line: error)) },
+                details: { messages.show(error) },
                 retry: retry
             )
         case .available, .downloaded, nil:
