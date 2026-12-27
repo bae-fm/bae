@@ -269,6 +269,7 @@ private struct PersonPageReads: View {
                             PersonSections(personId: head.personId, sections: sections.sections)
                         }
                     }
+                    .keptSections((sections.value?.sections ?? []).map(\.kind))
                 }
             }
         }

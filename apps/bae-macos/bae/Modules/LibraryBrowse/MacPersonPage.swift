@@ -135,6 +135,7 @@ public struct MacPersonPage: View {
                             }
                         }
                     }
+                    .keptSections((reader.sections ?? []).map(\.kind))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: Int.self) {
                         $0.size.width > 0

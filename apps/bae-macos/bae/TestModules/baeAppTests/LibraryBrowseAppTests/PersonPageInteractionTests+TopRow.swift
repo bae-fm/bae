@@ -468,8 +468,15 @@ extension PersonPageInteractionTests {
         }
     }
 
-    @Test("A section that leaves with its heading on top leaves the page there")
-    func aSectionThatLeavesWithItsHeadingOnTopLeavesThePageThere() async throws
+    /// The Works heading is at the top of the page at the first offset, and a
+    /// Works row at the second. Both are less far down than the section is
+    /// tall.
+    @Test(
+        "A section that leaves with its heading or a row on top leaves the page there",
+        arguments: [300, 430]
+    )
+    func aSectionThatLeavesFromTheTopLeavesThePageThere(offset: CGFloat)
+        async throws
     {
         let handle = PeopleWindow.handle { people in
             people.persons[0].sections = Self.sections(memberOf: 2)
@@ -482,9 +489,7 @@ extension PersonPageInteractionTests {
         try await PeopleWindow.open(.artists, handle: handle) { run in
             try await run.pickPerson("Artist", showing: "Member of")
             let scroll = try Self.pageScroll(in: run)
-            // The Works heading is at the top of the page, less far down than
-            // the section is tall.
-            try await scroll.wheel(to: 300)
+            try await scroll.wheel(to: offset)
             try await run.settled()
             let page = try #require(scroll.documentView)
             let height = page.frame.height
@@ -500,7 +505,7 @@ extension PersonPageInteractionTests {
                 page.frame.height < height - 300
             }
 
-            #expect(scroll.contentView.bounds.minY == 300)
+            #expect(scroll.contentView.bounds.minY == offset)
             #expect(run.app.reportedBugs.operations.isEmpty)
         }
     }

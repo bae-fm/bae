@@ -109,8 +109,8 @@ struct TopRow {
 final class KeptRows {
     private struct ShownList {
         weak var list: (any TopRowKeeping)?
-        /// Whether the stack of its rows ends at a limit.
-        let cut: Bool
+        /// The section whose first rows the stack shows; nil for a whole list.
+        let section: AnyHashable?
         /// The revision of the list's rows; nil until it has delivered some.
         let revision: @MainActor () -> UInt64?
     }
@@ -155,6 +155,9 @@ final class KeptRows {
         private var beforeCommit: BeforeCommit?
     #endif
     private var shownLists: [ObjectIdentifier: ShownList] = [:]
+    /// The sections that the scroll view shows, which `keptSections` gives.
+    @ObservationIgnored
+    private var sections: Set<AnyHashable> = []
 
     init() {
         #if canImport(AppKit)
@@ -166,9 +169,9 @@ final class KeptRows {
     }
 
     /// The lists marked `keptList` in the scroll view that can follow its top
-    /// row: those whose stack no limit cuts.
+    /// row: those whose stack shows the whole list.
     var followingLists: [any TopRowKeeping] {
-        shownLists.values.filter { !$0.cut }.compactMap(\.list)
+        shownLists.values.filter { $0.section == nil }.compactMap(\.list)
     }
 
     /// The revision of the rows of each list marked `keptList` that has
@@ -177,15 +180,23 @@ final class KeptRows {
         shownLists.compactMapValues { $0.revision() }
     }
 
-    func shows<Item>(_ list: PaginatedList<Item>, cut: Bool)
+    func shows<Item>(_ list: PaginatedList<Item>, section: AnyHashable?)
     where Item.ID: Sendable {
         var shown = shownLists.filter { $0.value.list != nil }
-        shown[ObjectIdentifier(list)] = ShownList(list: list, cut: cut) {
-            [weak list] in
+        shown[ObjectIdentifier(list)] = ShownList(
+            list: list,
+            section: section
+        ) { [weak list] in
             guard let list, list.delivered != nil else { return nil }
             return list.contentRevision
         }
         shownLists = shown
+    }
+
+    /// These rows, once they know that the scroll view shows `sections`.
+    func showing(_ sections: Set<AnyHashable>) -> KeptRows {
+        self.sections = sections
+        return self
     }
 
     /// Whether the scroll view can have another row on top than the lists were
@@ -278,7 +289,7 @@ final class KeptRows {
             // the update has ended, no view is left over, and the top row's
             // own says where it is.
             _ = built.putBack(top.row) { rows in
-                top.placed(among: rows.filter { !top.isLeftOver($0) })
+                placed(top, among: rows.filter { !top.isLeftOver($0) })
             }
             guard let scrollView = built.scrollView else { return }
             updating = (top, scrollView.startAsScrolled)
@@ -313,15 +324,10 @@ final class KeptRows {
         settled top: TopRow,
         reportingTo bugReports: BugReports?
     ) {
-        switch built.putBack(top.row, placing: top.placed) {
-        case .inPlace, .gone: break
-        case .notReached where top.row.mark.place == nil:
-            // A row of no list is in the scroll view or left it, as a section's
-            // heading does with its section, and none of the others knows.
-            logger.info(
-                "The top row left: \(String(describing: top.row.mark.id))"
-            )
-        case .notReached:
+        let outcome = built.putBack(top.row) { placed(top, among: $0) }
+        switch outcome {
+        case .inPlace: break
+        case .notReached where top.row.mark.place != nil:
             logger.reportBug(
                 operation: "keep a scroll view's top row in place",
                 detail: AppBug(
@@ -330,7 +336,30 @@ final class KeptRows {
                 ),
                 to: bugReports
             )
+        case .gone, .notReached:
+            // The row's section left, or its list shows no rows. A row of no list
+            // is in the scroll view or left it, as a section's heading does
+            // with its section, and none of the others knows.
+            logger.info(
+                "The top row left: \(String(describing: top.row.mark.id))"
+            )
         }
+    }
+
+    /// The rows among the built `rows` that say how far down `top` now is
+    /// (`TopRow.placed`), or nil too once its section left the scroll view: the
+    /// section's list then still has the rows it delivered last.
+    private func placed(
+        _ top: TopRow,
+        among rows: [BuiltRows<KeptRowMark>.Row]
+    ) -> [BuiltRows<KeptRowMark>.Placed]? {
+        if let list = top.row.mark.place?.load.epoch.instance,
+            let section = shownLists[list]?.section,
+            !sections.contains(section)
+        {
+            return nil
+        }
+        return top.placed(among: rows)
     }
 }
 
@@ -374,14 +403,23 @@ extension View {
         keepsTopRow(staysAtTop: staysAtTop, reading: { nil }, revision: { 0 })
     }
 
-    /// Mark the stack or grid of `list`'s rows in a scroll view that
-    /// `keepsTopRowOfLists`, `cut` when those rows have a limit. A cut stack
-    /// shows the list's first rows, so its list is not told of the top row to
-    /// follow it, which would read rows past the limit and none it shows.
-    public func keptList<Item>(_ list: PaginatedList<Item>, cut: Bool = false)
-        -> some View
-    where Item.ID: Sendable {
-        modifier(KeptList(list: list, cut: cut))
+    /// Mark the stack or grid of `list`'s rows in a scroll view that keeps its
+    /// top row. One that shows the first rows alone, up to a limit, names the
+    /// `section` of the page (`keptSections`) that they are. Its list is not
+    /// told of the top row to follow it, which would read rows past the limit
+    /// and none it shows.
+    public func keptList<Item>(
+        _ list: PaginatedList<Item>,
+        section: AnyHashable? = nil
+    ) -> some View where Item.ID: Sendable {
+        modifier(KeptList(list: list, section: section))
+    }
+
+    /// Say which `sections` the scroll view around this content shows, which
+    /// have a `keptList` each. A row on top whose section is no longer among
+    /// them left with it.
+    public func keptSections(_ sections: [AnyHashable]) -> some View {
+        modifier(KeptSections(sections: Set(sections)))
     }
 
     /// Mark a row of no list that core reads, which a scroll view can keep in
@@ -425,17 +463,32 @@ extension View {
 private struct KeptList<Item: Identifiable & Sendable & Equatable>: ViewModifier
 where Item.ID: Sendable {
     let list: PaginatedList<Item>
-    let cut: Bool
+    let section: AnyHashable?
 
     @Environment(\.keptRows)
     private var rows
 
     func body(content: Content) -> some View {
         content
-            .onAppear { rows?.shows(list, cut: cut) }
+            .onAppear { rows?.shows(list, section: section) }
             .onChange(of: ObjectIdentifier(list)) {
-                rows?.shows(list, cut: cut)
+                rows?.shows(list, section: section)
             }
+    }
+}
+
+private struct KeptSections: ViewModifier {
+    let sections: Set<AnyHashable>
+
+    @Environment(\.keptRows)
+    private var rows
+
+    func body(content: Content) -> some View {
+        // Told as the body runs, before the change that takes a section away
+        // has the scroll view put its top row back. SwiftUI runs the body for
+        // the environment it gives, and runs none that returns the content as
+        // it is.
+        content.environment(\.keptRows, rows?.showing(sections))
     }
 }
 

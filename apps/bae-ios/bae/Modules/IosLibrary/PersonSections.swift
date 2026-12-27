@@ -189,7 +189,7 @@ where Row.ID: Sendable {
                 row(list.row(at: position))
             }
         }
-        .keptList(list, cut: preview != nil)
+        .keptList(list, section: preview?.kind)
         .countsLayout(countsBody)
     }
 }

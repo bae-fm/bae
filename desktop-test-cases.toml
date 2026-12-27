@@ -4997,7 +4997,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::aRowPushedPastItsSectionsEndLeavesThePageThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::aRowThatArrivesFirstShowsUnderTheHeadingAtTheTop",
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::aSectionThatLeavesWithItsHeadingOnTopLeavesThePageThere",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::aSectionThatLeavesFromTheTopLeavesThePageThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::theHeaderAtTheTopStaysAsARowArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theFocusedSwatchsRingIsACircle",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::anUnfocusedFieldShowsEachNewValue",

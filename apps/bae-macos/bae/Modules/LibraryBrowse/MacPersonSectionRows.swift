@@ -38,7 +38,7 @@ struct MacPersonSectionRows: View {
                             )
                         }
                     }
-                    .keptList(albums, cut: preview != nil)
+                    .keptList(albums, section: preview?.kind)
                 }
             case .members(let members):
                 PositionRows(list: members, preview: preview) {
@@ -84,7 +84,7 @@ private struct PositionRows<
                 }
             }
         }
-        .keptList(list, cut: preview != nil)
+        .keptList(list, section: preview?.kind)
         .countsLayout(countsBody)
     }
 
