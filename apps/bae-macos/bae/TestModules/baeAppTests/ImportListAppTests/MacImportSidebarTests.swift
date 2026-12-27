@@ -143,7 +143,7 @@ struct MacImportSidebarTests {
 
             #expect(
                 second.opened.map(\.albumId) == ["album"],
-                second.drawsImportedRelease(at: 0)
+                second.findsImportedRelease(at: 0)
                     ? "AppKit sent the table no double action"
                     : "the double action found no imported release on the row"
             )
@@ -377,11 +377,9 @@ final class SecondTable {
         self.coordinator = coordinator
     }
 
-    /// Whether `row`'s cell draws an imported release.
-    func drawsImportedRelease(at row: Int) -> Bool {
-        let cell = table.view(atColumn: 0, row: row, makeIfNecessary: false)
-        return (cell as? ImportListEntryCell)?.shownItem?.triageRow?
-            .importedRelease != nil
+    /// Whether the table's double action finds an imported release at `row`.
+    func findsImportedRelease(at row: Int) -> Bool {
+        coordinator?.seenItem(at: row)?.triageRow?.importedRelease != nil
     }
 
     /// The selections written to core, in order.
