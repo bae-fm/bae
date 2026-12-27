@@ -239,6 +239,43 @@ async fn a_dropped_row_moves_from_its_old_place(_cx: &mut TestAppContext) {
     finish(queue, "reorder_entry");
 }
 
+/// The covers that the window paints across the cover of entry `row`: those it
+/// paints under it, and those it paints over it.
+fn covers_across(queue: &mut QueueWindow, row: i32) -> (Vec<i32>, Vec<i32>) {
+    let pictures = queue.window.input.painted_pictures().into_iter();
+    let shown: Vec<_> = pictures.filter(|(.., opacity)| *opacity > 0.).collect();
+    let at = shown.iter().position(|(_, of, _)| *of == row).expect("the row's cover shows");
+    let cover = shown[at].0;
+    let across = |pictures: &[(gpui::Bounds<Pixels>, i32, f32)]| {
+        let across = pictures.iter().filter(|(bounds, ..)| bounds.intersects(&cover));
+        across.map(|(_, of, _)| *of).collect()
+    };
+    (across(&shown[..at]), across(&shown[at + 1..]))
+}
+
+#[gpui::test]
+async fn a_dropped_row_that_comes_back_shows_above_the_others(_cx: &mut TestAppContext) {
+    let mut queue = open(1..=4).await;
+    let before = queue.frame();
+    queue.window.app.host.line.hold("reorder_entry");
+    let end = queue.drag(4, 1);
+    // Another change takes the dragged entry, whose row fades out.
+    queue.give(all_covered(1..=3), false);
+    for _ in 0..4 {
+        assert!(queue.next_frame());
+    }
+    queue.window.input.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+    let mut crossed = false;
+    while queue.next_frame() {
+        let (under, over) = covers_across(&mut queue, 4);
+        assert!(over.is_empty(), "the dropped row shows under {over:?}");
+        crossed |= !under.is_empty();
+    }
+    assert!(crossed, "the dropped row passes no other row");
+    assert_eq!(top(&queue.frame(), "4"), top(&before, "1"));
+    finish(queue, "reorder_entry");
+}
+
 #[gpui::test]
 async fn a_refused_move_takes_the_row_back_on_the_spring(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open_with(all_covered(1..=4), None, |fake| {

@@ -187,7 +187,13 @@ impl<L: Clone> RowSprings<L> {
         }
         if let Some(entry_id) = lifted {
             let key = RowKey::Entry(entry_id.to_owned());
-            if let Some(look) = look(&key) {
+            // One that comes back while its copy fades had no row for the last
+            // layout to keep a look of, and looks as the copy does.
+            let copy = self.rows.iter().find_map(|row| match &row.place {
+                Place::Gone { look, .. } if row.key == key => Some(look),
+                _ => None,
+            });
+            if let Some(look) = look(&key).or_else(|| copy.cloned()) {
                 let row = self.rows.iter_mut().find(|row| row.key == key && !row.gone());
                 if let Some(Place::Table { over, .. }) = row.map(|row| &mut row.place) {
                     *over = Some(look);
@@ -231,13 +237,18 @@ impl<L: Clone> RowSprings<L> {
         if matches!(key, RowKey::Unread(..)) {
             return;
         }
-        let copy = self.rows.iter().enumerate().find_map(|(index, row)| match row.place {
-            Place::Gone { top, .. } if row.key == *key => Some((index, top)),
+        let copy = self.rows.iter().enumerate().find_map(|(index, row)| match &row.place {
+            Place::Gone { top, look } if row.key == *key => Some((index, *top, look.clone())),
             _ => None,
         });
-        let Some((index, from)) = copy else { return };
+        let Some((index, from, look)) = copy else { return };
+        // A row that a change drew over the list, as a dropped one, stays there.
+        let over = matches!(
+            self.on_its_way(key),
+            Some(Moving { place: Place::Table { over: Some(_), .. }, .. })
+        );
         let mut back = self.rows.remove(index);
-        back.place = Place::Table { at, over: None };
+        back.place = Place::Table { at, over: over.then_some(look) };
         back.below.position += (from - top()) as f32;
         // A copy ends unseen, and a row ends opaque.
         back.fade.position -= 1.;
