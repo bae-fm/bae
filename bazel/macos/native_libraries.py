@@ -7,8 +7,9 @@ their linker flags files and `-Lnative=DIR` lines in their search path files,
 with `${pwd}` for the folder the action runs in and `${PATH}` for a path of
 the build's outputs. A library of kind `static` is in its crate's Rust library
 already. A dylib or plain library that a search folder holds as lib<NAME>.dylib
-is linked by its copy in the frameworks folder; any other plain library, and
-each framework, is the system's, passed to the linker as it is.
+is linked by its copy in the frameworks folder; any other one, such as objc, and
+each framework, is the system's, passed to the linker as it is, which fails for
+a library the system lacks.
 
 Each linked dylib is carried under the name it is installed by
 (@rpath/<name>), and so is each @rpath dylib that a carried one loads, from
@@ -99,8 +100,6 @@ def main():
                 None,
             )
             if found is None:
-                if kind == "dylib":
-                    sys.exit(f"{path} links the dylib {name}, which no search folder holds: {search}")
                 params.append(f"-l{name}")
             elif found not in linked:
                 linked.append(found)

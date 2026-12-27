@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The GPUI app as a Mac app (app.bzl). stage_app.py adds the keys that the
+     icon's compile writes. The app opens no bae: links, which are the Mac
+     app's. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>bae-gpui</string>
+	<key>CFBundleExecutable</key>
+	<string>bae-gpui</string>
+	<key>CFBundleIdentifier</key>
+	<string>fm.bae.desktop-gpui</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>bae-gpui</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_airplay._tcp</string>
+		<string>_googlecast._tcp</string>
+		<string>_raop._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>bae uses the camera to scan restore codes and invitations.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>bae searches your local network for receivers, such as speakers and TVs, to play your music on.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>OSLogPreferences</key>
+	<dict>
+		<key>fm.bae.desktop</key>
+		<dict>
+			<key>DEFAULT-OPTIONS</key>
+			<dict>
+				<key>Level</key>
+				<dict>
+					<key>Enable</key>
+					<string>Info</string>
+					<key>Persist</key>
+					<string>Default</string>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>

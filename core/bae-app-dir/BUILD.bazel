@@ -294,11 +294,11 @@ rust_library(
         "//bazel/config:macos_opt": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-util:bae-util",
-            "@crates_bridge//:coven-0.1.0",
-            "@crates_bridge//:tempfile-3.27.0",
-            "@crates_bridge//:thiserror-2.0.21",
-            "@crates_bridge//:tracing-0.1.44",
-            "@crates_bridge//:uuid-1.28.0",
+            "@crates_mac//:coven-0.1.0",
+            "@crates_mac//:tempfile-3.27.0",
+            "@crates_mac//:thiserror-2.0.21",
+            "@crates_mac//:tracing-0.1.44",
+            "@crates_mac//:uuid-1.28.0",
         ],
         "//bazel/config:macos_release": [
             "//core/bae-diagnostics:bae-diagnostics",

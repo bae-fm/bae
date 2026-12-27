@@ -12,6 +12,7 @@ exports_files([
     "Info.plist",
     "TestHost.plist",
     "UITested.plist",
+    "install-local-release.sh",
     "ui_test_runner.template.sh",
 ])
 

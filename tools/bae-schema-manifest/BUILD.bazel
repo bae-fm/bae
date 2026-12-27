@@ -124,8 +124,8 @@ rust_library(
             "@crates//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:macos_opt": [
-            "@crates_bridge//:serde-1.0.230",
-            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+            "@crates_mac//:serde-1.0.230",
+            "@crates_mac//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:macos_release": [
             "@crates_bridge//:serde-1.0.230",

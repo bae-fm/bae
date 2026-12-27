@@ -55,11 +55,15 @@ edition_independent_swift_package(
     deps = "@swiftpkg_swift_collections//:OrderedCollections",
 )
 
-# The app's icon, which the iPhone app's release has too.
+# The app's icon, which the iPhone app's release and the GPUI app on a Mac have
+# too.
 filegroup(
     name = "app_icon",
     srcs = glob(["bae/AppIcon.icon/**"]),
-    visibility = ["//apps/bae-ios/bae:__pkg__"],
+    visibility = [
+        "//apps/bae-gpui/mac:__pkg__",
+        "//apps/bae-ios/bae:__pkg__",
+    ],
 )
 
 # The licence texts of the libraries that an app bundles, in its licenses

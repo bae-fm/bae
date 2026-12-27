@@ -573,9 +573,9 @@ rust_library(
             "//core/bae-sync-status:bae-sync-status",
             "//core/bae-transfers:bae-transfers",
             "//core/bae-views:bae-views",
-            "@crates_bridge//:coven-0.1.0",
-            "@crates_bridge//:tokio-1.53.3",
-            "@crates_bridge//:uniffi-0.32.2",
+            "@crates_mac//:coven-0.1.0",
+            "@crates_mac//:tokio-1.53.3",
+            "@crates_mac//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release": [
             "//bae-bridge/shared:bae-bridge-shared",

@@ -60,6 +60,7 @@ generator_sources(
         "//bazel/bridge-crates:check_srcs_rs",
         "//bazel/config:check_srcs_bazel",
         "//bazel/dev-crates:check_srcs_rs",
+        "//bazel/mac-crates:check_srcs_rs",
         "//bazel/motion-crates:check_srcs_rs",
     ] + [
         # The BUILD file of each package with a manifest but the top one, whose
@@ -110,12 +111,16 @@ py_test(
         "$(rootpath //bazel/bridge-crates:cargo-bazel-lock.json)",
         "--lock",
         "$(rootpath //:Cargo.lock)",
+        "$(rootpath //bazel/mac-crates:cargo-bazel-lock.json)",
+        "--lock",
+        "$(rootpath //:Cargo.lock)",
         "$(rootpath //bazel/motion-crates:cargo-bazel-lock.json)",
     ],
     data = [
         "//:Cargo.lock",
         "//bazel/bridge-crates:cargo-bazel-lock.json",
         "//bazel/dev-crates:cargo-bazel-lock.json",
+        "//bazel/mac-crates:cargo-bazel-lock.json",
         "//bazel/motion-crates:cargo-bazel-lock.json",
     ],
     main = CRATE_LOCK_CHECK,

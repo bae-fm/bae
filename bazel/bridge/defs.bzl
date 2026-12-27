@@ -78,15 +78,30 @@ _bridge_transition = transition(
     outputs = _OUTPUTS,
 )
 
+MAC_PROGRAM_INPUTS = _OPTIONS
+MAC_PROGRAM_OUTPUTS = _OUTPUTS
+
+def mac_program_settings(settings, config):
+    """The settings that a transition to a program for this Mac changes.
+
+    Args:
+        settings: the transition's settings.
+        config: the bridge configuration of the program's crates.
+
+    Returns:
+        The changed settings, those of the Mac app's bridge in `config`.
+    """
+    return _bridge_transition_impl(settings, struct(config = config, **_MAC_APP_BUILD))
+
 def _mac_program_transition_impl(settings, _attr):
-    return _bridge_transition_impl(settings, struct(config = "dev", **_MAC_APP_BUILD))
+    return mac_program_settings(settings, "dev")
 
 # The configuration of a program for this Mac that links bae's crates as the
 # workspace's tests do (bazel/mac.bzl).
 mac_program_transition = transition(
     implementation = _mac_program_transition_impl,
-    inputs = _OPTIONS,
-    outputs = _OUTPUTS,
+    inputs = MAC_PROGRAM_INPUTS,
+    outputs = MAC_PROGRAM_OUTPUTS,
 )
 
 def _bridge_library_impl(ctx):

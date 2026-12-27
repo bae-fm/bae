@@ -47,6 +47,7 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
@@ -76,6 +77,9 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:macos_opt": [
+            "dev-reset",
+        ],
         "//bazel/config:app_lint": [
             "test-utils",
         ],
@@ -274,6 +278,22 @@ rust_library(
             "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:url-2.5.9",
         ],
+        "//bazel/config:macos_opt": [
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "//bae-bridge/albums:bae-bridge-albums",
+            "//bae-bridge/people:bae-bridge-people",
+            "//bae-bridge/playback:bae-bridge-playback",
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//bae-bridge/transfers:bae-bridge-transfers",
+            "//bae-bridge:bae-bridge",
+            "@crates_mac//:async-channel-2.5.0",
+            "@crates_mac//:gpui-0.3.0",
+            "@crates_mac//:jiff-0.2.46",
+            "@crates_mac//:tokio-1.53.3",
+            "@crates_mac//:tracing-0.1.44",
+            "@crates_mac//:url-2.5.9",
+        ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
@@ -329,6 +349,9 @@ rust_library(
         "//bazel/config:gpui_motion_windows": [
             "@crates//:async-trait-0.1.92",
         ],
+        "//bazel/config:macos_opt": [
+            "@crates//:async-trait-0.1.92",
+        ],
         "//bazel/config:app_lint": [
             "@crates//:async-trait-0.1.92",
         ],
@@ -347,6 +370,7 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": {},
         "//bazel/config:gpui_motion_linux": {},
         "//bazel/config:gpui_motion_windows": {},
+        "//bazel/config:macos_opt": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -364,6 +388,7 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

@@ -13222,6 +13222,13 @@ A *dev build*, including an optimized dev build, accepts
 opens no updater in a dev build. Each edition has an update feed for Apple
 silicon and one for Intel, so an app updates to its own edition and CPU.
 
+A developer can install an optimized dev build of the Windows and Linux app on
+a Mac, beside the Mac app. No release has that build. Its bundle ID is
+`fm.bae.desktop-gpui`, and the Mac app's is `fm.bae.desktop`. The two apps open
+the same libraries and read the same keychain items, and while one app has a
+library open, the other cannot open it. The build has no iCloud entitlement, so
+it does not sync a library kept in iCloud.
+
 ---
 
 ## Appendix D. Subsonic endpoints

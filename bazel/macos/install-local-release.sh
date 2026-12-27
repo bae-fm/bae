@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # bazel run //apps/bae-macos:install-local-release
+# bazel run //apps/bae-gpui:install-local-release
 #
-# Installs the local release of the Mac app as the person's test copy,
-# ~/Applications/bae-test/bae.app: it copies the app beside the installed one,
-# asks the running copy to quit, and replaces the installed copy with the new
-# one. It opens nothing.
+# Installs the local release of an app, the one app in $APP_ARCHIVE, as the
+# person's test copy in ~/Applications/bae-test: it copies the app beside the
+# installed one, asks the running copy to quit, and replaces the installed copy
+# with the new one. It opens nothing.
 set -euo pipefail
 
 # --- begin runfiles.bash initialization v3 ---
@@ -17,22 +18,27 @@ f=; set -e
 # --- end runfiles.bash initialization v3 ---
 
 archive=$(rlocation "$APP_ARCHIVE")
-app="$HOME/Applications/bae-test/bae.app"
-new="$app.new"
-
 unpacked=$(mktemp -d)
 trap 'rm -rf "$unpacked"' EXIT
 ditto -x -k "$archive" "$unpacked"
+built=$(find "$unpacked" -maxdepth 1 -name '*.app')
+app="$HOME/Applications/bae-test/$(basename "$built")"
+new="$app.new"
+
 mkdir -p "$(dirname "$app")"
 rm -rf "$new"
-ditto "$unpacked/bae.app" "$new"
+ditto "$built" "$new"
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$new/Contents/Info.plist")
 
 running() {
-    [ "$(osascript -e "application id \"$bundle\" is running")" = true ]
+    local answer
+    answer=$(osascript -e "application id \"$bundle\" is running") ||
+        { echo "install-local-release: asking macOS whether $bundle runs failed; the new app is at $new" >&2; exit 1; }
+    [ "$answer" = true ]
 }
 
-if running; then
+# macOS knows no app by the ID before the first install.
+if [ -d "$app" ] && running; then
     echo "install-local-release: quitting the running $bundle" >&2
     osascript -e "tell application id \"$bundle\" to quit" >/dev/null ||
         { echo "install-local-release: asking $bundle to quit failed; the new app is at $new" >&2; exit 1; }

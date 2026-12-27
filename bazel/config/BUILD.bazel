@@ -118,7 +118,7 @@ config_setting(
     flag_values = {":bridge": "macos"},
 )
 
-# the Mac app's bridge, release
+# the local releases of the Mac app and of the GPUI app on a Mac
 config_setting(
     name = "macos_opt",
     flag_values = {":bridge": "macos_opt"},

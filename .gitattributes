@@ -109,6 +109,8 @@
 /bazel/dev-crates/BUILD.bazel linguist-generated
 /bazel/bridge-crates/Cargo.toml linguist-generated
 /bazel/dev-crates/Cargo.toml linguist-generated
+/bazel/mac-crates/BUILD.bazel linguist-generated
+/bazel/mac-crates/Cargo.toml linguist-generated
 /bazel/motion-crates/Cargo.toml linguist-generated
 /bazel/check_packages.bzl linguist-generated
 /bazel/config/BUILD.bazel linguist-generated
@@ -118,11 +120,14 @@
 /bazel/rust_targets.bzl linguist-generated
 /bazel/bridge-crates/Cargo.lock linguist-generated
 /bazel/dev-crates/Cargo.lock linguist-generated
+/bazel/mac-crates/Cargo.lock linguist-generated
 /bazel/bridge-crates/lib.rs linguist-generated
 /bazel/dev-crates/lib.rs linguist-generated
+/bazel/mac-crates/lib.rs linguist-generated
 # The Bazel repin (CARGO_BAZEL_REPIN=true) writes these locks.
 /bazel/bridge-crates/cargo-bazel-lock.json linguist-generated
 /bazel/dev-crates/cargo-bazel-lock.json linguist-generated
+/bazel/mac-crates/cargo-bazel-lock.json linguist-generated
 /bazel/motion-crates/cargo-bazel-lock.json linguist-generated
 # The Gradle wrapper task writes these.
 /apps/bae-android/gradlew linguist-generated

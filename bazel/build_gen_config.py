@@ -11,16 +11,21 @@ the two editions of the native program,
 `cargo rustc -p bae-bridge` selection of one app's bridge (bazel/bridge sets
 //bazel/config:bridge to it).
 
-Third-party crates come from two crate_universe repositories, each reading a
+Third-party crates come from four crate_universe repositories, each reading a
 manifest the generator writes, which names every third-party crate of its
 configurations with the features cargo turned on, per target triple. `crates`
 (bazel/dev-crates/Cargo.toml) serves the development and check configurations,
 `app_lint` and the phone host's configurations. `crates_bridge`
 (bazel/bridge-crates/Cargo.toml) serves the other bridge configurations, so a release's own crates take no
-feature that only the workspace's tests turn on. `crates`
+feature that only the workspace's tests turn on. `crates_mac`
+(bazel/mac-crates/Cargo.toml) serves `macos_opt`, the local releases of the Mac
+app and of the GPUI app on a Mac: a crate that both use has the features that
+either turns on, so that bae's crates, which depend on it, compile once for the
+two, and the releases that ship take none of them. `crates_motion`
+(bazel/motion-crates/Cargo.toml) serves the motion recorder. `crates`
 also has every configuration's build tools (the proc macros, the build
 scripts' dependencies and the crates below them), each with the features that
-any configuration turns on, and `crates_bridge` takes its tools from it, so
+any configuration turns on, and the others take their tools from it, so
 that tests and app builds compile each tool once.
 """
 
@@ -215,9 +220,25 @@ CONFIGS = [
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
     # them (`--release`), without the in-memory keychain that only a debug
     # build adds. The Mac debug bridge uses the development dependency set
-    # for coven's in-memory keychain.
+    # for coven's in-memory keychain. The optimized Mac configuration also
+    # builds the GPUI app's program (//apps/bae-gpui/mac:app), with the same
+    # features of bae's crates.
     _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "the Mac app's bridge"),  # noqa: F821
-    _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "the Mac app's bridge", "release", **_SHIPPING),  # noqa: F821
+    Config(  # noqa: F821
+        "macos_opt",
+        [HOST],  # noqa: F821
+        [
+            "-p",
+            "bae-bridge",
+            "-p",
+            "bae-gpui",
+            "--features",
+            "bae-bridge/oauth-providers,bae-bridge/cloudkit,bae-bridge/cast,bae-bridge/dev-reset,bae-gpui/dev-reset,bae-gpui-services/oauth-providers",
+        ],
+        universe="crates_mac",
+        universe_folder="bazel/mac-crates",
+        what="the local releases of the Mac app and of the GPUI app on a Mac",
+    ),
     # The Mac app as the release ships it, one bridge for each edition
     # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
     # quick _local targets).
@@ -533,6 +554,16 @@ alias(
     tags = ["person-app"],
 )
 
+# Installs the program as an app on this Mac (apps/bae-gpui/mac).
+alias(
+    name = "install-local-release",
+    actual = "//apps/bae-gpui/mac:install-local-release",
+    tags = [
+        "manual",
+        "person-app",
+    ],
+)
+
 _CAPTURE_INPUTS = [
     "//apps/bae-gpui/native:CMakeLists.txt",
     "//apps/bae-gpui/native:sentry.c",
@@ -779,9 +810,14 @@ def EXTRA_FILES(gen):
     """The .bzl files, besides the generator's own, that bae's rules load."""
     header, members, starlark_list = gen["HEADER"], gen["MEMBERS"], gen["starlark_list"]
 
-    # The bridge's cargo features in each bridge configuration.
+    # The bridge's cargo features in each bridge configuration. A configuration
+    # of more packages names each feature after its package.
+    def bridge_features(selection):
+        named = [feature.rpartition("/") for feature in selection[-1].split(",")]
+        return ",".join(feature for package, _, feature in named if package in ("", "bae-bridge"))
+
     features = "".join(
-        f'    "{config.name}": "{config.selection[-1]}",\n'
+        f'    "{config.name}": "{bridge_features(config.selection)}",\n'
         for config in gen["CONFIGS"]
         if config.selection[:2] == ["-p", "bae-bridge"]
     )

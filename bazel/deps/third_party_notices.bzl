@@ -226,6 +226,7 @@ _NOTICES_ATTRS = {
         default = {
             "//bazel/bridge-crates:cargo-bazel-lock.json": "crates_bridge",
             "//bazel/dev-crates:cargo-bazel-lock.json": "crates",
+            "//bazel/mac-crates:cargo-bazel-lock.json": "crates_mac",
             "//bazel/motion-crates:cargo-bazel-lock.json": "crates_motion",
         },
         allow_files = True,

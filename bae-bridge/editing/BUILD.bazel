@@ -268,8 +268,8 @@ rust_library(
             "//core/bae-app-base:bae-app-base",
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
-            "@crates_bridge//:uniffi-0.32.2",
-            "@crates_bridge//:url-2.5.9",
+            "@crates_mac//:uniffi-0.32.2",
+            "@crates_mac//:url-2.5.9",
         ],
         "//bazel/config:macos_release": [
             "//bae-bridge/shared:bae-bridge-shared",

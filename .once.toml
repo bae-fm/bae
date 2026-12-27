@@ -12,7 +12,7 @@ why = "The crates' tests turn on test helpers and other features that the apps' 
 
 [[deliberate]]
 settings = ["crate repository"]
-why = "The phones' bridges take the third-party crates with the features that a shipped app has, and the tests and the desktop builds take them with the features that the tests turn on too. The typed lints pin the crates of the compiler version they are built for."
+why = "The phones' bridges take the third-party crates with the features that a shipped app has, and the tests and the desktop builds take them with the features that the tests turn on too. The local releases of the Mac app and of the GPUI app on a Mac take them with the features that either app turns on, so that bae's crates compile once for the two, and the releases that ship do not. The typed lints pin the crates of the compiler version they are built for."
 
 [[deliberate]]
 settings = ["//bazel:edition"]

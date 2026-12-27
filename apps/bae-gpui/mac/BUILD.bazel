@@ -1,5 +1,10 @@
+load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_app_sh_binary")
+load("//bazel/macos:native_libraries.bzl", "native_libraries")
+load(":app.bzl", "gpui_mac_app")
 
 # The GPUI app on this Mac, for hand testing: `bazel run //apps/bae-gpui:run`
 # starts the program, built for this Mac. It is a package of its own because
@@ -9,6 +14,60 @@ mac_app_sh_binary(
     name = "run",
     srcs = ["//apps/bae-gpui:bae"],
     visibility = ["//apps/bae-gpui:__pkg__"],
+)
+
+# `bazel run //apps/bae-gpui:install-local-release` installs the program as an
+# app, ~/Applications/bae-test/bae-gpui.app, beside the Mac app's test copy
+# (//bazel/macos:install-local-release.sh). Its bundle id, fm.bae.desktop-gpui,
+# is its own, so the install of one app leaves the other running.
+sh_binary(
+    name = "install-local-release",
+    srcs = ["//bazel/macos:install-local-release.sh"],
+    data = [":app"],
+    env = {"APP_ARCHIVE": "$(rlocationpath :app)"},
+    tags = [
+        "manual",
+        "person-app",
+    ],
+    visibility = ["//apps/bae-gpui:__pkg__"],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
+
+# The team's wildcard profile, which Xcode's automatic signing writes, lets the
+# app use the team's keychain groups, and gives it no iCloud. The finder reads
+# the profiles installed on the Mac it runs on, so it and its tool build for a
+# Mac, whichever platform comes first.
+local_provisioning_profile(
+    name = "signing_profile",
+    exec_compatible_with = ["@platforms//os:macos"],
+    profile_extension = ".provisionprofile",
+    profile_name = "Mac Team Provisioning Profile: *",
+    tags = ["manual"],
+)
+
+# Only a Mac's worker offers `signing`, the team's identity.
+gpui_mac_app(
+    name = "app",
+    exec_compatible_with = ["@platforms//os:macos"],
+    exec_properties = {"signing": "1"},
+    frameworks = ":native_libraries",
+    icon = "//apps/bae-macos/bae:app_icon",
+    info_plist = "Info.plist",
+    program = "//apps/bae-gpui:bae",
+    provisioning_profile = ":signing_profile",
+    tags = ["manual"],
+)
+
+native_libraries(
+    name = "native_libraries",
+    library = "//apps/bae-gpui:bae",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:macos"],
+)
+
+py_binary(
+    name = "stage_app",
+    srcs = ["stage_app.py"],
 )
 
 check_srcs()

@@ -195,8 +195,8 @@ rust_library(
         ],
         "//bazel/config:macos_opt": [
             "//bae-bridge/motion:bae-bridge-motion",
-            "@crates_bridge//:tracing-0.1.44",
-            "@crates_bridge//:uniffi-0.32.2",
+            "@crates_mac//:tracing-0.1.44",
+            "@crates_mac//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release": [
             "//bae-bridge/motion:bae-bridge-motion",

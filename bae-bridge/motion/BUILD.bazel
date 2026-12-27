@@ -168,7 +168,7 @@ rust_library(
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_opt": [
-            "@crates_bridge//:uniffi-0.32.2",
+            "@crates_mac//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release": [
             "@crates_bridge//:uniffi-0.32.2",

@@ -635,9 +635,9 @@ windows_tools(name = "windows_tools")
 android_sources = use_extension("//bazel/deps:dists.bzl", "android_sources")
 use_repo(android_sources, "android_dist_sources", "velopack_linux_crates", "velopack_windows_crates")
 
-# Every third-party crate: one repository for the workspace's own build, which
-# also has every build's tools, and one for the shipping bridges, both of which
-# //tools/bazel-gen:gen writes from the manifests.
+# The third-party crates, in the four repositories that
+# bazel/build_gen_config.py describes. //tools/bazel-gen:gen writes them from
+# the manifests.
 include("//bazel:crates.MODULE.bazel")
 
 # The manifests of the third-party crates that Cargo.lock names, which cargo
@@ -874,7 +874,7 @@ THIRD_PARTY_C = {
         build_script_data = [WINDOWS_HEADERS] if mingw else [],
         build_script_env = THIRD_PARTY_C[triple] | (WINDOWS_C if mingw else {}),
         crate = name,
-        repositories = ["crates", "crates_bridge"] if name == "tracing-oslog" else [],
+        repositories = ["crates", "crates_bridge", "crates_mac"] if name == "tracing-oslog" else [],
         triples = [triple],
     )
     for name in ["aws-lc-sys", "ring", "tracing-oslog", "zstd-sys"]
@@ -1022,7 +1022,7 @@ crate.annotation(
 crate.annotation(
     crate = "exr",
     disable_pipelining = True,
-    repositories = ["crates", "crates_bridge"],
+    repositories = ["crates", "crates_bridge", "crates_mac"],
     version = "1.74.3",
 )
 
@@ -1099,12 +1099,14 @@ crate.annotation(
 # cargo would read the registry, so the script's cargo is
 # //bazel/rust:gpui-metadata.sh, which names the gpui crate's manifest, and
 # the script reads the gpui sources it is given.
-crate.annotation(
-    additive_build_file_content = """
+GPUI_SOURCES = """
 exports_files(["Cargo.toml"])
 
 filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//visibility:public"])
-""",
+"""
+
+crate.annotation(
+    additive_build_file_content = GPUI_SOURCES,
     crate = "gpui",
     deps = ["@crates//:unicode-bidi-0.3.18"],
     patch_args = ["-p1"],
@@ -1133,30 +1135,35 @@ crate.annotation(
     crate = "cosmic-text",
     patch_args = ["-p1"],
     patches = ["//bazel/patches:cosmic-text-right-to-left-runs.patch"],
-    repositories = ["crates", "crates_bridge", "crates_motion"],
+    repositories = ["crates", "crates_bridge", "crates_mac", "crates_motion"],
 )
 
-# The shipped Windows app links this GPUI.
-crate.annotation(
-    crate = "gpui",
-    deps = ["@crates_bridge//:unicode-bidi-0.3.18"],
-    patch_args = ["-p1"],
-    patches = [
-        "//bazel/patches:gpui-reused-view-accessibility.patch",
-        "//bazel/patches:gpui-screen-reader-open-state.patch",
-        "//bazel/patches:gpui-text-accessibility.patch",
-        "//bazel/patches:gpui-text-baseline.patch",
-        "//bazel/patches:gpui-text-width.patch",
-        "//bazel/patches:gpui-text-wrap.patch",
-        "//bazel/patches:gpui-writing-direction.patch",
-        "//bazel/patches:gpui-size-limits.patch",
-        "//bazel/patches:gpui-tab-stops.patch",
-        "//bazel/patches:gpui-edge-rounding.patch",
-        "//bazel/patches:gpui-layout-direction.patch",
-        "//bazel/patches:gpui-window-inert.patch",
-    ],
-    repositories = ["crates_bridge"],
-)
+# The shipped Windows app links this GPUI, and so does the local release on a
+# Mac, whose Apple platform crate reads its sources (below).
+[
+    crate.annotation(
+        additive_build_file_content = GPUI_SOURCES if repository == "crates_mac" else "",
+        crate = "gpui",
+        deps = ["@%s//:unicode-bidi-0.3.18" % repository],
+        patch_args = ["-p1"],
+        patches = [
+            "//bazel/patches:gpui-reused-view-accessibility.patch",
+            "//bazel/patches:gpui-screen-reader-open-state.patch",
+            "//bazel/patches:gpui-text-accessibility.patch",
+            "//bazel/patches:gpui-text-baseline.patch",
+            "//bazel/patches:gpui-text-width.patch",
+            "//bazel/patches:gpui-text-wrap.patch",
+            "//bazel/patches:gpui-writing-direction.patch",
+            "//bazel/patches:gpui-size-limits.patch",
+            "//bazel/patches:gpui-tab-stops.patch",
+            "//bazel/patches:gpui-edge-rounding.patch",
+            "//bazel/patches:gpui-layout-direction.patch",
+            "//bazel/patches:gpui-window-inert.patch",
+        ],
+        repositories = [repository],
+    )
+    for repository in ["crates_bridge", "crates_mac"]
+]
 
 # GPUI's Linux and Windows windows take size limits after they open.
 [
@@ -1169,19 +1176,22 @@ crate.annotation(
     for platform in ["linux", "windows"]
 ]
 
-crate.annotation(
-    build_script_data = [
-        "@@rules_rust++crate+crates__gpui-0.3.0//:Cargo.toml",
-        "@@rules_rust++crate+crates__gpui-0.3.0//:rust_sources",
-    ],
-    build_script_env = {
-        "CARGO": "$(execpath @@//bazel/rust:gpui-metadata.sh)",
-        "GPUI_MANIFEST": "$(execpath @@rules_rust++crate+crates__gpui-0.3.0//:Cargo.toml)",
-    },
-    build_script_tools = ["@@//bazel/rust:gpui-metadata.sh"],
-    crate = "gpui_platform_apple",
-    repositories = ["crates"],
-)
+[
+    crate.annotation(
+        build_script_data = [
+            "@@rules_rust++crate+%s__gpui-0.3.0//:Cargo.toml" % repository,
+            "@@rules_rust++crate+%s__gpui-0.3.0//:rust_sources" % repository,
+        ],
+        build_script_env = {
+            "CARGO": "$(execpath @@//bazel/rust:gpui-metadata.sh)",
+            "GPUI_MANIFEST": "$(execpath @@rules_rust++crate+%s__gpui-0.3.0//:Cargo.toml)" % repository,
+        },
+        build_script_tools = ["@@//bazel/rust:gpui-metadata.sh"],
+        crate = "gpui_platform_apple",
+        repositories = [repository],
+    )
+    for repository in ["crates", "crates_mac"]
+]
 
 # .cargo/config.toml's [env]: SQLite as coven builds it.
 crate.annotation(
@@ -1227,6 +1237,7 @@ crate.annotation(
             "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],
         },
         crate = "v4l2-sys-mit",
+        repositories = ["crates", "crates_bridge", "crates_motion"],
         triples = [triple],
     )
     for triple in [
