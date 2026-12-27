@@ -20,10 +20,7 @@ impl ImportFailure {
     /// The failure an import's error is recorded as: an import's, or a full
     /// disk's.
     pub fn of(error: &crate::ImportError, failed_at: UtcDateTime) -> Self {
-        // The row keeps the failure as text, so its fields end here.
-        let UiError::Diagnostic { category, detail, fields: _ } =
-            UiError::of(UiErrorCategory::Import, error);
-        Self { error: UiError::diagnostic(category, detail), failed_at }
+        Self { error: UiError::of(UiErrorCategory::Import, error), failed_at }
     }
 }
 
