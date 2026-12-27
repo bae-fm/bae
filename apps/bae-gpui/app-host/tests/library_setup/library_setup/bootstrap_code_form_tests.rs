@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError,
-    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageLocation, RecordingBugReporter,
+    BridgeErrorCategory, BridgeInviteInfo, BridgeS3Credentials, BridgeStorageLocation,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap, RunningCode,
@@ -326,6 +327,57 @@ fn a_sent_request_that_left_no_join_resumes_no_restore(cx: &mut TestAppContext) 
     });
     assert_eq!(test.reporter.reports().len(), 1);
     assert!(test.arguments("resume_restore").is_empty());
+}
+
+#[gpui::test]
+fn a_sent_request_goes_on_with_the_join_of_its_library(cx: &mut TestAppContext) {
+    let test = CodeTest::invitation(cx);
+    test.host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
+    test.cancelled_answer();
+    test.submit(cx);
+    test.settle(cx);
+    // Core lists the join once its request is sent.
+    test.host.bootstrap.unfinished_join(invite());
+    test.edit(cx, |form, cx| form.submit_name("Odile Fen", cx));
+    test.settle(cx);
+    assert_eq!(test.arguments("unfinished_join_for"), ["library-1", "library-1"]);
+    assert_eq!(test.arguments("resume_join"), ["library-1"]);
+    assert!(test.reporter.reports().is_empty());
+}
+
+/// A join resumed at launch, whose call failed.
+fn failed_resumed_join(cx: &mut TestAppContext, failure: BridgeError) -> CodeTest {
+    let test = CodeTest::invitation(cx);
+    test.host.bootstrap.unfinished_join(invite());
+    test.host.bootstrap.answer(Err(failure));
+    test.edit(cx, Form::resume_unfinished);
+    test.settle(cx);
+    test
+}
+
+#[gpui::test]
+fn continue_on_a_resumed_join_goes_on_with_its_library(cx: &mut TestAppContext) {
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    let test = failed_resumed_join(cx, failure);
+    test.cancelled_answer();
+    test.edit(cx, |form, cx| form.confirm(cx));
+    test.settle(cx);
+    assert_eq!(test.arguments("unfinished_join_for"), ["library-1"]);
+    assert_eq!(test.arguments("resume_join"), ["library-1", "library-1"]);
+}
+
+#[gpui::test]
+fn continue_on_a_resumed_join_that_is_gone_offers_a_code(cx: &mut TestAppContext) {
+    // A cancel before the request was sent removes the join.
+    let test = failed_resumed_join(cx, BridgeError::Cancelled);
+    test.host.bootstrap.nothing_unfinished();
+    test.edit(cx, |form, cx| form.confirm(cx));
+    test.settle(cx);
+    test.form.read_with(cx, |form, _| {
+        assert!(form.resumed_join().is_none());
+        assert!(matches!(form.step(), CodeStep::Entering));
+    });
+    assert_eq!(test.arguments("resume_join"), ["library-1"]);
 }
 
 /// No request the form makes restores from a saved code, so core answering as if one did is a bug.

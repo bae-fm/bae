@@ -74,6 +74,11 @@ impl FakeBootstrap {
         *self.unfinished.lock().unwrap() = Some(UnfinishedSetup::Join(invite));
     }
 
+    /// Core answers that nothing is unfinished.
+    pub fn nothing_unfinished(&self) {
+        *self.unfinished.lock().unwrap() = None;
+    }
+
     /// Looking for the unfinished setup fails on this library's join until it is discarded.
     pub fn damaged_join(&self, library_id: String) {
         *self.damaged.lock().unwrap() = Some(library_id);

@@ -557,6 +557,20 @@ async fn an_unfinished_join_resumes_on_the_first_showing(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
+async fn join_on_a_failed_resumed_join_goes_on_with_it(_cx: &mut TestAppContext) {
+    let host = new_computer();
+    host.bootstrap.unfinished_join(invite());
+    host.bootstrap.answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
+    host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
+    let mut app = welcome(host).await;
+    press(&mut app, "welcome-code-join");
+    assert_eq!(app.host.line.arguments("unfinished_join_for"), [invite().metadata.library_id]);
+    assert_eq!(app.host.line.arguments("resume_join").len(), 2);
+    assert!(shows(&mut app, "This invite has ended"));
+    app.finish();
+}
+
+#[gpui::test]
 async fn discarding_a_damaged_installation_lists_what_is_under_way_again(_cx: &mut TestAppContext) {
     let host = new_computer();
     host.bootstrap.damaged_join("damaged-library".into());

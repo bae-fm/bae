@@ -303,7 +303,13 @@ extension WelcomeCodeInteractionTests {
                     "\(Codes.inviteCode), Ines"
                 ]
             )
-            #expect(welcome.calls("unfinishedJoinFor") != [])
+            // Since Join: a look for a join alone, of the invite's library.
+            #expect(
+                welcome.calls("unfinishedJoinFor") == [
+                    WelcomeFlowFixture.invite.metadata.libraryId
+                ]
+            )
+            #expect(welcome.calls("unfinishedSetup").isEmpty)
             #expect(!welcome.app.libraryIsOpen)
         }
     }

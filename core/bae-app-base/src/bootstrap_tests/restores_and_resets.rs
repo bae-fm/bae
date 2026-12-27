@@ -25,13 +25,17 @@ async fn stop_once<T, Stopped: std::future::Future<Output = bool>>(
 /// stops the work at its record lists the installation's stores only from
 /// then on, not at each of the work's earlier steps.
 #[derive(Default)]
-struct RegisteringSeen(std::cell::Cell<bool>);
+struct RegisteringSeen(std::sync::atomic::AtomicBool);
 
 impl RegisteringSeen {
+    fn seen(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     /// The work's `on_status`.
     fn watch(&self, status: impl Into<BootstrapStatus>) {
         if status.into() == coven::BootstrapStatus::Registering.into() {
-            self.0.set(true);
+            self.0.store(true, std::sync::atomic::Ordering::Relaxed);
         }
     }
 }
@@ -45,7 +49,7 @@ async fn stop_once_recorded<T>(
     replacing: impl std::future::Future<Output = T>,
 ) {
     stop_once(replacing, || async {
-        registering.0.get()
+        registering.seen()
             && installation.stores().await.unwrap().iter().any(|listed| {
                 matches!(
                     listed,
@@ -486,17 +490,21 @@ fn the_unfinished_setup_is_a_join_first_and_of_the_named_library() {
                 .storage_connector(std::sync::Arc::new(storage.for_device()))
         };
         let (_sender, cancel) = watch::channel(false);
+        let registering = RegisteringSeen::default();
         stop_once(
             restore_from_code(
                 builder(),
                 &code,
                 Some(owner_key()),
                 "Phone",
-                |_| {},
+                |status| registering.watch(status),
                 &cancel,
                 &diagnostics,
             ),
-            || async { !unfinished_restores(&builder(), &diagnostics).await.unwrap().is_empty() },
+            || async {
+                registering.seen()
+                    && !unfinished_restores(&builder(), &diagnostics).await.unwrap().is_empty()
+            },
         )
         .await;
 

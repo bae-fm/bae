@@ -54,9 +54,10 @@ class OnboardingFlowTest {
      * A host whose restore from a code records the code and runs until the
      * test ends, whose finishing of a replacement records the library and
      * call, then fails with [finishFailure], or runs until the test ends
-     * without one, and which lists [unfinished] as the restores under way,
-     * recording each it finishes and running until the test ends. A restore
-     * from a code answers [restoreAnswer] when a test sets one.
+     * without one. It answers [setupFound] as the unfinished setup and records
+     * in [setupLooks] the library that each look named, and records each
+     * restore it finishes, which runs until the test ends. A restore from a
+     * code answers [restoreAnswer] when a test sets one.
      */
     private class RestoreRecordingHost : NoJoinsHost() {
         val restoredCodes = mutableListOf<String>()
@@ -70,6 +71,9 @@ class OnboardingFlowTest {
         var restoreAnswer: BridgeBootstrapResult? = null
         var joinUnderWay: BridgeUnfinishedJoin? = null
         var joinAnswer: BridgeBootstrapResult? = null
+
+        /** What a resumed join answers, in place of waiting on. */
+        var resumeAnswer: BridgeBootstrapResult? = null
         val joined = mutableListOf<Pair<String, String>>()
         val resumedJoins = mutableListOf<BridgeUnfinishedJoin>()
         var pairAnswer: BridgeBootstrapResult? = null
@@ -128,7 +132,7 @@ class OnboardingFlowTest {
             control: BridgeJoinControl,
         ): BridgeBootstrapResult {
             resumedJoins += join
-            joinAnswer?.let { return it }
+            resumeAnswer?.let { return it }
             awaitCancellation()
         }
 
@@ -481,7 +485,7 @@ class OnboardingFlowTest {
         val flow = newFlow()
         val invite = invite()
         host.joinUnderWay = BridgeUnfinishedJoin(NoHandle)
-        host.joinAnswer = BridgeBootstrapResult.Declined
+        host.resumeAnswer = BridgeBootstrapResult.Declined
 
         flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -523,6 +527,28 @@ class OnboardingFlowTest {
 
         assertSomethingWentWrong(flow, nameStep)
         assertEquals(emptyList<BridgeUnfinishedRestore>(), host.resumed)
+    }
+
+    /** A join whose request was sent goes on with the join of the invite's library. */
+    @Test
+    fun aSentRequestGoesOnWithTheJoinOfItsLibrary() {
+        val flow = newFlow()
+        val sent = invite()
+        val underWay =
+            object : BridgeUnfinishedJoin(NoHandle) {
+                override fun info() = sent
+            }
+        host.joinAnswer = BridgeBootstrapResult.JoinRequestSent
+        flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(sent), CodeSource.SCANNED)
+        shadowOf(Looper.getMainLooper()).idle()
+        val nameStep = flow.step as OnboardingStep.JoinName
+        // Core lists the join once its request is sent.
+        host.joinUnderWay = underWay
+
+        flow.join(nameStep, "Ines")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf(underWay), host.resumedJoins)
     }
 
     /** A restore refused for another call, which core lists none of, says so on the restore's form. */

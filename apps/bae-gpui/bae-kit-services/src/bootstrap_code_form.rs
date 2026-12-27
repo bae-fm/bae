@@ -208,7 +208,12 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             Some(invite) if self.code.is_empty() => {
                 let library_id = invite.metadata.library_id.clone();
                 if !self.is_under_way() {
-                    self.go_on_with_join(library_id, |form, _| form.step = CodeStep::Entering, cx);
+                    let gone = |form: &mut Self, _: &mut Context<Self>| {
+                        tracing::warn!("The resumed join is no longer on this computer");
+                        form.resumed_join = None;
+                        form.step = CodeStep::Entering;
+                    };
+                    self.go_on_with_join(library_id, gone, cx);
                 }
             }
             Some(_) | None => {

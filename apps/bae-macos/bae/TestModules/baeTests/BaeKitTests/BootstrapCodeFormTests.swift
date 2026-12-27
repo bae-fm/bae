@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 import Foundation
 import Testing
@@ -32,6 +33,8 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     var restoreAnswer: BridgeBootstrapResult?
     /// What a join, new or resumed, answers, in place of ending as cancelled.
     var joinAnswer: BridgeBootstrapResult?
+    /// What a resumed join answers, in place of ending as cancelled.
+    var resumeAnswer: BridgeBootstrapResult?
     private(set) var resumedRestoreCount = 0
 
     init() {
@@ -98,7 +101,7 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
         control _: BridgeJoinControl
     ) async throws -> BridgeBootstrapResult {
         recordResumedJoin.yield(ObjectIdentifier(join))
-        if let joinAnswer { return joinAnswer }
+        if let resumeAnswer { return resumeAnswer }
         throw CancellationError()
     }
 
@@ -189,7 +192,7 @@ struct BootstrapCodeFormTests {
         reading info: BridgeCodeInfo,
         entry: BootstrapCodeForm.Entry = .code,
         unfinished: BridgeUnfinishedSetup? = nil,
-        joinUnderWay: BridgeUnfinishedJoin? = nil,
+        joinUnderWay: Recorded<BridgeUnfinishedJoin?> = Recorded(nil),
         bugReporter: BugReports = .recording()
     ) -> BootstrapCodeForm {
         let host = host
@@ -205,7 +208,7 @@ struct BootstrapCodeFormTests {
             unfinishedSetup: { $0 == "library-1" ? unfinished : nil },
             // A join under way here is for the invite's library.
             unfinishedJoinFor: {
-                $0 == "library-1" ? joinUnderWay : nil
+                $0 == "library-1" ? joinUnderWay.value : nil
             },
             bugReporter: bugReporter,
             onLibraryReady: { _, _ in
@@ -297,7 +300,10 @@ struct BootstrapCodeFormTests {
         let underWay = BridgeUnfinishedJoin(
             noHandle: BridgeUnfinishedJoin.NoHandle()
         )
-        let form = form(reading: Self.invite, joinUnderWay: underWay)
+        let form = form(
+            reading: Self.invite,
+            joinUnderWay: Recorded(underWay)
+        )
 
         form.edit(code: Self.code)
         form.decodeCode()
@@ -482,6 +488,29 @@ extension BootstrapCodeFormTests {
 }
 
 extension BootstrapCodeFormTests {
+    @Test("a sent request goes on with the join of the invite's library")
+    func aSentRequestGoesOnWithTheJoinOfItsLibrary() async throws {
+        let underWay = BridgeUnfinishedJoin(
+            noHandle: BridgeUnfinishedJoin.NoHandle()
+        )
+        let joinUnderWay = Recorded<BridgeUnfinishedJoin?>(nil)
+        host.joinAnswer = .joinRequestSent
+        let form = form(reading: Self.invite, joinUnderWay: joinUnderWay)
+        form.edit(code: Self.code)
+        form.decodeCode()
+        try await asksName(form)
+        // Core lists the join once its request is sent.
+        joinUnderWay.change { $0 = underWay }
+        form.joinName = "Odile Fen"
+
+        form.join()
+
+        var resumed = host.resumedJoins.makeAsyncIterator()
+        #expect(await resumed.next() == ObjectIdentifier(underWay))
+    }
+}
+
+extension BootstrapCodeFormTests {
     @Test("a join that ends without letting the device in shows the ended step")
     func aDeclinedJoinEnds() async throws {
         host.joinAnswer = .declined
@@ -505,11 +534,14 @@ extension BootstrapCodeFormTests {
 
     @Test("a resumed join that ends shows the ended step with its inviter")
     func aDeclinedResumedJoinEnds() async throws {
-        host.joinAnswer = .declined
+        host.resumeAnswer = .declined
         let underWay = BridgeUnfinishedJoin(
             noHandle: BridgeUnfinishedJoin.NoHandle()
         )
-        let form = form(reading: Self.invite, joinUnderWay: underWay)
+        let form = form(
+            reading: Self.invite,
+            joinUnderWay: Recorded(underWay)
+        )
 
         form.edit(code: Self.code)
         form.decodeCode()
