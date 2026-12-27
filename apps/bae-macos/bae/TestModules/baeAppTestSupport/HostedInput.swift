@@ -451,6 +451,12 @@ extension HostedInput {
 
     /// A press on the visible part of `row`, with its click count. When the
     /// table scrolls horizontally the full row's center can lie in the next pane.
+    ///
+    /// AppKit's table drops a press in a window that can become key and is
+    /// not, unless Command is held, so such a press throws
+    /// `RowPressWithoutKeyFocus`. A window loses the key focus while the app
+    /// stays active when another process takes it, as the panel in which macOS
+    /// checks a new program does.
     static func click(
         row: Int,
         in table: NSTableView,
@@ -458,6 +464,13 @@ extension HostedInput {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(table.window)
+        if window.canBecomeKey, !window.isKeyWindow,
+            !modifiers.contains(.command)
+        {
+            throw RowPressWithoutKeyFocus(
+                keyWindow: NSApp.keyWindow.map(KeyFocusCheck.describe)
+            )
+        }
         let rect = table.rect(ofRow: row).intersection(table.visibleRect)
         try #require(!rect.isEmpty, "The table does not show row \(row).")
         let point = table.convert(
@@ -756,6 +769,22 @@ extension HostedInput {
                 keyCode: code
             )
         )
+    }
+}
+
+/// A press on a table's row that the table would drop, since its window can
+/// become key and is not.
+struct RowPressWithoutKeyFocus: Error, CustomStringConvertible {
+    /// The type of the app's key window and of its content, or nil when the
+    /// app has none.
+    let keyWindow: String?
+
+    var description: String {
+        let key =
+            keyWindow.map { "the app's key window is \($0)" }
+            ?? "the app has no key window"
+        return
+            "the table's window lost the key focus, so the table would drop the press: \(key)"
     }
 }
 

@@ -11,6 +11,7 @@ bae_swift_test_library(
         "ImportRowMenuTests+ScreenReader.swift",
         "ImportSelectionInteractionTests.swift",
         "ImportSelectionInteractionTests+Arrows.swift",
+        "ImportSelectionInteractionTests+LostKeyFocus.swift",
         "ImportSelectionInteractionTests+Single.swift",
         "ImportWindowLeavingTests.swift",
         "MacImportBulkResizeTests.swift",

@@ -110,7 +110,8 @@ enum KeyFocusCheck {
         Issue.record(Comment(rawValue: message(what)))
     }
 
-    private static func describe(_ window: NSWindow?) -> String {
+    /// The type of `window` and of its content, for a failure.
+    static func describe(_ window: NSWindow?) -> String {
         guard let window else { return "a window" }
         let content =
             window.contentView.map { " showing \(type(of: $0))" } ?? ""

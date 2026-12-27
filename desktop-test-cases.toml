@@ -2088,6 +2088,12 @@ reason = "VoiceOver has a command of its own for a menu, which asks the view it 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+LostKeyFocus.swift::aRowPressWithoutKeyFocusFailsAtTheClick",
+]
+reason = "Another process can take the Mac's key focus, and AppKit's table then drops a press in the test's window; a GPUI test presses in a window of GPUI's test platform, whose focus no other process takes."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests/ImportStoreTests.swift::appliedCoverSurvivesDeselection",
 ]
 reason = "GPUI's store has no lookup of a row's cover: a row paints the cover that core sends for it."
