@@ -5054,6 +5054,8 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests/FindOnlineCommandTests+DiscogsNotice.swift::aSetAsideDiscogsReleaseBringsTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests/FindOnlineCommandTests+DiscogsNotice.swift::eachAlbumsNoticeOpensItsPage",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::aBioFromAnotherSourceHasNoDiscogsNotice",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::theDiscogsNoticeOpensThePageWithThePicture",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::theNoticeFollowsTheShownPicture",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",

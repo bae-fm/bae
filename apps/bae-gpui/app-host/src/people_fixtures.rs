@@ -50,7 +50,7 @@ pub fn add_person(
     links: Vec<BridgeWebLink>,
 ) {
     fixtures.head.set(person_id.into(), vec![Ok(Some(head(person_id, name)))]);
-    let text = BridgePersonShownText { bio: None, links: Some(links) };
+    let text = BridgePersonShownText { bio: None, links: Some(links), discogs_page: None };
     fixtures.shown_text.set((person_id.into(), "en-US".into()), vec![Ok(text)]);
     for tiles in 1..=12 {
         let sections = BridgePersonSections { sections: sections.clone() };

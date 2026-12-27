@@ -288,6 +288,7 @@ fn fixtures(state: State, images: &FakeImages, scale: f32) -> FakePeopleFixtures
             link(BridgeLinkSite::Website, "https://example.invalid/website"),
             link(BridgeLinkSite::Discogs, "https://example.invalid/discogs"),
         ]),
+        discogs_page: None,
     };
     fixtures.shown_text.set((PERSON.into(), "en-US".into()), vec![Ok(shown)]);
 

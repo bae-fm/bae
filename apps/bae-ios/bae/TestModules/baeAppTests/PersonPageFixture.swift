@@ -112,7 +112,7 @@ enum PersonPageFixture {
     )
     static let composerHead = head(composerId, composer)
     static let memberHead = head(memberId, member)
-    static let emptyText = BridgePersonShownText(bio: nil, links: [])
+    static let emptyText = BridgePersonShownText(bio: nil, links: [], discogsPage: nil)
     static let members = [
         BridgePersonMember(personId: memberId, name: member, picture: nil, instruments: ["Piano"])
     ]
@@ -123,7 +123,11 @@ enum PersonPageFixture {
             BridgePersonSection(kind: .albums, count: 3, shown: 2, most: 2, showsSeeAll: true),
             BridgePersonSection(kind: .members, count: 1, shown: 1, most: 5, showsSeeAll: false),
         ],
-        shownText: BridgePersonShownText(bio: bio, links: [website, catalogLink]),
+        shownText: BridgePersonShownText(
+            bio: bio,
+            links: [website, catalogLink],
+            discogsPage: nil
+        ),
         albums: [.albums: listedAlbums],
         members: [.members: members]
     )

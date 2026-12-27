@@ -158,7 +158,7 @@ impl PersonStage {
         mut fixtures: FakePeopleFixtures,
         cx: &mut TestAppContext,
     ) -> Self {
-        let text = BridgePersonShownText { bio: None, links: Some(Vec::new()) };
+        let text = BridgePersonShownText { bio: None, links: Some(Vec::new()), discogs_page: None };
         fixtures.shown_text.set((PERSON.into(), "he".into()), vec![Ok(text)]);
         Self::build("he", fixtures, |_| {}, None, false, cx)
     }

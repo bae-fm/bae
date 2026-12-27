@@ -80,6 +80,7 @@ extension WorkBudgets {
         .personPage(.askAboutLink): 0,
         .personPage(.cancelLink): 0,
         .personPage(.openLink): 0,
+        .personPage(.openDiscogsNotice): 0,
         // The member's page lays out as it takes the person's place and as
         // its reads answer, and 3 of the questions place the marks of no
         // height that keep a place on the page. Repeats give the same count.

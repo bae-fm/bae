@@ -179,10 +179,12 @@ private fun PersonPageOf(
     val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
     // What the page draws of its text, so that a text with neither a bio nor links runs nothing as it answers.
     val bio = remember(text) { derivedStateOf { text.value?.bio } }
+    val discogsPage = remember(text) { derivedStateOf { text.value?.discogsPage } }
     val links = remember(text) { derivedStateOf { text.value?.links } }
     AndroidPersonPage(
         head = head,
         bio = bio,
+        discogsPage = discogsPage,
         links = links,
         sections = shown,
         state = listState,

@@ -19,12 +19,20 @@ pub fn service_of(url: &str) -> String {
     match parsed.as_ref().map(url::Url::host_str) {
         Ok(Some("coverartarchive.org")) => Catalog::MusicBrainz.cover_source_name().to_string(),
         Ok(Some("commons.wikimedia.org")) => FetchedSource::Commons.to_string(),
-        Ok(Some(host)) if host == "discogs.com" || host.ends_with(".discogs.com") => {
-            Catalog::Discogs.display_name().to_string()
-        }
+        Ok(Some(host)) if is_discogs_host(host) => Catalog::Discogs.display_name().to_string(),
         Ok(Some(host)) => host.to_string(),
         Ok(None) | Err(_) => url.to_string(),
     }
+}
+
+/// Whether `url` is an address Discogs serves, which its terms ask a notice
+/// beside what came from.
+pub fn served_by_discogs(url: &url::Url) -> bool {
+    url.host_str().is_some_and(is_discogs_host)
+}
+
+fn is_discogs_host(host: &str) -> bool {
+    host == "discogs.com" || host.ends_with(".discogs.com")
 }
 
 /// A remote cover art option from an external source: where the image and its

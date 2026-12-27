@@ -2,6 +2,7 @@ use bae_bridge_shared::{remote_records, BridgeDurationClock, BridgeFactTerm, Bri
 pub(crate) use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeListedTrack, BridgeReleaseName, BridgeTrackRow, BridgeWorkSummary,
 };
+use url::Url;
 
 uniffi::use_remote_type!(bae_bridge_shared::BridgeAlbumAppearance);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeDurationClock);
@@ -11,6 +12,7 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeListedTrack);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeReleaseName);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeTrackRow);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeWorkSummary);
+uniffi::use_remote_type!(bae_bridge_shared::Url);
 
 bae_bridge_people_records!(remote_records);
 

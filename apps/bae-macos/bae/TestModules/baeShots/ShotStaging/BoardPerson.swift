@@ -76,6 +76,9 @@ struct BoardPerson {
     let sections: [Section]
     /// Whether bae has a picture of the person.
     var hasPicture = true
+    /// Whether the person's bio came from Discogs, whose notice the page
+    /// shows in its place of a source line.
+    var bioFromDiscogs = false
 }
 
 extension BoardPerson {
@@ -405,7 +408,8 @@ extension BoardPerson {
                 count: 1,
                 tiles: [Tile("Late Arrivals", "The Cold Assassins", 1974)]
             ),
-        ]
+        ],
+        bioFromDiscogs: true
     )
 }
 
@@ -447,8 +451,12 @@ extension ShotScene {
             shownText: BridgePersonShownText(
                 bio: person.bio.isEmpty
                     ? nil
-                    : BridgePersonBio(text: person.bio, source: .wikipedia),
-                links: person.links.isEmpty ? nil : person.webLinks
+                    : BridgePersonBio(
+                        text: person.bio,
+                        source: person.bioFromDiscogs ? .discogs : .wikipedia
+                    ),
+                links: person.links.isEmpty ? nil : person.webLinks,
+                discogsPage: person.bioFromDiscogs ? boardDiscogsPage : nil
             ),
             albums: { kind in
                 onAlbums()

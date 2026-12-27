@@ -278,3 +278,65 @@ async fn a_person_with_no_text_in_the_shown_language_shows_none() {
 
     assert!(shown.bio.is_none() && shown.links.is_none());
 }
+
+/// The person [`seeded`] gives an English library and a link to a Discogs
+/// record.
+async fn seeded_linking_discogs() -> (Store, bae_util::test_files::TestFolder) {
+    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
+    RecordsFixture::new()
+        .artist(PERSON, "Person Name")
+        .catalog_ids(PERSON, Some("510001"), None)
+        .write(&test_records(&db))
+        .await;
+    set_languages(&db, &["en"]).await;
+    (db, tmp)
+}
+
+async fn keep_picture_from(db: &Store, origin: &str) {
+    test_records(db)
+        .keep_person_picture(PERSON, b"picture".to_vec(), Some(origin.to_string()))
+        .await
+        .unwrap();
+}
+
+async fn head_page(db: &Store) -> Option<String> {
+    shown_text(db, "en").await.discogs_page.map(String::from)
+}
+
+const DISCOGS_PAGE: &str = "https://www.discogs.com/artist/510001";
+
+#[tokio::test]
+async fn a_discogs_bio_names_the_discogs_page() {
+    let (db, _tmp) = seeded_linking_discogs().await;
+    let mut bio = english_bio();
+    bio.bio = bio_edit("A Discogs bio.", bae_records::PersonSource::Discogs);
+    test_records(&db).edit_person(PERSON, edit_with(vec![bio])).await.unwrap();
+
+    assert_eq!(head_page(&db).await.as_deref(), Some(DISCOGS_PAGE));
+}
+
+#[tokio::test]
+async fn a_discogs_picture_beside_a_wikipedia_bio_names_the_discogs_page() {
+    let (db, _tmp) = seeded_linking_discogs().await;
+    test_records(&db).edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
+    keep_picture_from(&db, "https://i.discogs.com/p.jpg").await;
+
+    assert_eq!(head_page(&db).await.as_deref(), Some(DISCOGS_PAGE));
+}
+
+#[tokio::test]
+async fn a_discogs_picture_and_no_text_name_the_discogs_page() {
+    let (db, _tmp) = seeded_linking_discogs().await;
+    keep_picture_from(&db, "https://i.discogs.com/p.jpg").await;
+
+    assert_eq!(head_page(&db).await.as_deref(), Some(DISCOGS_PAGE));
+}
+
+#[tokio::test]
+async fn a_person_with_nothing_from_discogs_names_no_discogs_page() {
+    let (db, _tmp) = seeded_linking_discogs().await;
+    test_records(&db).edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
+    keep_picture_from(&db, "https://upload.wikimedia.org/p.jpg").await;
+
+    assert_eq!(head_page(&db).await, None);
+}

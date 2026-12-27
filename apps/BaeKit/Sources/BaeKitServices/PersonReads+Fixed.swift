@@ -15,7 +15,8 @@ import BaeKitStore
             sections: [BridgePersonSection],
             shownText: BridgePersonShownText = BridgePersonShownText(
                 bio: nil,
-                links: nil
+                links: nil,
+                discogsPage: nil
             ),
             albums:
                 @escaping @Sendable (BridgePersonSectionKind)

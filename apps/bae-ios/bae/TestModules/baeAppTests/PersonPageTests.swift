@@ -40,6 +40,29 @@ final class PersonPageTests: HostedTestCase {
         assertCall("personHead.setId", Fixture.composerId, in: library)
     }
 
+    func testTheDiscogsNoticeInTheHeadOpensItsPage() async throws {
+        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
+        var person = Fixture.artistPage
+        person.shownText = BridgePersonShownText(
+            bio: BridgePersonBio(text: "A bio.", source: .discogs),
+            links: nil,
+            discogsPage: page
+        )
+        var opened: [URL] = []
+        let (_, screen) = try await artistPage(page: person, openURL: { opened.append($0) })
+        XCTAssertNil(screen.find(.text("From Discogs")))
+        try await screen.checkWork(.openDiscogsPageFromPersonHead) {
+            try await screen.tap(.any(starting: "Data provided by Discogs."))
+        }
+        XCTAssertEqual(opened, [page])
+    }
+
+    func testAPageWithNothingFromDiscogsHasNoNotice() async throws {
+        let (_, screen) = try await artistPage()
+        XCTAssertNotNil(screen.find(.text("From Wikipedia")))
+        XCTAssertNil(screen.find(.any(starting: "Data provided by Discogs.")))
+    }
+
     func testSeeAllShowsTheAlbumsOmittedFromTheArtistPage() async throws {
         let (library, screen) = try await artistPage(page: Fixture.artistWithAlbums)
         let lastAlbum = HostedQuery.button(starting: Fixture.wholeListAlbum.album.title)

@@ -255,7 +255,8 @@ extension LibraryScreenTests {
                                 text: "Recorded the twelve-disc album.",
                                 source: .wikipedia
                             ),
-                            links: []
+                            links: [],
+                            discogsPage: nil
                         )
                     )
                 ])

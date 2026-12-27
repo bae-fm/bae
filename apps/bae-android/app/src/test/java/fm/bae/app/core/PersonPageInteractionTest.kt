@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -48,6 +49,7 @@ import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonMember
 import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonWork
 
 /**
@@ -65,6 +67,9 @@ class PersonPageInteractionTest : PersonInteraction() {
         const val OTHER_NAME = "H. K. Choir"
         const val WIKIPEDIA_LINK = "https://en.wikipedia.org/wiki/Harbor_Kettle_Choir"
         const val OTHER_LINK = "https://example.test/harbor-kettle-choir"
+
+        const val DISCOGS_NOTICE = "Data provided by Discogs."
+        const val DISCOGS_PAGE = "https://www.discogs.com/artist/1"
 
         /** Longer than the four lines the page shows before More. */
         val BIO = (1..12).joinToString("\n") { "Harbor Kettle Choir sang in harbor number $it." }
@@ -175,6 +180,32 @@ class PersonPageInteractionTest : PersonInteraction() {
                 compose.onNodeWithText("From Wikipedia").assertExists()
             },
         )
+    }
+
+    @Test
+    fun aTapOnTheDiscogsNoticeOpensItsPage() {
+        peoplePages.describe(
+            personId(HARBOR_ARTIST),
+            names = emptyList(),
+            bio = BIO,
+            links = emptyList(),
+            source = BridgePersonSource.DISCOGS,
+            discogsPage = Uri.parse(DISCOGS_PAGE),
+        )
+        compose.openArtist(HARBOR_ARTIST)
+        compose.onNodeWithText("From Discogs").assertDoesNotExist()
+        perform(
+            Interaction.OPEN_PERSON_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText(DISCOGS_NOTICE).performClick() },
+            shows = { assertEquals(DISCOGS_PAGE, compose.openedAddress()) },
+        )
+    }
+
+    @Test
+    fun aBioFromAnotherSourceHasNoDiscogsNotice() {
+        openDescribedArtist()
+        compose.onNodeWithText("From Wikipedia").assertExists()
+        compose.onNodeWithText(DISCOGS_NOTICE).assertDoesNotExist()
     }
 
     private fun scrollToLink(site: String) {

@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -89,12 +90,14 @@ class PersonBoardShots : BaeBoardShot() {
                 AndroidPersonPage(
                     head = person.head,
                     bio = rememberUpdatedState(person.text.bio),
+                    discogsPage = rememberUpdatedState(person.text.discogsPage),
                     links = rememberUpdatedState(person.text.links),
                     sections = person.sections,
                     state = state,
                     opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
                     onSeeAll = {},
                     onOpenLink = {},
+                    discogsDataNotice = shotWording.discogsDataNotice,
                 )
             }
         }
@@ -314,10 +317,13 @@ private fun head(
 private fun text(
     bio: String,
     vararg sites: BridgeLinkSite,
+    source: BridgePersonSource = BridgePersonSource.WIKIPEDIA,
+    discogsPage: Uri? = null,
 ): BridgePersonShownText =
     BridgePersonShownText(
-        bio = BridgePersonBio(text = bio, source = BridgePersonSource.WIKIPEDIA),
+        bio = BridgePersonBio(text = bio, source = source),
         links = links(sites),
+        discogsPage = discogsPage,
     )
 
 private fun albums(
@@ -476,6 +482,8 @@ private val adaLindqvist =
                 BridgeLinkSite.WIKIPEDIA,
                 BridgeLinkSite.DISCOGS,
                 BridgeLinkSite.MUSIC_BRAINZ,
+                source = BridgePersonSource.DISCOGS,
+                discogsPage = Uri.parse("https://example.test/discogs"),
             ),
         sections =
             listOf(

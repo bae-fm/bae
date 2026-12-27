@@ -1727,7 +1727,11 @@ spelled it differently prints the artist's own name.
 credited person, whatever they did. Its header shows the person's main picture
 and name and, under the name, the person's other names when they
 have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
-in the library's first language, with the links of that language, then the sections that apply, in this order:
+in the library's first language. When the bio or the main picture is from
+Discogs, Discogs' data notice (§2.5, *Discogs' data notice*) ends the header,
+after the bio, opens the person's Discogs record, and takes the place of the
+source line of a bio from Discogs. The page then has the links of the bio's
+language and the sections that apply, in this order:
 *Albums* when they made albums, *Works* when they wrote any, *Members* for a
 band or *Member of* for a person in bands, then one section for each other role
 (*Piano*, *Producer*, *Guitar*), which lists the albums they hold the role on, on a

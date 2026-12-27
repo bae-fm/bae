@@ -24,3 +24,4 @@
 .bae-sitelink-android { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-pp-scroll { position: relative; height: 100%; overflow: hidden; }
 .bae-pp-pin { position: absolute; top: 0; left: 0; right: 0; z-index: 1; background: var(--background); }
+.bae-pp-android .bae-pp-notice { margin-bottom: var(--space-related); }

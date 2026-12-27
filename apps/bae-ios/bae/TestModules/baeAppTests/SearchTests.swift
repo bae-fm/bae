@@ -418,7 +418,7 @@ extension SearchTests {
                 linked: [],
                 unlinked: []
             ),
-            shownText: BridgePersonShownText(bio: nil, links: [])
+            shownText: BridgePersonShownText(bio: nil, links: [], discogsPage: nil)
         )
     }
 

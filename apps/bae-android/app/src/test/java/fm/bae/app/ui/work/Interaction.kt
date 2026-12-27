@@ -397,6 +397,9 @@ enum class Interaction(
     /** More under a person's bio shows the whole bio. */
     SHOW_MORE_BIO,
 
+    /** A tap on the Discogs data notice under a person's bio opens its page. */
+    OPEN_PERSON_DISCOGS_NOTICE,
+
     /** A tap on a Wikipedia link opens it at once. */
     OPEN_SITE_LINK,
 

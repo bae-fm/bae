@@ -10,24 +10,34 @@ use bae_store::{DbError, Store};
 
 // The bio and links the artist `artist` shows as keeps in the language the
 // page shows: the library language equal to the device's tag, else the first
-// with its primary subtag, else the library's first. No row when the person
-// keeps nothing in it.
+// with its primary subtag, else the library's first; and the page of the
+// Discogs record they link, with the address their main picture came from. No
+// row for an artist the library doesn't hold.
 coven::read!(
     PersonShownTextOf(artist: String, device: String) {
         text_bio: json<Option<bae_records::PersonBio>>,
-        text_links: json<Vec<String>>,
+        text_links: json<Option<Vec<String>>>,
     }
     record Option<BridgePersonShownText> {
         bio: Option<crate::types::BridgePersonBio> =
             crate::reads::person_text::bio(text_bio),
         links: Option<Vec<crate::types::BridgeWebLink>> =
             crate::reads::person_text::shown_links(text_links)?,
+        discogs_page: Option<url::Url> =
+            crate::reads::person_text::head_discogs_page(
+                text_bio, picture_origin_url, discogs_artist_id
+            )?,
     },
     r#"
-    SELECT shown.text_bio, shown.text_links
-    FROM @bae_records::records::person_edit::ShownPersonText AS shown
-    WHERE shown.text_asked_person = :artist
-      AND shown.text_language = COALESCE(
+    SELECT shown.text_bio, shown.text_links, named.discogs_artist_id, main.picture_origin_url
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS named
+      ON named.person_id = asked.shown_person_id
+    LEFT JOIN @bae_records::records::person_pictures::KeptPersonPicture AS main
+           ON main.picture_person = asked.shown_person_id AND main.picture_is_main
+    LEFT JOIN @bae_records::records::person_edit::ShownPersonText AS shown
+           ON shown.text_asked_person = asked.person_id
+          AND shown.text_language = COALESCE(
           (SELECT language.language_code
            FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
            WHERE language.language_code = :device),
@@ -45,6 +55,7 @@ coven::read!(
            FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
            ORDER BY language.language_position
            LIMIT 1))
+    WHERE asked.person_id = :artist
 "#
 );
 
@@ -113,9 +124,33 @@ pub(crate) fn links(urls: Option<Vec<String>>) -> Result<Vec<BridgeWebLink>, DbE
 }
 
 /// The links a page shows, none when the shown language has no links.
-pub(crate) fn shown_links(urls: Vec<String>) -> Result<Option<Vec<BridgeWebLink>>, DbError> {
-    let links = links(Some(urls))?;
+pub(crate) fn shown_links(
+    urls: Option<Vec<String>>,
+) -> Result<Option<Vec<BridgeWebLink>>, DbError> {
+    let links = links(urls)?;
     Ok((!links.is_empty()).then_some(links))
+}
+
+/// The page of the Discogs record a person's page head names beside Discogs'
+/// data: the record they link, when the shown bio is Discogs' or their main
+/// picture came from an address of Discogs.
+pub(crate) fn head_discogs_page(
+    bio: Option<bae_records::PersonBio>,
+    picture_origin: Option<String>,
+    discogs_artist_id: Option<String>,
+) -> Result<Option<url::Url>, DbError> {
+    let origin =
+        bae_store::url_column::decode("person_images.origin_url", picture_origin.as_deref())?;
+    let from_discogs = bio.is_some_and(|bio| bio.source == bae_records::PersonSource::Discogs)
+        || origin.is_some_and(|origin| bae_catalogs::remote_image::served_by_discogs(&origin));
+    discogs_artist_id.filter(|_| from_discogs).map(|id| discogs_record_page(&id)).transpose()
+}
+
+/// The address of the page of the Discogs artist `id`.
+pub(crate) fn discogs_record_page(id: &str) -> Result<url::Url, DbError> {
+    let address = bae_catalogs::catalog::LookupCatalog::Discogs.artist_address(id);
+    url::Url::parse(&address)
+        .map_err(|_unparsed| DbError::unreadable("people.discogs_artist_id", id))
 }
 
 /// The source stored under the key `source`.
@@ -153,8 +188,11 @@ pub fn subscribe_person_shown_text(
     let device = bae_util::name_key::NameKeys::for_language(device_language)?.tag().to_string();
     Ok(store.subscribe(PersonShownTextOfParams { artist: artist.to_string(), device }).process(
         |rows| {
-            Ok(PersonShownTextOfRow::records(rows)?
-                .unwrap_or(BridgePersonShownText { bio: None, links: None }))
+            Ok(PersonShownTextOfRow::records(rows)?.unwrap_or(BridgePersonShownText {
+                bio: None,
+                links: None,
+                discogs_page: None,
+            }))
         },
     ))
 }

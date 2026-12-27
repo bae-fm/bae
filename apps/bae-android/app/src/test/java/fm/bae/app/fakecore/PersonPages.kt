@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import android.net.Uri
 import fm.bae.app.BAND_RECORD
 import fm.bae.app.BAND_SITE
 import fm.bae.app.CATALOG_BIO
@@ -85,7 +86,7 @@ internal class PersonPageModel(
 }
 
 internal data class PersonText(
-    val shown: BridgePersonShownText = BridgePersonShownText(null, null),
+    val shown: BridgePersonShownText = BridgePersonShownText(null, null, null),
     val linksSource: BridgePersonSource? = null,
 )
 
@@ -340,14 +341,14 @@ internal class PersonPages(
         val page = person(id)
         val language = if (offersSwedish && deviceLanguage.substringBefore('-') == "sv") "sv" else "en"
         val read = page.shownTextReads.getOrPut(language) { Delivery() }
-        read.publish(page.texts[language]?.shown ?: BridgePersonShownText(null, null))
+        read.publish(page.texts[language]?.shown ?: BridgePersonShownText(null, null, null))
         FakePersonShownTextSubscription(line).also { read.add(it.pulls::deliver) }
     }
 
     private fun publishText(page: PersonPageModel) {
         reload(editTexts)
         page.shownTextReads.forEach { (language, read) ->
-            read.publish(page.texts[language]?.shown ?: BridgePersonShownText(null, null))
+            read.publish(page.texts[language]?.shown ?: BridgePersonShownText(null, null, null))
         }
     }
 
@@ -430,14 +431,17 @@ internal class PersonPages(
         names: List<String>,
         bio: String?,
         links: List<String>,
+        source: BridgePersonSource = BridgePersonSource.WIKIPEDIA,
+        discogsPage: Uri? = null,
     ) = synchronized(this) {
         val page = person(id)
         page.head = page.head.copy(alsoKnownAs = names.map(::otherName).ifEmpty { null })
         page.texts["en"] =
             PersonText(
                 BridgePersonShownText(
-                    bio?.let { BridgePersonBio(it, BridgePersonSource.WIKIPEDIA) },
+                    bio?.let { BridgePersonBio(it, source) },
                     links.map(::webLink).ifEmpty { null },
+                    discogsPage = discogsPage,
                 ),
             )
         publishHeads()
@@ -475,6 +479,7 @@ internal class PersonPages(
                     BridgePersonShownText(
                         BridgePersonBio(WIKIPEDIA_BIO, BridgePersonSource.WIKIPEDIA),
                         listOf(webLink(WIKIPEDIA_URL)),
+                        discogsPage = null,
                     ),
                     BridgePersonSource.WIKIPEDIA,
                 )
@@ -805,7 +810,11 @@ internal class PersonPages(
                     text
                 } else {
                     PersonText(
-                        BridgePersonShownText(current.shown.bio ?: text.shown.bio, current.shown.links ?: text.shown.links),
+                        BridgePersonShownText(
+                            current.shown.bio ?: text.shown.bio,
+                            current.shown.links ?: text.shown.links,
+                            current.shown.discogsPage ?: text.shown.discogsPage,
+                        ),
                         if (current.shown.links == null) text.linksSource else current.linksSource,
                     )
                 }

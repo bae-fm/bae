@@ -146,6 +146,7 @@ extension WorkBudgets {
         .openWorkFromAlbumDetails: 112,
         .openDiscogsPageFromAlbumDetails: 0,
         .openCatalogPageFromAlbumDetails: 0,
+        .openDiscogsPageFromPersonHead: 0,
         .openAlbumGallery: 71,
         .openDiscogsPageFromAlbumGallery: 0,
         .pickAlbumPicture: 6,

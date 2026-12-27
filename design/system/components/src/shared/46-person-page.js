@@ -36,7 +36,7 @@
     ];
   }
 
-  // A phone's person page: the centred header (round picture, name, the other names under it when there are some), the bio in secondary text with its source, the page's sections as children, then Links last as rows, each with its site's mark and no web address.
+  // A phone's person page: the centred header (round picture, name, the other names under it when there are some), the bio in secondary text with its source, Discogs' data notice (`discogsNotice`), the page's sections as children, then Links last as rows, each with its site's mark and no web address.
   function personPagePhone(p, props) {
     var links = list(props.links);
     var pin = props.pinned ? String(props.pinned).split(':') : null;
@@ -49,6 +49,7 @@
           props.aka ? h('div', { className: 'bae-pp-aka' }, 'Also known as ' + props.aka) : null)),
       props.bio ? h(PersonBio, { className: 'bae-pp-bio', text: props.bio }) : null,
       props.source ? h('div', { className: 'bae-pp-src' }, 'From ' + props.source) : null,
+      props.discogsNotice ? h('div', { className: 'bae-pp-notice' }, phoneDiscogsDataNotice(p.platform)) : null,
       sections,
       links.length ? h(p.Heading, { title: 'Links' }) : null,
       links.map(function (l) { return phoneSiteLink(p.platform, l); }));

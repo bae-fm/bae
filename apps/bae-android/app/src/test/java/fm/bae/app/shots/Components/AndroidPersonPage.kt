@@ -122,6 +122,7 @@ private fun Page(
             AndroidPersonPage(
                 head = head,
                 bio = rememberUpdatedState(previewPersonBio),
+                discogsPage = rememberUpdatedState(null),
                 links = rememberUpdatedState(previewPersonLinks),
                 sections = sections,
                 state = state,

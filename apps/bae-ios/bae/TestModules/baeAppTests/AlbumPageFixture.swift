@@ -46,7 +46,7 @@ enum AlbumPageFixture {
             linked: [],
             unlinked: []
         ),
-        shownText: BridgePersonShownText(bio: nil, links: [])
+        shownText: BridgePersonShownText(bio: nil, links: [], discogsPage: nil)
     )
 
     static let edition = BridgeFactLine(

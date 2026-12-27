@@ -1,5 +1,6 @@
 package fm.bae.app.ui.library
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import fm.bae.app.namesLine
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidSearchSection
@@ -56,6 +58,7 @@ import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgeWebLink
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /** What a tap on a row of a person's page opens: an album, a work or another person's page. */
 class PersonOpens(
@@ -84,13 +87,15 @@ class PersonSectionShown(
 /**
  * A person's page below its bar: the header, the bio, each section under its pinned heading, then the links as
  * rows. [state] is the list's scroll, which the bar reads to show the person's small picture and name. The page
- * takes its bio and links as states that only the bio's own composable and this page read, so that the text's answer
- * runs those and not the screen above.
+ * takes its bio, the Discogs page its data notice opens and its links as states that only their own composables and
+ * this page read, so that the text's answer runs those and not the screen above. [discogsDataNotice] gives the words
+ * of the notice.
  */
 @Composable
 fun AndroidPersonPage(
     head: BridgePersonHead,
     bio: State<BridgePersonBio?>,
+    discogsPage: State<Uri?>,
     links: State<List<BridgeWebLink>?>,
     sections: List<PersonSectionShown>,
     state: LazyListState,
@@ -99,15 +104,18 @@ fun AndroidPersonPage(
     onOpenLink: (BridgeWebLink) -> Unit,
     modifier: Modifier = Modifier,
     linkFailure: (url: String) -> DisplayError? = { null },
+    discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
 ) {
     // Read here, in the page's own body, so that the links' answer runs the page and not the screen above it.
     val shownLinks = links.value
     LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("AndroidPersonPage")) {
-        // The page's header, which the bar's title follows as it scrolls away: the head and the bio.
+        // The page's header, which the bar's title follows as it scrolls away: the head, the bio and the notice about
+        // data from Discogs.
         item(key = "head") {
             Column(modifier = Modifier.countsLayout("PersonPageHeader")) {
                 PersonHeader(head)
                 ShownBio(bio)
+                ShownDiscogsNotice(discogsPage, discogsDataNotice)
             }
         }
         for (section in sections) {
@@ -158,6 +166,19 @@ private fun ShownBio(bio: State<BridgePersonBio?>) {
     bio.value?.let { PersonBio(it) }
 }
 
+/** The notice about data from Discogs at the head's end, once the text names the page with the data. */
+@Composable
+private fun ShownDiscogsNotice(
+    page: State<Uri?>,
+    words: () -> String,
+) {
+    page.value?.let {
+        Column(modifier = Modifier.padding(bottom = ThemeSpace.related).countsLayout("ShownDiscogsNotice")) {
+            AndroidDiscogsDataNotice(words = words(), page = it)
+        }
+    }
+}
+
 /** The header: the round picture, and beside it the name and, under the name, the other names the credits print. */
 @Composable
 private fun PersonHeader(head: BridgePersonHead) {
@@ -192,17 +213,21 @@ private fun PersonHeader(head: BridgePersonHead) {
     }
 }
 
-/** The bio in secondary text, cut to a few lines with More until the person opens it, then its source. */
+/**
+ * The bio in secondary text, cut to a few lines with More until the person opens it, then its source. Discogs' data
+ * notice under the bio names a Discogs source, so that bio has no line of its own.
+ */
 @Composable
 private fun PersonBio(bio: BridgePersonBio) {
     var open by remember(bio.text) { mutableStateOf(false) }
     var cut by remember(bio.text) { mutableStateOf(false) }
+    val credited = bio.source != BridgePersonSource.DISCOGS
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = ThemeSpace.edge)
-                .padding(top = ThemeSpace.edge, bottom = ThemeSpace.related)
+                .padding(top = ThemeSpace.edge, bottom = if (credited) ThemeSpace.related else 0.dp)
                 .countsLayout("PersonBio"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
@@ -222,11 +247,13 @@ private fun PersonBio(bio: BridgePersonBio) {
                 modifier = Modifier.clickable(role = Role.Button) { open = true },
             )
         }
-        Text(
-            text = stringResource(R.string.person_bio_source, bio.source.siteName()),
-            style = ThemeText.detail.style,
-            color = BaeTheme.colors.textTertiary,
-        )
+        if (credited) {
+            Text(
+                text = stringResource(R.string.person_bio_source, bio.source.siteName()),
+                style = ThemeText.detail.style,
+                color = BaeTheme.colors.textTertiary,
+            )
+        }
     }
 }
 

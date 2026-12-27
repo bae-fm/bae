@@ -44,6 +44,9 @@ enum BoardPerson {
         var roleCounts: [String: Int] = [:]
         /// The names the person's credits print besides their own.
         var alsoKnownAs: [BridgeOtherName]?
+        /// Whether the person's bio came from Discogs, whose notice the page
+        /// shows in place of a source line.
+        var bioFromDiscogs = false
         let roles: [(role: String, albums: [BridgeAlbumAppearance])]
     }
 
@@ -140,6 +143,7 @@ enum BoardPerson {
                 Work(title: "Harbor Waltz", cover: "Glass Harbor"),
                 Work(title: "Nocturne for Two Pianos", cover: "Small Hours"),
             ],
+            bioFromDiscogs: true,
             roles: [
                 ("Arranger", [BoardLibrary.album("Paper Lanterns", "The Cold Assassins", 1971)]),
                 ("Orchestrator", [BoardLibrary.album("Late Arrivals", "The Cold Assassins", 1974)]),
@@ -210,8 +214,12 @@ enum BoardPerson {
             ),
             sections: BridgePersonSections(sections: sections),
             shownText: BridgePersonShownText(
-                bio: BridgePersonBio(text: bio, source: .wikipedia),
-                links: links.map(link)
+                bio: BridgePersonBio(
+                    text: bio,
+                    source: content.bioFromDiscogs ? .discogs : .wikipedia
+                ),
+                links: links.map(link),
+                discogsPage: content.bioFromDiscogs ? BoardDetails.discogsPage : nil
             ),
             albums: albumRows,
             people: people,

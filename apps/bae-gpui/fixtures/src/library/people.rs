@@ -362,6 +362,7 @@ fn page(person: &Person) -> FakePeopleFixtures {
             source: BridgePersonSource::Wikipedia,
         }),
         links: Some(person.links.iter().map(|name| web_link(name)).collect()),
+        discogs_page: None,
     };
     fixtures.shown_text.set((id.clone(), "en-US".into()), vec![Ok(text)]);
     let sections: Vec<_> = person

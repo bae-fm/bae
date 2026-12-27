@@ -116,8 +116,8 @@ public struct MacPersonPage: View {
                             .keptRow(id: PersonPagePlace.header)
                             .padding(
                                 .bottom,
-                                reader.shownText?.bio == nil
-                                    ? ThemeSpace.section : ThemeSpace.edge
+                                headSourcesShown
+                                    ? ThemeSpace.edge : ThemeSpace.section
                             )
                         bio
                             .id(PersonPagePlace.bio)
@@ -220,14 +220,27 @@ public struct MacPersonPage: View {
         }
     }
 
+    /// Whether the head shows anything under its header: the bio, or the
+    /// notice about data from Discogs.
+    private var headSourcesShown: Bool {
+        reader.shownText?.bio != nil || reader.shownText?.discogsPage != nil
+    }
+
     @ViewBuilder
     private var bio: some View {
-        if let bio = reader.shownText?.bio {
+        if headSourcesShown {
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                MacCutText(text: bio.text, lines: 4)
-                Text(bio.source.credit)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textTertiary)
+                if let bio = reader.shownText?.bio {
+                    MacCutText(text: bio.text, lines: 4)
+                    if let credit = bio.source.credit {
+                        Text(credit)
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                }
+                if let page = reader.shownText?.discogsPage {
+                    MacDiscogsDataNotice(page: page)
+                }
             }
             .frame(maxWidth: 620, alignment: .leading)
             .padding(.bottom, ThemeSpace.section)

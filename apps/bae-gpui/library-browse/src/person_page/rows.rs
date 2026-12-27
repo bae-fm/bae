@@ -621,7 +621,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
 fn credit(source: BridgePersonSource, strings: &Strings) -> SharedString {
     match source {
         BridgePersonSource::Wikipedia => text!(strings, Localizable, "From Wikipedia"),
-        BridgePersonSource::Discogs => text!(strings, Localizable, "From Discogs"),
+        BridgePersonSource::Discogs => text!(strings, Core, "ui.gpui.person.from_discogs"),
         BridgePersonSource::MusicBrainz => text!(strings, Localizable, "From MusicBrainz"),
     }
     .into_owned()

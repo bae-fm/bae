@@ -252,7 +252,13 @@ extension ShotScene {
                         .fixed(BridgePersonSections(sections: []))
                     },
                     shownText: { _, _ in
-                        .fixed(BridgePersonShownText(bio: nil, links: nil))
+                        .fixed(
+                            BridgePersonShownText(
+                                bio: nil,
+                                links: nil,
+                                discogsPage: nil
+                            )
+                        )
                     }
                 )
             )

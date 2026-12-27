@@ -30,7 +30,8 @@ struct PersonPageShownTextTests {
                         site: .bandcamp,
                         opensAtOnce: false
                     )
-                ]
+                ],
+                discogsPage: nil
             )
         }
         try await PeopleWindow.open(.artists, handle: handle) { run in
@@ -87,7 +88,8 @@ struct PersonPageShownTextTests {
                     ),
                     source: .wikipedia
                 ),
-                links: []
+                links: [],
+                discogsPage: nil
             )
         }
         try await PeopleWindow.open(.artists, handle: handle) { run in
@@ -102,6 +104,58 @@ struct PersonPageShownTextTests {
                 #expect(button == nil)
                 #expect(source.minY > under.minY)
             }
+        }
+    }
+
+    @Test("The notice about Discogs' data opens the page with the data")
+    func theDiscogsNoticeOpensThePageWithTheData() async throws {
+        let page = "https://www.discogs.com/artist/1"
+        let url = try #require(URL(string: page))
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].shownText = BridgePersonShownText(
+                bio: BridgePersonBio(text: "A bio.", source: .discogs),
+                links: nil,
+                discogsPage: url
+            )
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            let notice = try run.enabledElement(
+                named: bridgeDiscogsDataNotice()
+            )
+            #expect(
+                !(try run.layerWords(in: run.window)).contains("From Discogs")
+            )
+            try await run.withKeyFocus {
+                try await run.interact(.personPage(.openDiscogsNotice)) {
+                    try run.clickWords(of: notice)
+                } check: {
+                    #expect(
+                        run.openedLinks.addresses.map(\.absoluteString) == [
+                            page
+                        ]
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("A bio from another source has no Discogs notice")
+    func aBioFromAnotherSourceHasNoDiscogsNotice() async throws {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].shownText = BridgePersonShownText(
+                bio: BridgePersonBio(text: "A bio.", source: .wikipedia),
+                links: nil,
+                discogsPage: nil
+            )
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            _ = try run.textFrame("From Wikipedia")
+            #expect(
+                !(try run.layerWords(in: run.window))
+                    .contains(bridgeDiscogsDataNotice())
+            )
         }
     }
 }

@@ -6,6 +6,8 @@ enum PersonPageInteraction: Hashable, Sendable {
     case cancelLink
     /// Open on the question about a link.
     case openLink
+    /// A click on the notice about Discogs' data opens the page with the data.
+    case openDiscogsNotice
     /// A click on a member's row opens that person's page.
     case openMember
     /// More under a cut bio.

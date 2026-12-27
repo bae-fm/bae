@@ -384,7 +384,8 @@ fn more_shows_the_whole_bio(cx: &mut TestAppContext) {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
     let text = "A sentence about this person. ".repeat(40);
     let bio = BridgePersonBio { text, source: BridgePersonSource::Wikipedia };
-    let text = BridgePersonShownText { bio: Some(bio), links: Some(Vec::new()) };
+    let text =
+        BridgePersonShownText { bio: Some(bio), links: Some(Vec::new()), discogs_page: None };
     fixtures.shown_text.set((PERSON.into(), "en-US".into()), vec![Ok(text)]);
     let mut stage = PersonStage::open(fixtures, cx);
     let under = stage.control(Role::Text, "From Wikipedia");
@@ -952,7 +953,8 @@ fn a_change_of_language_reads_the_bio_again(cx: &mut TestAppContext) {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
     for (language, text) in [("en-US", "An English bio."), ("is", "An Icelandic bio.")] {
         let bio = BridgePersonBio { text: text.into(), source: BridgePersonSource::Wikipedia };
-        let shown = BridgePersonShownText { bio: Some(bio), links: Some(Vec::new()) };
+        let shown =
+            BridgePersonShownText { bio: Some(bio), links: Some(Vec::new()), discogs_page: None };
         fixtures.shown_text.set((PERSON.into(), language.into()), vec![Ok(shown)]);
     }
     let mut stage = PersonStage::open(fixtures, cx);

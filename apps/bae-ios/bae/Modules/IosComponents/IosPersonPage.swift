@@ -46,11 +46,17 @@ public struct IosPersonPage<Sections: View>: View {
                 header
                 if let bio = shown?.bio {
                     IosPersonBio(bio: bio.text)
-                    Text("From \(bio.source.name)")
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textTertiary)
-                        .padding(.top, ThemeSpace.inline)
-                        .padding(.horizontal, ThemeSpace.edge)
+                    // Discogs' notice below credits a bio that came from it.
+                    if bio.source != .discogs {
+                        Text("From \(bio.source.name)")
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textTertiary)
+                            .padding(.top, ThemeSpace.inline)
+                            .padding(.horizontal, ThemeSpace.edge)
+                    }
+                }
+                if let page = shown?.discogsPage {
+                    IosDiscogsDataNotice(page: page)
                 }
             }
             .iosPageHeader(scroll)
