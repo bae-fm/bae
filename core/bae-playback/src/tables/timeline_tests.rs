@@ -41,15 +41,19 @@ async fn a_new_writer_puts_a_row_with_no_line() {
     assert!(db.read_row(TimelineEmptyParams {}).await.unwrap().empty);
 }
 
-/// The table's CHECKs accept the row the writer puts, with both lines and with
-/// neither.
+/// Fail on a row the writer puts of `timeline` that `playback_timeline`'s own
+/// table refuses.
+fn assert_the_row_is_accepted(timeline: &PlaybackTimeline) {
+    let row = timeline_row(timeline).unwrap();
+    assert_the_table_accepts(include_str!("timeline.sql"), "playback_timeline", row);
+}
+
 #[test]
-fn the_table_accepts_the_rows_the_writer_puts() {
-    for timeline in [timeline(), PlaybackTimeline { library: None, preview: None }] {
-        assert_the_table_accepts(
-            include_str!("timeline.sql"),
-            "playback_timeline",
-            timeline_row(&timeline).unwrap(),
-        );
-    }
+fn the_table_accepts_a_row_with_both_lines() {
+    assert_the_row_is_accepted(&timeline());
+}
+
+#[test]
+fn the_table_accepts_a_row_with_no_line() {
+    assert_the_row_is_accepted(&PlaybackTimeline { library: None, preview: None });
 }
