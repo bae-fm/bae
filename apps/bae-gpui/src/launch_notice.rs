@@ -28,10 +28,6 @@ use crate::{
 };
 
 /// What closing a notice saves, and what the notice says when that can't be saved.
-#[cfg_attr(
-    not(any(target_os = "linux", target_os = "windows")),
-    expect(dead_code, reason = "only Windows and Linux have a notice with something to save")
-)]
 struct Dismiss {
     /// Saves that the person closed the notice, so that no later launch shows it again.
     save: Box<dyn Fn() -> Result<(), Box<dyn Error>>>,
