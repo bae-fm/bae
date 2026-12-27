@@ -472,16 +472,18 @@ coven::fragment!(
 "#
 );
 
-// Each artist's main picture's version, by the artist it is the picture of.
+// Each artist's main picture's version, by the artist it is the picture of. The
+// rows are one table's and the version a subquery, so that a read can join them
+// on the right of a LEFT JOIN by the artist and read no other artist's picture.
 coven::fragment!(
     PersonImageVersion complete { version: Option<String> },
     r#"
     SELECT main.id,
            (SELECT stored.version
-            FROM @bae_store::file_version::StoredFileVersion AS stored
-            WHERE stored.file = image.file) AS version
+            FROM person_images AS image
+            JOIN @bae_store::file_version::StoredFileVersion AS stored ON stored.file = image.file
+            WHERE image.id = main.picture_id) AS version
     FROM person_main_pictures AS main
-    JOIN person_images AS image ON image.id = main.picture_id
 "#
 );
 

@@ -150,7 +150,7 @@ coven::fragment!(
         @crate::folder_scans::fragments::LeadingImage(parent: candidate)
             AS invalid_cover
     FROM keys
-    JOIN scan_candidate AS candidate ON candidate.path = keys.candidate_key
+    CROSS JOIN scan_candidate AS candidate ON candidate.path = keys.candidate_key
     LEFT JOIN scan_skipped_tags AS invalid_tags ON invalid_tags.watched_folder_path =
         candidate.watched_folder_path AND invalid_tags.candidate_path = candidate.path
 "#);
@@ -165,33 +165,35 @@ coven::fragment!(
         audio_summary: Option<String>
     },
     r#"
+    WITH carved(candidate_key, relative_path) AS MATERIALIZED (
+        SELECT DISTINCT keys.candidate_key, bound.audio_relative_path
+        FROM keys
+        CROSS JOIN @crate::folder_scans::row_fragments::CandidateSheetAudio AS bound
+            ON bound.candidate_key = keys.candidate_key
+        CROSS JOIN @crate::folder_scans::row_fragments::CandidateFiles AS sheet
+            ON sheet.candidate_key = keys.candidate_key
+            AND sheet.relative_path = bound.sheet_relative_path
+        CROSS JOIN @crate::folder_scans::row_fragments::SheetsWithAudioTracks AS sheet_tracks
+            ON sheet_tracks.candidate_key = keys.candidate_key
+            AND sheet_tracks.sheet_relative_path = sheet.relative_path
+        WHERE sheet.sheet_binding = 'resolved' AND sheet.sheet_place = 'side'
+    )
     SELECT keys.candidate_key AS audio_key, (
             SELECT COUNT(*)
             FROM @crate::folder_scans::row_fragments::CandidateUnits AS unit
             WHERE unit.candidate_key = keys.candidate_key
             ) AS audio_track_count, (
-            WITH carved(relative_path) AS (
-            SELECT DISTINCT bound.audio_relative_path
-            FROM @crate::folder_scans::row_fragments::CandidateSheetAudio AS bound
-            JOIN @crate::folder_scans::row_fragments::CandidateFiles AS sheet
-                ON sheet.candidate_key = bound.candidate_key
-                AND sheet.relative_path = bound.sheet_relative_path
-            JOIN @crate::folder_scans::row_fragments::SheetsWithAudioTracks
-                AS sheet_tracks
-                ON sheet_tracks.candidate_key = sheet.candidate_key
-                AND sheet_tracks.sheet_relative_path = sheet.relative_path
-            WHERE bound.candidate_key = keys.candidate_key
-                AND sheet.sheet_binding = 'resolved' AND sheet.sheet_place = 'side'
-            ) SELECT summed.summary
+            SELECT summed.summary
             FROM @bae_records::source_audio::AudioSummary(
                 counted: (SELECT f.position,
-                              CASE WHEN carved.relative_path IS NULL THEN 'file'
-                                   ELSE 'cue' END,
+                              CASE WHEN (f.candidate_key, f.relative_path) IN (
+                                       SELECT carved.candidate_key, carved.relative_path
+                                       FROM carved)
+                                   THEN 'cue' ELSE 'file' END,
                               f.audio_content_type, f.audio_sample_rate_hz,
                               f.audio_bits_per_sample, f.audio_bitrate_kbps,
                               f.audio_channels, f.audio_duration_ms
                           FROM @crate::folder_scans::row_fragments::CandidateFiles AS f
-                          LEFT JOIN carved ON carved.relative_path = f.relative_path
                           WHERE f.candidate_key = keys.candidate_key AND f.role = 'audio'))
                 AS summed
             ) AS audio_summary

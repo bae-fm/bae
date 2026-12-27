@@ -300,7 +300,7 @@ coven::fragment!(
             WHERE listed.signals_id = signals.signals_id AND listed.list = 'track_title'
             ) AS signals_track_titles
         FROM owner
-        JOIN import_candidate_signals AS signals ON signals.content_hash IS owner.content_hash AND
+        CROSS JOIN import_candidate_signals AS signals ON signals.content_hash IS owner.content_hash AND
             signals.identify_run IS owner.identify_run
     )
     SELECT * FROM statement
@@ -317,7 +317,7 @@ coven::fragment!(
     SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS rate_owner_row,
         signals.not_cd_rate AS head_not_cd_rate
     FROM owner
-    JOIN import_candidate_signals AS signals ON signals.content_hash IS owner.content_hash AND
+    CROSS JOIN import_candidate_signals AS signals ON signals.content_hash IS owner.content_hash AND
         signals.identify_run IS owner.identify_run
 "#);
 
@@ -332,7 +332,7 @@ coven::fragment!(
         state.content_hash, state.candidate_key, state.metadata_revision, edit.author AS draft_author,
         file_edits.*
     FROM owner
-    JOIN import_candidate_state AS state ON state.content_hash = owner.content_hash
+    CROSS JOIN import_candidate_state AS state ON state.content_hash = owner.content_hash
     JOIN @crate::import_state::file_decision_rows::FileEdits(
         keys: (SELECT content_hash FROM owner)) AS file_edits
         ON file_edits.content_hash = state.content_hash

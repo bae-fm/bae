@@ -20,7 +20,7 @@ coven::fragment!(
         standing.identify_run, standing.import_asked, standing.save_failure_error,
         standing.import_step, standing.import_id
     FROM keys
-    JOIN import_candidate_standing AS standing ON standing.candidate_key = keys.candidate_key
+    CROSS JOIN import_candidate_standing AS standing ON standing.candidate_key = keys.candidate_key
 "#);
 
 // The values each scanned candidate of `keys` read from its files that name
@@ -47,7 +47,7 @@ coven::fragment!(
                   AND listed.origin_path IS NOT NULL),
                '[]') AS file_evidence
     FROM keys
-    JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
         ON scan.candidate_key = keys.candidate_key
     LEFT JOIN @crate::import_state::current_owner::CurrentOwner(keys: (SELECT * FROM keys)) AS owner
         ON owner.owner_key = scan.candidate_key
@@ -67,7 +67,7 @@ coven::fragment!(
         SELECT scan.candidate_key, link.rowid, link.release_id, link.source,
                @crate::source_releases::row_fragments::LinkedAlbumGroup(parent: link)
         FROM keys
-        JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+        CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
             ON scan.candidate_key = keys.candidate_key
         JOIN import_candidate_release_link AS link
             ON link.content_hash = scan.content_hash AND link.kind = 'pressing')
@@ -233,7 +233,7 @@ coven::fragment!(
     r#"
     SELECT scan.candidate_key AS draft_flags_key, edit.draft_blank
     FROM keys
-    JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
         ON scan.candidate_key = keys.candidate_key
     JOIN import_candidate_edit AS edit ON edit.content_hash = scan.content_hash
 "#);
@@ -249,7 +249,7 @@ coven::fragment!(
     SELECT scan.candidate_key AS failure_key, failure.error AS failure_error,
         failure.category AS failure_category, failure.failed_at
     FROM keys
-    JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
         ON scan.candidate_key = keys.candidate_key
     JOIN import_candidate_failure AS failure ON failure.content_hash = scan.content_hash
 "#);
@@ -272,7 +272,7 @@ coven::fragment!(
     SELECT scan.candidate_key AS pane_failure_key, failure.command AS pane_failure_command, failure.category AS pane_failure_category,
         failure.detail AS pane_failure_detail
     FROM keys
-    JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
         ON scan.candidate_key = keys.candidate_key
     JOIN import_candidate_pane_failure AS failure ON failure.content_hash = scan.content_hash
 "#);
@@ -299,7 +299,14 @@ coven::fragment!(
             JOIN import_candidate_cover AS cover ON cover.content_hash = c.content_hash
             WHERE c.candidate_key = keys.candidate_key
             LIMIT 1)
-        FROM keys)
+        FROM keys
+    ), files AS MATERIALIZED (
+        SELECT file.candidate_key, file.relative_path, file.absolute_path, file.size,
+            file.modified_at_ns
+        FROM keys
+        CROSS JOIN @crate::folder_scans::row_fragments::CandidateFiles AS file
+            ON file.candidate_key = keys.candidate_key
+    )
     SELECT chosen.candidate_key AS cover_choice_key, cover.kind AS cover_kind, cover.file_id AS cover_file_id,
         cover.embedded_hash AS cover_embedded_hash, cover.url AS cover_url,
         cover.source AS cover_source, (
@@ -309,15 +316,16 @@ coven::fragment!(
             WHERE copy.content_hash = cover.content_hash AND copy.image_url = cover.url
         ) AS cover_copies, cover_local.absolute_path AS cover_local_path, cover_local.size AS
         cover_local_size, cover_local.modified_at_ns AS cover_local_modified,
-        cover_picture.hash IS NOT NULL AS cover_embedded_held
+        cover.kind = 'embedded' AND EXISTS (
+            SELECT 1
+            FROM @crate::folder_scans::row_fragments::CandidateEmbeddedPictures AS picture
+            WHERE picture.candidate_key = chosen.candidate_key
+                AND picture.hash = cover.embedded_hash) AS cover_embedded_held
     FROM chosen
     JOIN import_candidate_cover AS cover ON cover.content_hash = chosen.content_hash
-    LEFT JOIN @crate::folder_scans::row_fragments::CandidateFiles AS cover_local
+    LEFT JOIN files AS cover_local
         ON cover_local.candidate_key = chosen.candidate_key AND cover.kind = 'local'
         AND cover_local.relative_path = cover.file_id
-    LEFT JOIN @crate::folder_scans::row_fragments::CandidateEmbeddedPictures AS cover_picture
-        ON cover_picture.candidate_key = chosen.candidate_key AND cover.kind = 'embedded'
-        AND cover_picture.hash = cover.embedded_hash
 "#);
 
 // The verdict the stored state of each candidate of `keys` holds, as far as

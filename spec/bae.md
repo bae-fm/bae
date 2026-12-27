@@ -3273,9 +3273,10 @@ as they come:
 - Album artists: one row, the draft's album artists, each with what the library
   contains for its credits; none when the draft names no album artist.
 - Track table: one row for each track of the draft, in the draft's order, with
-  the track's own artists, whether the album names an artist, the caption of the
-  CUE sheet that carves it, and whether the second player plays its audio. The
-  core groups consecutive rows into sides and runs.
+  the track's own artists, whether the album names an artist, and whether the
+  second player plays its audio. The core groups consecutive rows into sides and
+  runs, and the first track of each run that a CUE sheet carves has the sheet's
+  caption.
 - Files: one row for each file of the folder that no track plays from, in the
   folder's order, each CUE sheet that carves no track of the draft with its
   caption.

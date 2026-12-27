@@ -163,7 +163,9 @@ coven::read!(
     HeldCreditNames { name: String },
     r#"
     SELECT MIN(held.name) AS name, held.musicbrainz_artist_id, held.discogs_artist_id
-    FROM @crate::import_state::row_fragments::DraftCreditRows AS held
+    FROM @crate::import_state::row_fragments::DraftCreditRows(
+        keys: (SELECT scan.candidate_key
+               FROM @crate::folder_scans::row_fragments::ScanContent AS scan)) AS held
     WHERE held.assignment_kind = 'credit'
     GROUP BY bae_person_name_key(held.name), held.musicbrainz_artist_id, held.discogs_artist_id
 "#

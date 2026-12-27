@@ -52,7 +52,7 @@ coven::fragment!(
             WHERE part.candidate_key = p.key)
                AS part_count
     FROM keys
-    JOIN import_list_placement AS p ON p.key = keys.candidate_key AND p.item = 'candidate'
+    CROSS JOIN import_list_placement AS p ON p.key = keys.candidate_key AND p.item = 'candidate'
 "#);
 
 // The artist fields of the draft of the one candidate `keys` names: the
@@ -65,17 +65,28 @@ coven::fragment!(
         field: String
     },
     r#"
+    WITH raw AS MATERIALIZED (
+        SELECT credit.part, credit.track_id, credit.position, credit.assignment_kind,
+               credit.person_id, credit.name, credit.sort_name,
+               credit.musicbrainz_artist_id, credit.discogs_artist_id,
+               credit.credit_key, credit.credited_as, credit.join_phrase
+        FROM @bae_import_tables::import_state::row_fragments::DraftCreditRows(
+            keys: (SELECT * FROM keys)) AS credit
+    ), credited AS MATERIALIZED (
+        SELECT DISTINCT json_array(bae_person_name_key(raw.name), raw.musicbrainz_artist_id,
+            raw.discogs_artist_id) AS credit
+        FROM raw
+        WHERE raw.assignment_kind = 'credit'
+    )
     SELECT standing.part, standing.track_id, standing.field
     FROM @bae_records::records::person_standing::ArtistFieldStanding(
-        raw: (SELECT credit.part, credit.track_id, credit.position, credit.assignment_kind,
-                   credit.person_id, credit.name, credit.sort_name,
-                   credit.musicbrainz_artist_id, credit.discogs_artist_id,
-                   credit.credit_key, credit.credited_as, credit.join_phrase
-               FROM keys
-               JOIN @bae_import_tables::import_state::row_fragments::DraftCreditRows AS credit
-                   ON credit.candidate_key = keys.candidate_key),
-        credit_answer:
-            @bae_import_tables::credit_resolutions::row_fragments::StoredCreditAnswers
+        raw: (SELECT * FROM raw),
+        credit_answer: (
+            SELECT answer.name_key, answer.musicbrainz_artist_id, answer.discogs_artist_id,
+                   answer.artist
+            FROM credited
+            CROSS JOIN @bae_import_tables::credit_resolutions::row_fragments::StoredCreditAnswers
+                AS answer ON answer.credit = credited.credit)
         ) AS standing
 "#);
 

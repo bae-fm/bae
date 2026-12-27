@@ -75,7 +75,7 @@ coven::fragment!(
     )
     SELECT keys.candidate_key AS state_key, shown.shown, state.*, facts.*
     FROM keys
-    JOIN shown ON shown.shown_key = keys.candidate_key
+    CROSS JOIN shown ON shown.shown_key = keys.candidate_key
     LEFT JOIN @crate::import_state::state_fragments::CurrentState(
         owner: (SELECT * FROM owners),
         cell_cards_of: (SELECT NULL AS content_hash, NULL AS identify_run WHERE 0)) AS state ON state.owner_row =

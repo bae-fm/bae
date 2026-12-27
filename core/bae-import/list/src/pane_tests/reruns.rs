@@ -104,7 +104,7 @@ const OTHER_FOLDERS: u64 = 30;
 /// A folder under `root` of `tracks` audio files, `images` images and a rip log,
 /// and its key. `number` is in the files' names and sets their sizes, so that
 /// folders of different numbers share no file name and hash apart.
-fn album(
+pub(super) fn album(
     root: &std::path::Path,
     name: &str,
     tracks: u64,

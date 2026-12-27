@@ -153,8 +153,9 @@ coven::read!(
     DraftTrackWithoutUnit(key: bae_import_base::CandidateKey),
     r#"
     SELECT played.*
-    FROM @crate::import_state::row_fragments::DraftUnits AS played
-    WHERE played.candidate_key = :key AND played.draft_unit_position IS NULL
+    FROM @crate::import_state::row_fragments::DraftUnits(
+        keys: (SELECT :key AS candidate_key)) AS played
+    WHERE played.draft_unit_position IS NULL
     ORDER BY played.draft_track_id
     LIMIT 1
 "#

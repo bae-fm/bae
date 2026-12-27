@@ -120,7 +120,7 @@ coven::fragment!(
          FROM import_candidate_sheet_reference AS binding
          WHERE binding.content_hash = state.content_hash) AS bindings
     FROM keys
-    JOIN import_candidate_state AS state ON state.content_hash = keys.content_hash
+    CROSS JOIN import_candidate_state AS state ON state.content_hash = keys.content_hash
 "#
 );
 

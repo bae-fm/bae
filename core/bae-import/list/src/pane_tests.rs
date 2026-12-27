@@ -22,6 +22,8 @@ use std::path::PathBuf;
 
 #[path = "pane_tests/discogs_notice.rs"]
 pub mod discogs_notice;
+#[path = "pane_tests/growth.rs"]
+pub mod growth;
 #[path = "pane_tests/parts.rs"]
 pub mod parts;
 #[path = "pane_tests/reruns.rs"]

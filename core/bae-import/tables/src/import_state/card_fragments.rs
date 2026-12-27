@@ -23,7 +23,7 @@ coven::fragment!(
            verdict.content_hash AS verdict_content_hash,
            verdict.identify_run AS verdict_identify_run
     FROM owner
-    JOIN import_candidate_verdict AS verdict
+    CROSS JOIN import_candidate_verdict AS verdict
         ON verdict.content_hash IS owner.content_hash
         AND verdict.identify_run IS owner.identify_run
         AND verdict.kind IN ('running', 'found', 'failed')
@@ -86,7 +86,7 @@ coven::fragment!(
     ) AND found.release_id IS verdict.unattended_pick) AS
         pick_being_read
     FROM verdicts AS verdict
-    JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
+    CROSS JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
         AND card_list.step IS NULL
     JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         AND found.listing IN ('offered', 'narrowed_out')
@@ -99,7 +99,7 @@ coven::fragment!(
     SELECT card_list.list AS list, found.position AS ord,
         json(@crate::import_state::match_record::MatchRecord(parent: found)) AS record
     FROM verdicts AS verdict
-    JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
+    CROSS JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
         AND card_list.step IS NULL
     JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         AND found.listing IN ('offered', 'narrowed_out')
@@ -317,7 +317,7 @@ coven::fragment!(
                found.match_id AS position, found.release_id, found.source,
                found.source_group_id
         FROM owner
-        JOIN import_candidate_verdict AS verdict
+        CROSS JOIN import_candidate_verdict AS verdict
             ON verdict.content_hash IS owner.content_hash
             AND verdict.identify_run IS owner.identify_run
         JOIN import_candidate_match AS found

@@ -24,10 +24,12 @@ coven::fragment!(
 "#
 );
 
-// The artist credits of each scanned candidate's draft, under its key: the
-// album's, then each track's that names its own.
+// The artist credits of the drafts of the candidates `keys` names, under each
+// key: the album's, then each track's that names its own. The fragment takes
+// its keys because SQLite passes a join's condition into no compound read, and
+// would list every draft's credits first.
 coven::fragment!(
-    DraftCreditRows {
+    DraftCreditRows with keys(candidate_key BLOB) {
         candidate_key: sql,
         part: sql,
         track_id: sql,
@@ -43,19 +45,24 @@ coven::fragment!(
         join_phrase: sql
     },
     r#"
-    SELECT scan.candidate_key, 0 AS part, NULL AS track_id, a.position AS position,
+    SELECT keys.candidate_key, 0 AS part, NULL AS track_id, a.position AS position,
         a.assignment_kind, a.person_id, a.name, a.sort_name, a.musicbrainz_artist_id,
         a.discogs_artist_id, a.credit_key, a.credited_as, a.join_phrase
-    FROM @crate::folder_scans::row_fragments::ScanContent AS scan
-    JOIN import_candidate_album_person_assignment AS a ON a.content_hash = scan.content_hash
-    UNION ALL SELECT scan.candidate_key, 1, t.track_id, a.position, a.assignment_kind,
+    FROM keys
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+        ON scan.candidate_key = keys.candidate_key
+    CROSS JOIN import_candidate_album_person_assignment AS a
+        ON a.content_hash = scan.content_hash
+    UNION ALL SELECT keys.candidate_key, 1, t.track_id, a.position, a.assignment_kind,
         a.person_id, a.name, a.sort_name, a.musicbrainz_artist_id, a.discogs_artist_id,
         a.credit_key, a.credited_as, a.join_phrase
-    FROM @crate::folder_scans::row_fragments::ScanContent AS scan
-    JOIN import_candidate_track_person_assignment AS a ON a.content_hash = scan.content_hash
-    JOIN import_candidate_track AS t ON t.content_hash = a.content_hash AND t.track_id =
-        a.track_id
-    WHERE t.person_assignment_kind = 'explicit'
+    FROM keys
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+        ON scan.candidate_key = keys.candidate_key
+    CROSS JOIN import_candidate_track AS t ON t.content_hash = scan.content_hash
+        AND t.person_assignment_kind = 'explicit'
+    CROSS JOIN import_candidate_track_person_assignment AS a
+        ON a.content_hash = t.content_hash AND a.track_id = t.track_id
 "#
 );
 
@@ -212,30 +219,41 @@ coven::fragment!(
 "#
 );
 
-// Each scanned candidate's draft tracks, under its key, with the place among
-// the folder's units of the one each plays: the unit of the same kind, file,
-// sheet and slice. The place is NULL where the folder has no such unit, which
-// the reads refuse.
+// The draft tracks of the one candidate `keys` names, with the place among the
+// folder's units of the one each plays: the unit of the same kind, file, sheet
+// and slice. The place is NULL where the folder has no such unit, which the
+// reads refuse. The folder's units come first and once, so that finding a
+// track's unit reads no other folder's units and no unit twice.
 coven::fragment!(
-    DraftUnits { candidate_key: sql, draft_track_id: String, draft_unit_position: sql },
+    DraftUnits with keys(candidate_key BLOB) {
+        candidate_key: sql,
+        draft_track_id: String,
+        draft_unit_position: sql
+    },
     r#"
-    SELECT t.candidate_key, t.track_id AS draft_track_id,
-        (SELECT u.position
-         FROM @crate::folder_scans::row_fragments::CandidateUnits AS u
-         WHERE u.candidate_key = t.candidate_key AND u.file_kind IS t.file_kind
-             AND u.file_id IS t.file_id AND u.sheet_id IS t.sheet_id
-             AND u.slice_index IS t.slice_index) AS draft_unit_position
-    FROM @crate::import_state::row_fragments::DraftTrackRows AS t
+    WITH units AS MATERIALIZED (
+        SELECT unit.position, unit.file_kind, unit.file_id, unit.sheet_id, unit.slice_index
+        FROM keys
+        CROSS JOIN @crate::folder_scans::row_fragments::CandidateUnits AS unit
+            ON unit.candidate_key = keys.candidate_key
+    )
+    SELECT keys.candidate_key, track.track_id AS draft_track_id,
+        units.position AS draft_unit_position
+    FROM keys
+    CROSS JOIN @crate::import_state::row_fragments::DraftTrackRows AS track
+        ON track.candidate_key = keys.candidate_key
+    LEFT JOIN units ON units.file_id = track.file_id AND units.file_kind = track.file_kind
+        AND units.sheet_id IS track.sheet_id AND units.slice_index IS track.slice_index
 "#
 );
 
-// The audio files of each candidate of `keys` that no draft track reads, under
-// its key, which an import of the draft leaves out: of the files the folder's
-// units read, those that no unit a draft track plays reads. A unit reads the
-// file it plays from, and a CUE track also the file its pregap is in. The pane
-// names these files and the import writes none of them. Each read is keyed on
-// `keys` itself, not on the file's row, so that coven finds from the key alone
-// that another folder's row is not one of these.
+// The audio files of the one candidate `keys` names that no draft track reads,
+// under its key, which an import of the draft leaves out: of the files the
+// folder's units read, those that no unit a draft track plays reads. A unit
+// reads the file it plays from, and a CUE track also the file its pregap is in.
+// The pane names these files and the import writes none of them. The statement
+// goes through the units and the tracks once each, so its work grows with the
+// folder's files and not with their square.
 coven::fragment!(
     LeftOutAudio with keys(candidate_key BLOB) {
         candidate_key: sql,
@@ -243,24 +261,29 @@ coven::fragment!(
         position: sql
     },
     r#"
+    WITH units AS MATERIALIZED (
+        SELECT unit.position, unit.file_id, unit.pregap_file_id
+        FROM keys
+        CROSS JOIN @crate::folder_scans::row_fragments::CandidateUnits AS unit
+            ON unit.candidate_key = keys.candidate_key
+    ), file_reads(relative_path, unit_position) AS MATERIALIZED (
+        SELECT units.file_id, units.position FROM units
+        UNION ALL
+        SELECT units.pregap_file_id, units.position FROM units
+        WHERE units.pregap_file_id IS NOT NULL
+    )
     SELECT keys.candidate_key, file.relative_path, file.position
     FROM keys
-    JOIN @crate::folder_scans::row_fragments::CandidateFiles AS file
+    CROSS JOIN @crate::folder_scans::row_fragments::CandidateFiles AS file
         ON file.candidate_key = keys.candidate_key
-    WHERE EXISTS (
-        SELECT 1
-        FROM @crate::folder_scans::row_fragments::CandidateUnits AS read
-        WHERE read.candidate_key = keys.candidate_key
-            AND file.relative_path IN (read.file_id, read.pregap_file_id)
-    ) AND NOT EXISTS (
-        SELECT 1
-        FROM @crate::folder_scans::row_fragments::CandidateUnits AS taken
-        JOIN @crate::import_state::row_fragments::DraftUnits AS played ON
-            played.candidate_key = keys.candidate_key
-            AND played.draft_unit_position = taken.position
-        WHERE taken.candidate_key = keys.candidate_key
-            AND file.relative_path IN (taken.file_id, taken.pregap_file_id)
-    )
+    WHERE file.relative_path IN (SELECT heard.relative_path FROM file_reads AS heard)
+        AND file.relative_path NOT IN (
+            SELECT taken.relative_path
+            FROM file_reads AS taken
+            WHERE taken.unit_position IN (
+                SELECT played.draft_unit_position
+                FROM @crate::import_state::row_fragments::DraftUnits(
+                    keys: (SELECT * FROM keys)) AS played))
 "#
 );
 

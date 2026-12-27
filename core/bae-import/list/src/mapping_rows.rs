@@ -226,8 +226,8 @@ where
 
 /// The track table's rows as the sides and runs they sit on: a side for each
 /// stretch of rows on one side, and on it a run for each stretch of rows that
-/// one CUE sheet carves, under the sheet's caption; every other row is a run
-/// of its own. `None` when the draft has no track. Refuses a draft whose
+/// one CUE sheet carves, which starts at the row that carries the sheet's
+/// caption; every other row is a run of its own. `None` when the draft has no track. Refuses a draft whose
 /// tracks are not units of the folder's audio in its order: every write that
 /// changes the folder's files rebuilds the draft, so a mismatch is a stored
 /// state that contradicts itself.
@@ -256,21 +256,20 @@ pub fn track_sides_of(
             side.runs.push(TrackTableRun::Track(table_row));
             continue;
         };
+        if let Some(json) = sheet_json {
+            let sheet = sheet_of_json(&json)?;
+            side.runs.push(TrackTableRun::Sheet { sheet, rows: vec![table_row] });
+            continue;
+        }
         match side.runs.last_mut() {
             Some(TrackTableRun::Sheet { sheet, rows }) if sheet.sheet_id == sheet_id => {
                 rows.push(table_row)
             }
             _ => {
-                let json = sheet_json.ok_or_else(|| {
-                    internal(format!(
-                        "track {} plays from sheet {sheet_id}, which has no caption",
-                        table_row.track.id
-                    ))
-                })?;
-                side.runs.push(TrackTableRun::Sheet {
-                    sheet: sheet_of_json(&json)?,
-                    rows: vec![table_row],
-                });
+                return Err(internal(format!(
+                    "track {} plays from sheet {sheet_id}, which has no caption",
+                    table_row.track.id
+                )))
             }
         }
     }

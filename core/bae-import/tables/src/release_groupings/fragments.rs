@@ -58,6 +58,6 @@ coven::fragment!(
          FROM release_grouping_member AS member
          WHERE member.grouping_key = stored.key) AS members
     FROM keys
-    JOIN release_grouping AS stored ON stored.key = keys.grouping_key
+    CROSS JOIN release_grouping AS stored ON stored.key = keys.grouping_key
 "#
 );

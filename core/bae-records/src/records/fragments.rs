@@ -227,7 +227,7 @@ coven::fragment!(
     WITH matches(position, album_id, holds_release) AS (
         SELECT checks.position, release.album_id, 1
         FROM checks
-        JOIN release_records AS record
+        CROSS JOIN release_records AS record
           ON record.catalog = checks.catalog
          AND record.kind = 'pressing'
          AND record.key = checks.release_id
@@ -235,7 +235,7 @@ coven::fragment!(
         UNION ALL
         SELECT checks.position, release.album_id, 0
         FROM checks
-        JOIN release_records AS record
+        CROSS JOIN release_records AS record
           ON record.catalog = checks.catalog
          AND (CASE WHEN record.kind = 'album' THEN record.key ELSE record.album_key END)
              = checks.group_id
@@ -246,7 +246,7 @@ coven::fragment!(
         SELECT matches.position, album.id AS album_id, album.title AS album_title,
                album.created_at, MAX(matches.holds_release) AS holds_release
         FROM matches
-        JOIN albums AS album ON album.id = matches.album_id
+        CROSS JOIN albums AS album ON album.id = matches.album_id
         GROUP BY matches.position, album.id
     )
     SELECT checks.position, checks.release_id,

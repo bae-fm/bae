@@ -38,7 +38,7 @@ coven::fragment!(
                     THEN decision.decision_check END,
                decision.decision_medium_conflict
         FROM keys
-        JOIN import_list_placement AS placed
+        CROSS JOIN import_list_placement AS placed
             ON placed.key = keys.candidate_key AND placed.item = 'candidate'
         LEFT JOIN @bae_import_tables::import_state::fragments::VerdictDecision(
             keys: (SELECT * FROM keys)) AS decision ON decision.decision_key = keys.candidate_key
@@ -67,7 +67,7 @@ coven::fragment!(
             WHERE rate.rate_owner_row = owner.content_hash) AS head_not_cd_rate,
            stated.*, failure.*, pane_failure.*
     FROM keys
-    JOIN @crate::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
+    CROSS JOIN @crate::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
         ON listed.listed_key = keys.candidate_key
     LEFT JOIN @bae_import_tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
         AS scan ON scan.path = keys.candidate_key
@@ -95,7 +95,7 @@ coven::fragment!(
     r#"
     SELECT keys.candidate_key AS listed_pane_key
     FROM keys
-    JOIN import_list_placement AS placed
+    CROSS JOIN import_list_placement AS placed
         ON placed.key = keys.candidate_key AND placed.item = 'candidate'
 "#);
 
@@ -158,7 +158,7 @@ coven::fragment!(
     LEFT JOIN @bae_import_tables::import_state::fragments::DraftRows(
         candidate: (SELECT scanned.content_hash
             FROM keys
-            JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS scanned
+            CROSS JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS scanned
                 ON scanned.candidate_key = keys.candidate_key))
         AS draft ON draft.draft_hash = scan.content_hash
     LEFT JOIN @bae_import_tables::import_state::fragments::DraftFlags(keys: (SELECT * FROM keys))
@@ -214,17 +214,15 @@ coven::fragment!(
 coven::fragment!(
     DraftLeftOutFiles with keys(candidate_key BLOB) { left_out_count: i64 },
     r#"
-    SELECT unread.*,
-           (SELECT COUNT(*)
-            FROM @bae_import_tables::import_state::row_fragments::LeftOutAudio(
-                keys: (SELECT * FROM keys)) AS counted
-            WHERE counted.candidate_key = keys.candidate_key) AS left_out_count
-    FROM keys
-    JOIN @crate::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
-        AS drafting ON drafting.drafting_key = keys.candidate_key
-    JOIN @bae_import_tables::import_state::row_fragments::LeftOutAudio(
-        keys: (SELECT * FROM keys)) AS unread
-        ON unread.candidate_key = keys.candidate_key
+    WITH left_out AS MATERIALIZED (
+        SELECT unread.*
+        FROM @bae_import_tables::import_state::row_fragments::LeftOutAudio(
+            keys: (SELECT drafting.drafting_key
+                   FROM @crate::pane_read::PaneDrafting(
+                       keys: (SELECT * FROM keys)) AS drafting)) AS unread
+    )
+    SELECT unread.*, (SELECT COUNT(*) FROM left_out) AS left_out_count
+    FROM left_out AS unread
 "#);
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -258,10 +256,11 @@ coven::read!(
 "#
 );
 
-// The draft's tracks in the draft's order, each with the sheet that carves it,
-// its own artists, whether the album names an artist, and whether the preview
-// player plays its stretch of audio; no row for a candidate that holds no
-// draft.
+// The draft's tracks in the draft's order, each with its own artists, whether
+// the album names an artist, and whether the preview player plays its stretch
+// of audio; no row for a candidate that holds no draft. The tracks that follow
+// one another on one side from one CUE sheet are a run, and the first track of
+// each run carries the sheet's caption.
 coven::read!(
     PaneTracks(key: Option<bae_import_base::CandidateKey>) {
         track_sheet: Option<String>,
@@ -270,24 +269,40 @@ coven::read!(
         previewing: bool
     },
     r#"
-    WITH drafting(candidate_key) AS (
+    WITH drafting(candidate_key) AS MATERIALIZED (
         SELECT drafting.drafting_key
         FROM @crate::pane_read::PaneDrafting(
-            keys: (SELECT :key AS candidate_key)) AS drafting)
-    SELECT track.*, sheet.sheet_json AS track_sheet,
-           (SELECT own.field
-            FROM @crate::fragments::DraftPersonFields(
-                keys: (SELECT * FROM drafting)) AS own
-            WHERE own.part = 1 AND own.track_id = track.row_track_id) AS track_artists,
-           EXISTS (SELECT 1
-                   FROM @crate::fragments::DraftPersonFields(
-                       keys: (SELECT * FROM drafting)) AS album
-                   WHERE album.part = 0) AS names_artist,
+            keys: (SELECT :key AS candidate_key)) AS drafting
+    ), artists AS MATERIALIZED (
+        SELECT named.part, named.track_id, named.field
+        FROM @crate::fragments::DraftPersonFields(
+            keys: (SELECT * FROM drafting)) AS named
+    ), listed AS MATERIALIZED (
+        SELECT track.*
+        FROM @crate::part_fragments::PaneTrackRows(
+            keys: (SELECT * FROM drafting)) AS track
+    ), run_heads(track_id) AS MATERIALIZED (
+        SELECT place.track_id
+        FROM (
+            SELECT listed.row_track_id AS track_id, listed.row_sheet_id AS sheet,
+                listed.row_side_kind AS kind, listed.row_side_ordinal AS ordinal,
+                LAG(listed.row_sheet_id) OVER in_order AS sheet_before,
+                LAG(listed.row_side_kind) OVER in_order AS kind_before,
+                LAG(listed.row_side_ordinal) OVER in_order AS ordinal_before
+            FROM listed
+            WINDOW in_order AS (ORDER BY listed.row_position)
+        ) AS place
+        WHERE place.sheet IS NOT place.sheet_before OR place.kind IS NOT place.kind_before
+            OR place.ordinal IS NOT place.ordinal_before
+    )
+    SELECT track.*, sheet.sheet_json AS track_sheet, own.field AS track_artists,
+           EXISTS (SELECT 1 FROM artists AS album WHERE album.part = 0) AS names_artist,
            previewed.previewed_state IS NOT NULL AS previewing
-    FROM @crate::part_fragments::PaneTrackRows(
-        keys: (SELECT * FROM drafting)) AS track
+    FROM listed AS track
     LEFT JOIN @crate::part_fragments::PaneSheets(
         keys: (SELECT * FROM drafting)) AS sheet ON sheet.sheet_path = track.row_sheet_id
+        AND track.row_track_id IN (SELECT run_heads.track_id FROM run_heads)
+    LEFT JOIN artists AS own ON own.part = 1 AND own.track_id = track.row_track_id
     LEFT JOIN @bae_playback::tables::now::PreviewedWindow AS previewed
         ON previewed.previewed_path = track.row_unit_path
         AND previewed.previewed_start_sample =
@@ -303,7 +318,7 @@ coven::read!(
 coven::read!(
     PaneUnplayedFiles(key: Option<bae_import_base::CandidateKey>),
     r#"
-    WITH drafting(candidate_key) AS (
+    WITH drafting(candidate_key) AS MATERIALIZED (
         SELECT drafting.drafting_key
         FROM @crate::pane_read::PaneDrafting(
             keys: (SELECT :key AS candidate_key)) AS drafting)

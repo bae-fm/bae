@@ -15,7 +15,7 @@ coven::fragment!(
     SELECT scanned.candidate_key AS owner_key, state.content_hash AS content_hash,
         NULL AS identify_run
     FROM keys
-    JOIN @crate::folder_scans::row_fragments::ScanContent AS scanned
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scanned
         ON scanned.candidate_key = keys.candidate_key
     JOIN import_candidate_state AS state ON state.content_hash = scanned.content_hash
         AND state.edit_revision = scanned.file_edit_revision

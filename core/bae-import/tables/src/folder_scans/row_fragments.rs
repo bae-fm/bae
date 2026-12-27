@@ -107,7 +107,7 @@ coven::fragment!(
         file.audio_content_type, file.audio_sample_rate_hz, file.audio_bits_per_sample,
         file.audio_bitrate_kbps, file.audio_channels, file.audio_duration_ms
     FROM scan_candidate AS candidate
-    JOIN scan_candidate_file AS file ON file.watched_folder_path =
+    CROSS JOIN scan_candidate_file AS file ON file.watched_folder_path =
         candidate.watched_folder_path AND file.candidate_path = candidate.path
 "#
 );
@@ -209,12 +209,17 @@ coven::fragment!(
 coven::fragment!(
     SheetsWithAudioTracks { sheet_relative_path: sql, candidate_key: sql },
     r#"
-    SELECT candidate.path AS candidate_key, track.sheet_relative_path
+    SELECT candidate.path AS candidate_key, sheet.sheet_relative_path
     FROM scan_candidate AS candidate
-    JOIN scan_cue_track AS track ON track.watched_folder_path =
-        candidate.watched_folder_path AND track.candidate_path = candidate.path
-    WHERE track.mode = 'audio'
-    GROUP BY candidate.watched_folder_path, candidate.path, track.sheet_relative_path
+    JOIN scan_cue_sheet AS sheet ON sheet.watched_folder_path =
+        candidate.watched_folder_path AND sheet.candidate_path = candidate.path
+    WHERE EXISTS (
+        SELECT 1
+        FROM scan_cue_track AS track
+        WHERE track.watched_folder_path = sheet.watched_folder_path
+            AND track.candidate_path = sheet.candidate_path
+            AND track.sheet_relative_path = sheet.sheet_relative_path
+            AND track.mode = 'audio')
 "#
 );
 
@@ -290,26 +295,26 @@ coven::fragment!(
         SELECT candidate_key, sheet, file_reference, ROW_NUMBER() OVER (
             PARTITION BY candidate_key, sheet ORDER BY track_position, part, index_position) AS seq
         FROM (
-            SELECT ct.candidate_path AS candidate_key, ct.sheet_relative_path AS sheet,
+            SELECT keys.candidate_key, ct.sheet_relative_path AS sheet,
                 ci.file_reference, ct.position AS track_position, 0 AS part,
                 ci.position AS index_position
-            FROM scan_cue_track AS ct
-            JOIN scan_cue_index AS ci ON (ci.watched_folder_path, ci.candidate_path,
+            FROM keys
+            CROSS JOIN scan_candidate AS candidate ON candidate.path = keys.candidate_key
+            CROSS JOIN scan_cue_track AS ct
+                ON ct.watched_folder_path = candidate.watched_folder_path
+                AND ct.candidate_path = candidate.path
+            CROSS JOIN scan_cue_index AS ci ON (ci.watched_folder_path, ci.candidate_path,
                 ci.sheet_relative_path, ci.track_position) = (ct.watched_folder_path,
                 ct.candidate_path, ct.sheet_relative_path, ct.position)
-            WHERE (ct.watched_folder_path, ct.candidate_path) IN (
-                SELECT candidate.watched_folder_path, candidate.path
-                FROM keys
-                JOIN scan_candidate AS candidate ON candidate.path = keys.candidate_key)
-                AND ct.mode = 'audio'
-            UNION ALL SELECT ct.candidate_path, ct.sheet_relative_path, ct.file_reference,
+            WHERE ct.mode = 'audio'
+            UNION ALL SELECT keys.candidate_key, ct.sheet_relative_path, ct.file_reference,
                 ct.position, 1, 0
-            FROM scan_cue_track AS ct
-            WHERE (ct.watched_folder_path, ct.candidate_path) IN (
-                SELECT candidate.watched_folder_path, candidate.path
-                FROM keys
-                JOIN scan_candidate AS candidate ON candidate.path = keys.candidate_key)
-                AND ct.mode = 'audio'
+            FROM keys
+            CROSS JOIN scan_candidate AS candidate ON candidate.path = keys.candidate_key
+            CROSS JOIN scan_cue_track AS ct
+                ON ct.watched_folder_path = candidate.watched_folder_path
+                AND ct.candidate_path = candidate.path
+            WHERE ct.mode = 'audio'
         )
     )
     GROUP BY candidate_key, sheet, file_reference

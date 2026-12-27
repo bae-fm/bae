@@ -105,7 +105,7 @@ coven::fragment!(
     r#"
     SELECT keys.candidate_key, fetch.linked
     FROM keys
-    JOIN @crate::import_state::cover_fetch::CurrentCandidateCoverFetch AS fetch
+    CROSS JOIN @crate::import_state::cover_fetch::CurrentCandidateCoverFetch AS fetch
       ON fetch.content_hash = (
           SELECT scan.content_hash
           FROM @crate::folder_scans::row_fragments::ScanContent AS scan

@@ -17,7 +17,7 @@ coven::fragment!(
     SELECT drafted.position AS id, drafted.content_hash AS release_id, drafted.position,
            drafted.medium, drafted.side_count
     FROM keys
-    JOIN @bae_import_tables::import_state::row_fragments::DraftMediumRows AS drafted
+    CROSS JOIN @bae_import_tables::import_state::row_fragments::DraftMediumRows AS drafted
         ON drafted.candidate_key = keys.candidate_key
 "#);
 
@@ -27,7 +27,9 @@ coven::fragment!(
 // unit's file, length and stretch of audio. `row_listed_ms` is the length the
 // track's source lists, set only where `bae_lengths_disagree` finds that it
 // differs too much from the audio's own. A track whose draft names no unit of
-// the folder has none of the unit's columns.
+// the folder has none of the unit's columns. The folder's units, audio files and
+// CUE tracks come first and once, because SQLite would list those of every
+// folder to join them on the right of a LEFT JOIN.
 coven::fragment!(
     PaneTrackRows with keys(candidate_key BLOB) {
         row_key: sql,
@@ -56,14 +58,32 @@ coven::fragment!(
         SELECT drafted.track_id, drafted.content_hash, drafted.medium, drafted.side,
             drafted.track_number, drafted.stated_length_ms, drafted.position
         FROM keys
-        JOIN @bae_import_tables::import_state::row_fragments::DraftTrackRows AS drafted
+        CROSS JOIN @bae_import_tables::import_state::row_fragments::DraftTrackRows AS drafted
             ON drafted.candidate_key = keys.candidate_key
     ), place AS (
         SELECT placed.*
         FROM @bae_records::records::place_fragments::TrackPlaces(
             mediums: (SELECT * FROM @crate::part_fragments::DraftedMediums(
                 keys: (SELECT * FROM keys))),
-            places: (SELECT * FROM drafted_places)) AS placed)
+            places: (SELECT * FROM drafted_places)) AS placed
+    ), units AS MATERIALIZED (
+        SELECT unit.position, unit.file_kind, unit.file_id, unit.sheet_id,
+            unit.cue_track_position, unit.duration_ms, unit.start_sample, unit.end_sample
+        FROM keys
+        CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateUnits AS unit
+            ON unit.candidate_key = keys.candidate_key
+    ), audio AS MATERIALIZED (
+        SELECT file.relative_path, file.absolute_path
+        FROM keys
+        CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS file
+            ON file.candidate_key = keys.candidate_key
+        WHERE file.role = 'audio'
+    ), cue_tracks AS MATERIALIZED (
+        SELECT cue.sheet_relative_path, cue.position, cue.start_cue_frames
+        FROM keys
+        CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateCueTracks AS cue
+            ON cue.candidate_key = keys.candidate_key
+    )
     SELECT t.candidate_key AS row_key, t.position AS row_position, t.track_id AS row_track_id, t.title AS row_title,
            t.track_json AS row_track, p.side_kind AS row_side_kind,
            p.side_ordinal AS row_side_ordinal, p.number AS row_number,
@@ -78,24 +98,22 @@ coven::fragment!(
            u.start_sample AS row_start_sample, u.end_sample AS row_end_sample,
            ct.start_cue_frames * 1000 / 75 AS row_cue_start_ms
     FROM keys
-    JOIN @bae_import_tables::import_state::row_fragments::DraftTrackRows AS t
+    CROSS JOIN @bae_import_tables::import_state::row_fragments::DraftTrackRows AS t
         ON t.candidate_key = keys.candidate_key
     JOIN place AS p ON p.track_id = t.track_id AND p.release_id = t.content_hash
-    LEFT JOIN @bae_import_tables::import_state::row_fragments::DraftUnits AS matched
-        ON matched.candidate_key = t.candidate_key AND matched.draft_track_id = t.track_id
-    LEFT JOIN @bae_import_tables::folder_scans::row_fragments::CandidateUnits AS u
-        ON u.candidate_key = t.candidate_key AND u.position = matched.draft_unit_position
-    LEFT JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS a
-        ON a.candidate_key = t.candidate_key AND a.relative_path = u.file_id AND a.role = 'audio'
-    LEFT JOIN @bae_import_tables::folder_scans::row_fragments::CandidateCueTracks AS ct
-        ON ct.candidate_key = t.candidate_key AND ct.sheet_relative_path = u.sheet_id
+    LEFT JOIN @bae_import_tables::import_state::row_fragments::DraftUnits(
+        keys: (SELECT * FROM keys)) AS matched ON matched.draft_track_id = t.track_id
+    LEFT JOIN units AS u ON u.position = matched.draft_unit_position
+    LEFT JOIN audio AS a ON a.relative_path = u.file_id
+    LEFT JOIN cue_tracks AS ct ON ct.sheet_relative_path = u.sheet_id
         AND ct.position = u.cue_track_position
 "#);
 
 // The CUE sheets of the one candidate `keys` names, a row for each: the sheet
 // as the pane's caption states it (what it is bound to, the side the draft
 // puts it on, the audio each of its `FILE` lines plays and can play, and the
-// sides it can be put on) as one JSON object.
+// sides it can be put on) as one JSON object. Each list the captions draw on is
+// read once for the candidate, not again for each sheet.
 coven::fragment!(
     PaneSheets complete with keys(candidate_key BLOB) {
         sheet_key: bae_import_base::CandidateKey,
@@ -103,25 +121,30 @@ coven::fragment!(
         sheet_json: String
     },
     r#"
-    WITH f AS (
+    WITH f AS MATERIALIZED (
         SELECT listed.*
         FROM keys
-        JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS listed
+        CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS listed
             ON listed.candidate_key = keys.candidate_key
     ), audio_json(relative_path, json) AS (
         SELECT relative_path, json_object('file_id', relative_path, 'name', file_name)
         FROM f
         WHERE role = 'audio'
-    ), rows AS (
+    ), rows AS MATERIALIZED (
         SELECT track.row_position AS position, track.row_sheet_id AS sheet_id,
                track.row_medium_position AS medium_position, track.row_medium_side AS medium_side
         FROM @crate::part_fragments::PaneTrackRows(
             keys: (SELECT * FROM keys)) AS track
-    ), refs(sheet, file_reference, seq) AS (
+    ), refs(sheet, file_reference, seq) AS MATERIALIZED (
         SELECT referenced.sheet, referenced.file_reference, referenced.seq
         FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetReferences(
             keys: (SELECT * FROM keys)) AS referenced
-    ), side_choice_rows AS (
+    ), bound(sheet, file_reference, audio) AS MATERIALIZED (
+        SELECT binding.sheet_relative_path, binding.file_reference, binding.audio_relative_path
+        FROM keys
+        CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateSheetAudio AS binding
+            ON binding.candidate_key = keys.candidate_key
+    ), side_choice_rows AS MATERIALIZED (
         SELECT choice.*
         FROM @bae_records::records::place_fragments::SheetSideChoices(
             mediums: (SELECT * FROM @crate::part_fragments::DraftedMediums(
@@ -131,10 +154,10 @@ coven::fragment!(
         SELECT json_group_array(json_object('medium', c.medium, 'side', c.side, 'kind',
             c.kind, 'ordinal', c.ordinal) ORDER BY c.medium, c.side) AS json
         FROM side_choice_rows AS c
-    ), reference_json(sheet, seq, bound, json) AS (
-        SELECT r.sheet, r.seq, sa.audio_relative_path IS NOT NULL,
+    ), reference_json(sheet, seq, bound, json) AS MATERIALIZED (
+        SELECT r.sheet, r.seq, sa.audio IS NOT NULL,
             json_object('file_reference', r.file_reference, 'file_id',
-            sa.audio_relative_path, 'options', json((
+            sa.audio, 'options', json((
                 SELECT json_group_array(json_object('file_id', o.audio_relative_path, 'offer',
                     o.offer, 'codec', o.codec) ORDER BY fo.position)
                 FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetOffers AS o
@@ -143,14 +166,11 @@ coven::fragment!(
                     AND o.sheet_relative_path = r.sheet AND o.file_reference = r.file_reference
             )))
         FROM refs AS r
-        LEFT JOIN @bae_import_tables::folder_scans::row_fragments::CandidateSheetAudio AS sa
-            ON sa.candidate_key = (SELECT candidate_key FROM keys)
-            AND sa.sheet_relative_path = r.sheet AND sa.file_reference = r.file_reference
+        LEFT JOIN bound AS sa ON sa.sheet = r.sheet AND sa.file_reference = r.file_reference
     ), sheet_audio_counts(sheet, count) AS (
-        SELECT sheet_relative_path, COUNT(*)
-        FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetAudio AS counted
-        WHERE counted.candidate_key = (SELECT candidate_key FROM keys)
-        GROUP BY sheet_relative_path
+        SELECT bound.sheet, COUNT(*)
+        FROM bound
+        GROUP BY bound.sheet
     )
     SELECT s.candidate_key AS sheet_key, s.relative_path AS sheet_path,
         json_object('sheet_id', s.relative_path, 'name',
@@ -158,10 +178,9 @@ coven::fragment!(
             COALESCE(n.count, 0) WHEN 0 THEN json_object('binding', 'resolved_to_none')
             WHEN 1 THEN json_object('binding', 'describes', 'audio', json((
                 SELECT a.json
-                FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetAudio AS sa
-                JOIN audio_json AS a ON a.relative_path = sa.audio_relative_path
-                WHERE sa.candidate_key = s.candidate_key
-                    AND sa.sheet_relative_path = s.relative_path
+                FROM bound AS sa
+                JOIN audio_json AS a ON a.relative_path = sa.audio
+                WHERE sa.sheet = s.relative_path
             ))) ELSE json_object('binding', 'describes_files', 'audio_count', n.count) END
             WHEN 'unresolved' THEN json((
                 SELECT CASE COUNT(*) WHEN 0 THEN json_object('binding', 'describes_nothing')
@@ -170,9 +189,8 @@ coven::fragment!(
                 FROM refs AS r
                 WHERE r.sheet = s.relative_path AND NOT EXISTS (
                     SELECT 1
-                    FROM @bae_import_tables::folder_scans::row_fragments::CandidateSheetAudio AS sa
-                    WHERE sa.candidate_key = s.candidate_key
-                        AND sa.sheet_relative_path = s.relative_path
+                    FROM bound AS sa
+                    WHERE sa.sheet = s.relative_path
                         AND sa.file_reference = r.file_reference)
             )) WHEN 'refused_codec' THEN json_object('binding', 'refused_codec', 'codec',
             s.sheet_binding_codec) ELSE json_object('binding', s.sheet_binding) END,
@@ -225,11 +243,21 @@ coven::fragment!(
         unplayed_sheet: Option<String>
     },
     r#"
+    WITH offered(file_id) AS MATERIALIZED (
+        SELECT unit.file_id
+        FROM keys
+        CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateUnits AS unit
+            ON unit.candidate_key = keys.candidate_key
+    ), carving(file_id) AS MATERIALIZED (
+        SELECT read.row_sheet_id
+        FROM @crate::part_fragments::PaneTrackRows(
+            keys: (SELECT * FROM keys)) AS read
+    )
     SELECT f.position AS unplayed_position,
            f.relative_path AS unplayed_file, f.size AS unplayed_size, f.role AS unplayed_role,
            sheet.sheet_json AS unplayed_sheet
     FROM keys
-    JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS f
+    CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS f
         ON f.candidate_key = keys.candidate_key
     LEFT JOIN @crate::part_fragments::PaneSheets(
         keys: (SELECT * FROM keys)) AS sheet ON sheet.sheet_path = f.relative_path
@@ -239,18 +267,14 @@ coven::fragment!(
             listed: (SELECT g.relative_path,
                          g.relative_path IN (
                              SELECT shown.relative_path
-                             FROM @bae_import_tables::folder_scans::row_fragments::ShowableArtwork
-                                 AS shown
-                             WHERE shown.candidate_key = keys.candidate_key)
-                     FROM @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS g
-                     WHERE g.candidate_key = keys.candidate_key),
-            audio_reads: (SELECT offered.file_id
-                          FROM @bae_import_tables::folder_scans::row_fragments::CandidateUnits
-                              AS offered
-                          WHERE offered.candidate_key = keys.candidate_key),
-            carving_sheets: (SELECT read.row_sheet_id
-                             FROM @crate::part_fragments::PaneTrackRows(
-                                 keys: (SELECT * FROM keys)) AS read)) AS free)
+                             FROM keys
+                             CROSS JOIN @bae_import_tables::folder_scans::row_fragments::ShowableArtwork
+                                 AS shown ON shown.candidate_key = keys.candidate_key)
+                     FROM keys
+                     CROSS JOIN @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS g
+                         ON g.candidate_key = keys.candidate_key),
+            audio_reads: (SELECT offered.file_id FROM offered),
+            carving_sheets: (SELECT carving.file_id FROM carving)) AS free)
 "#);
 
 // How many tracks the draft of the one candidate `keys` names holds, how many
