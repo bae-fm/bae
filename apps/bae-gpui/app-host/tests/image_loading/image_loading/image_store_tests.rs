@@ -451,12 +451,7 @@ impl Drop for HoldDecodes {
     }
 }
 
-fn queue(
-    f: &Fixture,
-    image: ImageContent,
-    turn: ImageTurn,
-    cx: &TestAppContext,
-) -> ImageRequest<FakeImages> {
+fn queue(f: &Fixture, image: ImageContent, turn: ImageTurn, cx: &TestAppContext) -> ImageRequest {
     f.fake.answer_image(&image, 112, BridgePictureFit::Cover, Ok(Some(png())));
     let request = f.store.request(image, 112, BridgePictureFit::Cover, turn);
     cx.run_until_parked();
@@ -486,11 +481,7 @@ fn local_file_decodes_run_on_the_decode_queue(cx: &mut TestAppContext) {
     check_worker(local(1_000), cx);
 }
 
-fn occupy_workers(
-    f: &Fixture,
-    hold: &HoldDecodes,
-    cx: &TestAppContext,
-) -> Vec<ImageRequest<FakeImages>> {
+fn occupy_workers(f: &Fixture, hold: &HoldDecodes, cx: &TestAppContext) -> Vec<ImageRequest> {
     (0..ImageDecodeQueue::width())
         .map(|index| {
             let blocked =

@@ -45,7 +45,7 @@ struct Store<H> {
     background: BackgroundExecutor,
     queue: ImageDecodeQueue,
     unanswered: UnansweredCount,
-    state: Mutex<State>,
+    state: Arc<Mutex<State>>,
 }
 
 #[derive(Default)]
@@ -79,7 +79,7 @@ impl<H> ImageStore<H> {
             background,
             queue: ImageDecodeQueue::default(),
             unanswered: UnansweredCount::default(),
-            state: Mutex::default(),
+            state: Arc::default(),
         }))
     }
 
@@ -144,12 +144,12 @@ impl<H: ImageCore> ImageStore<H> {
         pixels: u32,
         fit: BridgePictureFit,
         turn: ImageTurn,
-    ) -> ImageRequest<H> {
+    ) -> ImageRequest {
         let slot = BridgePictureSlot { pixels, fit };
         let key = content.key(slot);
         let mut state = self.0.state.lock().unwrap();
         if let Some(image) = state.cache.get(&key) {
-            return ImageRequest { answer: Answer::Cached(image), demand: None };
+            return ImageRequest { answer: Answer::Cached(image) };
         }
 
         let id = state.next_waiter;
@@ -243,9 +243,9 @@ impl<H: ImageCore> ImageStore<H> {
             pending
         });
 
+        let demand = Demand { state: Arc::downgrade(&self.0.state), key, id, _pending: pending };
         ImageRequest {
-            answer: Answer::InFlight(load.result.clone()),
-            demand: Some(Arc::new(Demand { store: self.0.clone(), key, id, _pending: pending })),
+            answer: Answer::InFlight { result: load.result.clone(), demand: Arc::new(demand) },
         }
     }
 
@@ -347,26 +347,28 @@ async fn fetch<H: ImageCore>(
 #[derive(Clone)]
 enum Answer {
     Cached(Arc<RenderImage>),
-    InFlight(watch::Receiver<Option<ImageResult>>),
+    /// The load's answer to come, and the request's demand for it.
+    InFlight {
+        result: watch::Receiver<Option<ImageResult>>,
+        demand: Arc<Demand>,
+    },
 }
 
-pub struct ImageRequest<H> {
+/// One picture asked of a store. It keeps neither the store nor the library alive: once the
+/// store is gone, a request that waits answers [`BridgeError::ShuttingDown`].
+pub struct ImageRequest {
     answer: Answer,
-    demand: Option<Arc<Demand<H>>>,
 }
 
-impl<H> ImageRequest<H> {
+impl ImageRequest {
     /// Keep the task in the leaf's task slot so changing content cancels
     /// the previous presentation, including a ready cache answer.
     pub fn present<T: 'static>(
         &self,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
-    ) -> Task<()>
-    where
-        H: 'static,
-    {
-        let request = Self { answer: self.answer.clone(), demand: self.demand.clone() };
+    ) -> Task<()> {
+        let request = Self { answer: self.answer.clone() };
         cx.spawn(async move |leaf, cx| {
             let result = request.result().await;
             if !matches!(
@@ -382,19 +384,23 @@ impl<H> ImageRequest<H> {
     pub async fn result(&self) -> ImageResult {
         match &self.answer {
             Answer::Cached(image) => Ok(Some(image.clone())),
-            Answer::InFlight(result) => {
+            Answer::InFlight { result, .. } => {
                 let mut result = result.clone();
-                let answer =
-                    result.wait_for(Option::is_some).await.expect("the image load answers");
-                answer.as_ref().expect("the image answer is ready").clone()
+                let answer = result.wait_for(Option::is_some).await;
+                match answer {
+                    Ok(answer) => answer.as_ref().expect("the image answer is ready").clone(),
+                    // A load with a waiter ends unanswered only as its store goes.
+                    Err(_) => Err(ImageFailure::Read(BridgeError::ShuttingDown)),
+                }
             }
         }
     }
 
     pub fn set_turn(&self, turn: ImageTurn) {
-        if let Some(demand) = &self.demand {
-            let mut state = demand.store.state.lock().unwrap();
-            if let Some(load) = state.loads.get_mut(&demand.key) {
+        let Answer::InFlight { demand, .. } = &self.answer else { return };
+        // A store that is gone has no load to reorder.
+        if let Some(state) = demand.state.upgrade() {
+            if let Some(load) = state.lock().unwrap().loads.get_mut(&demand.key) {
                 if let Some(current) = load.waiters.get_mut(&demand.id) {
                     *current = turn;
                     load.update_turn();
@@ -404,17 +410,20 @@ impl<H> ImageRequest<H> {
     }
 }
 
-struct Demand<H> {
-    store: Arc<Store<H>>,
+struct Demand {
+    /// The store's requests, which end with the store.
+    state: Weak<Mutex<State>>,
     key: ImageKey,
     id: u64,
     _pending: Arc<PendingAnswer>,
 }
 
-impl<H> Drop for Demand<H> {
+impl Drop for Demand {
     fn drop(&mut self) {
+        // A store that is gone has dropped its loads.
+        let Some(state) = self.state.upgrade() else { return };
         let cancelled = {
-            let mut state = self.store.state.lock().unwrap();
+            let mut state = state.lock().unwrap();
             let Some(load) = state.loads.get_mut(&self.key) else { return };
             if load.waiters.remove(&self.id).is_none() {
                 return;

@@ -6,9 +6,9 @@ use bae_gpui_bae_kit_services::{
 };
 use gpui::{Context, Pixels, RenderImage, Task};
 
-enum State<H> {
+enum State {
     Loading {
-        demand: ImageRequest<H>,
+        demand: ImageRequest,
         _task: Task<()>,
         /// The same picture at the size it was asked for before.
         previous: Option<Arc<RenderImage>>,
@@ -27,7 +27,7 @@ pub struct PictureLoad<H> {
     fit: BridgePictureFit,
     scale: f32,
     turn: ImageTurn,
-    state: State<H>,
+    state: State,
 }
 
 impl<H: ImageCore> PictureLoad<H> {
@@ -141,7 +141,7 @@ impl<H: ImageCore> PictureLoad<H> {
         turn: ImageTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
-    ) -> State<H> {
+    ) -> State {
         let demand = images.request(source.clone(), pixels, fit, turn);
         let task = demand.present(cx, receive);
         State::Loading { demand, _task: task, previous: None }

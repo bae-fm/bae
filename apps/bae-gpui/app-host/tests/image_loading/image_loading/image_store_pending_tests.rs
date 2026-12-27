@@ -1,4 +1,9 @@
-use bae_gpui_bae_kit::{BridgePictureFit, ImageTurn};
+use std::sync::Arc;
+
+use bae_gpui_app_host::answer::answer_of;
+use bae_gpui_bae_kit::{BridgeError, BridgePictureFit, ImageTurn};
+use bae_gpui_bae_kit_services::{ImageFailure, ImageStore};
+use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use gpui::TestAppContext;
 
 use super::{cover, png, Fixture};
@@ -64,4 +69,25 @@ fn shared_load_counts_once_in_the_fake(cx: &mut TestAppContext) {
     drop(second);
     f.settle(cx);
     assert_eq!(f.store.unanswered_images(), 0);
+}
+
+/// A view can keep a request open after the library's store is gone.
+#[gpui::test]
+fn a_request_left_open_keeps_no_library(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let core = Arc::new(FakeImages::new(line.clone()));
+    let store = ImageStore::new(core.clone(), cx.executor());
+    line.hold("fetch_library_image_bytes");
+    let image = cover("release", "v1");
+    let request = store.request(image, 112, BridgePictureFit::Cover, ImageTurn::Visible);
+    cx.run_until_parked();
+
+    drop(store);
+    cx.run_until_parked();
+
+    assert_eq!(Arc::strong_count(&core), 1);
+    let answer = answer_of(async move { request.result().await }, cx);
+    cx.run_until_parked();
+    let answer = answer.take().expect("the request answers once its store is gone");
+    assert!(matches!(answer, Err(ImageFailure::Read(BridgeError::ShuttingDown))), "{answer:?}");
 }

@@ -471,6 +471,12 @@ reason = "GPUI releases a store at its next flush, so a read can end between the
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_pending_tests.rs::a_request_left_open_keeps_no_library",
+]
+reason = "The GPUI image store hands a view a request that the view keeps, and the Mac's view awaits a call of the store, which keeps the store until it returns."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::averages_blocks_of_a_power_of_two_then_blends",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::averages_each_block_of_a_picture_halved",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::blends_the_nearest_pixels_of_a_picture_shrunk_by_less_than_half",

@@ -50,7 +50,7 @@ impl Fixture {
         self.await_request(request, cx)
     }
 
-    fn await_request(&self, request: ImageRequest<FakeImages>, cx: &TestAppContext) -> ImageResult {
+    fn await_request(&self, request: ImageRequest, cx: &TestAppContext) -> ImageResult {
         let answer = answer_of(async move { request.result().await }, cx);
         self.settle(cx);
         answer.take().expect("the image request answered")
