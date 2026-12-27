@@ -832,17 +832,24 @@ reason = "SwiftUI draws a hairline over a view's edge, where it takes no room, a
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removal_draws_the_frames_that_change_a_pixel",
+]
+reason = "The Windows and Linux app draws a frame for each step of its springs, and Core Animation plays the Mac's."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_row_that_leaves_with_no_look_kept_is_reported",
 ]
-reason = "The Windows and Linux queue draws a row that leaves the screen from the look it kept of it, and AppKit's table moves the Mac queue's own row views."
+reason = "The Windows and Linux queue draws a row that leaves the screen from the look it kept of it, and the Mac queue takes a picture of the row view that AppKit's table makes."
 
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_row_that_starts_at_the_lists_foot_leaves_with_no_bug",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::rows_at_175_percent_stand_where_the_model_has_them",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::rows_at_rest_stand_where_the_model_has_them",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_125_percent",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_175_percent",
 ]
-reason = "The Windows and Linux queue works out its rows' tops from their heights for the shared model, and AppKit's table gives the Mac queue its rows' tops."
+reason = "Windows and Linux draw at scales such as 125% and 175%, where a queue row is not a whole number of device pixels until GPUI rounds it, and macOS draws at 1x and 2x."
 
 [[one_app]]
 tests = [
@@ -850,13 +857,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_bar_puts_the_playing_track_at_the_right_in_hebrew",
 ]
 reason = "SwiftUI mirrors a view for a right-to-left language, and the GPUI app's code mirrors each of these views itself."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_125_percent",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_175_percent",
-]
-reason = "Windows and Linux draw at scales such as 125% and 175%, where a queue row is not a whole number of device pixels until GPUI rounds it, and macOS draws at 1x and 2x."
 
 [[one_app]]
 tests = [
@@ -5043,25 +5043,9 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_change_above_a_kept_row_moves_no_row",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_dropped_row_moves_from_its_old_place",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_queue_emptied_and_filled_again_shows_at_once",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_refused_move_takes_the_row_back_on_the_spring",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_refused_removal_fades_the_row_in",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removal_at_the_queues_end_moves_the_rows_above_down",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removal_closes_the_rows_up_on_the_spring",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removal_draws_the_frames_that_change_a_pixel",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removed_row_fades_out_in_its_place",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_second_removal_adds_to_the_first",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_shorter_list_shows_at_once_with_the_queue_scrolled_past_its_end",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_shuffle_moves_the_rows_on_the_spring",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_track_that_playback_takes_moves_the_rows_up",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::an_entry_that_arrives_as_its_placeholder_fades_in_goes_on_fading",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::another_list_shows_at_once",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::reduced_motion_shows_the_end_at_once",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::the_lone_upcoming_track_that_plays_moves_the_rows",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::the_queues_first_rows_show_at_once",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::tracks_put_in_up_next_fade_in_as_the_rows_move_apart",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests_discogs.rs::discogs_pictures_without_a_page_have_no_notice",

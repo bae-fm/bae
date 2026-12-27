@@ -12,6 +12,8 @@ final class QueueInsertLine {
         view.sizingOptions = []
         view.safeAreaRegions = []
         view.isHidden = true
+        view.wantsLayer = true
+        view.layer?.zPosition = QueueDepth.insertLine
         return view
     }()
 

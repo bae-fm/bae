@@ -45,6 +45,8 @@ struct QueueLaneList {
     let holdRow: @MainActor (_ index: Int) async -> Void
     /// The list's `topRowMovedBy`.
     let topRowMovedBy: @MainActor () -> Int
+    /// The play that filled the rows the list has read.
+    let play: @MainActor () -> Int64?
 }
 
 /// A queue lane's heading: its title as an eyebrow, then Clear and the

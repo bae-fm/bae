@@ -151,28 +151,15 @@ extension AlbumGridDocumentView {
     }
 
     /// Adds `moves`, of a slot built while the motion `running` runs, to that
-    /// motion. A slot built before the motion's begin time is known begins
-    /// with its own commit, and with the motion once the time is known.
+    /// motion.
     private func join(
         _ running: AlbumGridSpringMotion,
         _ moves: [AlbumGridLayerMove]
     ) {
-        func add(begin: CFTimeInterval?) {
-            for move in moves {
-                move.layer.addSpring(
-                    running.spring,
-                    of: move.keyPath,
-                    by: move.offset,
-                    begin: begin,
-                    key: running.key(move.keyPath)
-                )
-            }
-        }
-        if running.begin.time == nil { add(begin: nil) }
-        running.begin.whenKnown { [weak self] time in
+        running.begin.join { [weak self] time in
+            guard let self else { return }
             // A slot built in this pass has yet to join the window's layers,
             // so the grid's layer, whose time is the slot's, converts it.
-            guard let self else { return }
             guard let layer else {
                 reportBug(
                     operation: "move a new slot with a running motion",
@@ -180,7 +167,15 @@ extension AlbumGridDocumentView {
                 )
                 return
             }
-            add(begin: layer.convertTime(time, from: nil))
+            for move in moves {
+                move.layer.addSpring(
+                    running.spring,
+                    of: move.keyPath,
+                    by: move.offset,
+                    begin: time.map { layer.convertTime($0, from: nil) },
+                    key: running.key(move.keyPath)
+                )
+            }
         }
     }
 

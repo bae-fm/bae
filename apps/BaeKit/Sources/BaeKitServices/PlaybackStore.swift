@@ -275,6 +275,13 @@ extension PlaybackStore {
         upcoming?.list.delivered
     }
 
+    /// The play that filled the rows of `upcomingWindow`, which a new play of
+    /// what's playing from changes; `nil` until the list's view delivers.
+    @MainActor
+    public var upcomingPlay: Int64? {
+        upcoming?.list.delivered?.play
+    }
+
     /// Names the open upcoming list, which changes when a new one replaces it
     /// and so restarts the rows' holds; `nil` while none is open.
     @MainActor

@@ -39,13 +39,15 @@ struct QueueTableSurroundings {
     let commandCount: UnansweredCount?
     let hosted: HostedEnvironment
     let displayScale: CGFloat
+    let reducesMotion: Bool
     let install: (AnyView) -> AnyView
 }
 
-/// The queue's lanes as the rows of one `NSTableView`, which scrolls them. The
-/// table moves and removes rows on Core Animation, so a reorder or a removal
-/// lays out once; its drop destination takes a reorder, a context track
-/// dragged into the manual lane and tracks dragged from elsewhere in bae.
+/// The queue's lanes as the rows of one `NSTableView`, which scrolls them. A
+/// change of the rows moves each from its old place on a Core Animation spring,
+/// so a reorder or a removal lays out once. The table's drop destination takes
+/// a reorder, a context track dragged into the manual lane and tracks dragged
+/// from elsewhere in bae.
 struct QueueTable: NSViewRepresentable {
     let content: QueueTableContent
     let actions: QueueTableActions
@@ -61,6 +63,8 @@ struct QueueTable: NSViewRepresentable {
     private var listedTrackActions
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
 
     func makeCoordinator() -> QueueTableController {
         QueueTableController()
@@ -107,6 +111,7 @@ struct QueueTable: NSViewRepresentable {
                 commandCount: context.environment.commandCount,
                 hosted: hosted,
                 displayScale: displayScale,
+                reducesMotion: reduceMotion,
                 install: { view in
                     hosted.install(
                         on: AnyView(

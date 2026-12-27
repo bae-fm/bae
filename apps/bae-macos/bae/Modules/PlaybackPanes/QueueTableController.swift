@@ -21,10 +21,10 @@ private struct DraggedEntry {
 }
 
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
-/// of them as the table's own row insertions, removals and moves, keeps the
-/// rows on screen where they are as rows come or go above them, holds the
-/// places of the context rows in view, and takes the drags that start in a row
-/// and the drops over the table.
+/// of them as the table's own row insertions, removals and moves, springs each
+/// row from its old place, keeps the rows on screen where they are as rows
+/// come or go above them, holds the places of the context rows in view, and
+/// takes the drags that start in a row and the drops over the table.
 @MainActor
 final class QueueTableController: NSObject {
     let scrollView = QueueScrollView()
@@ -56,8 +56,20 @@ final class QueueTableController: NSObject {
     private let insertLine = QueueInsertLine()
     private let measurer = QueueRowMeasurer()
     private let rowHover = QueueRowHover()
+    /// The rows on their way to their places.
+    private(set) lazy var motion = QueueMotion(table: table)
     /// Each context row in view's hold on its place in the lane's list.
     let rowHolds = TaskHolds<Int>()
+
+    /// Whether the system asks for reduced motion, with which each change
+    /// shows at once, as of the last update.
+    private(set) var reducesMotion = false
+    var bugReporter: BugReports? { surroundings?.bugReporter }
+
+    /// The rows that the table shows.
+    var drawn: QueueDrawnRows {
+        QueueDrawnRows(rows: rows, layout: layout, play: origin.context?.play)
+    }
 
     override init() {
         super.init()
@@ -96,6 +108,8 @@ final class QueueTableController: NSObject {
             hostGeneration += 1
         }
         self.surroundings = surroundings
+        reducesMotion = surroundings.reducesMotion
+        if reducesMotion { motion.end() }
         scrollView.onHeight = { height in
             MainActor.assumeIsolated { fit(height) }
         }
@@ -154,10 +168,9 @@ final class QueueTableController: NSObject {
         return (rows, made)
     }
 
-    /// Brings the table's rows to the lanes: a row that left goes with the
-    /// table's removal animation when the person removed it, the others with
-    /// none. The rows on screen stay where they are as rows come or go above
-    /// them. `dropped` says that the change shows where the person dropped a
+    /// Brings the table's rows to the lanes. The rows on screen stay where
+    /// they are as rows come or go above them, and the others move to their
+    /// places. `dropped` says that the change shows where the person dropped a
     /// row. `returned` is the place at the drop of the row kept from a drop
     /// whose write this change shows as returned.
     private func reconcile(
@@ -166,6 +179,7 @@ final class QueueTableController: NSObject {
         returned: UInt32? = nil
     ) {
         defer { bringListUpToDate() }
+        let before = drawn
         let (new, newLayout) = makeRows()
         // Read with the entries, so that the two agree.
         let newOrigin = makeOrigin(of: new)
@@ -176,6 +190,7 @@ final class QueueTableController: NSObject {
         layout = newLayout
         origin = newOrigin
         if reloading || table.window == nil {
+            motion.end()
             table.reloadData()
             return
         }
@@ -201,7 +216,12 @@ final class QueueTableController: NSObject {
                 madeFrom: oldOrigin,
                 returned: returned
             )
-        apply(difference, keeping: kept)
+        apply(
+            difference,
+            from: before,
+            keeping: kept,
+            dropped: dropped ? dragged?.item.id : nil
+        )
     }
 
     /// Moves the dragged row's index with the rows that the table removes and
@@ -225,7 +245,7 @@ final class QueueTableController: NSObject {
 
     /// Asks the heights of the measured rows again, which depend on the
     /// column's width: a heading wraps in a narrow table.
-    private func remeasureHeights() {
+    func remeasureHeights() {
         let measured = IndexSet(
             rows.indices.filter { rows[$0].hasMeasuredHeight }
         )
@@ -238,7 +258,7 @@ final class QueueTableController: NSObject {
 
     /// Draws each shown row again from its row's current value: a row that
     /// loaded, a heading whose lane changed.
-    private func refreshVisibleRows() {
+    func refreshVisibleRows() {
         let visible = table.rows(in: table.visibleRect)
         guard visible.length > 0 else { return }
         var heights = IndexSet()
@@ -261,8 +281,7 @@ final class QueueTableController: NSObject {
         }
     }
 
-    /// Removes the entry from the rows at once, with the table's removal
-    /// animation, and asks core to remove it.
+    /// Removes the entry from the rows at once, and asks core to remove it.
     private func remove(_ id: String) {
         guard let actions else {
             logger.reportBug(
@@ -317,72 +336,13 @@ extension QueueTableController {
                 .map {
                     DrawnContext(
                         epoch: $0.epoch,
-                        movedSince: $0.topRowMovedBy()
+                        movedSince: $0.topRowMovedBy(),
+                        play: $0.play()
                     )
                 },
             dragged: Set(held.values.map(\.dragged)),
             rows: rows
         )
-    }
-
-    /// Has the table show `rows`, which `difference` makes from the rows it
-    /// shows, with the row `kept`, at its index before and after, where it is
-    /// on screen. The table removes and inserts the rows of `difference`, or,
-    /// given `move`, moves that one row, which keeps the row's view and so
-    /// runs no body.
-    fileprivate func apply(
-        _ difference: CollectionDifference<QueueTableRow>,
-        moving move: (from: Int, to: Int)? = nil,
-        keeping kept: (old: Int, new: Int)?
-    ) {
-        keepingRow(kept, through: difference) {
-            if let move {
-                table.moveRow(at: move.from, to: move.to)
-                return
-            }
-            table.beginUpdates()
-            // The table applies each removal to the rows as the earlier ones
-            // left them, so the removals go from the last row to the first.
-            for case .remove(let offset, let row, _) in difference.removals
-                .reversed()
-            {
-                table.removeRows(
-                    at: [offset],
-                    withAnimation: isRemoving(row)
-                        ? [.slideUp, .effectFade] : []
-                )
-            }
-            for case .insert(let offset, _, _) in difference.insertions {
-                table.insertRows(at: [offset], withAnimation: [])
-            }
-            table.endUpdates()
-        }
-        refreshVisibleRows()
-    }
-
-    /// Makes `change` to the table's rows, which `difference` describes, and
-    /// keeps the row `kept`, at its index before and after the change, where
-    /// it is on screen. With no such row the table keeps its offset.
-    fileprivate func keepingRow(
-        _ kept: (old: Int, new: Int)?,
-        through difference: CollectionDifference<QueueTableRow>,
-        _ change: () -> Void
-    ) {
-        guard let kept, difference.appliesAtOnce(keeping: kept) else {
-            change()
-            return
-        }
-        let offset =
-            table.rect(ofRow: kept.old).minY
-            - scrollView.contentView.bounds.minY
-        // The rows on screen do not move, so nothing is left to animate.
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
-            change()
-            scrollView.scrollVertically(
-                to: table.rect(ofRow: kept.new).minY - offset
-            )
-        }
     }
 
     /// The row that a change of `old` keeps where it is on screen, at its
@@ -596,7 +556,7 @@ extension QueueTableController {
         table.startRowDrag(dragging, event, self)
     }
 
-    private func snapshot(of view: NSView) -> NSImage {
+    func snapshot(of view: NSView) -> NSImage {
         let image = NSImage(size: view.bounds.size)
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
         else { return image }
@@ -727,6 +687,7 @@ extension QueueTableController {
         if let index = dragged.index,
             rows[lane.start + index].entryId == dragged.item.id
         {
+            let before = drawn
             let to = place > index ? place - 1 : place
             let row = rows[lane.start + index]
             let move = [
@@ -756,11 +717,13 @@ extension QueueTableController {
                 context: origin.context
             )
             origin.drag(dragged.item.id, to: rows)
-            // The row moves to where it will stay: the table plays the move.
+            // The row keeps its view as the table moves it where it will stay.
             apply(
                 difference,
+                from: before,
                 moving: (lane.start + index, lane.start + to),
-                keeping: keptRowOfDrop(through: difference)
+                keeping: keptRowOfDrop(through: difference),
+                dropped: dragged.item.id
             )
         }
         else {
@@ -814,6 +777,22 @@ extension QueueTableController {
 
 extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
     func numberOfRows(in _: NSTableView) -> Int { rows.count }
+
+    func tableView(
+        _: NSTableView,
+        didAdd rowView: NSTableRowView,
+        forRow row: Int
+    ) {
+        motion.added(rowView, at: row)
+    }
+
+    func tableView(
+        _: NSTableView,
+        didRemove rowView: NSTableRowView,
+        forRow _: Int
+    ) {
+        motion.removed(rowView)
+    }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
         guard rows.indices.contains(row) else { return 0 }

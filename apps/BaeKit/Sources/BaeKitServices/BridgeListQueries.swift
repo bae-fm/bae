@@ -47,17 +47,22 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// Where the section of a person's page that the list is ends, which only
     /// the delivery of such a section's list says.
     public let sectionEnd: PersonSectionEnd?
+    /// The play that filled the rows, which only the delivery of the upcoming
+    /// tracks says.
+    public let play: Int64?
 
     public init(
         start: Int,
         rows: [Row],
         topRowMovedBy: Int = 0,
-        sectionEnd: PersonSectionEnd? = nil
+        sectionEnd: PersonSectionEnd? = nil,
+        play: Int64? = nil
     ) {
         self.start = start
         self.rows = rows
         self.topRowMovedBy = topRowMovedBy
         self.sectionEnd = sectionEnd
+        self.play = play
     }
 
     /// The position after the last row.
@@ -313,6 +318,7 @@ extension BridgeListQueries {
         sectionEnd: @escaping @Sendable (View.Value) -> PersonSectionEnd? = {
             _ in nil
         },
+        play: @escaping @Sendable (View.Value) -> Int64? = { _ in nil },
         opened:
             @escaping @MainActor @Sendable (View) ->
             @MainActor @Sendable () ->
@@ -337,7 +343,8 @@ extension BridgeListQueries {
                                 start: Int(value.start),
                                 rows: try rows(value),
                                 topRowMovedBy: Int(value.topRowMovedBy),
-                                sectionEnd: sectionEnd(value)
+                                sectionEnd: sectionEnd(value),
+                                play: play(value)
                             ),
                             taken: { taken(value) }
                         )
@@ -567,6 +574,7 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
             },
             setVisible: { $0.setVisible(rows: $1) },
             rows: { $0.rows },
+            play: { $0.play },
             count: {
                 PulledValues(
                     playback.subscribeUpcomingCount(shuffled: shuffled),

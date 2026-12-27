@@ -8,6 +8,8 @@ struct DrawnContext: Equatable {
     /// The list's `topRowMovedBy` as the rows were read, when each row's
     /// source was its place in the list.
     let movedSince: Int
+    /// The play that filled the rows, nil until a window of the list answers.
+    let play: Int64?
 }
 
 /// What the table tells the upcoming list about the track it can keep in place.

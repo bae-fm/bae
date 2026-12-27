@@ -198,7 +198,8 @@ extension ShotScene {
                         list: QueueLaneList(
                             epoch: nil,
                             holdRow: { _ in },
-                            topRowMovedBy: { 0 }
+                            topRowMovedBy: { 0 },
+                            play: { nil }
                         ),
                         failure: nil,
                         onRetry: {}

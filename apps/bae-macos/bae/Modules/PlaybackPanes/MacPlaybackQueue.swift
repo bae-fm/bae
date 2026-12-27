@@ -39,7 +39,8 @@ extension QueueUpcoming {
             list: QueueLaneList(
                 epoch: store.upcomingEpoch,
                 holdRow: { await store.holdUpcoming(at: $0) },
-                topRowMovedBy: { store.upcomingTopRowMovedBy }
+                topRowMovedBy: { store.upcomingTopRowMovedBy },
+                play: { store.upcomingPlay }
             ),
             fit: {
                 store.fitUpcoming(height: $0, rowHeight: QueueRowMetrics.height)

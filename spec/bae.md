@@ -8645,17 +8645,19 @@ Up next adds its track to Up next at that place. Tracks and albums dragged from
 elsewhere go into Up next where they're dropped, and at its start when nothing
 is queued. On a Mac, Windows and Linux,
 while a remove is out, no row of the queue starts a drag, and a removed row
-leaves without waiting for the remove. On Windows and Linux, when a drop, a
-remove, playback, a sync or another client changes the queue's rows, each row on
-screen moves from where it stood to its new place on the spring of the album
-grid's column change (§2.1). A row that leaves the queue fades out in its place,
-and a row that comes into it fades in at its place. A dropped row moves from the
-place it was dragged from. A change that comes while rows move starts from where
-they stand, at the speed they have. The rows show at once when the queue first
-shows them, also after it emptied. They also show at once when bae plays another
-list, or the same one again, while the old and the new one both have tracks
-still to come. Shuffle, a skip and a move change the rows of one list, so there
-the rows move. With reduced motion the rows are in their places at once.
+leaves without waiting for the remove. There, when a drop, a remove, playback,
+a sync or another client changes the queue's rows, each row on screen moves from
+where it stood to its new place on the spring of the album grid's column change
+(§2.1). A row that leaves the queue fades out in its place, and a row that comes
+into it fades in at its place. A dropped row moves from the place it was dragged
+from. It shows above the other rows until it is there. A row that fades out takes
+no pointer, and a screen reader doesn't read it. A drop while rows move lands by
+the places the rows move to. A change that comes while rows move starts from
+where they stand, at the speed they have. The rows show at once when the queue
+first shows them, also after it emptied. They also show at once when bae plays
+another list, or the same one again, while the old and the new one both have
+tracks still to come. Shuffle, a skip and a move change the rows of one list, so
+there the rows move. With reduced motion the rows are in their places at once.
 
 While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag

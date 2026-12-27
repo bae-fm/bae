@@ -543,7 +543,7 @@ extension AlbumGridResizeTests {
     /// change and its pass at the second width.
     private static func narrowTwice(
         _ run: GridWindow,
-        clock: GridWindow.HeldClock,
+        clock: NSWindow.HeldClock,
         from columns: Int
     ) async throws -> (MotionRecording.Pass, MotionRecording.Pass) {
         AlbumGridColumnChangeTests.resize(run.window, toWidth: 1_100)

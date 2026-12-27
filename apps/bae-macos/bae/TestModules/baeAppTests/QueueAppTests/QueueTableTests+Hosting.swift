@@ -24,6 +24,8 @@ extension QueueTableTests {
         let removals = CallLog<String>()
         let reorders = CallLog<String>()
         let inserts = CallLog<String>()
+        /// Whether a removal's or a move's write fails once it returns.
+        var refuses = false
         /// Each holds its writes until it opens.
         let removalWrites = FetchGate()
         let reorderWrites = FetchGate()
@@ -61,7 +63,8 @@ extension QueueTableTests {
         context: QueueLane? = nil,
         calls: Calls,
         recorder: MotionRecorder,
-        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in }
+        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in },
+        reducesMotion: Bool = true
     ) -> some View {
         QueueTable(
             content: QueueTableContent(
@@ -74,10 +77,12 @@ extension QueueTableTests {
                 onRemove: {
                     calls.removals.record($0)
                     await calls.removalWrites.pass()
+                    if calls.refuses { throw Refused() }
                 },
                 onReorder: { id, gap in
                     calls.reorders.record("\(id) \(gap)")
                     await calls.reorderWrites.pass()
+                    if calls.refuses { throw Refused() }
                 },
                 onWriteFailed: { _ in },
                 onInsertTracks: { tracks, gap in
@@ -90,7 +95,12 @@ extension QueueTableTests {
         )
         .motionRecorder(recorder)
         .environment(\.commandCount, calls.commands)
+        // A test of the table at rest would otherwise wait out each spring.
+        .reducingMotion(reducesMotion)
     }
+
+    /// The write that a test has core refuse.
+    struct Refused: Error {}
 
     /// The lane `id` with every entry of `items` read.
     static func lane(
@@ -134,6 +144,8 @@ extension QueueTableTests {
         /// How far down the list core has moved the track the table keeps, as
         /// its sum says it.
         var moved = 0
+        /// The play that filled the lane, as its list says it.
+        var play: Int64 = 1
         /// The places whose entries the lane's list has not read.
         var unread: Set<Int> = []
         init(_ items: [BridgeQueueEntry]) { self.items = items }
@@ -159,7 +171,8 @@ extension QueueTableTests {
             list: QueueLaneList(
                 epoch: nil,
                 holdRow: { await holds?.hold($0) },
-                topRowMovedBy: { lane.moved }
+                topRowMovedBy: { lane.moved },
+                play: { lane.play }
             ),
             onClear: {},
             onSetShuffle: nil
@@ -174,6 +187,7 @@ extension QueueTableTests {
         let calls: Calls
         let recorder: MotionRecorder
         var keep: @MainActor (QueueTopTrack) -> Void = { _ in }
+        var reducesMotion = true
 
         var body: some View {
             QueueTableTests.table(
@@ -183,7 +197,8 @@ extension QueueTableTests {
                 },
                 calls: calls,
                 recorder: recorder,
-                keep: keep
+                keep: keep,
+                reducesMotion: reducesMotion
             )
         }
     }
@@ -486,7 +501,8 @@ extension QueueTableTests {
                     list: QueueLaneList(
                         epoch: name.epoch,
                         holdRow: { await holds.hold($0) },
-                        topRowMovedBy: { 0 }
+                        topRowMovedBy: { 0 },
+                        play: { nil }
                     ),
                     onClear: {},
                     onSetShuffle: nil

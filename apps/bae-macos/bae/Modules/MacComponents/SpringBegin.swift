@@ -37,6 +37,18 @@ public final class SpringBegin: @unchecked Sendable {
         return time
     }
 
+    /// Has `add` give layers springs of the motion that begins at this time,
+    /// which may have begun. Before the time is known `add` gets nil, so that
+    /// the springs begin with their own commit, and gets the time once it is
+    /// known, to add them again under the same keys.
+    @MainActor
+    public func join(
+        _ add: @escaping @MainActor (CFTimeInterval?) -> Void
+    ) {
+        if time == nil { add(nil) }
+        whenKnown { add($0) }
+    }
+
     /// Calls `act` with the time: at once when it is known, else as soon as
     /// it is.
     @MainActor
