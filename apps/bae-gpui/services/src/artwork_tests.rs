@@ -11,24 +11,6 @@ pub(super) fn record_decode() {
 }
 
 #[test]
-fn filters_trimmed_lines_by_graphemes_in_reading_order() {
-    let three = "e\u{301}".repeat(3);
-    let eighty = "👨‍👩‍👦".repeat(80);
-    let eighty_one = "a".repeat(81);
-    let lines = [
-        "  ab ".to_owned(),
-        format!("  {three} "),
-        eighty_one,
-        format!("\t{eighty}\n"),
-        " LBL-1001 ".to_owned(),
-    ];
-    assert_eq!(
-        lines.iter().filter_map(|line| import_line(line)).collect::<Vec<_>>(),
-        [three, eighty, "LBL-1001".to_owned()]
-    );
-}
-
-#[test]
 fn applies_orientation_before_import_preparation() {
     let pixels = decode_upright(include_bytes!("../artwork/fixtures/oriented-code.jpg")).unwrap();
     assert_eq!(pixels.dimensions(), (900, 500));

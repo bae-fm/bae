@@ -9,6 +9,26 @@ fn codes(analysis: &ArtworkAnalysis) -> Vec<String> {
     analysis.codes().map(|code| code.into_string()).collect()
 }
 
+/// A character is what a reader counts as one, such as a letter with its
+/// accent or an emoji made of several code points.
+#[test]
+fn keeps_trimmed_lines_of_3_to_80_characters_in_reading_order() {
+    let three = "e\u{301}".repeat(3);
+    let eighty = "👨‍👩‍👦".repeat(80);
+    let eighty_one = "a".repeat(81);
+    let analysis = ArtworkAnalysis {
+        barcodes: Vec::new(),
+        text_lines: vec![
+            "  ab ".to_string(),
+            format!("  {three} "),
+            eighty_one,
+            format!("\t{eighty}\n"),
+            " LBL-1001 ".to_string(),
+        ],
+    };
+    assert_eq!(analysis.with_readable_lines().text_lines, [three, eighty, "LBL-1001".to_string()]);
+}
+
 /// The digits printed under bars the detector could not decode are the code;
 /// a line whose check digit fails, or grouped as no barcode prints, is not.
 #[test]

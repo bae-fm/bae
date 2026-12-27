@@ -64,6 +64,8 @@ bae-playback = { workspace = true }
 lofty = { workspace = true }
 notify = { workspace = true }
 strsim = { workspace = true }
+# Counts a recognized line's characters as a reader counts them.
+unicode-segmentation = { workspace = true }
 # Loudness and true-peak measurement at import (src/loudness_meter.rs). Pure
 # Rust, no system libs. Playback derives its gain from the stored measurements
 # with plain arithmetic.

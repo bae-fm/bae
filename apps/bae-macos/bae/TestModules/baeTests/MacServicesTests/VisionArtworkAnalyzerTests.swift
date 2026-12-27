@@ -22,23 +22,6 @@ struct VisionArtworkAnalyzerTests {
     }
 
     @Test
-    func filtersTrimmedLinesByGraphemesInReadingOrder() {
-        let three = String(repeating: "e\u{301}", count: 3)
-        let eighty = String(repeating: "👨‍👩‍👦", count: 80)
-        let eightyOne = String(repeating: "a", count: 81)
-
-        let lines = VisionArtworkAnalyzer.importLines([
-            "  ab ",
-            "  \(three) ",
-            eightyOne,
-            "\t\(eighty)\n",
-            " LBL-1001 ",
-        ])
-
-        #expect(lines == [three, eighty, "LBL-1001"])
-    }
-
-    @Test
     func appliesOrientationBeforeImportPreparation() throws {
         let turned = try #require(
             analyzer.decode(data: picture("oriented-code", "jpg"))

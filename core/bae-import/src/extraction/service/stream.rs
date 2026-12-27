@@ -45,7 +45,10 @@ impl<'a> ImageRead<'a> {
     ) -> Self {
         let analyzer = analyzer.clone();
         let analyze = move |bytes: Vec<u8>| {
-            analyzer.analyze(&bytes).map_err(|unreadable| LeftOut::of(&unreadable))
+            analyzer
+                .analyze(&bytes)
+                .map(ArtworkAnalysis::with_readable_lines)
+                .map_err(|unreadable| LeftOut::of(&unreadable))
         };
         let task = match image {
             ArtworkImage::Library { file, .. } => {

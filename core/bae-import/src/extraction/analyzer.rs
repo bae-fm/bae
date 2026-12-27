@@ -4,13 +4,15 @@
 
 use bae_diagnostics::kind_only_error;
 use bae_types::barcode::Barcode;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// What one pass over an image surfaces, from a single decode.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArtworkAnalysis {
     /// The payloads of the barcodes the detector found.
     pub barcodes: Vec<String>,
-    /// One per visual line, in the recognizer's order.
+    /// One per visual line, in the recognizer's order. An analyzer returns
+    /// each line as it read it.
     pub text_lines: Vec<String>,
 }
 
@@ -19,6 +21,20 @@ impl ArtworkAnalysis {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn empty() -> Self {
         Self { barcodes: Vec::new(), text_lines: Vec::new() }
+    }
+
+    /// The analysis bae reads clues from: each line without the spaces at its
+    /// ends, keeping those that then have 3 to 80 characters, as a reader
+    /// counts them.
+    pub(crate) fn with_readable_lines(mut self) -> Self {
+        self.text_lines = self
+            .text_lines
+            .iter()
+            .map(|line| line.trim())
+            .filter(|line| (3..=80).contains(&line.graphemes(true).count()))
+            .map(str::to_string)
+            .collect();
+        self
     }
 
     /// The codes on the image: detector payloads first, then lines that are

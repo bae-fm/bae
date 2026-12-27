@@ -155,6 +155,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -189,6 +190,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_linux": [
@@ -223,6 +225,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_windows": [
@@ -257,6 +260,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_windows": [
@@ -291,6 +295,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -325,6 +330,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:windows": [
@@ -359,6 +365,7 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:unicode-segmentation-1.14.0",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:windows_baeium": [
@@ -393,6 +400,7 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:unicode-segmentation-1.14.0",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_linux_release": [
@@ -427,6 +435,7 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:unicode-segmentation-1.14.0",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
@@ -461,6 +470,7 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:unicode-segmentation-1.14.0",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_motion_linux": [
@@ -495,6 +505,7 @@ rust_library(
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tokio-util-0.7.18",
             "@crates_motion//:tracing-0.1.44",
+            "@crates_motion//:unicode-segmentation-1.14.0",
             "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_motion_windows": [
@@ -529,6 +540,7 @@ rust_library(
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tokio-util-0.7.18",
             "@crates_motion//:tracing-0.1.44",
+            "@crates_motion//:unicode-segmentation-1.14.0",
             "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:macos": [
@@ -563,6 +575,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_opt": [
@@ -597,6 +610,7 @@ rust_library(
             "@crates_mac//:tokio-1.53.3",
             "@crates_mac//:tokio-util-0.7.18",
             "@crates_mac//:tracing-0.1.44",
+            "@crates_mac//:unicode-segmentation-1.14.0",
             "@crates_mac//:uuid-1.28.0",
         ],
         "//bazel/config:macos_release": [
@@ -631,6 +645,7 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:unicode-segmentation-1.14.0",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:macos_baeium_release": [
@@ -665,6 +680,7 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:unicode-segmentation-1.14.0",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:macos_release_exports": [
@@ -699,6 +715,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_baeium_release_exports": [
@@ -733,6 +750,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:app_lint": [
@@ -767,6 +785,7 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
+            "@crates//:unicode-segmentation-1.14.0",
             "@crates//:uuid-1.28.0",
         ],
         "//conditions:default": [],

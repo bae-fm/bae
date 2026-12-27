@@ -1,5 +1,5 @@
 {
-  "checksum": "62f4109e38e19f445425867dd9d9fe1691eb249ce54a4bef3e655ceea12412b9",
+  "checksum": "a78727011bfb5c770e353e669a874c0d876527a4e5da7a99ba4da66861b66d44",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -25537,6 +25537,11 @@
                 "alias": "unicode_normalization_0_1_25",
                 "id": "unicode-normalization 0.1.25",
                 "target": "unicode_normalization"
+              },
+              {
+                "alias": "unicode_segmentation_1_14_0",
+                "id": "unicode-segmentation 1.14.0",
+                "target": "unicode_segmentation"
               },
               {
                 "alias": "uniffi_0_32_2",

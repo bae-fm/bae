@@ -17,7 +17,6 @@ use rxing::{
     multi::{GenericMultipleBarcodeReader, MultipleBarcodeReader},
     BarcodeFormat, BinaryBitmap, DecodeHints, Exceptions, Luma8Source, MultiUseMultiFormatReader,
 };
-use unicode_segmentation::UnicodeSegmentation;
 
 const DETECTION_MODEL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/text-detection.onnx"));
 const RECOGNITION_MODEL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/text-recognition.onnx"));
@@ -99,11 +98,8 @@ impl ArtworkAnalyzerCallback for GpuiArtworkAnalyzer {
     fn analyze(&self, image: Vec<u8>) -> Result<BridgeArtworkAnalysis, BridgeArtworkUnreadable> {
         let pixels = prepare_for_import(decode_upright(&image)?);
         let barcodes = read_barcodes(&pixels)?;
-        let text_lines = self
-            .recognize_text(&pixels)?
-            .into_iter()
-            .filter_map(|line| import_line(&line.to_string()))
-            .collect();
+        let text_lines =
+            self.recognize_text(&pixels)?.into_iter().map(|line| line.to_string()).collect();
         Ok(BridgeArtworkAnalysis { barcodes, text_lines })
     }
 }
@@ -241,11 +237,6 @@ fn read_barcodes(pixels: &GrayImage) -> Result<Vec<String>, BridgeArtworkUnreada
     barcodes.sort_unstable();
     barcodes.dedup();
     Ok(barcodes)
-}
-
-fn import_line(text: &str) -> Option<String> {
-    let text = text.trim();
-    (3..=80).contains(&text.graphemes(true).count()).then(|| text.to_owned())
 }
 
 fn unreadable(action: &str, cause: impl Display) -> BridgeArtworkUnreadable {

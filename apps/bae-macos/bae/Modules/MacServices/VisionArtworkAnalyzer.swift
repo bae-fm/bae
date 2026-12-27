@@ -90,9 +90,9 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
         let textRequest = VNRecognizeTextRequest { request, _ in
             let observations =
                 (request.results as? [VNRecognizedTextObservation]) ?? []
-            textLines = Self.importLines(
-                observations.compactMap { $0.topCandidates(1).first?.string }
-            )
+            textLines = observations.compactMap {
+                $0.topCandidates(1).first?.string
+            }
         }
         textRequest.recognitionLevel = Self.textLevel
         textRequest.automaticallyDetectsLanguage = true
@@ -197,16 +197,6 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return data as Data
-    }
-
-    /// The lines of 3 to 80 characters, without the spaces at their ends, in
-    /// the order read.
-    static func importLines(_ read: [String]) -> [String] {
-        read.compactMap { line in
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard trimmed.count >= 3, trimmed.count <= 80 else { return nil }
-            return trimmed
-        }
     }
 
     /// Each payload once, sorted, so two passes over one image read the same.

@@ -154,6 +154,34 @@ async fn the_bars_and_their_printed_digits_are_one_sighting() {
     );
 }
 
+/// The pool takes an image's lines without the spaces at their ends, and none
+/// too short to say anything.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_images_lines_reach_the_pool_trimmed_and_of_readable_length() {
+    struct SpacedLines;
+    impl ArtworkAnalyzer for SpacedLines {
+        fn analyze(&self, _image: &[u8]) -> Result<ArtworkAnalysis, ArtworkUnreadable> {
+            Ok(ArtworkAnalysis {
+                barcodes: Vec::new(),
+                text_lines: vec!["  ab ".to_string(), "  Artist Alpha ".to_string()],
+            })
+        }
+    }
+
+    let tmp = TestFolder::new();
+    let folder = tmp.path().join("Some Folder");
+    tmp.create_folder(&folder);
+    tmp.write(folder.join("audio.flac"), fixture_flac());
+    tmp.write(folder.join("Back.jpg"), crate::test_fixtures::image_named("Back.jpg"));
+
+    let (_handle, mut rx, _run, _lib_tmp) = start_signals(folder, Arc::new(SpacedLines)).await;
+
+    let signals = collect_signals(&mut rx, 2).await;
+    let lines: Vec<_> = signals[1].text_pool.iter().map(|line| line.text.as_str()).collect();
+    assert!(lines.contains(&"Artist Alpha"), "{lines:?}");
+    assert!(!lines.iter().any(|line| line.trim() == "ab"), "{lines:?}");
+}
+
 /// Every surface a folder carries puts its lines in the pool as read, each with
 /// the surface it came from, and nothing stripped.
 #[tokio::test(flavor = "multi_thread")]
