@@ -92,6 +92,7 @@ pub use avatar::Avatar;
 pub use back_button::GpuiBackButton;
 /// `GpuiWindow` draws the frame this names, so it is part of this crate's window.
 pub use bae_gpui_bae_kit_views::WindowFrame;
+pub use bae_gpui_services::web_links::OpenWebPage;
 pub use balanced_text::{wrapped_text, GpuiBalancedText, WrappedText};
 pub use clock_label::{clock_color, clock_label, clock_words, measure_clock};
 pub use close_button::GpuiCloseButton;
@@ -115,7 +116,7 @@ pub use lightbox::FailingPicturePaint;
 pub use lightbox::GpuiLightbox;
 pub use lightbox_caption::{CaptionDiscogsDataNotice, GpuiLightboxCaption};
 pub use line_cut::{cut_words, LineCut};
-pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl, OpenWebPage};
+pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl};
 pub use linked_text::{link_under_pointer, HoverLink, LinkBox, LinkedText, TextLink};
 pub use match_code::GpuiMatchCode;
 pub use menu_pop_up::GpuiMenuPopUp;

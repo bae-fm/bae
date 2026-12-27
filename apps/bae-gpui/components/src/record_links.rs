@@ -11,7 +11,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::link_text::{LinkControl, OpenWebPage};
+use crate::{link_text::LinkControl, OpenWebPage};
 
 /// The arrow after a link's name: the Mac's 8.3 points at the desktop's symbol
 /// scale.

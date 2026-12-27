@@ -27,6 +27,9 @@ impl WebLinkError {
 /// What opens a web page: [`open_website`], outside tests.
 pub type OpenPage = Rc<dyn Fn(Url, &mut Window, &mut App) -> Task<Result<(), WebLinkError>>>;
 
+/// Opens a web page from a window, which shows a failure to open it.
+pub type OpenWebPage = Rc<dyn Fn(Url, &mut Window, &mut App)>;
+
 /// Open the web page at `url`. The caller shows a failure in its own window.
 pub fn open_website(url: Url, window: &mut Window, cx: &mut App) -> Task<Result<(), WebLinkError>> {
     if !matches!(url.scheme(), "http" | "https") {

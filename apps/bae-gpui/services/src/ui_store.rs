@@ -13,14 +13,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::DeviceCutOffStep;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, Window, WindowId};
-use url::Url;
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, WindowId};
 
 use crate::{
     app_error_alert::{AlertPress, AppErrorAlert},
     held_requests::HeldRequests,
     picked_tracks::PickedTracks,
-    web_links::{OpenPage, WebLinkError},
+    web_links::{OpenPage, OpenWebPage, WebLinkError},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -633,7 +632,7 @@ pub fn web_page_opener(
     open_page: OpenPage,
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
-) -> Rc<dyn Fn(Url, &mut Window, &mut App)> {
+) -> OpenWebPage {
     Rc::new(move |url, window, cx| {
         let opened = open_page(url, window, cx);
         let (ui, strings) = (ui.clone(), strings.clone());
