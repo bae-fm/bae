@@ -1929,6 +1929,13 @@ reason = "The Windows and Linux app downloads, verifies and installs its own upd
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/src/window_frame/platform/tests.rs::a_display_with_no_uuid_logs_why",
+    "apps/bae-gpui/src/window_frame/platform/tests.rs::an_output_name_that_is_not_utf_8_logs_why",
+]
+reason = "These check how the Windows and Linux app names a display for a window's saved place, and macOS saves and restores a window's place itself."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/src/window_frame_tests.rs::a_spinner_turns_once_its_window_is_shown",
 ]
 reason = "X11 shows a window after GPUI's first draw of it, so the GPUI app waits to turn its spinner, and Core Animation turns the Mac's."

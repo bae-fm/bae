@@ -35,12 +35,30 @@ fn gpui_display(display: &dyn PlatformDisplay, primary: Option<DisplayId>) -> Op
     let area = display.bounds();
     let usable = display.visible_bounds().intersect(&area);
     valid_size(area.size).then(|| Display {
-        key: display.uuid().ok().map(|uuid| uuid.to_string()),
+        key: display_key(display.id(), display.uuid()),
         area,
         usable: if valid_size(usable.size) { usable } else { area },
         gpui_id: Some(display.id()),
         primary: primary == Some(display.id()),
     })
+}
+
+/// The key that a saved placement names the display by, none when the system gives it no UUID.
+fn display_key(
+    id: DisplayId,
+    uuid: Result<impl ToString, impl std::fmt::Display>,
+) -> Option<String> {
+    match uuid {
+        Ok(uuid) => Some(uuid.to_string()),
+        Err(error) => {
+            tracing::warn!(
+                ?id,
+                %error,
+                "The system gave a display no UUID, so no saved window placement can name it"
+            );
+            None
+        }
+    }
 }
 
 pub(super) fn find_display<'a>(
@@ -94,3 +112,6 @@ pub(super) fn toggle_maximize(window: &Window) -> Result<(), WindowPlacementErro
     window.zoom_window();
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

@@ -94,12 +94,8 @@ pub(super) fn displays(
                     .map(|work| work.intersect(&area))
                     .filter(|room| valid_size(room.size))
                     .unwrap_or(area);
-                let key = String::from_utf8(info.name)
-                    .ok()
-                    .filter(|name| !name.is_empty())
-                    .map(|name| format!("x11:{index}:{name}"));
                 displays.push(Display {
-                    key,
+                    key: output_key(index, info.name),
                     area,
                     usable,
                     gpui_id: Some(id),
@@ -110,6 +106,30 @@ pub(super) fn displays(
         Ok(displays)
     };
     load().map_err(WindowPlacementError::Desktop)
+}
+
+/// The key that a saved placement names the output of screen `screen` by, none when the output's
+/// name is empty or not UTF-8.
+pub(super) fn output_key(screen: usize, name: Vec<u8>) -> Option<String> {
+    match String::from_utf8(name) {
+        Ok(name) if !name.is_empty() => Some(format!("x11:{screen}:{name}")),
+        Ok(_) => {
+            tracing::warn!(
+                screen,
+                "An X11 output has an empty name, so no saved window placement can name it"
+            );
+            None
+        }
+        Err(error) => {
+            tracing::warn!(
+                screen,
+                name = ?String::from_utf8_lossy(error.as_bytes()),
+                error = %error.utf8_error(),
+                "An X11 output's name is not UTF-8, so no saved window placement can name it"
+            );
+            None
+        }
+    }
 }
 
 fn atom(connection: &RustConnection, name: &[u8]) -> io::Result<Option<Atom>> {
