@@ -113,7 +113,7 @@ pub use inline_menu::GpuiInlineMenu;
 #[cfg(feature = "test-utils")]
 pub use lightbox::FailingPicturePaint;
 pub use lightbox::GpuiLightbox;
-pub use lightbox_caption::GpuiLightboxCaption;
+pub use lightbox_caption::{CaptionDiscogsDataNotice, GpuiLightboxCaption};
 pub use line_cut::{cut_words, LineCut};
 pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl, OpenWebPage};
 pub use linked_text::{link_under_pointer, HoverLink, LinkBox, LinkedText, TextLink};

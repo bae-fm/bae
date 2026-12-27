@@ -254,6 +254,7 @@ pub fn saved_release_parts(
         cancel_failed,
         Arc::new(FakePictureText::default()),
         Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
+        Rc::new(|url, _, _| panic!("nothing opens {url}")),
     );
     let gallery = {
         let line = line.clone();

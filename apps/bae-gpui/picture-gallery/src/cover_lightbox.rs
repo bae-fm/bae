@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     ButtonAction, GpuiButton, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
 };
-use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox, WindowFrame};
+use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox, OpenWebPage, WindowFrame};
 use bae_gpui_services::{
     artwork::PictureTextReader,
     cover_gallery_state::{CoverGalleryState, ReadFailed},
@@ -36,19 +36,22 @@ pub struct CoverLightboxParts<H> {
     theme: Entity<GpuiWindowTheme>,
     text_reader: Arc<dyn PictureTextReader>,
     report_bug: Rc<dyn Fn(AppBug)>,
+    open_web_page: OpenWebPage,
 }
 
 impl<H> CoverLightboxParts<H> {
     /// The lightbox reads the text of the picture it shows with `text_reader`, and
     /// `report_bug` takes the bugs it finds as it draws a picture or reads its text.
+    /// `open_web_page` opens the page of Discogs' data notice.
     pub fn new(
         images: ImageStore<H>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         text_reader: Arc<dyn PictureTextReader>,
         report_bug: Rc<dyn Fn(AppBug)>,
+        open_web_page: OpenWebPage,
     ) -> Self {
-        Self { images, strings, theme, text_reader, report_bug }
+        Self { images, strings, theme, text_reader, report_bug, open_web_page }
     }
 
     pub fn images(&self) -> &ImageStore<H> {
@@ -62,6 +65,10 @@ impl<H> CoverLightboxParts<H> {
     pub fn theme(&self) -> &Entity<GpuiWindowTheme> {
         &self.theme
     }
+
+    pub fn open_web_page(&self) -> &OpenWebPage {
+        &self.open_web_page
+    }
 }
 
 impl<H> Clone for CoverLightboxParts<H> {
@@ -72,6 +79,7 @@ impl<H> Clone for CoverLightboxParts<H> {
             theme: self.theme.clone(),
             text_reader: self.text_reader.clone(),
             report_bug: self.report_bug.clone(),
+            open_web_page: self.open_web_page.clone(),
         }
     }
 }
@@ -277,5 +285,6 @@ where
         },
         move |bug| report_bug(bug),
         parts.text_reader.clone(),
+        parts.open_web_page.clone(),
     )
 }

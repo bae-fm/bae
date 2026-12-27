@@ -14,11 +14,12 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
-    Artwork, ArtworkMask, GpuiContentUnavailable, GpuiIconButton, IconButtonLook, SelectableText,
+    Artwork, ArtworkMask, GpuiContentUnavailable, GpuiDiscogsDataNotice, GpuiIconButton,
+    IconButtonLook, SelectableText,
 };
 use gpui::{
-    div, px, AnyElement, App, FocusHandle, IntoElement, ParentElement, Pixels, Role, SharedString,
-    StatefulInteractiveElement, Styled,
+    div, px, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Role, SharedString, StatefulInteractiveElement, Styled,
 };
 
 /// The height of the stage the picture fits.
@@ -30,6 +31,8 @@ pub struct CoverPreviewFocus {
     pub previous: FocusHandle,
     pub next: FocusHandle,
     pub use_cover: FocusHandle,
+    /// Around Discogs' data notice, which tells whether its link has the keys.
+    pub discogs: FocusHandle,
 }
 
 /// What the presses that step to the neighbouring pictures do.
@@ -38,12 +41,14 @@ pub struct CoverSteps {
     pub next: WindowAction,
 }
 
-/// The picture in view as large as the stage holds, in its own shape, with its name and source,
-/// the steps to the pictures before and after it with its place among them all, and Use as
+/// The picture in view as large as the stage holds, in its own shape, with its name and source
+/// (Discogs' data notice for a Discogs picture), the steps to the pictures before and after it with its place among them all, and Use as
 /// cover.
 pub struct GpuiCoverPreview {
     pub name: SharedString,
     pub source: SharedString,
+    /// The notice of a picture from Discogs, in the place of its source.
+    pub discogs: Option<GpuiDiscogsDataNotice>,
     /// The picture's place among all the pictures, from zero.
     pub position: u32,
     pub total: u32,
@@ -90,6 +95,13 @@ impl GpuiCoverPreview {
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let direction = TextDirection::translated(strings);
         let picture = view_button(picture, self.view, &focus.view, theme, strings, cx);
+        let source = match self.discogs {
+            Some(notice) => div().track_focus(&focus.discogs).child(notice),
+            None => GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .text_color(secondary)
+                .child(shown_text(self.source, cx)),
+        };
         let caption = div()
             .w_full()
             .flex()
@@ -103,12 +115,7 @@ impl GpuiCoverPreview {
                 single_line: false,
                 theme,
             }))
-            .child(
-                GpuiThemeTextStyle::DETAIL
-                    .styled_div(true)
-                    .text_color(secondary)
-                    .child(shown_text(self.source, cx)),
-            );
+            .child(source);
         let place = text!(strings, Localizable, "%lld of %lld", self.position + 1, self.total);
         let (previous, next) = match self.steps {
             Some(steps) => (Some(steps.previous), Some(steps.next)),

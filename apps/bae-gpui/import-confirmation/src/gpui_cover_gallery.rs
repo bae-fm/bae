@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow,
     PresentationId, Presentations, WindowAction,
 };
-use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiModalHeader};
+use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiDiscogsDataNotice, GpuiModalHeader};
 use bae_gpui_picture_gallery::{GpuiCoverLightbox, ShowPicture};
 use bae_gpui_services::{
     cover_gallery_state::CoverGalleryState,
@@ -82,6 +82,10 @@ enum Row {
         /// pictures, so that each keeps its own focus through a regroup.
         pictures: Rc<[BridgeCoverKey]>,
         first: bool,
+    },
+    /// Discogs' data notice after a section's pictures.
+    DiscogsDataNotice {
+        section: usize,
     },
     /// A section that waits for its catalog's list.
     Waiting {
@@ -187,6 +191,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 previous: cx.focus_handle(),
                 next: cx.focus_handle(),
                 use_cover: cx.focus_handle(),
+                discogs: cx.focus_handle(),
             },
             lightbox: None,
         }
@@ -245,6 +250,11 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let Some(key) = self.covers.update(cx, |covers, cx| covers.step(forward, cx)) else {
             return;
         };
+        // The preview's notice leaves with a picture that is not from Discogs, so its keys move
+        // to the preview's picture.
+        if self.preview_focus.discogs.contains_focused(window, cx) {
+            window.focus(&self.preview_focus.view, cx);
+        }
         if self.focused_tile(window).is_some() {
             // A click can run before the frame that draws a gallery that just arrived, so the
             // rows are grouped again to have the picture core named.
@@ -318,6 +328,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             }
             if start < group.items.len() {
                 rows.push(tiles_row(start..group.items.len()));
+            }
+            if group.discogs_page.is_some() {
+                rows.push(Row::DiscogsDataNotice { section });
             }
             if group.waiting {
                 waiting = true;
@@ -450,6 +463,18 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     .pt(top)
                     .child(div().flex().items_start().gap(ThemeSpace::EDGE).children(tiles))
                     .into_any_element()
+            }
+            Row::DiscogsDataNotice { section } => {
+                let content = self.content(cx).expect("a notice's row is built from the content");
+                let page = content.groups[section].discogs_page.clone();
+                let notice = GpuiDiscogsDataNotice {
+                    id: ("cover-section-discogs-data-notice", section).into(),
+                    page: page.expect("a notice's row is built for a section with a page"),
+                    on_stage: false,
+                    theme,
+                    open: self.services.lightbox.open_web_page().clone(),
+                };
+                inset(row).pt(ThemeSpace::RELATED).child(notice).into_any_element()
             }
             Row::Waiting { .. } => {
                 let spinner = self.fetching_spinner(theme, cx);
@@ -779,9 +804,17 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                         });
                     })
                 });
+                let discogs = shown.discogs_page.map(|page| GpuiDiscogsDataNotice {
+                    id: "cover-preview-discogs-data-notice".into(),
+                    page,
+                    on_stage: false,
+                    theme,
+                    open: self.services.lightbox.open_web_page().clone(),
+                });
                 let preview = GpuiCoverPreview {
                     name: shown.picture.label.into(),
                     source: shown.picture.source_label.into(),
+                    discogs,
                     position: shown.position,
                     total: shown.total,
                     steps,

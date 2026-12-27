@@ -194,6 +194,7 @@ fn staged(
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         Arc::new(FakePictureText::default()),
         Rc::new(|bug| unreachable!("a shot opens no lightbox: {bug}")),
+        Rc::new(|url, _, _| unreachable!("a shot opens no page: {url}")),
     );
     let picker = cx.new(|_| CoverPickerState::new(UnansweredCount::default(), strings));
     let list = GpuiCoverGallery::<bae_gpui_fake_core::FakeImages>::sections_list();

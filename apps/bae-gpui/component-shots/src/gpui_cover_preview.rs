@@ -7,27 +7,37 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_components::GpuiDiscogsDataNotice;
 use bae_gpui_fixtures::release_gallery::{release_file, ALBUM};
 use bae_gpui_import_confirmation::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, Entity, ParentElement, Styled, Window};
+use url::Url;
 
 use crate::{
     gpui_cover_tile::Pictures,
     scenes::{component, preview, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
-    component("gpui.component.cover-preview.first", |w, cx| draw(ALBUM, false, 6, w, cx)),
+pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
+    component("gpui.component.cover-preview.first", |w, cx| draw(ALBUM, false, 6, None, w, cx)),
     component("gpui.component.cover-preview.booklet-spread", |w, cx| {
-        draw("Low Tide Hours booklet", false, 6, w, cx)
+        draw("Low Tide Hours booklet", false, 6, None, w, cx)
     }),
-    component("gpui.component.cover-preview.saved-cover", |w, cx| draw(ALBUM, true, 6, w, cx)),
-    component("gpui.component.cover-preview.lone-picture", |w, cx| draw(ALBUM, false, 1, w, cx)),
+    component("gpui.component.cover-preview.saved-cover", |w, cx| {
+        draw(ALBUM, true, 6, None, w, cx)
+    }),
+    component("gpui.component.cover-preview.lone-picture", |w, cx| {
+        draw(ALBUM, false, 1, None, w, cx)
+    }),
     component("gpui.component.cover-preview.no-picture", |_, cx| {
         let look = BaeShotLook::COMPONENT;
         let focus = cx.focus_handle();
         framed(GpuiCoverPreview::empty(&focus, look.theme(), &look.strings(), cx))
+    }),
+    component("gpui.component.cover-preview.from-discogs", |w, cx| {
+        let page = Url::parse("https://www.discogs.com/release/1").expect("an address");
+        draw(ALBUM, false, 6, Some(page), w, cx)
     }),
 ];
 
@@ -37,6 +47,7 @@ fn draw(
     picture: &'static str,
     saved: bool,
     total: u32,
+    page: Option<Url>,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
@@ -66,11 +77,19 @@ fn draw(
         previous: cx.focus_handle(),
         next: cx.focus_handle(),
         use_cover: cx.focus_handle(),
+        discogs: cx.focus_handle(),
     };
     let press: WindowAction = Rc::new(|_, _| {});
     let shown = GpuiCoverPreview {
         name: "front.jpg".into(),
         source: "Your files".into(),
+        discogs: page.map(|page| GpuiDiscogsDataNotice {
+            id: "cover-preview-discogs-data-notice".into(),
+            page,
+            on_stage: false,
+            theme,
+            open: Rc::new(|_, _, _| ()),
+        }),
         position: 0,
         total,
         steps: (total > 1).then(|| CoverSteps { previous: press.clone(), next: press.clone() }),

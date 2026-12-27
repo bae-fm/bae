@@ -217,6 +217,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             cancel_failed.clone(),
             host.text_reader.clone(),
             bug.clone(),
+            open_web_page.clone(),
         );
         let pictures = PictureServices::new(
             handle.people(),

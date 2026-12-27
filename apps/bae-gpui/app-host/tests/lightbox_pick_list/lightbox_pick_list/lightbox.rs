@@ -15,7 +15,9 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{FailingPicturePaint, GpuiLightbox};
 use bae_gpui_fake_core::{FakeImages, FakePictureText};
-use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
+use bae_gpui_services::lightbox_place::{
+    LightboxDiscogsLine, LightboxItem, LightboxNeighbors, LightboxPlace,
+};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -32,6 +34,7 @@ use crate::{
 
 use super::picture;
 
+mod discogs_data_notice;
 mod picture_text;
 mod zoom;
 
@@ -41,6 +44,8 @@ const STAGE: f32 = 800.;
 const THUMBNAIL: f32 = 112.;
 /// The width of a window that grew, its stage's longer side.
 const WIDER: f32 = 1200.;
+/// The page of the pictures that are from Discogs.
+const DISCOGS_PAGE: &str = "https://www.discogs.com/release/1";
 
 struct Fixture {
     root: FocusHandle,
@@ -49,6 +54,10 @@ struct Fixture {
     images: Option<ImageStore<FakeImages>>,
     ids: &'static [&'static str],
     current: String,
+    /// The pictures that are from Discogs.
+    discogs: &'static [&'static str],
+    /// The web pages the lightbox opened.
+    opened: Rc<RefCell<Vec<String>>>,
     lightbox: FocusHandle,
     /// The sheet the lightbox is over, when one is open, and the lightbox's own.
     sheet: Option<PresentationId>,
@@ -80,7 +89,14 @@ impl Fixture {
             next: items[(at + 1) % count].id.clone(),
         });
         let current = items[at].clone();
-        let place = LightboxPlace::of_images(items, current, neighbors, self.strings.read(cx));
+        let mut place = LightboxPlace::of_images(items, current, neighbors, self.strings.read(cx));
+        place.discogs_line = (!self.discogs.is_empty()).then(|| LightboxDiscogsLine {
+            page: self
+                .discogs
+                .contains(&self.current.as_str())
+                .then(|| DISCOGS_PAGE.parse().expect("a valid address")),
+        });
+        let opened = self.opened.clone();
         let (select, dismiss, causes) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
         let bugs = self.bugs.clone();
         GpuiLightbox::new(
@@ -105,6 +121,7 @@ impl Fixture {
             },
             move |bug| bugs.borrow_mut().push(bug.to_string()),
             self.text_reader.clone(),
+            Rc::new(move |url, _, _| opened.borrow_mut().push(url.to_string())),
         )
     }
 
@@ -181,6 +198,8 @@ impl Stage {
             images: None,
             ids,
             current: ids[0].to_owned(),
+            discogs: &[],
+            opened: Rc::default(),
             lightbox: cx.focus_handle(),
             sheet: None,
             open: None,
@@ -213,6 +232,19 @@ impl Stage {
     async fn open(ids: &'static [&'static str]) -> Self {
         let mut stage = Self::window(ids, None).await;
         stage.change(Fixture::open);
+        stage
+    }
+
+    /// [`Self::open`] with the pictures `discogs` names from Discogs.
+    async fn open_from_discogs(
+        ids: &'static [&'static str],
+        discogs: &'static [&'static str],
+    ) -> Self {
+        let mut stage = Self::window(ids, None).await;
+        stage.change(move |fixture, window, cx| {
+            fixture.discogs = discogs;
+            fixture.open(window, cx);
+        });
         stage
     }
 
@@ -315,6 +347,11 @@ impl Stage {
             let fixture = self.layer.view.read(cx);
             (fixture.current.clone(), fixture.dismissed, fixture.causes.clone())
         })
+    }
+
+    /// The web pages opened so far.
+    fn opened_pages(&self) -> Vec<String> {
+        self.layer.component.app.cx.read(|cx| self.layer.view.read(cx).opened.borrow().clone())
     }
 
     /// Whether the lightbox is still over the window.

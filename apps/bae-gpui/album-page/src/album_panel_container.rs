@@ -510,6 +510,7 @@ where
             Rc::new(move |bug| {
                 reporter.report("show a release's pictures", bug);
             }),
+            self.parts.open_web_page.clone(),
         );
         let gallery = covers.clone();
         let show: ShowPicture = Rc::new(move |key, cx| {

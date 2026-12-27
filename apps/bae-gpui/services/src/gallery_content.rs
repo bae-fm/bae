@@ -6,8 +6,11 @@ use bae_gpui_bae_kit::{
     BridgeGalleryNeighbours, BridgePictureName, BridgeReleaseGallery, BridgeReleasePicture,
 };
 use bae_gpui_bae_kit_services::ImageContent;
+use url::Url;
 
-use crate::lightbox_place::{LightboxGroup, LightboxImage, LightboxNeighbors, LightboxPlace};
+use crate::lightbox_place::{
+    LightboxDiscogsLine, LightboxGroup, LightboxImage, LightboxNeighbors, LightboxPlace,
+};
 
 /// One picture of a gallery: what the Change cover sheet's tiles, its preview and the lightbox
 /// draw, with the text that names it. The group it is in names its source, so the name says
@@ -62,6 +65,8 @@ pub struct GalleryShown {
     pub position: u32,
     pub total: u32,
     pub neighbors: Option<LightboxNeighbors<BridgeCoverKey>>,
+    /// The page on Discogs that the notice beside the picture opens; none shows no notice.
+    pub discogs_page: Option<Url>,
 }
 
 /// One section of the Change cover sheet: the pictures of one source under its name, with the
@@ -73,6 +78,9 @@ pub struct GallerySection {
     pub items: Vec<GalleryPicture>,
     pub count: u32,
     pub waiting: bool,
+    /// The page on Discogs that the notice after the section's pictures opens; none shows no
+    /// notice.
+    pub discogs_page: Option<Url>,
 }
 
 /// What a gallery draws, as core's read returns it: each source's pictures in the order the
@@ -89,6 +97,8 @@ pub struct GalleryContent {
     pub waiting: bool,
     /// Whether the lightbox shows its strip.
     pub shows_strip: bool,
+    /// Whether the lightbox keeps the line for Discogs' data notice.
+    pub keeps_discogs_line: bool,
     pub shown: Option<GalleryShown>,
 }
 
@@ -111,6 +121,9 @@ impl GalleryContent {
             current: shown.picture.clone(),
             neighbors: shown.neighbors.clone(),
             shows_strip: self.shows_strip,
+            discogs_line: self
+                .keeps_discogs_line
+                .then(|| LightboxDiscogsLine { page: shown.discogs_page.clone() }),
         })
     }
 
@@ -131,6 +144,7 @@ impl GalleryContent {
                             .collect(),
                         count: group.count,
                         waiting: group.waiting,
+                        discogs_page: group.discogs_page,
                     }
                 })
                 .collect(),
@@ -138,6 +152,7 @@ impl GalleryContent {
             catalog_linked: gallery.catalog_linked,
             waiting: gallery.waiting,
             shows_strip: gallery.shows_strip,
+            keeps_discogs_line: gallery.keeps_discogs_line,
             shown: gallery.shown.map(|shown| GalleryShown {
                 picture: release_picture(
                     shown.picture,
@@ -147,6 +162,7 @@ impl GalleryContent {
                 position: shown.position,
                 total: shown.total,
                 neighbors: neighbors(shown.neighbours),
+                discogs_page: shown.discogs_page,
             }),
         }
     }
@@ -169,6 +185,7 @@ impl GalleryContent {
                         title,
                         count: group.count,
                         waiting: false,
+                        discogs_page: group.discogs_page,
                     }
                 })
                 .collect(),
@@ -176,7 +193,9 @@ impl GalleryContent {
             catalog_linked: gallery.fetch != BridgeCoverFetch::Unlinked,
             waiting: false,
             shows_strip: gallery.shows_strip,
+            keeps_discogs_line: gallery.keeps_discogs_line,
             shown: gallery.shown.map(|shown| GalleryShown {
+                discogs_page: shown.picture.discogs_page.clone(),
                 picture: candidate_picture(
                     shown.picture,
                     &source_label(&shown.group, strings),

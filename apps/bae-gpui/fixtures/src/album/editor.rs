@@ -161,7 +161,8 @@ pub fn choosing_a_cover(catalog_linked: bool) -> FakeBridgeHost {
             },
         );
         let kind = BridgeGalleryGroupKind::Catalog { source_name: "Discogs".into() };
-        groups.push(group(kind, front));
+        let page = "https://www.discogs.com/release/1".parse().expect("a fixed address parses");
+        groups.push(BridgeReleasePictureGroup { discogs_page: Some(page), ..group(kind, front) });
     }
     let mut library = northbound();
     let artwork = board_picture_bytes(ALBUM.title);
@@ -178,7 +179,7 @@ pub fn choosing_a_cover(catalog_linked: bool) -> FakeBridgeHost {
         waiting: false,
         cover: Some(cover.clone()),
         shows_strip: true,
-        keeps_discogs_line: false,
+        keeps_discogs_line: catalog_linked,
         shown: None,
     };
     show(&mut gallery, &cover);

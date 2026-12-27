@@ -73,6 +73,8 @@ pub(super) struct OpenSheet {
     pub(super) text: Arc<FakePictureText>,
     /// Answers the pictures' reads.
     pub(super) images: Arc<FakeImages>,
+    /// The web pages the sheet and its lightbox opened.
+    pub(super) opened_pages: Rc<RefCell<Vec<String>>>,
 }
 
 /// The sheet of `parts` in `language`, in a window of its own, over `app`'s fake core, which
@@ -98,6 +100,8 @@ pub(super) async fn open_sheet(
     window.resize(size(px(1200.), px(900.)));
     let text = Arc::new(FakePictureText::default());
     let reader = text.clone();
+    let opened_pages: Rc<RefCell<Vec<String>>> = Rc::default();
+    let pages = opened_pages.clone();
     let (alert, window_id) = window.visual.update(|window, cx| {
         let alert = cx.new(AppErrorAlert::new);
         let services = CoverServices::new(
@@ -109,13 +113,14 @@ pub(super) async fn open_sheet(
             Rc::new(|error| panic!("A read did not cancel: {error}")),
             reader,
             Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
+            Rc::new(move |url, _, _| pages.borrow_mut().push(url.to_string())),
         );
         GpuiAlbumChangeCover::open(&stack, services, parts, window, cx);
         let window_id = window.window_handle().window_id();
         alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
         (alert, window_id)
     });
-    OpenSheet { window, stack, alert, window_id, text, images: answers }
+    OpenSheet { window, stack, alert, window_id, text, images: answers, opened_pages }
 }
 
 pub(super) struct CoverSheet {

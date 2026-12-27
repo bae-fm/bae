@@ -15,6 +15,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{FolderImagesQuery, ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{PresentationId, Presentations, WindowAction};
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_picture_gallery::{CoverLightboxParts, GpuiFolderLightbox};
 use bae_gpui_services::{
     artwork::PictureTextReader,
@@ -58,7 +59,8 @@ impl<H> Clone for CoverServices<H> {
 impl<H> CoverServices<H> {
     /// `unanswered` counts the reads and writes that have not answered, and `cancel_failed`
     /// takes the failure to cancel a live read. The lightbox reads a picture's text with
-    /// `text_reader`, and `report_bug` takes what it finds wrong.
+    /// `text_reader`, and `report_bug` takes what it finds wrong. `open_web_page` opens the page
+    /// of Discogs' data notice.
     #[expect(clippy::too_many_arguments, reason = "what the cover views read and report with")]
     pub fn new(
         images: ImageStore<H>,
@@ -69,8 +71,10 @@ impl<H> CoverServices<H> {
         cancel_failed: Rc<dyn Fn(BridgeError)>,
         text_reader: Arc<dyn PictureTextReader>,
         report_bug: Rc<dyn Fn(AppBug)>,
+        open_web_page: OpenWebPage,
     ) -> Self {
-        let lightbox = CoverLightboxParts::new(images, strings, theme, text_reader, report_bug);
+        let lightbox =
+            CoverLightboxParts::new(images, strings, theme, text_reader, report_bug, open_web_page);
         Self { lightbox, ui, unanswered, cancel_failed }
     }
 

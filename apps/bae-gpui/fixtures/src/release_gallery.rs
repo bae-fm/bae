@@ -188,13 +188,16 @@ pub fn release_gallery(
             art.push((picture.image.clone(), *name));
         }
     }
+    // The sample release has a page on Discogs.
+    let discogs = BridgeGalleryGroupKind::Catalog { source_name: "Discogs".into() };
+    let discogs_page = "https://www.discogs.com/release/1".parse().expect("a fixed address");
     let mut groups: Vec<_> = groups
         .into_iter()
         .map(|(kind, pictures)| BridgeReleasePictureGroup {
+            discogs_page: (kind == discogs).then(|| Clone::clone(&discogs_page)),
             kind,
             count: pictures.len() as u32,
             waiting: false,
-            discogs_page: None,
             pictures: pictures.into_iter().map(|(picture, _)| picture).collect(),
         })
         .collect();
@@ -213,6 +216,7 @@ pub fn release_gallery(
         pending.push("Discogs".into());
     }
     let waiting = matches!(sample.catalogs, SampleCatalogs::Waiting | SampleCatalogs::Unstored);
+    let keeps_discogs_line = groups.iter().any(|group| group.discogs_page.is_some());
     let mut gallery = BridgeReleaseGallery {
         groups,
         pending,
@@ -220,7 +224,7 @@ pub fn release_gallery(
         waiting,
         cover: Some(cover.clone()),
         shows_strip: true,
-        keeps_discogs_line: false,
+        keeps_discogs_line,
         shown: None,
     };
     show(&mut gallery, &cover);

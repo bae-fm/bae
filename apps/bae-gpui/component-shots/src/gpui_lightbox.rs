@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::Strings, BridgeError, BridgeErrorCategory, BridgePictureFit, ImageTurn,
@@ -7,7 +7,9 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_components::GpuiLightbox;
 use bae_gpui_fake_core::{FakeImages, FakePictureText};
-use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
+use bae_gpui_services::lightbox_place::{
+    LightboxDiscogsLine, LightboxItem, LightboxNeighbors, LightboxPlace,
+};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
     div, px, AnyElement, AnyWindowHandle, App, Global, HeadlessAppContext, IntoElement,
@@ -154,7 +156,19 @@ impl Capture {
             next: items[(at + 1) % count].id.clone(),
         });
         let shows_strip = neighbors.is_some();
-        LightboxPlace { groups: self.gallery.groups.clone(), current, neighbors, shows_strip }
+        let discogs = self.gallery.groups.iter().find(|group| group.title == "Discogs");
+        let discogs_line = discogs.filter(|group| !group.items.is_empty()).map(|group| {
+            let shown = group.items.iter().any(|item| item.id == current.id);
+            let page = || "https://www.discogs.com/release/1".parse().expect("an address");
+            LightboxDiscogsLine { page: shown.then(page) }
+        });
+        LightboxPlace {
+            groups: self.gallery.groups.clone(),
+            current,
+            neighbors,
+            shows_strip,
+            discogs_line,
+        }
     }
 }
 
@@ -218,6 +232,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         |_, _, _, _| (),
         |bug| panic!("{bug}"),
         Arc::new(FakePictureText::default()),
+        Rc::new(|_, _, _| ()),
     )
     .element("lightbox", window, cx);
     preview(div().relative().flex_none().w(WIDTH).h(HEIGHT).child(lightbox).into_any_element())

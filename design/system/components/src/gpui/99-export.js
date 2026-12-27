@@ -25,8 +25,7 @@
     otherNameRemove: { kind: 'borderless', destructive: true },
     inviteOwnKeyNote: 'To remove them later, make a new key for yourself and enter it on each of your devices.',
     // GPUI names each of the invite form's two radio groups, which AppKit's group does not.
-    inviteChoicesNamed: true,
-    noticesDiscogsPictures: false
+    inviteChoicesNamed: true
   });
   [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonEdit, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   desktopParts(GPUI, desktopLibrarySetup(GPUI));

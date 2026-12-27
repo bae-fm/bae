@@ -22,7 +22,10 @@ use gpui::{
     WeakEntity, Window,
 };
 
-use crate::{GpuiLightboxCaption, GpuiThumbnailStrip, WindowFrame};
+use crate::{
+    CaptionDiscogsDataNotice, GpuiDiscogsDataNotice, GpuiLightboxCaption, GpuiThumbnailStrip,
+    OpenWebPage, WindowFrame,
+};
 
 mod shown_picture;
 mod stage;
@@ -40,7 +43,8 @@ type OpenCauses = Rc<dyn Fn(SharedString, &DisplayError, &mut Window, &mut App)>
 type ReportBug = Rc<dyn Fn(AppBug)>;
 
 /// One picture of a place as large as the window holds on the dark backdrop, with Close and the
-/// arrows, over the picture's name and the strip of the place's pictures.
+/// arrows, over the picture's name, the line for Discogs' data notice where the place has one,
+/// and the strip of the place's pictures.
 pub struct GpuiLightbox<Item: LightboxImage, H> {
     place: LightboxPlace<Item>,
     images: ImageStore<H>,
@@ -52,6 +56,7 @@ pub struct GpuiLightbox<Item: LightboxImage, H> {
     open_causes: OpenCauses,
     report_bug: ReportBug,
     text_reader: Arc<dyn PictureTextReader>,
+    open_web_page: OpenWebPage,
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> GpuiLightbox<Item, H>
@@ -62,7 +67,7 @@ where
     /// `on_select` answers an arrow or a thumbnail, `on_dismiss` Close, Escape and a click
     /// beside what the lightbox shows, and `open_causes` the failed picture's Details.
     /// `report_bug` takes a failure to draw the picture or to read its text, which `text_reader`
-    /// reads.
+    /// reads. `open_web_page` opens the page of Discogs' data notice.
     #[expect(
         clippy::too_many_arguments,
         reason = "what the lightbox shows with, and what it asks of its caller"
@@ -78,6 +83,7 @@ where
         open_causes: impl Fn(SharedString, &DisplayError, &mut Window, &mut App) + 'static,
         report_bug: impl Fn(AppBug) + 'static,
         text_reader: Arc<dyn PictureTextReader>,
+        open_web_page: OpenWebPage,
     ) -> Self {
         Self {
             place,
@@ -90,6 +96,7 @@ where
             open_causes: Rc::new(open_causes),
             report_bug: Rc::new(report_bug),
             text_reader,
+            open_web_page,
         }
     }
 
@@ -140,6 +147,12 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The notice leaves with a picture that is not from Discogs, so the lightbox takes back
+        // its keys.
+        let no_notice = lightbox.place.discogs_line.as_ref().is_none_or(|line| line.page.is_none());
+        if no_notice && self.controls.discogs_focused(window, cx) {
+            window.focus(&lightbox.focus, cx);
+        }
         let source = lightbox.place.current.image();
         let (picture, stage) = match self.bound.take() {
             Some(bound) if bound.picture.read(cx).shows(source) => {
@@ -253,6 +266,16 @@ where
         });
         let strip =
             strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
+        let discogs = lightbox.place.discogs_line.as_ref().map(|line| CaptionDiscogsDataNotice {
+            notice: line.page.clone().map(|page| GpuiDiscogsDataNotice {
+                id: "lightbox-discogs-data-notice".into(),
+                page,
+                on_stage: true,
+                theme,
+                open: lightbox.open_web_page.clone(),
+            }),
+            focus: self.controls.discogs().clone(),
+        });
         let filling = StyleRefinement::default().size_full();
         let pixels = AnyView::from(bound.pixels.clone()).cached(filling.clone());
         let stage = AnyView::from(bound.stage.clone()).cached(filling);
@@ -283,7 +306,7 @@ where
                     .child(div().absolute().inset_0().child(pixels))
                     .child(stage),
             )
-            .child(GpuiLightboxCaption::element(label, theme, cx))
+            .child(GpuiLightboxCaption::element(label, discogs, theme, cx))
             .when_some(strip, |view, strip| view.child(strip));
         ControlElement::modal(view)
     }

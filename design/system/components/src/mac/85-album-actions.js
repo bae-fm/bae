@@ -29,7 +29,7 @@
     function Lightbox(props) {
       var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
       var ratio = model.shown.ratio, alone = model.count < 2;
-      var discogs = P.noticesDiscogsPictures && model.groups.some(fromDiscogs) ? (fromDiscogs(model.shown.group) ? 'shown' : 'kept') : null;
+      var discogs = model.groups.some(fromDiscogs) ? (fromDiscogs(model.shown.group) ? 'shown' : 'kept') : null;
       // macOS draws the Close glyph at 1.1 points, thinner than its xmark symbol.
       var close = P.glyphs === 'gpui'
         ? h(Glyph, { set: P.glyphs, name: 'close', size: 'small' })
@@ -72,7 +72,7 @@
         h('div', { className: 'bae-m-cpreview-stage' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-cpreview-pic', 'aria-label': 'View in lightbox', title: 'View in lightbox', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: props.image || props.name, className: 'bae-m-ctile-fill', radius: 'radius-artwork' }))),
         h('div', { className: 'bae-m-cpreview-cap' },
           h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, props.name),
-          P.noticesDiscogsPictures && props.source === 'Discogs' ? h(P.DiscogsDataNotice) : h('div', { className: 'bae-muted bae-m-detail' }, props.source)),
+          props.source === 'Discogs' ? h(P.DiscogsDataNotice) : h('div', { className: 'bae-muted bae-m-detail' }, props.source)),
         h('div', { style: { display: 'flex', gap: 'calc(var(--space-related) + var(--space-line))', alignItems: 'center' } }, h(Glyph, { set: P.glyphs, name: 'down', point: 'backward', size: 13, weight: 'regular', frame: [12, 16], button: 'Previous image', off: lone }), h('span', { className: 'bae-muted bae-num' }, (props.position || 1) + ' of ' + props.count), h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 13, weight: 'regular', frame: [12, 16], button: 'Next image', off: lone })),
         h(P.Button, { kind: 'primary', off: !!props.saved }, 'Use as cover'));
     }
@@ -113,7 +113,7 @@
               return h('div', { key: sec.title, className: 'bae-m-cgal-sec', 'data-section': sec.title },
                 heading(sec, props.scrolled === sec.title),
                 h('div', { className: 'bae-m-cgal-row' }, sec.tiles.map(function (t, i) { return h(P.CoverTile, { key: i, name: t.name, detail: t.detail, image: t.image, ratio: t.ratio, cover: t.isCover, selected: t === sel }); })),
-                P.noticesDiscogsPictures && sec.title === 'Discogs' && sec.tiles.length ? h('div', { className: 'bae-m-cgal-notice' }, h(P.DiscogsDataNotice)) : null);
+                sec.title === 'Discogs' && sec.tiles.length ? h('div', { className: 'bae-m-cgal-notice' }, h(P.DiscogsDataNotice)) : null);
             }),
             note ? h('div', { className: 'bae-m-cgal-sec bae-m-cgal-note' }, note) : null)),
           h('div', { className: 'bae-m-cgal-right' }, h(P.CoverPreview, { name: sel.name, image: sel.image, ratio: sel.ratio, source: sel.section === 'Cover' ? 'Library' : sel.section, position: all.indexOf(sel) + 1, count: all.length, saved: sel.isCover }))));

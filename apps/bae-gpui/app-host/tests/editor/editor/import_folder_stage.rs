@@ -211,6 +211,7 @@ impl FolderStage {
                 Rc::new(|error| panic!("{error}")),
                 Arc::new(FakePictureText::default()),
                 Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
+                Rc::new(|url, _, _| panic!("nothing opens {url}")),
             );
             let parts = ImportFolderParts::new(
                 host,
