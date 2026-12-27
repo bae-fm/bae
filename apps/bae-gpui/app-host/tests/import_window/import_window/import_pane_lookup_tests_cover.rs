@@ -95,7 +95,7 @@ async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
     // The second folder's picture is two pixels across, and the pane's cover paints it.
     let well = stage.window.visual.debug_bounds("release-editor-cover").expect("the pane's cover");
     let painted = stage.window.painted_pictures().into_iter();
-    let in_well = painted.filter(|(bounds, _)| well.contains(&bounds.center()));
-    assert_eq!(in_well.map(|(_, pixels)| pixels).collect::<Vec<_>>(), [2]);
+    let in_well = painted.filter(|(bounds, ..)| well.contains(&bounds.center()));
+    assert_eq!(in_well.map(|(_, pixels, _)| pixels).collect::<Vec<_>>(), [2]);
     stage.finish();
 }
