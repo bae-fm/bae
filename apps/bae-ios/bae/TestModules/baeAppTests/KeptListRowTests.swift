@@ -29,9 +29,10 @@ final class KeptListRowTests: HostedTestCase {
     }
 }
 
+/// The names a test's rows show, which the test changes.
 @MainActor
 @Observable
-private final class ShownNames {
+final class ShownNames {
     var shown: [String]
     @ObservationIgnored
     var keepsTopRow = false

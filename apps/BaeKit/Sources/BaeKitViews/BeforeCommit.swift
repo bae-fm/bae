@@ -41,4 +41,52 @@
             work = nil
         }
     }
+#else
+    import UIKit
+
+    /// Runs work once SwiftUI's update has ended, and before Core Animation
+    /// commits the frame that shows it.
+    ///
+    /// SwiftUI can update its views as the hosting view around them lays out,
+    /// which can be within Core Animation's commit, too late for a run loop
+    /// observer. A layout goes on to the views inside once a view has laid
+    /// out, so the work runs as a view in the scroll view does.
+    @MainActor
+    final class BeforeCommit {
+        private let view = WorkingView()
+
+        /// Run the work in the layouts of `scrollView`.
+        func join(_ scrollView: UIScrollView) {
+            scrollView.addSubview(view)
+        }
+
+        func run(_ work: @escaping () -> Void) {
+            view.work = work
+            view.setNeedsLayout()
+        }
+
+        func cancel() {
+            view.work = nil
+        }
+    }
+
+    /// A view that shows nothing and runs `work` as it lays out.
+    private final class WorkingView: UIView {
+        var work: (() -> Void)?
+
+        init() {
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let work else { return }
+            self.work = nil
+            work()
+        }
+    }
 #endif

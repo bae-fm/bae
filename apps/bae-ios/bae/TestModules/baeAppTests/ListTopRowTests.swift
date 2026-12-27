@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitStore
+import BaeKitViews
 import FakeCore
 import IosStorage
 import SwiftUI
@@ -508,6 +509,47 @@ extension ListTopRowTests {
         let before = scroll.contentOffset.y
         await DisplayFrames.wait(2)
         XCTAssertGreaterThan(scroll.contentOffset.y, before)
+    }
+}
+
+/// A scroll asks for a layout, and that layout can be what has SwiftUI take the
+/// rows that arrived. The scroll view then hears of them before the layout has
+/// moved their views.
+extension ListTopRowTests {
+    @MainActor
+    func testRowsThatArriveAsAScrollLaysOutLeaveTheTopRowInPlace() async throws {
+        let step: CGFloat = 7
+        let names = ShownNames(Self.numbered("Composer", 200))
+        let screen = try await HostedScreen.viewOnFakeHost(NamedRows(names: names), for: self)
+        try await screen.scroll(1000)
+        try await screen.untilSettled("the list to scroll")
+        let scroll = try screen.scrollViewUnderMiddle()
+        // The list builds rows off screen too, and places none of those yet.
+        let rows = rowTops("Composer ", on: screen)
+            .filter { screen.window.bounds.minY..<screen.window.bounds.maxY ~= $0.value }
+
+        names.shown = Self.numbered("Added", 60) + names.shown
+        scroll.contentOffset.y += step
+        screen.window.layoutIfNeeded()
+
+        _ = try assertMoved("Composer ", on: screen, from: rows) { $0 == -step }
+    }
+}
+
+private struct NamedRows: View {
+    let names: ShownNames
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(names.shown, id: \.self) { name in
+                    Text(verbatim: name)
+                        .frame(height: 56)
+                        .keptRow(id: name)
+                }
+            }
+        }
+        .keepsTopRow(reading: { nil }, revision: { names.shown })
     }
 }
 
