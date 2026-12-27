@@ -46,6 +46,7 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.HEART_ALBUM, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_ALBUM_OPTIONS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_CATALOG_LINK_WITH_NO_APP, 13, NOTICE_SCROLLS_INTO_VIEW),
+            WorkBudgets.FrameException(Interaction.OPEN_DISCOGS_NOTICE_WITH_NO_APP, 12, NOTICE_SCROLLS_INTO_VIEW),
             WorkBudgets.FrameException(Interaction.OPEN_GALLERY, 6, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_RATING_SHEET, 36, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_RELEASE_SHEET, 32, MEASURED),

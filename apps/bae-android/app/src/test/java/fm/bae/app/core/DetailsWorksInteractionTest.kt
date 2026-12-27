@@ -11,13 +11,14 @@ import fm.bae.app.OTHER_SUITE_ALBUM
 import fm.bae.app.SECOND_PART
 import fm.bae.app.SuiteFakeApp
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The person's interactions with the works in an album's details, in the app's own activity over a fake core that
- * answers the album's details and the page of the work a part belongs to.
+ * The person's interactions with an album's details (its works, a catalog link and the Discogs data notice), in the
+ * app's own activity over a fake core that answers the album's details and the page of the work a part belongs to.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = SuiteFakeApp::class, qualifiers = "w411dp-h914dp")
@@ -50,5 +51,34 @@ class DetailsWorksInteractionTest : InteractionOnFake() {
             action = { compose.onNodeWithText("Discogs").performClick() },
             shows = { compose.onNodeWithText(NO_APP).assertIsDisplayed() },
         )
+    }
+
+    @Test
+    fun aTapOnTheDiscogsNoticeOpensItsPage() {
+        openAlbum(OTHER_SUITE_ALBUM)
+        compose.list().performScrollToNode(hasText(DISCOGS_NOTICE))
+        compose.waitForIdle()
+        perform(
+            Interaction.OPEN_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText(DISCOGS_NOTICE).performClick() },
+            shows = { assertEquals("https://example.com/discogs", compose.openedAddress()) },
+        )
+    }
+
+    @Test
+    fun aDiscogsNoticeThatNoAppOpensSaysSo() {
+        openAlbum(OTHER_SUITE_ALBUM)
+        compose.list().performScrollToNode(hasText(DISCOGS_NOTICE))
+        compose.waitForIdle()
+        compose.refuseToOpenPages()
+        perform(
+            Interaction.OPEN_DISCOGS_NOTICE_WITH_NO_APP,
+            action = { compose.onNodeWithText(DISCOGS_NOTICE).performClick() },
+            shows = { compose.onNodeWithText(NO_APP).assertIsDisplayed() },
+        )
+    }
+
+    private companion object {
+        const val DISCOGS_NOTICE = "Data provided by Discogs."
     }
 }

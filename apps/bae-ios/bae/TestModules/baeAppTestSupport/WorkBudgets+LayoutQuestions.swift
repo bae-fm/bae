@@ -144,6 +144,7 @@ extension WorkBudgets {
         .showAlbumReleaseDetails: 81,
         .openArtistFromAlbumDetails: 121,
         .openWorkFromAlbumDetails: 112,
+        .openDiscogsPageFromAlbumDetails: 0,
         .openAlbumGallery: 71,
         .pickAlbumPicture: 6,
         .galleryStrip(.widenedThumbnail): 30,

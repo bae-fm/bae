@@ -11,20 +11,16 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.shots.noDetailsOpens
 import fm.bae.app.shots.releaseDetails
 import fm.bae.app.shots.shotWording
 import fm.bae.app.ui.TestTheme
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -35,8 +31,6 @@ import org.robolectric.annotation.GraphicsMode
 class AndroidDiscogsDataNoticeTest {
     @get:Rule
     val compose = createComposeRule()
-
-    private val application = shadowOf(ApplicationProvider.getApplicationContext<Application>())
 
     /** The Discogs catalog link's own address, as for a release read from Discogs. */
     private val discogsPage: Uri = Uri.parse("https://example.com/discogs")
@@ -53,25 +47,6 @@ class AndroidDiscogsDataNoticeTest {
     }
 
     @Test
-    fun aTapOpensThePage() {
-        show(discogsPage)
-
-        notice().performClick()
-
-        assertEquals(discogsPage, application.nextStartedActivity.data)
-    }
-
-    @Test
-    fun aPageThatNoAppOpensIsReportedOnce() {
-        application.checkActivities(true)
-        show(discogsPage)
-
-        notice().performClick()
-
-        compose.onAllNodesWithText("No app on this device opened the page.").assertCountEquals(1)
-    }
-
-    @Test
     fun aReleaseWithNoPageHasNoNotice() {
         show(page = null)
 
@@ -82,6 +57,7 @@ class AndroidDiscogsDataNoticeTest {
 
     private fun show(page: Uri?) {
         val details = releaseDetails()
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 AndroidReleaseDetails(
@@ -92,9 +68,11 @@ class AndroidDiscogsDataNoticeTest {
                 )
             }
         }
+        compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
     }
 
     private companion object {
         const val NOTICE = "Data provided by Discogs."
+        const val SETTLE_MILLIS = 100L
     }
 }

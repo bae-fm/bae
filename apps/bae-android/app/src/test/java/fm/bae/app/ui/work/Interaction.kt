@@ -829,6 +829,12 @@ enum class Interaction(
     /** A tap on a catalog link in an album's details that no app can open says so under its row. */
     OPEN_CATALOG_LINK_WITH_NO_APP,
 
+    /** A tap on the Discogs data notice in an album's details opens the Discogs page. */
+    OPEN_DISCOGS_NOTICE,
+
+    /** A tap on the Discogs data notice that no app can open says so under the notice. */
+    OPEN_DISCOGS_NOTICE_WITH_NO_APP,
+
     /** See all on the Works section of a person's page lists every work. */
     OPEN_WORKS_SECTION,
 

@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
+import Foundation
 
 enum AlbumPageFixture {
     static let album = BridgeAlbum(
@@ -60,7 +61,8 @@ enum AlbumPageFixture {
         multipleReleases: Bool = false,
         alternate: Bool = false,
         cover: BridgeImageRef? = nil,
-        extended: Bool = false
+        extended: Bool = false,
+        discogsPage: URL? = nil
     ) -> FakeAlbumPage {
         let release = BridgeRelease(
             id: alternate ? alternateRelease : album.primaryReleaseId,
@@ -86,6 +88,8 @@ enum AlbumPageFixture {
             name: .named(name: "Field pressing"),
             holdsCurrentTrack: false
         )
+        var shownDetails = details
+        shownDetails.head.discogsPage = discogsPage
         return FakeAlbumPage(
             page: AlbumPageValue(
                 head: BridgeAlbumHead(album: album, rating: rating),
@@ -99,7 +103,7 @@ enum AlbumPageFixture {
                 trackList: trackList(alternate: alternate, extended: extended)
             ),
             storage: storage,
-            details: details,
+            details: shownDetails,
             credits: [
                 trackId: BridgeTrackCredits(
                     trackId: trackId,

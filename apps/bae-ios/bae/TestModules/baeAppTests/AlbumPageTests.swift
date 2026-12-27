@@ -274,6 +274,21 @@ final class AlbumPageTests: HostedTestCase {
 
 extension AlbumPageTests {
     @objc
+    func testTheDiscogsNoticeInTheDetailsOpensItsPage() async throws {
+        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
+        var opened: [URL] = []
+        let (_, screen) = try await albumScreen(
+            pages: [AlbumPageFixture.page(extended: true, discogsPage: page)],
+            openURL: { opened.append($0) }
+        )
+        try await screen.scrollToEnd()
+        try await screen.checkWork(.openDiscogsPageFromAlbumDetails) {
+            try await screen.tap(.any(starting: "Data provided by Discogs."))
+        }
+        XCTAssertEqual(opened, [page])
+    }
+
+    @objc
     func testADeleteThatEndsUnderTheArtistPageClosesBothPages() async throws {
         let (library, screen) = try await albumScreen(
             pages: [AlbumPageFixture.page(extended: true)],
@@ -478,7 +493,8 @@ extension AlbumPageTests {
         change: FakeAlbumChange? = nil,
         gallery: (@Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery)? = nil,
         pictureBytes: Data? = nil,
-        tileLevels: BridgePictureTiles? = nil
+        tileLevels: BridgePictureTiles? = nil,
+        openURL: (@MainActor (URL) -> Void)? = nil
     ) async throws -> (FakeLibrary, HostedScreen) {
         let primary = try XCTUnwrap(pages.first)
         let library = FakeLibrary(
@@ -500,6 +516,7 @@ extension AlbumPageTests {
         let screen = try await HostedScreen.fakeLibrary(
             library,
             showing: "Lantern Survey, Ternlow Quartet",
+            openURL: openURL,
             for: self
         )
         try await screen.tap(Self.tile)
