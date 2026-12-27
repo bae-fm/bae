@@ -57,9 +57,13 @@ struct SidePaneDirectionTests {
         }
     }
 
-    /// Import's section follows the slide frame by frame, so the test holds
-    /// the window's clock and reads the section and the pane's presentation
-    /// layer at places along the slide.
+    /// Import's section follows the slide frame by frame: each tick of the
+    /// window's display link lays it out beside where the pane's presentation
+    /// layer then stands. The test keeps the window's clock stopped and moves
+    /// it along the slide, so that it reads the pane's layer at the moment the
+    /// tick did, however long the Mac takes between the two. Core Animation
+    /// reports no motion started on a stopped clock, and the test needs no
+    /// report: the presentation layer follows the committed spring.
     @Test("Import keeps the window's right edge while the pane slides")
     func importKeepsTheRightEdgeWhileThePaneSlides() async throws {
         try await GridWindow.openFake(
@@ -76,7 +80,10 @@ struct SidePaneDirectionTests {
                 var partway = 0
                 try await run.window.holdingMotion { clock in
                     try run.click(centerOf: queue)
-                    try await clock.startMotions()
+                    // The display link ticks from the layout that starts the
+                    // slide, so these ticks follow the commit of the pane's
+                    // spring.
+                    try await Self.waitForTicks(of: run)
                     for _ in 1...8 {
                         clock.advance(by: 0.05)
                         try await Self.waitForTicks(of: run)
