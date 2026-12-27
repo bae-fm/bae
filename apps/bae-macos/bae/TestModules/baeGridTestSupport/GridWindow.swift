@@ -42,6 +42,9 @@ enum GridWindowContent {
     case mainWindow
     /// `mainWindow` while the system reduces motion.
     case reducedMotionMainWindow
+    /// `mainWindow` in a window that never takes the key focus
+    /// (`HarnessWindow.open`).
+    case mainWindowWithoutKeyFocus
     /// The primary window over a test's session, including the File menu's
     /// library commands and the screens the session shows as it changes.
     case primaryWindow(AppDelegate)
@@ -64,14 +67,12 @@ private struct GridSystemRequests {
 /// The session whose content a grid test hosts.
 @MainActor
 private enum GridWindowSession {
-    /// A test's own window can become key unless `takesKey` is false
-    /// (`HarnessWindow.open`).
-    case fake(FakeApp, GridWindowContent, takesKey: Bool = true)
+    case fake(FakeApp, GridWindowContent)
     case smoke(AppDelegate)
 
     var fake: FakeApp? {
         switch self {
-        case .fake(let app, _, _): app
+        case .fake(let app, _): app
         case .smoke: nil
         }
     }
@@ -80,11 +81,20 @@ private enum GridWindowSession {
     /// that shows one library throughout.
     var delegate: AppDelegate? {
         switch self {
-        case .fake(_, .primaryWindow(let delegate), _), .smoke(let delegate):
+        case .fake(_, .primaryWindow(let delegate)), .smoke(let delegate):
             delegate
-        case .fake(_, .mainWindow, _), .fake(_, .reducedMotionMainWindow, _),
-            .fake(_, .library, _), .fake(_, .reducedMotionLibrary, _):
+        case .fake(_, .mainWindow), .fake(_, .reducedMotionMainWindow),
+            .fake(_, .mainWindowWithoutKeyFocus), .fake(_, .library),
+            .fake(_, .reducedMotionLibrary):
             nil
+        }
+    }
+
+    /// Whether the app's main window can take the key focus.
+    private var mainWindowTakesKey: Bool {
+        switch self {
+        case .fake(_, .mainWindowWithoutKeyFocus): false
+        case .fake, .smoke: true
         }
     }
 
@@ -93,8 +103,8 @@ private enum GridWindowSession {
     @ViewBuilder
     private func withMotionSetting(_ content: some View) -> some View {
         switch self {
-        case .fake(_, .reducedMotionMainWindow, _),
-            .fake(_, .reducedMotionLibrary, _):
+        case .fake(_, .reducedMotionMainWindow),
+            .fake(_, .reducedMotionLibrary):
             content.layerEnvironment { $0.reducingMotion(true) }
         case .fake, .smoke:
             content
@@ -109,10 +119,11 @@ private enum GridWindowSession {
         debounceClock: any Clock<Duration>
     ) -> HostingWindowController {
         switch self {
-        case .fake(let app, .mainWindow, let takesKey),
-            .fake(let app, .reducedMotionMainWindow, let takesKey):
+        case .fake(let app, .mainWindow),
+            .fake(let app, .reducedMotionMainWindow),
+            .fake(let app, .mainWindowWithoutKeyFocus):
             return app.mainWindow(
-                takesKey: takesKey,
+                takesKey: mainWindowTakesKey,
                 content: withMotionSetting(MacMainWindowContainer())
                     .recordingOpenedLinks(in: requests.openedLinks),
                 layoutDirection: layoutDirection,
@@ -120,8 +131,8 @@ private enum GridWindowSession {
                 filePanels: requests.panels,
                 debounceClock: debounceClock
             )
-        case .fake(let app, .library, let takesKey),
-            .fake(let app, .reducedMotionLibrary, let takesKey):
+        case .fake(let app, .library),
+            .fake(let app, .reducedMotionLibrary):
             return HostingWindowController(
                 content: app.primaryContent(
                     MainWindowChrome { withMotionSetting(LibraryOnly()) }
@@ -135,21 +146,11 @@ private enum GridWindowSession {
                 contentSize: size.size,
                 sizing: [],
                 bridging: [],
-                window: {
-                    PointerOutsideWindow.around($0, takesKey: takesKey)
-                },
+                window: { PointerOutsideWindow(contentViewController: $0) },
                 configureWindow: { $0.showOnlyWindowButtons() },
                 onClose: {}
             )
-        case .fake(_, .primaryWindow(let delegate), let takesKey):
-            // The app makes its own primary window, which takes the key focus.
-            precondition(takesKey, "the app's primary window can become key")
-            return PrimaryWindow.controller(
-                over: delegate,
-                recorder: recorder,
-                panels: requests.panels
-            )
-        case .smoke(let delegate):
+        case .fake(_, .primaryWindow(let delegate)), .smoke(let delegate):
             return PrimaryWindow.controller(
                 over: delegate,
                 recorder: recorder,
@@ -432,11 +433,8 @@ extension GridWindow {
         )
     }
 
-    /// `openFake` over the library `handle` answers for. `takesKey` is the
-    /// window's (`HarnessWindow.open`).
     static func openFake<Result>(
         _ size: GridWindowSize,
-        takesKey: Bool = true,
         hosting content: GridWindowContent = .mainWindow,
         layoutDirection: LayoutDirection = .leftToRight,
         handle: @autoclosure () throws -> FakeAppHandle,
@@ -449,7 +447,7 @@ extension GridWindow {
             try await FakeApp.with(handle: handle()) { app in
                 try await withWindow(
                     size,
-                    session: .fake(app, content, takesKey: takesKey),
+                    session: .fake(app, content),
                     layoutDirection: layoutDirection,
                     minimumCardRows: minimumCardRows,
                     debounceClock: debounceClock,

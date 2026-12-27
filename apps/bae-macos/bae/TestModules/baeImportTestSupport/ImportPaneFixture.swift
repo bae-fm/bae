@@ -114,7 +114,7 @@ enum ImportPaneFixture {
     ) async throws {
         try await GridWindow.openFake(
             .landscape,
-            takesKey: takesKey,
+            hosting: takesKey ? .mainWindow : .mainWindowWithoutKeyFocus,
             handle: handle(
                 candidate: candidate,
                 offers: offers,

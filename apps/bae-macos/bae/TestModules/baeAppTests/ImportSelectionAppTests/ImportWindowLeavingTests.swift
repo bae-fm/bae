@@ -24,7 +24,7 @@ struct ImportWindowLeavingTests {
     func importingGoesOnAfterSwitching() async throws {
         try await GridWindow.openFake(
             .landscape,
-            takesKey: false,
+            hosting: .mainWindowWithoutKeyFocus,
             handle: ImportPaneFixture.handle { fake in
                 fake.candidates.write.change { $0 = { _, before in before } }
             },
