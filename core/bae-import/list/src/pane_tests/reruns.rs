@@ -44,15 +44,21 @@ async fn a_scan_of_another_folder_leaves_the_pane_s_read_unmarked() {
 /// statistics.
 #[tokio::test]
 async fn a_scan_of_other_folders_leaves_five_pane_reads_unmarked() {
-    use bae_store::test_fixtures::kept_store::{create_kept, open_kept};
-
     let temp = bae_util::test_files::TestFolder::new();
-    let (app, keychain) = (temp.create_folder("app"), temp.join("keychain"));
     let clock: coven::ClockRef = std::sync::Arc::new(coven::FixedClock::new(fixed_now().into()));
     let root = &bae_import_base::watched_path::host_root("/music");
     let (shown, key) = album(root, "shown", 12, 1, 0);
 
-    let db = create_kept(crate::TEST_SCHEMA, &app, &keychain, clock.clone()).await;
+    let sources = bae_store::TestSources::on(&clock);
+    let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
+        crate::TEST_SCHEMA,
+        temp.path(),
+        &sources,
+        |builder| builder,
+    )
+    .await;
+    let id = handle.store_id();
+    let db = bae_store::test_devices::store_under(handle, clock.clone());
     let tables = bae_import_tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(root).await.unwrap();
     let generation =
@@ -66,8 +72,13 @@ async fn a_scan_of_other_folders_leaves_five_pane_reads_unmarked() {
     }
     drop(reads);
     db.close().await.unwrap();
+    drop((tables, db));
 
-    let db = open_kept(crate::TEST_SCHEMA, &app, &keychain, db.store_id(), clock).await;
+    let handle = bae_store::configure_store(sources.builder(&installation), crate::TEST_SCHEMA)
+        .open(id, |_| ())
+        .await
+        .unwrap();
+    let db = bae_store::test_devices::store_under(handle, clock);
     let tables = bae_import_tables::ImportTables::new(db.clone());
     let generation =
         tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
