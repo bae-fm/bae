@@ -1774,7 +1774,7 @@ tests = [
     "apps/bae-gpui/src/desktop_strings_tests.rs::reader_actions_follow_identity",
     "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_closes_the_window",
     "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_copies_details",
-    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_escape_closes_details",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_escape_keeps_details",
     "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_opens_details",
     "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_refreshes_the_notice_on_activation",
 ]

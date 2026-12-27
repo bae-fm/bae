@@ -173,7 +173,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let AppScreen::StartupFailure(view) = &self.screen else {
             return Err(io::Error::other("The player did not show the startup notice").into());
         };
-        view.update(cx, |view, cx| view.set_details(true, window, cx));
+        let open = view
+            .read(cx)
+            .details(cx)
+            .ok_or_else(|| io::Error::other("The startup notice has no causes"))?;
+        open(window, cx);
         Ok(())
     }
 
@@ -242,13 +246,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
             }
             .element(theme, self.strings.read(cx), cx),
         };
-        let frame = match &self.screen {
-            AppScreen::StartupFailure(failure) => {
-                frame.children(StartupFailure::overlay(failure, theme, cx))
-            }
-            _ => frame,
-        };
-        // Drawn last, so that an alert covers the startup notice too.
+        // Drawn last, so that an alert covers the screen.
         let frame = frame.child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus)
             .on_action(move |_: &ToggleWindowMaximized, window, _| {
@@ -472,28 +470,21 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     let strings = Strings::new(initial.resolve(), bugs).into_entity(cx);
     focus::bind_keys(cx);
     let bundled_fonts = font_failure.is_none();
+    let failures: Vec<String> = font_failure.into_iter().chain(locale_failure).collect();
     move |window, cx| {
         window_titles::set_window_title(window, WINDOW_TITLE, cx);
         let theme = window_theme(window, cx);
-        let opening = match (&font_failure, &locale_failure) {
-            (None, None) => AppScreen::Loading(LoadingWork::FindingLibraries),
-            (fonts, locale) => {
-                let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
-                AppScreen::StartupFailure(cx.new(|cx| {
-                    StartupFailure::new(strings.clone(), theme.clone(), fonts.is_none(), causes, cx)
-                }))
-            }
-        };
         // The Windows workflow reads the rendered window's adapter from
         // stdout. A startup error screen must not pass the launch check.
         #[cfg(all(windows, bae_windows_launch_test))]
         {
-            let started = matches!(opening, AppScreen::Loading(_));
+            let started = failures.is_empty();
+            let reported = failures.clone();
             window.on_next_frame(move |window, cx| {
                 use std::io::Write;
 
                 let mut output = io::stdout().lock();
-                for cause in font_failure.iter().chain(&locale_failure) {
+                for cause in &reported {
                     if let Err(error) = writeln!(output, "bae could not start. {cause}") {
                         diagnostics::log_failure("Report the startup failure", &error);
                     }
@@ -576,12 +567,27 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             let error_alert = cx.new(|cx| {
                 ErrorAlert::new(alert.clone(), presentations.clone(), strings.clone(), window, cx)
             });
+            let screen = if failures.is_empty() {
+                AppScreen::Loading(LoadingWork::FindingLibraries)
+            } else {
+                let failure = cx.new(|cx| {
+                    StartupFailure::new(
+                        strings.clone(),
+                        theme.clone(),
+                        bundled_fonts,
+                        failures.join("\n"),
+                        presentations.downgrade(),
+                        cx,
+                    )
+                });
+                AppScreen::StartupFailure(failure)
+            };
             let mut root = RootView {
                 focus,
                 strings,
                 theme,
                 reporter: library_reporter,
-                screen: opening,
+                screen,
                 welcome: None,
                 setup_bar: None,
                 add_library: None,

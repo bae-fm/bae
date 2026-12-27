@@ -295,12 +295,11 @@ impl RootView {
     ) {
         let strings = self.strings.clone();
         let theme = self.theme.clone();
-        self.set_screen(
-            AppScreen::StartupFailure(
-                cx.new(|cx| StartupFailure::host_failure(strings, theme, category, causes, cx)),
-            ),
-            cx,
-        );
+        let presentations = self.presentations.downgrade();
+        let failure = cx.new(|cx| {
+            StartupFailure::host_failure(strings, theme, category, causes, presentations, cx)
+        });
+        self.set_screen(AppScreen::StartupFailure(failure), cx);
     }
 }
 

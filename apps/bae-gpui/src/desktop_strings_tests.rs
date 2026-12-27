@@ -147,14 +147,18 @@ async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
+async fn startup_locale_failure_escape_keeps_details(cx: &mut TestAppContext) {
     let (mut visual, counter) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
     assert!(visual.debug_bounds("alert").is_some());
 
-    // GPUI redraws for keyboard focus styling before Escape dismisses the alert.
+    // Escape presses an alert's Cancel button, and these details have OK alone. GPUI redraws
+    // for keyboard focus styling.
     assert_render_budget(cx, &counter, 2, || visual.simulate_keystrokes("escape"));
+    assert!(visual.debug_bounds("alert").is_some());
 
+    click(&mut visual, "alert-answer-0");
+    visual.run_until_parked();
     assert!(visual.debug_bounds("alert").is_none());
     assert!(visual.debug_bounds("startup-details").is_some());
 }
@@ -275,7 +279,7 @@ async fn the_window_opens_with_the_root_view_and_the_title_bae(cx: &mut TestAppC
 async fn reader_actions_follow_identity(cx: &mut TestAppContext) {
     let (mut visual, counter) = startup_failure_window(cx).await;
     assert_render_budget(cx, &counter, 2, || click(&mut visual, "startup-details"));
-    assert_render_budget(cx, &counter, 2, || visual.simulate_keystrokes("escape"));
+    assert_render_budget(cx, &counter, 3, || click(&mut visual, "alert-answer-0"));
     visual.simulate_accessibility_activation();
     visual.update(|window, _| {
         let tree = window.debug_a11y_tree_json().unwrap();

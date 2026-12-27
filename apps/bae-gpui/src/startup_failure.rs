@@ -1,21 +1,20 @@
-use std::{borrow::Cow, rc::Rc};
+use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, StatusTone},
+    bridge_words::{BridgeText, DisplayError, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeErrorCategory,
 };
 use gpui::{
-    div, AnyElement, App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, Window,
+    AnyElement, App, Context, Div, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    WeakEntity, Window,
 };
 
 use bae_gpui_bae_kit_views::{
-    control::Control, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice,
-    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
+    error_details_opener, GpuiNotice, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
+    Presentations, WindowAction,
 };
 
 pub(super) struct StartupFailure {
@@ -24,10 +23,10 @@ pub(super) struct StartupFailure {
     bundled_fonts: bool,
     category: Option<BridgeErrorCategory>,
     causes: String,
-    details_open: bool,
     details_button: FocusHandle,
-    copy_button: FocusHandle,
-    dismiss_button: FocusHandle,
+    /// The window's stack, which shows the details. The window's view keeps the stack and this
+    /// screen, so the screen holds the stack weakly.
+    presentations: WeakEntity<Presentations>,
 }
 
 impl StartupFailure {
@@ -36,6 +35,7 @@ impl StartupFailure {
         theme: Entity<GpuiWindowTheme>,
         bundled_fonts: bool,
         causes: String,
+        presentations: WeakEntity<Presentations>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
@@ -46,10 +46,8 @@ impl StartupFailure {
             bundled_fonts,
             category: None,
             causes,
-            details_open: false,
             details_button: cx.focus_handle().tab_stop(true),
-            copy_button: cx.focus_handle().tab_stop(true),
-            dismiss_button: cx.focus_handle().tab_stop(true),
+            presentations,
         }
     }
 
@@ -58,9 +56,10 @@ impl StartupFailure {
         theme: Entity<GpuiWindowTheme>,
         category: Option<BridgeErrorCategory>,
         causes: String,
+        presentations: WeakEntity<Presentations>,
         cx: &mut Context<Self>,
     ) -> Self {
-        Self { category, ..Self::new(strings, theme, true, causes, cx) }
+        Self { category, ..Self::new(strings, theme, true, causes, presentations, cx) }
     }
 
     fn secure_storage(&self) -> bool {
@@ -87,18 +86,25 @@ impl StartupFailure {
         }
     }
 
-    pub(super) fn set_details(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if self.details_open == open {
-            return;
-        }
-        self.details_open = open;
-        let focus = if open { &self.dismiss_button } else { &self.details_button };
-        window.focus(focus, cx);
-        cx.notify();
+    /// What the notice's Details does: show the causes in an alert under the category's line.
+    pub(super) fn details(&self, cx: &App) -> Option<WindowAction> {
+        let category = self.category_line(cx);
+        let error = DisplayError {
+            detail: Some(self.causes.clone()),
+            offers_retry: false,
+            ..DisplayError::new(category.clone())
+        };
+        error_details_opener(
+            &error,
+            self.title(cx).into_owned().into(),
+            Some(category.into()),
+            self.presentations.clone(),
+            &self.strings,
+        )
     }
 
     fn notice(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
-        let open = cx.listener(|view, _: &(), window, cx| view.set_details(true, window, cx));
+        let details = self.details(cx);
         let strings = self.strings.read(cx);
         let line = if self.secure_storage() {
             text!(strings, Core, "ui.load_error.secure_storage.line")
@@ -116,58 +122,14 @@ impl StartupFailure {
             StatusTone::Danger,
             NoticeLook::Centered(Default::default()),
         );
-        notice.details = Some(NoticeDetails {
+        notice.details = details.map(|open| NoticeDetails {
             opening: NoticeOpening::Button,
             focus: self.details_button.clone(),
-            tab_stop: !self.details_open,
-            open: Rc::new(move |window, cx| open(&(), window, cx)),
+            tab_stop: true,
+            open,
         });
         notice.bundled_fonts = self.bundled_fonts;
         notice.element(theme, strings, cx)
-    }
-
-    pub(super) fn overlay(view: &Entity<Self>, theme: GpuiTheme, cx: &mut App) -> Option<Div> {
-        view.read(cx).details_open.then(|| view.update(cx, |view, cx| view.details(theme, cx)))
-    }
-
-    fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
-        let strings = self.strings.read(cx);
-        let dismiss = cx.listener(|view, _: &(), window, cx| view.set_details(false, window, cx));
-        let ok = GpuiAlertButton::new(
-            Control::new(
-                "dismiss-startup-details",
-                text!(strings, Localizable, "OK"),
-                &self.dismiss_button,
-            ),
-            AlertButtonRole::Action,
-            move |window, cx| dismiss(&(), window, cx),
-        );
-        div()
-            .absolute()
-            .inset_0()
-            .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
-                if event.keystroke.key == "escape" {
-                    view.set_details(false, window, cx);
-                    cx.stop_propagation();
-                }
-            }))
-            .child(GpuiAlert {
-                theme,
-                title: self.title(cx).into(),
-                message: Some(self.category_line(cx).into()),
-                spinner: false,
-                details: Some(GpuiErrorDetails::new(
-                    self.causes.clone().into(),
-                    None,
-                    text!(strings, Localizable, "Copy details").into(),
-                    self.copy_button.clone(),
-                    TextDirection::translated(strings),
-                )),
-                suppression: None,
-                actions: vec![ok],
-                bundled_fonts: self.bundled_fonts,
-                dimmed: true,
-            })
     }
 
     fn text_style(&self, style: GpuiThemeTextStyle) -> Div {
