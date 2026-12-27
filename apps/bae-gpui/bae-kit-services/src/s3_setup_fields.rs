@@ -1,6 +1,6 @@
-use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeSaveSyncConfig, BridgeStorageFailure,
-};
+use bae_gpui_bae_kit::{BridgeError, BridgeSaveSyncConfig, BridgeStorageFailure};
+
+use crate::storage_failure::storage_failure;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum S3SetupField {
@@ -89,14 +89,5 @@ impl S3SetupFields {
             }
             _ => None,
         }
-    }
-}
-
-fn storage_failure(error: &BridgeError) -> Option<&BridgeStorageFailure> {
-    match error {
-        BridgeError::Diagnostic { category: BridgeErrorCategory::Storage { failure }, .. } => {
-            Some(failure)
-        }
-        _ => None,
     }
 }

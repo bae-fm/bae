@@ -65,6 +65,7 @@ mod queue;
 mod release_editing;
 mod release_editor;
 mod source_menu_model;
+mod storage_failure;
 mod storage_folder_browser;
 mod storage_manager;
 mod storage_reads;

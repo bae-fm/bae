@@ -3,10 +3,12 @@ use std::{future::Future, pin::Pin, rc::Rc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayName, strings::Strings, text, BridgeCloudProvider, BridgeError,
-    BridgeErrorCategory, BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
+    BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, EventEmitter, Task};
+
+use crate::storage_failure::storage_failure;
 
 type ProviderAnswer<V> = Pin<Box<dyn Future<Output = Result<V, BridgeError>>>>;
 
@@ -240,15 +242,7 @@ impl StorageFolderBrowser {
     }
 
     pub fn place(&mut self, error: &BridgeError, cx: &mut Context<Self>) -> bool {
-        if matches!(
-            error,
-            BridgeError::Diagnostic {
-                category: BridgeErrorCategory::Storage {
-                    failure: BridgeStorageFailure::OwnLocationRequired
-                },
-                ..
-            }
-        ) {
+        if matches!(storage_failure(error), Some(BridgeStorageFailure::OwnLocationRequired)) {
             if let Some(folder) = self.selected() {
                 self.not_empty = Some(folder.location.clone());
                 cx.notify();
@@ -289,13 +283,8 @@ impl StorageFolderBrowser {
                     Err(error)
                         if making
                             && matches!(
-                                error,
-                                BridgeError::Diagnostic {
-                                    category: BridgeErrorCategory::Storage {
-                                        failure: BridgeStorageFailure::AlreadyExists
-                                    },
-                                    ..
-                                }
+                                storage_failure(&error),
+                                Some(BridgeStorageFailure::AlreadyExists)
                             ) =>
                     {
                         browser.name_taken = true;
