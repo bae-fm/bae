@@ -17,6 +17,7 @@
             feed = PlaylistIdFeed(
                 line: line,
                 name: "PlaylistHeadSubscription",
+                read: .head,
                 state: state
             ) { BridgePlaylistHeadSnapshot(id: $0, value: state.head($0)) }
             super.init(noHandle: PlaylistHeadSubscription.NoHandle())

@@ -61,6 +61,41 @@ struct PlaylistInteractionTests {
         }
     }
 
+    @Test("A header read that fails says so and shows no track")
+    func aHeaderReadThatFailsSaysSoAndShowsNoTrack() async throws {
+        let playlists = FakePlaylistState.household()
+        let busy = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "Test failure"
+        )
+        let failure = "Could not read your library"
+        try await Fixture.openPlaylistPage(of: playlists) { run, _ in
+            playlists.fail(.head, of: Self.id, with: busy)
+            try await run.settled("the failure to show") {
+                try run.lists(failure)
+            }
+            #expect(try !run.lists(Self.name), "\(run.shownWords())")
+            for entry in Self.entries {
+                #expect(try !run.lists(entry), "\(run.shownWords())")
+            }
+
+            // With both reads failed, the page says so once.
+            playlists.fail(.entries, of: Self.id, with: busy)
+            try await run.settled()
+            #expect(try run.texts().filter { $0.text == failure }.count == 1)
+
+            // A later answer of the reads shows the page again.
+            try playlists.rename(Self.id, to: "Night Walk")
+            try await run.settled("the page to show again") {
+                try run.lists("Night Walk")
+            }
+            for entry in Self.entries {
+                #expect(try run.lists(entry), "\(run.shownWords())")
+            }
+            #expect(try !run.lists(failure), "\(run.shownWords())")
+        }
+    }
+
     @Test("Back to Playlists returns to the list")
     func backReturnsToTheList() async throws {
         try await Fixture.openPlaylistPage { run, line in

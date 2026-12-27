@@ -48,6 +48,12 @@
             case moveEntry
         }
 
+        /// A read of a playlist's page that a test can have fail.
+        public enum PageRead: Sendable {
+            case head
+            case entries
+        }
+
         private let lock = NSLock()
         private var held: [Playlist]
         private var observers: [@Sendable () -> Void] = []
@@ -57,8 +63,8 @@
         private var made = 0
         private var positions = 0
         private var refusals: [Write: BridgeError] = [:]
-        private var entriesFailureObservers:
-            [@Sendable (String, BridgeError) -> Void] = []
+        private var pageFailureObservers:
+            [@Sendable (PageRead, String, BridgeError) -> Void] = []
         private var addTargetsFailure: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
@@ -196,17 +202,24 @@
             lock.withLock { addTargetsFailure }
         }
 
-        func observeEntriesFailures(
-            _ observer: @escaping @Sendable (String, BridgeError) -> Void
+        /// Call `observer` with each read of a playlist's page that a test
+        /// fails.
+        func observePageFailures(
+            _ observer:
+                @escaping @Sendable (PageRead, String, BridgeError) -> Void
         ) {
-            lock.withLock { entriesFailureObservers.append(observer) }
+            lock.withLock { pageFailureObservers.append(observer) }
         }
 
-        /// Fails the open read of the entries of the playlist `id` with
-        /// `error` as its next answer, as core's live read fails.
-        public func failEntriesRead(of id: String, with error: BridgeError) {
-            let observers = lock.withLock { entriesFailureObservers }
-            for observer in observers { observer(id, error) }
+        /// Fails the open `read` of the playlist `id` with `error` as its next
+        /// answer, as core's live read fails.
+        public func fail(
+            _ read: PageRead,
+            of id: String,
+            with error: BridgeError
+        ) {
+            let observers = lock.withLock { pageFailureObservers }
+            for observer in observers { observer(read, id, error) }
         }
 
         /// The error a test gave to refuse `write` with, if it gave one.

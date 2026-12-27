@@ -69,7 +69,7 @@ struct PlaylistDragTests {
                 try await run.settled("core to receive the move") {
                     !run.calls("movePlaylistEntry").isEmpty
                 }
-                playlists.failEntriesRead(of: Self.id, with: Self.busy)
+                playlists.fail(.entries, of: Self.id, with: Self.busy)
                 try await run.settled("the failure to show") {
                     try run.lists("Could not read your library")
                 }
@@ -78,6 +78,43 @@ struct PlaylistDragTests {
                 }
                 #expect(line.handOnHeld(call: "movePlaylistEntry"))
                 try await run.settled()
+            }
+        }
+    }
+
+    @Test("A header read that fails during a drag ends the drag")
+    func aHeaderReadThatFailsDuringADragEndsTheDrag() async throws {
+        let playlists = FakePlaylistState.household()
+        try await Fixture.openPlaylistPage(of: playlists) { run, _ in
+            try await run.withKeyFocus {
+                let first = try run.textFrame(Self.entries[0])
+                let third = try run.textFrame(Self.entries[2])
+                let listed = Self.linePlaces(from: first, to: third)
+                let above = CGPoint(
+                    x: third.midX,
+                    y: first.midY - first.height / 4
+                )
+                try run.dragAndHold(from: third.center, to: above)
+                try await run.settled()
+                // The dragged copy shows the entry's title a second time.
+                #expect(try Self.shows(Self.entries[2], in: run) == 2)
+                playlists.fail(.head, of: Self.id, with: Self.busy)
+                try await run.settled("the failure to show") {
+                    try run.lists("Could not read your library")
+                }
+                // The rows and the dragged copy are gone.
+                #expect(try Self.shows(Self.entries[2], in: run) == 0)
+                try run.release(at: above)
+                try await run.settled()
+                #expect(run.calls("movePlaylistEntry") == [])
+                // The page shows again with no copy and no line.
+                try playlists.rename(Self.id, to: "Night Walk")
+                try await run.settled("the page to show again") {
+                    try run.lists(Self.entries[2])
+                }
+                #expect(try Self.shows(Self.entries[2], in: run) == 1)
+                #expect(try Self.accentLines(downThe: listed, in: run) == [])
+                #expect(try Self.order(in: run) == Self.entries)
             }
         }
     }

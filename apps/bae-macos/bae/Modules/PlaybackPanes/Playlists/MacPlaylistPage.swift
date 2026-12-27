@@ -9,7 +9,8 @@ import SwiftUI
 
 /// A playlist's page inside the side pane's Playlists tab: its picture beside
 /// its name, owner and facts over Play and its ⋯ menu, then its tracks in
-/// order.
+/// order. Where the read of the head failed, the page says so in the head's
+/// place and shows no track.
 struct MacPlaylistPage: View {
     @CountsBody(MacPlaylistPage.self)
     private var countsBody
@@ -37,7 +38,10 @@ struct MacPlaylistPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                if let head {
+                if let error = libraryProjections.playlistHead.error {
+                    PlaylistReadFailure(error: error)
+                }
+                else if let head {
                     MacPlaylistHeader(
                         summary: head.summary,
                         deleting: $deleting
@@ -49,8 +53,8 @@ struct MacPlaylistPage: View {
                         empty: head.empty
                     )
                 }
-                // The open playlist's read is local: nothing shows until it
-                // lands.
+                // The open playlist's read is local: until it answers or
+                // fails, nothing shows.
             }
             .padding(.top, ThemeSpace.group)
             .padding(.bottom, ThemeSpace.section)
@@ -120,13 +124,7 @@ private struct PlaylistEntriesSection: View {
     var body: some View {
         Group {
             if let error = libraryProjections.playlistEntries.error {
-                MacNotice(
-                    title: String(localized: "Could not read your library"),
-                    advice: nil,
-                    error: error,
-                    look: .centered,
-                    action: nil
-                )
+                PlaylistReadFailure(error: error)
             }
             else if let entries = libraryProjections.playlistEntries.value {
                 PlaylistEntryList(
@@ -205,5 +203,25 @@ private struct PlaylistEntriesSection: View {
         catch {
             uiStore.showError(error)
         }
+    }
+}
+
+/// What the page shows in the place of what a failed read would have shown:
+/// its head, or its entries.
+private struct PlaylistReadFailure: View {
+    @CountsBody(PlaylistReadFailure.self)
+    private var countsBody
+
+    let error: DisplayError
+
+    var body: some View {
+        MacNotice(
+            title: String(localized: "Could not read your library"),
+            advice: nil,
+            error: error,
+            look: .centered,
+            action: nil
+        )
+        .countsLayout(countsBody)
     }
 }

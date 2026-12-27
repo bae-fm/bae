@@ -15,6 +15,7 @@
         init(
             line: OwedAnswers,
             name: String,
+            read: FakePlaylistState.PageRead,
             state: FakePlaylistState,
             snapshot: @escaping @Sendable (String) -> Snapshot
         ) {
@@ -29,6 +30,12 @@
                 guard let id = lock.withLock({ self.id }) else { return }
                 values.owe(snapshot(id))
             }
+            state.observePageFailures { [self] failed, playlist, error in
+                guard failed == read,
+                    lock.withLock({ id }) == playlist
+                else { return }
+                values.owe(failure: error)
+            }
         }
 
         /// Owe the value of the playlist the feed reads again when
@@ -38,13 +45,6 @@
                 return
             }
             values.owe(snapshot(id))
-        }
-
-        /// Owe a failed read with `error` when the feed reads the playlist
-        /// `playlist`.
-        func fail(_ playlist: String, with error: any Error) {
-            guard lock.withLock({ id }) == playlist else { return }
-            values.owe(failure: error)
         }
 
         func setId(_ id: String) {
