@@ -98,7 +98,9 @@ extension ShotScene {
 
     private static let saveAsSize = CGSize(width: 690, height: 600)
 
-    private static func saveAsPane(_ configStore: ConfigStore) -> some View {
+    /// The Settings window on Save as, which each scene of the pane draws or
+    /// stands over.
+    static func saveAsPane(_ configStore: ConfigStore) -> some View {
         SettingsWindowShot(
             on: .saveAs,
             page: MacSettingsSaveAs()

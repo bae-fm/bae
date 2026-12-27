@@ -81,15 +81,7 @@ extension ShotScene {
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            let configStore = PreviewData.configStore()
-            let window = SettingsWindowShot(
-                on: .saveAs,
-                page: MacSettingsSaveAs()
-                    .environment(configStore)
-                    .environment(Outputs.stub())
-                    .environment(SavePresetEditors())
-                    .environment(UiStore())
-            )
+            let window = saveAsPane(PreviewData.configStore())
             let sheet = SavePresetEditor(
                 preset: PreviewData.savePresets[1],
                 writes: SavePresetWrites(),

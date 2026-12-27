@@ -135,13 +135,7 @@ extension ShotScene {
                 ShotStage(
                     OverWindow.alert(
                         DeleteFormatConfirmation.alert(named: "MP3") {},
-                        over: SettingsWindowShot(
-                            on: .saveAs,
-                            page: MacSettingsSaveAs()
-                                .environment(PreviewData.configStore())
-                                .environment(Outputs.stub())
-                                .environment(UiStore())
-                        )
+                        over: saveAsPane(PreviewData.configStore())
                     )
                 )
                 .awaitingAlert()
