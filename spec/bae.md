@@ -12445,6 +12445,9 @@ Mac app's tests with the names of the GPUI app's tests, and
 GitHub does not always have a free Mac. The check asks for one again for up to
 three hours, and then fails.
 
+The Mac app's tests stop after 170 minutes and the check fails, so that newer
+pushes do not wait long behind a Mac that no longer starts apps.
+
 GitHub's Macs run macOS 27.0, where the Mac app's tests leave out two checks.
 AppKit there keeps a closed window until the tests end, so no test checks that
 its window went. SwiftUI there asks more layout questions than on the Macs that

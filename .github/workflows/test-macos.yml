@@ -118,7 +118,11 @@ jobs:
         SwitchAudioSource -a
         SwitchAudioSource -s "Null Audio Device"
 
+    # When the runner's window server stops answering, no later test program
+    # starts, and each one waits for its own limit. check.yml allows three hours
+    # for the Mac's work.
     - name: Run the tests
+      timeout-minutes: 170
       run: |
         bae-bazel test --test_tag_filters=-check $WINDOW_TEST_FLAGS $TEST_FLAGS \
           -- $APP_TARGETS //apps/bae-macos/bae:release_gate
