@@ -154,7 +154,10 @@ struct CardMenuQueueInteractionTests {
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 albumTrackIds: ids
-            )
+            ),
+            // The badge's time stands still, so its going is no part of the
+            // work, and the count stays on the queue button.
+            debounceClock: ManualClock()
         ) { run in
             // The case reads the accessibility tree only after the count: a
             // read before it can leave SwiftUI a layout of the whole window
@@ -167,8 +170,6 @@ struct CardMenuQueueInteractionTests {
                 try run.chooseFromCardMenu(line, of: page.album.title)
             }
 
-            // The count stays on the queue button for longer than the app
-            // takes to settle.
             #expect(try run.lists("8"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 

@@ -30,7 +30,6 @@ extension WorkBudgets {
                     "MacQueueRow": [.body: 6],
                     "QueueEntryRowView": [.body: 9],
                     "MacTrackRow": [.body: 6],
-                    "QueueAddBadge": [.body: 2],
                     "MacPlaybackQueueContainer": [.body: 2],
                     "MacPlaybackQueue": [.body: 2],
                 ]

@@ -113,7 +113,10 @@ extension QueueTableTests {
         let trackIds = tracks.map(\.trackId)
         try await PlaybackInteractionWindow.openWithGrid(
             pane: .queue,
-            albumTrackIds: trackIds
+            albumTrackIds: trackIds,
+            // The badge's time stands still, so its going is no part of the
+            // drop's work.
+            debounceClock: ManualClock()
         ) { run, _ in
             let message = try run.textFrame("Queue is empty")
             let drag = FakeDrag(

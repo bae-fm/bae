@@ -201,7 +201,10 @@ extension SearchInteractionTests {
         let query = Self.tracksQuery
         let tracks = Self.foundTracks
         try await SearchFixture.open(
-            results: [query: .fake(tracks: tracks)]
+            results: [query: .fake(tracks: tracks)],
+            // The badge's time stands still, so its going is no part of the
+            // work.
+            debounceClock: ManualClock()
         ) { run, line, clock in
             try await run.withKeyFocus {
                 try await showResults(

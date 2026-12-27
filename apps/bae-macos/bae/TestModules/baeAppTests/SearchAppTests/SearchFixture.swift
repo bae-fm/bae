@@ -114,10 +114,12 @@ enum SearchFixture {
 
     /// Runs `body` in a window over the fake library, whose search answers
     /// each query of `results`, and whose search waits for typing to pause on
-    /// the clock `body` gets.
+    /// the clock `body` gets. The window's other pauses are on
+    /// `debounceClock`.
     static func open(
         results: [String: BridgeSearchResults],
         layoutDirection: LayoutDirection = .leftToRight,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
     ) async throws {
         let clock = ManualClock()
@@ -133,7 +135,8 @@ enum SearchFixture {
             try await GridWindow.open(
                 .landscape,
                 on: app,
-                layoutDirection: layoutDirection
+                layoutDirection: layoutDirection,
+                debounceClock: debounceClock
             ) { run in
                 try await body(run, app.line, clock)
             }

@@ -528,7 +528,8 @@ extension HistoryPaneInteractionTests {
         )
         let entries = atFront ? [added, existing] : [existing, added]
         let list = BridgeTrackList.release
-        try await open { app, run in
+        // The badge's time stands still, so its going is no part of the work.
+        try await open(debounceClock: ManualClock()) { app, run in
             try await run.withKeyFocus {
                 let playback = app.handle.fakePlayback
                 playback.upNext.owe([existing])
@@ -554,10 +555,14 @@ extension HistoryPaneInteractionTests {
         history: FakeHistory = historyFixture,
         playAnswer: BridgePlaybackValues? = nil,
         dayClock: DayClock = .system,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (FakeApp, HarnessWindow) async throws -> Void
     ) async throws {
         try await withApp(history: history, playAnswer: playAnswer) { app in
-            try await HarnessWindow.open(on: app) {
+            try await HarnessWindow.open(
+                on: app,
+                debounceClock: debounceClock
+            ) {
                 PlaybackPanesScreen().environment(\.dayClock, dayClock)
             } _: { run in
                 try await body(app, run)

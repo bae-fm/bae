@@ -245,7 +245,11 @@ struct AlbumPagePlaybackTests {
             playback.queueStatus.owe(.fake(hasUpNext: true))
             playback.upNext.owe([initial])
         }
-        try await WindowAlbum.open(prepare: seed) { run, app in
+        // The add badge hides 1.4 s after the add on this clock, which stands.
+        // On the real clock a slow Mac draws that within the count of the
+        // interaction's work, and a fast one after it.
+        try await WindowAlbum.open(prepare: seed, debounceClock: ManualClock())
+        { run, app in
             try await run.openQueue()
             try await run.openPage(of: PageAlbum.title)
             #expect(try run.upNext() == [initial.track.display.title])

@@ -113,11 +113,17 @@ class HarnessWindow {
     /// does.
     static func open<Screen: View, Result>(
         on app: FakeApp,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
-            try await host(screen, on: app, body)
+            try await host(
+                screen,
+                on: app,
+                debounceClock: debounceClock,
+                body
+            )
         }
     }
 

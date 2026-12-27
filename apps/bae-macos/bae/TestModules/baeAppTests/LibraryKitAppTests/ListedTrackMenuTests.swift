@@ -184,7 +184,10 @@ struct ListedTrackMenuTests {
 
     @Test("Tracks picked from the last up join the queue in one call")
     func reversePicksSendOneQueueCommand() async throws {
-        try await Fixture.openPlaylistPage { run, line in
+        // The badge's time stands still, so its going is no part of the work.
+        try await Fixture.openPlaylistPage(debounceClock: ManualClock()) {
+            run,
+            line in
             try await run.withKeyFocus {
                 let tracks = [Self.harbor, Self.second, Self.last]
                 for track in tracks.reversed() {
@@ -483,7 +486,10 @@ extension ListedTrackMenuTests {
 extension ListedTrackMenuTests {
     @Test("The playing track's menu has no Play and acts on that track alone")
     func thePlayingTracksMenuActsOnThatTrackAlone() async throws {
-        try await Fixture.openPlaylistPage { run, line in
+        // The badge's time stands still, so its going is no part of the work.
+        try await Fixture.openPlaylistPage(debounceClock: ManualClock()) {
+            run,
+            line in
             try await run.withKeyFocus {
                 try await Self.pick(Self.harbor, in: run)
                 try await Self.pick(Self.second, in: run)
@@ -656,7 +662,10 @@ extension ListedTrackMenuTests {
         )
         try await Fixture.openPlaylistPage(
             of: theirs,
-            albumTrackIds: ordered
+            albumTrackIds: ordered,
+            // The badge's time stands still, so its going is no part of the
+            // drop's work.
+            debounceClock: ManualClock()
         ) { run, _ in
             try await run.withKeyFocus {
                 try await Self.pick(Self.last, in: run)
@@ -864,7 +873,10 @@ extension ListedTrackMenuTests {
         answer: @escaping (GridWindow) async throws -> Void,
         shows: (GridWindow) async throws -> Void
     ) async throws {
-        try await Fixture.openPlaylistPage { run, owed in
+        // The badge's time stands still, so its going is no part of the work.
+        try await Fixture.openPlaylistPage(debounceClock: ManualClock()) {
+            run,
+            owed in
             try await run.withKeyFocus {
                 try await pick(last, in: run)
                 try await pick(harbor, in: run)

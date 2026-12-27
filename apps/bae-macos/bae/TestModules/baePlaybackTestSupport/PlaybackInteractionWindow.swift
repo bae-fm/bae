@@ -66,6 +66,7 @@ enum PlaybackInteractionWindow {
         castEnabled: Bool = false,
         playlists: FakePlaylistState = FakePlaylistState(),
         albumTrackIds: [String]? = nil,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await withPlayback(
@@ -74,7 +75,11 @@ enum PlaybackInteractionWindow {
             playlists: playlists,
             albumTrackIds: albumTrackIds
         ) { app in
-            try await GridWindow.open(.landscape, on: app) { run in
+            try await GridWindow.open(
+                .landscape,
+                on: app,
+                debounceClock: debounceClock
+            ) { run in
                 try await show(pane, in: run)
                 try await body(run, app.line)
             }
@@ -87,12 +92,14 @@ enum PlaybackInteractionWindow {
     static func openPlaylists(
         _ playlists: FakePlaylistState = .household(),
         albumTrackIds: [String]? = nil,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await openWithGrid(
             pane: .playlists,
             playlists: playlists,
             albumTrackIds: albumTrackIds,
+            debounceClock: debounceClock,
             body
         )
     }
@@ -102,9 +109,14 @@ enum PlaybackInteractionWindow {
         _ name: String = "Night Drive",
         of playlists: FakePlaylistState = .household(),
         albumTrackIds: [String]? = nil,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
-        try await openPlaylists(playlists, albumTrackIds: albumTrackIds) {
+        try await openPlaylists(
+            playlists,
+            albumTrackIds: albumTrackIds,
+            debounceClock: debounceClock
+        ) {
             run,
             line in
             try await run.openPlaylistPage(name)
