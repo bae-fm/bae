@@ -40,21 +40,25 @@ pub struct GpuiReleaseGroup<'a> {
 }
 
 impl<'a> GpuiReleaseGroup<'a> {
-    /// The group's rows as shown, album by album: the offered ones, then the ones set aside
-    /// while those show. A group all of whose rows were set aside shows none until then.
+    /// The group's rows as shown, album by album, each album with its place in the card: the
+    /// offered ones, then the ones set aside while those show. A group all of whose rows were
+    /// set aside shows none until then.
     pub fn shown(
         group: &'a BridgeReleaseGroup,
         shows_narrowed_out: bool,
-    ) -> impl Iterator<Item = (&'a BridgePressingSection, Vec<&'a BridgePressing>)> {
-        group.sections.iter().filter(move |section| shows_narrowed_out || section.offers_rows).map(
-            move |section| {
+    ) -> impl Iterator<Item = (usize, &'a BridgePressingSection, Vec<&'a BridgePressing>)> {
+        group
+            .sections
+            .iter()
+            .enumerate()
+            .filter(move |(_, section)| shows_narrowed_out || section.offers_rows)
+            .map(move |(place, section)| {
                 let mut rows: Vec<_> = section.pressings.iter().collect();
                 if shows_narrowed_out {
                     rows.extend(&section.narrowed_out);
                 }
-                (section, rows)
-            },
-        )
+                (place, section, rows)
+            })
     }
 
     /// The lines the group draws: its card, then each album's heading and rows, and Discogs' data
@@ -67,7 +71,7 @@ impl<'a> GpuiReleaseGroup<'a> {
             return Vec::new();
         }
         let mut lines = vec![GroupLine::Card];
-        for (section, rows) in Self::shown(group, shows_narrowed_out) {
+        for (place, section, rows) in Self::shown(group, shows_narrowed_out) {
             lines.extend(section.album.as_ref().map(GroupLine::Heading));
             lines.extend(rows.into_iter().map(GroupLine::Pressing));
             let page = if shows_narrowed_out {
@@ -75,7 +79,7 @@ impl<'a> GpuiReleaseGroup<'a> {
             } else {
                 &section.discogs_page
             };
-            lines.extend(page.as_ref().map(GroupLine::DiscogsDataNotice));
+            lines.extend(page.as_ref().map(|page| GroupLine::DiscogsDataNotice { place, page }));
         }
         lines
     }
@@ -132,8 +136,8 @@ impl<'a> GpuiReleaseGroup<'a> {
                     GpuiPressingRow { pressing, importing, loading, failure, actions, theme }
                         .element(columns, strings, window, cx)
                 }
-                GroupLine::DiscogsDataNotice(page) => {
-                    discogs_data_notice(&group.id, page, actions, theme)
+                GroupLine::DiscogsDataNotice { place, page } => {
+                    discogs_data_notice(&group.id, place, page, actions, theme)
                 }
             })
             .collect();
@@ -155,8 +159,12 @@ pub(crate) enum GroupLine<'a> {
     Card,
     Heading(&'a BridgeAlbumHeading),
     Pressing(&'a BridgePressing),
-    /// Discogs' data notice under an album's rows, with the page it opens.
-    DiscogsDataNotice(&'a Url),
+    /// Discogs' data notice under an album's rows, with the album's place in the card and
+    /// the page the notice opens.
+    DiscogsDataNotice {
+        place: usize,
+        page: &'a Url,
+    },
 }
 
 /// The album a section of a card's rows are pressings of: its own title, and its catalog's
@@ -193,13 +201,15 @@ pub(crate) fn section_heading(
 /// Discogs' data notice under an album's rows, starting where their words do.
 pub(crate) fn discogs_data_notice(
     group_id: &str,
+    place: usize,
     page: &Url,
     actions: &PressingActions,
     theme: GpuiTheme,
 ) -> AnyElement {
     let notice = GpuiDiscogsDataNotice {
-        // A card's albums have a notice each, so the page tells them apart.
-        id: SharedString::from(format!("discogs-data-notice:{group_id}:{page}")).into(),
+        // A card's albums have a notice each, and two can open one page, so the album's
+        // place in the card tells them apart.
+        id: SharedString::from(format!("discogs-data-notice:{group_id}:{place}")).into(),
         page: page.clone(),
         on_stage: false,
         theme,

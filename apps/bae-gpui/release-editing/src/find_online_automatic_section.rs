@@ -300,7 +300,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             groups
                 .iter()
                 .flat_map(|group| GpuiReleaseGroup::shown(group, shows_narrowed_out))
-                .flat_map(|(_, rows)| rows),
+                .flat_map(|(_, _, rows)| rows),
             strings,
             window,
         );

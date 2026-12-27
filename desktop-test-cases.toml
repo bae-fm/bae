@@ -307,6 +307,12 @@ reason = "SwiftUI drops the Mac reader's values with the pane when no folder is 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::discogs::albums_of_one_discogs_page_each_keep_their_notice_in_the_tab_order",
+]
+reason = "GPUI keeps a control's focus under its id, which two notices that open one page need apart, and SwiftUI tells the Mac's notices apart by their places."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::a_typed_searchs_album_has_the_discogs_notice",
 ]
 reason = "Windows and Linux draw a typed search's results as a list of their own, and the Mac's identified and searched albums share one view."
@@ -316,6 +322,13 @@ tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::one_scroll_step_over_the_results_draws_once",
 ]
 reason = "GPUI draws the window again for each step of a scroll, and AppKit's scroll view moves a layer that it already drew."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::the_window_takes_back_the_keys_of_a_discogs_notice_that_leaves",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::discogs::the_editor_takes_back_the_keys_of_a_discogs_notice_that_leaves",
+]
+reason = "GPUI leaves the keys on a control that left until the app takes them back, and AppKit gives them back to the window itself."
 
 [[one_app]]
 tests = [

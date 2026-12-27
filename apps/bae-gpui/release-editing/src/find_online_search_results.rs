@@ -220,8 +220,8 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                         theme,
                     }
                     .element(&columns, strings, window, cx),
-                    GroupLine::DiscogsDataNotice(page) => {
-                        discogs_data_notice(&found.id, page, &self.actions, theme)
+                    GroupLine::DiscogsDataNotice { place, page } => {
+                        discogs_data_notice(&found.id, place, page, &self.actions, theme)
                     }
                 })
             }
@@ -275,7 +275,7 @@ impl<H: ImageCore> Render for FindOnlineSearchResults<H> {
                 .groups
                 .iter()
                 .flat_map(|group| GpuiReleaseGroup::shown(group, false))
-                .flat_map(|(_, rows)| rows);
+                .flat_map(|(_, _, rows)| rows);
             let columns = PressingColumns::measure(&[], pressings, strings, window);
             self.columns.keep(Rc::new(columns), window);
         }
@@ -299,7 +299,7 @@ fn line_key(group: &BridgeReleaseGroup, line: GroupLine) -> String {
             let record = &pressing.pick.record;
             format!("row:{}:{:?}:{}", group.id, record.catalog, record.key)
         }
-        GroupLine::DiscogsDataNotice(page) => format!("discogs:{}:{page}", group.id),
+        GroupLine::DiscogsDataNotice { place, .. } => format!("discogs:{}:{place}", group.id),
     }
 }
 

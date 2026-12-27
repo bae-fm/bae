@@ -121,7 +121,7 @@ impl Render for Pane {
             let shown = self.groups.iter().flat_map(|group| GpuiReleaseGroup::shown(group, false));
             let columns = PressingColumns::measure(
                 &self.kinds,
-                shown.flat_map(|(_, rows)| rows),
+                shown.flat_map(|(_, _, rows)| rows),
                 strings,
                 window,
             );

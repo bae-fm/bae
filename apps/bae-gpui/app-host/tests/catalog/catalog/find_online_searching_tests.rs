@@ -140,11 +140,33 @@ async fn a_typed_searchs_album_has_the_discogs_notice(_cx: &mut TestAppContext) 
     stage.answer_search_cards(BridgeSearchCards { groups: vec![group] });
 
     assert_eq!(stage.times_painted("Data provided by Discogs."), 1);
-    stage.press(
-        "Open the Discogs page",
-        "discogs-data-notice:Low Tide Hours:https://www.discogs.com/release/7",
-    );
+    stage.press("Open the Discogs page", "discogs-data-notice:Low Tide Hours:0");
 
     assert_eq!(stage.opened_pages(), [PAGE]);
+    stage.finish();
+}
+
+/// The window keeps the keys when a new answer removes the notice that has them.
+#[gpui::test]
+async fn the_window_takes_back_the_keys_of_a_discogs_notice_that_leaves(_cx: &mut TestAppContext) {
+    let (state, cards) = found(two_pressings());
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.press("Open the search", SEARCH_HEADER);
+    stage.answer_search(asked(BridgeSearchStatus::Found), Vec::new());
+    let rows = vec![pressings::pressing(pressings::cd())];
+    let mut group = pressings::low_tide_hours(&["Low Tide Hours"], rows);
+    let page = "https://www.discogs.com/release/7".parse();
+    group.sections[0].discogs_page = Some(page.expect("a catalog's page is a web address"));
+    stage.answer_search_cards(BridgeSearchCards { groups: vec![group.clone()] });
+    stage.press("Open the Discogs page", "discogs-data-notice:Low Tide Hours:0");
+    stage.window.input.activate_accessibility();
+    assert_eq!(stage.window.input.focused_aria()["label"], "Data provided by Discogs.");
+
+    group.sections[0].discogs_page = None;
+    stage.answer_search_cards(BridgeSearchCards { groups: vec![group] });
+    stage.window.input("Tab after the notice left", |input| input.shortcut("tab"));
+
+    let focused = stage.window.input.focused_aria();
+    assert!(focused["label"].is_string(), "Tab reaches no control: {focused}");
     stage.finish();
 }

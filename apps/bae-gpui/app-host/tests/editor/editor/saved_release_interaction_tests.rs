@@ -626,6 +626,30 @@ mod discogs {
         assert_eq!(*editor.opened_pages.borrow(), [PAGE]);
         editor.finish();
     }
+
+    #[gpui::test]
+    async fn the_editor_takes_back_the_keys_of_a_discogs_notice_that_leaves(
+        _cx: &mut TestAppContext,
+    ) {
+        let mut editor =
+            SavedEditor::open(linked_form(), |_, edit| panic!("nothing is edited: {edit:?}")).await;
+        let mut head = linked_form().head.expect("a saved release has a head");
+        head.discogs_page = Some(PAGE.parse().expect("a catalog's page is a web address"));
+        editor.editing.publish_head(head.clone());
+        editor.window.app.settle().unwrap();
+        editor.press("Open the Discogs page", NOTICE);
+        editor.window.input.activate_accessibility();
+        assert_eq!(editor.window.input.focused_aria()["label"], WORDS);
+
+        head.discogs_page = None;
+        editor.editing.publish_head(head);
+        editor.window.app.settle().unwrap();
+        editor.window.input("Tab after the notice left", |input| input.shortcut("tab"));
+
+        let focused = editor.window.input.focused_aria();
+        assert!(focused["label"].is_string(), "Tab reaches no control: {focused}");
+        editor.finish();
+    }
 }
 
 impl SavedEditor {

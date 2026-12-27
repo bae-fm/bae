@@ -301,7 +301,7 @@ mod discogs {
     const WORDS: &str = "Data provided by Discogs.";
     const LIVE_PAGE: &str = "https://www.discogs.com/master/6";
     const REMASTERED_PAGE: &str = "https://www.discogs.com/release/7";
-    const LIVE_NOTICE: &str = "discogs-data-notice:Low Tide Hours:https://www.discogs.com/master/6";
+    const LIVE_NOTICE: &str = "discogs-data-notice:Low Tide Hours:1";
 
     fn row(id: &'static str) -> BridgePressing {
         pressings::pressing(pressings::Listed { id, catalog: id, ..pressings::cd() })
@@ -356,6 +356,43 @@ mod discogs {
         stage.press("Show the releases set aside", "find-online-narrowed-out");
 
         assert_eq!(stage.times_painted(WORDS), 1);
+        stage.finish();
+    }
+
+    /// Two MusicBrainz albums whose releases one Discogs master files.
+    #[gpui::test]
+    async fn albums_of_one_discogs_page_each_keep_their_notice_in_the_tab_order(
+        _cx: &mut TestAppContext,
+    ) {
+        let (state, mut cards) = found(Vec::new());
+        let mut group = three_albums();
+        group.sections.remove(0);
+        for (section, page) in group.sections.iter_mut().zip(["one", "two"]) {
+            let album = section.album.as_mut().expect("each section has a heading");
+            album.source.group_url = Some(
+                format!("https://musicbrainz.org/release-group/{page}")
+                    .parse()
+                    .expect("a catalog's page is a web address"),
+            );
+            section.discogs_page = Some(LIVE_PAGE.parse().expect("a web address"));
+            section.discogs_page_with_narrowed_out = section.discogs_page.clone();
+        }
+        cards.groups = vec![group];
+        let mut stage = BrowserStage::open(state, cards).await;
+        stage.press(
+            "Open the first album's page",
+            "album-link:Low Tide Hours:https://musicbrainz.org/release-group/one",
+        );
+        stage.window.input.activate_accessibility();
+
+        let mut reached = Vec::new();
+        for _ in 0..5 {
+            stage.window.input("Tab to the next control", |input| input.shortcut("tab"));
+            let focused = stage.window.input.focused_aria();
+            reached.push(focused["label"].as_str().expect("a control has a name").to_owned());
+        }
+
+        assert_eq!([&reached[1], &reached[2], &reached[4]], [WORDS, "MusicBrainz", WORDS]);
         stage.finish();
     }
 }
