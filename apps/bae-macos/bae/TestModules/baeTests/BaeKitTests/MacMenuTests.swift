@@ -66,6 +66,7 @@ struct MacMenuTests {
             case .note(let words): "#\(words)"
             case .waiting: "..."
             case .option(let option): "\(option.title)=\(option.value)"
+            case .command(let item): item.title
             }
         }
         #expect(described == ["FLAC=1", "-", "n2=2", "n3=3"])
