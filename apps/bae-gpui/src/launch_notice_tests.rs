@@ -2,6 +2,7 @@ use std::{
     cell::{Cell, RefCell},
     io,
     rc::Rc,
+    sync::mpsc,
 };
 
 use bae_gpui_bae_kit::{
@@ -19,7 +20,30 @@ use gpui::{
 };
 
 use super::*;
+use crate::diagnostics::{BugEvent, CrashCapture, Reporter};
 use crate::tests::{counted, install_test_appearance};
+
+/// Sends the operation of each bug reported to it.
+struct Operations(mpsc::Sender<String>);
+
+impl CrashCapture for Operations {
+    fn capture(&mut self, event: BugEvent<'_>) {
+        self.0.send(event.operation.to_owned()).unwrap();
+    }
+
+    fn close(self: Box<Self>) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_notices_font_failure_reaches_the_crash_reporter() {
+    let (sender, reported) = mpsc::channel();
+    let reporter = Reporter::new(Some(Box::new(Operations(sender))));
+    let loaded = Err(io::Error::other("The font is unreadable"));
+    assert!(!notice_fonts_loaded(&reporter, loaded));
+    assert_eq!(reported.try_iter().collect::<Vec<_>>(), ["Load bundled fonts"]);
+}
 
 #[test]
 fn a_notices_causes_cut_a_url_to_its_host() {

@@ -49,9 +49,8 @@ pub fn show_launch_error(
     let strings = notice_strings(reporter);
     let copy = NoticeCopy::from_error(&strings, error);
     let platform = gpui_platform::current_platform(false);
-    let bundled_fonts = load_bundled_fonts(platform.text_system().as_ref())
-        .inspect_err(|error| diagnostics::log_failure("Load the launch alert fonts", error))
-        .is_ok();
+    let bundled_fonts =
+        notice_fonts_loaded(reporter, load_bundled_fonts(platform.text_system().as_ref()));
     gpui::Application::with_platform(platform)
         .with_quit_mode(gpui::QuitMode::LastWindowClosed)
         .run(move |cx| {
@@ -69,6 +68,12 @@ pub fn show_launch_error(
             })
             .detach();
         });
+}
+
+/// Whether the notice draws with the bundled fonts, which `loaded` says were loaded. Fonts that
+/// are compiled into the program and don't load are a bug, which goes to the crash reporter.
+fn notice_fonts_loaded(reporter: &diagnostics::Reporter, loaded: std::io::Result<()>) -> bool {
+    loaded.inspect_err(|error| diagnostics::report_font(reporter, error)).is_ok()
 }
 
 /// Say that bae was asked to open a folder while no library is open.
