@@ -622,7 +622,7 @@
             let read = FakeAlbumsListView(
                 line: line,
                 arguments: .of("\(list)"),
-                shown: shown.first...shown.last,
+                shown: shown,
                 pages: pagesGrid,
                 sections: { [weak self] in
                     guard case .albumGrid(_, true) = list, let self else {

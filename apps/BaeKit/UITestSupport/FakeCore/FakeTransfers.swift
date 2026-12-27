@@ -213,7 +213,6 @@
             list: BridgeTransfersList,
             rows: BridgeRowsOnScreen
         ) -> TransfersListViewSubscription {
-            let (first, last) = (rows.first, rows.last)
             line.record(
                 "transfers.subscribeListView",
                 "\(list), \(rows.recorded)"
@@ -225,8 +224,7 @@
                         line: line,
                         arguments: .of("\(list)"),
                         rows: .downloads(rows: state.rows),
-                        first: first,
-                        last: last
+                        shown: rows
                     )
                     state.windowReaders.append(read)
                     return read
@@ -237,8 +235,7 @@
                         line: line,
                         arguments: .of("\(list)"),
                         rows: state.list(filter),
-                        first: first,
-                        last: last
+                        shown: rows
                     )
                     state.windowReaders.append((filter, read))
                     return read
@@ -248,8 +245,7 @@
                     sort: sort,
                     filter: filter,
                     search: search,
-                    first: first,
-                    last: last
+                    rows: rows
                 )
             }
         }

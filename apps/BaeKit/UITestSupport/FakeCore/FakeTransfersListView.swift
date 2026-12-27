@@ -20,8 +20,7 @@
             line: OwedAnswers,
             arguments: ReadArguments,
             rows: BridgeTransfersListRows,
-            first: UInt64,
-            last: UInt64
+            shown: BridgeRowsOnScreen
         ) {
             self.line = line
             self.rows = rows
@@ -31,7 +30,7 @@
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            window = FakeListWindow(pages: true, first: first, last: last)
+            window = FakeListWindow(pages: true, shown: shown)
             super.init(noHandle: TransfersListViewSubscription.NoHandle())
             publishWindow()
         }
@@ -47,22 +46,18 @@
         override func setVisible(rows shown: BridgeRowsOnScreen) {
             line.record("transfers.setVisible", shown.recorded)
             lock.withLock {
-                guard
-                    window?.show(first: shown.first, last: shown.last) == true
-                else {
-                    return
-                }
-                publishWindow()
+                if window?.show(shown) == true { publishWindow() }
             }
         }
 
-        func oweRows(
-            _ rows: BridgeTransfersListRows,
-            movingTopRowBy moved: Int64 = 0
-        ) {
+        func oweRows(_ rows: BridgeTransfersListRows) {
             lock.withLock {
+                if var window {
+                    rows.follow(from: self.rows, in: &window)
+                    self.window = window
+                }
                 self.rows = rows
-                publishWindow(topRowMovedBy: moved)
+                publishWindow()
             }
         }
 
@@ -72,10 +67,9 @@
         }
 
         /// Call under `lock` after the subscription has been handed to the app.
-        private func publishWindow(topRowMovedBy: Int64 = 0) {
+        private func publishWindow() {
             guard var paged = window else { return }
-            var view = rows.view(in: &paged)
-            view.topRowMovedBy = topRowMovedBy
+            let view = rows.view(in: &paged)
             window = paged
             guard
                 view.start != lastWindow?.start
@@ -150,6 +144,24 @@
             )
         }
 
+        /// Move `window` with its top row as the list's rows change from
+        /// `before` to these.
+        fileprivate func follow(
+            from before: Self,
+            in window: inout FakeListWindow
+        ) {
+            switch (before, self) {
+            case (.downloads(let before), .downloads(let rows)):
+                window.follow(from: before, to: rows)
+            case (.phoneReleases(let before), .phoneReleases(let rows)):
+                window.follow(from: before, to: rows)
+            case (.storage(let before), .storage(let rows)):
+                window.follow(from: before, to: rows)
+            default:
+                preconditionFailure("a list's rows stay of one kind")
+            }
+        }
+
         fileprivate func view(in window: inout FakeListWindow)
             -> BridgeTransfersListView
         {
@@ -159,21 +171,21 @@
                 return BridgeTransfersListView(
                     start: UInt64(delivery.start),
                     rows: .downloads(rows: delivery.rows),
-                    topRowMovedBy: 0
+                    topRowMovedBy: Int64(delivery.topRowMovedBy)
                 )
             case .phoneReleases(let rows):
                 let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
                     start: UInt64(delivery.start),
                     rows: .phoneReleases(rows: delivery.rows),
-                    topRowMovedBy: 0
+                    topRowMovedBy: Int64(delivery.topRowMovedBy)
                 )
             case .storage(let rows):
                 let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
                     start: UInt64(delivery.start),
                     rows: .storage(rows: delivery.rows),
-                    topRowMovedBy: 0
+                    topRowMovedBy: Int64(delivery.topRowMovedBy)
                 )
             }
         }

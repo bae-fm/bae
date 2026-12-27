@@ -29,7 +29,12 @@
     /// rows on screen makes a new window due.
     struct FakeListWindow {
         private let pages: Bool
-        private(set) var shown: ClosedRange<Int>
+        private var shown: ClosedRange<Int>
+        /// Whether the screen keeps its top row, as it last reported.
+        private var keepsTopRow: Bool
+        /// How far the rows on screen moved with that row since the last
+        /// window.
+        private var topRowMovedBy = 0
         /// The last window delivered.
         private var delivered: Delivered?
 
@@ -42,15 +47,17 @@
             let count: Int
         }
 
-        init(pages: Bool, first: UInt64, last: UInt64) {
+        init(pages: Bool, shown: BridgeRowsOnScreen) {
             self.pages = pages
-            shown = Int(first)...Int(last)
+            self.shown = shown.positions
+            keepsTopRow = shown.keepsTopRow
         }
 
-        /// The screen shows the rows from `first` to `last` now. Answers
-        /// whether a new window is due for them.
-        mutating func show(first: UInt64, last: UInt64) -> Bool {
-            shown = Int(first)...Int(last)
+        /// The screen shows `rows` now. Answers whether a new window is due
+        /// for them.
+        mutating func show(_ rows: BridgeRowsOnScreen) -> Bool {
+            shown = rows.positions
+            keepsTopRow = rows.keepsTopRow
             guard pages, let delivered else { return false }
             let wanted = wanted
             let near = (shown.count + 1) / 2
@@ -67,11 +74,28 @@
                 != (delivered.start, delivered.limit)
         }
 
-        /// Move the rows on screen `movedBy` rows further down the list, as
-        /// core does with the row a screen keeps on top.
-        mutating func follow(_ movedBy: Int) {
+        /// Move the rows on screen with the row that the screen keeps on top,
+        /// as core does when the list's rows change from `before` to `rows`.
+        mutating func follow<Row: Identifiable & Sendable>(
+            from before: [Row],
+            to rows: [Row]
+        ) {
+            guard keepsTopRow else { return }
+            let movedBy = ListViewDelivery.movedTopRow(
+                at: shown.lowerBound,
+                from: before,
+                to: rows
+            )
             shown =
                 (shown.lowerBound + movedBy)...(shown.upperBound + movedBy)
+            topRowMovedBy += movedBy
+        }
+
+        /// How far the next window says core moved the top row. The window
+        /// after it says how far core moved the row since.
+        mutating func takeTopRowMovedBy() -> Int {
+            defer { topRowMovedBy = 0 }
+            return topRowMovedBy
         }
 
         /// The window of the rows on screen.
@@ -83,8 +107,13 @@
         mutating func delivery<Row: Sendable>(of rows: [Row])
             -> ListViewDelivery<Row>
         {
+            let movedBy = takeTopRowMovedBy()
             guard pages else {
-                return ListViewDelivery(start: 0, rows: rows)
+                return ListViewDelivery(
+                    start: 0,
+                    rows: rows,
+                    topRowMovedBy: movedBy
+                )
             }
             let delivery = BridgeListQueries<Row>
                 .fixedDelivery(
@@ -97,7 +126,11 @@
                 limit: wanted.limit,
                 count: delivery.rows.count
             )
-            return delivery
+            return ListViewDelivery(
+                start: delivery.start,
+                rows: delivery.rows,
+                topRowMovedBy: movedBy
+            )
         }
     }
 #endif

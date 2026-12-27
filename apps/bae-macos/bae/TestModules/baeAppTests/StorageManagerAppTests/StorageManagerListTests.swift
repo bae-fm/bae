@@ -217,10 +217,7 @@ extension StorageManagerListTests {
                 run.calls("transfers.setVisible").last
             )
             #expect(reported.hasPrefix("40, "), "\(reported)")
-            run.app.handle.fakeTransfers.storage.list.deliverRows(
-                added + rows,
-                movingTopRowBy: 5
-            )
+            run.app.handle.fakeTransfers.storage.list.deliverRows(added + rows)
             try await run.settled("the releases to arrive") {
                 table.numberOfRows == 205
             }

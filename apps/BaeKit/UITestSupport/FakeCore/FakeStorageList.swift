@@ -42,19 +42,14 @@
 
         #if os(macOS)
             /// The library's releases change to `rows`: each open read of the
-            /// list owes its new answer, which says that the row the screen
-            /// keeps on top is `movingTopRowBy` rows further down.
-            public func deliverRows(
-                _ rows: [BridgeStorageRow],
-                movingTopRowBy moved: Int64 = 0
-            ) {
+            /// list owes its new answer.
+            public func deliverRows(_ rows: [BridgeStorageRow]) {
                 currentRows.change { $0 = rows }
                 for read in listReads.all {
                     read.view.oweRows(
                         .storage(
                             rows: shown(read.sort, read.filter, read.search)
-                        ),
-                        movingTopRowBy: moved
+                        )
                     )
                 }
                 changeList()
@@ -66,15 +61,13 @@
             sort: BridgeStorageSort,
             filter: BridgeStorageFilter,
             search: String,
-            first: UInt64,
-            last: UInt64
+            rows: BridgeRowsOnScreen
         ) -> FakeTransfersListView {
             let view = FakeTransfersListView(
                 line: line,
                 arguments: .of("storage \(sort) \(filter) \(search)"),
                 rows: .storage(rows: shown(sort, filter, search)),
-                first: first,
-                last: last
+                shown: rows
             )
             listReads.record(
                 ListRead(
