@@ -129,10 +129,11 @@ extension Wait {
             what,
             window: window,
             before: { end },
-            source: (file, line)
-        ) {
-            Settled.unsettled(window: window, core: core)
-        }
+            source: (file, line),
+            reading: {
+                Settled.unsettled(window: window, core: core)
+            }
+        )
         guard try autoreleasepool(invoking: condition) else {
             throw SettledWithoutResult(what: what())
         }
@@ -158,14 +159,15 @@ extension Wait {
             what,
             window: window,
             before: { end },
-            source: (file, line)
-        ) {
-            Settled.unsettled(
-                window: window,
-                core: app.core,
-                libraryChange: app.libraryChange
-            )
-        }
+            source: (file, line),
+            reading: {
+                Settled.unsettled(
+                    window: window,
+                    core: app.core,
+                    libraryChange: app.libraryChange
+                )
+            }
+        )
         guard try autoreleasepool(invoking: condition) else {
             throw SettledWithoutResult(what: what())
         }
@@ -196,20 +198,21 @@ extension Wait {
                 what,
                 window: window,
                 before: { limit.current() },
-                source: (file, line)
-            ) {
-                try await waitForWindow?(limit.current())
-                // A library change may wait on the fake's answers, so the wait
-                // hands them on first and reads the change once the fake owes
-                // nothing.
-                if let unsettled = try FakeSettling.unsettled(
-                    line: lineOfAnswers,
-                    windowWork: Settled.windowWork(window)
-                ) {
-                    return unsettled
+                source: (file, line),
+                reading: {
+                    try await waitForWindow?(limit.current())
+                    // A library change may wait on the fake's answers, so the
+                    // wait hands them on first and reads the change once the
+                    // fake owes nothing.
+                    if let unsettled = try FakeSettling.unsettled(
+                        line: lineOfAnswers,
+                        windowWork: Settled.windowWork(window)
+                    ) {
+                        return unsettled
+                    }
+                    return libraryChange?()
                 }
-                return libraryChange?()
-            }
+            )
         }
         catch let unsettled as Unsettled {
             throw Unsettled(
@@ -285,13 +288,14 @@ extension Wait {
             what,
             window: window,
             before: { end },
-            source: (file, line)
-        ) {
-            FakeSettling.pendingWork(
-                line: lineOfAnswers,
-                windowWork: Settled.windowWork(window)
-            )
-        }
+            source: (file, line),
+            reading: {
+                FakeSettling.pendingWork(
+                    line: lineOfAnswers,
+                    windowWork: Settled.windowWork(window)
+                )
+            }
+        )
     }
 
     private struct GivesNoFrames: Error {}

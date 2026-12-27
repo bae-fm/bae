@@ -67,6 +67,134 @@ class HarnessWindow {
         self.beside = beside
     }
 
+    /// Closes the window, with the sheets and the picture viewer the test
+    /// left open, and lets its views go before the next window opens.
+    func close() async {
+        await closeSheetsAndViewer()
+        let editors = textFieldEditors()
+        closeAsTheApp()
+        Self.empty(editors)
+        for restore in cleanups.reversed() { restore() }
+        windowClosed()
+        await Self.letViewsGo()
+    }
+
+    /// Closes the window and lets its views go, as the app does, which lets a
+    /// closed window's controller go (`HostingWindowController`).
+    func closeAsTheApp() {
+        window.close()
+        // The views leave with the content, so that no view of a closed
+        // window lays out or reports again.
+        window.contentViewController = nil
+    }
+
+    /// Runs `restore` once the window has closed, to put back what the test
+    /// changed that outlives the window, such as a sort the app keeps in its
+    /// preferences.
+    func afterwards(_ restore: @escaping @MainActor () -> Void) {
+        cleanups.append(restore)
+    }
+
+    /// What a use of the harness puts back once its window has closed and
+    /// the test's own cleanups have run, before the views go.
+    func windowClosed() {}
+
+    /// Closes the sheets, the picture viewer and the document viewer a test
+    /// left open.
+    func closeSheetsAndViewer() async {
+        let uiStore = target.uiStore
+        uiStore.dismissAllSheets()
+        uiStore.newPlaylistSheet = nil
+        uiStore.editPlaylistSheet = nil
+        uiStore.closeLightbox()
+        uiStore.dismissDocument()
+        if let sheet = window.attachedSheet { window.endSheet(sheet) }
+    }
+
+    /// The open, close or reset of a library that the window's app runs, in
+    /// words a test's failure shows, or nil while it runs none. A window whose
+    /// content changes no library runs none.
+    var libraryChange: String? { nil }
+
+    /// Returns once the app has settled after the test's last interaction
+    /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
+    /// naming `what` when a window takes longer than `seconds`: over one
+    /// answer where the app runs on the fake core (`FakeSettling.Limit`).
+    func settled(
+        _ what: @autoclosure () -> String = "the app to settle",
+        within seconds: Double = 5,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () throws -> Bool = { true }
+    ) async throws {
+        guard let fake else {
+            try await Wait.untilSettled(
+                what(),
+                window: window,
+                app: RunningApp.host,
+                within: seconds,
+                file: file,
+                line: line,
+                condition
+            )
+            return
+        }
+        for other in beside {
+            try await Wait.untilSettled(
+                window: other,
+                fake: fake.line,
+                within: seconds,
+                file: file,
+                line: line,
+                waitForWindow: {
+                    try await self.waitForKeys(of: other, before: $0)
+                }
+            )
+        }
+        try await Wait.untilSettled(
+            what(),
+            window: window,
+            fake: fake.line,
+            within: seconds,
+            file: file,
+            line: line,
+            condition,
+            waitForWindow: {
+                try await self.waitForKeys(of: self.window, before: $0)
+            },
+            libraryChange: { self.libraryChange }
+        )
+    }
+
+    /// Returns once the top sheet over `shown`, when it has one, or a layer
+    /// over that sheet, such as a popover, takes the keys: a sheet opened
+    /// over another sheet takes them from the one below. A sheet takes the
+    /// keys only while the app is active, in a key focus scope.
+    func waitForKeys(
+        of shown: NSWindow,
+        before deadline: ContinuousClock.Instant
+    ) async throws {
+        guard NSApp.isActive else { return }
+        var shown = shown
+        while let sheet = shown.attachedSheet, sheet.attachedSheet != nil {
+            shown = sheet
+        }
+        guard let sheet = shown.attachedSheet, !takesKeys(sheet) else {
+            return
+        }
+        try await Wait.until(
+            notices: [
+                Wait.Notice(NSWindow.didBecomeKeyNotification, of: nil),
+                Wait.Notice(NSWindow.didEndSheetNotification, of: shown),
+            ],
+            by: deadline
+        ) {
+            takesKeys(sheet) || shown.attachedSheet !== sheet
+        }
+    }
+}
+
+extension HarnessWindow {
     /// Opens `screen` over a fake core on `handle`, with what the primary
     /// window gives the content it hosts, and runs `body`. `prepare` sets up
     /// the app before the screen first shows, such as the view the screen
@@ -218,132 +346,6 @@ class HarnessWindow {
                 await screen.close()
                 throw error
             }
-        }
-    }
-
-    /// Closes the window, with the sheets and the picture viewer the test
-    /// left open, and lets its views go before the next window opens.
-    func close() async {
-        await closeSheetsAndViewer()
-        let editors = textFieldEditors()
-        closeAsTheApp()
-        Self.empty(editors)
-        for restore in cleanups.reversed() { restore() }
-        windowClosed()
-        await Self.letViewsGo()
-    }
-
-    /// Closes the window and lets its views go, as the app does, which lets a
-    /// closed window's controller go (`HostingWindowController`).
-    func closeAsTheApp() {
-        window.close()
-        // The views leave with the content, so that no view of a closed
-        // window lays out or reports again.
-        window.contentViewController = nil
-    }
-
-    /// Runs `restore` once the window has closed, to put back what the test
-    /// changed that outlives the window, such as a sort the app keeps in its
-    /// preferences.
-    func afterwards(_ restore: @escaping @MainActor () -> Void) {
-        cleanups.append(restore)
-    }
-
-    /// What a use of the harness puts back once its window has closed and
-    /// the test's own cleanups have run, before the views go.
-    func windowClosed() {}
-
-    /// Closes the sheets, the picture viewer and the document viewer a test
-    /// left open.
-    func closeSheetsAndViewer() async {
-        let uiStore = target.uiStore
-        uiStore.dismissAllSheets()
-        uiStore.newPlaylistSheet = nil
-        uiStore.editPlaylistSheet = nil
-        uiStore.closeLightbox()
-        uiStore.dismissDocument()
-        if let sheet = window.attachedSheet { window.endSheet(sheet) }
-    }
-
-    /// The open, close or reset of a library that the window's app runs, in
-    /// words a test's failure shows, or nil while it runs none. A window whose
-    /// content changes no library runs none.
-    var libraryChange: String? { nil }
-
-    /// Returns once the app has settled after the test's last interaction
-    /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
-    /// naming `what` when a window takes longer than `seconds`: over one
-    /// answer where the app runs on the fake core (`FakeSettling.Limit`).
-    func settled(
-        _ what: @autoclosure () -> String = "the app to settle",
-        within seconds: Double = 5,
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        _ condition: @MainActor () throws -> Bool = { true }
-    ) async throws {
-        guard let fake else {
-            try await Wait.untilSettled(
-                what(),
-                window: window,
-                app: RunningApp.host,
-                within: seconds,
-                file: file,
-                line: line,
-                condition
-            )
-            return
-        }
-        for other in beside {
-            try await Wait.untilSettled(
-                window: other,
-                fake: fake.line,
-                within: seconds,
-                file: file,
-                line: line,
-                waitForWindow: {
-                    try await self.waitForKeys(of: other, before: $0)
-                }
-            )
-        }
-        try await Wait.untilSettled(
-            what(),
-            window: window,
-            fake: fake.line,
-            within: seconds,
-            file: file,
-            line: line,
-            condition,
-            waitForWindow: {
-                try await self.waitForKeys(of: self.window, before: $0)
-            },
-            libraryChange: { self.libraryChange }
-        )
-    }
-
-    /// Returns once the top sheet over `shown`, when it has one, or a layer
-    /// over that sheet, such as a popover, takes the keys: a sheet opened
-    /// over another sheet takes them from the one below. A sheet takes the
-    /// keys only while the app is active, in a key focus scope.
-    func waitForKeys(
-        of shown: NSWindow,
-        before deadline: ContinuousClock.Instant
-    ) async throws {
-        guard NSApp.isActive else { return }
-        var shown = shown
-        while let sheet = shown.attachedSheet, sheet.attachedSheet != nil {
-            shown = sheet
-        }
-        guard let sheet = shown.attachedSheet, !takesKeys(sheet) else {
-            return
-        }
-        try await Wait.until(
-            notices: [
-                Wait.Notice(NSWindow.didBecomeKeyNotification, of: nil),
-                Wait.Notice(NSWindow.didEndSheetNotification, of: shown),
-            ],
-            by: deadline
-        ) {
-            takesKeys(sheet) || shown.attachedSheet !== sheet
         }
     }
 }
