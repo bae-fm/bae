@@ -58,9 +58,14 @@ extension NSWindow {
         /// stop would not do here: it converts every media time to the one
         /// time it shows, so a spring that takes its begin time to another
         /// layer would begin again.
+        ///
+        /// Nor would a much slower clock: at this speed a spring that began
+        /// 0.1 seconds ago on the clock began 205 seconds ago in media time,
+        /// which counts from the Mac's start. Core Animation converts a media
+        /// time before the Mac's start to 0, and such a spring begins again.
         func slow() -> CFTimeInterval {
             let now = layer.convertTime(CACurrentMediaTime(), from: nil)
-            layer.speed = Self.creep / 512
+            layer.speed = Self.creep / 16
             layer.timeOffset +=
                 now - layer.convertTime(CACurrentMediaTime(), from: nil)
             return now
