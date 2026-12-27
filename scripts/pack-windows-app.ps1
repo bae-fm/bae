@@ -22,10 +22,14 @@ $ErrorActionPreference = 'Stop'
 $channel = if ($Edition -eq 'bae') { 'win' } else { "win-$Edition" }
 if ($Cpu -eq 'arm64') { $channel += '-arm64' }
 
+# The ID that the installed app's shortcuts and process have: Edition::app_id
+# (apps/bae-gpui/src/instance.rs).
+$appId = if ($Edition -eq 'bae') { 'fm.bae.desktop-gpui' } else { 'fm.bae.desktop-gpui.baeium' }
+
 $work = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "pack-$([guid]::NewGuid())")
 vpk --yes --skip-updates pack --packId $Edition --packVersion "$Version.0" --packDir $Folder `
     --runtime "win-$Cpu" --channel $channel --mainExe "$Edition.exe" --icon $Icon --delta None `
-    --shortcuts StartMenuRoot --outputDir $work.FullName `
+    --shortcuts StartMenuRoot --aumid $appId --outputDir $work.FullName `
     --signParams "/sha1 $Thumbprint /fd sha256 /tr http://timestamp.digicert.com /td sha256"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 

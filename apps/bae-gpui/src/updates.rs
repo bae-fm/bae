@@ -358,8 +358,6 @@ impl UpdateService {
                 IsPortable: false,
             },
             storage: Default::default(),
-            #[cfg(windows)]
-            application_id: String::new(),
         };
         let github = transport::Github::new().expect("the client of the tests starts");
         Self::new(installation, Arc::new(github))
@@ -378,12 +376,6 @@ impl UpdateService {
     #[cfg(all(debug_assertions, feature = "test-utils"))]
     pub fn restarts_after_quit(&self) -> bool {
         self.0.borrow().restart
-    }
-
-    /// Use the installer’s taskbar identity for this process.
-    #[cfg(windows)]
-    pub fn application_id(&self) -> String {
-        self.0.borrow().installation.application_id.clone()
     }
 
     /// The verified version that bae can install at quit.

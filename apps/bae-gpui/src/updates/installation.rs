@@ -23,8 +23,6 @@ pub(super) struct Installation {
     pub key: VerifyingKey,
     pub locator: VelopackLocatorConfig,
     pub storage: PathBuf,
-    #[cfg(windows)]
-    pub application_id: String,
 }
 
 pub(super) enum Location {
@@ -101,23 +99,7 @@ impl Installation {
                 "Velopack changed the private package location or installed helper",
             ));
         }
-        #[cfg(windows)]
-        let application_id = {
-            let id = installed.get_app_user_model_id();
-            if id.contains('\0') {
-                return Err(config("The installed application ID contains a NUL"));
-            }
-            id
-        };
-        Ok(Location::Automatic(Self {
-            distribution,
-            version,
-            key,
-            locator,
-            storage,
-            #[cfg(windows)]
-            application_id,
-        }))
+        Ok(Location::Automatic(Self { distribution, version, key, locator, storage }))
     }
 }
 

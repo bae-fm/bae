@@ -70,7 +70,6 @@ fn installation(root: &Path) -> Installation {
             IsPortable: false,
         },
         storage: root.to_owned(),
-        application_id: String::new(),
     }
 }
 

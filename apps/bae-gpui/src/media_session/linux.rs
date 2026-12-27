@@ -203,13 +203,19 @@ impl Cover {
     }
 }
 
-fn track_id(occurrence: u64) -> Result<TrackId, mpris_server::zbus::Error> {
-    TrackId::try_from(format!("/fm/bae/desktop/track/{occurrence}"))
+/// The object path of a play, made from the edition's app ID. A path takes no `-`.
+fn track_id(edition: Edition, occurrence: u64) -> Result<TrackId, mpris_server::zbus::Error> {
+    let app = edition.app_id().replace('.', "/").replace('-', "_");
+    TrackId::try_from(format!("/{app}/track/{occurrence}"))
 }
 
-fn metadata(next: &DesktopPublication, cover: Option<&Cover>) -> Result<Metadata, MediaError> {
+fn metadata(
+    edition: Edition,
+    next: &DesktopPublication,
+    cover: Option<&Cover>,
+) -> Result<Metadata, MediaError> {
     let Some(playback) = &next.playback else { return Ok(Metadata::new()) };
-    let mut metadata = Metadata::builder().trackid(track_id(playback.occurrence)?);
+    let mut metadata = Metadata::builder().trackid(track_id(edition, playback.occurrence)?);
     if let Some(title) = &next.title {
         metadata = metadata.title(title.clone());
     }
@@ -235,7 +241,7 @@ impl Player {
         next: DesktopPublication,
         cover: Option<&Cover>,
     ) -> Result<(Vec<Property>, Time), MediaError> {
-        let metadata = metadata(&next, cover)?;
+        let metadata = metadata(self.edition, &next, cover)?;
         let published = Published { playback: next.playback, metadata };
         let mut state = self.state.write().unwrap();
         let changes = published.changes(&state);

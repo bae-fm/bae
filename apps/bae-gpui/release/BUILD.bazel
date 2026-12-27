@@ -241,8 +241,8 @@ third_party_notices_test(
         target_compatible_with = ["@platforms//os:linux"],
     )
     for edition, app_id in [
-        ("bae", "fm.bae.desktop"),
-        ("baeium", "fm.bae.desktop.baeium"),
+        ("bae", "fm.bae.desktop-gpui"),
+        ("baeium", "fm.bae.desktop-gpui.baeium"),
     ]
 ]
 

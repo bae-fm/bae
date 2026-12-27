@@ -12157,6 +12157,10 @@ private functions to read control types and the display.
 
 The GPUI app uses the Mac and BaeKit module layout. The table gives the
 crate names in dependency order. The Rust program opens the app window.
+The GPUI app gives the system the ID `fm.bae.desktop-gpui`, and its baeium
+edition `fm.bae.desktop-gpui.baeium`. The Linux AppImage's desktop entry and
+icons have that name, and the Windows installer gives the same ID to the app's
+shortcuts. The Mac app's ID is `fm.bae.desktop`.
 GPUI cancels a task when its owner drops it, so BaeKitConcurrency has no
 crate of its own: the kit crate's `CancellableTaskSlot`, which keeps a GPUI
 task, does its work.

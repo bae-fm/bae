@@ -116,9 +116,6 @@ fn main() -> io::Result<ExitCode> {
         bae_gpui::updates::UpdateSupport::Off
         | bae_gpui::updates::UpdateSupport::ReleasePage(_) => None,
     };
-    // The installer's taskbar identity, which the window takes.
-    #[cfg(windows)]
-    let installed_id = update_service.as_ref().map(|updater| updater.application_id());
     let preferences = match load_appearance(edition) {
         Ok(preferences) => preferences,
         Err(error) => {
@@ -162,11 +159,7 @@ fn main() -> io::Result<ExitCode> {
         reporter,
         updates,
         move |cx, services, reporter, alert, updates| {
-            #[cfg(windows)]
-            let app_id = installed_id.as_deref().unwrap_or_else(|| edition.app_id());
-            #[cfg(not(windows))]
-            let app_id = edition.app_id();
-            cx.set_app_identity(app_id, edition.name());
+            cx.set_app_identity(edition.app_id(), edition.name());
             cx.set_global(preferences);
             bae_gpui::open_window(cx, fonts, reporter, services, alert, first, updates)
         },

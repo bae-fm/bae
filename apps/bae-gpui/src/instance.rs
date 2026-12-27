@@ -53,10 +53,12 @@ impl Edition {
         }
     }
 
+    /// The ID that the app gives the system. The Linux packages (release/BUILD.bazel) and the
+    /// Windows installer (scripts/pack-windows-app.ps1) write the same one.
     pub fn app_id(self) -> &'static str {
         match self {
-            Self::Bae => "fm.bae.desktop",
-            Self::Baeium => "fm.bae.desktop.baeium",
+            Self::Bae => "fm.bae.desktop-gpui",
+            Self::Baeium => "fm.bae.desktop-gpui.baeium",
         }
     }
 }
