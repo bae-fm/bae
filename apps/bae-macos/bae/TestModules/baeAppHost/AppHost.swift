@@ -22,13 +22,16 @@ enum AppHost {
 
     /// Gives the test support what it reads of the app, turns off the slide of
     /// AppKit's sheets, gives the app a general pasteboard of its own, has
-    /// AppKit answer that the pointer shows, and starts the check that fails a
-    /// case whose window becomes key outside a turn. A bundle's principal
-    /// class calls it before the first test.
+    /// AppKit answer that the pointer shows, has the app take dark for the
+    /// Mac's appearance, whichever the Mac has, since the tests read colours in
+    /// pictures of its windows, and starts the check that fails a case whose
+    /// window becomes key outside a turn. A bundle's principal class calls it
+    /// before the first test.
     static func register(foreground: HostForeground) {
         SheetSlide.turnOff()
         TestPasteboard.install()
         ShownPointer.install()
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         KeyFocusCheck.install()
         RunningApp.registeredHost = Host(
             foreground: foreground,
