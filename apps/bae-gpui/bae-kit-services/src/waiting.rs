@@ -20,23 +20,19 @@ impl Waiter {
     }
 }
 
-pub(crate) struct Waiting<K>(RefCell<Vec<(K, Weak<Waiter>)>>);
+/// The futures that wait for one thing to happen.
+#[derive(Default)]
+pub(crate) struct Waiting(RefCell<Vec<Weak<Waiter>>>);
 
-impl<K> Default for Waiting<K> {
-    fn default() -> Self {
-        Self(RefCell::default())
-    }
-}
-
-impl<K> Waiting<K> {
-    pub(crate) fn wait(&self, key: K, ready: bool) -> impl Future<Output = ()> + use<K> {
+impl Waiting {
+    pub(crate) fn wait(&self, ready: bool) -> impl Future<Output = ()> + use<> {
         let waiter = Rc::new(Waiter::default());
         if ready {
             waiter.release();
         } else {
             let mut waiters = self.0.borrow_mut();
-            waiters.retain(|(_, waiter)| waiter.strong_count() != 0);
-            waiters.push((key, Rc::downgrade(&waiter)));
+            waiters.retain(|waiter| waiter.strong_count() != 0);
+            waiters.push(Rc::downgrade(&waiter));
         }
         poll_fn(move |cx| {
             if waiter.released.get() {
@@ -48,23 +44,16 @@ impl<K> Waiting<K> {
         })
     }
 
-    pub(crate) fn release(&self, done: impl Fn(&K) -> bool) {
-        self.0.borrow_mut().retain(|(key, waiter)| {
-            let Some(waiter) = waiter.upgrade() else { return false };
-            if done(key) {
-                waiter.release();
-                return false;
-            }
-            true
-        });
-    }
-
     pub(crate) fn release_all(&self) {
-        self.release(|_| true);
+        for waiter in self.0.take() {
+            if let Some(waiter) = waiter.upgrade() {
+                waiter.release();
+            }
+        }
     }
 }
 
-impl<K> Drop for Waiting<K> {
+impl Drop for Waiting {
     fn drop(&mut self) {
         self.release_all();
     }

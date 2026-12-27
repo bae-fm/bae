@@ -114,24 +114,9 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
         list.set_visible(10..20, None);
         list.set_visible(10..20, None);
         list.set_visible(21..21, None);
-        list.reveal(71);
         list.set_visible(10..22, None);
-        assert_eq!(list.ready_reveal(), None);
     });
-    assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (71, 80)]);
-    probe.rows().owe(Ok(ListViewDelivery {
-        start: 71,
-        rows: vec!["target"],
-        top_row_moved_by: 0,
-        beside: BesideRows::Nothing,
-    }));
-    settled.wait(cx, |_| count.value()).unwrap();
-    list.update(cx, |list, _| {
-        assert_eq!(list.ready_reveal(), Some(71));
-        assert_eq!(list.row(10), None);
-        list.set_visible(71..83, None);
-    });
-    assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (71, 80), (71, 82)]);
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (10, 21)]);
 }
 
 #[gpui::test]

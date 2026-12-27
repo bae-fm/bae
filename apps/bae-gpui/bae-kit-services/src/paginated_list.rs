@@ -40,13 +40,6 @@ enum ListRead {
     Sections,
 }
 
-enum ListWait {
-    Rows,
-    Count,
-    Answers,
-    Reveal(usize),
-}
-
 enum Replacement<Row, Extra, Mark> {
     Waiting,
     Rows(ListViewDelivery<Row, Mark>),
@@ -100,7 +93,6 @@ pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     failed_reads: Vec<(ListRead, BridgeError)>,
     viewport: Range<usize>,
     reported: Option<BridgeRowsOnScreen>,
-    reveal: Option<Range<usize>>,
     kept: Option<KeptTopRow>,
     /// How many rows further down the list core has moved the row it keeps, summed over the
     /// answers. A view that records a place with the sum finds the row again as far down as the
@@ -109,7 +101,8 @@ pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     /// Where the answers alone put the view while the kept row is past the rows counted:
     /// the position and offset of the first such report after the last answer.
     placed_by_answers: Option<(usize, Pixels)>,
-    waiting: Waiting<ListWait>,
+    /// Who waits for the answers to the request asked last.
+    waiting: Waiting,
     sections_answered: bool,
     sections_revision: u64,
 }
@@ -148,7 +141,6 @@ where
             failed_reads: Vec::new(),
             viewport: 0..1,
             reported: None,
-            reveal: None,
             kept: None,
             top_row_moved_by: 0,
             placed_by_answers: None,
@@ -256,7 +248,6 @@ where
         self.replacement = None;
         self.fresh_window = false;
         self.reported = None;
-        self.reveal = None;
         self.waiting.release_all();
         [self.rows_read.stop(), self.count_read.stop(), self.sections_read.stop()]
     }
@@ -320,10 +311,7 @@ where
                     &self.unanswered,
                     cx,
                     Self::take_rows,
-                    |list| {
-                        list.reveal = None;
-                        list.waiting.release_all();
-                    },
+                    |list| list.waiting.release_all(),
                     move |error| on_cancel_error(error),
                 );
                 self.reported = Some(shown);
@@ -346,7 +334,6 @@ where
         if matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
             return;
         }
-        self.cancel_reveal();
         self.waiting.release_all();
         if self.first_read_answered {
             cx.emit(ListReadFailed(error.clone()));
@@ -496,62 +483,30 @@ where
         }
     }
 
-    pub fn wait_for_rows(&self) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
-        self.wait_for(ListWait::Rows)
-    }
-
-    pub fn wait_for_count(&self) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
-        self.wait_for(ListWait::Count)
-    }
-
     pub fn wait_for_answers(&self) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
-        self.wait_for(ListWait::Answers)
-    }
-
-    pub fn wait_for_reveal(
-        &self,
-        position: usize,
-    ) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
-        self.wait_for(ListWait::Reveal(position))
-    }
-
-    fn wait_for(
-        &self,
-        key: ListWait,
-    ) -> impl Future<Output = ()> + use<Row, Extra, Sections, Mark> {
-        let ready = self.is_settled(&key);
-        let answered = self.waiting.wait(key, ready);
+        let answered = self.waiting.wait(self.is_settled());
         // The list's reads count themselves, so a command that waits for their
         // answers doesn't.
         await_answer(answered)
     }
 
-    fn is_settled(&self, key: &ListWait) -> bool {
+    /// Whether each read has answered the request asked last or has stopped, or one has failed.
+    fn is_settled(&self) -> bool {
         if self.initial_error.is_some() || self.read_error().is_some() {
             return true;
         }
-        match key {
-            ListWait::Rows => {
-                self.fresh_window
-                    || matches!(self.replacement, Some(Replacement::Rows(_)))
-                    || !self.rows_read.is_running()
-            }
-            ListWait::Count => self.requested_count().is_some() || !self.count_read.is_running(),
-            ListWait::Answers => {
-                (self.sections_answered || !self.sections_read.is_running())
-                    && self.is_settled(&ListWait::Rows)
-                    && self.is_settled(&ListWait::Count)
-            }
-            ListWait::Reveal(position) => {
-                !self.rows_read.is_running()
-                    || self.ready_reveal() == Some(*position)
-                    || !self.reveal.as_ref().is_some_and(|range| range.start == *position)
-            }
-        }
+        let sections = self.sections_answered || !self.sections_read.is_running();
+        let rows = self.fresh_window
+            || matches!(self.replacement, Some(Replacement::Rows(_)))
+            || !self.rows_read.is_running();
+        let count = self.requested_count().is_some() || !self.count_read.is_running();
+        sections && rows && count
     }
 
     fn settle_waits(&self) {
-        self.waiting.release(|key| self.is_settled(key));
+        if self.is_settled() {
+            self.waiting.release_all();
+        }
     }
 
     pub fn has_window(&self) -> bool {
@@ -709,9 +664,6 @@ where
             self.kept =
                 anchor.map(|anchor| KeptTopRow { offset: Some(anchor.offset), moved_to: None });
         }
-        if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
-            self.reveal = None;
-        }
         self.report();
         self.settle_waits();
     }
@@ -745,23 +697,6 @@ where
         place == *self.placed_by_answers.get_or_insert(place)
     }
 
-    pub fn reveal(&mut self, position: usize) {
-        self.reveal = Some(position..position.saturating_add(self.viewport.len()));
-        self.report();
-        self.settle_waits();
-    }
-
-    pub fn ready_reveal(&self) -> Option<usize> {
-        let position = self.reveal.as_ref()?.start;
-        (self.fresh_window && self.row(position).is_some()).then_some(position)
-    }
-
-    pub fn cancel_reveal(&mut self) {
-        self.reveal = None;
-        self.report();
-        self.settle_waits();
-    }
-
     /// Where core moved the row last reported at the top, and the offset from the top of the
     /// view that the row had. None until core moves it, for a row the view scrolled off, and
     /// while [`Self::stack_position_count`] lays out no row there.
@@ -774,19 +709,9 @@ where
 
     fn report(&mut self) {
         let Some(view) = &self.view else { return };
-        let rows = self.requested_count().map(|count| count.rows);
         let mut visible = self.viewport.clone();
-        if let Some(rows) = rows {
-            if self.reveal.as_ref().is_some_and(|range| range.start >= rows) {
-                self.reveal = None;
-            }
-            visible.end = visible.end.min(rows);
-        }
-        if let Some(range) = &self.reveal {
-            visible = range.clone();
-            if let Some(rows) = rows {
-                visible.end = visible.end.min(rows);
-            }
+        if let Some(count) = self.requested_count() {
+            visible.end = visible.end.min(count.rows);
         }
         if visible.is_empty() {
             return;
@@ -799,13 +724,12 @@ where
     }
 
     /// The rows at `positions` on screen as the list reports them. The list keeps its top row
-    /// once the view has reported one, or a replacement was told of one, while no reveal waits
-    /// to take the screen elsewhere.
+    /// once the view has reported one, or a replacement was told of one.
     fn on_screen(&self, positions: &Range<usize>) -> BridgeRowsOnScreen {
         BridgeRowsOnScreen {
             first: positions.start as u64,
             last: (positions.end - 1) as u64,
-            keeps_top_row: self.kept.is_some() && self.reveal.is_none(),
+            keeps_top_row: self.kept.is_some(),
         }
     }
 
