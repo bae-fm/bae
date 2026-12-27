@@ -541,10 +541,10 @@ async fn a_long_folder_list_scrolls(_cx: &mut TestAppContext) {
     let window = setup.window.visual.update(|window, _| window.viewport_size());
     let sheet = setup.window.visual.debug_bounds("sheet").expect("the sheet is open");
     let inside = Bounds::new(Point::default(), window);
-    assert!(sheet.intersect(&inside) == sheet, "{sheet:?} in a window of {window:?}");
+    assert!(sheet.is_contained_within(&inside), "{sheet:?} in a window of {window:?}");
     for button in ["sync-setup-set-up", "sync-setup-cancel"] {
         let bounds = setup.window.visual.debug_bounds(button).expect("the button is drawn");
-        assert!(bounds.intersect(&sheet) == bounds, "{button} is outside the sheet");
+        assert!(bounds.is_contained_within(&sheet), "{button} is outside the sheet");
     }
 
     let list = setup.window.visual.debug_bounds("folder-1").expect("a folder is drawn").center();
