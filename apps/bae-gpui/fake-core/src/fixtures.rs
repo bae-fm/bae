@@ -35,6 +35,12 @@ pub fn fake_queue_entry(id: &str) -> BridgeQueueEntry {
     BridgeQueueEntry { entry_id: id.into(), track: fake_listed_track(id) }
 }
 
+/// Up next's answer with `entries`.
+pub fn fake_up_next(entries: Vec<BridgeQueueEntry>) -> BridgeUpNext {
+    let count = u32::try_from(entries.len()).expect("a queue of a few entries");
+    BridgeUpNext { count, entries }
+}
+
 pub fn fake_history_play(id: &str, member: &str) -> BridgeHistoryPlay {
     BridgeHistoryPlay {
         id: id.into(),

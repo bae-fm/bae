@@ -58,7 +58,7 @@ class PlaybackReadFailureTest {
         player.onQueueStatus(emptyStatus())
         assertEquals("a new status does not clear Up Next's failure", failure, player.readFailures.queue.value)
 
-        player.onUpNext(emptyList())
+        player.onUpNext(upNextAnswer(emptyList()))
         assertNull(player.readFailures.queue.value)
     }
 
@@ -70,7 +70,7 @@ class PlaybackReadFailureTest {
         assertEquals(failure, player.readFailures.queue.value)
 
         player.onQueueStatus(emptyStatus())
-        player.onUpNext(emptyList())
+        player.onUpNext(upNextAnswer(emptyList()))
         assertEquals("a new queue status does not clear the session up-next read's failure", failure, player.readFailures.queue.value)
 
         player.onSessionUpNext(emptyList())

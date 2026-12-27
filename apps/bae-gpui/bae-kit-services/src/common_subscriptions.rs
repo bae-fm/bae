@@ -2,8 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_bridge_playback::{
     BridgeListedCastReceiver, BridgeMediaControlPlayback, BridgePlayback, BridgePlaybackTimeline,
-    BridgePlaybackValues, BridgePreviewState, BridgeQueueEntry, BridgeQueueStatus,
-    BridgeTrackBuffered,
+    BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus, BridgeTrackBuffered, BridgeUpNext,
 };
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, AppHandle, BridgeConfig, BridgeDownloadCounts,
@@ -27,7 +26,7 @@ use crate::{
 pub struct PlaybackSources {
     pub values: Arc<PulledValues<BridgePlaybackValues>>,
     pub queue_status: Arc<PulledValues<BridgeQueueStatus>>,
-    pub up_next: Arc<PulledValues<Vec<BridgeQueueEntry>>>,
+    pub up_next: Arc<PulledValues<BridgeUpNext>>,
     pub preview: Arc<PulledValues<BridgePreviewState>>,
     pub media_control: Arc<PulledValues<BridgeMediaControlPlayback>>,
     pub timeline: Arc<PulledValues<BridgePlaybackTimeline>>,
@@ -239,8 +238,8 @@ impl CommonSubscriptions {
                 &failures,
                 cx,
                 |this, answer, cx| {
-                    if let Ok(entries) = answer {
-                        this.playback_values.apply_up_next(entries, cx);
+                    if let Ok(up_next) = answer {
+                        this.playback_values.apply_up_next(up_next, cx);
                     }
                 },
             ),

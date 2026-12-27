@@ -54,7 +54,6 @@ class AndroidPlaybackQueueStatusTest {
                     shuffled = false,
                     hasNext = true,
                     hasPrevious = false,
-                    upNextCount = entries.size.toUInt(),
                     isEmpty = false,
                 ),
             )

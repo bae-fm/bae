@@ -202,9 +202,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             Some(held) if counted > 0 => held.count,
             _ => counted,
         };
-        // Up next is read whole, so its rows are its entries. Core's count of
-        // them is a read of its own, which answers before or after them.
-        let manual = places(BridgeQueueLane::Manual, store.manual_queue().read(cx).len());
+        let manual = places(BridgeQueueLane::Manual, store.up_next_count(cx) as usize);
         let context = store.shows_playing_from(cx).then(|| ContextRows {
             entries: places(BridgeQueueLane::Context, store.upcoming_positions(cx)),
             failure: store.upcoming_failure(cx).is_some(),
@@ -250,7 +248,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn entry_at(&self, lane: BridgeQueueLane, source: usize, cx: &App) -> Option<BridgeQueueEntry> {
         let store = self.store.read(cx);
         match lane {
-            BridgeQueueLane::Manual => store.manual_queue().read(cx).get(source),
+            BridgeQueueLane::Manual => store.manual_queue().read(cx).entries.get(source),
             BridgeQueueLane::Context => store.upcoming_item(source, cx),
         }
         .cloned()

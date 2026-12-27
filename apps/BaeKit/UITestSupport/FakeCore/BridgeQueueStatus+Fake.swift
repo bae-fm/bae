@@ -2,10 +2,10 @@
     import BaeKit
 
     extension BridgeQueueStatus {
-        /// The queue's status with `upNextCount` tracks in Up next, and the
-        /// release playing as its context when `hasContext`.
+        /// The queue's status with tracks in Up next when `hasUpNext`, and
+        /// the release playing as its context when `hasContext`.
         public static func fake(
-            upNextCount: UInt32 = 0,
+            hasUpNext: Bool = false,
             hasContext: Bool = false,
             repeatMode: BridgeRepeatMode = .off,
             shuffled: Bool = false,
@@ -21,10 +21,9 @@
                     : nil,
                 shuffled: shuffled,
                 repeatMode: repeatMode,
-                hasNext: repeatMode != .off || hasContext || upNextCount > 0,
+                hasNext: repeatMode != .off || hasContext || hasUpNext,
                 hasPrevious: hasPrevious,
-                upNextCount: upNextCount,
-                isEmpty: !hasContext && upNextCount == 0
+                isEmpty: !hasContext && !hasUpNext
             )
         }
     }

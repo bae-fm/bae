@@ -13,7 +13,8 @@ use bae_store::live_query::LiveValues;
 use crate::upcoming_list::Rows;
 use crate::{
     BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValues, BridgePreviewState,
-    BridgeQueueEntry, BridgeQueueStatus, BridgeTrackBuffered, BridgeTrackSpan, BridgeUpcomingEntry,
+    BridgeQueueEntry, BridgeQueueStatus, BridgeTrackBuffered, BridgeTrackSpan, BridgeUpNext,
+    BridgeUpcomingEntry,
 };
 
 list_view_subscription! {
@@ -96,10 +97,11 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Up Next as its screens show it: each entry with its track, in order.
+    /// Up Next as its screens show it: how many entries it has, and each entry
+    /// with its track, in order.
     UpNextSubscription:
-        LiveValues<Vec<BridgeQueueEntry>> => Vec<BridgeQueueEntry>,
-    converted by |rows| rows,
+        LiveValues<BridgeUpNext> => BridgeUpNext,
+    converted by |up_next| up_next,
     built by up_next
 }
 

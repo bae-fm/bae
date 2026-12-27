@@ -38,7 +38,6 @@ async fn the_queue_status_holds_the_repeat_mode_and_the_flags() {
     let status = queue_status_on_store(&db).await;
     assert_eq!(status.repeat_mode, crate::RepeatMode::Context);
     assert!(status.context.is_some() && status.has_next && status.has_previous);
-    assert_eq!(status.up_next_count, 2);
     assert!(!status.is_empty);
     assert_eq!(queue_value(&db).await.unwrap().manual.len(), 2, "Up Next is its own read");
 }

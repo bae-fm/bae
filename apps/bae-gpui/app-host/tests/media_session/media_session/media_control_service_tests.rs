@@ -187,7 +187,6 @@ fn preview_skip_stops_the_preview_before_a_later_library_skip() {
         repeat_mode: BridgeRepeatMode::Off,
         has_next: true,
         has_previous: false,
-        up_next_count: 1,
         is_empty: false,
     });
     service.apply_media(preview(false), START);

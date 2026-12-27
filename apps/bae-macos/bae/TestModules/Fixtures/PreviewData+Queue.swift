@@ -232,7 +232,9 @@ extension PreviewData {
         let store = PlaybackStore()
         let manual = Array(queueEntries.prefix(manualCount))
         let upcoming = Array(queueEntries.suffix(from: manualCount))
-        store.applyUpNext(manual)
+        store.applyUpNext(
+            BridgeUpNext(count: UInt32(manual.count), entries: manual)
+        )
         store.applyQueueStatus(
             BridgeQueueStatus(
                 context: context.map { kind in
@@ -246,7 +248,6 @@ extension PreviewData {
                 repeatMode: .off,
                 hasNext: !upcoming.isEmpty,
                 hasPrevious: false,
-                upNextCount: UInt32(manual.count),
                 isEmpty: manual.isEmpty && (context == nil || upcoming.isEmpty)
             )
         )
@@ -310,7 +311,6 @@ extension PlaybackStore {
                 repeatMode: repeatMode,
                 hasNext: false,
                 hasPrevious: false,
-                upNextCount: 0,
                 isEmpty: true
             )
         )

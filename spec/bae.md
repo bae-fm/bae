@@ -10158,10 +10158,10 @@ now-playing surfaces show, so a change to one concern reruns only its query:
 - The *queue status* is one row: whether shuffle is on, what the queue plays
   from (its kind, and the album's title when it plays one release), how the
   queue repeats, whether a track can follow and whether one can come before the
-  playing track, how many entries Up next holds, and whether nothing is to play
-  after the playing track.
-- *Up next* has one row for each entry, in the order the queue plays them, with
-  the entry's track as the lists show it and this person's rating of it.
+  playing track, and whether nothing is to play after the playing track.
+- *Up next* gives how many entries it has and one row for each, in the order the
+  queue plays them, with the entry's track as the lists show it and this
+  person's rating of it.
 - *Now playing* is one row: what playback is doing (stopped, loading, playing
   or paused, with the track), the volume and mute, where playback is going,
   why it last failed, and the playing track as the library shows it now, with

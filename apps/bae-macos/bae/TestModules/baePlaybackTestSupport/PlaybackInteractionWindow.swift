@@ -249,7 +249,7 @@ enum PlaybackInteractionWindow {
         hasContext: Bool = false
     ) -> BridgeQueueStatus {
         .fake(
-            upNextCount: UInt32(upNext.count),
+            hasUpNext: !upNext.isEmpty,
             hasContext: hasContext,
             repeatMode: repeatMode,
             shuffled: shuffled,

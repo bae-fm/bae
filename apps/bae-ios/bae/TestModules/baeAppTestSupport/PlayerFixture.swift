@@ -68,7 +68,7 @@ struct PlayerFixture {
         library.handle.deliverTimeline(FakePlaybackState.timeline(of: track, positionMs: 30_000))
         library.handle.deliverQueueStatus(
             .fake(
-                upNextCount: UInt32(upNext.count),
+                hasUpNext: !upNext.isEmpty,
                 hasContext: !playingFrom.isEmpty,
                 sourceTitle: playingFrom.isEmpty ? nil : FakePlaybackState.album
             )

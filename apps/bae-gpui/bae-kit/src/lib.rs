@@ -97,7 +97,7 @@ pub use bae_bridge_playback::{
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState,
     BridgeQueueEntry, BridgeQueueStatus, BridgeRemotePlayback, BridgeRendererKind,
     BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
-    BridgeUpcomingEntry, TrackBufferedStream,
+    BridgeUpNext, BridgeUpcomingEntry, TrackBufferedStream,
 };
 pub use bae_bridge_playback::{
     BridgeAudioOutputProblem, BridgePlaybackDiagnostic, BridgePlaybackErrorReason,

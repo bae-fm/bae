@@ -72,7 +72,9 @@ extension ShotScene {
                 let queue = Queue(upcomingQueries: { _ in
                     .fixed(upcoming, answers: UnansweredCount())
                 })
-                playbackStore.applyUpNext(manual)
+                playbackStore.applyUpNext(
+                    BridgeUpNext(count: UInt32(manual.count), entries: manual)
+                )
                 playbackStore.applyQueueStatus(
                     BridgeQueueStatus(
                         context: BridgePlaybackContext(
@@ -83,7 +85,6 @@ extension ShotScene {
                         repeatMode: .off,
                         hasNext: true,
                         hasPrevious: false,
-                        upNextCount: UInt32(manual.count),
                         isEmpty: false
                     )
                 )
@@ -194,7 +195,12 @@ extension ShotScene {
             albumCount: 6
         )
         let playbackStore = boardPlayback()
-        playbackStore.applyUpNext(content.manual)
+        playbackStore.applyUpNext(
+            BridgeUpNext(
+                count: UInt32(content.manual.count),
+                entries: content.manual
+            )
+        )
         playbackStore.applyQueueStatus(queueStatus(content))
         let images = coverStore()
         let answers = UnansweredCount()
@@ -267,7 +273,6 @@ extension ShotScene {
             repeatMode: .off,
             hasNext: true,
             hasPrevious: false,
-            upNextCount: UInt32(content.manual.count),
             isEmpty: content.manual.isEmpty && content.upcoming.isEmpty
         )
     }

@@ -54,7 +54,6 @@ private func queueEntry(_ entryId: String) -> BridgeQueueEntry {
 }
 
 private func contextStatus(
-    upNextCount: Int = 0,
     shuffled: Bool = false
 ) -> BridgeQueueStatus {
     BridgeQueueStatus(
@@ -66,7 +65,6 @@ private func contextStatus(
         repeatMode: .off,
         hasNext: true,
         hasPrevious: false,
-        upNextCount: UInt32(upNextCount),
         isEmpty: false
     )
 }
@@ -219,7 +217,6 @@ struct PlaybackStoreUpcomingListTests {
                 repeatMode: .off,
                 hasNext: false,
                 hasPrevious: false,
-                upNextCount: 0,
                 isEmpty: true
             )
         )
@@ -246,7 +243,6 @@ struct PlaybackStoreUpcomingListTests {
                 repeatMode: .off,
                 hasNext: false,
                 hasPrevious: false,
-                upNextCount: 0,
                 isEmpty: true
             )
         )
@@ -288,10 +284,16 @@ struct PlaybackStoreUpcomingListTests {
     @Test("Up Next is the Up Next read's rows")
     func upNextIsTheReadsRows() {
         let store = PlaybackStore()
-        store.applyUpNext(["a"].map(queueEntry))
+        store.applyUpNext(
+            BridgeUpNext(count: 1, entries: ["a"].map(queueEntry))
+        )
         #expect(store.manualQueue.map(\.entryId) == ["a"])
-        store.applyUpNext(["a", "b"].map(queueEntry))
+        #expect(store.upNextCount == 1)
+        store.applyUpNext(
+            BridgeUpNext(count: 2, entries: ["a", "b"].map(queueEntry))
+        )
         #expect(store.manualQueue.map(\.entryId) == ["a", "b"])
+        #expect(store.upNextCount == 2)
     }
 
     @MainActor
@@ -310,7 +312,6 @@ struct PlaybackStoreUpcomingListTests {
                 repeatMode: .context,
                 hasNext: false,
                 hasPrevious: false,
-                upNextCount: 0,
                 isEmpty: true
             )
         )

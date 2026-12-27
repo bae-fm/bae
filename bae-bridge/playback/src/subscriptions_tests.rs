@@ -16,7 +16,7 @@ async fn each_pull_answers_at_once_over_an_idle_queue() {
     assert!(!status.has_next);
     assert!(matches!(status.repeat_mode, BridgeRepeatMode::Off));
     let up_next = playback.subscribe_up_next();
-    assert!(pull_until(|| up_next.clone().next(), |_| true).await.is_empty());
+    assert!(pull_until(|| up_next.clone().next(), |_| true).await.entries.is_empty());
     let preview = playback.subscribe_preview();
     let held = pull_until(|| preview.clone().next(), |_| true).await;
     assert!(matches!(held, BridgePreviewState::Idle));

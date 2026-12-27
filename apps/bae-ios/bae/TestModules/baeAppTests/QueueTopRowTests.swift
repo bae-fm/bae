@@ -123,9 +123,6 @@ final class QueueTopRowTests: HostedTestCase {
 
         try await assertStays("Next 017", on: player.screen) {
             player.library.handle.deliverUpNext(Array(upNext.dropFirst(3)))
-            player.library.handle.deliverQueueStatus(
-                .fake(upNextCount: 17, hasContext: true, sourceTitle: FakePlaybackState.album)
-            )
         }
         XCTAssertFalse(try rowsOnScreen(player).keepsTopRow)
 

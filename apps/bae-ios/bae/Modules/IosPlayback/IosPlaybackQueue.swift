@@ -316,7 +316,7 @@ private struct QueueLaneRows: View {
         switch lane {
         case .manual:
             let rows = playbackStore.manualQueue
-            return LaneEntries(count: rows.count) { rows[safe: $0] }
+            return LaneEntries(count: Int(playbackStore.upNextCount)) { rows[safe: $0] }
         case .context:
             let window = playbackStore.upcomingWindow
             return LaneEntries(count: playbackStore.upcomingStackCount) { window?.row(at: $0) }

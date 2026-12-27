@@ -1,6 +1,6 @@
-use super::super::queue::BridgeQueueEntry;
 use super::super::tests::queue_tracks;
 use super::*;
+use crate::types::BridgeUpNext;
 use bae_playback::tables::{
     ContextFill, ManualPlace, PlaybackQueueTables, ReleaseStart, TracksStart,
 };
@@ -145,14 +145,14 @@ async fn the_queue_reads_follow_the_source_and_manual_lane() {
     let mut status = queue::subscribe_queue_status(&store);
     let mut up_next = queue::subscribe_up_next(&store);
     assert!(status.next_inline().await.unwrap().unwrap().context.is_none());
-    assert!(up_next.next_inline().await.unwrap().unwrap().is_empty());
+    assert!(up_next.next_inline().await.unwrap().unwrap().entries.is_empty());
     let tables = open_lane(&store, false).await;
     let context = status.next_inline().await.unwrap().unwrap().context.unwrap();
     assert_eq!(context.kind, BridgePlaybackSourceKind::Release);
     assert_eq!(context.source_title.as_deref(), Some("Album Title A"));
 
     tables.add_manual(vec![tracks[3].clone()], ManualPlace::End).await.unwrap();
-    let row = up_next.next_inline().await.unwrap().unwrap().remove(0);
+    let row = up_next.next_inline().await.unwrap().unwrap().entries.remove(0);
     assert_eq!(row.track.track_id, tracks[3]);
     assert!(matches!(row.entry_id.parse(), Ok(bae_playback::QueueEntryId::Manual(_))));
 
@@ -161,7 +161,7 @@ async fn the_queue_reads_follow_the_source_and_manual_lane() {
     assert_eq!(next[0], row);
     assert_eq!(next[1].track.track_id, tracks[1]);
     tables.clear_manual().await.unwrap();
-    assert!(up_next.next_inline().await.unwrap().unwrap().is_empty());
+    assert!(up_next.next_inline().await.unwrap().unwrap().entries.is_empty());
 
     tables
         .fill(ContextFill::Tracks { tracks: tracks.into(), start: TracksStart::Index(0) })
@@ -236,13 +236,14 @@ async fn the_media_session_returns_no_shuffled_entries_with_a_zero_limit() {
 }
 
 async fn queued_cover(
-    read: &mut coven::LiveQuery<Vec<BridgeQueueEntry>, DbError>,
+    read: &mut coven::LiveQuery<BridgeUpNext, DbError>,
 ) -> bae_bridge_shared::BridgeImageRef {
     tokio::time::timeout(HANG_GUARD, read.next_inline())
         .await
         .unwrap()
         .unwrap()
         .unwrap()
+        .entries
         .into_iter()
         .next()
         .unwrap()

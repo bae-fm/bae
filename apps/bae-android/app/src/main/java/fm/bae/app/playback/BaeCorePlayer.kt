@@ -39,6 +39,7 @@ import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueStatus
 import uniffi.bae_bridge_playback.BridgeRepeatMode
 import uniffi.bae_bridge_playback.BridgeTrackBuffered
+import uniffi.bae_bridge_playback.BridgeUpNext
 import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -258,7 +259,7 @@ class BaeCorePlayer(
     private var hasNext: Boolean = false
     private var shuffled: Boolean = false
 
-    /** Core's count of Up Next, from its last queue value. */
+    /** Core's count of Up Next, which its last Up Next value gave with the entries. */
     private var upNextCount: UInt = 0u
 
     /** Whether core's last queue value says nothing is to play after the playing track; null before the first one. */
@@ -494,7 +495,6 @@ class BaeCorePlayer(
         shuffled = value.shuffled
         hasNext = value.hasNext
         hasPrevious = value.hasPrevious
-        upNextCount = value.upNextCount
         queueIsEmpty = value.isEmpty
         media3RepeatMode =
             when (value.repeatMode) {
@@ -507,9 +507,10 @@ class BaeCorePlayer(
     }
 
     /** Core sent Up Next. */
-    fun onUpNext(value: List<BridgeQueueEntry>) {
+    fun onUpNext(value: BridgeUpNext) {
         readFailures.upNextArrived()
-        manualEntries = value
+        manualEntries = value.entries
+        upNextCount = value.count
         publish()
     }
 

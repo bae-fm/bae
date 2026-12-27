@@ -242,7 +242,7 @@ struct AlbumPagePlaybackTests {
             call = RecordedCall(next ? "addNext" : "addToQueue", "\(ids)")
         }
         func seed(_ playback: FakePlayback) {
-            playback.queueStatus.owe(.fake(upNextCount: 1))
+            playback.queueStatus.owe(.fake(hasUpNext: true))
             playback.upNext.owe([initial])
         }
         try await WindowAlbum.open(prepare: seed) { run, app in
@@ -257,9 +257,6 @@ struct AlbumPagePlaybackTests {
                     answer: {
                         let playback = app.handle.fakePlayback
                         playback.upNext.owe(rows)
-                        playback.queueStatus.owe(
-                            .fake(upNextCount: UInt32(rows.count))
-                        )
                     },
                     perform
                 )

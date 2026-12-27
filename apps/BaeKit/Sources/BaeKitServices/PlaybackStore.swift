@@ -80,8 +80,8 @@ public class PlaybackStore {
     /// playback plays again or the person dismisses the alert.
     public internal(set) var failure: BridgePlaybackErrorReason?
     /// The manual lane ("Up next") — explicitly enqueued tracks, drained first.
-    public var manualQueue: [BridgeQueueEntry] = []
-    /// How many entries Up Next holds, as core's queue status counts them.
+    public private(set) var manualQueue: [BridgeQueueEntry] = []
+    /// How many entries Up next has, which core gives with the entries.
     public private(set) var upNextCount: UInt32 = 0
     /// Whether nothing is to play after the playing track, as core's queue
     /// status says; `nil` until the first one.
@@ -219,7 +219,6 @@ extension PlaybackStore {
     @MainActor
     public func applyQueueStatus(_ status: BridgeQueueStatus) {
         queueStatusReadFailure = nil
-        upNextCount = status.upNextCount
         queueIsEmpty = status.isEmpty
         queueContext = status.context.map(QueuePlaybackContext.init(bridge:))
         shuffled = status.shuffled
@@ -239,10 +238,11 @@ extension PlaybackStore {
         queueStatusReadFailure = DisplayError(error)
     }
 
-    /// Take core's Up Next entries.
+    /// Take core's Up Next entries and their count.
     @MainActor
-    public func applyUpNext(_ entries: [BridgeQueueEntry]) {
-        manualQueue = entries
+    public func applyUpNext(_ upNext: BridgeUpNext) {
+        manualQueue = upNext.entries
+        upNextCount = upNext.count
     }
 
     /// How many positions a queue that keeps its top row lays out for the

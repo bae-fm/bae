@@ -24,7 +24,7 @@ final class PlaybackValueHandler {
         playbackStore.applyQueueStatus(status)
     }
 
-    func applyUpNext(_ entries: [BridgeQueueEntry]) {
-        playbackStore.applyUpNext(entries)
+    func applyUpNext(_ upNext: BridgeUpNext) {
+        playbackStore.applyUpNext(upNext)
     }
 }

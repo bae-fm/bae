@@ -39,7 +39,6 @@ final class PlaybackScreenTests: HostedTestCase {
                 repeatMode: .off,
                 hasNext: false,
                 hasPrevious: false,
-                upNextCount: 0,
                 isEmpty: true
             )
         )

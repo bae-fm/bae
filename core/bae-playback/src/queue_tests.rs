@@ -684,23 +684,23 @@ async fn test_has_next_and_has_previous() {
     assert!(f.value().await.status.has_next, "repeat always has a next track");
 }
 
-/// The value counts Up Next and says whether anything is to play after the
+/// The value lists Up Next and says whether anything is to play after the
 /// playing track: nothing before a release plays, its tail while it plays,
 /// nothing once its last track plays, and an entry added to Up Next.
 #[tokio::test]
-async fn test_value_counts_up_next_and_says_whether_the_queue_is_empty() {
+async fn test_value_lists_up_next_and_says_whether_the_queue_is_empty() {
     let mut f = release(&["t1", "t2"]).await;
     let empty = f.value().await;
-    assert_eq!((empty.status.up_next_count, empty.status.is_empty), (0, true));
+    assert_eq!((empty.manual.len(), empty.status.is_empty), (0, true));
     f.play_from("t1").await;
     let first = f.value().await;
-    assert_eq!((first.status.up_next_count, first.status.is_empty), (0, false), "t2 is upcoming");
+    assert_eq!((first.manual.len(), first.status.is_empty), (0, false), "t2 is upcoming");
     f.next().await;
     let last = f.value().await;
-    assert_eq!((last.status.up_next_count, last.status.is_empty), (0, true), "nothing follows t2");
+    assert_eq!((last.manual.len(), last.status.is_empty), (0, true), "nothing follows t2");
     f.add(&["t1"]).await;
     let added = f.value().await;
-    assert_eq!((added.status.up_next_count, added.status.is_empty), (1, false));
+    assert_eq!((added.manual.len(), added.status.is_empty), (1, false));
 }
 
 /// Reordering a context entry with `before = None` moves it to the end of the

@@ -107,7 +107,6 @@ class GetStateCurrentIndexTest {
                 shuffled = false,
                 hasNext = true,
                 hasPrevious = false,
-                upNextCount = manual.size.toUInt(),
                 isEmpty = false,
             ),
         )

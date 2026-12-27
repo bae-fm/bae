@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.data.LiveValue
+import fm.bae.app.playback.upNextAnswer
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
@@ -24,6 +25,7 @@ import uniffi.bae_bridge_playback.BridgeMediaControlPlayback
 import uniffi.bae_bridge_playback.BridgePreviewState
 import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueStatus
+import uniffi.bae_bridge_playback.BridgeUpNext
 import uniffi.bae_bridge_playback.MediaControlSubscription
 import uniffi.bae_bridge_playback.PreviewSubscription
 import uniffi.bae_bridge_playback.QueueStatusSubscription
@@ -349,12 +351,12 @@ internal class FakePreviewSubscription(
 internal class FakeUpNextSubscription(
     line: AnswerLine? = null,
 ) : UpNextSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<List<BridgeQueueEntry>>(line)
+    private val pulls = PullChannel<BridgeUpNext>(line)
 
-    /** Answer the next pull with [value]. */
-    fun deliver(value: List<BridgeQueueEntry>) = pulls.deliver(value)
+    /** Answer the next pull with [entries] and their count. */
+    fun deliver(entries: List<BridgeQueueEntry>) = pulls.deliver(upNextAnswer(entries))
 
-    override suspend fun next(): List<BridgeQueueEntry> = pulls.next()
+    override suspend fun next(): BridgeUpNext = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

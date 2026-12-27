@@ -60,11 +60,11 @@ class FakePlayerTest {
             player.playTracks(listOf(first), 0u)
             player.addToQueue(listOf(second))
             val queue = player.subscribeUpNext()
-            assertEquals(listOf(second), queue.next().map { it.track.trackId })
+            assertEquals(listOf(second), queue.next().entries.map { it.track.trackId })
 
             player.playTracks(listOf(first, second), 0u)
 
-            assertEquals(emptyList<Any>(), queue.next())
+            assertEquals(emptyList<Any>(), queue.next().entries)
         }
 
     @Test
@@ -114,7 +114,14 @@ class FakePlayerTest {
             assertEquals(2u, player.addNext(listOf("missing-first", second, second)))
             assertEquals(0u, player.addNext(listOf("missing-only")))
 
-            assertEquals(listOf(second, second, first), player.subscribeUpNext().next().map { it.track.trackId })
+            assertEquals(
+                listOf(second, second, first),
+                player
+                    .subscribeUpNext()
+                    .next()
+                    .entries
+                    .map { it.track.trackId },
+            )
         }
 
     @Test

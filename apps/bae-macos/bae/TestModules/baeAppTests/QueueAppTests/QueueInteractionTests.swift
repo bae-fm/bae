@@ -125,7 +125,6 @@ struct QueueInteractionTests {
                     on: line,
                     call: RecordedCall("removeEntry", entry.entryId)
                 ) {
-                    playback.queueStatus.owe(Fixture.status(upNext: remaining))
                     playback.upNext.owe(remaining)
                     try await run.settled()
                     try #require(line.handOnHeld(call: "removeEntry"))
@@ -169,13 +168,14 @@ extension QueueInteractionTests {
                 on: line,
                 call: RecordedCall(upNext ? "clearUpNext" : "clearPlayingFrom")
             ) {
-                playback.queueStatus.owe(
-                    Fixture.status(
-                        upNext: upNext ? [] : Self.manual,
-                        hasContext: upNext
+                if upNext {
+                    playback.upNext.owe([])
+                }
+                else {
+                    playback.queueStatus.owe(
+                        Fixture.status(upNext: Self.manual)
                     )
-                )
-                if upNext { playback.upNext.owe([]) }
+                }
             } perform: {
                 try await run.pressAndRelease(at: point)
             } shows: { () throws in

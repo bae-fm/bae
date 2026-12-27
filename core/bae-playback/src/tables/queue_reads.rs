@@ -73,16 +73,15 @@ coven::fragment!(
 "#
 );
 
-// Whether the transport can step either way, how many entries Up Next holds,
-// and whether nothing is to play after the playing track. The playing track
-// is the one at the lane's cursor, in shuffled order when shuffle is on and in
+// Whether the transport can step either way, and whether nothing is to play
+// after the playing track. The playing track is the one at the lane's cursor, in shuffled order when shuffle is on and in
 // list order otherwise; with no cursor, no track comes before or after it.
 // `follows` is true when a track plays after the playing track: a track in Up
 // Next, or a track in the context lane past its cursor. `has_next` is true
 // when `follows` is true or repeat is on, and `is_empty` is true when
 // `follows` is false.
 coven::fragment!(
-    QueueFlags complete { has_next: bool, has_previous: bool, up_next_count: u32, is_empty: bool },
+    QueueFlags complete { has_next: bool, has_previous: bool, is_empty: bool },
     r#"
     WITH flagged AS (
         SELECT queue.repeat,
@@ -98,12 +97,10 @@ coven::fragment!(
                                  WHEN 1 THEN earlier.shuffled ELSE earlier.ordered END
                              < CASE queue.shuffled
                                  WHEN 1 THEN queue.shuffled_cursor
-                                 ELSE queue.ordered_cursor END) AS before,
-               (SELECT COUNT(*) FROM playback_manual) AS up_next_count
+                                 ELSE queue.ordered_cursor END) AS before
         FROM playback_queue AS queue)
     SELECT flagged.repeat <> 'off' OR flagged.follows AS has_next,
            flagged.before AS has_previous,
-           flagged.up_next_count AS up_next_count,
            NOT flagged.follows AS is_empty
     FROM flagged
 "#
@@ -357,7 +354,6 @@ fn queue_status_of(row: CurrentQueueStatusRow) -> Result<crate::QueueStatus, DbE
         repeat_mode: row.queued.into_mode(),
         has_next: row.flags.has_next,
         has_previous: row.flags.has_previous,
-        up_next_count: row.flags.up_next_count,
         is_empty: row.flags.is_empty,
     })
 }

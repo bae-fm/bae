@@ -1,9 +1,9 @@
 //! Queue status and the entries the apps and the system media session list.
 
-use crate::types::{BridgePlaybackSourceKind, BridgeRepeatMode};
+use crate::types::{BridgePlaybackSourceKind, BridgeRepeatMode, BridgeUpNext};
 use bae_playback::tables::queue_reads::{QueueRepeat, QueueSource};
 use bae_playback::QueueEntryId;
-use bae_store::{DbError, Store};
+use bae_store::{exactly_one, DbError, Store};
 
 // One source for the context lane, with an album title for a single release.
 coven::fragment!(
@@ -25,20 +25,18 @@ coven::fragment!(
 
 // The queue's state apart from the rows of its lanes.
 coven::read!(
-    QueueStatus { shuffled: bool, has_next: bool, has_previous: bool,
-                  up_next_count: u32, is_empty: bool }
+    QueueStatus { shuffled: bool, has_next: bool, has_previous: bool, is_empty: bool }
     record Option<BridgeQueueStatus> {
         context,
         shuffled,
         repeat_mode: crate::types::BridgeRepeatMode = crate::reads::queue::repeat(mode),
         has_next,
         has_previous,
-        up_next_count,
         is_empty,
     },
     r#"
-    SELECT shuffle.shuffled, flags.has_next, flags.has_previous, flags.up_next_count,
-           flags.is_empty, context.*, mode.*
+    SELECT shuffle.shuffled, flags.has_next, flags.has_previous, flags.is_empty,
+           context.*, mode.*
     FROM @bae_playback::tables::queue_reads::QueueShuffle AS shuffle
     JOIN @bae_playback::tables::queue_reads::QueueFlags AS flags ON 1
     JOIN @bae_playback::tables::queue_reads::QueueRepeat AS mode ON 1
@@ -88,6 +86,15 @@ coven::read!(
 "#
 );
 
+// How many entries the manual lane has.
+coven::read!(
+    UpNextCount { count: u32 },
+    r#"
+    SELECT COUNT(*) AS count
+    FROM @bae_playback::tables::queue_reads::ManualQueueEntries AS manual
+"#
+);
+
 // The system media session lists Up Next, then the tracks after the playing
 // one, up to the requested limit.
 coven::read!(
@@ -109,10 +116,18 @@ pub(crate) fn subscribe_queue_status(
     })
 }
 
-pub(crate) fn subscribe_up_next(store: &Store) -> coven::LiveQuery<Vec<BridgeQueueEntry>, DbError> {
-    store
-        .subscribe(UpNextParams {})
-        .process(|rows| rows.into_iter().map(|row| Ok(row.item.record()?)).collect())
+/// Up Next's entries and their count, over one snapshot, so that a screen
+/// shows both from the same moment.
+pub(crate) fn subscribe_up_next(store: &Store) -> coven::LiveQuery<BridgeUpNext, DbError> {
+    store.subscribe(coven::Both(UpNextParams {}, UpNextCountParams {})).process(up_next_of)
+}
+
+fn up_next_of(
+    (entries, count): (Vec<UpNextRow>, Vec<UpNextCountRow>),
+) -> Result<BridgeUpNext, DbError> {
+    let count = exactly_one::<UpNextCountParams, _>(count)?.count;
+    let entries = entries.into_iter().map(|row| row.item.record()).collect::<Result<_, _>>()?;
+    Ok(BridgeUpNext { count, entries })
 }
 
 pub(crate) fn subscribe_session_up_next(

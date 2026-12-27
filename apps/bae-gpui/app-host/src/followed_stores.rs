@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::{
     DownloadStore, FastStream, LatestStream, OutboxStore, SubscriptionEnd, UnansweredCount,
 };
-use bae_gpui_fake_core::{fake_config, fake_seed, FakeStream, FakeSync, OwedAnswers};
+use bae_gpui_fake_core::{fake_config, fake_seed, fake_up_next, FakeStream, FakeSync, OwedAnswers};
 use gpui::{App, AppContext, Entity};
 
 /// The stores the reads write into, which a test reads.
@@ -74,10 +74,9 @@ pub fn stopped_sources() -> PlaybackSources {
             repeat_mode: BridgeRepeatMode::Off,
             has_next: false,
             has_previous: false,
-            up_next_count: 0,
             is_empty: true,
         }),
-        up_next: fixed_value(Vec::new()),
+        up_next: fixed_value(fake_up_next(Vec::new())),
         preview: fixed_value(BridgePreviewState::Idle),
         media_control: fixed_value(BridgeMediaControlPlayback::Library {
             state: BridgePlaybackValueState::Stopped,

@@ -46,7 +46,6 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
         repeat_mode: BridgeRepeatMode::Off,
         has_next: true,
         has_previous: false,
-        up_next_count: 1,
         is_empty: false,
     });
     let track = BridgeNowPlayingTrack {

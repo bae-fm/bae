@@ -17,7 +17,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{
-    fake_current_track, fake_queue_entry, FakeQueue, FakeStream, OwedAnswers, PullQueue,
+    fake_current_track, fake_queue_entry, fake_up_next, FakeQueue, FakeStream, OwedAnswers,
+    PullQueue,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, EntityId, TestAppContext};
@@ -34,7 +35,6 @@ fn context_status(shuffled: bool) -> BridgeQueueStatus {
         repeat_mode: BridgeRepeatMode::Off,
         has_next: true,
         has_previous: false,
-        up_next_count: 0,
         is_empty: false,
     }
 }
@@ -441,8 +441,8 @@ fn the_open_order_is_not_opened_again(cx: &mut TestAppContext) {
 fn up_next_is_the_reads_rows(cx: &mut TestAppContext) {
     let store = bare_store(cx);
     for rows in [vec![fake_queue_entry("a")], vec![fake_queue_entry("a"), fake_queue_entry("b")]] {
-        store.update(cx, |store, cx| store.apply_up_next(rows.clone(), cx));
-        store.read_with(cx, |store, cx| assert_eq!(store.manual_queue().read(cx), &rows));
+        store.update(cx, |store, cx| store.apply_up_next(fake_up_next(rows.clone()), cx));
+        store.read_with(cx, |store, cx| assert_eq!(store.manual_queue().read(cx).entries, rows));
     }
 }
 

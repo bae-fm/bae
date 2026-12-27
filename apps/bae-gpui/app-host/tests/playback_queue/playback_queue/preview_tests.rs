@@ -5,7 +5,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{fixed_value, PlaybackSources, PreviewAudio};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{
-    fake_current_track, fake_queue_entry, FakePreviewAudio, OwedAnswers, PullQueue, RecordedCall,
+    fake_current_track, fake_queue_entry, fake_up_next, FakePreviewAudio, OwedAnswers, PullQueue,
+    RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use gpui::TestAppContext;
@@ -25,7 +26,7 @@ fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
         start_sample: 96_000,
         end_sample: Some(192_000),
     };
-    queue.owe(Ok(vec![fake_queue_entry("entry-a"), fake_queue_entry("entry-b")]));
+    queue.owe(Ok(fake_up_next(vec![fake_queue_entry("entry-a"), fake_queue_entry("entry-b")])));
     preview.owe(Ok(BridgePreviewState::Playing { target: target.clone(), duration_ms: 2_000 }));
     let playback = BridgePlaybackValueState::Playing { track: fake_current_track("track-a") };
     let sources = PlaybackSources {
@@ -71,6 +72,7 @@ fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
             store
                 .manual_queue()
                 .read(cx)
+                .entries
                 .iter()
                 .map(|entry| entry.entry_id.as_str())
                 .collect::<Vec<_>>(),

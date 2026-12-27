@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{receivers::FakeReceivers, FakeSettings, OwedAnswers, PullQueue};
+use crate::{fake_up_next, receivers::FakeReceivers, FakeSettings, OwedAnswers, PullQueue};
 
 pub(super) fn opening_sources(
     line: &OwedAnswers,
@@ -32,11 +32,10 @@ pub(super) fn opening_sources(
                 repeat_mode,
                 has_next: has_context || up_next_count > 0,
                 has_previous: false,
-                up_next_count: u32::try_from(up_next_count).expect("a queue of a few entries"),
                 is_empty: !has_context && up_next_count == 0,
             },
         ),
-        up_next: first_answer(line, "subscribe_up_next", up_next),
+        up_next: first_answer(line, "subscribe_up_next", up_next.map(fake_up_next)),
         preview: receivers.preview.subscribe(line, "subscribe_preview"),
         media_control: initial_read(
             line,

@@ -529,7 +529,7 @@ extension HistoryPaneInteractionTests {
             try await run.withKeyFocus {
                 let playback = app.handle.fakePlayback
                 playback.upNext.owe([existing])
-                playback.queueStatus.owe(.fake(upNextCount: 1))
+                playback.queueStatus.owe(.fake(hasUpNext: true))
                 try await run.historyMenuCall(
                     line,
                     of: track.display.title,
@@ -537,9 +537,6 @@ extension HistoryPaneInteractionTests {
                     calls: RecordedCall(name, "\(list), \([track.trackId])")
                 ) {
                     playback.upNext.owe(entries)
-                    playback.queueStatus.owe(
-                        .fake(upNextCount: UInt32(entries.count))
-                    )
                 }
                 run.target.uiStore.selectSidePaneTab(.queue)
                 try await run.settled("Up next to show its tracks")

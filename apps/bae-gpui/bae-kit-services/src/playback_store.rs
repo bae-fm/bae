@@ -4,7 +4,7 @@ use bae_bridge_playback::{
     BridgeLoadingTrack, BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgeNowPlayingTrack,
     BridgePlaybackContext, BridgePlaybackErrorReason, BridgePlaybackPauseReason,
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePreviewState, BridgeQueueEntry,
-    BridgeQueueStatus, BridgeRepeatMode, BridgeSidePausePrompt, BridgeTrackBuffered,
+    BridgeQueueStatus, BridgeRepeatMode, BridgeSidePausePrompt, BridgeTrackBuffered, BridgeUpNext,
     BridgeUpcomingEntry,
 };
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
@@ -114,7 +114,7 @@ pub struct PlaybackStore {
     level: Option<Entity<PlaybackLevel>>,
     repeating: Option<Entity<PlaybackRepeat>>,
     queue_status: Entity<Option<BridgeQueueStatus>>,
-    manual_queue: Entity<Vec<BridgeQueueEntry>>,
+    manual_queue: Entity<BridgeUpNext>,
     preview: Entity<BridgePreviewState>,
     media_control: Entity<Option<BridgeMediaControlPlayback>>,
     track_line: Entity<Option<PlaybackLine>>,
@@ -144,7 +144,7 @@ impl PlaybackStore {
             level: None,
             repeating: None,
             queue_status: cx.new(|_| None),
-            manual_queue: cx.new(|_| Vec::new()),
+            manual_queue: cx.new(|_| BridgeUpNext { count: 0, entries: Vec::new() }),
             preview: cx.new(|_| BridgePreviewState::Idle),
             media_control: cx.new(|_| None),
             track_line: cx.new(|_| None),
@@ -193,14 +193,9 @@ impl PlaybackStore {
         })
     }
 
-    /// The queue's status, which the four reads below take their values from.
+    /// The queue's status, which the three reads below take their values from.
     pub fn queue_status(&self) -> &Entity<Option<BridgeQueueStatus>> {
         &self.queue_status
-    }
-
-    /// How many entries Up Next holds, as core's queue status counts them.
-    pub fn up_next_count(&self, cx: &App) -> u32 {
-        self.queue_status.read(cx).as_ref().map_or(0, |status| status.up_next_count)
     }
 
     /// Whether nothing is to play after the playing track, as core's queue status says; `None`
@@ -220,8 +215,13 @@ impl PlaybackStore {
     }
 
     /// The manual lane ("Up next"): explicitly enqueued tracks, drained first.
-    pub fn manual_queue(&self) -> &Entity<Vec<BridgeQueueEntry>> {
+    pub fn manual_queue(&self) -> &Entity<BridgeUpNext> {
         &self.manual_queue
+    }
+
+    /// How many entries Up next has, which core gives with the entries.
+    pub fn up_next_count(&self, cx: &App) -> u32 {
+        self.manual_queue.read(cx).count
     }
 
     /// What the file preview player holds.
@@ -339,9 +339,9 @@ impl PlaybackStore {
         write(&self.queue_status_read_failure, Some(error), cx);
     }
 
-    /// Take core's Up Next entries.
-    pub fn apply_up_next(&mut self, entries: Vec<BridgeQueueEntry>, cx: &mut Context<Self>) {
-        write(&self.manual_queue, entries, cx);
+    /// Take core's Up Next entries and their count.
+    pub fn apply_up_next(&mut self, up_next: BridgeUpNext, cx: &mut Context<Self>) {
+        write(&self.manual_queue, up_next, cx);
     }
 
     pub(crate) fn apply_preview(&mut self, preview: BridgePreviewState, cx: &mut Context<Self>) {

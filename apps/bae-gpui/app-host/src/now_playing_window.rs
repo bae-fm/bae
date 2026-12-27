@@ -246,7 +246,6 @@ pub fn queue_status_of(shuffled: bool, repeat_mode: BridgeRepeatMode) -> BridgeQ
         repeat_mode,
         has_next: true,
         has_previous: true,
-        up_next_count: 0,
         is_empty: true,
     }
 }

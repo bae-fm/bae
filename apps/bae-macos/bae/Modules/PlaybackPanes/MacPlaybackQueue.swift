@@ -199,11 +199,7 @@ struct MacPlaybackQueue: View {
                         ? nil : String(localized: "Up next"),
                     shuffled: false,
                     count: Int(upNextCount),
-                    // Core's count and the rows are reads of their
-                    // own, so the count can answer before a row does.
-                    itemAt: {
-                        manual.indices.contains($0) ? manual[$0] : nil
-                    },
+                    itemAt: { manual[$0] },
                     list: nil,
                     onClear: onClearUpNext,
                     onSetShuffle: nil

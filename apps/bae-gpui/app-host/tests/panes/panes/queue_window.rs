@@ -28,8 +28,8 @@ use bae_gpui_bae_kit_views::{
     Presentations,
 };
 use bae_gpui_fake_core::{
-    fake_current_track, fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages,
-    FakeLibrary, FakeOutputs, FakeUpcoming, FakeUpcomingAnswer,
+    fake_current_track, fake_queue_entry, fake_up_next, FakeAlbumCommands, FakeAppHandle,
+    FakeImages, FakeLibrary, FakeOutputs, FakeUpcoming, FakeUpcomingAnswer,
 };
 use bae_gpui_library_kit::{QueueActions, TrackDrag};
 use bae_gpui_playback_panes::{GpuiPlaybackQueue, GpuiQueueTable};
@@ -149,13 +149,13 @@ pub(super) fn answer(
     shuffled: bool,
     cx: &mut Context<PlaybackStore>,
 ) {
-    let count = up_next.len() as u32;
-    store.apply_up_next(up_next, cx);
-    store.apply_queue_status(status(count, has_context, shuffled), cx);
+    let is_empty = up_next.is_empty() && !has_context;
+    store.apply_up_next(fake_up_next(up_next), cx);
+    store.apply_queue_status(status(is_empty, has_context, shuffled), cx);
 }
 
-/// The queue status that counts `up_next_count` entries in Up next.
-fn status(up_next_count: u32, has_context: bool, shuffled: bool) -> BridgeQueueStatus {
+/// The queue status with a context that plays or not.
+fn status(is_empty: bool, has_context: bool, shuffled: bool) -> BridgeQueueStatus {
     BridgeQueueStatus {
         context: has_context.then_some(BridgePlaybackContext {
             kind: BridgePlaybackSourceKind::Library,
@@ -165,8 +165,7 @@ fn status(up_next_count: u32, has_context: bool, shuffled: bool) -> BridgeQueueS
         repeat_mode: BridgeRepeatMode::Off,
         has_next: true,
         has_previous: false,
-        up_next_count,
-        is_empty: up_next_count == 0 && !has_context,
+        is_empty,
     }
 }
 
@@ -431,13 +430,13 @@ impl QueueWindow {
         self.window.app.cx.run_until_parked();
     }
 
-    /// Core's queue status alone, which counts `up_next_count` entries in Up
-    /// next while a context plays or not, with no wait for what moves.
-    pub(super) fn give_status(&mut self, up_next_count: u32, has_context: bool, shuffled: bool) {
+    /// Core's queue status alone, for a context that plays shuffled, with no
+    /// wait for what moves.
+    pub(super) fn give_shuffled_status(&mut self) {
         let store = self.store.clone();
         self.window.app.cx.update(|cx| {
             store.update(cx, |store, cx| {
-                store.apply_queue_status(status(up_next_count, has_context, shuffled), cx);
+                store.apply_queue_status(status(false, true, true), cx);
             });
         });
         self.window.app.cx.run_until_parked();
@@ -446,10 +445,9 @@ impl QueueWindow {
     /// Core's Up next entries alone, with no wait for what moves.
     pub(super) fn give_up_next(&mut self, up_next: Vec<BridgeQueueEntry>) {
         let store = self.store.clone();
-        self.window
-            .app
-            .cx
-            .update(|cx| store.update(cx, |store, cx| store.apply_up_next(up_next, cx)));
+        self.window.app.cx.update(|cx| {
+            store.update(cx, |store, cx| store.apply_up_next(fake_up_next(up_next), cx));
+        });
         self.window.app.cx.run_until_parked();
     }
 

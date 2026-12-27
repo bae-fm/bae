@@ -10,8 +10,6 @@ pub struct QueueStatus {
     pub repeat_mode: crate::RepeatMode,
     pub has_next: bool,
     pub has_previous: bool,
-    /// How many entries Up Next holds.
-    pub up_next_count: u32,
     /// Whether nothing is to play after the playing track: Up Next is empty
     /// and the context lane holds no track past its cursor.
     pub is_empty: bool,

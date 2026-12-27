@@ -300,7 +300,6 @@ class QueueUpcomingWindowTest {
             shuffled = false,
             hasNext = false,
             hasPrevious = false,
-            upNextCount = 0u,
             isEmpty = true,
         )
 
@@ -311,7 +310,6 @@ class QueueUpcomingWindowTest {
             shuffled = shuffled,
             hasNext = true,
             hasPrevious = false,
-            upNextCount = 0u,
             isEmpty = false,
         )
 

@@ -377,7 +377,6 @@ internal class FakePlayer(
                 repeatMode = BridgeRepeatMode.OFF,
                 hasNext = upNext.isNotEmpty() || tail.isNotEmpty(),
                 hasPrevious = index > 0,
-                upNextCount = upNext.size.toUInt(),
                 isEmpty = tail.isEmpty() && upNext.isEmpty(),
             )
         statusRead.publish(status)

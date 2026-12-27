@@ -38,6 +38,14 @@ pub struct BridgeUpcomingEntry {
     pub entry: crate::BridgeQueueEntry,
 }
 
+/// Up Next: how many entries it has, and each of them in the order the queue
+/// plays them.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeUpNext {
+    pub count: u32,
+    pub entries: Vec<crate::BridgeQueueEntry>,
+}
+
 /// The place between two rows of a lane where a reorder puts its entry, named
 /// by the entries of the rows beside it. Mirrors `bae_playback::QueueGap`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

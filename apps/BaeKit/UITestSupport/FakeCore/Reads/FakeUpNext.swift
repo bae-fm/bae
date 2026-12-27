@@ -5,7 +5,7 @@
 
     /// Up Next lists a test hands the app one at a time.
     public final class FakeUpNext: UpNextSubscription, @unchecked Sendable {
-        private let values: PullQueue<[BridgeQueueEntry]>
+        private let values: PullQueue<BridgeUpNext>
 
         public init(line: OwedAnswers) {
             values = PullQueue(
@@ -25,13 +25,22 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public func deliver(_ value: [BridgeQueueEntry]) {
-            values.deliver(value)
+        public func deliver(_ entries: [BridgeQueueEntry]) {
+            values.deliver(Self.answer(entries))
         }
 
-        public func owe(_ value: [BridgeQueueEntry]) { values.owe(value) }
+        public func owe(_ entries: [BridgeQueueEntry]) {
+            values.owe(Self.answer(entries))
+        }
 
-        public override func next() async throws -> [BridgeQueueEntry] {
+        /// Up next's answer with `entries`.
+        private static func answer(
+            _ entries: [BridgeQueueEntry]
+        ) -> BridgeUpNext {
+            BridgeUpNext(count: UInt32(entries.count), entries: entries)
+        }
+
+        public override func next() async throws -> BridgeUpNext {
             try await values.next()
         }
 

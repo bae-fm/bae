@@ -15,6 +15,7 @@ import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueStatus
 import uniffi.bae_bridge_playback.BridgeRepeatMode
 import uniffi.bae_bridge_playback.BridgeTimelinePoint
+import uniffi.bae_bridge_playback.BridgeUpNext
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
@@ -42,7 +43,6 @@ internal fun queueStatus(
     repeatMode: BridgeRepeatMode = BridgeRepeatMode.OFF,
     hasNext: Boolean = false,
     hasPrevious: Boolean = false,
-    upNextCount: UInt = 0u,
     isEmpty: Boolean = true,
 ): BridgeQueueStatus =
     BridgeQueueStatus(
@@ -51,9 +51,11 @@ internal fun queueStatus(
         repeatMode = repeatMode,
         hasNext = hasNext,
         hasPrevious = hasPrevious,
-        upNextCount = upNextCount,
         isEmpty = isEmpty,
     )
+
+/** Up Next's answer as its read delivers it: [entries] and their count. */
+internal fun upNextAnswer(entries: List<BridgeQueueEntry>): BridgeUpNext = BridgeUpNext(count = entries.size.toUInt(), entries = entries)
 
 /** One queue as a test sets it up: what the Up Next read and the status read each deliver. */
 internal class QueueSnapshot(
@@ -67,7 +69,6 @@ internal fun queueSnapshot(
     shuffled: Boolean,
     hasNext: Boolean,
     hasPrevious: Boolean,
-    upNextCount: UInt,
     isEmpty: Boolean,
 ): QueueSnapshot =
     QueueSnapshot(
@@ -77,14 +78,13 @@ internal fun queueSnapshot(
             shuffled = shuffled,
             hasNext = hasNext,
             hasPrevious = hasPrevious,
-            upNextCount = upNextCount,
             isEmpty = isEmpty,
         ),
     )
 
 /** Tell the player [value]'s Up Next and then its status, as the two reads do. */
 internal fun BaeCorePlayer.onQueueValue(value: QueueSnapshot) {
-    onUpNext(value.manual)
+    onUpNext(upNextAnswer(value.manual))
     onQueueStatus(value.status)
 }
 

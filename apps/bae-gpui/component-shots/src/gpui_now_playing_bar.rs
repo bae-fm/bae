@@ -173,7 +173,6 @@ fn build(
                 repeat_mode: BridgeRepeatMode::Off,
                 has_next: row.track,
                 has_previous: row.track,
-                up_next_count: 0,
                 is_empty: true,
             },
             cx,

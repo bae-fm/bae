@@ -7,7 +7,7 @@ struct PlaybackApplies {
     let values: @MainActor @Sendable (BridgePlaybackValues) -> Void
     let timeline: @MainActor @Sendable (BridgePlaybackTimeline) -> Void
     let queueStatus: @MainActor @Sendable (BridgeQueueStatus) -> Void
-    let upNext: @MainActor @Sendable ([BridgeQueueEntry]) -> Void
+    let upNext: @MainActor @Sendable (BridgeUpNext) -> Void
     let preview: @MainActor @Sendable (BridgePreviewState) -> Void
     let mediaControl: @MainActor @Sendable (BridgeMediaControlPlayback) -> Void
 }

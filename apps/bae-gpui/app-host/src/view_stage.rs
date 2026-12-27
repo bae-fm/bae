@@ -377,7 +377,6 @@ impl<View: Render> ViewStage<View> {
                     repeat_mode: BridgeRepeatMode::Off,
                     has_next: false,
                     has_previous: false,
-                    up_next_count: 0,
                     is_empty: true,
                 },
                 cx,

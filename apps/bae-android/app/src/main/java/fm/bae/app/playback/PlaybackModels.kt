@@ -76,8 +76,8 @@ data class QueueContext(
 
 /** The queue as two sections: tracks added by hand ([manual]) and the [context] played from, or
  *  null when there is none. [shuffled] is core's shuffle mode, which holds with no context too.
- *  [upNextCount] and [isEmpty] are core's count of [manual] and whether nothing is to play after the
- *  playing track; [isEmpty] is null before core's first queue status. */
+ *  [upNextCount] is core's count of [manual], which arrives with it. [isEmpty] is whether nothing is
+ *  to play after the playing track, and null before core's first queue status. */
 data class QueueProjection(
     val manual: List<BridgeQueueEntry>,
     val context: QueueContext?,

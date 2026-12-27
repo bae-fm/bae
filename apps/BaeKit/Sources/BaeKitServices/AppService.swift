@@ -329,8 +329,8 @@ open class AppService: @unchecked Sendable, Observable {
                             hasPrevious: status.hasPrevious
                         )
                 },
-                upNext: { [weak self] entries in
-                    self?.playbackValues.applyUpNext(entries)
+                upNext: { [weak self] upNext in
+                    self?.playbackValues.applyUpNext(upNext)
                 },
                 preview: { [weak self] preview in
                     self?.applyPlatformPreview(preview)

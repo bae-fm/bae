@@ -337,44 +337,6 @@ async fn a_change_above_a_kept_row_moves_no_row(_cx: &mut TestAppContext) {
     queue.finish();
 }
 
-/// Core says that playback took the first of three Up next entries, in two
-/// answers with a frame between them: the count of the entries first, or the
-/// entries first.
-async fn playback_takes_an_entry_in_two_answers(count_first: bool) {
-    let mut queue = open(1..=3).await;
-    let before = queue.frame();
-    if count_first {
-        queue.give_status(2, false, false);
-        assert!(!queue.next_frame(), "the count alone moves a row");
-        assert_eq!(queue.frame().items, before.items);
-        queue.give_up_next(all_covered([2, 3]));
-    } else {
-        queue.give_up_next(all_covered([2, 3]));
-    }
-    let frames = queue.frames();
-    let after = frames.last().expect("the rows move").clone();
-    assert_eq!([top(&after, "2"), top(&after, "3")], [top(&before, "1"), top(&before, "2")]);
-    follows(&frames, &before, &after);
-    if !count_first {
-        queue.give_status(2, false, false);
-        assert!(!queue.next_frame(), "the count moves a row");
-        assert_eq!(queue.frame().items, after.items);
-    }
-    queue.finish();
-}
-
-#[gpui::test]
-async fn a_count_that_answers_before_up_nexts_entries_moves_the_rows_once(
-    _cx: &mut TestAppContext,
-) {
-    playback_takes_an_entry_in_two_answers(true).await;
-}
-
-#[gpui::test]
-async fn entries_that_answer_before_up_nexts_count_move_the_rows_once(_cx: &mut TestAppContext) {
-    playback_takes_an_entry_in_two_answers(false).await;
-}
-
 #[gpui::test]
 async fn a_queue_emptied_and_filled_again_shows_at_once(_cx: &mut TestAppContext) {
     let mut queue = open(1..=3).await;
@@ -431,7 +393,7 @@ async fn an_entry_that_arrives_as_its_placeholder_fades_in_goes_on_fading(
 async fn a_shuffle_moves_the_rows_on_the_spring(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=1, Some(3..=5)).await;
     let before = queue.frame();
-    queue.give_status(1, true, true);
+    queue.give_shuffled_status();
     queue.hand_on();
     let frames = queue.frames();
     let after = frames.last().expect("the rows move").clone();

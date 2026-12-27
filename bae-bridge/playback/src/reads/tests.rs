@@ -133,6 +133,23 @@ async fn next_playback_value(
 }
 
 #[tokio::test]
+async fn up_nexts_count_and_entries_come_in_one_answer() {
+    use bae_playback::tables::{ManualPlace, PlaybackQueueTables};
+
+    let (store, _home, tracks) = queue_tracks(2).await;
+    let mut up_next = super::queue::subscribe_up_next(&store);
+    let mut next = async || {
+        tokio::time::timeout(HANG_GUARD, up_next.next_inline()).await.unwrap().unwrap().unwrap()
+    };
+    let empty = next().await;
+    assert_eq!((empty.count, empty.entries.len()), (0, 0));
+
+    PlaybackQueueTables::new(store.clone()).add_manual(tracks, ManualPlace::End).await.unwrap();
+    let added = next().await;
+    assert_eq!((added.count, added.entries.len()), (2, 2));
+}
+
+#[tokio::test]
 async fn now_playing_lists_the_unprepared_track_and_then_shows_its_removal() {
     let (store, _home, tracks) = queue_tracks(2).await;
     let row = PlaybackNowRow::new(store.clone());

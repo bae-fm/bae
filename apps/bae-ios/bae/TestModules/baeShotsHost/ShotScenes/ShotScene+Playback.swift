@@ -248,7 +248,6 @@ extension ShotScene {
                 repeatMode: .off,
                 hasNext: false,
                 hasPrevious: false,
-                upNextCount: 0,
                 isEmpty: true
             )
         )
@@ -270,7 +269,9 @@ extension ShotScene {
     ) -> ShotStage {
         let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
         let store = shot.playbackStore
-        store.applyUpNext(upNext)
+        store.applyUpNext(
+            BridgeUpNext(count: UInt32(upNext.count), entries: upNext)
+        )
         store.applyQueueStatus(
             BridgeQueueStatus(
                 context: BridgePlaybackContext(kind: .release, sourceTitle: nil),
@@ -278,7 +279,6 @@ extension ShotScene {
                 repeatMode: .off,
                 hasNext: true,
                 hasPrevious: false,
-                upNextCount: UInt32(upNext.count),
                 isEmpty: false
             )
         )
