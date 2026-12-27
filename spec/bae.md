@@ -13196,9 +13196,13 @@ at launch shows no notice.
 
 When the person requests an update for a portable Windows copy or a Linux
 AppImage that bae cannot replace, bae opens the release page for that platform,
-and the notice names the edition, the system and the CPU to download. When the
-browser does not open the page, the notice says *Could not open the link.* under
-that line.
+and the notice names the edition, the system and the CPU to download. A release
+that bae cannot update because the check of its installation fails opens the
+same page, and the notice adds *Something went wrong.* under that line and offers
+*Details*, with the causes. bae reports the failure as a bug, except when it
+cannot open the folder it keeps updates in, which bae logs. When the browser
+does not open the page, the notice says *Could not open the link.* under those
+lines.
 Development builds, including optimized development builds, skip the launch
 check and disable the three controls. Tests and screenshot builds skip update
 checks. Windows and Linux release builds ignore `--dev-reset`. A Linux dev

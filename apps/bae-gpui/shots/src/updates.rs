@@ -7,7 +7,7 @@ use bae_gpui_test_support::Settling;
 
 use super::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 6] = [
+pub(super) const SCENES: [Scene<Draw>; 7] = [
     shot("gpui.updates.checking", |renderer, name, board| {
         notice(renderer, name, board, ShotUpdateNotice::Checking)
     }),
@@ -25,6 +25,9 @@ pub(super) const SCENES: [Scene<Draw>; 6] = [
     }),
     shot("gpui.updates.release-page", |renderer, name, board| {
         notice(renderer, name, board, ShotUpdateNotice::ReleasePage)
+    }),
+    shot("gpui.updates.release-page-check-failed", |renderer, name, board| {
+        notice(renderer, name, board, ShotUpdateNotice::ReleasePageCheckFailed)
     }),
 ];
 

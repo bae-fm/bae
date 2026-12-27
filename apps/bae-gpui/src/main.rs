@@ -110,12 +110,12 @@ fn main() -> io::Result<ExitCode> {
         }
     };
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let updater = bae_gpui::updates::UpdateSupport::detect(located);
+    let updater = bae_gpui::updates::UpdateSupport::detect(located, &reporter);
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let update_service = match &updater {
         bae_gpui::updates::UpdateSupport::Installed(service) => Some(service.clone()),
         bae_gpui::updates::UpdateSupport::Off
-        | bae_gpui::updates::UpdateSupport::ReleasePage(_) => None,
+        | bae_gpui::updates::UpdateSupport::ReleasePage { .. } => None,
     };
     let preferences = match load_appearance(edition) {
         Ok(preferences) => preferences,

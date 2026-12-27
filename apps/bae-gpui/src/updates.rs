@@ -18,6 +18,7 @@ use std::{fmt, io};
 #[cfg(any(windows, test))]
 use crate::instance::OpenRequest;
 use crate::{diagnostics, instance::Edition, release_stamps};
+use bae_gpui_bae_kit::{diagnostics::AppBug, error_kind, ErrorFields, TypedError};
 
 pub use app_updates::AppUpdates;
 pub(crate) use notice::NoticeLook;
@@ -44,6 +45,8 @@ pub enum UpdateError {
     Package(String),
     #[error("Could not read or write update files")]
     Files(#[from] io::Error),
+    #[error("Could not open the folder that bae keeps updates in")]
+    Folder(#[source] io::Error),
     #[error("Velopack could not prepare the update")]
     Velopack(#[from] velopack::Error),
     #[error("Velopack could not start the update installer")]
@@ -55,6 +58,45 @@ pub enum UpdateError {
 impl fmt::Debug for UpdateError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{:#}", bae_gpui_bae_kit::CauseChain(self))
+    }
+}
+
+impl TypedError for UpdateError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            UpdateError {
+                Configuration,
+                Network,
+                NetworkBody,
+                Listing,
+                Release,
+                Signature,
+                Feed,
+                Package,
+                Files,
+                Folder,
+                Velopack,
+                Spawn,
+                Cancelled,
+            }
+        ));
+        match self {
+            Self::NetworkBody(source) | Self::Files(source) | Self::Folder(source) => {
+                source.record(fields)
+            }
+            // The other causes have no typed fields.
+            Self::Configuration(_)
+            | Self::Network(_)
+            | Self::Listing(_)
+            | Self::Release(_)
+            | Self::Signature(_)
+            | Self::Feed(_)
+            | Self::Package(_)
+            | Self::Velopack(_)
+            | Self::Spawn(_)
+            | Self::Cancelled => {}
+        }
     }
 }
 
@@ -119,7 +161,12 @@ pub enum UpdateSupport {
     /// A development build, optimized or not: the controls are off.
     Off,
     /// A release that bae cannot replace, which opens the release page on request.
-    ReleasePage(ReleaseCopy),
+    ReleasePage {
+        copy: ReleaseCopy,
+        /// Why the installation failed its checks; none when the release or the way it is
+        /// installed is one that bae does not replace.
+        check_failure: Option<Arc<UpdateError>>,
+    },
     /// A release that bae updates.
     Installed(UpdateService),
 }
@@ -144,7 +191,7 @@ pub fn release_page_check_for_test(
         opened.borrow_mut().push(url.to_string());
         gpui::Task::ready(Ok(()))
     });
-    let copy = RunningCopy::release_page(ReleaseCopy::linux(Edition::Bae), open_page);
+    let copy = RunningCopy::release_page(ReleaseCopy::linux(Edition::Bae), None, open_page);
     cx.new(|_| AppUpdates::new(copy))
 }
 
@@ -166,15 +213,19 @@ impl ReleaseCopy {
 
 impl UpdateSupport {
     /// The kind of the located copy. A copy whose installation fails its checks is one that the
-    /// person updates by hand.
-    pub fn detect(located: LocatedCopy) -> Self {
+    /// person updates by hand, and the update notice says why.
+    pub fn detect(located: LocatedCopy, reporter: &diagnostics::Reporter) -> Self {
         match located.0 {
-            Some((copy, location)) => Self::installed_at(copy, location),
+            Some((copy, location)) => Self::installed_at(copy, location, reporter),
             None => Self::Off,
         }
     }
 
-    fn installed_at(copy: ReleaseCopy, located: Result<Location, UpdateError>) -> Self {
+    fn installed_at(
+        copy: ReleaseCopy,
+        located: Result<Location, UpdateError>,
+        reporter: &diagnostics::Reporter,
+    ) -> Self {
         let service = located.and_then(|location| match location {
             Location::Automatic(installation) => {
                 let github = transport::Github::new()?;
@@ -184,10 +235,21 @@ impl UpdateSupport {
         });
         match service {
             Ok(Some(service)) => Self::Installed(service),
-            Ok(None) => Self::ReleasePage(copy),
+            Ok(None) => Self::ReleasePage { copy, check_failure: None },
             Err(error) => {
-                diagnostics::log_failure("Configure release updates", &error);
-                Self::ReleasePage(copy)
+                // A folder for updates that does not open is the computer's state. Any other
+                // failure, a file that the installation lacks among them, is a fault of the
+                // release or of bae.
+                if matches!(error, UpdateError::Folder(_)) {
+                    diagnostics::log_failure("Configure release updates", &error);
+                } else {
+                    let bug = AppBug::of_error(
+                        "bae could not check its installation for updates",
+                        &error,
+                    );
+                    reporter.bug_reports().report("Configure release updates", bug);
+                }
+                Self::ReleasePage { copy, check_failure: Some(Arc::new(error)) }
             }
         }
     }
@@ -200,7 +262,9 @@ impl UpdateSupport {
     ) -> Option<Entity<AppUpdates>> {
         let copy = match self {
             Self::Off => return None,
-            Self::ReleasePage(copy) => RunningCopy::release_page(copy, Rc::new(open_website)),
+            Self::ReleasePage { copy, check_failure } => {
+                RunningCopy::release_page(copy, check_failure, Rc::new(open_website))
+            }
             Self::Installed(service) => RunningCopy::installed(service, reporter),
         };
         Some(cx.new(|_| AppUpdates::new(copy)))

@@ -82,6 +82,8 @@ pub enum ShotUpdateNotice {
     Ready,
     Failed,
     ReleasePage,
+    /// The release page of a release whose installation failed its checks.
+    ReleasePageCheckFailed,
 }
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -101,9 +103,18 @@ pub fn update_notice_for_shot(
         ShotUpdateNotice::Failed => UpdateStatus::Failed(std::sync::Arc::new(
             UpdateError::NetworkBody(std::io::Error::other("connection reset by peer")),
         )),
-        ShotUpdateNotice::ReleasePage => {
-            UpdateStatus::ReleasePage { copy: super::ReleaseCopy::linux(edition), failure: None }
-        }
+        ShotUpdateNotice::ReleasePage => UpdateStatus::ReleasePage {
+            copy: super::ReleaseCopy::linux(edition),
+            check_failure: None,
+            failure: None,
+        },
+        ShotUpdateNotice::ReleasePageCheckFailed => UpdateStatus::ReleasePage {
+            copy: super::ReleaseCopy::linux(edition),
+            check_failure: Some(std::sync::Arc::new(UpdateError::Folder(
+                std::io::ErrorKind::PermissionDenied.into(),
+            ))),
+            failure: None,
+        },
     };
     let updates = AppUpdates::showing(status, cx);
     let look = NoticeLook {
@@ -231,7 +242,7 @@ impl UpdateNotice {
                             (Press::Close, Cancel),
                         ],
                     ),
-                    UpdateError::Files(_) => (
+                    UpdateError::Files(_) | UpdateError::Folder(_) => (
                         text!(strings, Core, "ui.gpui.update.check_failed.files", edition),
                         close_first,
                     ),
@@ -249,7 +260,7 @@ impl UpdateNotice {
                 };
                 (text!(strings, Core, "ui.gpui.update.check_failed"), Some(line), false, buttons)
             }
-            UpdateStatus::ReleasePage { copy, failure } => {
+            UpdateStatus::ReleasePage { copy, check_failure, failure } => {
                 let mut message = text!(
                     strings,
                     Core,
@@ -259,6 +270,12 @@ impl UpdateNotice {
                     copy.cpu_name()
                 )
                 .into_owned();
+                let mut buttons = close;
+                if check_failure.is_some() {
+                    message.push('\n');
+                    message.push_str(&text!(strings, Core, "core.error.category.internal"));
+                    buttons.push((Press::Details, Action));
+                }
                 if let Some(failure) = failure {
                     message.push('\n');
                     message.push_str(&failure.message(strings));
@@ -267,7 +284,7 @@ impl UpdateNotice {
                     text!(strings, Core, "ui.gpui.update.download.title"),
                     Some(Cow::Owned(message)),
                     false,
-                    close,
+                    buttons,
                 )
             }
         };
@@ -320,13 +337,18 @@ impl Render for UpdateNotice {
         let alert = status.map(|status| {
             let words = self.words(&status, strings);
             let details = match &status {
-                UpdateStatus::Failed(error) if self.details_visible => Some(GpuiErrorDetails::new(
-                    error_causes(&**error),
-                    None,
-                    text!(strings, Localizable, "Copy details").into_owned().into(),
-                    self.copy_focus.clone(),
-                    TextDirection::translated(strings),
-                )),
+                UpdateStatus::Failed(error)
+                | UpdateStatus::ReleasePage { check_failure: Some(error), .. }
+                    if self.details_visible =>
+                {
+                    Some(GpuiErrorDetails::new(
+                        error_causes(&**error),
+                        None,
+                        text!(strings, Localizable, "Copy details").into_owned().into(),
+                        self.copy_focus.clone(),
+                        TextDirection::translated(strings),
+                    ))
+                }
                 _ => None,
             };
             let shown = words

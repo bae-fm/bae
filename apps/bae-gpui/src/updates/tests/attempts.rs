@@ -1,7 +1,7 @@
 //! What the next launch and quit do about an install that bae started.
 
 use std::{
-    fs, io,
+    fs,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -15,10 +15,10 @@ use velopack::lockfile::LockFile;
 
 use super::{
     asking, distribution, fixture, heard, installed, installed_copy, manifest, no_reports,
-    package_source, package_source_of, update_service, FixtureSource, PACKAGE, UPDATE,
+    package_source, package_source_of, update_service, FixtureSource, Reports, PACKAGE, UPDATE,
 };
 use crate::{
-    diagnostics::{BugEvent, CrashCapture, Reporter},
+    diagnostics::Reporter,
     updates::{
         app_updates::{AppUpdates, RunningCopy, UpdateStatus},
         installation::Installation,
@@ -261,19 +261,6 @@ fn a_request_retries_the_version_the_launch_check_skips(cx: &mut TestAppContext)
     cx.run_until_parked();
     assert_eq!(checks.load(Ordering::SeqCst), 2);
     assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
-}
-
-/// Sends the operation of each bug reported to it.
-struct Reports(mpsc::Sender<String>);
-
-impl CrashCapture for Reports {
-    fn capture(&mut self, event: BugEvent<'_>) {
-        self.0.send(event.operation.to_owned()).unwrap();
-    }
-
-    fn close(self: Box<Self>) -> io::Result<()> {
-        Ok(())
-    }
 }
 
 /// Leave an attempt record cut short, and return its path.

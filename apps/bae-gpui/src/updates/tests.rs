@@ -7,7 +7,7 @@ use std::{
     rc::Rc,
     sync::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc,
+        mpsc, Arc,
     },
 };
 
@@ -35,12 +35,25 @@ use super::{
     LocatedCopy, NoticeLook, ReleaseBuild, ReleaseCopy, UpdateError, UpdateService, UpdateSupport,
 };
 use crate::{
-    diagnostics,
+    diagnostics::{self, BugEvent, CrashCapture},
     instance::{Edition, OpenRequest},
     tests::install_test_appearance,
 };
 
 mod attempts;
+
+/// Sends the operation of each bug reported to it.
+struct Reports(mpsc::Sender<String>);
+
+impl CrashCapture for Reports {
+    fn capture(&mut self, event: BugEvent<'_>) {
+        self.0.send(event.operation.to_owned()).unwrap();
+    }
+
+    fn close(self: Box<Self>) -> io::Result<()> {
+        Ok(())
+    }
+}
 
 /// A reporter for a check that reports no bug.
 fn no_reports() -> diagnostics::Reporter {
@@ -893,7 +906,7 @@ fn a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download(
     cx: &mut TestAppContext,
 ) {
     let copy = ReleaseCopy { edition: Edition::Baeium, os: "linux", cpu: "aarch64" };
-    let app = asking(move |open_page| RunningCopy::release_page(copy, open_page), cx);
+    let app = asking(move |open_page| RunningCopy::release_page(copy, None, open_page), cx);
     app.request(cx);
     cx.run_until_parked();
     assert_eq!(*app.opened.borrow(), ["https://github.com/bae-fm/bae/releases?q=linux-v"]);
@@ -910,23 +923,84 @@ fn a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download(
 fn a_release_bae_cannot_replace_opens_the_release_page() {
     let build = ReleaseBuild { edition: Edition::Bae, version: Some("0.9"), public_key: None };
     assert!(matches!(
-        UpdateSupport::detect(LocatedCopy::locate_on(Some(build), "linux", "x86_64")),
-        UpdateSupport::ReleasePage(_)
+        detected(LocatedCopy::locate_on(Some(build), "linux", "x86_64")),
+        UpdateSupport::ReleasePage { check_failure: None, .. }
     ));
     let keyed = ReleaseBuild { public_key: Some("fixture"), ..build };
     assert!(matches!(
-        UpdateSupport::detect(LocatedCopy::locate_on(Some(keyed), "linux", "riscv64")),
-        UpdateSupport::ReleasePage(_)
+        detected(LocatedCopy::locate_on(Some(keyed), "linux", "riscv64")),
+        UpdateSupport::ReleasePage { check_failure: None, .. }
     ));
     let copy = ReleaseCopy { edition: Edition::Bae, os: "windows", cpu: "x86_64" };
     assert!(matches!(
-        UpdateSupport::installed_at(copy, Ok(Location::Manual)),
-        UpdateSupport::ReleasePage(_)
+        UpdateSupport::installed_at(copy, Ok(Location::Manual), &no_reports()),
+        UpdateSupport::ReleasePage { check_failure: None, .. }
     ));
     assert!(matches!(
-        UpdateSupport::detect(LocatedCopy::locate_on(None, "linux", "x86_64")),
+        detected(LocatedCopy::locate_on(None, "linux", "x86_64")),
         UpdateSupport::Off
     ));
+}
+
+/// The kind of a copy that reports no bug.
+fn detected(located: LocatedCopy) -> UpdateSupport {
+    UpdateSupport::detect(located, &no_reports())
+}
+
+#[test]
+fn a_failed_installation_check_reports_a_bug_unless_the_update_folder_does_not_open() {
+    let (sender, reported) = mpsc::channel();
+    let reporter = diagnostics::Reporter::new(Some(Box::new(Reports(sender))));
+    let copy = ReleaseCopy { edition: Edition::Bae, os: "linux", cpu: "x86_64" };
+    let unusable = UpdateError::Folder(io::ErrorKind::PermissionDenied.into());
+    UpdateSupport::installed_at(copy, Err(unusable), &reporter);
+    assert_eq!(reported.try_iter().count(), 0);
+    let broken = UpdateError::Configuration("The release version is missing".into());
+    UpdateSupport::installed_at(copy, Err(broken), &reporter);
+    assert_eq!(reported.try_iter().collect::<Vec<_>>(), ["Configure release updates"]);
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn an_installation_with_no_update_helper_is_reported() {
+    let root = tempfile::tempdir().unwrap();
+    let (exe, locator) = appimage(root.path(), distribution());
+    fs::remove_file(&locator.UpdateExePath).unwrap();
+    let located = Installation::from_locator(
+        distribution(),
+        Version::parse(INSTALLED).unwrap(),
+        test_key().verifying_key(),
+        &exe.canonicalize().unwrap(),
+        locator,
+        |_| panic!("an installation with no helper has no folder for updates"),
+    );
+    let (sender, reported) = mpsc::channel();
+    let reporter = diagnostics::Reporter::new(Some(Box::new(Reports(sender))));
+    let copy = ReleaseCopy { edition: Edition::Bae, os: "linux", cpu: "x86_64" };
+    UpdateSupport::installed_at(copy, located, &reporter);
+    assert_eq!(reported.try_iter().collect::<Vec<_>>(), ["Configure release updates"]);
+}
+
+#[gpui::test]
+fn a_release_page_notice_says_why_bae_cannot_update_the_copy(cx: &mut TestAppContext) {
+    let copy = ReleaseCopy { edition: Edition::Bae, os: "linux", cpu: "x86_64" };
+    let failed = UpdateError::Folder(io::ErrorKind::PermissionDenied.into());
+    let UpdateSupport::ReleasePage { copy, check_failure } =
+        UpdateSupport::installed_at(copy, Err(failed), &no_reports())
+    else {
+        panic!("a copy that fails its checks is one that bae cannot replace");
+    };
+    let app =
+        asking(move |open_page| RunningCopy::release_page(copy, check_failure, open_page), cx);
+    app.request(cx);
+    cx.run_until_parked();
+    let mut notice = app.notice(cx);
+    assert_eq!(
+        heard(&mut notice).1.as_deref(),
+        Some("Choose the bae download for Linux, x64.\nSomething went wrong.")
+    );
+    app.press(&mut notice, "update-details", update_failure_details());
+    assert!(notice.debug_bounds("update-details").is_none(), "the causes show");
 }
 
 #[test]

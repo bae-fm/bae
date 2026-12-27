@@ -465,6 +465,7 @@ gpui.updates.current
 gpui.updates.ready
 gpui.updates.failed
 gpui.updates.release-page
+gpui.updates.release-page-check-failed
 gpui.welcome.add-code.adding
 gpui.welcome.add-code.entering
 gpui.welcome.add-code.half-typed

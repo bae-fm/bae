@@ -10481,6 +10481,14 @@
    "w": 480,
    "x": 2800,
    "y": 8360
+  },
+  "gpui.updates.release-page-check-failed.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux download by hand after a failed check",
+   "w": 480,
+   "x": 3360,
+   "y": 8360
   }
  },
  "createdOnFiles": {
@@ -14376,6 +14384,7 @@
   "gpui.updates.ready.dc.html",
   "gpui.updates.failed.dc.html",
   "gpui.updates.release-page.dc.html",
+  "gpui.updates.release-page-check-failed.dc.html",
   "gpui.welcome.opening.steps.dc.html",
   "gpui.welcome.opening.uncounted.dc.html",
   "gpui.welcome.opening.library-locked.dc.html",

@@ -59,6 +59,7 @@ impl ReleaseCopy {
 pub(super) enum RunningCopy {
     ReleasePage {
         copy: ReleaseCopy,
+        check_failure: Option<Arc<UpdateError>>,
         open_page: OpenPage,
         /// Opens the page for the last request.
         opening: Task<()>,
@@ -74,8 +75,12 @@ pub(super) enum RunningCopy {
 }
 
 impl RunningCopy {
-    pub(super) fn release_page(copy: ReleaseCopy, open_page: OpenPage) -> Self {
-        Self::ReleasePage { copy, open_page, opening: Task::ready(()) }
+    pub(super) fn release_page(
+        copy: ReleaseCopy,
+        check_failure: Option<Arc<UpdateError>>,
+        open_page: OpenPage,
+    ) -> Self {
+        Self::ReleasePage { copy, check_failure, open_page, opening: Task::ready(()) }
     }
 
     pub(super) fn installed(service: UpdateService, reporter: diagnostics::Reporter) -> Self {
@@ -95,6 +100,9 @@ pub(super) enum UpdateStatus {
     /// The person downloads the new version from the release page.
     ReleasePage {
         copy: ReleaseCopy,
+        /// Why bae could not check the installation that it would otherwise update.
+        check_failure: Option<Arc<UpdateError>>,
+        /// Why the browser did not open the page.
         failure: Option<WebLinkError>,
     },
 }
@@ -131,6 +139,7 @@ impl AppUpdates {
     pub(super) fn showing(status: UpdateStatus, cx: &mut gpui::App) -> Entity<Self> {
         let copy = RunningCopy::release_page(
             ReleaseCopy::linux(Edition::Bae),
+            None,
             Rc::new(bae_gpui_services::web_links::open_website),
         );
         cx.new(|_| Self { status: Some(status), ..Self::new(copy) })
@@ -212,19 +221,25 @@ impl AppUpdates {
             return;
         }
         match &mut self.copy {
-            RunningCopy::ReleasePage { copy, open_page, opening } => {
+            RunningCopy::ReleasePage { copy, check_failure, open_page, opening } => {
                 let copy = *copy;
+                let (check_failure, unopened) = (check_failure.clone(), check_failure.clone());
                 let page = open_page(copy.release_page(), window, cx);
                 *opening = cx.spawn(async move |updates, cx| {
                     if let Err(failure) = page.await {
                         // A released entity has no notice to tell.
                         updates.update_unless_released(cx, |updates, cx| {
-                            let status = UpdateStatus::ReleasePage { copy, failure: Some(failure) };
+                            let status = UpdateStatus::ReleasePage {
+                                copy,
+                                check_failure: unopened,
+                                failure: Some(failure),
+                            };
                             updates.set_status(Some(status), cx)
                         });
                     }
                 });
-                self.set_status(Some(UpdateStatus::ReleasePage { copy, failure: None }), cx);
+                let status = UpdateStatus::ReleasePage { copy, check_failure, failure: None };
+                self.set_status(Some(status), cx);
             }
             RunningCopy::Installed { service, .. } => match service.staged_version() {
                 Some(version) => self.set_status(Some(UpdateStatus::Ready(version)), cx),

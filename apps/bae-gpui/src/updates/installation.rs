@@ -232,9 +232,9 @@ fn linux_replaceable(image: &Path) -> Result<bool, UpdateError> {
 fn storage(root: &Path, distribution: Distribution) -> Result<PathBuf, UpdateError> {
     let base = crate::instance::update_account_home()?;
     let parent = base.join(format!(".{}-updates", distribution.edition.name()));
-    private_dir(&parent)?;
+    private_dir(&parent).map_err(UpdateError::Folder)?;
     let path = parent.join(hex::encode(Sha256::digest(root.as_os_str().as_encoded_bytes())));
-    private_dir(&path)?;
+    private_dir(&path).map_err(UpdateError::Folder)?;
     Ok(path)
 }
 
