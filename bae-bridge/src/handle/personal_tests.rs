@@ -37,7 +37,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         else {
             panic!("a restore code must not become a named invitation");
         };
-        assert!(!metadata.carries_s3_key);
+        assert_eq!(metadata.s3_key, crate::BridgeCodeS3Key::Typed);
         assert_eq!(
             metadata.library_id,
             app.settings().subscribe_config().next().await.unwrap().library_id
@@ -57,13 +57,13 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         else {
             panic!("the code Add device shows is a pairing code");
         };
-        assert!(!typed.carries_s3_key);
+        assert_eq!(typed.s3_key, crate::BridgeCodeS3Key::Typed);
         let crate::BridgeCodeInfo::Pairing { metadata: scanned } =
             crate::decode_code_info(added.qr_text.clone()).unwrap()
         else {
             panic!("the QR code Add device shows is a pairing code");
         };
-        assert!(scanned.carries_s3_key);
+        assert_eq!(scanned.s3_key, crate::BridgeCodeS3Key::InCode);
         let status = app.settings().follow_add_device(added.id.clone()).unwrap();
         assert!(matches!(
             status.clone().next().await.unwrap(),

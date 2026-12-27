@@ -551,7 +551,7 @@ extension ShotScene {
                                         profile: nil
                                     ),
                                     oauthAccess: nil,
-                                    carriesS3Key: false
+                                    s3Key: .typed
                                 ),
                                 libraryName: "Home music",
                                 inviter: "Ana"
@@ -765,7 +765,7 @@ extension ShotScene {
             profile: nil
         ),
         oauthAccess: nil,
-        carriesS3Key: false
+        s3Key: .typed
     )
 
     /// The restore codes the saved-codes boards list: a Dropbox library's, and

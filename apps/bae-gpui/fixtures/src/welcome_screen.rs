@@ -4,7 +4,7 @@ use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeClosingProgress,
-    BridgeClosingStep, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata,
+    BridgeClosingStep, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeCodeS3Key,
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeInviteInfo,
     BridgeLibraryStanding, BridgeLibraryState, BridgeLoadProgress, BridgeLoadStep, BridgeOpenError,
     BridgeReplacedBy, BridgeStandingState, BridgeStorageLocation, BridgeSyncTone,
@@ -171,7 +171,7 @@ pub fn new_computer() -> FakeBridgeHost {
 }
 
 /// What a code for the library says, with or without the S3 key.
-fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
+fn metadata(key_in_code: bool) -> BridgeCodeMetadata {
     BridgeCodeMetadata {
         library_id: "library-1".into(),
         member_id: "member-1".into(),
@@ -183,7 +183,7 @@ fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
             profile: None,
         },
         oauth_access: None,
-        carries_s3_key,
+        s3_key: if key_in_code { BridgeCodeS3Key::InCode } else { BridgeCodeS3Key::Typed },
     }
 }
 
@@ -197,7 +197,7 @@ pub fn invite() -> BridgeInviteInfo {
 }
 
 fn codes(host: &FakeBridgeHost) {
-    let restore = |carries_key| BridgeCodeInfo::Restore { metadata: metadata(carries_key) };
+    let restore = |key_in_code| BridgeCodeInfo::Restore { metadata: metadata(key_in_code) };
     host.bootstrap.code(RESTORE_CODE.into(), Ok(restore(true)));
     host.bootstrap.code(RESTORE_CODE_WITHOUT_KEY.into(), Ok(restore(false)));
     host.bootstrap.code(INVITE_CODE.into(), Ok(BridgeCodeInfo::Invite { invite: invite() }));

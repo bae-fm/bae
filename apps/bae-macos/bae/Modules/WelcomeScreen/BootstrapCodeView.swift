@@ -201,7 +201,7 @@ private struct AttemptDetailsSection: View {
                 EmptyView()
             case .restore(_, let metadata), .pair(_, let metadata):
                 signInNote(metadata)
-                if metadata.provider == .s3 && metadata.carriesS3Key {
+                if metadata.s3Key == .inCode {
                     Text("Your S3 access key came with the scanned code.")
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)

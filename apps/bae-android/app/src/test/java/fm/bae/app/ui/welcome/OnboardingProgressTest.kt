@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeCodeMetadata
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
@@ -55,7 +56,7 @@ class OnboardingProgressTest {
                                     folderLabel = null,
                                 ),
                             oauthAccess = null,
-                            carriesS3Key = false,
+                            s3Key = BridgeCodeS3Key.UNUSED,
                         ),
                     libraryName = "Household",
                     inviter = "Ana",

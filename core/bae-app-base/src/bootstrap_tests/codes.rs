@@ -48,3 +48,26 @@ async fn a_join_or_a_pairing_refuses_a_restore_code() {
     let Err(error) = paired else { panic!("a restore code paired a device") };
     assert_eq!(wrong_kind(error), (coven::CodeKind::Pairing, coven::CodeKind::Restore));
 }
+
+/// A code for a provider that the build cannot use is refused as it is read;
+/// one that it can says where the S3 key comes from, here from the person.
+#[tokio::test]
+async fn a_code_for_a_provider_the_build_cannot_use_is_refused() {
+    let temp = bae_util::test_files::TestFolder::new();
+    let app_dir = AppDir::at(temp.path()).unwrap();
+    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
+    let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
+    let (_, _, code) = connected_library(&installation, &storage, "Household").await;
+
+    let refused = crate::sync::decode_code_info(&code, &[coven::CloudProvider::Dropbox])
+        .expect_err("the code's library is on S3");
+    assert_eq!(
+        refused.category(),
+        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::ProviderUnavailable),
+        "{refused:?}"
+    );
+
+    let read = crate::sync::decode_code_info(&code, &[coven::CloudProvider::S3]).unwrap();
+    let coven::CodeInfo::Restore(metadata) = read else { panic!("a restore code") };
+    assert_eq!(crate::sync::CodeS3Key::of(&metadata), crate::sync::CodeS3Key::Typed);
+}

@@ -29,6 +29,7 @@ import org.robolectric.shadows.ShadowLog
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -178,7 +179,7 @@ class OnboardingFlowTest {
     }
 
     /** A restore code for an S3 library, holding the S3 key as the QR code the person's own device shows does, or not. */
-    private fun restoreCode(carriesS3Key: Boolean) =
+    private fun restoreCode(s3Key: BridgeCodeS3Key) =
         BridgeCodeInfo.Restore(
             BridgeCodeMetadata(
                 libraryId = "library-1",
@@ -192,7 +193,7 @@ class OnboardingFlowTest {
                         profile = null,
                     ),
                 oauthAccess = null,
-                carriesS3Key = carriesS3Key,
+                s3Key = s3Key,
             ),
         )
 
@@ -300,15 +301,15 @@ class OnboardingFlowTest {
     }
 
     /** A pairing code for an S3 library, whose QR code holds the S3 key and whose code to type does not. */
-    private fun pairingCode(carriesS3Key: Boolean) =
+    private fun pairingCode(s3Key: BridgeCodeS3Key) =
         BridgeCodeInfo.Pairing(
-            (restoreCode(carriesS3Key) as BridgeCodeInfo.Restore).metadata,
+            (restoreCode(s3Key) as BridgeCodeInfo.Restore).metadata,
         )
 
     /** A scanned pairing code, which holds the S3 key, asks the other device to add this one at once. */
     @Test
     fun aScannedPairingCodeAsksTheOtherDeviceAtOnce() {
-        val info = pairingCode(carriesS3Key = true)
+        val info = pairingCode(s3Key = BridgeCodeS3Key.IN_CODE)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
@@ -323,13 +324,13 @@ class OnboardingFlowTest {
     /** The code to type holds no S3 key: it waits for the key, and a typed code shows what it read first. */
     @Test
     fun aTypedPairingCodeWaitsForTheKeyAndForThePerson() {
-        val keyless = pairingCode(carriesS3Key = false)
+        val keyless = pairingCode(s3Key = BridgeCodeS3Key.TYPED)
         val flow = newFlow()
         flow.advance(enterCode, CODE, keyless, CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(OnboardingStep.Pair(CODE, keyless.metadata, CodeEntry.NewDevice), flow.step)
 
-        val keyed = pairingCode(carriesS3Key = true)
+        val keyed = pairingCode(s3Key = BridgeCodeS3Key.IN_CODE)
         flow.advance(enterCode, CODE, keyed, CodeSource.TYPED)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(OnboardingStep.Pair(CODE, keyed.metadata, CodeEntry.NewDevice), flow.step)
@@ -348,7 +349,7 @@ class OnboardingFlowTest {
         host.pairAnswer = BridgeBootstrapResult.Declined
         val flow = newFlow()
 
-        flow.advance(enterCode, CODE, pairingCode(carriesS3Key = true), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, pairingCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         val ended = flow.step as OnboardingStep.PairingEnded
@@ -359,7 +360,7 @@ class OnboardingFlowTest {
 
     @Test
     fun aScannedRestoreCodeAddsThisDeviceAtOnce() {
-        val info = restoreCode(carriesS3Key = true)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.IN_CODE)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
@@ -374,7 +375,7 @@ class OnboardingFlowTest {
     /** Where a running restore stands is each state core says, as it says it. */
     @Test
     fun aRunningRestoreShowsWhereCoreSaysItStands() {
-        val info = restoreCode(carriesS3Key = true)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.IN_CODE)
         val flow = newFlow()
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -390,7 +391,7 @@ class OnboardingFlowTest {
 
     @Test
     fun aScannedS3CodeWithoutItsKeyAsksForTheKey() {
-        val info = restoreCode(carriesS3Key = false)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.TYPED)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
@@ -402,7 +403,7 @@ class OnboardingFlowTest {
 
     @Test
     fun aTypedRestoreCodeShowsWhatItReadBeforeAdding() {
-        val info = restoreCode(carriesS3Key = true)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.IN_CODE)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.TYPED)
@@ -458,7 +459,7 @@ class OnboardingFlowTest {
     /** An invite for the library [restoreCode]'s metadata names. */
     private fun invite() =
         BridgeInviteInfo(
-            metadata = (restoreCode(carriesS3Key = false) as BridgeCodeInfo.Restore).metadata,
+            metadata = (restoreCode(s3Key = BridgeCodeS3Key.TYPED) as BridgeCodeInfo.Restore).metadata,
             libraryName = "Household",
             inviter = "Ana",
         )
@@ -501,7 +502,7 @@ class OnboardingFlowTest {
         host.setupFound = BridgeUnfinishedSetup.Restore(restore)
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
 
-        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         val running = flow.step as OnboardingStep.Running
@@ -557,7 +558,7 @@ class OnboardingFlowTest {
         val flow = newFlow()
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
 
-        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertSomethingWentWrong(flow, scannedRestore())
@@ -570,7 +571,7 @@ class OnboardingFlowTest {
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
         host.joinsFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
 
-        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(scannedRestore(), flow.step)
@@ -584,7 +585,7 @@ class OnboardingFlowTest {
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
         host.joinsFailure = unreadableInstallation("lib-9")
 
-        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(scannedRestore(), flow.step)
@@ -592,7 +593,7 @@ class OnboardingFlowTest {
         assertEquals("lib-9", flow.unreadable.libraryId)
     }
 
-    private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(carriesS3Key = true).metadata, CodeEntry.NewDevice)
+    private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE).metadata, CodeEntry.NewDevice)
 
     private fun assertSomethingWentWrong(
         flow: OnboardingFlow,

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeStorageLocation
@@ -22,7 +23,7 @@ class OnboardingCodeRoutingTest {
                     folderLabel = null,
                 ),
             oauthAccess = null,
-            carriesS3Key = false,
+            s3Key = BridgeCodeS3Key.UNUSED,
         )
 
     private val restoreOver =

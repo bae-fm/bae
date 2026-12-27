@@ -1,9 +1,9 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, BridgeCloudProvider,
-    BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory, BridgeInviteInfo,
-    BridgeS3Credentials, BridgeStorageFailure, CancellableTaskSlot,
+    bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, BridgeCodeInfo,
+    BridgeCodeMetadata, BridgeCodeS3Key, BridgeError, BridgeInviteInfo, BridgeS3Credentials,
+    CancellableTaskSlot,
 };
 use bae_gpui_bae_kit::{
     diagnostics::{AppBug, BugReports},
@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, EventEmitter, Subscription};
 
 use crate::{
-    app_cloud_providers, BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap,
-    LibraryBootstrapHost, RestoreLibrary, UnfinishedSetup,
+    BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
+    RestoreLibrary, UnfinishedSetup,
 };
 
 pub enum CodeTarget {
@@ -264,24 +264,6 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 return false;
             }
         };
-        let provider = match &info {
-            BridgeCodeInfo::Restore { metadata } | BridgeCodeInfo::Pairing { metadata } => {
-                &metadata.provider
-            }
-            BridgeCodeInfo::Invite { invite } => &invite.metadata.provider,
-        };
-        if !app_cloud_providers().contains(provider) {
-            self.show_error(
-                BridgeError::diagnostic(
-                    BridgeErrorCategory::Storage {
-                        failure: BridgeStorageFailure::ProviderUnavailable,
-                    },
-                    "This build cannot use the cloud provider named by the code",
-                ),
-                cx,
-            );
-            return false;
-        }
         match (&self.target, info) {
             (_, BridgeCodeInfo::Restore { metadata }) => {
                 self.route_device(CodeAction::Restore, metadata, cx)
@@ -320,7 +302,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         metadata: BridgeCodeMetadata,
         cx: &mut Context<Self>,
     ) {
-        if metadata.provider == BridgeCloudProvider::S3 && !metadata.carries_s3_key {
+        if metadata.s3_key == BridgeCodeS3Key::Typed {
             self.step = CodeStep::S3Key(action);
             cx.notify();
         } else {

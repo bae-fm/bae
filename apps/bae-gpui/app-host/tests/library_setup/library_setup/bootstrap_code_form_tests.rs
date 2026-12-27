@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError,
-    BridgeErrorCategory, BridgeInviteInfo, BridgeS3Credentials, BridgeStorageLocation,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata,
+    BridgeCodeS3Key, BridgeError, BridgeErrorCategory, BridgeInviteInfo, BridgeS3Credentials,
+    BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap, RunningCode,
@@ -17,7 +17,7 @@ use gpui::{AppContext, Context, Entity, TestAppContext};
 
 const CODE: &str = "CVR1-RESTORECODE";
 
-fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
+fn metadata(key_in_code: bool) -> BridgeCodeMetadata {
     BridgeCodeMetadata {
         library_id: "library-1".into(),
         member_id: "member-1".into(),
@@ -29,7 +29,7 @@ fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
             profile: None,
         },
         oauth_access: None,
-        carries_s3_key,
+        s3_key: if key_in_code { BridgeCodeS3Key::InCode } else { BridgeCodeS3Key::Typed },
     }
 }
 
@@ -76,16 +76,16 @@ impl CodeTest {
         Self { host, form, unanswered, reporter, settling, work }
     }
 
-    fn restore(cx: &mut TestAppContext, carries_key: bool) -> Self {
-        Self::new(cx, BridgeCodeInfo::Restore { metadata: metadata(carries_key) }, CodeTarget::Add)
+    fn restore(cx: &mut TestAppContext, key_in_code: bool) -> Self {
+        Self::new(cx, BridgeCodeInfo::Restore { metadata: metadata(key_in_code) }, CodeTarget::Add)
     }
 
     fn invitation(cx: &mut TestAppContext) -> Self {
         Self::new(cx, BridgeCodeInfo::Invite { invite: invite() }, CodeTarget::Add)
     }
 
-    fn pair(cx: &mut TestAppContext, carries_key: bool) -> Self {
-        Self::new(cx, BridgeCodeInfo::Pairing { metadata: metadata(carries_key) }, CodeTarget::Add)
+    fn pair(cx: &mut TestAppContext, key_in_code: bool) -> Self {
+        Self::new(cx, BridgeCodeInfo::Pairing { metadata: metadata(key_in_code) }, CodeTarget::Add)
     }
 
     fn cancelled_answer(&self) {

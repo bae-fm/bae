@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeJoinControl
@@ -36,12 +37,12 @@ import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeCancellation
-import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOAuthAccess
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStorageFailure
 
 private const val TAG = "bae.OnboardingFlow"
 private val logger = BaeLogger(TAG)
@@ -99,7 +100,7 @@ sealed interface OnboardingStep {
 
         /** Whether going on needs the S3 access key typed in: an S3 code that doesn't hold it. */
         val needsS3Key: Boolean
-            get() = metadata.provider == BridgeCloudProvider.S3 && !metadata.carriesS3Key
+            get() = metadata.s3Key == BridgeCodeS3Key.TYPED
     }
 
     /** The person's own restore code, read. */
@@ -517,8 +518,15 @@ class OnboardingFlow(
             try {
                 decodeCodeInfo(code)
             } catch (e: BridgeException) {
-                logger.warning("the entered code is neither a restore code nor an invite", e)
-                error = DisplayError(context.getString(R.string.onboarding_code_invalid))
+                logger.warning("the entered code can't be used", e)
+                // A code for a provider this build lacks says so; any other is no code at all.
+                val category = (e as? BridgeException.Diagnostic)?.category
+                error =
+                    if (category == BridgeErrorCategory.Storage(BridgeStorageFailure.ProviderUnavailable)) {
+                        core.errorDisplay(e)
+                    } else {
+                        DisplayError(context.getString(R.string.onboarding_code_invalid))
+                    }
                 return
             }
         advance(from, code, info, source)

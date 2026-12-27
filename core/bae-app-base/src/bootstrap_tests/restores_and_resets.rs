@@ -576,7 +576,7 @@ fn a_restore_code_in_the_groups_it_is_shown_in_restores_the_library() {
         let shown = bae_members::membership::grouped(&code);
         assert!(shown.contains(' '));
         assert!(matches!(
-            crate::sync::decode_code_info(&shown).unwrap(),
+            crate::sync::decode_code_info(&shown, &[coven::CloudProvider::S3]).unwrap(),
             coven::CodeInfo::Restore(metadata) if metadata.store_id == store
         ));
         let phone_app_dir = AppDir::temporary().unwrap();

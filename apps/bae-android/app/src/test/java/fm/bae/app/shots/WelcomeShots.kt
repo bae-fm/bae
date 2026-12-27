@@ -61,6 +61,7 @@ import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCodeMetadata
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
@@ -354,7 +355,7 @@ class WelcomeShots : BaeBoardShot() {
                                             provider = BridgeCloudProvider.DROPBOX,
                                             location = sceneDropbox,
                                             oauthAccess = null,
-                                            carriesS3Key = false,
+                                            s3Key = BridgeCodeS3Key.UNUSED,
                                         ),
                                     libraryName = "Home music",
                                     inviter = "Ana",
@@ -399,7 +400,7 @@ class WelcomeShots : BaeBoardShot() {
                                             provider = BridgeCloudProvider.DROPBOX,
                                             location = sceneDropbox,
                                             oauthAccess = null,
-                                            carriesS3Key = false,
+                                            s3Key = BridgeCodeS3Key.UNUSED,
                                         ),
                                     libraryName = "Home music",
                                     inviter = "Ana",
@@ -490,7 +491,7 @@ class WelcomeShots : BaeBoardShot() {
                                             provider = BridgeCloudProvider.DROPBOX,
                                             location = sceneDropbox,
                                             oauthAccess = null,
-                                            carriesS3Key = false,
+                                            s3Key = BridgeCodeS3Key.UNUSED,
                                         ),
                                     entry = CodeEntry.NewDevice,
                                 ),
@@ -538,7 +539,7 @@ class WelcomeShots : BaeBoardShot() {
                                                     provider = BridgeCloudProvider.DROPBOX,
                                                     location = sceneDropbox,
                                                     oauthAccess = null,
-                                                    carriesS3Key = false,
+                                                    s3Key = BridgeCodeS3Key.UNUSED,
                                                 ),
                                             libraryName = "Home music",
                                             inviter = "Ana",

@@ -21,28 +21,28 @@
 
         /// The invite that `inviteCode` reads as.
         public static let invite = BridgeInviteInfo(
-            metadata: metadata(carriesS3Key: true),
+            metadata: metadata(s3Key: .inCode),
             libraryName: libraryName,
             inviter: inviter
         )
 
-        static func metadata(carriesS3Key: Bool) -> BridgeCodeMetadata {
+        static func metadata(s3Key: BridgeCodeS3Key) -> BridgeCodeMetadata {
             BridgeCodeMetadata(
                 libraryId: "library-1",
                 memberId: "member-1",
                 provider: .s3,
                 location: location,
                 oauthAccess: nil,
-                carriesS3Key: carriesS3Key
+                s3Key: s3Key
             )
         }
 
         public static let codes: [String: BridgeCodeInfo] = [
             inviteCode: .invite(invite: invite),
-            pairingCode: .pairing(metadata: metadata(carriesS3Key: true)),
-            restoreCode: .restore(metadata: metadata(carriesS3Key: true)),
+            pairingCode: .pairing(metadata: metadata(s3Key: .inCode)),
+            restoreCode: .restore(metadata: metadata(s3Key: .inCode)),
             restoreCodeWithoutKey: .restore(
-                metadata: metadata(carriesS3Key: false)
+                metadata: metadata(s3Key: .typed)
             ),
         ]
 
@@ -97,7 +97,7 @@
         }
 
         public override func info() -> BridgeCodeMetadata {
-            WelcomeFlowFixture.metadata(carriesS3Key: true)
+            WelcomeFlowFixture.metadata(s3Key: .inCode)
         }
     }
 

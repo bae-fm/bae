@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
     diagnostics::BugReports,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeStorageLocation,
-    RecordingBugReporter,
+    BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeCodeS3Key, BridgeError,
+    BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{BootstrapCodeForm, CodeTarget, LibraryBootstrap};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -247,7 +247,7 @@ fn restore_code() -> BridgeCodeInfo {
                 profile: None,
             },
             oauth_access: None,
-            carries_s3_key: true,
+            s3_key: BridgeCodeS3Key::InCode,
         },
     }
 }

@@ -153,11 +153,11 @@ struct BootstrapCodeFormTests {
 
     /// A restore code for an S3 library, holding the S3 key as the QR code
     /// the person's own device shows does, or not, as the code to type.
-    private static func restoreCode(carriesS3Key: Bool) -> BridgeCodeInfo {
-        .restore(metadata: metadata(carriesS3Key: carriesS3Key))
+    private static func restoreCode(s3Key: BridgeCodeS3Key) -> BridgeCodeInfo {
+        .restore(metadata: metadata(s3Key: s3Key))
     }
 
-    private static func metadata(carriesS3Key: Bool) -> BridgeCodeMetadata {
+    private static func metadata(s3Key: BridgeCodeS3Key) -> BridgeCodeMetadata {
         BridgeCodeMetadata(
             libraryId: "library-1",
             memberId: "member-1",
@@ -169,13 +169,13 @@ struct BootstrapCodeFormTests {
                 profile: nil
             ),
             oauthAccess: nil,
-            carriesS3Key: carriesS3Key
+            s3Key: s3Key
         )
     }
 
     /// An invite from Mara Quill to her library Low Tide Hours.
     private static let inviteInfo = BridgeInviteInfo(
-        metadata: metadata(carriesS3Key: false),
+        metadata: metadata(s3Key: .typed),
         libraryName: "Low Tide Hours",
         inviter: "Mara Quill"
     )
@@ -184,8 +184,8 @@ struct BootstrapCodeFormTests {
 
     /// A pairing code for an S3 library, whose QR code holds the S3 key and
     /// whose code to type does not.
-    private static func pairingCode(carriesS3Key: Bool) -> BridgeCodeInfo {
-        .pairing(metadata: metadata(carriesS3Key: carriesS3Key))
+    private static func pairingCode(s3Key: BridgeCodeS3Key) -> BridgeCodeInfo {
+        .pairing(metadata: metadata(s3Key: s3Key))
     }
 
     private func form(
@@ -219,7 +219,7 @@ struct BootstrapCodeFormTests {
 
     @Test("a scanned restore code adds this device at once")
     func scannedCodeStartsTheAdd() async {
-        let form = form(reading: Self.restoreCode(carriesS3Key: true))
+        let form = form(reading: Self.restoreCode(s3Key: .inCode))
 
         form.acceptCode(Self.code)
 
@@ -230,7 +230,7 @@ struct BootstrapCodeFormTests {
 
     @Test("a scanned S3 code without the key waits for the key")
     func scannedCodeWithoutKeyWaits() {
-        let form = form(reading: Self.restoreCode(carriesS3Key: false))
+        let form = form(reading: Self.restoreCode(s3Key: .typed))
 
         form.acceptCode(Self.code)
 
@@ -241,7 +241,7 @@ struct BootstrapCodeFormTests {
 
     @Test("going back from the S3 key forgets the reading and keeps the code")
     func clearingTheReadingKeepsTheCode() {
-        let form = form(reading: Self.restoreCode(carriesS3Key: false))
+        let form = form(reading: Self.restoreCode(s3Key: .typed))
         form.acceptCode(Self.code)
 
         form.clearReading()
@@ -318,7 +318,7 @@ struct BootstrapCodeFormTests {
 
     @Test("a code typed in groups is passed on without the spaces")
     func groupedCodeIsPassedOnWithoutSpaces() async {
-        let form = form(reading: Self.restoreCode(carriesS3Key: true))
+        let form = form(reading: Self.restoreCode(s3Key: .inCode))
 
         form.edit(code: "CVR1 REST ORE CODE")
         form.decodeCode()
@@ -331,7 +331,7 @@ struct BootstrapCodeFormTests {
     @Test("a code on the restore screen is read when the person continues")
     func restoreScreenReadsOnContinue() {
         let form = form(
-            reading: Self.restoreCode(carriesS3Key: false),
+            reading: Self.restoreCode(s3Key: .typed),
             entry: .restoreOver(libraryId: "library-1")
         )
 
@@ -375,14 +375,14 @@ struct BootstrapCodeFormTests {
 
     @Test("an empty field cannot continue")
     func emptyFieldCannotContinue() {
-        let form = form(reading: Self.restoreCode(carriesS3Key: true))
+        let form = form(reading: Self.restoreCode(s3Key: .inCode))
 
         #expect(!form.canContinue)
     }
 
     @Test("a typed code shows in groups of four")
     func typedCodeShowsInGroups() {
-        let form = form(reading: Self.restoreCode(carriesS3Key: true))
+        let form = form(reading: Self.restoreCode(s3Key: .inCode))
 
         form.edit(code: Self.code)
 
@@ -391,7 +391,7 @@ struct BootstrapCodeFormTests {
 
     @Test("a typed restore code waits for Add")
     func typedCodeWaitsForAdd() {
-        let form = form(reading: Self.restoreCode(carriesS3Key: true))
+        let form = form(reading: Self.restoreCode(s3Key: .inCode))
 
         form.edit(code: Self.code)
         form.decodeCode()
@@ -405,7 +405,7 @@ struct BootstrapCodeFormTests {
     @Test("finishing a restore begins at once without a code")
     func finishingARestoreBeginsAtOnce() async {
         let form = form(
-            reading: Self.restoreCode(carriesS3Key: true),
+            reading: Self.restoreCode(s3Key: .inCode),
             entry: .finishRestore(libraryId: "library-1")
         )
 
@@ -428,7 +428,7 @@ struct BootstrapCodeFormTests {
             noHandle: BridgeUnfinishedRestore.NoHandle()
         )
         let form = form(
-            reading: Self.restoreCode(carriesS3Key: true),
+            reading: Self.restoreCode(s3Key: .inCode),
             entry: .resumeRestore(restore)
         )
 
@@ -448,7 +448,7 @@ struct BootstrapCodeFormTests {
         )
         host.restoreAnswer = .callUnderWay(libraryId: "library-1")
         let form = form(
-            reading: Self.restoreCode(carriesS3Key: true),
+            reading: Self.restoreCode(s3Key: .inCode),
             unfinished: .restore(restore: restore)
         )
 
@@ -554,7 +554,7 @@ extension BootstrapCodeFormTests {
 extension BootstrapCodeFormTests {
     @Test("a scanned pairing code asks the other device at once")
     func scannedPairingCodeStartsThePairing() async {
-        let form = form(reading: Self.pairingCode(carriesS3Key: true))
+        let form = form(reading: Self.pairingCode(s3Key: .inCode))
 
         form.acceptCode(Self.code)
 
@@ -567,7 +567,7 @@ extension BootstrapCodeFormTests {
 
     @Test("a pairing code to type waits for the S3 key, then pairs with it")
     func typedPairingCodeWaitsForTheKey() async {
-        let form = form(reading: Self.pairingCode(carriesS3Key: false))
+        let form = form(reading: Self.pairingCode(s3Key: .typed))
         form.acceptCode(Self.code)
 
         #expect(!form.isRunning)
@@ -587,7 +587,7 @@ extension BootstrapCodeFormTests {
     @Test("a pairing that ended without this device says so until acknowledged")
     func aPairingThatEndedSaysSo() async throws {
         host.pairAnswer = .declined
-        let form = form(reading: Self.pairingCode(carriesS3Key: true))
+        let form = form(reading: Self.pairingCode(s3Key: .inCode))
 
         form.acceptCode(Self.code)
         try await Wait.until { form.stage == .pairingEnded }

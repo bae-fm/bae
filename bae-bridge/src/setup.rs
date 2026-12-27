@@ -5,10 +5,11 @@ use bae_bridge_shared::{
 };
 use std::sync::Arc;
 
+/// The cloud providers this build can use. iCloud takes an Apple device.
 #[uniffi::export]
 pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
     vec![
-        #[cfg(feature = "cloudkit")]
+        #[cfg(all(feature = "cloudkit", target_vendor = "apple"))]
         BridgeCloudProvider::CloudKit,
         #[cfg(feature = "oauth-providers")]
         BridgeCloudProvider::Dropbox,
@@ -92,19 +93,36 @@ pub struct BridgeCodeMetadata {
     /// Where the code's library is stored, with the account it was made for.
     pub location: BridgeStorageLocation,
     pub oauth_access: Option<BridgeOAuthAccess>,
-    /// Whether the code holds an S3 key, so the device asks for none: every
-    /// S3 invite does, and the restore code the person's own device shows.
-    pub carries_s3_key: bool,
+    /// Where the library's S3 key comes from: the app asks for it when the
+    /// person types it.
+    pub s3_key: BridgeCodeS3Key,
+}
+
+/// Where the S3 key that a code's library needs comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCodeS3Key {
+    /// The library's provider takes no S3 key.
+    Unused,
+    /// The code holds it, as every S3 invite and an S3 pairing's QR code do.
+    InCode,
+    /// The person types it.
+    Typed,
+}
+bae_mirror::mirror_enum! {
+    BridgeCodeS3Key = bae_app_base::sync::CodeS3Key,
+    from_core: fn,
+    variants: { Unused, InCode, Typed },
 }
 impl BridgeCodeMetadata {
     pub(crate) fn from_core(value: coven::CodeMetadata) -> Self {
+        let s3_key = BridgeCodeS3Key::from_core(bae_app_base::sync::CodeS3Key::of(&value));
         Self {
             library_id: value.store_id.to_string(),
             member_id: value.member.to_string(),
             provider: BridgeCloudProvider::from_core(value.cloud_provider),
             location: BridgeStorageLocation::from_core(value.location),
+            s3_key,
             oauth_access: value.oauth_access.map(BridgeOAuthAccess::from_core),
-            carries_s3_key: value.carries_s3_key,
         }
     }
 }
@@ -143,11 +161,10 @@ impl BridgeInviteInfo {
 }
 #[uniffi::export]
 pub fn decode_code_info(code: String) -> Result<BridgeCodeInfo, BridgeError> {
-    let info = bae_app_base::sync::decode_code_info(&code).map_err(|error| {
-        BridgeError::categorized(
-            bae_diagnostics::UiErrorCategory::Config,
-            &bae_diagnostics::ByCause(&error),
-        )
+    let providers: Vec<_> =
+        available_cloud_providers().into_iter().map(BridgeCloudProvider::into_core).collect();
+    let info = bae_app_base::sync::decode_code_info(&code, &providers).map_err(|error| {
+        BridgeError::categorized(error.category(), &bae_diagnostics::ByCause(&error))
     })?;
     Ok(match info {
         coven::CodeInfo::Pairing(pairing) => {

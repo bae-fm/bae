@@ -114,7 +114,7 @@ enum BoardWelcome {
                 folderLabel: nil
             ),
             oauthAccess: nil,
-            carriesS3Key: false
+            s3Key: .unused
         ),
         libraryName: "Home music",
         inviter: "Ana"
@@ -136,7 +136,7 @@ enum BoardWelcome {
                 profile: nil
             ),
             oauthAccess: nil,
-            carriesS3Key: false
+            s3Key: .typed
         )
     )
 

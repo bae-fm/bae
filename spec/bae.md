@@ -6989,7 +6989,10 @@ running restore takes the
 window in place of the sheet, with its step, a bar and **Cancel**, and a running
 join takes it with its wait for approval. A code that doesn't read, and a
 restore or join that fails, says so on the sheet, to try again; a join
-under way, whose code bae kept, offers **Join** there to resume it. On Android the
+under way, whose code bae kept, offers **Join** there to resume it. A code for a
+storage provider that this build of bae cannot use doesn't read, and each app
+says that the provider is unavailable, with the translated storage failure
+(§5.6). On Android the
 code screen calls a restore code's action adding this device: the button is
 **Add**, and a typed restore code waits for it. On iOS, as on a Mac, **Enter
 code** opens a sheet over the first screen with one field, which VoiceOver on
@@ -9770,8 +9773,7 @@ asks for an S3 key when the code lacks one. An invitation asks for the
 person's name unless this computer has a join under way for that library.
 The app resumes an unfinished join before an unfinished restore. If an
 installation cannot resume because bae cannot read it, the welcome screen
-asks before discarding it. A code for an unavailable provider shows the
-translated storage failure (§5.6).
+asks before discarding it.
 
 **How far an open has come.** Opening a library can take a while on a large
 one: after an app update it runs the migrations the library hasn't run, and

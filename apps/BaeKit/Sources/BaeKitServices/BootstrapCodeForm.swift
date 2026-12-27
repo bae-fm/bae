@@ -34,7 +34,7 @@ public enum BootstrapAttempt {
             }
             return false
         case .restore(_, let metadata), .pair(_, let metadata):
-            return metadata.provider == .s3 && !metadata.carriesS3Key
+            return metadata.s3Key == .typed
         case .join, .resume:
             return false
         }
