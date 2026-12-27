@@ -522,7 +522,7 @@ fn the_unfinished_setup_is_a_join_first_and_of_the_named_library() {
         assert_eq!(look(None).await, Some(("join", joined)));
         assert_eq!(look(Some(joined)).await, Some(("join", joined)));
         assert_eq!(look(Some(restored)).await, Some(("restore", restored)));
-        let another = coven::StoreId(uuid::Uuid::new_v4());
+        let another = coven::StoreId(coven::IdSource::new_id(&coven::UuidIds));
         assert_eq!(look(Some(another)).await, None);
         household.owner.close().await.unwrap();
     });

@@ -171,7 +171,7 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
             .unwrap()
             .expect("the join under way for its own library");
         assert_eq!(found.metadata.store_id, store);
-        let another = coven::StoreId(uuid::Uuid::new_v4());
+        let another = coven::StoreId(coven::IdSource::new_id(&coven::UuidIds));
         assert!(
             bae_app_base::unfinished_join_for(&builder, another, &NO_DIAGNOSTICS)
                 .await
