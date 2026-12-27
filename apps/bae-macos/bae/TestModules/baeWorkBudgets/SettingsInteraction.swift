@@ -55,7 +55,6 @@ enum SettingsInteraction: Hashable, Sendable {
     case changeSettingsDownloadLimit
     /// Turn off automatic identification in Import.
     case toggleSettingsIdentify
-    /// Turn on automatic import in Import.
     /// Turn off MusicBrainz in Import.
     case toggleSettingsMusicBrainz
     /// Turn off Discogs when it has no saved key.
