@@ -325,10 +325,10 @@ extension SaveAsSettingsInteractionTests {
         // loop runs.
         await PooledRunLoop.begin()
         defer { PooledRunLoop.end() }
-        let released: Recorded<Bool>
+        weak var kept: SavePresetWrites?
         do {
             let writes = SavePresetWrites()
-            released = Wait.release(of: writes)
+            kept = writes
             try await AppHostedWindow.with(
                 SavePresetEditor(
                     preset: BridgeSavePreset(
@@ -348,7 +348,11 @@ extension SaveAsSettingsInteractionTests {
                 try await SnapshotTestSupport.settle(host)
             }
         }
-        try await Wait.until { released.value }
+        try await SnapshotTestSupport.untilReleased(
+            "the format editor's SavePresetWrites"
+        ) {
+            kept
+        }
     }
 
     @Test(

@@ -49,6 +49,7 @@ bae_swift_test_library(
         "SheetSlide.swift",
         "ShownPointer.swift",
         "SnapshotTestSupport+HostedWindow.swift",
+        "SnapshotTestSupport+Release.swift",
         "SpringBegin+Known.swift",
         "SwitchedField.swift",
         "SystemPanel.swift",

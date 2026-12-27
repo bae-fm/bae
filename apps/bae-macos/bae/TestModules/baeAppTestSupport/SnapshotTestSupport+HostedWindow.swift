@@ -2,14 +2,11 @@ import AppKit
 import BaeKit
 import BaeKitViews
 import FakeCore
-import OSLog
 import SwiftUI
 import Testing
 
 @testable import ShotsHarness
 @testable import baeTestSupport
-
-private let hostedWindowLogger = Logger.bae("HostedWindow")
 
 extension SnapshotTestSupport {
     /// Track reads from the hosted view and the panels it presents. Hand
@@ -127,28 +124,13 @@ extension SnapshotTestSupport {
             // XCTest asks it for the next event, so its windows stay, held by
             // no code of bae's.
             if #available(macOS 27.2, *), Test.current != nil, !retired {
-                do {
-                    try await Wait.untilIdle(
-                        before: ContinuousClock.now.advanced(by: releaseLimit),
-                        file: file,
-                        line: line
-                    ) {
-                        released == nil
-                    }
-                }
-                catch {
-                    let failure = WindowNotReleased(
-                        wait: error,
-                        state: autoreleasepool { describe(released) },
-                        closing: closing,
-                        holders: released.map(holders(of:))
-                            ?? "the window is gone"
-                    )
-                    // The trace can take the test past its time limit, whose
-                    // issue then stands in for this error, so the log gets it
-                    // too.
-                    hostedWindowLogger.error(failure.description)
-                    throw failure
+                try await untilReleased(
+                    "the closed hosted window (\(autoreleasepool { describe(released) }); \(closing))",
+                    within: releaseLimit,
+                    file: file,
+                    line: line
+                ) {
+                    released
                 }
             }
             return result
@@ -224,40 +206,6 @@ extension SnapshotTestSupport {
             app active \(NSApp.isActive), \
             the app's sheets \(sheets(of: window))
             """
-    }
-
-    /// What holds `window`: the references to it that `leaks` traces back
-    /// to the process's roots, or why the trace failed. A window that
-    /// outlives its test is held by something no AppKit property names.
-    @MainActor
-    private static func holders(of window: NSWindow) -> String {
-        let address = String(
-            format: "0x%lx",
-            UInt(bitPattern: Unmanaged.passUnretained(window).toOpaque())
-        )
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/leaks")
-        process.arguments = [
-            "--traceTree=\(address)",
-            "\(ProcessInfo.processInfo.processIdentifier)",
-        ]
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = output
-        do { try process.run() }
-        catch { return "leaks did not start: \(error)" }
-        let trace = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard let text = String(bytes: trace, encoding: .utf8) else {
-            return "leaks printed \(trace.count) bytes that are not UTF-8"
-        }
-        // The tree's top lines name the closest holders. A line that ends a
-        // path in a library's global data is a word leaks' scan took for a
-        // pointer, and hundreds of them would push the other paths out.
-        return text.split(separator: "\n")
-            .filter { !$0.contains(" Region ") }
-            .prefix(150)
-            .joined(separator: "\n")
     }
 
     /// Each sheet the app lists: its type, whether it is visible, and
@@ -470,19 +418,4 @@ final class SnapshotTestWindow: PointerOutsideWindow {
 
     override var canBecomeKey: Bool { takesKey }
     override var canBecomeMain: Bool { false }
-}
-
-/// A closed hosted window that stayed alive: the wait's own failure, and what
-/// AppKit still had of the window when the wait ended.
-struct WindowNotReleased: Error, CustomStringConvertible {
-    let wait: any Error
-    let state: String
-    /// What the app listed of the window as the test closed it.
-    let closing: String
-    /// What `leaks` traced holding the window.
-    let holders: String
-
-    var description: String {
-        "a closed hosted window was never released (\(state); \(closing)): \(wait)\nwhat holds it:\n\(holders)"
-    }
 }
