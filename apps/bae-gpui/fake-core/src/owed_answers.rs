@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::future::poll_fn;
 use std::sync::{Arc, Mutex};
 use std::task::{Poll, Waker};
@@ -77,6 +77,9 @@ impl Read {
     }
 }
 
+/// How many of the answers that the line handed on last it names.
+const LAST_ANSWERED: usize = 10;
+
 /// What a save changes in the fake's reads.
 type Change = Box<dyn FnOnce() + Send>;
 
@@ -117,6 +120,10 @@ struct State {
     sessions: BTreeSet<usize>,
     closed: bool,
     failure: Option<String>,
+    /// How many answers [`Self::take_next`] has handed on.
+    answers_handed_on: usize,
+    /// The calls and reads that [`Self::take_next`] answered last, the latest last.
+    last_answered: VecDeque<RecordedCall>,
 }
 
 impl State {
@@ -190,10 +197,7 @@ impl State {
     }
 
     /// Offer the answer `take` picks, unless an answer is in flight.
-    fn take_unless_in_flight(
-        &mut self,
-        take: impl FnOnce(&mut Self) -> Option<Waker>,
-    ) -> Option<Waker> {
+    fn take_unless_in_flight<T>(&mut self, take: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
         if self.answer_in_flight() {
             return None;
         }
@@ -202,27 +206,37 @@ impl State {
 
     /// Offer its answer to the owed read that opened first among those `of`
     /// picks.
-    fn take_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
+    fn take_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<(RecordedCall, Waker)> {
         let (&id, _) = self.reads.iter().find(|(_, read)| self.owes_read(read) && of(read))?;
-        let pull = &mut self.reads.get_mut(&id)?.pull;
-        let Pull::Waiting(waker) = std::mem::replace(pull, Pull::Offered) else { unreachable!() };
-        Some(waker)
+        let read = self.reads.get_mut(&id)?;
+        let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
+            unreachable!()
+        };
+        Some((read.subscription.clone(), waker))
     }
 
     /// The next owed answer to a call.
-    fn take_call(&mut self, of: impl Fn(&Call) -> bool) -> Option<Waker> {
+    fn take_call(&mut self, of: impl Fn(&Call) -> bool) -> Option<(RecordedCall, Waker)> {
         // BTreeMap visits equal requests in arrival order.
         let (&id, _) = self
             .calls
             .iter()
             .filter(|(_, call)| self.owes_call(call) && of(call))
             .min_by_key(|(_, call)| &call.request)?;
-        self.calls.get_mut(&id)?.waiting.take()
+        let call = self.calls.get_mut(&id)?;
+        Some((call.request.clone(), call.waiting.take()?))
     }
 
     fn take_next(&mut self) -> Option<Waker> {
         self.take_unless_in_flight(|state| {
-            state.take_read(|_| true).or_else(|| state.take_call(|_| true))
+            let (answered, waker) =
+                state.take_read(|_| true).or_else(|| state.take_call(|_| true))?;
+            state.answers_handed_on += 1;
+            if state.last_answered.len() == LAST_ANSWERED {
+                state.last_answered.pop_front();
+            }
+            state.last_answered.push_back(answered);
+            Some(waker)
         })
     }
 }
@@ -335,7 +349,18 @@ impl OwedAnswers {
                 .take_read(|read| read.subscription.name == operation)
                 .or_else(|| state.take_call(|call| call.request.name == operation))
         });
-        wake(next)
+        wake(next.map(|(_, waker)| waker))
+    }
+
+    /// How many answers [`Self::hand_on_next`] and [`Self::settle_step`] have handed on.
+    pub(super) fn answers_handed_on(&self) -> usize {
+        self.state.lock().unwrap().answers_handed_on
+    }
+
+    /// The last ten calls and reads that [`Self::hand_on_next`] and [`Self::settle_step`]
+    /// answered, the latest last.
+    pub(super) fn last_answered(&self) -> Vec<RecordedCall> {
+        self.state.lock().unwrap().last_answered.iter().cloned().collect()
     }
 
     /// After draining the window, release one turn when the app's first reads

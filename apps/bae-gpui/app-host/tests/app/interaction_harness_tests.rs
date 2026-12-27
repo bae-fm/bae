@@ -1,4 +1,9 @@
-use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use bae_gpui::{MainWindow, WelcomeWindow};
 use bae_gpui_app_host::pictures::library_with_picture;
@@ -16,7 +21,8 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, ButtonKind, GpuiButton, GpuiSpinner,
 };
 use bae_gpui_components::{GpuiWindow, WindowFrame};
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, OwedAnswers};
+use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, uniform_list, AnyView, AppContext, Context, Entity, FocusHandle,
@@ -190,6 +196,44 @@ async fn interaction_harness_waits_for_the_apps_pictures(_cx: &mut TestAppContex
     assert!(app.host.line.call_count("avatar") > 0);
     assert_eq!(app.cx.read(|cx| app.root.read(cx).unwrap().unanswered_images()), 0);
     app.finish();
+}
+
+#[gpui::test]
+fn interaction_harness_gives_each_answer_the_whole_limit(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let start = Instant::now();
+    let passed = Rc::new(Cell::new(Duration::ZERO));
+    let clock = passed.clone();
+    let settling =
+        cx.update(|cx| Settling::install(cx, line.clone())).with_clock(move || start + clock.get());
+    let (asking, time) = (line.clone(), passed.clone());
+    let _command = cx.foreground_executor().spawn(async move {
+        for _ in 0..3 {
+            asking.call("slow", "", || Ok(())).await.unwrap();
+            time.set(time.get() + Duration::from_secs(20));
+        }
+    });
+
+    settling.wait(cx, |_| 0).unwrap();
+
+    // Twice the 30 seconds that one answer has.
+    assert_eq!(passed.get(), Duration::from_secs(60));
+}
+
+#[gpui::test]
+fn interaction_harness_gives_up_on_answers_without_end(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+    let _command = cx.foreground_executor().spawn(async move {
+        loop {
+            line.call("again", "", || Ok(())).await.unwrap();
+        }
+    });
+
+    let failure = settling.wait(cx, |_| 0).unwrap_err();
+
+    assert!(failure.contains("more than 1000 answers"), "{failure}");
+    assert!(failure.ends_with("again(), again()"), "{failure}");
 }
 
 struct WorkBudgetBaseline {

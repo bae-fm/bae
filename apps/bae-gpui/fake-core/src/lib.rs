@@ -23,6 +23,8 @@ mod fake_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_settings;
 #[cfg(any(test, feature = "test-utils"))]
+mod fake_settling_limit;
+#[cfg(any(test, feature = "test-utils"))]
 mod fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 mod history;
@@ -89,6 +91,7 @@ pub use {
     fake_preview_audio::FakePreviewAudio,
     fake_queue::{FakeQueue, FakeUpcoming, FakeUpcomingAnswer},
     fake_settings::FakeSettings,
+    fake_settling_limit::FakeSettlingLimit,
     fixtures::*,
     history::FakeHistory,
     host::*,
@@ -134,6 +137,8 @@ mod config_settings;
 mod desktop_reads;
 #[cfg(test)]
 mod fake_core_contract;
+#[cfg(test)]
+mod fake_settling_limit_tests;
 #[cfg(test)]
 mod owed_answers_tests;
 #[cfg(any(test, feature = "test-utils"))]

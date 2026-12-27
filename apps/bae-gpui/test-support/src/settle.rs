@@ -4,11 +4,18 @@ use bae_gpui_bae_kit_views::{
     test_work::{TestWork, Work},
     view_work_counter::ViewWorkCounter,
 };
-use bae_gpui_fake_core::{OwedAnswers, SettleStep};
+use bae_gpui_fake_core::{FakeSettlingLimit, OwedAnswers, SettleStep};
 use gpui::{App, AppContext, BackgroundExecutor, HeadlessAppContext, TestAppContext};
 
 const FRAME: Duration = Duration::from_nanos(16_666_667);
-const TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a wait gives the app over one answer of the fake, in wall time. A picture decodes
+/// on a worker thread, which waits for a core: in a CI run on a busy box, four pictures that
+/// decode in 0.1 s each on a free one took more than 5 s.
+const ANSWER_LIMIT: Duration = Duration::from_secs(30);
+/// The answers that a wait takes at most: more are those of an app that asks without end.
+const MOST_ANSWERS: usize = 1000;
+/// How far a wait advances GPUI's manual clock for the app's frames and timers.
+const CLOCK_LIMIT: Duration = Duration::from_secs(5);
 
 pub struct HeldCommand<'a> {
     pub call: &'a str,
@@ -29,12 +36,20 @@ enum Until<'a> {
 pub struct Settling {
     pending: TestWork,
     line: OwedAnswers,
+    /// The wall clock that times each answer.
+    clock: Box<dyn Fn() -> Instant>,
 }
 
 impl Settling {
     pub fn install(cx: &mut App, line: OwedAnswers) -> Self {
         cx.background_executor().allow_parking();
-        Self { pending: TestWork::install(cx), line }
+        Self { pending: TestWork::install(cx), line, clock: Box::new(Instant::now) }
+    }
+
+    /// Time each answer on `clock` in place of the computer's.
+    pub fn with_clock(mut self, clock: impl Fn() -> Instant + 'static) -> Self {
+        self.clock = Box::new(clock);
+        self
     }
 
     pub fn wait(
@@ -87,11 +102,21 @@ impl Settling {
         mut app: impl FnMut(bool) -> usize,
     ) -> Result<(), String> {
         let started = executor.now();
-        let deadline = Instant::now() + TIMEOUT;
+        let mut limit =
+            FakeSettlingLimit::new(ANSWER_LIMIT, &self.line, MOST_ANSWERS, (self.clock)());
+        // How long the answer that the wait is on has left.
+        let left = |limit: &mut FakeSettlingLimit| {
+            let wall = (self.clock)();
+            limit.current(wall).saturating_duration_since(wall)
+        };
         loop {
             while executor.tick() {
-                if Instant::now() >= deadline {
-                    return Err(format!("GPUI did not park; pending {:?}", self.pending.pending()));
+                if left(&mut limit).is_zero() {
+                    return Err(limit.at_the_end(format!(
+                        "GPUI did not park; pending {:?}, fake {:?}",
+                        self.pending.pending(),
+                        self.line.snapshot(),
+                    )));
                 }
             }
 
@@ -112,11 +137,11 @@ impl Settling {
                 })
                 .min();
 
-            if Instant::now() >= deadline {
-                return Err(format!(
+            if left(&mut limit).is_zero() {
+                return Err(limit.at_the_end(format!(
                     "The app exceeded its settling deadline. {unanswered} first reads, pending {pending:?}, fake {:?}",
                     self.line.snapshot(),
-                ));
+                )));
             }
 
             match self.line.settle_step(false, unanswered + pictures)? {
@@ -134,7 +159,7 @@ impl Settling {
                 _ => {}
             }
             if let Some(step) =
-                tick.filter(|_| now - started < TIMEOUT && Instant::now() < deadline)
+                tick.filter(|_| now - started < CLOCK_LIMIT && !left(&mut limit).is_zero())
             {
                 executor.advance_clock(step);
                 if step == frame_interval {
@@ -156,7 +181,7 @@ impl Settling {
             }
             // GPUI's test scheduler unparks this thread when an external wake queues work.
             // Waiting here keeps the manual clock under the harness's control.
-            std::thread::park_timeout(deadline.saturating_duration_since(Instant::now()));
+            std::thread::park_timeout(left(&mut limit));
         }
     }
 
