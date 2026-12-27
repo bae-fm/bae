@@ -9,16 +9,21 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
-    BridgeAlbumHeading, BridgePressing, BridgeReleaseGroup, BridgeReleaseGroupSource,
+    BridgeAlbumHeading, BridgePressing, BridgePressingSection, BridgeReleaseGroup,
+    BridgeReleaseGroupSource,
 };
 use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text};
-use bae_gpui_components::LinkControl;
+use bae_gpui_components::{GpuiDiscogsDataNotice, LinkControl};
 use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
     div, AnyElement, App, ElementId, IntoElement, ParentElement, SharedString, Styled, Window,
 };
+use url::Url;
 
-use crate::{GpuiPressingRow, GpuiReleaseCard, PressingActions, PressingColumns, RowPick};
+use crate::{
+    pressing_columns::INSET, GpuiPressingRow, GpuiReleaseCard, PressingActions, PressingColumns,
+    RowPick,
+};
 
 /// A found album in the pressing table.
 pub struct GpuiReleaseGroup<'a> {
@@ -40,20 +45,20 @@ impl<'a> GpuiReleaseGroup<'a> {
     pub fn shown(
         group: &'a BridgeReleaseGroup,
         shows_narrowed_out: bool,
-    ) -> impl Iterator<Item = (Option<&'a BridgeAlbumHeading>, Vec<&'a BridgePressing>)> {
+    ) -> impl Iterator<Item = (&'a BridgePressingSection, Vec<&'a BridgePressing>)> {
         group.sections.iter().filter(move |section| shows_narrowed_out || section.offers_rows).map(
             move |section| {
                 let mut rows: Vec<_> = section.pressings.iter().collect();
                 if shows_narrowed_out {
                     rows.extend(&section.narrowed_out);
                 }
-                (section.album.as_ref(), rows)
+                (section, rows)
             },
         )
     }
 
-    /// The lines the group draws: its card, then each album's heading and rows. None while none
-    /// of its rows shows.
+    /// The lines the group draws: its card, then each album's heading and rows, and Discogs' data
+    /// notice where one of those rows is from Discogs. None while none of its rows shows.
     pub(crate) fn lines(
         group: &'a BridgeReleaseGroup,
         shows_narrowed_out: bool,
@@ -62,9 +67,15 @@ impl<'a> GpuiReleaseGroup<'a> {
             return Vec::new();
         }
         let mut lines = vec![GroupLine::Card];
-        for (album, rows) in Self::shown(group, shows_narrowed_out) {
-            lines.extend(album.map(GroupLine::Heading));
+        for (section, rows) in Self::shown(group, shows_narrowed_out) {
+            lines.extend(section.album.as_ref().map(GroupLine::Heading));
             lines.extend(rows.into_iter().map(GroupLine::Pressing));
+            let page = if shows_narrowed_out {
+                &section.discogs_page_with_narrowed_out
+            } else {
+                &section.discogs_page
+            };
+            lines.extend(page.as_ref().map(GroupLine::DiscogsDataNotice));
         }
         lines
     }
@@ -121,6 +132,9 @@ impl<'a> GpuiReleaseGroup<'a> {
                     GpuiPressingRow { pressing, importing, loading, failure, actions, theme }
                         .element(columns, strings, window, cx)
                 }
+                GroupLine::DiscogsDataNotice(page) => {
+                    discogs_data_notice(&group.id, page, actions, theme)
+                }
             })
             .collect();
         (!lines.is_empty()).then(|| {
@@ -141,6 +155,8 @@ pub(crate) enum GroupLine<'a> {
     Card,
     Heading(&'a BridgeAlbumHeading),
     Pressing(&'a BridgePressing),
+    /// Discogs' data notice under an album's rows, with the page it opens.
+    DiscogsDataNotice(&'a Url),
 }
 
 /// The album a section of a card's rows are pressings of: its own title, and its catalog's
@@ -172,6 +188,24 @@ pub(crate) fn section_heading(
         .pb(ThemeSpace::LINE)
         .child(row)
         .into_any_element()
+}
+
+/// Discogs' data notice under an album's rows, starting where their words do.
+pub(crate) fn discogs_data_notice(
+    group_id: &str,
+    page: &Url,
+    actions: &PressingActions,
+    theme: GpuiTheme,
+) -> AnyElement {
+    let notice = GpuiDiscogsDataNotice {
+        // A card's albums have a notice each, so the page tells them apart.
+        id: SharedString::from(format!("discogs-data-notice:{group_id}:{page}")).into(),
+        page: page.clone(),
+        on_stage: false,
+        theme,
+        open: actions.open_link.clone(),
+    };
+    div().px(INSET).child(notice).into_any_element()
 }
 
 /// One source's name, opening its editorial page for the album. A source that returned the

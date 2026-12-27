@@ -162,6 +162,10 @@ fn low_tide_hours_group(matches: Matches) -> BridgeReleaseGroup {
     };
     let mut group = pressings::low_tide_hours(titles, rows);
     group.cover_art = Some(cover_art("Low Tide Hours"));
+    // Each row has a record from Discogs, so the album has a page for its data.
+    let page = "https://www.discogs.com/master/component-low-tide-hours";
+    group.sections[0].discogs_page = Some(page.parse().expect("a catalog's page is a web address"));
+    group.sections[0].discogs_page_with_narrowed_out = group.sections[0].discogs_page.clone();
     group
 }
 

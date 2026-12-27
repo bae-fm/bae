@@ -3968,7 +3968,7 @@ The pane shows selected the row of its cards that holds the release bae
 linked the candidate to. While bae reads the release a run picked unattended,
 the row that holds it says bae is reading the release, and shows selected too
 until bae links the candidate to a pressing.
-The cards list each album's pressings under it. On macOS, where a row the album
+The cards list each album's pressings under it. On desktops, where a row the album
 shows has a record from Discogs, a row merged with another catalog's included,
 the album's rows end with one Discogs data notice (§2.5, *Discogs' data
 notice*), starting where the rows' text starts. It opens the page of the Discogs

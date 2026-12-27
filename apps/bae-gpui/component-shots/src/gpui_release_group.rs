@@ -12,14 +12,21 @@ use crate::{
     scenes::{board_picture, component, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.release-group.one-pressing", |window, cx| {
-        draw(vec![selected_cd()], window, cx)
+        draw(vec![selected_cd()], None, window, cx)
     }),
     component("gpui.component.release-group.several-pressings", |window, cx| {
-        draw(vec![selected_cd(), european_cd(), lp_reissue()], window, cx)
+        draw(several(), None, window, cx)
+    }),
+    component("gpui.component.release-group.data-from-discogs", |window, cx| {
+        draw(several(), Some("https://www.discogs.com/master/1"), window, cx)
     }),
 ];
+
+fn several() -> Vec<BridgePressing> {
+    vec![selected_cd(), european_cd(), lp_reissue()]
+}
 
 fn selected_cd() -> BridgePressing {
     BridgePressing {
@@ -56,9 +63,17 @@ fn lp_reissue() -> BridgePressing {
     BridgePressing { in_library: true, ..pressings::pressing(listed) }
 }
 
-fn draw(rows: Vec<BridgePressing>, window: &mut Window, cx: &mut App) -> AnyElement {
+/// The card over `rows`, with `discogs_page` as the page its Discogs data notice opens.
+fn draw(
+    rows: Vec<BridgePressing>,
+    discogs_page: Option<&str>,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let kinds = [BridgeIdentifierKind::DiscId, BridgeIdentifierKind::Barcode];
-    let group = pressings::low_tide_hours(&["Low Tide Hours"], rows.clone());
+    let mut group = pressings::low_tide_hours(&["Low Tide Hours"], rows.clone());
+    group.sections[0].discogs_page =
+        discogs_page.map(|page| page.parse().expect("a fixed address parses"));
     let actions = actions(window, cx);
     let look = BaeShotLook::COMPONENT;
     table(

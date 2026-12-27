@@ -22,7 +22,7 @@ use gpui::{
 };
 
 use crate::{
-    release_group::{section_heading, GroupLine},
+    release_group::{discogs_data_notice, section_heading, GroupLine},
     GpuiPressingRow, GpuiReleaseCard, GpuiReleaseGroup, GpuiSearchSourceLine, PressingActions,
     PressingColumns, RowPick, SearchSourceStatus,
 };
@@ -220,6 +220,9 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                         theme,
                     }
                     .element(&columns, strings, window, cx),
+                    GroupLine::DiscogsDataNotice(page) => {
+                        discogs_data_notice(&found.id, page, &self.actions, theme)
+                    }
                 })
             }
             Line::NoMatches => {
@@ -296,6 +299,7 @@ fn line_key(group: &BridgeReleaseGroup, line: GroupLine) -> String {
             let record = &pressing.pick.record;
             format!("row:{}:{:?}:{}", group.id, record.catalog, record.key)
         }
+        GroupLine::DiscogsDataNotice(page) => format!("discogs:{}:{page}", group.id),
     }
 }
 

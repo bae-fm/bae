@@ -53,6 +53,8 @@ pub(super) struct BrowserStage {
     pub(super) picks: Entity<CandidatePicks<FakeImporter>>,
     /// The lines of the errors the person was told of.
     pub(super) errors: Rc<RefCell<Vec<String>>>,
+    /// The pages the browser opened.
+    opened_pages: Rc<RefCell<Vec<String>>>,
 }
 
 impl BrowserStage {
@@ -68,6 +70,8 @@ impl BrowserStage {
         let parts = Rc::new(RefCell::new(None));
         let (commands, reads, queries, shown, made) =
             (importer.clone(), identify.clone(), candidates.clone(), errors.clone(), parts.clone());
+        let opened_pages: Rc<RefCell<Vec<String>>> = Rc::default();
+        let opened = opened_pages.clone();
         let window = ComponentWindow::open_in(app, move |window, cx| {
             let strings = english().into_entity(cx);
             let root = cx.focus_handle();
@@ -135,7 +139,7 @@ impl BrowserStage {
                             ui,
                         ),
                         Rc::new(|_, _| panic!("Settings does not open")),
-                        Rc::new(|url, _, _| panic!("nothing opens {url}")),
+                        Rc::new(move |url, _, _| opened.borrow_mut().push(url.to_string())),
                         Rc::new(move |error: BridgeError, _| {
                             shown.borrow_mut().push(format!("{error}"))
                         }),
@@ -151,7 +155,8 @@ impl BrowserStage {
         })
         .await;
         let (selection, picks) = parts.borrow_mut().take().expect("the window was built");
-        let mut stage = Self { window, importer, identify, candidates, selection, picks, errors };
+        let mut stage =
+            Self { window, importer, identify, candidates, selection, picks, errors, opened_pages };
         stage.select();
         stage.answer_identify(state, cards);
         stage
@@ -257,6 +262,10 @@ impl BrowserStage {
         self.window.input.activate_accessibility();
         let nodes = self.window.input.read_in_order().into_iter();
         nodes.filter(|node| node["aria"]["role"] == "ProgressIndicator").count()
+    }
+
+    pub(super) fn opened_pages(&self) -> Vec<String> {
+        self.opened_pages.borrow().clone()
     }
 
     /// Press `id`.

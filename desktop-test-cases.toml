@@ -307,6 +307,12 @@ reason = "SwiftUI drops the Mac reader's values with the pane when no folder is 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::a_typed_searchs_album_has_the_discogs_notice",
+]
+reason = "Windows and Linux draw a typed search's results as a list of their own, and the Mac's identified and searched albums share one view."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::one_scroll_step_over_the_results_draws_once",
 ]
 reason = "GPUI draws the window again for each step of a scroll, and AppKit's scroll view moves a layer that it already drew."
@@ -5057,8 +5063,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests/FindOnlineCommandTests+DiscogsNotice.swift::aSetAsideDiscogsReleaseBringsTheNotice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests/FindOnlineCommandTests+DiscogsNotice.swift::eachAlbumsNoticeOpensItsPage",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::aBioFromAnotherSourceHasNoDiscogsNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageShownTextTests.swift::seeAllHasTheNoticeForMembersThePageDoesNotShow",

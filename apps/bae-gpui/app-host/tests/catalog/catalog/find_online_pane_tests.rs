@@ -291,3 +291,71 @@ mod a_failed_text_read_shows_no_error_words {
         stage.finish();
     }
 }
+
+/// The tests of Discogs' data notice under an album's rows.
+mod discogs {
+    use bae_gpui_bae_kit::{BridgeAlbumHeading, BridgePressingSection, BridgeReleaseGroup};
+
+    use super::*;
+
+    const WORDS: &str = "Data provided by Discogs.";
+    const LIVE_PAGE: &str = "https://www.discogs.com/master/6";
+    const REMASTERED_PAGE: &str = "https://www.discogs.com/release/7";
+    const LIVE_NOTICE: &str = "discogs-data-notice:Low Tide Hours:https://www.discogs.com/master/6";
+
+    fn row(id: &'static str) -> BridgePressing {
+        pressings::pressing(pressings::Listed { id, catalog: id, ..pressings::cd() })
+    }
+
+    /// A card that splits its rows by album, where Discogs has a page for the data of the
+    /// second album and of the third.
+    fn three_albums() -> BridgeReleaseGroup {
+        let mut group = pressings::low_tide_hours(&["Low Tide Hours"], Vec::new());
+        let source = group.sources[0].clone();
+        let album = |title: &str, id: &'static str, page: Option<&str>| {
+            let page = page.map(|page| page.parse().expect("a catalog's page is a web address"));
+            BridgePressingSection {
+                album: Some(BridgeAlbumHeading { title: title.into(), source: source.clone() }),
+                pressings: vec![row(id)],
+                narrowed_out: Vec::new(),
+                offers_rows: true,
+                discogs_page: page.clone(),
+                discogs_page_with_narrowed_out: page,
+            }
+        };
+        group.sections = vec![
+            album("Low Tide Hours", "hr-1", None),
+            album("Low Tide Hours (Live)", "hr-2", Some(LIVE_PAGE)),
+            album("Low Tide Hours (Remastered)", "hr-3", Some(REMASTERED_PAGE)),
+        ];
+        group
+    }
+
+    #[gpui::test]
+    async fn each_albums_notice_opens_its_page(_cx: &mut TestAppContext) {
+        let (state, mut cards) = found(Vec::new());
+        cards.groups = vec![three_albums()];
+        let mut stage = BrowserStage::open(state, cards).await;
+
+        assert_eq!(stage.times_painted(WORDS), 2);
+        stage.press("Open the Discogs page", LIVE_NOTICE);
+
+        assert_eq!(stage.opened_pages(), [LIVE_PAGE]);
+        assert!(stage.picks_asked().is_empty(), "the notice picks no release");
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn a_set_aside_discogs_release_brings_the_notice(_cx: &mut TestAppContext) {
+        let (state, mut cards) = set_aside();
+        cards.groups[0].sections[0].discogs_page_with_narrowed_out =
+            Some(LIVE_PAGE.parse().expect("a catalog's page is a web address"));
+        let mut stage = BrowserStage::open(state, cards).await;
+        assert_eq!(stage.times_painted(WORDS), 0);
+
+        stage.press("Show the releases set aside", "find-online-narrowed-out");
+
+        assert_eq!(stage.times_painted(WORDS), 1);
+        stage.finish();
+    }
+}

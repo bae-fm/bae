@@ -2071,6 +2071,7 @@ dependencies = [
  "futures-util",
  "gpui",
  "tracing",
+ "url",
 ]
 
 [[package]]

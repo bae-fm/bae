@@ -126,3 +126,25 @@ async fn one_scroll_step_over_the_results_draws_once(_cx: &mut TestAppContext) {
 
     stage.finish();
 }
+
+#[gpui::test]
+async fn a_typed_searchs_album_has_the_discogs_notice(_cx: &mut TestAppContext) {
+    const PAGE: &str = "https://www.discogs.com/release/7";
+    let (state, cards) = found(two_pressings());
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.press("Open the search", SEARCH_HEADER);
+    stage.answer_search(asked(BridgeSearchStatus::Found), Vec::new());
+    let rows = vec![pressings::pressing(pressings::cd())];
+    let mut group = pressings::low_tide_hours(&["Low Tide Hours"], rows);
+    group.sections[0].discogs_page = Some(PAGE.parse().expect("a catalog's page is a web address"));
+    stage.answer_search_cards(BridgeSearchCards { groups: vec![group] });
+
+    assert_eq!(stage.times_painted("Data provided by Discogs."), 1);
+    stage.press(
+        "Open the Discogs page",
+        "discogs-data-notice:Low Tide Hours:https://www.discogs.com/release/7",
+    );
+
+    assert_eq!(stage.opened_pages(), [PAGE]);
+    stage.finish();
+}
