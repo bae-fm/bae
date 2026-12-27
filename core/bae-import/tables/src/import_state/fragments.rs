@@ -242,10 +242,12 @@ coven::fragment!(
     Failure with keys(candidate_key BLOB) {
         failure_key: sql,
         failure_error: String,
+        failure_category: String,
         failed_at: String
     },
     r#"
-    SELECT scan.candidate_key AS failure_key, failure.error AS failure_error, failure.failed_at
+    SELECT scan.candidate_key AS failure_key, failure.error AS failure_error,
+        failure.category AS failure_category, failure.failed_at
     FROM keys
     JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
         ON scan.candidate_key = keys.candidate_key
@@ -255,7 +257,7 @@ coven::fragment!(
 impl Failure {
     /// The failure of the candidate's last import.
     pub fn decoded(self) -> Result<bae_import_base::ImportFailure, bae_store::DbError> {
-        super::failure_of(self.failure_error, &self.failed_at)
+        super::failure_of(self.failure_error, &self.failure_category, &self.failed_at)
     }
 }
 

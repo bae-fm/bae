@@ -22,7 +22,8 @@ fn document<T: DeserializeOwned>(what: &str, json: &str) -> Result<T, DbError> {
 struct RowDocument {
     name: String,
     block: (Option<String>, Option<String>, Option<String>),
-    failure: Option<String>,
+    /// The last import's failure: its detail and its stored category.
+    failure: Option<(String, String)>,
     facts: (Option<String>, Option<i64>, Option<String>, Option<String>),
     invalid: Option<InvalidDocument>,
     imported: Option<ImportedDocument>,
@@ -156,7 +157,10 @@ pub(super) fn release_columns(json: &str) -> Result<ReleaseColumns, DbError> {
     Ok(ReleaseColumns {
         name: row.name,
         block: row.block,
-        failure: row.failure.map(|detail| bae_import_base::ImportFailureReason { detail }),
+        failure: row
+            .failure
+            .map(|(detail, category)| bae_import_tables::import_state::reason_of(detail, &category))
+            .transpose()?,
         facts: RuntimeFactColumns::new(
             identification,
             import_asked.map(|asked| asked != 0),

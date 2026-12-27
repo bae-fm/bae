@@ -53,7 +53,8 @@ pub use telemetry::*;
 pub use typed_error::FULL_DISK_SYSTEM_ERROR;
 pub use typed_error::{ByCause, ErrorFields, ErrorKind, LocalDetail, TypedError};
 pub use ui_error::{
-    CategorizedError, GroupingBlockReason, LookupFailure, UiError, UiErrorCategory, UiErrorClass,
+    category_column, category_of, CategorizedError, GroupingBlockReason, LookupFailure, UiError,
+    UiErrorCategory, UiErrorClass,
 };
 
 use std::{

@@ -2,6 +2,7 @@
 //! Its table is `failure_rows.sql`, which every device's library holds.
 
 use super::*;
+use bae_diagnostics::{category_column, category_of};
 use bae_import_base::ImportFailure;
 use bae_import_base::ImportFailureReason;
 use bae_store::WriteStatements as _;
@@ -11,7 +12,7 @@ use bae_util::timestamp::StoredTimestamp as _;
 coven::read!(
     StoredFailure(content_hash: String),
     r#"
-    SELECT failure.error, failure.failed_at
+    SELECT failure.error, failure.category, failure.failed_at
     FROM import_candidate_failure AS failure
     WHERE failure.content_hash = :content_hash
 "#
@@ -36,15 +37,19 @@ pub(super) fn load_failure_on(
         sql,
         &StoredFailureParams { content_hash: content_hash.to_owned() },
     )?
-    .map(|failure| failure_of(failure.error, &failure.failed_at))
+    .map(|failure| failure_of(failure.error, &failure.category, &failure.failed_at))
     .transpose()
 }
 
-/// The failure that the columns `error` and `failed_at` of
+/// The failure that the columns `error`, `category` and `failed_at` of
 /// `import_candidate_failure` hold.
-pub fn failure_of(error: String, failed_at: &str) -> Result<ImportFailure, DbError> {
+pub fn failure_of(
+    error: String,
+    category: &str,
+    failed_at: &str,
+) -> Result<ImportFailure, DbError> {
     Ok(ImportFailure {
-        reason: ImportFailureReason { detail: error },
+        reason: reason_of(error, category)?,
         failed_at: bae_util::timestamp::parse_rfc3339(failed_at).map_err(|parse_error| {
             DbError::unreadable(
                 "import_candidate_failure.failed_at",
@@ -52,6 +57,14 @@ pub fn failure_of(error: String, failed_at: &str) -> Result<ImportFailure, DbErr
             )
         })?,
     })
+}
+
+/// Why an import failed, as the columns `error` and `category` of
+/// `import_candidate_failure` hold it.
+pub fn reason_of(error: String, category: &str) -> Result<ImportFailureReason, DbError> {
+    let category = category_of(category)
+        .map_err(|unread| DbError::unreadable("import_candidate_failure.category", unread))?;
+    Ok(ImportFailureReason { category, detail: error })
 }
 
 coven::write!(
@@ -62,12 +75,12 @@ coven::write!(
 );
 
 coven::write!(
-    UpsertImportFailure(content_hash: &'p str, error: &'p str, failed_at: String),
+    UpsertImportFailure(content_hash: &'p str, error: &'p str, category: String, failed_at: String),
     r#"
-    INSERT INTO import_candidate_failure (content_hash, error, failed_at)
-    VALUES (:content_hash, :error, :failed_at)
+    INSERT INTO import_candidate_failure (content_hash, error, category, failed_at)
+    VALUES (:content_hash, :error, :category, :failed_at)
     ON CONFLICT (content_hash) DO UPDATE SET
-        error = excluded.error, failed_at = excluded.failed_at
+        error = excluded.error, category = excluded.category, failed_at = excluded.failed_at
 "#
 );
 
@@ -99,7 +112,12 @@ fn save_failure_on(
         .into());
     }
     let failed_at = failure.failed_at.to_rfc3339();
-    sql.run(&UpsertImportFailureParams { content_hash, error: &failure.reason.detail, failed_at })?;
+    sql.run(&UpsertImportFailureParams {
+        content_hash,
+        error: &failure.reason.detail,
+        category: category_column(failure.reason.category.clone()),
+        failed_at,
+    })?;
     Ok(())
 }
 

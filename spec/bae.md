@@ -12641,7 +12641,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
-| `import_candidate_failure` | why the last import failed |
+| `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
 This device keeps its own cover fetches for each candidate.
 

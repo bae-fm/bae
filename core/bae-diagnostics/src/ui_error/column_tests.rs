@@ -10,6 +10,7 @@ fn every_failure_class_reads_back_as_itself() {
         C::Database,
         C::DatabaseBusy,
         C::DatabaseDamaged,
+        C::DiskFull,
         C::Config,
         C::Internal,
         C::SyncUpdateRequired,
@@ -36,10 +37,10 @@ fn every_failure_class_reads_back_as_itself() {
         C::ReleaseChangedSinceOpened,
         C::ChangedMeanwhile,
         C::WatchedFolderOverlap,
-        C::InvalidEdit(bae_import_base::EditValidationError::EmptyAlbumTitle),
-        C::InvalidEdit(bae_import_base::EditValidationError::NoAlbumPerson),
-        C::InvalidEdit(bae_import_base::EditValidationError::EmptyPersonName),
-        C::InvalidEdit(bae_import_base::EditValidationError::InvalidYear),
+        C::InvalidEdit(EditValidationError::EmptyAlbumTitle),
+        C::InvalidEdit(EditValidationError::NoAlbumPerson),
+        C::InvalidEdit(EditValidationError::EmptyPersonName),
+        C::InvalidEdit(EditValidationError::InvalidYear),
         C::GroupingBlocked(B::SourceChanged),
         C::GroupingBlocked(B::SourceGone),
         C::GroupingBlocked(B::FolderFilesTaken),
@@ -118,7 +119,7 @@ fn the_no_catalog_asked_class_reads_back_as_itself() {
 fn a_catalog_error_answer_reads_back_as_itself() {
     let class = UiErrorCategory::CatalogLookupFailed {
         catalog: "Example.com Catalog".into(),
-        failure: bae_diagnostics::LookupFailure::Provider { status: Some(503) },
+        failure: crate::LookupFailure::Provider { status: Some(503) },
     };
     assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
 }
@@ -127,7 +128,7 @@ fn a_catalog_error_answer_reads_back_as_itself() {
 fn an_unreachable_catalog_reads_back_as_itself() {
     let class = UiErrorCategory::CatalogLookupFailed {
         catalog: "Discogs".into(),
-        failure: bae_diagnostics::LookupFailure::Network,
+        failure: crate::LookupFailure::Network,
     };
     assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
 }

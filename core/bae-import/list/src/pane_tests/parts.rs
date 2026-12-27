@@ -749,9 +749,7 @@ async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unm
             &hash,
             0,
             &ImportFailure {
-                reason: bae_import_base::ImportFailureReason {
-                    detail: "the import failed".to_string(),
-                },
+                reason: bae_import_base::ImportFailureReason::error("the import failed"),
                 failed_at: fixed_now(),
             },
         )
@@ -764,7 +762,10 @@ async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unm
             &other.key(),
             Some(bae_import_base::PaneFailure {
                 command: bae_import_base::PaneCommand::Import,
-                error: bae_diagnostics::UiError::import("the command failed"),
+                error: bae_diagnostics::UiError::diagnostic(
+                    bae_diagnostics::UiErrorCategory::Import,
+                    "the command failed",
+                ),
             }),
         )
         .await

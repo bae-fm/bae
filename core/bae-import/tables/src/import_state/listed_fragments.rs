@@ -15,9 +15,10 @@ coven::fragment!(
 
 // The failure each content's last import left.
 coven::fragment!(
-    ListedFailure { failed_error: sql, failed_hash: sql },
+    ListedFailure { failed_error: sql, failed_category: sql, failed_hash: sql },
     r#"
-    SELECT failure.content_hash AS failed_hash, failure.error AS failed_error
+    SELECT failure.content_hash AS failed_hash, failure.error AS failed_error,
+        failure.category AS failed_category
     FROM import_candidate_failure AS failure
 "#
 );

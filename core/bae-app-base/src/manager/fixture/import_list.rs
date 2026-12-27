@@ -208,6 +208,7 @@ impl LibraryManager {
                         candidate.file_edit_revision,
                         &bae_import::ImportFailure {
                             reason: bae_import::ImportFailureReason {
+                                category: bae_diagnostics::UiErrorCategory::Import,
                                 detail: FIXTURE_IMPORT_FAILURE.to_string(),
                             },
                             failed_at: bae_store::utc_now(self.clock.as_ref()),

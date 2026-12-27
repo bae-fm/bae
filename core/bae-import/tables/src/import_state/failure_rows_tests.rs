@@ -121,3 +121,27 @@ async fn a_failure_against_moved_file_decisions_is_refused() {
     );
     assert!(tables.load_import_candidate_pane_rows(&hash).await.unwrap().failure.is_none());
 }
+
+/// An import that a full disk failed keeps that category, so the pane says
+/// there is no space left rather than that the import failed.
+#[tokio::test]
+async fn an_import_that_met_a_full_disk_reads_back_as_one() {
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let tables = crate::ImportTables::new(db.clone());
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+    let error = bae_import_base::ImportError::Database(full.into());
+
+    tables
+        .save_import_candidate_failure(&hash, 0, &ImportFailure::of(&error, fixed_now()))
+        .await
+        .unwrap();
+
+    let failure = tables
+        .load_import_candidate_pane_rows(&hash)
+        .await
+        .unwrap()
+        .failure
+        .expect("the failure is stored");
+    assert_eq!(failure.reason.category, bae_diagnostics::UiErrorCategory::DiskFull);
+}

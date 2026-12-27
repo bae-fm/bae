@@ -88,7 +88,8 @@ coven::fragment!(
     SELECT json_object(
         'name', scan.listed_name,
         'block', json_array(block.blocked, block.blocked_subject, block.blocked_holder),
-        'failure', failure.failed_error,
+        'failure', iif(failure.failed_hash IS NULL, NULL,
+            json_array(failure.failed_error, failure.failed_category)),
         'facts', json_array(st.identification, st.import_asked, st.save_failure_error,
             st.import_step),
         'invalid', iif(scan.listed_invalid_reason IS NULL, NULL, json_object(

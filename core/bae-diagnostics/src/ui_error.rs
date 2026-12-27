@@ -2,9 +2,11 @@
 //! localized line for, and the untranslated detail behind it.
 
 mod class;
+mod column;
 mod reset;
 mod retry;
 pub use class::UiErrorClass;
+pub use column::{category_column, category_of};
 
 use crate::{ErrorFields, TypedError};
 use serde::{Deserialize, Serialize};
@@ -354,11 +356,6 @@ impl UiError {
     /// report has no field of it.
     pub fn diagnostic(category: UiErrorCategory, detail: impl std::fmt::Display) -> Self {
         Self::Diagnostic { category, detail: detail.to_string(), fields: ErrorFields::default() }
-    }
-
-    /// An import's failure that core has only as text.
-    pub fn import(detail: impl std::fmt::Display) -> Self {
-        Self::diagnostic(UiErrorCategory::Import, detail)
     }
 }
 
