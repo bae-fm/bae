@@ -187,8 +187,8 @@ enum ImportPaneInteraction: Hashable {
     case skipAfterLaterRefusedTitle
     /// *Retry* on a catalog a typed search failed on asks it again.
     case retryCatalogSearch
-    /// A click on Find online's Discogs data notice opens the page with the
-    /// data.
+    /// A click on a Discogs data notice of the import pane, Find online's or
+    /// the draft's, opens the page with the data.
     case openDiscogsNotice
     /// The line counting the rows set aside shows them under their albums.
     case showSetAsideReleases

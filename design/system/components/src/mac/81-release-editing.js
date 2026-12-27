@@ -193,8 +193,9 @@
           // `leftOut`: the folder's audio files that no track of the picked release matches, comma-separated, which the import leaves out. A warning notice says so, names each file, and offers Pick another release…, which opens Search.
           leftOut.length > 0 && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: 'Audio left out', subtitle: omittedAudioAdvice(leftOut.length), action: 'Pick another release…' }, leftOut.map(function (f) { return h(OmittedFileName, { key: f, name: f }); })) : null,
           editable(releaseHeader(props)),
-          props.records ? h('div', { className: 'bae-m-idraft-records' }, h(P.RecordLinks, { records: props.records }), h('span', { style: { flex: 1 } }), h('button', { type: 'button', className: 'bae-plainbtn bae-accent', disabled: !!props.reading }, 'Unlink'),
-            // `discogsNotice`: the release shows values or a cover from Discogs, so the Discogs data notice goes under the records.
+          props.records || props.discogsNotice ? h('div', { className: 'bae-m-idraft-records' },
+            props.records ? h(React.Fragment, null, h(P.RecordLinks, { records: props.records }), h('span', { style: { flex: 1 } }), h('button', { type: 'button', className: 'bae-plainbtn bae-accent', disabled: !!props.reading }, 'Unlink')) : null,
+            // `discogsNotice`: the release shows values or a cover from Discogs, so the Discogs data notice goes under the records, or alone under the rule where the release has none.
             props.discogsNotice ? h('div', { className: 'bae-m-idraft-notice' }, h(P.DiscogsDataNotice)) : null) : null),
         props.images ? h(P.ImportImages, { images: props.images }) : null,
         tracks.length ? editable(h(P.ImportTable, null, tracks)) : null,

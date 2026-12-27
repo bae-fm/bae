@@ -96,13 +96,12 @@ extension WorkBudgets {
         of: .releaseEditor(.resetReleaseToFileMetadata),
         [
             (
-                "The warning closes and the editor disables its fields while the file tags reach the form. The replaced form enables editing again. The head read then drops Discogs' data notice, which moves the sections below the card and runs the views that read the head again.",
+                "The warning closes and the editor disables its fields while the file tags reach the form. The replaced form enables editing again. The head read then removes Discogs' data notice, which shortens the card, so the identify bar measures its row again and builds Cancel, Save and its own buttons anew.",
                 [
                     "CardHeader": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacButton": [.body: 16],
                     "MacInlineField": [.body: 21],
-                    "MacReleaseIdentity": [.body: 2],
                     "ReleaseEditControls": [.body: 8],
                     "SaveRowControls": [.body: 8],
                     "SaveRowNotices": [.body: 3],

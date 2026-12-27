@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=360 -->
+<!-- @dsCard section="macOS" group="Import" height=640 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacReleaseGroup</title></head>
@@ -11,12 +11,14 @@
   function group(rows, discogsNotice) {
     return box(900, h(B.MacPressingTable, { kinds: 'Disc ID,Barcode' }, h(B.MacReleaseGroup, { title: 'Low Tide Hours', artist: 'Mara Quill', discogsNotice: discogsNotice }, rows)));
   }
+  var several = [
+    h(B.MacPressingRow, { key: 1, year: '1992', label: 'Harbor Records', catalog: 'HR-1042', country: 'US', format: 'CD', matches: 'Disc ID,Barcode' }),
+    h(B.MacPressingRow, { key: 2, year: '1992', label: 'Harbor Records', catalog: 'HR-1042', country: 'Europe', format: 'CD', details: 'Club edition', matches: 'Barcode' }),
+    h(B.MacPressingRow, { key: 3, year: '2014', label: 'Harbor Records', catalog: 'HRLP-1042', format: 'Vinyl', details: 'Reissue', inLibrary: true })];
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('One pressing', group(h(B.MacPressingRow, { year: '1992', label: 'Harbor Records', catalog: 'HR-1042', country: 'US', format: 'CD', matches: 'Disc ID,Barcode', selected: true }))),
-    W('Several pressings', group([
-      h(B.MacPressingRow, { key: 1, year: '1992', label: 'Harbor Records', catalog: 'HR-1042', country: 'US', format: 'CD', matches: 'Disc ID,Barcode' }),
-      h(B.MacPressingRow, { key: 2, year: '1992', label: 'Harbor Records', catalog: 'HR-1042', country: 'Europe', format: 'CD', details: 'Club edition', matches: 'Barcode' }),
-      h(B.MacPressingRow, { key: 3, year: '2014', label: 'Harbor Records', catalog: 'HRLP-1042', format: 'Vinyl', details: 'Reissue', inLibrary: true })], true))));
+    W('Several pressings', group(several)),
+    W('Data from Discogs', group(several, true))));
 </script>
 </body>
 </html>

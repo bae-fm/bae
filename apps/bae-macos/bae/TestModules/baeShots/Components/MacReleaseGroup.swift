@@ -9,8 +9,8 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacReleaseGroup`: the album over its one pressing, picked, and over
-    /// three, the last in the library, with the Discogs data notice under
-    /// them.
+    /// three, the last in the library, alone and with the Discogs data notice
+    /// under them.
     public static let macReleaseGroupScenes: [ShotScene] = [
         releaseGroupScene(
             "mac.component.release-group.one-pressing",
@@ -25,12 +25,13 @@ extension ShotScene {
         ),
         releaseGroupScene(
             "mac.component.release-group.several-pressings",
+            lowTideHoursGroup(pressings: severalPressings()),
+            height: 270
+        ),
+        releaseGroupScene(
+            "mac.component.release-group.data-from-discogs",
             lowTideHoursGroup(
-                pressings: [
-                    cdPressing(barcode: nil, agreements: agreements()),
-                    europeanCdPressing(),
-                    lpReissuePressing(),
-                ],
+                pressings: severalPressings(),
                 discogsPage: PreviewData.web(
                     "https://www.discogs.com/master/component-low-tide-hours"
                 )
@@ -38,6 +39,15 @@ extension ShotScene {
             height: 290
         ),
     ]
+
+    /// The 1992 CD, Europe's pressing of it and the 2014 LP reissue.
+    private static func severalPressings() -> [BridgePressing] {
+        [
+            cdPressing(barcode: nil, agreements: agreements()),
+            europeanCdPressing(),
+            lpReissuePressing(),
+        ]
+    }
 
     /// The 1992 CD as Europe's pressing, which the folder's catalog number
     /// agrees with.

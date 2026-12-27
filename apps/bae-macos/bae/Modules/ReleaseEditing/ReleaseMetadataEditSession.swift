@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
+import Foundation
 import MacComponents
 import MacServices
 import Observation
@@ -141,9 +142,14 @@ public final class ReleaseMetadataEditSession {
     private(set) var values: BridgeRawReleaseEdit
     /// What the form answers on its own, as its last command left it.
     private(set) var facts: ReleaseFormFacts
-    /// The release's cover, the summary of its audio and its records, as the
-    /// head's read sent them last.
-    private(set) var head: BridgeReleaseEditHead?
+    /// What the head's read sent last, one property for each part, so that a
+    /// change of one runs no view that reads another: the release's cover,
+    /// the summary of its audio, its catalog records and the page its Discogs
+    /// data notice opens.
+    private(set) var cover: BridgeImageRef?
+    private(set) var sourceAudio: BridgeSourceAudioSummary?
+    private(set) var records: [BridgeReleaseRecord]?
+    private(set) var discogsPage: URL?
     private(set) var albumArtists: BridgeArtistField?
     private(set) var tracks: [BridgeTrackTableSide]?
     private(set) var files: [BridgeMappingFileRow]?
@@ -217,7 +223,10 @@ public final class ReleaseMetadataEditSession {
         switch value {
         case .head(let head):
             if let head {
-                self.head = head
+                cover = head.cover
+                sourceAudio = head.sourceAudio
+                records = head.records
+                discogsPage = head.discogsPage
             }
             else {
                 releaseGone = true

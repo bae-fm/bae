@@ -3921,14 +3921,14 @@ The pane shows selected the row of its cards that holds the release bae
 linked the candidate to. While bae reads the release a run picked unattended,
 the row that holds it says bae is reading the release, and shows selected too
 until bae links the candidate to a pressing.
-The cards list each album's pressings under it, and where a row the album shows
-has a record from Discogs, a row merged with another catalog's included, the
-album's rows end with one Discogs data notice (§2.5, *Discogs' data notice*),
-starting where the rows' text starts. It opens the page of the Discogs master
-that files those records, else the page of the first release from Discogs. The
-rows set aside count while they show. A Discogs page that a MusicBrainz record
-links is no Discogs data, so an album that only such a link names on Discogs has
-no notice.
+The cards list each album's pressings under it. On macOS, where a row the album
+shows has a record from Discogs, a row merged with another catalog's included,
+the album's rows end with one Discogs data notice (§2.5, *Discogs' data
+notice*), starting where the rows' text starts. It opens the page of the Discogs
+master that files those records, else the page of the first release from
+Discogs. The rows set aside count while they show. A Discogs page that a
+MusicBrainz record links is no Discogs data, so an album that only such a link
+names on Discogs has no notice.
 A pick claims its release and, where the pick pairs another catalog's, that
 catalog's release. The link holds the claimed releases' records: each claimed
 release's own record outranks what another says about its catalog, the
@@ -4594,9 +4594,9 @@ three places. Only the actions differ:
 Metadata menu, then its actions. The release summary shows the cover, the
 album's title, artists and year, the audio line and the album picker, then
 the pressing's fields, and ends with the
-release's catalog records and *Unlink*, with Discogs' data notice under them
-where the release shows data from Discogs (*Records and Unlink*); the release's
-images; the track table;
+release's catalog records and *Unlink*, on macOS with Discogs' data notice under
+them where the release shows data from Discogs (*Records and Unlink*); the
+release's images; the track table;
 and the *Files* list. A part with nothing to show is left out: no audio line
 where nothing read the files, no album picker while a Found folder's draft is
 blank, no records line without records, no images, no table without tracks

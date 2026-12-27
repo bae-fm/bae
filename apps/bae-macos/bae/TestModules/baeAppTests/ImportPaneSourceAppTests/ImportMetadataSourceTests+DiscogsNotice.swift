@@ -28,8 +28,7 @@ extension ImportMetadataSourceTests {
             _ in
         } _: { run in
             let notice = try #require(
-                try run.elements(of: .link)
-                    .first { $0.names.contains(bridgeDiscogsDataNotice()) }
+                try run.element(named: bridgeDiscogsDataNotice(), as: .link)
             )
             let over = try await run.overBudget(
                 .importPane(.openDiscogsNotice)

@@ -153,8 +153,8 @@ public struct ReleaseEditorView: View {
         let session = session
         return .live {
             ReleaseEditorCatalogs(
-                records: session.head?.records,
-                discogsPage: session.head?.discogsPage,
+                records: session.records,
+                discogsPage: session.discogsPage,
                 link: nil
             )
         }
@@ -169,11 +169,11 @@ public struct ReleaseEditorView: View {
             albumPeople: { session.albumArtists },
             writer: session.fieldWriter,
             cover: ReleaseCover(
-                content: { session.head?.cover.map { .libraryImage($0) } },
+                content: { session.cover.map { .libraryImage($0) } },
                 onEdit: presentCoverPicker,
                 drop: nil
             ),
-            sourceAudio: { session.head?.sourceAudio },
+            sourceAudio: { session.sourceAudio },
             album: { session.filedAlbum },
             albumActions: session.albumActions
         )
