@@ -181,17 +181,24 @@ public final class BuiltRows<Mark: Equatable> {
     }
 
     /// The rows the scroll view has built and shows, on screen or not.
-    public var rows: [Row] { rows(hidden: false) }
+    public var rows: [Row] {
+        rows { $0.isShown(in: $1) }
+    }
 
-    /// The rows the scroll view has built and hides.
-    var hiddenRows: [Row] { rows(hidden: true) }
+    /// The rows inside the scroll view that it hides. A row's view that left
+    /// the scroll view is not among them: it has no place there.
+    var hiddenRows: [Row] {
+        rows { $0.isDescendant(of: $1) && !$0.isShown(in: $1) }
+    }
 
-    private func rows(hidden: Bool) -> [Row] {
+    private func rows(
+        where included: (BuiltRowView<Mark>, PlatformScrollView) -> Bool
+    ) -> [Row] {
         guard let scrollView, let end = scrollView.endAsScrolled else {
             return []
         }
         return views.allObjects
-            .filter { $0.isShown(in: scrollView) != hidden }
+            .filter { included($0, scrollView) }
             .map {
                 let frame = scrollView.frameAsScrolled(of: $0)
                 return Row(
