@@ -1,7 +1,7 @@
 //! bae-bridge's integration tests, one module per area, built as one test
 //! binary: the apps' library service over an open library.
 //!
-//! Run one area with a filter on its module: `builds bazel test
+//! Run one area with a filter on its module: `builds-next bazel test
 //! //bae-bridge:test_integration --test_arg=test_live_reads::`.
 
 mod storage_list;

@@ -2,11 +2,11 @@ name: iOS tests
 
 # The iPhone app's checks and its tests, in a simulator, for main's check
 # (check-on-mac.yml) and for the iOS release (release-ios.yml), which
-# builds nothing unless the job here passes. builds' own CI runs the hosted
+# builds nothing unless the job here passes. The CI of `builds-next` runs the hosted
 # tests in the signed iPhone app on a Mac. A GitHub Mac has no signing identity
 # and is on no development profile, so the same tests run here in the
 # simulator's app, with the text size tests, which run in a simulator on
-# builds' CI too.
+# that CI too.
 
 on:
   workflow_call:

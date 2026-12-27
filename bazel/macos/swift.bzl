@@ -1,5 +1,5 @@
 """The Swift modules of the Mac app and its tests, one for each folder of
-Swift files, as Gazelle writes them (`builds bazel run //:swift_gazelle`).
+Swift files, as Gazelle writes them (`builds-next bazel run //:swift_gazelle`).
 
 Gazelle's Swift plugin writes a swift_library for each folder of the app and
 a swift_test for each folder of tests, from each file's imports; the

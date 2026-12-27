@@ -1,6 +1,6 @@
 """The Swift modules of BaeKit, the code the Mac and iPhone apps share, one for
-each folder of apps/BaeKit/Sources, as Gazelle writes them (`builds bazel run
-//:swift_gazelle`).
+each folder of apps/BaeKit/Sources, as Gazelle writes them
+(`builds-next bazel run //:swift_gazelle`).
 
 The `map_kind` directive of apps/BaeKit/BUILD.bazel makes Gazelle's swift_library
 this macro, which gives each module bae's compiler flags and declares the

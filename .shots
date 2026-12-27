@@ -1,22 +1,22 @@
-# The shots checker's settings (`builds shots`): where each platform declares
-# its shots, and how the checker reads the boards. Each platform's Bazel test
-# tagged `shots-<platform>` takes the shots (`builds shots take`). The test
-# that an `app-shots` line names draws the scenes that `shots-test select`
+# The shots checker's settings (`builds-next shots`): where each platform
+# declares its shots, and how the checker reads the boards. Each platform's
+# Bazel test tagged `shots-<platform>` takes the shots. The test that an
+# `app-shots` line names draws the scenes that `shots-test select`
 # (@shots//shots:shots-test) selected and compares each with its board.
 app-shots android //apps/bae-android/app:compared_shots
 app-shots gpui //apps/bae-gpui/shots-test:compared_shots
 app-shots ios //apps/bae-ios/bae:compared_shots
 app-shots mac //apps/bae-macos/bae:compared_shots
-# Each app's own folders, which builds reads to refuse an app build when the
-# branch changes no file of that app (`builds help`, BAZEL). BaeKit is shared.
+# Each app's own folders, which `builds-next bazel` reads to refuse an app build
+# when the branch changes no file of that app. BaeKit is shared.
 app-folders mac apps/bae-macos apps/BaeKit
 app-folders ios apps/bae-ios apps/BaeKit
 app-folders android apps/bae-android
 app-folders gpui apps/bae-gpui
 # The rules of the optimized apps, then the flag that optimizes a build and the
 # settings that select a release: its kind, and the bridge that an optimized app
-# has on each platform. builds refuses an agent's build, test or run that names
-# one (`builds help`, BAZEL).
+# has on each platform. `builds-next bazel` refuses an agent's build, test or
+# run that names one.
 release-rules release_app local_release_app ios_release_app release_apk gpui_release
 release-settings compilation_mode=opt //bazel:kind=release
 release-settings //bazel/config:bridge=macos_opt //bazel/config:bridge=macos_release //bazel/config:bridge=macos_baeium_release //bazel/config:bridge=ios_opt //bazel/config:bridge=android_opt //bazel/config:bridge=android_baeium_opt //bazel/config:bridge=windows //bazel/config:bridge=windows_baeium //bazel/config:bridge=gpui_linux_release //bazel/config:bridge=gpui_linux_baeium_release

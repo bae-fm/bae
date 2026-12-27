@@ -25,7 +25,7 @@ load("//scripts:checks.bzl", "IOS_APP_SWIFT", "IOS_APP_SWIFT_FOLDERS")
 # The iPhone app, the shots host and the bundles of tests.
 #
 # Gazelle writes the BUILD file of each folder of Swift files in Modules and
-# TestModules (`builds bazel run //:swift_gazelle`): one module for each
+# TestModules (`builds-next bazel run //:swift_gazelle`): one module for each
 # folder, named for it, with the modules its files import. The folders of the
 # app build with the app's compiler flags, and the folders of tests and shots
 # as test-only code (bazel/ios/swift.bzl).
@@ -51,11 +51,11 @@ MINIMUM_OS = "18.0"
 # bundles directly, without archiving before and after signing.
 TEST_BUNDLE_FEATURES = ["apple.tree_artifact_outputs"]
 
-# A simulator test runs in one of the simulator devices builds keeps booted,
-# which builds leases to it alone (//bazel/ios:simulator_runner). The scheduler
-# runs it only where a device is free, which it reads from the action's
-# `simulator` property, and builds takes the device's type from the test's
-# environment.
+# A simulator test runs in one of the simulator devices `builds-next` keeps
+# booted, which it leases to the test alone (//bazel/ios:simulator_runner). The
+# scheduler runs it only where a device is free, which it reads from the
+# action's `simulator` property, and `builds-next` takes the device's type from
+# the test's environment.
 SIMULATOR = {"simulator": "1"}
 
 SIMULATOR_ENV = {"BUILDS_SIMULATOR_TYPE": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"}
@@ -325,7 +325,7 @@ PLIST
 )
 
 # The hosted tests run the signed iPhone app on a Mac, on the virtual display
-# that builds leases to the action and names in BUILDS_DISPLAY.
+# that `builds-next` leases to the action and names in BUILDS_DISPLAY.
 HOSTED_TEST_PROPERTIES = {
     "display": "1",
     "hosted_iphone": "1",

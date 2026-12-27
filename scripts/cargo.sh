@@ -8,7 +8,7 @@ if [ -z "${CI-}" ]; then
         case "$argument" in
         -* | +*) continue ;;
         build | b | test | t | check | c | clippy | doc | d | run | r | bench | nextest)
-            echo "scripts/cargo.sh: Bazel builds and tests bae: run \`builds bazel build|test|run <target>\`, or \`builds bazel test --config=check\` for the lints, instead of cargo $argument" >&2
+            echo "scripts/cargo.sh: Bazel builds and tests bae: run \`builds-next bazel build|test|run <target>\`, or \`builds-next bazel test --config=check\` for the lints, instead of cargo $argument" >&2
             exit 2
             ;;
         esac

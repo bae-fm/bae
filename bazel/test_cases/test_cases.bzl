@@ -2,7 +2,7 @@
 
 CI builds each test target's output group `test_cases` with its test, and its
 report counts each case a list names that the test's test.xml does not report
-as not run (`builds help`, CI ON MAIN). A list comes from the tests' sources
+as not run. A list comes from the tests' sources
 at build time, so it changes with them: the rules_apple test rules take one in
 their `test_cases` attribute (bazel/patches/rules_apple-test-cases-output-group.patch),
 and android_class_test in its own (bazel/android/robolectric.bzl).

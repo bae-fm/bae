@@ -100,8 +100,8 @@ py_test(
     name = "crate_lock",
     srcs = [CRATE_LOCK_CHECK],
     args = [
-        "--repin='builds bazel run //tools/bazel-gen:gen'",
-        "--repin='builds bazel build --nobuild --repo_env=CARGO_BAZEL_REPIN=true //core/bae-store:unit_tests'",
+        "--repin='builds-next bazel run //tools/bazel-gen:gen'",
+        "--repin='builds-next bazel build --nobuild --repo_env=CARGO_BAZEL_REPIN=true //core/bae-store:unit_tests'",
         "--lock",
         "$(rootpath //:Cargo.lock)",
         "$(rootpath //bazel/dev-crates:cargo-bazel-lock.json)",

@@ -4,7 +4,7 @@
 set -euo pipefail
 
 if [[ -z "${BUILDS_SIMULATOR:-}" ]]; then
-    echo "BUILDS_SIMULATOR names no simulator device: the test sets BUILDS_SIMULATOR_TYPE and runs through builds bazel" >&2
+    echo "BUILDS_SIMULATOR names no simulator device: the test sets BUILDS_SIMULATOR_TYPE and runs through builds-next bazel" >&2
     exit 1
 fi
 

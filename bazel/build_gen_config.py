@@ -356,7 +356,7 @@ BUILD_SCRIPT_DATA = {
 }
 
 # The cores a workspace crate's compiles ask the NativeLink workers for
-# (exec property cpu_count, `builds help NATIVELINK`), for the crates whose
+# (exec property cpu_count), for the crates whose
 # rustc runs on more than one; every other action asks for the default, one.
 # crate_universe gives a third-party crate's library no exec_properties, so
 # the table names only workspace crates.
@@ -525,7 +525,7 @@ filegroup(
 """,
     "bae-gpui": """
 # The program on this Mac (apps/bae-gpui/mac), which the person runs by hand.
-# builds reads the `person-app` tag from the target a run names, so the alias
+# `builds-next bazel` reads the `person-app` tag from the target a run names, so the alias
 # has it too.
 alias(
     name = "run",

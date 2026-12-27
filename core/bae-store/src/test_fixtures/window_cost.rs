@@ -63,8 +63,9 @@ pub fn report(
 /// (`ms`, `ratio`, `count`), lower being better in every unit.
 ///
 /// Each line `scripts/perf.sh` reads goes to stdout, which writes a whole line
-/// at once. stderr writes a formatted line in pieces, and `builds bazel run`
-/// passes stderr on apart from stdout, so other output can split such a line.
+/// at once. stderr writes a formatted line in pieces, and
+/// `builds-next bazel run` passes stderr on apart from stdout, so other output
+/// can split such a line.
 pub fn report_cost(metric: &str, value: f64, unit: &str) {
     println!("COST metric={metric} value={value:.4} unit={unit}");
 }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Installs the full debug APK on the connected phone, keeping its data:
 # ANDROID_SERIAL's phone, else the first that adb lists. Opens nothing, and
-# never picks or boots an emulator. `builds bazel run //apps/bae-android/app:install`
-# builds the APK and runs this with the paths of adb and the APK.
+# never picks or boots an emulator.
+# `builds-next bazel run //apps/bae-android/app:install` builds the APK and runs
+# this with the paths of adb and the APK.
 set -euo pipefail
 
 adb=$1 apk=$2

@@ -10,4 +10,4 @@ if [[ $# -gt 0 ]]; then
     exit 2
 fi
 cd "$(dirname "$0")/../.."
-exec builds bazel run //apps/bae-android/app:install
+exec builds-next bazel run //apps/bae-android/app:install

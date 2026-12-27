@@ -1,7 +1,7 @@
 //! bae-bridge-import's integration tests, built as one test binary: Mac
 //! import's calls over an open library.
 //!
-//! Run one area with a filter on its module: `builds bazel test
+//! Run one area with a filter on its module: `builds-next bazel test
 //! //bae-bridge/import:test_integration --test_arg=test_import_pane::`.
 
 mod import_services;

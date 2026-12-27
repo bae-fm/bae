@@ -119,7 +119,7 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(summary["unit"], "ms")
 
 
-# Stands in for `builds bazel`: records its arguments, then answers a `--list`
+# Stands in for `builds-next bazel`: records its arguments, then answers a `--list`
 # run with each measurement name but `gone` and any other run with a cost named
 # after the target and the measurement.
 STAND_IN = """

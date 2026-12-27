@@ -96,6 +96,6 @@ private struct LibraryDidNotOpen: Error {}
 /// The runner has no leased display for the app's windows.
 private struct NoLeasedDisplay: Error, CustomStringConvertible {
     var description: String {
-        "BUILDS_DISPLAY names no display: builds names the display it leases to a test action that asks for one"
+        "BUILDS_DISPLAY names no display: builds-next names the display it leases to a test action that asks for one"
     }
 }

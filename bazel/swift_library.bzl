@@ -12,7 +12,7 @@ archive step asks for no more than it did.
 load("@rules_swift//swift:swift.bzl", "swift_library")
 
 # The most jobs one compile runs, and the most slots it asks for. A worker holds
-# swiftc to neither (`builds help`, NATIVELINK). The Macs' action logs of
+# swiftc to neither. The Macs' action logs of
 # December 24, 2026, 08:00 to 14:17, show that 8,522 compiles at -j3 used 1.8
 # cores at the median, 2.2 at the 90th percentile and 2.5 at the 99th (CPU time
 # over wall time), and that their summed CPU time was under 2 seconds for each

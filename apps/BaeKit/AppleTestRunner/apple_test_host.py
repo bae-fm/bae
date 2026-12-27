@@ -5,7 +5,7 @@ test host takes 5 to 13 seconds, and while it runs macOS shows a "Verifying"
 window that takes the Mac's key focus from the window tests that run then. A
 second start from the same file needs no scan. So the runs of one build of the
 host on a Mac launch it from one copy: a folder of the test-host folder that
-builds names in BUILDS_TEST_HOSTS, named for the host's code signature, which
+`builds-next` names in BUILDS_TEST_HOSTS, named for the host's code signature, which
 seals every file of the bundle.
 
     apple_test_host.py <host.app> -- <command>...
@@ -33,7 +33,7 @@ import subprocess
 import sys
 
 
-# The variable in which builds names the test-host folder on its build volume.
+# The variable in which `builds-next` names the test-host folder on its volume.
 TEST_HOSTS_VARIABLE = "BUILDS_TEST_HOSTS"
 
 # How many builds' folders that no run holds stay, the ones runs used last: a
@@ -127,8 +127,8 @@ def main(args):
     hosts = os.environ.get(TEST_HOSTS_VARIABLE)
     if not hosts:
         sys.exit(
-            f"{TEST_HOSTS_VARIABLE} is not set: builds' Mac workers name the test-host folder "
-            "that a Mac test launches its host from (`builds help`, NATIVELINK)."
+            f"{TEST_HOSTS_VARIABLE} is not set: `builds-next` names the test-host folder "
+            "that a Mac test launches its host from."
         )
     root = Path(hosts)
     root.mkdir(exist_ok=True)

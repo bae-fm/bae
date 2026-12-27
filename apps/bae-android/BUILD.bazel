@@ -9,7 +9,8 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/android:class_jars.bzl", "class_jars")
 
 # Gazelle writes one Kotlin library for each folder of Kotlin sources, with the
-# folder's imports as its deps: `builds bazel run //apps/bae-android:gazelle`.
+# folder's imports as its deps:
+# `builds-next bazel run //apps/bae-android:gazelle`.
 # The libraries load bazel/android/kotlin.bzl under rules_kotlin's name. A
 # module's tests compile together in its own BUILD file.
 # gazelle:generation_mode create_and_update

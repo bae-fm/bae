@@ -1,5 +1,6 @@
-# The settings of every build of bae: those of the Macs that share NativeLink
-# (.bazelrc) and of a machine without it (standalone.bazelrc) both import them.
+# The settings of every build of bae: those of the Macs that run them through
+# `builds-next` (.bazelrc) and of a machine without it (standalone.bazelrc) both
+# import them.
 
 # Actions see a fixed PATH and no other variable of the caller's shell, so
 # their keys are the same in every folder and on every machine.

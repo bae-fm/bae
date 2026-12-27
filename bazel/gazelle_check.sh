@@ -26,7 +26,7 @@ status=0
 output="$(BUILD_WORKSPACE_DIRECTORY="$tree" "$runner" 2>&1)" || status=$?
 if grep -qE '^(\+\+\+|---) ' <<<"$output"; then
     echo "$output"
-    echo "Gazelle's BUILD files are stale: run builds bazel run $rewrite" >&2
+    echo "Gazelle's BUILD files are stale: run builds-next bazel run $rewrite" >&2
     exit 1
 fi
 if [ "$status" -ne 0 ]; then

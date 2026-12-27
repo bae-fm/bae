@@ -11,7 +11,7 @@ import Testing
 @testable import baeTestSupport
 
 /// A hosted window and what bae opens over it show wholly on the virtual
-/// display that builds leases to the run, where the person at the Mac sees
+/// display that `builds-next` leases to the run, where the person at the Mac sees
 /// none of them.
 @MainActor
 @Suite("Windows on the leased display", .serialized)

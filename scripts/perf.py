@@ -9,11 +9,12 @@ A scenario is one or more of the repo's measurements (the `SCENARIOS` table:
 each measurement's program and name). A crate's program is its `test_measure`
 target (bazel/rust_test.bzl), which runs one measurement in a process. The
 measurements run on a person's machine on demand, while it is otherwise idle;
-no CI run and no GitHub workflow starts them. `builds bazel run --config=perf`
-builds each measurement's program, on NativeLink, and runs it on this machine.
-That build compiles every crate at opt-level 3 with debug assertions off, as
-the release does, and without the release's link-time optimization. perf.py
-runs Bazel as `builds bazel`, or as the command BAZEL names.
+no CI run and no GitHub workflow starts them.
+`builds-next bazel run --config=perf` builds each measurement's program and runs
+it on this machine. That build compiles every crate at opt-level 3 with debug
+assertions off, as the release does, and without the release's link-time
+optimization. perf.py runs Bazel as `builds-next bazel`, or as the command BAZEL
+names.
 
 `run` first builds each measurement's program, by listing its measurements, and
 exits when a program does not list the one a scenario names. Then it runs
@@ -275,7 +276,7 @@ class Run:
 
 
 def bazel() -> list[str]:
-    return os.environ.get("BAZEL", "builds bazel").split()
+    return os.environ.get("BAZEL", "builds-next bazel").split()
 
 
 def program_command(scenario: Scenario, target: str, argument: str) -> list[str]:

@@ -19,7 +19,7 @@ enum MacTestDisplay {
             let id = UInt32(named)
         else {
             throw MacTestDisplayError(
-                "BUILDS_DISPLAY names no display: builds names the display it leases to a test action that asks for one"
+                "BUILDS_DISPLAY names no display: builds-next names the display it leases to a test action that asks for one"
             )
         }
         let screen = try screen(listed: id, within: seconds)

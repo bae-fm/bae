@@ -100,7 +100,7 @@ struct ShotRendererTests {
 
     /// The window moves past the right edge of every display, where it
     /// shows on none, so that no test window shows on a display other than
-    /// the one builds leases to the run.
+    /// the one `builds-next` leases to the run.
     @Test
     func aWindowMovedDuringStagingRendersWhole() async throws {
         let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0

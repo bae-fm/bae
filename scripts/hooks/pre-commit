@@ -2,8 +2,8 @@
 # The commit check that no Bazel target can be, which only reads files and git:
 # screen-fields-kept compares screen-fields.toml in the index with HEAD's, a
 # comparison of two commits, which a test of one tree cannot make.
-# `builds checks run` runs this (`builds help`, COMMIT CHECKS) with the hook's
-# environment, so git reads the index the commit uses.
+# `builds-next check-commit` runs this with the hook's environment, so git reads
+# the index the commit uses.
 set -u
 
 if git diff --cached --name-only --no-renames | grep -qx 'screen-fields.toml'; then

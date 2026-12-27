@@ -4,12 +4,12 @@ Everything here is drawn at each platform's regular size, the one the apps use b
 
 ## Design terms
 
-This README uses the design words that `builds help workflow` defines in DESIGN TERMS: board, shared board, canvas, design system, token, component, preview, design change, shot and app work. Read that section for what each word means.
+This README uses the design words board, shared board, canvas, design system, token, component, preview, design change, shot and app work. `projects/bae-rules/screen-content/design-terms.md` in agent-instructions says what each word means.
 
 ## Guidelines
 
 The design guidelines are review rules in agent-instructions, under
-`projects/bae-rules/screen-content/`, so `builds review` checks every board and
+`projects/bae-rules/screen-content/`, so a review checks every board and
 screen against them. Each line names one rule file there.
 
 - `build-each-screen-to-match-its-board.md`: every board draws the app as it

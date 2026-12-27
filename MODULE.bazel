@@ -73,7 +73,7 @@ bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 
 # Gazelle with the Swift plugin, which writes the BUILD file of each folder
 # of the Mac app's Swift files, and of its tests', from each file's imports
-# (`builds bazel run //:swift_gazelle`).
+# (`builds-next bazel run //:swift_gazelle`).
 bazel_dep(name = "gazelle", version = "0.50.0")
 bazel_dep(name = "swift_gazelle_plugin", version = "0.2.2")
 
@@ -1581,7 +1581,7 @@ maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 # version, and takes the Android or JVM variant of each multiplatform library.
 # The entries marked below name those versions and variants, as Gradle resolves
 # the full debug build. Pin a change with
-# `REPIN=1 builds bazel run @maven//:pin`.
+# `REPIN=1 builds-next bazel run @maven//:pin`.
 maven.install(
     name = "maven",
     aar_import_bzl_label = "@rules_android//rules:rules.bzl",
@@ -1677,7 +1677,7 @@ maven.install(
 # The tools that build the app: the Compose compiler plugin of rules_kotlin's
 # Kotlin, and Android's SVG-to-vector converter at the version AGP 8.7.3 is
 # built with (bazel/android/logo). Pin a change with
-# `REPIN=1 builds bazel run @bae_android_build_maven//:pin`.
+# `REPIN=1 builds-next bazel run @bae_android_build_maven//:pin`.
 maven.install(
     name = "bae_android_build_maven",
     artifacts = [

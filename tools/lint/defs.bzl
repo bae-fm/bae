@@ -116,8 +116,8 @@ def package_lint(name, kind, prefixes = [""], **kwargs):
         )
         tests.append(":" + test)
 
-    # `manual` keeps the suite out of `//...` and builds' `--affected`, which
-    # name the tests themselves: a suite in the targets a change reaches would
+    # `manual` keeps the suite out of `//...` and `--affected`, which name the
+    # tests themselves: a suite in the targets a change reaches would
     # run every package's test.
     native.test_suite(
         name = name,

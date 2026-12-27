@@ -4,7 +4,7 @@
 //! `scripts/perf.sh run library-restore` runs these measurements. To read
 //! coven's timing lines as they print:
 //!
-//!   builds bazel run --config=perf --run_env=RUST_LOG=info \
+//!   builds-next bazel run --config=perf --run_env=RUST_LOG=info \
 //!     //core/bae-app-base:test_measure -- restore-young
 //!
 //! The large library holds 3,000 albums of 13 tracks, written ten albums a

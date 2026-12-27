@@ -24,9 +24,10 @@ mac_sh_test(
 )
 
 # The Mac app the person runs: `bazel run //apps/bae-macos:install-local-release`
-# installs it into ~/Applications/bae-test (install-local-release.sh). builds
-# reads the `person-app` tag. The person and builds' install of their app name
-# the target; `manual` keeps CI's `//...` from building the optimized app.
+# installs it into ~/Applications/bae-test (install-local-release.sh).
+# `builds-next bazel` reads the `person-app` tag. The person and the install of
+# their app that `builds-next` runs name the target; `manual` keeps CI's `//...`
+# from building the optimized app.
 sh_binary(
     name = "install-local-release",
     srcs = ["install-local-release.sh"],

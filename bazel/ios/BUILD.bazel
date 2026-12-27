@@ -142,7 +142,7 @@ sh_binary(
 )
 
 # Tests without an app host run directly through simctl on the simulator
-# builds leases to the test. Requesting a result bundle forces xcodebuild,
+# `builds-next` leases to the test. Requesting a result bundle forces xcodebuild,
 # so the tests with app hosts add the reporter separately.
 ios_xctestrun_runner(
     name = "unhosted_simulator_runner",
@@ -160,7 +160,7 @@ apple_test_runner(
 )
 
 # The runner of the hosted tests, which run the iPhone app on this Mac: on the
-# virtual display that builds leases to the action, so it never shows on the
+# virtual display that `builds-next` leases to the action, so it never shows on the
 # person's displays.
 ios_xctestrun_runner(
     name = "device_runner",

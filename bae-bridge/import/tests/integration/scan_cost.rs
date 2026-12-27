@@ -8,7 +8,7 @@
 //! folders, without and with the import list open. For other sizes, name them
 //! in `SCAN_SIZES`:
 //!
-//!   builds bazel run --config=perf --run_env=SCAN_SIZES=5000,20000 \
+//!   builds-next bazel run --config=perf --run_env=SCAN_SIZES=5000,20000 \
 //!     //bae-bridge/import:test_measure -- scan-flat
 //!
 //! `flat_folders` lists every release folder at the top of the watched

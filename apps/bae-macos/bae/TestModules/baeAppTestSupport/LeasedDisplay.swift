@@ -2,7 +2,7 @@ import AppKit
 
 @testable import ShotsHarness
 
-/// The virtual display that builds leases to the run and names in
+/// The virtual display that `builds-next` leases to the run and names in
 /// BUILDS_DISPLAY, which each window of a Mac test shows on. The run adds and
 /// removes no display.
 ///

@@ -22,8 +22,8 @@ load("//scripts:checks.bzl", "APP_SWIFT", "APP_SWIFT_FOLDERS", "files_under")
 load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party_notices_test")
 
 # Gazelle writes the BUILD file of each folder of Swift files below this one
-# (`builds bazel run //:swift_gazelle`): one module for each folder, named for
-# it, with the modules its files import. The folders of the app build with
+# (`builds-next bazel run //:swift_gazelle`): one module for each folder, named
+# for it, with the modules its files import. The folders of the app build with
 # bae's compiler flags, and the folders of tests and shots as test-only code
 # (bazel/macos/swift.bzl).
 #

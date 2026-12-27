@@ -28,7 +28,7 @@ current)
     expect 0 "" <<<'exit 0'
     ;;
 stale)
-    expect 1 "Gazelle's BUILD files are stale: run builds bazel run //:rewrite" <<'RUNNER'
+    expect 1 "Gazelle's BUILD files are stale: run builds-next bazel run //:rewrite" <<'RUNNER'
 printf -- '--- BUILD.bazel\n+++ BUILD.bazel\n'
 exit 1
 RUNNER

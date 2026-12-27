@@ -221,7 +221,7 @@ SWIFT_GAZELLE_FOLDERS = [
     "apps/bae-macos/bae/TestModules",
 ]
 
-# `builds bazel run //:swift_gazelle` rewrites those BUILD files from their
+# `builds-next bazel run //:swift_gazelle` rewrites those BUILD files from their
 # Swift files' imports.
 gazelle(
     name = "swift_gazelle",

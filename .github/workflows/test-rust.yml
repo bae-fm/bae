@@ -1,6 +1,6 @@
 name: Rust tests
 
-# bae's Rust crates on Linux, where builds' own checks run them: Clippy with
+# bae's Rust crates on Linux, where the checks of `builds-next` run them: Clippy with
 # coven's typed lints and rustfmt, the checks of the repository's files and of
 # the generated ones, and every crate's tests. The apps' packages belong to
 # their own workflows, and the checks whose tool is a Mac program to

@@ -9,7 +9,7 @@
 # and an existing one needs `scripts/hooks/setup-merge-drivers.sh` once.
 *.xcstrings merge=xcstrings
 
-# Files a generator writes whole, which `builds review` gives no reviewer.
+# Files a generator writes whole, which no review reads.
 # //tools/bazel-gen:gen writes these from the Cargo manifests, and
 # //tools/bazel-gen:check_packages the list of packages from the tree; a new
 # crate adds its BUILD.bazel here.

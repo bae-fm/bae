@@ -1,5 +1,5 @@
 """The Swift modules of the iPhone app, its tests and its shots, one for each
-folder of Swift files, as Gazelle writes them (`builds bazel run
+folder of Swift files, as Gazelle writes them (`builds-next bazel run
 //:swift_gazelle`).
 
 Gazelle's Swift plugin writes a swift_library for each folder of the app and

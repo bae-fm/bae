@@ -47,7 +47,7 @@ import tomllib
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_PROFILE = pathlib.Path.home() / ".config" / "bae-dev" / "profile.toml"
-# The app `builds bazel run //apps/bae-macos:install-local-release` installs, and its bundle id.
+# The app `builds-next bazel run //apps/bae-macos:install-local-release` installs, and its bundle id.
 DEFAULT_APP = pathlib.Path.home() / "Applications" / "bae-test" / "bae.app"
 BUNDLE_ID = "fm.bae.desktop"
 
@@ -241,7 +241,7 @@ def main() -> None:
 
     profile = read_profile(args.profile)
     if not args.app.is_dir():
-        fail(f"no app at {args.app}; install it with builds bazel run //apps/bae-macos:install-local-release")
+        fail(f"no app at {args.app}; install it with builds-next bazel run //apps/bae-macos:install-local-release")
     for field in ("library_name", "creator_name"):
         value = profile.get(field)
         if not isinstance(value, str) or not value.strip():

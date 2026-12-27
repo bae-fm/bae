@@ -6,7 +6,7 @@
 //! test that changes something process-wide or can take the process down runs
 //! its body in a process of its own (`own_process`).
 //!
-//! Run one area with a filter on its module: `builds bazel test
+//! Run one area with a filter on its module: `builds-next bazel test
 //! //core/bae-app-base:test_integration --test_arg=test_members::`.
 
 mod own_process;

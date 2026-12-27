@@ -62,13 +62,13 @@ def mac_sh_binary(name, **kwargs):
     _mac_sh_binary(name = name, **kwargs)
 
 # An app that `bazel run` starts on this Mac and that calls no Rust tool itself,
-# such as the GPUI app for hand testing. The `person-app` tag has builds give
-# its run the box config (.bazelrc), as builds gives each build: a box compiles
-# the Rust, a Mac links it and runs the build scripts that need Apple's tools,
-# and the run has the steps of CI's build of the app, so the cache serves the
-# outputs of one to the other. The app says itself that it builds for this Mac,
-# since the box config builds for Linux, and with the options of the Mac app's
-# bridge, so that the crates both use compile once.
+# such as the GPUI app for hand testing. The `person-app` tag has
+# `builds-next bazel` give its run the box config (.bazelrc), as it gives each
+# build: a box compiles the Rust, a Mac links it and runs the build scripts that
+# need Apple's tools, and the run has the steps of CI's build of the app, so the
+# cache serves the outputs of one to the other. The app says itself that it
+# builds for this Mac, since the box config builds for Linux, and with the
+# options of the Mac app's bridge, so that the crates both use compile once.
 def _mac_app_sh_binary_impl(ctx):
     return ctx.super()
 
