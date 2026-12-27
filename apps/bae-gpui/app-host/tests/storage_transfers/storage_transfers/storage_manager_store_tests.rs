@@ -1,8 +1,8 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection, BridgeStorageFilter,
-    BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
+    BridgeError, BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection,
+    BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     ReleaseEditor, StorageInspector, StorageListRequest, StorageManagerStore,
@@ -99,6 +99,11 @@ struct ManagerTest {
 
 impl ManagerTest {
     fn new(cx: &mut TestAppContext) -> Self {
+        Self::reporting(cx, |error| panic!("{error}"))
+    }
+
+    /// [`Self::new`], with a store that reports its errors to `on_error`.
+    fn reporting(cx: &mut TestAppContext, on_error: impl Fn(BridgeError) + 'static) -> Self {
         let line = OwedAnswers::default();
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = ["rel-1", "rel-2", "rel-3"].into_iter().map(storage_row).collect();
@@ -109,11 +114,8 @@ impl ManagerTest {
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let manager = cx.new(|_| {
-            StorageManagerStore::new(storage.manager_reads(), count.clone(), |error| {
-                panic!("{error}")
-            })
-        });
+        let manager =
+            cx.new(|_| StorageManagerStore::new(storage.manager_reads(), count.clone(), on_error));
         Self { line, storage, settling, count, manager, work }
     }
 
@@ -403,6 +405,28 @@ fn sole_release_stays_through_a_sort_and_a_search(cx: &mut TestAppContext) {
     test.answer(cx, &["rel-1"], &[]);
     test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
     test.check("Read the storage inspector's release across a sort and a search");
+}
+
+#[gpui::test]
+fn a_failed_selection_read_drops_the_sole_release(cx: &mut TestAppContext) {
+    let failures: Rc<RefCell<Vec<String>>> = Rc::default();
+    let reported = failures.clone();
+    let test =
+        ManagerTest::reporting(cx, move |error| reported.borrow_mut().push(error.to_string()));
+    test.open(cx, by_size(BridgeStorageFilter::All, ""));
+    test.answer(cx, &[], &[]);
+    test.select(cx, &["rel-1"]);
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), Some("rel-1")));
+
+    test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
+    let failure = BridgeError::internal("The selection could not be read");
+    test.storage.selection_read().owe(Err(failure.clone()));
+    test.settling.wait(cx, |_| test.count.value()).unwrap();
+
+    assert_eq!(*failures.borrow(), [failure.to_string()]);
+    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
+    test.check("Drop the storage inspector's release when its read fails");
 }
 
 /// Another sort lists the same releases, so Select All and an accepted prompt still apply. A Shift

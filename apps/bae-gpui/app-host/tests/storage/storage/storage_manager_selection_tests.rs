@@ -216,8 +216,11 @@ fn answer_late(stage: &mut WindowStage, command: &str) {
     });
 }
 
-/// Scroll the rows five rows down.
-fn scroll_five_rows(stage: &mut WindowStage) {
+/// How tall the table draws each row.
+const ROW_HEIGHT: Pixels = gpui::px(28.);
+
+/// Scroll the rows `count` rows down.
+fn scroll_rows(stage: &mut WindowStage, count: u8) {
     let over = stage.point_of("Date added") + gpui::point(gpui::px(0.), gpui::px(100.));
     let line = stage.window.app.host.line.clone();
     let budget = WorkBudget::discrete("Scroll the Storage Manager's rows")
@@ -225,7 +228,7 @@ fn scroll_five_rows(stage: &mut WindowStage) {
     stage.window.counted(budget, |input| {
         input.visual.simulate_event(ScrollEvent {
             position: over,
-            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-140.))),
+            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), -ROW_HEIGHT * f32::from(count))),
             ..Default::default()
         });
         hand_on(input, &line);
@@ -271,7 +274,7 @@ async fn an_arrow_after_the_row_scrolls_away_moves_from_it(_cx: &mut TestAppCont
     // The list's first row, which the list also builds to measure its rows.
     click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
     // Five rows exactly, so the sixth is the first in view.
-    scroll_five_rows(&mut stage);
+    scroll_rows(&mut stage, 5);
 
     arrow(&mut stage, "down", &[1]);
 
@@ -364,6 +367,29 @@ async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut
     arrow(&mut stage, "down", &[1]);
 
     assert_eq!(selected(&stage), r#"["rel-row-1"]"#);
+    stage.finish();
+}
+
+/// Give the table the keyboard by Tab, which selects nothing.
+fn tab_to_the_table(stage: &mut WindowStage) {
+    stage.window.input.activate_accessibility();
+    let budget = WorkBudget::discrete("Tab to the table")
+        .allow_draws(8, "The focus moves to each control before the table, and to the table");
+    stage.window.counted(budget, |input| input.shortcut("tab tab tab tab"));
+    assert_eq!(stage.window.input.focused_aria()["role"], "Table");
+}
+
+#[gpui::test]
+async fn an_arrow_with_no_selection_starts_at_the_first_release_in_sight(_cx: &mut TestAppContext) {
+    let (mut stage, _listed) = WindowStage::listing(hundred()).await;
+    tab_to_the_table(&mut stage);
+    // The release at position 40 is just above the rows in sight.
+    scroll_rows(&mut stage, 41);
+
+    arrow(&mut stage, "down", &[41]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-41"]"#);
+    assert_eq!(stage.selected_rows(), [41]);
     stage.finish();
 }
 
@@ -468,7 +494,7 @@ async fn a_scroll_drops_the_arrow_on_its_way(_cx: &mut TestAppContext) {
     stage.window.app.host.line.hold(BESIDE);
     press_while_held(&mut stage, "down");
 
-    scroll_five_rows(&mut stage);
+    scroll_rows(&mut stage, 5);
     answer_late(&mut stage, BESIDE);
 
     assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
@@ -846,7 +872,7 @@ async fn the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu(_cx: &mut Tes
     stage.window.input.activate_accessibility();
     click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
     let row = stage.bounds_of("Album 01");
-    scroll_five_rows(&mut stage);
+    scroll_rows(&mut stage, 5);
 
     menu_key(&mut stage);
 
