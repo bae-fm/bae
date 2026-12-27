@@ -459,6 +459,26 @@ struct BootstrapCodeFormTests {
     }
 }
 
+/// No request the form makes from a typed or scanned code restores from a
+/// saved one.
+extension BootstrapCodeFormTests {
+    @Test("a saved-code answer to a scanned code is reported as a bug")
+    func aSavedCodeAnswerIsReportedAsABug() async throws {
+        host.restoreAnswer = .savedCodeRemoved
+        let reporter = RecordingBugReporter()
+        let form = form(
+            reading: Self.restoreCode(s3Key: .held),
+            bugReporter: BugReports(reporter)
+        )
+
+        form.acceptCode(Self.code)
+        try await Wait.until { !form.isRunning }
+
+        #expect(form.error?.isBug == true)
+        #expect(reporter.operations == ["set up a library"])
+    }
+}
+
 /// A sent join request goes on with a join and no other call.
 extension BootstrapCodeFormTests {
     @Test("a sent request that left no join resumes no restore")

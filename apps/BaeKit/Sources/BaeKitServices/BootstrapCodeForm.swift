@@ -663,6 +663,10 @@ extension BootstrapCodeForm {
         case .callUnderWay(let libraryId):
             try await resumeCallUnderWay(libraryId: libraryId)
         case .savedCodeRemoved:
+            guard saved != nil else {
+                showBroken("Library setup returned a saved-code result")
+                return
+            }
             error = DisplayError(
                 line: String(
                     localized:
