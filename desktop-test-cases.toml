@@ -5080,5 +5080,4 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::peopleWithNoDiscogsPageHaveNoNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::theArrowKeysPassOverTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/PeoplePickerTests.swift::theDiscogsNoticeOpensTheSearchPage",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+OpenedAgain.swift::aSheetOpenedAgainMarksTheNameItShowsOnceRefused",
 ]

@@ -5916,7 +5916,9 @@ Two ways put a release back on disk, from desktop:
   person closed it or another window changed the Settings page, shows in an
   alert. On the desktops a format has one editor: when the person opens
   the sheet of a format whose changes bae is still writing, the sheet shows what
-  the person chose, and bae writes their next changes after those.
+  the person chose, and bae writes their next changes after those. When bae
+  refuses the name while the person has the format's sheet open again, its name
+  field says so, and no alert shows.
   Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
