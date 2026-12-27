@@ -13244,6 +13244,7 @@ detail:
 | `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one, the member's keys changed or coven refuses data as damaged, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
 | `Import`, `ImportData` | reads the detail: an import couldn't finish, because a file or a picture couldn't be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands; an import that could not look up a person it creates names the person in the detail |
+| `FolderScan` | reads the detail: a watched folder's scan failed, because bae could not read the folder or could not store what it read, and a later scan may succeed |
 | `UnreadablePicture` | picks another picture: the one they added, or the release's file or embedded picture they picked in *Change cover*, is not an image bae can read, and nothing was stored; for a cover, the detail names the file or says that the picture is embedded |
 | `PersonLookupFailed` | tries again later, or removes the credit's record and enters the person by hand: a source of a person that a release editor's save or a link looks up could not be reached, or the download of Discogs' picture of them failed in a way that asking again can pass, so the write stored nothing; the line names the person and the detail names the source (§2.3, "A person's data") |
 | `CatalogLookupFailed` | tries again later: MusicBrainz, Discogs, Wikidata or the Cover Art Archive did not answer a lookup, or the service that serves a picture did not give it (the Cover Art Archive, Discogs, Wikimedia Commons, or else the address's host), and the line names which one and says whether bae could not reach it, it did not answer in time or it returned an error, as it does for an address that serves no picture where bae needs one; the detail gives the cause |
@@ -13307,9 +13308,10 @@ Every other category offers its detail with its message.
 
 An error offers *Retry* only when making the same call again can get past
 it (§9.6): `DatabaseBusy`, `DiskFull`, `CandidateBeingIdentified`,
-`StorageSetupFinishing`, `ChangedMeanwhile`, `Import`, `PersonLookupFailed`,
-`CatalogLookupFailed`, `Network`, `KeyringLocked`, `Credentials`, `Membership`,
-`AirPlayBusy`, `AirPlayBackOff`, `AirPlayUnreachable`, a `GroupingBlocked`
+`StorageSetupFinishing`, `ChangedMeanwhile`, `Import`, `FolderScan`,
+`PersonLookupFailed`, `CatalogLookupFailed`, `Network`, `KeyringLocked`,
+`Credentials`, `Membership`, `AirPlayBusy`, `AirPlayBackOff`,
+`AirPlayUnreachable`, a `GroupingBlocked`
 waiting on a download, and a `Storage`, `StorageCheck` or `S3VersioningUnknown` whose
 provider reason coven retries by itself: the network, throttling, a conflict,
 an expired session, an object not there yet, a read a transfer changed, the
