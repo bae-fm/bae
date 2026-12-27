@@ -39,6 +39,8 @@
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// What a read of the libraries throws, when a test sets it.
         public let listLibrariesFailure = Recorded<BridgeError?>(nil)
+        /// The removal an earlier run left unfinished, when a test sets one.
+        public let leftRemoval = Recorded<BridgeUnfinishedRemoval?>(nil)
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
         /// The join or restore this device has under way.
@@ -276,12 +278,13 @@
 
         // MARK: Removals
 
-        /// A removal an earlier run left unfinished, which the fake never
-        /// has.
+        /// A removal an earlier run left unfinished.
         open override func unfinishedRemoval() async throws
             -> BridgeUnfinishedRemoval?
         {
-            try await line.cancellableRead("unfinishedRemoval") { nil }
+            try await line.cancellableRead("unfinishedRemoval") {
+                [leftRemoval] in leftRemoval.value
+            }
         }
 
         /// Whether removing the closed library holds unsent changes, which

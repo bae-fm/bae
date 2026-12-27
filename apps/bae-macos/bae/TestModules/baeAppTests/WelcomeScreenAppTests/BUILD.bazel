@@ -13,6 +13,7 @@ bae_swift_test_library(
         "WelcomeCodeInteractionTests.swift",
         "WelcomeInteractionTests.swift",
         "WelcomeInteractionTests+Create.swift",
+        "WelcomeInteractionTests+Removal.swift",
         "WelcomeResetTests.swift",
     ],
     module_name = "WelcomeScreenAppTests",

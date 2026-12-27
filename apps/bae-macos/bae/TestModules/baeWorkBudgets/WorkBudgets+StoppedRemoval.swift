@@ -1,7 +1,8 @@
 import BaeKitViews
 
 /// Retry on a failed removal and Finish removing run a removal from the
-/// welcome's list, which ends with no library left.
+/// welcome's list, which ends with no library left. Retry on a removal that
+/// left files deletes them.
 extension WorkBudgets {
     private static let removalReason =
         "the row shows the removal running, then the list gives way to the first-run actions as the listing answers"
@@ -46,6 +47,19 @@ extension WorkBudgets {
                     "MacProgressContainer": [.body: 4]
                 ]
             ),
+        ]
+    )
+
+    static let finishLeftFilesExceptions = exceptions(
+        of: .welcomeRecovery(.finishLeftFiles),
+        [
+            (
+                "the welcome turns its actions off while the files are deleted, then on again",
+                [
+                    "MacWelcomeActions": [.body: 2],
+                    "MacWelcomeHome": [.body: 2],
+                ]
+            )
         ]
     )
 }

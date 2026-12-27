@@ -238,13 +238,14 @@ impl GpuiWelcomeHome {
             let choose = self.choose.clone();
             let press: WindowAction =
                 Rc::new(move |window, cx| choose(WelcomeChoice::FinishRemoval, window, cx));
-            ("retry-removal", press)
+            let label = text!(self.strings.read(cx), Localizable, "Retry").into_owned();
+            FailureButton::Offer("retry-removal", label, press)
         });
         let notice = FailureNotice {
             id: "removal",
             title: Some(FailureTitle { words: title.into(), under: UnderTitle::ErrorLine }),
             error: &unfinished.error,
-            button: retry.map(|(id, press)| FailureButton::Retry(id, press)),
+            button: retry,
             look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)?;

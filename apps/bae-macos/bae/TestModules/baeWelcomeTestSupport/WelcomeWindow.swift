@@ -7,6 +7,7 @@ import SettingsWindow
 import Testing
 
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -140,12 +141,14 @@ final class WelcomeWindow {
     /// Runs `body` over the welcome of a Mac that has `libraries`, once it
     /// shows its first screen, with the libraries or the first-run actions.
     /// `firstScreen` is what the window says first when something else takes
-    /// that screen's place, such as a join that goes on.
+    /// that screen's place, such as a join that goes on. `launch` starts the
+    /// app: on the welcome screen, unless a test launches it as the app does.
     static func with(
         libraries: [BridgeLibrary] = [],
         scannerCamera: @escaping ScannerCamera = { _ in .unavailable },
         prepare: (WelcomeHost) -> Void = { _ in },
         firstScreen: String? = nil,
+        launch: (AppDelegate) -> Void = { $0.screen = .home },
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {
         let host = WelcomeHost(libraries: libraries)
@@ -164,7 +167,8 @@ final class WelcomeWindow {
             host: host,
             wiring: host.welcomeWiring(),
             scannerCamera: scannerCamera,
-            openLocalHandle: openLocal
+            openLocalHandle: openLocal,
+            launch: launch
         ) { app in
             defer {
                 #expect(throws: Never.self) { try HostedMenus.close() }

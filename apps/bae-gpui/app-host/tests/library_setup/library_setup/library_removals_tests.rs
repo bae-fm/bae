@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeClosingProgress, BridgeClosingStep, BridgeError, BridgeLibrary,
-    BridgeLibraryRemoval, BridgeLibraryState, BridgeReplacedBy, BridgeSetupStep,
-    BridgeStorageLocation, BridgeUnfinishedRemoval, RecordingBugReporter, SetupLine,
+    diagnostics::BugReports, BridgeClosingProgress, BridgeClosingStep, BridgeError,
+    BridgeErrorCategory, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState, BridgeReplacedBy,
+    BridgeSetupStep, BridgeStorageLocation, BridgeUnfinishedRemoval, RecordingBugReporter,
+    SetupLine,
 };
 use bae_gpui_bae_kit_services::{HostWiring, LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -193,12 +194,21 @@ fn library(state: BridgeLibraryState) -> BridgeLibrary {
     library
 }
 
-fn files_remaining(files_remain: bool) -> BridgeUnfinishedRemoval {
+fn unfinished(
+    category: BridgeErrorCategory,
+    files_remain: bool,
+    can_retry: bool,
+) -> BridgeUnfinishedRemoval {
     BridgeUnfinishedRemoval {
-        error: BridgeError::config("Files remain"),
+        error: BridgeError::diagnostic(category, "The removal stopped"),
         files_remain,
-        can_retry: files_remain,
+        can_retry,
     }
+}
+
+/// A removal that left files another try can delete.
+fn files_remaining() -> BridgeUnfinishedRemoval {
+    unfinished(BridgeErrorCategory::Network, true, true)
 }
 
 #[gpui::test]
@@ -282,7 +292,7 @@ fn leftover_files_are_not_a_failure(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
     test.host
         .removals
-        .answer_removal(Ok(BridgeLibraryRemoval::Unfinished { removal: files_remaining(true) }));
+        .answer_removal(Ok(BridgeLibraryRemoval::Unfinished { removal: files_remaining() }));
     test.ask(cx);
     test.settle(cx);
     test.model.update(cx, |model, cx| model.confirm(cx));
@@ -385,8 +395,8 @@ fn retry_finishes_an_earlier_removal(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
     test.host
         .removals
-        .answer_finishing(BridgeLibraryRemoval::Unfinished { removal: files_remaining(true) });
-    test.model.update(cx, |model, _| model.record_unfinished(Some(files_remaining(true))));
+        .answer_finishing(BridgeLibraryRemoval::Unfinished { removal: files_remaining() });
+    test.model.update(cx, |model, _| model.record_unfinished(Some(files_remaining())));
     test.model.update(cx, |model, cx| model.finish_files(cx));
     test.settle(cx);
     test.model.read_with(cx, |model, _| assert!(model.leftover().unwrap().files_remain));
@@ -418,10 +428,23 @@ fn retry_finishes_an_earlier_removal(cx: &mut TestAppContext) {
 #[gpui::test]
 fn stopped_before_the_delete(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    test.model.update(cx, |model, _| model.record_unfinished(Some(files_remaining(false))));
+    test.model.update(cx, |model, _| {
+        model.record_unfinished(Some(unfinished(BridgeErrorCategory::Network, false, false)))
+    });
     test.model.update(cx, |model, cx| model.finish_files(cx));
     test.settle(cx);
     test.model.read_with(cx, |model, _| assert!(!model.leftover().unwrap().files_remain));
+    assert_eq!(test.calls(), []);
+}
+
+#[gpui::test]
+fn files_no_retry_can_delete(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    let removal = unfinished(BridgeErrorCategory::Database, true, false);
+    test.model.update(cx, |model, _| model.record_unfinished(Some(removal)));
+    test.model.update(cx, |model, cx| model.finish_files(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| assert!(model.leftover().unwrap().files_remain));
     assert_eq!(test.calls(), []);
 }
 

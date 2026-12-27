@@ -8,6 +8,8 @@ enum WelcomeRecoveryInteraction: Hashable, Sendable {
     /// Finish removing, in the menu of a library whose removal stopped
     /// partway, takes it out of the list.
     case finishRemoval
+    /// Retry on a removal that left files on this Mac deletes them.
+    case finishLeftFiles
     /// Reset in the reset's warning resets the library and opens it.
     case reset
     /// Cancel on the reset screen returns to the welcome's list.

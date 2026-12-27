@@ -4,7 +4,7 @@ use bae_gpui::MainWindow;
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference, BridgeClosingProgress, BridgeClosingStep,
     BridgeError, BridgeErrorCategory, BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError,
-    BridgeStandingState, BridgeStorageLocation,
+    BridgeStandingState, BridgeStorageLocation, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -701,6 +701,38 @@ async fn a_failed_removal_retries(_cx: &mut TestAppContext) {
     );
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
     assert_eq!(app.host.line.call_count("remove_library"), 2);
+    app.finish();
+}
+
+/// A device whose last removal left files on it, for a reason of `category`.
+fn files_left(category: BridgeErrorCategory, can_retry: bool) -> FakeBridgeHost {
+    let mut host = FakeBridgeHost::empty_device();
+    host.unfinished = Ok(Some(BridgeUnfinishedRemoval {
+        error: diagnostic(category, "The files remain"),
+        files_remain: true,
+        can_retry,
+    }));
+    host
+}
+
+#[gpui::test]
+async fn a_removal_that_left_files_offers_retry(_cx: &mut TestAppContext) {
+    let mut app = welcome(files_left(BridgeErrorCategory::Network, true)).await;
+    app.interaction(
+        WorkBudget::discrete("Retry deleting a removed library's files")
+            .allow_draws(8, "The removal shows its steps and the list is read again"),
+        |window| window.click("retry-removal"),
+    );
+    assert_eq!(app.host.line.call_count("finish_removals"), 1);
+    assert!(app.window.visual.debug_bounds("retry-removal").is_none());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_removal_that_cannot_be_retried_offers_no_retry(_cx: &mut TestAppContext) {
+    let mut app = welcome(files_left(BridgeErrorCategory::Database, false)).await;
+    assert!(app.window.visual.debug_bounds("removal-details").is_some());
+    assert!(app.window.visual.debug_bounds("retry-removal").is_none());
     app.finish();
 }
 

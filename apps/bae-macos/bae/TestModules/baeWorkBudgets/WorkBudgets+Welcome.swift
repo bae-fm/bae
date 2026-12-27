@@ -77,6 +77,7 @@ extension WorkBudgets {
         openStoppedResetExceptions,
         failWelcomeLibraryCreationExceptions,
         retryWelcomeRemovalExceptions,
+        finishLeftFilesExceptions,
         finishWelcomeRemovalExceptions,
         discardUnreadableInstallationExceptions,
     ]

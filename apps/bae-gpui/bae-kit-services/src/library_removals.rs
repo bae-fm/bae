@@ -273,7 +273,10 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
             |model, result, cx| {
                 model.leftover = match result {
                     BridgeLibraryRemoval::Removed => None,
-                    BridgeLibraryRemoval::Unfinished { removal } => Some(removal),
+                    BridgeLibraryRemoval::Unfinished { removal } => {
+                        tracing::error!(error = ?removal.error, "Could not delete a removed library's files");
+                        Some(removal)
+                    }
                 };
                 model.state = RemovalState::Idle;
                 cx.emit(LibraryRemovalFinished);
@@ -328,6 +331,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                 model.state = match result {
                     Ok(BridgeLibraryRemoval::Removed) => RemovalState::Idle,
                     Ok(BridgeLibraryRemoval::Unfinished { removal }) => {
+                        tracing::error!(error = ?removal.error, "The library's removal is unfinished");
                         model.leftover = Some(removal);
                         RemovalState::Idle
                     }

@@ -82,6 +82,7 @@ extension WorkBudgets {
         .welcomeRecovery(.failCreation): 96,
         .welcomeRecovery(.retryRemoval): 233,
         .welcomeRecovery(.finishRemoval): 215,
+        .welcomeRecovery(.finishLeftFiles): 53,
         .welcomeRecovery(.reset): 719,
         .welcomeRecovery(.cancelReset): 128,
         .welcomeRecovery(.retryReset): 719,

@@ -571,6 +571,42 @@ struct LibraryRemovalsUnfinishedTests {
         #expect(removals.unfinishedError != nil)
     }
 
+    @Test("files no retry can delete show without Retry")
+    func filesNoRetryCanDelete() async {
+        let removals = LibraryRemovals(
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
+            unsentOfClosed: { _, _ in
+                false
+            },
+            removeClosed: { _, _, _ in .removed },
+            removeUnopenable: { _, _ in .removed },
+            finishDeletion: { _, _ in
+                Issue.record("no removal is finished")
+                return .removed
+            },
+            findUnfinished: {
+                BridgeUnfinishedRemoval(
+                    error: .Diagnostic(
+                        category: .databaseDamaged,
+                        detail: "still here"
+                    ),
+                    filesRemain: true,
+                    canRetry: false
+                )
+            },
+            finishUnfinished: { _ in
+                Issue.record("nothing to finish")
+                return .removed
+            }
+        )
+
+        await removals.loadUnfinished()
+        #expect(removals.unfinished?.canRetry == false)
+        #expect(removals.unfinishedError != nil)
+    }
+
     @Test("nothing shows when no removal was left unfinished")
     func nothingLeft() async {
         let removals = LibraryRemovals(

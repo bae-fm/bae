@@ -715,7 +715,7 @@ object AppSessionHolder {
     }
 
     /** The screen that finishes deleting the files [removal] left on this device. */
-    private fun removalIncomplete(
+    fun removalIncomplete(
         context: Context,
         removal: BridgeUnfinishedRemoval,
     ) = AppScreen.RemovalIncomplete(context.displayError(removal.error), removal.canRetry)

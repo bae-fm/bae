@@ -289,7 +289,12 @@ fun RemovalIncompleteScreen(
             advice = null,
             error = error,
             look = NoticeLook.CENTERED,
-            action = if (canRetry) ErrorAction(stringResource(R.string.retry), enabled = true, onClick = onRetry) else null,
+            action =
+                if (canRetry) {
+                    ErrorAction(stringResource(R.string.retry), onClick = onRetry)
+                } else {
+                    null
+                },
         )
     }
 }

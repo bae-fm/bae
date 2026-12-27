@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.BugReports
 import fm.bae.app.CoreWaits
 import fm.bae.app.DisplayError
-import fm.bae.app.displayError
 import fm.bae.app.FailedStep
 import fm.bae.app.LocalBugReports
 import fm.bae.app.LocalCoreWaits
@@ -181,7 +180,7 @@ private fun AppScreenRouter(
                     WelcomeLibraryActions(
                         onOpen = { library -> routing.openListed(library) },
                         onFilesRemain = { removal ->
-                            onScreen(AppScreen.RemovalIncomplete(context.displayError(removal.error), removal.canRetry))
+                            onScreen(AppSessionHolder.removalIncomplete(context, removal))
                         },
                         removalAsks = removalAsks,
                     ),
