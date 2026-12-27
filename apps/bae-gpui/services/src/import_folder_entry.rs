@@ -138,8 +138,18 @@ impl ImportFolderEntry {
             Err(error) => {
                 diagnostics::error_folder_read(path, &error);
                 let strings = self.strings.read(cx);
+                let line = match error.kind() {
+                    std::io::ErrorKind::NotFound => {
+                        text!(strings, Core, "ui.gpui.file_manager.missing")
+                    }
+                    _ => text!(strings, Core, "core.error.category.folder_scan"),
+                };
+                let shown = DisplayError {
+                    detail: Some(error.to_string()),
+                    ..DisplayError::new(line.into_owned())
+                };
                 let context = text!(strings, Localizable, "Could not add folder");
-                let shown = DisplayError::new(error.to_string()).adding_context(&context, strings);
+                let shown = shown.adding_context(&context, strings);
                 self.show(window, shown, cx);
                 return;
             }

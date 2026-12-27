@@ -135,16 +135,33 @@ fn a_file_is_refused(cx: &mut TestAppContext) {
     assert_eq!(test.error(cx).unwrap().0, "Choose a folder to import, not a file");
 }
 
-/// A folder that can't be read is not said to be a file: the alert says why it can't be read.
-#[gpui::test]
-fn a_folder_that_cannot_be_read_says_why(cx: &mut TestAppContext) {
-    let test = Test::new(cx);
-    test.take(&test.directory.path().join("Gone"), cx);
+/// Takes the folder at `path`, which can't be read: nothing is added, and the alert says `why`
+/// in plain words, with the system's error as its details.
+#[expect(clippy::disallowed_methods, reason = "the test chooses paths outside any library")]
+fn take_unread(test: &Test, path: &std::path::Path, why: &str, cx: &mut TestAppContext) {
+    let system = std::fs::metadata(path).unwrap_err().to_string();
+    test.take(path, cx);
     test.settle(cx);
     assert!(test.added().is_empty());
     assert_eq!(test.section(cx), MainSection::Library);
-    let (line, _) = test.error(cx).expect("the unread folder is shown");
-    assert!(line.starts_with("Could not add folder: "), "{line}");
+    let line = format!("Could not add folder: {why}");
+    assert_eq!(test.error(cx), Some((line, Some(system))));
+}
+
+#[gpui::test]
+fn a_folder_that_is_gone_says_so(cx: &mut TestAppContext) {
+    let test = Test::new(cx);
+    let gone = test.directory.path().join("Gone");
+    take_unread(&test, &gone, "The folder is no longer there.", cx);
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the test chooses paths outside any library")]
+fn a_folder_that_cannot_be_read_says_so(cx: &mut TestAppContext) {
+    let test = Test::new(cx);
+    let file = test.directory.path().join("notes.txt");
+    std::fs::write(&file, []).unwrap();
+    take_unread(&test, &file.join("Album"), "bae could not read this folder.", cx);
 }
 
 #[gpui::test]
