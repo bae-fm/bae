@@ -56,16 +56,7 @@ struct WaitUntilSettledTests {
                 return
             }
             sent.append(notice.subtype.rawValue)
-            NSApp.sendEvent(
-                try #require(
-                    NSApp.nextEvent(
-                        matching: .appKitDefined,
-                        until: nil,
-                        inMode: .default,
-                        dequeue: true
-                    )
-                )
-            )
+            NSApp.sendEvent(try HostedInput.queued(.appKitDefined))
         }
     }
 
