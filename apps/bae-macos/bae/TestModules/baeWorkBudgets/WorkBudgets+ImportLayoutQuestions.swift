@@ -104,8 +104,9 @@ extension WorkBudgets {
         .importPane(.showTheSecondFolder): 785,
         .importPane(.leaveForAFolderBeingRead): 0,
         .importPane(.readTheSelectedFolder): 0,
-        // The new folder's pane lays out the previous results from nothing.
-        .importPane(.leaveFindOnlineForAFolderBeingRead): 776,
+        // The new folder's pane lays out the previous results from nothing,
+        // with the Discogs data notice under an album's rows.
+        .importPane(.leaveFindOnlineForAFolderBeingRead): 790,
         .importPane(.pressPreviousFoldersMatch): 0,
         .importPane(.showTheSecondFoldersResults): 153,
         .importPane(.returnToFindOnlineFromADraft): 134,
@@ -140,7 +141,8 @@ extension WorkBudgets {
         .searchForm(.searchManually): 231,
         .searchForm(.tabToAlbum): 0,
         .importPane(.identifyAutomatically): 176,
-        .importPane(.searchCatalog): 830,
+        // The releases list with the Discogs data notice under an album's rows.
+        .importPane(.searchCatalog): 846,
         .importPane(.pickPressing): 547,
         // The row takes the refusal's line and its Retry.
         .importPane(.refusePickPressing): 111,
@@ -202,8 +204,13 @@ extension WorkBudgets {
         .importPane(.skipOverOtherFoldersWrite): 0,
         .importPane(.skipAfterLaterRefusedTitle): 0,
         .importPane(.retryCatalogSearch): 0,
-        // The row gains the step's line, and the rows below it move.
-        .importPane(.showPickStep): 105,
+        .importPane(.openDiscogsNotice): 0,
+        // The table lays out again with the row set aside and, under it, the
+        // Discogs data notice.
+        .importPane(.showSetAsideReleases): 321,
+        // The row gains the step's line, and the rows and the Discogs data
+        // notice below it move.
+        .importPane(.showPickStep): 108,
         .importPane(.revealFolder): 0,
         // Find online closes, and the draft's editor lays out from nothing.
         .importPane(.cancelIdentification): 549,

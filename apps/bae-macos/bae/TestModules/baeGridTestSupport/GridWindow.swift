@@ -53,6 +53,14 @@ enum GridWindowContent {
     case reducedMotionLibrary
 }
 
+/// What a grid window's screen asks of the system, which the test reads in
+/// place of the person's Mac answering.
+@MainActor
+private struct GridSystemRequests {
+    let panels = SystemPanel.Asked()
+    let openedLinks = OpenedLinks()
+}
+
 /// The session whose content a grid test hosts.
 @MainActor
 private enum GridWindowSession {
@@ -95,28 +103,30 @@ private enum GridWindowSession {
         size: GridWindowSize,
         layoutDirection: LayoutDirection,
         recorder: MotionRecorder,
-        panels: SystemPanel.Asked,
+        requests: GridSystemRequests,
         debounceClock: any Clock<Duration>
     ) -> HostingWindowController {
         switch self {
         case .fake(let app, .mainWindow),
             .fake(let app, .reducedMotionMainWindow):
             return app.mainWindow(
-                content: withMotionSetting(MacMainWindowContainer()),
+                content: withMotionSetting(MacMainWindowContainer())
+                    .recordingOpenedLinks(in: requests.openedLinks),
                 layoutDirection: layoutDirection,
                 motionRecorder: recorder,
-                filePanels: panels,
+                filePanels: requests.panels,
                 debounceClock: debounceClock
             )
         case .fake(let app, .library),
             .fake(let app, .reducedMotionLibrary):
             return HostingWindowController(
                 content: app.primaryContent(
-                    MainWindowChrome { withMotionSetting(LibraryOnly()) },
+                    MainWindowChrome { withMotionSetting(LibraryOnly()) }
+                        .recordingOpenedLinks(in: requests.openedLinks),
                     searchFocusRequests: SearchFocusRequests(),
                     layoutDirection: layoutDirection,
                     motionRecorder: recorder,
-                    filePanels: panels,
+                    filePanels: requests.panels,
                     debounceClock: debounceClock
                 ),
                 contentSize: size.size,
@@ -130,7 +140,7 @@ private enum GridWindowSession {
             return PrimaryWindow.controller(
                 over: delegate,
                 recorder: recorder,
-                panels: panels
+                panels: requests.panels
             )
         }
     }
@@ -188,12 +198,12 @@ final class GridWindow: HarnessWindow {
         // window's first size keeps an album on top as a person's scroll
         // does.
         target.uiStore.navigateToImport()
-        let panels = SystemPanel.Asked()
+        let requests = GridSystemRequests()
         let controller = windowSession.controller(
             size: size,
             layoutDirection: layoutDirection,
             recorder: recorder,
-            panels: panels,
+            requests: requests,
             debounceClock: debounceClock
         )
         guard let window = controller.window else {
@@ -229,7 +239,8 @@ final class GridWindow: HarnessWindow {
                 on: fake,
                 target: target,
                 viewWork: recorder.viewWork,
-                panels: panels,
+                panels: requests.panels,
+                openedLinks: requests.openedLinks,
                 subject: "the grid's window"
             )
     }

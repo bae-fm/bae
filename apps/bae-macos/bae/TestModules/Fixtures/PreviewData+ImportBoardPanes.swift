@@ -861,7 +861,9 @@ extension PreviewData {
                         ),
                     ],
                     narrowedOut: [],
-                    offersRows: true
+                    offersRows: true,
+                    discogsPage: nil,
+                    discogsPageWithNarrowedOut: nil
                 )
             ],
             offersRows: true

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -202,8 +203,10 @@ struct MacReleaseGroup: View {
     }
 
     /// The group's pressing rows under the card, album by album, with the
-    /// rows set aside after the offered ones. A section keeps its place while
-    /// none of its rows shows, so the others keep their identity.
+    /// rows set aside after the offered ones, and under an album's rows the
+    /// Discogs data notice where one of them is from Discogs. A section keeps
+    /// its place while none of its rows shows, so the others keep their
+    /// identity.
     private var pressings: some View {
         ForEach(Array(group.sections.enumerated()), id: \.offset) {
             _,
@@ -213,6 +216,12 @@ struct MacReleaseGroup: View {
                     AlbumSectionHeading(album: album)
                 }
                 rows(of: section)
+                if let page = section.discogsPage(
+                    showsNarrowedOut: showsNarrowedOut
+                ) {
+                    MacDiscogsDataNotice(page: page)
+                        .padding(.leading, Self.rowTextInset)
+                }
             }
         }
     }

@@ -277,6 +277,8 @@ fn copper_sky_group() -> BridgeReleaseGroup {
             pressings: vec![lp, cd],
             narrowed_out: Vec::new(),
             offers_rows: true,
+            discogs_page: None,
+            discogs_page_with_narrowed_out: None,
         }],
         offers_rows: true,
     }

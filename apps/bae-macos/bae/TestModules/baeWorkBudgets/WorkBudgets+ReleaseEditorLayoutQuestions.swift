@@ -20,8 +20,9 @@ extension WorkBudgets {
         .releaseEditor(.typeInALabelAfterARefusedRemoval): 775,
         // The buttons turn off and on again, and the failure's line shows.
         .releaseEditor(.refuseSaveDroppingTrackData): 258,
-        // The search pane lays out its groups and pressing rows.
-        .releaseEditor(.openSearchOnEarlierResults): 1384,
+        // The search pane lays out its groups and pressing rows, with the
+        // Discogs data notice under an album's rows.
+        .releaseEditor(.openSearchOnEarlierResults): 1409,
         .releaseEditor(.findReleaseFromCover): 0,
         // The closing sheet's buttons turn on again as the apply stops.
         .releaseEditor(.closeReleaseEditorWhileApplying): 186,
@@ -36,8 +37,9 @@ extension WorkBudgets {
         // The preview's spinner, which shows that the pick saves.
         .releaseEditor(.pickCoverWhileAnEarlierPickSaves): 28,
         // Over the fake core, whose search answers in the order the test
-        // gives; the release groups' views answer most.
-        .releaseEditor(.searchCatalog): 1176,
+        // gives; the release groups' views answer most, the Discogs data
+        // notice under an album's rows among them.
+        .releaseEditor(.searchCatalog): 1201,
         .releaseEditor(.identifyReleaseAutomatically): 356,
         .releaseEditor(.leaveReleaseSearch): 1247,
         // The applied values and the facts they change reach the form in one

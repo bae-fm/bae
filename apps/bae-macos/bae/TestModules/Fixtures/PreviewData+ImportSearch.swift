@@ -108,6 +108,13 @@ extension PreviewData {
         ),
     ]
 
+    private static let discogsPageOfAlbum6 = PreviewData.web(
+        "https://www.discogs.com/master/master-6"
+    )
+    private static let discogsPageOfAlbum7 = PreviewData.web(
+        "https://www.discogs.com/master/master-7"
+    )
+
     public static let searchGroupExactBridge = BridgeReleaseGroup(
         id: "group-preview",
         titles: ["Album Title"],
@@ -124,9 +131,7 @@ extension PreviewData {
             ),
             BridgeReleaseGroupSource(
                 source: .discogs,
-                groupUrl: PreviewData.web(
-                    "https://www.discogs.com/master/master-6"
-                ),
+                groupUrl: discogsPageOfAlbum6,
                 albumLinksUnread: false
             ),
         ],
@@ -135,7 +140,9 @@ extension PreviewData {
                 album: nil,
                 pressings: exactPressings,
                 narrowedOut: [],
-                offersRows: true
+                offersRows: true,
+                discogsPage: discogsPageOfAlbum6,
+                discogsPageWithNarrowedOut: discogsPageOfAlbum6
             )
         ],
         offersRows: true
@@ -225,7 +232,9 @@ extension PreviewData {
                         ),
                     ],
                     narrowedOut: [],
-                    offersRows: true
+                    offersRows: true,
+                    discogsPage: nil,
+                    discogsPageWithNarrowedOut: nil
                 )
             ],
             offersRows: true
@@ -246,9 +255,7 @@ extension PreviewData {
                 ),
                 BridgeReleaseGroupSource(
                     source: .discogs,
-                    groupUrl: PreviewData.web(
-                        "https://www.discogs.com/master/master-7"
-                    ),
+                    groupUrl: discogsPageOfAlbum7,
                     albumLinksUnread: false
                 ),
             ],
@@ -305,7 +312,9 @@ extension PreviewData {
                         )
                     ],
                     narrowedOut: [],
-                    offersRows: true
+                    offersRows: true,
+                    discogsPage: discogsPageOfAlbum7,
+                    discogsPageWithNarrowedOut: discogsPageOfAlbum7
                 )
             ],
             offersRows: true
@@ -371,7 +380,9 @@ extension PreviewData {
                     )
                 ],
                 narrowedOut: [],
-                offersRows: true
+                offersRows: true,
+                discogsPage: nil,
+                discogsPageWithNarrowedOut: nil
             )
         ],
         offersRows: true
@@ -434,7 +445,9 @@ extension PreviewData {
                     )
                 ],
                 narrowedOut: [],
-                offersRows: true
+                offersRows: true,
+                discogsPage: nil,
+                discogsPageWithNarrowedOut: nil
             )
         ],
         offersRows: true
@@ -528,7 +541,9 @@ extension PreviewData {
                 album: section.album,
                 pressings: [],
                 narrowedOut: section.pressings + section.narrowedOut,
-                offersRows: false
+                offersRows: false,
+                discogsPage: nil,
+                discogsPageWithNarrowedOut: section.discogsPageWithNarrowedOut
             )
         }
         group.offersRows = false
@@ -543,7 +558,9 @@ extension PreviewData {
                 album: nil,
                 pressings: [exactPressings[1]],
                 narrowedOut: [exactPressings[0]],
-                offersRows: true
+                offersRows: true,
+                discogsPage: discogsPageOfAlbum6,
+                discogsPageWithNarrowedOut: discogsPageOfAlbum6
             )
         ]
         return ReleaseGroup(
@@ -688,7 +705,9 @@ extension PreviewData {
                             album: nil,
                             pressings: [pressingBeingRead],
                             narrowedOut: [],
-                            offersRows: true
+                            offersRows: true,
+                            discogsPage: discogsPageOfAlbum6,
+                            discogsPageWithNarrowedOut: discogsPageOfAlbum6
                         )
                     ],
                     offersRows: true
@@ -731,7 +750,9 @@ extension PreviewData {
                             album: nil,
                             pressings: [exactPressings[1]],
                             narrowedOut: [],
-                            offersRows: true
+                            offersRows: true,
+                            discogsPage: discogsPageOfAlbum6,
+                            discogsPageWithNarrowedOut: discogsPageOfAlbum6
                         )
                     ],
                     offersRows: true

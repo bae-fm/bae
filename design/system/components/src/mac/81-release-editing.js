@@ -408,9 +408,10 @@
           h('div', { className: 'bae-m-rcard-text' }, h('span', { className: 'bae-strong bae-ellipsis' }, props.title), props.artist ? h('span', { className: 'bae-muted bae-ellipsis' }, props.artist) : null)),
         h('div', { className: 'bae-m-rcard-rule' }));
     }
-    // A found album in MacPressingTable: its header (MacReleaseCard: `title`, `artist`), then its pressings, the children (MacPressingRows).
+    // A found album in MacPressingTable: its header (MacReleaseCard: `title`, `artist`), then its pressings, the children (MacPressingRows), and under them the Discogs data notice when one of them is from Discogs (`discogsNotice`), starting where the rows' text starts.
     function ReleaseGroup(props) {
-      return h('div', { className: 'bae-m-rgroup' }, h(P.ReleaseCard, { title: props.title, artist: props.artist, cover: props.cover }), props.children);
+      return h('div', { className: 'bae-m-rgroup' }, h(P.ReleaseCard, { title: props.title, artist: props.artist, cover: props.cover }), props.children,
+        props.discogsNotice ? h('div', { className: 'bae-m-rgroup-notice' }, h(P.DiscogsDataNotice)) : null);
     }
     // A fact about a pressing. A fact the pressing's records state differently is every record's value, each followed by its catalog's name: "1992 MusicBrainz / 1993 Discogs", written `value` "1992:MusicBrainz|1993:Discogs". A fact one record states alone is shown as stated. It draws in the type of the text around it.
     function SourcedValue(props) {

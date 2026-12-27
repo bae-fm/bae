@@ -126,6 +126,31 @@ impl PressingSection {
     pub fn offers_rows(&self) -> bool {
         !self.pressings.is_empty()
     }
+
+    /// The Discogs page that has the data of the section's rows from
+    /// Discogs: the page of the master that files their releases, else the
+    /// page of the first release from Discogs. The rows are the offered ones,
+    /// and `with_narrowed_out` the ones set aside after them. `None` where no
+    /// record of those rows is from Discogs: a page that a MusicBrainz record
+    /// links gives the rows no data.
+    pub fn discogs_page(&self, with_narrowed_out: bool) -> Option<url::Url> {
+        let set_aside = with_narrowed_out.then_some(&self.narrowed_out);
+        let mut records = self
+            .pressings
+            .iter()
+            .chain(set_aside.into_iter().flatten())
+            .flat_map(|pressing| &pressing.releases)
+            .filter(|release| release.source == LookupCatalog::Discogs);
+        records
+            .clone()
+            .find_map(|release| {
+                let master = release.source_group_id.as_deref()?;
+                MetadataRef::of_lookup(release.source, master).group_page()
+            })
+            .or_else(|| {
+                records.next().map(|release| MetadataRef::from(release.release()).release_page())
+            })
+    }
 }
 
 /// An album heading a card's section: its own title as its catalog states

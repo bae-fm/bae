@@ -584,11 +584,13 @@ extension ShotScene {
     }
 
     /// Low Tide Hours by Mara Quill on Harbor Records, as the catalogs
-    /// `sources` list it, with `pressings` under it.
+    /// `sources` list it, with `pressings` under it, and the Discogs data
+    /// notice under those where `discogsPage` names its page.
     public static func lowTideHoursGroup(
         titles: [String] = ["Low Tide Hours"],
         sources: [BridgeCatalog] = [.musicBrainz, .discogs],
-        pressings: [BridgePressing] = []
+        pressings: [BridgePressing] = [],
+        discogsPage: URL? = nil
     ) -> ReleaseGroup {
         ReleaseGroup(
             bridge: BridgeReleaseGroup(
@@ -614,7 +616,9 @@ extension ShotScene {
                         album: nil,
                         pressings: pressings,
                         narrowedOut: [],
-                        offersRows: !pressings.isEmpty
+                        offersRows: !pressings.isEmpty,
+                        discogsPage: discogsPage,
+                        discogsPageWithNarrowedOut: discogsPage
                     )
                 ],
                 offersRows: !pressings.isEmpty

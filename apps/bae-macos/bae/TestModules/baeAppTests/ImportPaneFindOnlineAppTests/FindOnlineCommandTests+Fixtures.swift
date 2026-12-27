@@ -74,6 +74,7 @@ extension FindOnlineCommandTests {
     static func showMatches(
         in run: HarnessWindow,
         group: BridgeReleaseGroup = PreviewData.searchGroupExactBridge,
+        narrowedOutCount: UInt32 = 0,
         offersSharedAlbum: Bool = false
     ) async throws {
         try await run.settled("Find online to open") {
@@ -83,6 +84,7 @@ extension FindOnlineCommandTests {
             [group],
             of: ImportPaneFixture.key,
             on: run.app.handle.fakeImport,
+            narrowedOutCount: narrowedOutCount,
             offersSharedAlbum: offersSharedAlbum
         )
         try await run.settled("the matches to list") {
@@ -96,6 +98,7 @@ extension FindOnlineCommandTests {
         _ groups: [BridgeReleaseGroup],
         of key: Data,
         on fake: FakeImport,
+        narrowedOutCount: UInt32 = 0,
         offersSharedAlbum: Bool = false
     ) {
         fake.candidateSearch.owe(
@@ -104,7 +107,7 @@ extension FindOnlineCommandTests {
                     state: .found(
                         run: PreviewData.identifyRunFound,
                         trackCount: 10,
-                        narrowedOutCount: 0,
+                        narrowedOutCount: narrowedOutCount,
                         folderCheck: nil,
                         offersSharedAlbum: offersSharedAlbum
                     )

@@ -124,6 +124,13 @@ pub struct BridgePressingSection {
     /// Whether the album offers a row. False where all of its rows were set
     /// aside, so its heading shows only while those do.
     pub offers_rows: bool,
+    /// The Discogs page that has the data of the offered rows from Discogs,
+    /// which the section's Discogs data notice opens; `None` where no offered
+    /// row has a record from Discogs.
+    pub discogs_page: Option<url::Url>,
+    /// The same page over the offered rows and the rows set aside, for the
+    /// section while those show.
+    pub discogs_page_with_narrowed_out: Option<url::Url>,
 }
 
 /// An album heading a card's section: its own title, and its page on its

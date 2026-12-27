@@ -34,7 +34,8 @@ class HarnessWindow {
     /// The window's file panels, which each test of a panel reads and which
     /// cancel at once, so that the person's screen shows none.
     let panels: SystemPanel.Asked
-    /// The addresses the screen opened, in a window that `open` made.
+    /// The addresses the screen opened, in a window that `open` made or a
+    /// grid window over a fake library.
     let openedLinks: OpenedLinks
     let subject: String
     /// Windows the test opened beside this one, which settle with it.

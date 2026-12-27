@@ -125,6 +125,7 @@
 .bae-m-ptable-kinds { padding: 0 var(--space-related); }
 .bae-m-ptable-kind { justify-self: center; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-rgroup { row-gap: var(--space-line); }
+.bae-m-rgroup-notice { grid-column: 1 / -1; padding-left: var(--space-related); }
 .bae-m-rcard-head { align-items: center; padding: 0 var(--space-related) var(--space-related); }
 .bae-m-rcard-cover { grid-column: 1; display: flex; }
 .bae-m-rcard-text { grid-column: 2 / -1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }

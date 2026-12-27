@@ -635,6 +635,90 @@ pub(super) fn paired() -> (MetadataResult, MetadataResult) {
     (one, other)
 }
 
+/// The page each section of `groups` gives the Discogs data notice, the rows
+/// set aside left out.
+fn discogs_pages(groups: &[ReleaseGroup]) -> Vec<Option<String>> {
+    groups
+        .iter()
+        .flat_map(|group| &group.sections)
+        .map(|section| section.discogs_page(false).map(String::from))
+        .collect()
+}
+
+fn page(address: &str) -> Option<String> {
+    Some(address.to_string())
+}
+
+#[test]
+fn a_section_of_discogs_results_has_their_masters_page() {
+    let groups = grouped(vec![
+        discogs("dg-1", Some("master-7"), Some(1992)),
+        discogs("dg-2", Some("master-7"), Some(2001)),
+    ]);
+
+    assert_eq!(discogs_pages(&groups), vec![page("https://www.discogs.com/master/master-7")]);
+}
+
+#[test]
+fn a_discogs_result_with_no_master_gives_its_own_page() {
+    let groups = grouped(vec![discogs("dg-1", None, Some(1992))]);
+
+    assert_eq!(discogs_pages(&groups), vec![page("https://www.discogs.com/release/dg-1")]);
+}
+
+#[test]
+fn a_merged_pressing_gives_its_discogs_masters_page() {
+    let (mb_release, dg_release) = paired();
+
+    let groups = grouped(vec![mb_release, dg_release]);
+
+    assert_eq!(discogs_pages(&groups), vec![page("https://www.discogs.com/master/master-7")]);
+}
+
+#[test]
+fn a_master_that_musicbrainz_links_is_no_discogs_data() {
+    let groups = grouped(vec![linked(mb("mb-1", Some("group-x"), Some(1992)), "master-7")]);
+
+    assert_eq!(discogs_pages(&groups), vec![None]);
+}
+
+#[test]
+fn each_section_of_a_split_card_has_the_page_of_its_own_rows() {
+    let (mb_release, dg_release) = paired();
+    let mut other_album = linked(mb("mb-2", Some("group-x"), Some(1994)), "master-8");
+    other_album.title = "Album Title (Live)".to_string();
+    let other_discogs = discogs("dg-2", Some("master-8"), Some(2001));
+
+    let groups = grouped(vec![mb_release, dg_release, other_album, other_discogs]);
+
+    assert_eq!(groups.len(), 1);
+    assert_eq!(
+        discogs_pages(&groups),
+        vec![
+            page("https://www.discogs.com/master/master-7"),
+            page("https://www.discogs.com/master/master-8"),
+        ]
+    );
+}
+
+#[test]
+fn a_discogs_row_set_aside_gives_its_page_once_it_shows() {
+    let groups = group_formed_rows(
+        unranked(vec![linked(mb("mb-1", Some("group-x"), Some(1992)), "master-7")]),
+        &[0],
+        unranked(vec![discogs("dg-1", Some("master-7"), Some(1994))]),
+        &[0],
+        None,
+    );
+    let section = &groups[0].sections[0];
+
+    assert_eq!(section.discogs_page(false), None);
+    assert_eq!(
+        section.discogs_page(true).map(String::from),
+        page("https://www.discogs.com/master/master-7")
+    );
+}
+
 /// The chips under an album's title name its sources in the one order surfaces
 /// list them in, whichever record the card's best row is read from.
 #[test]

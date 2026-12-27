@@ -3921,6 +3921,14 @@ The pane shows selected the row of its cards that holds the release bae
 linked the candidate to. While bae reads the release a run picked unattended,
 the row that holds it says bae is reading the release, and shows selected too
 until bae links the candidate to a pressing.
+The cards list each album's pressings under it, and where a row the album shows
+has a record from Discogs, a row merged with another catalog's included, the
+album's rows end with one Discogs data notice (§2.5, *Discogs' data notice*),
+starting where the rows' text starts. It opens the page of the Discogs master
+that files those records, else the page of the first release from Discogs. The
+rows set aside count while they show. A Discogs page that a MusicBrainz record
+links is no Discogs data, so an album that only such a link names on Discogs has
+no notice.
 A pick claims its release and, where the pick pairs another catalog's, that
 catalog's release. The link holds the claimed releases' records: each claimed
 release's own record outranks what another says about its catalog, the

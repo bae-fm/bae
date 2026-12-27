@@ -278,10 +278,14 @@ impl BridgeReleaseGroup {
 impl BridgePressingSection {
     fn from_core(section: bae_identify::release_group::PressingSection) -> Self {
         let offers_rows = section.offers_rows();
+        let discogs_page = section.discogs_page(false);
+        let discogs_page_with_narrowed_out = section.discogs_page(true);
         let bae_identify::release_group::PressingSection { album, pressings, narrowed_out } =
             section;
         BridgePressingSection {
             offers_rows,
+            discogs_page,
+            discogs_page_with_narrowed_out,
             album: album.map(BridgeAlbumHeading::from_core),
             pressings: pressings.into_iter().map(BridgePressing::from_core).collect(),
             narrowed_out: narrowed_out.into_iter().map(BridgePressing::from_core).collect(),

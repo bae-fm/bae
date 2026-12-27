@@ -150,6 +150,8 @@ pub fn low_tide_hours(titles: &[&str], pressings: Vec<BridgePressing>) -> Bridge
             pressings,
             narrowed_out: Vec::new(),
             offers_rows: true,
+            discogs_page: None,
+            discogs_page_with_narrowed_out: None,
         }],
         offers_rows: true,
     }

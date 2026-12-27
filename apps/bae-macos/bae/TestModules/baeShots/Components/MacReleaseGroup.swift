@@ -1,6 +1,7 @@
 import BaeKit
 import SwiftUI
 
+@testable import Fixtures
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotStaging
@@ -8,7 +9,8 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacReleaseGroup`: the album over its one pressing, picked, and over
-    /// three, the last in the library.
+    /// three, the last in the library, with the Discogs data notice under
+    /// them.
     public static let macReleaseGroupScenes: [ShotScene] = [
         releaseGroupScene(
             "mac.component.release-group.one-pressing",
@@ -23,12 +25,17 @@ extension ShotScene {
         ),
         releaseGroupScene(
             "mac.component.release-group.several-pressings",
-            lowTideHoursGroup(pressings: [
-                cdPressing(barcode: nil, agreements: agreements()),
-                europeanCdPressing(),
-                lpReissuePressing(),
-            ]),
-            height: 270
+            lowTideHoursGroup(
+                pressings: [
+                    cdPressing(barcode: nil, agreements: agreements()),
+                    europeanCdPressing(),
+                    lpReissuePressing(),
+                ],
+                discogsPage: PreviewData.web(
+                    "https://www.discogs.com/master/component-low-tide-hours"
+                )
+            ),
+            height: 290
         ),
     ]
 

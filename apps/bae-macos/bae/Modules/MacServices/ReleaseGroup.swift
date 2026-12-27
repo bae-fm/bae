@@ -68,6 +68,18 @@ public struct PressingSection: Equatable, Sendable {
     public let narrowedOut: [Pressing]
     /// Whether the album offers a row.
     public let offersRows: Bool
+    /// The Discogs page that has the data of the offered rows from Discogs;
+    /// `nil` where none has a record from Discogs.
+    private let discogsPage: URL?
+    /// The same page over the offered rows and the rows set aside.
+    private let discogsPageWithNarrowedOut: URL?
+
+    /// The page the section's Discogs data notice opens, or `nil` for no
+    /// notice, while the section shows its offered rows and, with
+    /// `showsNarrowedOut`, the rows set aside.
+    public func discogsPage(showsNarrowedOut: Bool) -> URL? {
+        showsNarrowedOut ? discogsPageWithNarrowedOut : discogsPage
+    }
 
     init(
         bridge: BridgePressingSection,
@@ -81,5 +93,7 @@ public struct PressingSection: Equatable, Sendable {
             Pressing(bridge: $0, reportingTo: bugReporter)
         }
         offersRows = bridge.offersRows
+        discogsPage = bridge.discogsPage
+        discogsPageWithNarrowedOut = bridge.discogsPageWithNarrowedOut
     }
 }

@@ -391,7 +391,7 @@ export declare function MacPressingTable(props: { kinds?: string; children?: Rea
 /** A found album's header in the table: its cover, title and artist, on a rule. */
 export declare function MacReleaseCard(props: { title: string; artist?: string }): React.ReactElement;
 /** A found album with its pressings, in a MacPressingTable. */
-export declare function MacReleaseGroup(props: { title: string; artist?: string; children?: React.ReactNode }): React.ReactElement;
+export declare function MacReleaseGroup(props: { title: string; artist?: string; /** One of the pressings is from Discogs, so the Discogs data notice goes under them. */ discogsNotice?: boolean; children?: React.ReactNode }): React.ReactElement;
 /** A found pressing, a row of the table: year, label, catalog number, country, format and details, a dot for each identifier kind that names it, and the chevron. */
 export declare function MacPressingRow(props: { year?: string; label?: string; catalog?: string; country?: string; format?: string; /** The lead record's details, comma-separated, each drawn as its own word. */ details?: string; /** The notes of the pressing's records, in italics after the details. */ notes?: string; matches?: string; inLibrary?: boolean; selected?: boolean; /** The network read a pick waits on, as the step line says it. */ reading?: string; /** The run's own pick is being read in full. */ readingFull?: boolean }): React.ReactElement;
 /** The line closing the list when agreement set releases aside: their count, or Show fewer while they show. */

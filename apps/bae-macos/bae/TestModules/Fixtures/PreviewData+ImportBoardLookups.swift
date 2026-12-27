@@ -214,6 +214,11 @@ extension PreviewData {
         return try lowTideHoursRunGroup(
             pressings: pressings,
             narrowedOut: [],
+            discogsPage: lookup == .found(.recordsDiffer)
+                ? PreviewData.web(
+                    "https://www.discogs.com/release/board-low-tide-hours"
+                )
+                : nil,
             titles: lookup == .found(.recordsDiffer)
                 ? ["Low Tide Hours", "Low Tide Hours (Remastered)"]
                 : ["Low Tide Hours"]
@@ -221,10 +226,12 @@ extension PreviewData {
     }
 
     /// The run's album, Low Tide Hours, with its cover, offering `pressings`
-    /// and setting `narrowedOut` aside.
+    /// and setting `narrowedOut` aside. `discogsPage` is the page the album's
+    /// Discogs data notice opens, or `nil` for no notice.
     static func lowTideHoursRunGroup(
         pressings: [BridgePressing],
         narrowedOut: [BridgePressing],
+        discogsPage: URL? = nil,
         titles: [String] = ["Low Tide Hours"]
     ) throws -> BridgeReleaseGroup {
         BridgeReleaseGroup(
@@ -253,7 +260,9 @@ extension PreviewData {
                     album: nil,
                     pressings: pressings,
                     narrowedOut: narrowedOut,
-                    offersRows: !pressings.isEmpty
+                    offersRows: !pressings.isEmpty,
+                    discogsPage: discogsPage,
+                    discogsPageWithNarrowedOut: discogsPage
                 )
             ],
             offersRows: !pressings.isEmpty
