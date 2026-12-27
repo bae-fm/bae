@@ -426,6 +426,11 @@ extension ListTopRowTests {
 /// Rows that arrive above the top row while the person scrolls leave the scroll
 /// going.
 extension ListTopRowTests {
+    /// How far a row's move can be from the scroll's: a row's place on screen is
+    /// a sum of its place in the content and the scroll's offset, and on a
+    /// screen of three pixels a point neither is a whole number.
+    private static let rounding: CGFloat = 0.001
+
     @MainActor
     func testAComposerThatArrivesDuringADragLeavesTheRowsUnderTheFinger() async throws {
         try await assertDragGoesOn(asArrive: 1)
@@ -465,7 +470,9 @@ extension ListTopRowTests {
         var rows = rowTops("Composer ", on: screen)
         let drag = { @MainActor in
             try await finger.moveUp(step)
-            rows = try self.assertMoved("Composer ", on: screen, from: rows) { $0 == -step }
+            rows = try self.assertMoved("Composer ", on: screen, from: rows) {
+                abs($0 + step) < Self.rounding
+            }
         }
         names.change { $0 = Self.numbered("Added", count) + $0 }
         try rerunListReads(of: library)
@@ -497,7 +504,7 @@ extension ListTopRowTests {
         let coast = { @MainActor in
             await DisplayFrames.wait()
             rows = try self.assertMoved("Composer ", on: screen, from: rows) {
-                $0 <= 0
+                $0 < Self.rounding
             }
         }
         names.change { $0 = Self.numbered("Added", count) + $0 }
@@ -532,7 +539,7 @@ extension ListTopRowTests {
         scroll.contentOffset.y += step
         screen.window.layoutIfNeeded()
 
-        _ = try assertMoved("Composer ", on: screen, from: rows) { $0 == -step }
+        _ = try assertMoved("Composer ", on: screen, from: rows) { abs($0 + step) < Self.rounding }
     }
 }
 
