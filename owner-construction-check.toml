@@ -1023,7 +1023,6 @@ task_types = [
     "bae_gpui_components::lightbox::stage::StageElement",
     # A viewer closes the source and its reads when it leaves the picture.
     "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",
-    "bae_gpui_bae_kit_services::picture_tile_source::Read",
     "bae_gpui_bae_kit_services::async_subscription_reader::AsyncSubscriptionReader",
     "bae_gpui_bae_kit_services::detail_reader::KeyedDetailReader",
     "bae_gpui_bae_kit_services::work_page_reader::WorkPageReader",

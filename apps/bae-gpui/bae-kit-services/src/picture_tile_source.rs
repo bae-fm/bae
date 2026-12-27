@@ -21,11 +21,6 @@ struct Viewport {
     area: Bounds<Pixels>,
 }
 
-struct Read {
-    id: u64,
-    _task: Task<()>,
-}
-
 /// One lightbox picture's levels and decoded tiles. The caller draws the
 /// fitted copy beneath the tiles and creates a new source when retrying.
 pub struct PictureTileSource<H> {
@@ -34,8 +29,8 @@ pub struct PictureTileSource<H> {
     viewport: Option<Viewport>,
     levels: Option<BridgePictureTiles>,
     levels_read: Option<Task<()>>,
-    reads: BTreeMap<PictureTileKey, Read>,
-    next_read: u64,
+    /// The tiles being read; dropping a task ends its read.
+    reads: BTreeMap<PictureTileKey, Task<()>>,
     visible: BTreeMap<PictureTileKey, Arc<RenderImage>>,
     offscreen: VecDeque<(PictureTileKey, Arc<RenderImage>, usize)>,
     offscreen_bytes: usize,
@@ -51,7 +46,6 @@ impl<H: ImageCore> PictureTileSource<H> {
             levels: None,
             levels_read: None,
             reads: BTreeMap::new(),
-            next_read: 0,
             visible: BTreeMap::new(),
             offscreen: VecDeque::new(),
             offscreen_bytes: 0,
@@ -201,14 +195,9 @@ impl<H: ImageCore> PictureTileSource<H> {
 
     fn read_tile(&mut self, key: PictureTileKey, cx: &Context<Self>) {
         let read = self.images.read_tile(self.picture.clone(), key);
-        let id = self.next_read;
-        self.next_read += 1;
         let task = cx.spawn(async move |source, cx| {
             let result = read.await;
             source.update_unless_released(cx, |source, cx| {
-                if !source.reads.get(&key).is_some_and(|read| read.id == id) {
-                    return;
-                }
                 source.reads.remove(&key);
                 match result {
                     Ok(image) => {
@@ -219,7 +208,7 @@ impl<H: ImageCore> PictureTileSource<H> {
                 }
             });
         });
-        self.reads.insert(key, Read { id, _task: task });
+        self.reads.insert(key, task);
     }
 
     fn fail(&mut self, error: ImageFailure, cx: &mut Context<Self>) {
