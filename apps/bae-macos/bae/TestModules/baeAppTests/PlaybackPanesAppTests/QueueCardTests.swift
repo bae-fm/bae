@@ -136,7 +136,7 @@ struct QueueCardTests {
                 let card = try Self.card(in: run)
                 let reveals = RecordedReveals(of: run.target.uiStore)
                 try await run.checkPlaybackInteraction(
-                    .openQueueCardMenu,
+                    .queueAndPlaylists(.openQueueCardMenu),
                     on: line,
                     perform: {
                         try run.rightClick(at: card.center)

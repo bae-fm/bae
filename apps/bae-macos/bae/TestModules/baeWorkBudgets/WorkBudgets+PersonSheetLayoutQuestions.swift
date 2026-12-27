@@ -4,10 +4,10 @@ extension WorkBudgets {
     static let personSheetLayoutQuestionTotals: [Interaction: Int] = [
         // The sheet lays out as it attaches and as the person's head and
         // texts answer. Save's own view asks 9 of the questions.
-        .editPerson: 400,
-        .cancelPersonEdit: 0,
-        .addOtherName: 39,
-        .savePerson: 0,
+        .personSheet(.editPerson): 400,
+        .personSheet(.cancelPersonEdit): 0,
+        .personSheet(.addOtherName): 39,
+        .personSheet(.savePerson): 0,
         // The sheet lays out whole in each of its turns, as it attaches
         // and as the kept pictures and the sources answer. The sources'
         // answer adds a source's section and the line with a spinner for the
@@ -40,23 +40,23 @@ extension WorkBudgets {
         // The search field and the sheet's two buttons answer most of the
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.
-        .openLinkCatalogSheet: 857,
+        .personSheet(.openLinkCatalogSheet): 857,
         // 8 of the questions are the preview reader's stack around the
         // finder.
-        .openMergeSheet: 287,
+        .personSheet(.openMergeSheet): 287,
         // The found list shrinks to the one person the text finds, so the
         // sheet lays out again, inside the preview reader's stack.
-        .findMergePerson: 111,
+        .personSheet(.findMergePerson): 111,
         // The found people's list takes the failure's place and lays out,
         // inside the preview reader's stack.
-        .retryMergeFind: 95,
+        .personSheet(.retryMergeFind): 95,
         // The pick changes no view's size or place.
-        .pickMergePerson: 0,
+        .personSheet(.pickMergePerson): 0,
         // MacRadioRows counts each of the two names' rows beside the row's
         // own views.
-        .previewMerge: 214,
-        .mergePerson: 0,
-        .pickKeptName: 0,
-        .cancelMergeQuestion: 0,
+        .personSheet(.previewMerge): 214,
+        .personSheet(.mergePerson): 0,
+        .personSheet(.pickKeptName): 0,
+        .personSheet(.cancelMergeQuestion): 0,
     ]
 }

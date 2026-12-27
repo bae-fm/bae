@@ -125,7 +125,7 @@ struct LibrarySidePaneTests {
                     && shown.allSatisfy { farDown.contains($0.title) }
             }
             WorkBudgets.expectWithin(
-                .scrollAlbumGridFarAsSidePaneOpens,
+                .libraryGrid(.scrollAlbumGridFarAsSidePaneOpens),
                 counter: run.viewWork
             )
             let wide = try Self.askedRows(run, after: mark)

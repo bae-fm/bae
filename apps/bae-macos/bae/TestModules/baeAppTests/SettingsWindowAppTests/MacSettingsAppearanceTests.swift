@@ -23,7 +23,7 @@ struct MacSettingsAppearanceTests {
                 try await settings.choose(
                     "Dark",
                     in: "Theme",
-                    .changeSettingsTheme
+                    .settings(.changeSettingsTheme)
                 )
             }
         }
@@ -42,7 +42,7 @@ struct MacSettingsAppearanceTests {
                 try await settings.choose(
                     "Dark",
                     in: "Theme",
-                    .changeSettingsThemeBesideTheLibrary
+                    .settings(.changeSettingsThemeBesideTheLibrary)
                 )
             }
             #expect(windows.map(Self.scheme) == [.darkAqua, .darkAqua])
@@ -61,7 +61,7 @@ struct MacSettingsAppearanceTests {
                 try await settings.choose(
                     "Slate",
                     in: "Tone",
-                    .changeSettingsTone
+                    .settings(.changeSettingsTone)
                 )
             }
         }
@@ -77,7 +77,7 @@ struct MacSettingsAppearanceTests {
             let point = try settings.point(
                 of: settings.radio("Mint", in: "Accent")
             )
-            try await settings.interact(.changeSettingsAccent) {
+            try await settings.interact(.settings(.changeSettingsAccent)) {
                 try HostedInput.click(at: point, in: settings.window)
             } check: { () throws in
                 #expect(
@@ -103,7 +103,7 @@ struct MacSettingsAppearanceTests {
                 of: settings.radio("More", in: "Detail")
             )
             try await settings.interact(
-                .changeAlbumDetail,
+                .albumDetail(.changeAlbumDetail),
                 calls: [RecordedCall("setAlbumHeadDetail", "more")]
             ) {
                 try HostedInput.click(at: point, in: settings.window)
@@ -137,7 +137,7 @@ struct MacSettingsAppearanceTests {
                         of: settings.radio("More", in: "Detail")
                     )
                     try await settings.interactHolding(
-                        .refuseAlbumDetail,
+                        .settings(.refuseAlbumDetail),
                         call: RecordedCall("setAlbumHeadDetail", "more")
                     ) {
                         try HostedInput.click(at: point, in: settings.window)

@@ -32,7 +32,7 @@ struct AlbumPageReleaseTests {
         try await PageAlbum.open { run in
             let segments = try run.elements(of: .tab).sorted { $0.x < $1.x }
             try #require(segments.count == 2)
-            let over = try await run.overBudget(.chooseRelease) {
+            let over = try await run.overBudget(.albumDetail(.chooseRelease)) {
                 try run.click(centerOf: segments[1])
             }
             let words = try run.windowWords()
@@ -60,7 +60,9 @@ struct AlbumPageReleaseTests {
                 named: bridgeDiscogsDataNotice()
             )
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.openDiscogsNotice) {
+                let over = try await run.overBudget(
+                    .albumDetail(.openDiscogsNotice)
+                ) {
                     try run.clickWords(of: notice)
                 }
                 #expect(
@@ -145,7 +147,9 @@ struct AlbumPageReleaseTests {
             try await run.openPage(of: PageAlbum.title)
             let artist = try run.pageControl(PageAlbum.artist)
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.openArtistFromAlbum) {
+                let over = try await run.overBudget(
+                    .personAndWorkPages(.openArtistFromAlbum)
+                ) {
                     try run.clickWords(of: artist)
                 }
                 #expect(
@@ -171,7 +175,7 @@ struct AlbumPageReleaseTests {
             // whose Play button stands level with its lower half.
             let play = run.frame(of: try run.pageControl("Play"))
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.browseImages) {
+                let over = try await run.overBudget(.picture(.browseImages)) {
                     try run.click(
                         at: CGPoint(x: play.minX - 150, y: play.midY)
                     )

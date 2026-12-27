@@ -52,13 +52,15 @@ struct ListedTrackHeartTests {
             // The save waits, so that the menu is read while it runs.
             owed.hold(call: "setHearted")
             try await run.withKeyFocus {
-                var over = try await run.overBudget(.heartListedTrack) {
+                var over = try await run.overBudget(
+                    .albumDetail(.heartListedTrack)
+                ) {
                     try run.rightClick(at: try run.textFrame(title).center)
                     try await run.chooseInMenu("Add heart")
                 }
                 #expect(try run.heartCommand(onRow: title) == "Remove heart")
                 over += try await run.overBudget(
-                    .refuseListedTrackHeart,
+                    .albumDetail(.refuseListedTrackHeart),
                     settling: "the alert to show",
                     until: { run.questionPanel != nil }
                 ) {

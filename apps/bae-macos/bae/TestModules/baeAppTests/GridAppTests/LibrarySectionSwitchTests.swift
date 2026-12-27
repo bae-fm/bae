@@ -89,7 +89,7 @@ struct LibrarySectionSwitchTests {
             run.window.layoutIfNeeded()
 
             let (back, over) = try await run.change(
-                counting: .showLibrarySection,
+                counting: .mainWindow(.showLibrarySection),
                 settling: "the library to show",
                 until: {
                     run.target.uiStore.activeSection == .library

@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let undoSettingsFilenameExceptions = exceptions(
-        of: .undoSettingsFilename,
+        of: .settings(.undoSettingsFilename),
         [
             (
                 "Delete and Undo each write the pattern, and each write updates the file name field and its preview.",

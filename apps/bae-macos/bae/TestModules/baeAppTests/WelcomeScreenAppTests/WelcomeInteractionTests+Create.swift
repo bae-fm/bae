@@ -20,7 +20,7 @@ extension WelcomeInteractionTests {
             try welcome.press("Create new library…")
             try await welcome.settle()
             try await welcome.withKeyFocus {
-                try await welcome.count(.typeCreatorName) {
+                try await welcome.count(.welcome(.typeCreatorName)) {
                     try welcome.type("N")
                 }
             }
@@ -34,7 +34,10 @@ extension WelcomeInteractionTests {
         try await WelcomeWindow.with { welcome in
             try welcome.press("Create new library…")
             try await welcome.settle()
-            try await welcome.countPress(.cancelLibraryCreation, "Cancel")
+            try await welcome.countPress(
+                .welcome(.cancelLibraryCreation),
+                "Cancel"
+            )
             #expect(try welcome.control("Create new library…") != nil)
             #expect(try !welcome.shows("Start a new library"))
             welcome.expectChooserReads()
@@ -56,7 +59,7 @@ extension WelcomeInteractionTests {
                 try await welcome.held("createLibrary")
                 try await welcome.settle()
                 #expect(try welcome.control("Cancel")?.enabled == false)
-                try await welcome.count(.escapeLibraryCreation) {
+                try await welcome.count(.welcome(.escapeLibraryCreation)) {
                     try HostedInput.dispatch(.escape, in: welcome.window)
                 }
                 #expect(try welcome.shows("Start a new library"))
@@ -89,7 +92,7 @@ extension WelcomeInteractionTests {
                 try await welcome.held("createLibrary")
                 try await welcome.settle()
                 let sheet = try #require(welcome.window.attachedSheet)
-                try await welcome.count(.escapeNewLibrarySheet) {
+                try await welcome.count(.welcome(.escapeNewLibrarySheet)) {
                     try HostedInput.dispatch(.escape, in: sheet)
                 }
                 #expect(welcome.window.attachedSheet === sheet)
@@ -113,7 +116,10 @@ extension WelcomeInteractionTests {
                 try welcome.type("Nora")
                 try await welcome.settle()
             }
-            try await welcome.countPress(.createWelcomeLibrary, "Create") {
+            try await welcome.countPress(
+                .welcome(.createWelcomeLibrary),
+                "Create"
+            ) {
                 welcome.app.libraryIsOpen
             }
             #expect(
@@ -149,7 +155,10 @@ extension WelcomeInteractionTests {
             }
             #expect(try welcome.control("Cancel")?.enabled == true)
             #expect(!welcome.app.libraryIsOpen)
-            try await welcome.countPress(.cancelLibraryCreation, "Cancel")
+            try await welcome.countPress(
+                .welcome(.cancelLibraryCreation),
+                "Cancel"
+            )
             #expect(try welcome.control("Create new library…") != nil)
         }
     }

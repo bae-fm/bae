@@ -52,7 +52,7 @@ struct LibraryDetailSwitchTests {
             let id = try run.albumId(of: other)
             let (switched, over) = try await run.switching(
                 to: other,
-                counting: .switchAlbumDetailInRow
+                counting: .albumDetail(.switchAlbumDetailInRow)
             )
             let after = try #require(switched.change.passes.last)
             #expect(abs(try #require(after.detail).minY - detail.minY) <= 1)
@@ -141,7 +141,7 @@ struct LibraryDetailSwitchTests {
                     }
                 }
                 let over = WorkBudgets.overBudget(
-                    .switchAlbumDetailInRow,
+                    .albumDetail(.switchAlbumDetailInRow),
                     counter: counter
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

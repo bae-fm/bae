@@ -4,10 +4,10 @@ extension WorkBudgets {
     static let pictureLayoutQuestionTotals: [Interaction: Int] = [
         // The zoomed picture is an AppKit view, so moving it asks SwiftUI
         // nothing.
-        .dragZoomedPicture: 0,
-        .scrollZoomedPicture: 0,
-        .dragBesideZoomedPicture: 0,
-        .dragArrowOverZoomedPicture: 0,
+        .picture(.dragZoomedPicture): 0,
+        .picture(.scrollZoomedPicture): 0,
+        .picture(.dragBesideZoomedPicture): 0,
+        .picture(.dragArrowOverZoomedPicture): 0,
         // The stage's spinner shows while the picture that was asked for
         // again, or the next one, is on its way. A change from the picture
         // or the notice to the spinner also lays out the stage's image.
@@ -47,6 +47,6 @@ extension WorkBudgets {
         .coverSheet(.closeReturnedLightbox): 0,
         .coverSheet(.doubleClickTileThatIsOff): 0,
         .coverSheet(.clickDiscogsNotice): 0,
-        .browseImages: 28,
+        .picture(.browseImages): 28,
     ]
 }

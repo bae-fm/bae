@@ -148,7 +148,7 @@ struct LibraryModeScrollTests {
                 .albums,
                 in: window,
                 app: app,
-                counting: (.showAlbumsAfterArtistScroll, counter)
+                counting: (.libraryGrid(.showAlbumsAfterArtistScroll), counter)
             )
             try await Wait.untilLaidOut(host) {
                 host.firstDescendant(ofType: AlbumGridNSScrollView.self) != nil
@@ -157,7 +157,7 @@ struct LibraryModeScrollTests {
                 .artists,
                 in: window,
                 app: app,
-                counting: (.returnToArtistsFromAlbums, counter)
+                counting: (.libraryGrid(.returnToArtistsFromAlbums), counter)
             )
             let again = try await shownList(in: host)
             try await expectOffset(left, of: again, "after Albums")
@@ -170,7 +170,9 @@ struct LibraryModeScrollTests {
                 in: window,
                 app: app,
                 reading: Self.composersByName,
-                counting: (.showComposersAfterArtistScroll, counter)
+                counting: (
+                    .libraryGrid(.showComposersAfterArtistScroll), counter
+                )
             )
             let composers = try await shownList(in: host)
             try await expectHeading(0, in: host, "over the composers")
@@ -182,7 +184,7 @@ struct LibraryModeScrollTests {
                 .artists,
                 in: window,
                 app: app,
-                counting: (.returnToArtistsFromComposers, counter)
+                counting: (.libraryGrid(.returnToArtistsFromComposers), counter)
             )
             try await expectHeading(1, in: host, "over the artists again")
             let last = try await shownList(in: host)
@@ -204,7 +206,9 @@ struct LibraryModeScrollTests {
             counter in
             _ = try await scrollArtists(in: window, app: app, host: host)
             let interaction: baeWorkBudgets.Interaction =
-                read == .empty ? .showEmptyComposers : .showUnreadableComposers
+                read == .empty
+                ? .libraryGrid(.showEmptyComposers)
+                : .libraryGrid(.showUnreadableComposers)
             try await show(
                 .composers,
                 in: window,
@@ -236,7 +240,9 @@ struct LibraryModeScrollTests {
             counter in
             _ = try await scrollArtists(in: window, app: app, host: host)
             let interaction: baeWorkBudgets.Interaction =
-                read == .empty ? .showEmptyAlbums : .showUnreadableAlbums
+                read == .empty
+                ? .libraryGrid(.showEmptyAlbums)
+                : .libraryGrid(.showUnreadableAlbums)
             try await show(
                 .albums,
                 in: window,
@@ -298,7 +304,7 @@ extension LibraryModeScrollTests {
             let heading = try #require(collapsed.heading)
 
             let over = try await run.overBudget(
-                .scrollAlbumGrid,
+                .libraryGrid(.scrollAlbumGrid),
                 settling: "the grid to have scrolled on",
                 until: {
                     (run.recording.passes().last?.offset ?? 0)
@@ -321,7 +327,7 @@ extension LibraryModeScrollTests {
     @Test("The collapsed heading keeps its padding under its controls")
     func theCollapsedHeadingsRowGrowsToHoldItsLoweredControls() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
-            try await run.checkBudget(.scrollAlbumGrid) {
+            try await run.checkBudget(.libraryGrid(.scrollAlbumGrid)) {
                 try await collapseHeading(run)
             }
 
@@ -368,7 +374,7 @@ extension LibraryModeScrollTests {
             failure.change { $0 = nil }
 
             let over = try await run.overBudget(
-                .retryFailedAlbums,
+                .libraryGrid(.retryFailedAlbums),
                 settling: "the albums to show",
                 until: { run.recording.cardRows().count >= 2 }
             ) {
@@ -396,7 +402,7 @@ extension LibraryModeScrollTests {
                 #expect(try viewMenuExpanded(run) == true)
 
                 let over = try await run.overBudget(
-                    .closeViewMenu,
+                    .mainWindow(.closeViewMenu),
                     settling: "the view's menu to close",
                     until: { OpenMenu.lines() == nil }
                 ) {

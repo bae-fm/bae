@@ -339,7 +339,7 @@ extension AlbumGridResizeTests {
         ) { run in
             let before = try #require(run.recording.passes().last)
             let over = try await run.overBudget(
-                .scrollDuringColumnChange,
+                .libraryGrid(.scrollDuringColumnChange),
                 performing: {
                     try await Self.expectHeldCardFromItsOldPlace(
                         run,
@@ -470,7 +470,7 @@ extension AlbumGridResizeTests {
             line.hold(call: "fetchLibraryImageBytes")
 
             let over = try await run.overBudget(
-                .resizeGridColumns,
+                .libraryGrid(.resizeGridColumns),
                 performing: {
                     AlbumGridColumnChangeTests.resize(
                         run.window,

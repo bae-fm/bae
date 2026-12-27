@@ -36,7 +36,9 @@ struct ListedTrackMenuTests {
     func addToPlaylistAppendsTheTrack() async throws {
         try await Fixture.openPlaylistPage { run, _ in
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.addTrackToPlaylist) {
+                let over = try await run.overBudget(
+                    .albumDetail(.addTrackToPlaylist)
+                ) {
                     try Self.rightClick(Self.second, in: run)
                     try await run.chooseInMenu("Add to playlist")
                     try await run.chooseInMenu("Playlist To Edit")
@@ -61,7 +63,9 @@ struct ListedTrackMenuTests {
                 try await Self.pick(Self.last, in: run)
                 try await Self.pick(Self.harbor, in: run)
 
-                let over = try await run.overBudget(.newPlaylistWithTrack) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.newPlaylistWithTrack)
+                ) {
                     try Self.rightClick(Self.harbor, in: run)
                     try await run.chooseInMenu("Add to playlist")
                     try await run.chooseInMenu("New playlist…")
@@ -93,7 +97,7 @@ struct ListedTrackMenuTests {
         let picked = [Self.harbor, Self.last]
         try await Self.pickedCommand(
             "Play next",
-            as: .playPickedNext,
+            as: .albumDetail(.playPickedNext),
             call: "addPickedNext",
             answer: { run in Self.oweUpNext(picked, in: run) },
             shows: { run in
@@ -107,7 +111,7 @@ struct ListedTrackMenuTests {
     func playOnPickedTracksPlaysThem() async throws {
         try await Self.pickedCommand(
             "Play 2 tracks",
-            as: .playPickedTracks,
+            as: .albumDetail(.playPickedTracks),
             call: "playPickedTracks",
             answer: { run in
                 // Core plays the first picked track and lists the other one
@@ -157,7 +161,9 @@ struct ListedTrackMenuTests {
                 let stars5 = "5 of 5 stars"
                 #expect(try !run.windowWords().contains(stars5))
                 try await run.withKeyFocus {
-                    let over = try await run.overBudget(.rateTrack) {
+                    let over = try await run.overBudget(
+                        .albumDetail(.rateTrack)
+                    ) {
                         try Self.rightClick(rated, in: run)
                         try await run.chooseInMenu("Rate")
                         try await run.chooseInMenu(stars5)
@@ -189,7 +195,7 @@ struct ListedTrackMenuTests {
                     "\(Self.list), \(tracks.map(\.trackId).sorted())"
                 )
                 try await run.checkPlaybackInteraction(
-                    .addPickedToQueue,
+                    .albumDetail(.addPickedToQueue),
                     on: line,
                     call: call,
                     answer: { Self.oweUpNext(tracks, in: run) },
@@ -214,7 +220,9 @@ struct ListedTrackMenuTests {
                 $0[Self.second.trackId] = title
             }
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.saveListedTrackAs) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.saveListedTrackAs)
+                ) {
                     try Self.rightClick(Self.second, in: run)
                     try await run.chooseInMenu("Save as…")
                 }
@@ -239,7 +247,7 @@ extension ListedTrackMenuTests {
             run,
             typeSearch in
             let overAppear = try await run.overBudget(
-                .typeSearchOverPickedTrack,
+                .search(.typeSearchOverPickedTrack),
                 performing: typeSearch
             )
             #expect(try Self.selected(in: run) == [])
@@ -256,7 +264,8 @@ extension ListedTrackMenuTests {
 
             // The search card's list goes.
             try await run.focusSearchField()
-            let overGo = try await run.overBudget(.hideSearchByEscape) {
+            let overGo = try await run.overBudget(.search(.hideSearchByEscape))
+            {
                 try run.key(.escape)
                 try await run.settled("the search card to close") {
                     !run.target.uiStore.showSearchPopover
@@ -272,7 +281,7 @@ extension ListedTrackMenuTests {
     func aListThatAppearsDrawsItsRowsOnceOverAnotherTracksPick() async throws {
         try await Self.searchingWithPick(of: Self.last) { run, typeSearch in
             let over = try await run.overBudget(
-                .typeSearch,
+                .search(.typeSearch),
                 performing: typeSearch
             )
             #expect(try Self.selected(in: run) == [])
@@ -337,7 +346,9 @@ extension ListedTrackMenuTests {
                 try await Self.pick(Self.last, in: run)
                 #expect(try Self.selected(in: run) == [Self.harbor, Self.last])
 
-                let over = try await run.overBudget(.openListedTrackMenu) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.openListedTrackMenu)
+                ) {
                     try Self.rightClick(Self.harbor, in: run)
                 }
                 #expect(
@@ -436,7 +447,9 @@ extension ListedTrackMenuTests {
             try await run.withKeyFocus {
                 try await Self.pick(Self.harbor, in: run)
 
-                let overExtend = try await run.overBudget(.pickTrackRange) {
+                let overExtend = try await run.overBudget(
+                    .albumDetail(.pickTrackRange)
+                ) {
                     try Self.click(Self.last, .shift, in: run)
                 }
                 #expect(
@@ -452,7 +465,9 @@ extension ListedTrackMenuTests {
                     ]
                 )
 
-                let overClear = try await run.overBudget(.clearPickedTracks) {
+                let overClear = try await run.overBudget(
+                    .albumDetail(.clearPickedTracks)
+                ) {
                     try Self.click(Self.second, [], in: run)
                 }
                 #expect(try Self.selected(in: run) == [])
@@ -488,7 +503,7 @@ extension ListedTrackMenuTests {
                 )
 
                 try await run.checkPlaybackInteraction(
-                    .playTrackNext,
+                    .albumDetail(.playTrackNext),
                     on: line,
                     call: RecordedCall(
                         "addPickedNext",
@@ -548,7 +563,9 @@ extension ListedTrackMenuTests {
                         as: .button
                     ) != nil
                 }
-                let over = try await run.overBudget(.openNowPlayingMenu) {
+                let over = try await run.overBudget(
+                    .playback(.openNowPlayingMenu)
+                ) {
                     try run.rightClick(at: spot)
                 }
                 #expect(OpenMenu.lines() == nil)
@@ -567,7 +584,9 @@ extension ListedTrackMenuTests {
             run.app.handle.choiceTracks.change { $0 = .failure(Self.refusal) }
             let queue = try run.control("Queue")
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.refuseDropOnQueueButton) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.refuseDropOnQueueButton)
+                ) {
                     try FakeDrag.drop(
                         TrackDragPayload.encode(
                             [Self.second.trackId],
@@ -607,7 +626,7 @@ extension ListedTrackMenuTests {
             try await run.groupByArtist()
             let queue = try run.control("Queue")
             let over = try await run.overBudget(
-                .dropAlbumsOnQueueButton,
+                .queueAndPlaylists(.dropAlbumsOnQueueButton),
                 settling: "the albums to be queued",
                 until: { !run.calls("addToQueue").isEmpty }
             ) {
@@ -648,7 +667,7 @@ extension ListedTrackMenuTests {
             )
             let queue = try run.control("Queue")
             let over = try await run.overBudget(
-                .dropTracksOnQueueButton,
+                .queueAndPlaylists(.dropTracksOnQueueButton),
                 settling: "the tracks to be queued",
                 until: { !run.calls("addToQueue").isEmpty }
             ) {
@@ -768,7 +787,9 @@ extension ListedTrackMenuTests {
         try run.key(.escape)
         try await run.settled("the menu to close") { OpenMenu.lines() == nil }
 
-        let over = try await run.overBudget(.openListedTrackMenu) {
+        let over = try await run.overBudget(
+            .queueAndPlaylists(.openListedTrackMenu)
+        ) {
             #expect(
                 AXUIElementPerformAction(
                     element,

@@ -26,7 +26,7 @@ extension SaveAsSettingsInteractionTests {
                 with: filenameWithTrackNumber
             )
             try await settings.interact(
-                .addSettingsFilenameValue,
+                .settings(.addSettingsFilenameValue),
                 calls: [RecordedCall("setFilenamePieces", "\(expected)")]
             ) {
                 try settings.click(add)
@@ -56,7 +56,7 @@ extension SaveAsSettingsInteractionTests {
             ]
             settings.app.handle.fakeSettings.answerFolderWrite(with: answer)
             try await settings.interact(
-                .addSettingsFolderValue,
+                .settings(.addSettingsFolderValue),
                 calls: [RecordedCall("setFolderPieces", "\(expected)")]
             ) {
                 try settings.click(add)
@@ -81,7 +81,7 @@ extension SaveAsSettingsInteractionTests {
                 fake.answerFilenameWrite(with: filenameText("Copy C"))
                 fake.answerFilenameWrite(with: filenameText("Copy CD"))
                 try await settings.interact(
-                    .typeSettingsFilename,
+                    .settings(.typeSettingsFilename),
                     calls: [
                         RecordedCall("setFilenamePieces", "\(first)"),
                         RecordedCall("setFilenamePieces", "\(last)"),
@@ -112,7 +112,7 @@ extension SaveAsSettingsInteractionTests {
             fake.answerFolderWrite(with: folderText("Copy LP"))
             try await settings.withKeyFocus {
                 try await settings.interact(
-                    .typeSettingsFolderName,
+                    .settings(.typeSettingsFolderName),
                     calls: [
                         RecordedCall("setFolderPieces", "\(first)"),
                         RecordedCall("setFolderPieces", "\(last)"),
@@ -138,7 +138,7 @@ extension SaveAsSettingsInteractionTests {
                     with: emptyFilename
                 )
                 try await settings.interact(
-                    .clearSettingsFilename,
+                    .settings(.clearSettingsFilename),
                     calls: [RecordedCall("setFilenamePieces", "\(expected)")]
                 ) {
                     try HostedInput.keyDown(.delete, in: settings.window)
@@ -160,7 +160,7 @@ extension SaveAsSettingsInteractionTests {
                 try await removeNameChip(
                     by: .delete,
                     in: editor,
-                    interaction: .deleteSettingsFilenameValue,
+                    interaction: .settings(.deleteSettingsFilenameValue),
                     settings: settings
                 )
             }
@@ -180,7 +180,7 @@ extension SaveAsSettingsInteractionTests {
                 try await removeNameChip(
                     by: .forwardDelete,
                     in: editor,
-                    interaction: .forwardDeleteSettingsFilenameValue,
+                    interaction: .settings(.forwardDeleteSettingsFilenameValue),
                     settings: settings
                 )
             }
@@ -208,7 +208,7 @@ extension SaveAsSettingsInteractionTests {
                     .text(text: "Copy ")
                 ]
                 try await settings.interact(
-                    .undoSettingsFilename,
+                    .settings(.undoSettingsFilename),
                     calls: [
                         RecordedCall("setFilenamePieces", "\(shortened)"),
                         RecordedCall(

@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let refuseSettingsMcpExceptions = exceptions(
-        of: .refuseSettingsMcp,
+        of: .settings(.refuseSettingsMcp),
         [
             (
                 "The form redraws for the pending switch, then the refused write restores it and adds the save error.",

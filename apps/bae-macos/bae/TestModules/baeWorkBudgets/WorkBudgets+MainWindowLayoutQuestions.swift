@@ -19,34 +19,34 @@ extension WorkBudgets {
         .notice(.copyCauses): 0,
         .notice(.copyCausesByScreenReader): 0,
         // Repeats count 247 or 279.
-        .showImportSection: 279,
-        .showLibrarySection: 443,
+        .mainWindow(.showImportSection): 279,
+        .mainWindow(.showLibrarySection): 443,
         // The person's menu and the Playlists pane, as it opens beside the
         // albums, answer them.
-        .openPlaylistsFromPersonMenu: 347,
-        .closeAddDeviceFromPersonMenu: 0,
+        .mainWindow(.openPlaylistsFromPersonMenu): 347,
+        .mainWindow(.closeAddDeviceFromPersonMenu): 0,
         // The person's menu closes and the invite form's sheet opens.
-        .openInviteFromPersonMenu: 446,
+        .mainWindow(.openInviteFromPersonMenu): 446,
         // The main window shows only the person's menu: Settings opens in a
         // window of its own.
-        .openSettingsFromPersonMenu: 49,
-        .leaveSearchField: 0,
+        .mainWindow(.openSettingsFromPersonMenu): 49,
+        .mainWindow(.leaveSearchField): 0,
         // The window takes the display's size in one step
         // (`PointerOutsideWindow`), and each part of it lays out again.
-        .zoomFromTitleBar: 138,
-        .openActivityPanel: 366,
-        .openSettingsWithShortcut: 0,
-        .openStorageManagerFromViewMenu: 0,
-        .syncNowFromFileMenu: 0,
-        .copyLibraryIdFromFileMenu: 0,
-        .openLibraryFolderFromFileMenu: 0,
-        .revealLibraryRefused: 0,
-        .cancelLibraryRename: 0,
-        .reloadLibrariesOnActivation: 0,
-        .openStorageManagerFromActivity: 0,
-        .dropFolderOnLibrary: 30,
-        .dropFolderOnImport: 0,
-        .closeViewMenu: 0,
+        .mainWindow(.zoomFromTitleBar): 138,
+        .mainWindow(.openActivityPanel): 366,
+        .mainWindow(.openSettingsWithShortcut): 0,
+        .mainWindow(.openStorageManagerFromViewMenu): 0,
+        .mainWindow(.syncNowFromFileMenu): 0,
+        .mainWindow(.copyLibraryIdFromFileMenu): 0,
+        .mainWindow(.openLibraryFolderFromFileMenu): 0,
+        .mainWindow(.revealLibraryRefused): 0,
+        .mainWindow(.cancelLibraryRename): 0,
+        .mainWindow(.reloadLibrariesOnActivation): 0,
+        .mainWindow(.openStorageManagerFromActivity): 0,
+        .mainWindow(.dropFolderOnLibrary): 30,
+        .mainWindow(.dropFolderOnImport): 0,
+        .mainWindow(.closeViewMenu): 0,
         // The other library's shell lays out in place of the loading screen.
         // The loading screen and its container each answer seven of these
         // questions. The title bar asks how narrow its search field can get
@@ -54,7 +54,7 @@ extension WorkBudgets {
         // of room. The library's heading counts its controls as a view of
         // their own (MacLibraryHeadingControls), which asks 15 of these
         // questions.
-        .openALibraryUnderRenameLibrary: 720,
+        .mainWindow(.openALibraryUnderRenameLibrary): 720,
         .activity(.openWithProblems): 203,
         .activity(.dismissProblem): 59,
         .activity(.pressPause): 0,
@@ -63,22 +63,22 @@ extension WorkBudgets {
         .activity(.openSubsonicSettings): 0,
         .activity(.openProblem): 8,
         .activity(.lastTransferEnds): 24,
-        .saveLibraryRename: 0,
-        .playFromSidePauseAfterSave: 0,
-        .endSidePauseUnderRenameLibrary: 0,
+        .mainWindow(.saveLibraryRename): 0,
+        .mainWindow(.playFromSidePauseAfterSave): 0,
+        .mainWindow(.endSidePauseUnderRenameLibrary): 0,
         // The window lays out its persistent stack as it switches to
         // MacWelcomeLibraries and resizes to fit it. The stack includes the
         // host of the app's cut-off question, an alert of its own that asks
         // nine of these questions. The closing screen and its container each
         // answer seven.
-        .closeLibrary: 234,
+        .mainWindow(.closeLibrary): 234,
         // The new window lays out the loading screen once.
-        .reopenClosedMainWindow: 68,
+        .mainWindow(.reopenClosedMainWindow): 68,
         // The other library's shell lays out in place of the first one's,
         // with its one album. The library's heading counts its controls as a
         // view of their own (MacLibraryHeadingControls), which asks 30 of
         // these questions.
-        .switchToListedLibrary: 910,
-        .scrollMenuToHighlight: 21,
+        .mainWindow(.switchToListedLibrary): 910,
+        .mainWindow(.scrollMenuToHighlight): 21,
     ]
 }

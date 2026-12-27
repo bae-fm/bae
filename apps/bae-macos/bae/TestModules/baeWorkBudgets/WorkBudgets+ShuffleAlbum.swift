@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let shuffleAlbumTurns = TurnException(
-        interaction: .shuffleAlbum,
+        interaction: .albumDetail(.shuffleAlbum),
         turns: 12,
         reason:
             "the window lays out again at each step as what plays changes, as the track loads and then plays, with shuffle turned on; some runs split the steps over two turns more"
     )
 
     static let shuffleAlbumExceptions = exceptions(
-        of: .shuffleAlbum,
+        of: .albumDetail(.shuffleAlbum),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

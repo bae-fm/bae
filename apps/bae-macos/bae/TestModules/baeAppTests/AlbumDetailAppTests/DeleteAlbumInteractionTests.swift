@@ -43,7 +43,7 @@ struct DeleteAlbumInteractionTests {
                 let delete = try run.button("Delete", of: panel)
 
                 let over = try await run.overBudget(
-                    .deleteAlbum,
+                    .libraryGrid(.deleteAlbum),
                     settling: "the album to leave the grid",
                     until: {
                         run.questionPanel == nil
@@ -89,7 +89,7 @@ struct DeleteAlbumInteractionTests {
                     of: try #require(run.questionPanel)
                 )
                 let over = try await run.overBudget(
-                    .deleteOpenAlbum,
+                    .albumDetail(.deleteOpenAlbum),
                     settling: "the album to leave the grid",
                     until: {
                         run.showsDetail(of: nil)
@@ -142,7 +142,7 @@ struct DeleteAlbumInteractionTests {
                 let delete = try run.button("Delete", of: question)
 
                 let over = try await run.overBudget(
-                    .failDeleteAlbum,
+                    .albumDetail(.failDeleteAlbum),
                     settling: "the alert to show",
                     until: {
                         run.questionPanel.map { $0 !== question } ?? false

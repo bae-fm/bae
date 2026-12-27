@@ -28,7 +28,7 @@ struct GroupedGridInteractionTests {
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
             let over = try await run.overBudget(
-                .groupAlbumsByArtist,
+                .libraryGrid(.groupAlbumsByArtist),
                 settling: "the headings to show",
                 until: { !run.headingSlots().isEmpty }
             ) {
@@ -57,7 +57,7 @@ struct GroupedGridInteractionTests {
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
             let over = try await run.overBudget(
-                .ungroupAlbums,
+                .libraryGrid(.ungroupAlbums),
                 settling: "the headings to go",
                 until: {
                     run.headingSlots().isEmpty
@@ -115,7 +115,7 @@ struct GroupedGridInteractionTests {
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
             let (change, over) = try await run.change(
-                counting: .groupAlbumsByArtist,
+                counting: .libraryGrid(.groupAlbumsByArtist),
                 settling: "the headings to show",
                 until: { !run.headingSlots().isEmpty }
             ) {
@@ -149,7 +149,7 @@ struct GroupedGridInteractionTests {
             try await run.groupByArtist()
 
             let over = try await run.overBudget(
-                .scrollGroupedAlbumGrid,
+                .libraryGrid(.scrollGroupedAlbumGrid),
                 settling: "the strip to show",
                 until: { run.recording.passes().last?.pinned != nil }
             ) {
@@ -172,7 +172,7 @@ struct GroupedGridInteractionTests {
             let heading = try run.middle(of: "Artist")
 
             let over = try await run.overBudget(
-                .openArtistFromGridHeading,
+                .personAndWorkPages(.openArtistFromGridHeading),
                 settling: "the artist's page to open",
                 until: { !uiStore.libraryPages.isEmpty }
             ) {
@@ -199,7 +199,7 @@ struct GroupedGridInteractionTests {
             let point = CGPoint(x: strip.midX, y: strip.midY)
 
             let over = try await run.overBudget(
-                .openArtistFromPinnedStrip,
+                .personAndWorkPages(.openArtistFromPinnedStrip),
                 settling: "the artist's page to open",
                 until: { !uiStore.libraryPages.isEmpty }
             ) {

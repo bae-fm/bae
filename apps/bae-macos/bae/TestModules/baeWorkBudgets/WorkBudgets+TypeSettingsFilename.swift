@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let typeSettingsFilenameTurns = TurnException(
-        interaction: .typeSettingsFilename,
+        interaction: .settings(.typeSettingsFilename),
         turns: 6,
         reason:
             "Focusing the field changes its border, then each saved keystroke lays out the preview."
     )
     static let typeSettingsFilenameExceptions = exceptions(
-        of: .typeSettingsFilename,
+        of: .settings(.typeSettingsFilename),
         [
             (
                 "Focus changes the field border. Each saved keystroke updates the file name field and its preview.",

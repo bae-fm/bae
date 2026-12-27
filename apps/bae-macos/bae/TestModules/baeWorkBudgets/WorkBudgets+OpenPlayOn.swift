@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openPlayOnExceptions = exceptions(
-        of: .openPlayOn,
+        of: .playback(.openPlayOn),
         [
             (
                 "The pointer press dims the button before the picker opens.",
@@ -12,7 +12,7 @@ extension WorkBudgets {
     )
 
     static let pairAirPlayPinThenPasswordExceptions = exceptions(
-        of: .pairAirPlayPinThenPassword,
+        of: .playback(.pairAirPlayPinThenPassword),
         [
             (
                 "The window's sheet turns its field off to show Pairing…, then shows the password the receiver asks for, with a field of its own.",
@@ -33,7 +33,7 @@ extension WorkBudgets {
     )
 
     static let pairAirPlayRefusedPinExceptions = exceptions(
-        of: .pairAirPlayRefusedPin,
+        of: .playback(.pairAirPlayRefusedPin),
         [
             (
                 "The window's sheet turns its field off to show Pairing…, then turns it back on with the line about the refused PIN.",
@@ -54,7 +54,7 @@ extension WorkBudgets {
     )
 
     static let pairAirPlayRefusedPasswordExceptions = exceptions(
-        of: .pairAirPlayRefusedPassword,
+        of: .playback(.pairAirPlayRefusedPassword),
         [
             (
                 "The window's sheet turns its field off to show Pairing…, then turns it back on with the line about the refused password.",

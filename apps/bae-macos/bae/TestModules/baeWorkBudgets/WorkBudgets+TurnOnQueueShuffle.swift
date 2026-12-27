@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let turnOnQueueShuffleExceptions = exceptions(
-        of: .turnOnQueueShuffle,
+        of: .queueAndPlaylists(.turnOnQueueShuffle),
         [
             (
                 "Artwork re-evaluates as the queue or reveal installs the view at its new size.",

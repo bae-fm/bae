@@ -36,14 +36,17 @@ struct AlbumPageReadingTests {
             let segments = try run.elements(of: .tab).sorted { $0.x < $1.x }
             try #require(segments.count == 2)
             albums.releaseFailure.change { $0 = Self.failure }
-            var over = try await run.overBudget(.chooseReleaseThatFails) {
+            var over = try await run.overBudget(
+                .albumDetail(.chooseReleaseThatFails)
+            ) {
                 try run.click(centerOf: segments[1])
             }
             #expect(try run.element(named: "Retry", as: .button) != nil)
             #expect(try !run.windowWords().contains(PageAlbum.track))
 
             albums.releaseFailure.change { $0 = nil }
-            over += try await run.overBudget(.retryAlbumPageRead) {
+            over += try await run.overBudget(.albumDetail(.retryAlbumPageRead))
+            {
                 try run.press("Retry")
             }
             #expect(try run.element(named: "Retry", as: .button) == nil)
@@ -69,7 +72,9 @@ struct AlbumPageReadingTests {
             #expect(try !run.windowWords().contains(PageAlbum.track))
 
             albums.releaseFailure.change { $0 = nil }
-            let over = try await run.overBudget(.retryAlbumPageRead) {
+            let over = try await run.overBudget(
+                .albumDetail(.retryAlbumPageRead)
+            ) {
                 try run.press("Retry")
             }
             #expect(try run.element(named: "Retry", as: .button) == nil)
@@ -96,7 +101,9 @@ struct AlbumPageReadingTests {
             #expect(try !run.windowWords().contains(PageAlbum.track))
 
             albums.releaseFailure.change { $0 = nil }
-            let over = try await run.overBudget(.albumPageReadAgain) {
+            let over = try await run.overBudget(
+                .albumDetail(.albumPageReadAgain)
+            ) {
                 albums.releaseChanged(albumId: PageAlbum.albumId)
             }
             #expect(try run.element(named: "Retry", as: .button) == nil)
@@ -127,7 +134,9 @@ struct AlbumPageReadingTests {
                 try await run.settled("\(left)'s reads to be made")
                 #expect(!run.showsDetail(of: try run.albumId(of: left)))
 
-                let over = try await run.overBudget(.openAlbumDetail) {
+                let over = try await run.overBudget(
+                    .albumDetail(.openAlbumDetail)
+                ) {
                     _ = try await run.click(card: shown)
                     try await run.settled("\(left)'s reads to end")
                     for read in reads {

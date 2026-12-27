@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let toggleSettingsSubsonicExceptions = exceptions(
-        of: .toggleSettingsSubsonic,
+        of: .settings(.toggleSettingsSubsonic),
         [
             (
                 "The pane redraws from separate preferences and server reads as the switch changes and the required-field notices appear.",

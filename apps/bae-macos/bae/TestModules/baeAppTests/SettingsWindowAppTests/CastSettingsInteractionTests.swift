@@ -35,7 +35,7 @@ struct CastSettingsInteractionTests {
             )
             try await settings.withKeyFocus {
                 try await settings.interactHolding(
-                    .playOnSettingsReceiver,
+                    .settings(.playOnSettingsReceiver),
                     call: RecordedCall("castTo", Self.receiver.id)
                 ) {
                     try settings.click(row)
@@ -65,7 +65,7 @@ struct CastSettingsInteractionTests {
             line.hold(call: "receiverDecision")
             try await settings.withKeyFocus {
                 try await settings.interact(
-                    .playOnReceiverWhileItsOwnerDecides,
+                    .settings(.playOnReceiverWhileItsOwnerDecides),
                     calls: [RecordedCall("castTo", Self.receiver.id)]
                 ) {
                     try settings.click(row)
@@ -90,7 +90,7 @@ struct CastSettingsInteractionTests {
             let more = try settings.control("More", role: kAXPopUpButtonRole)
             try await settings.withKeyFocus {
                 try await settings.interact(
-                    .disconnectSettingsReceiver,
+                    .settings(.disconnectSettingsReceiver),
                     calls: [RecordedCall("stopCasting")]
                 ) {
                     try settings.click(more)
@@ -108,7 +108,9 @@ struct CastSettingsInteractionTests {
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
             try await settings.withKeyFocus {
-                try await settings.interact(.showSettingsReceiverDetails) {
+                try await settings.interact(
+                    .settings(.showSettingsReceiverDetails)
+                ) {
                     try settings.click(more)
                     try OpenMenu.press("Details…")
                 } check: {
@@ -141,7 +143,9 @@ struct CastSettingsInteractionTests {
                     "Play on other devices",
                     role: kAXCheckBoxRole
                 )
-                try await settings.interact(.askToDisableSettingsCast) {
+                try await settings.interact(
+                    .settings(.askToDisableSettingsCast)
+                ) {
                     try settings.click(toggle)
                 } check: {
                     let sheet = try #require(settings.window.attachedSheet)
@@ -174,7 +178,7 @@ struct CastSettingsInteractionTests {
                     in: sheet
                 )
                 try await settings.interact(
-                    .confirmDisableSettingsCast,
+                    .settings(.confirmDisableSettingsCast),
                     calls: [RecordedCall("setCastEnabled", "false")]
                 ) {
                     try settings.click(confirm, in: sheet)

@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let typeSearchAfterWheelExceptions = exceptions(
-        of: .typeSearchAfterWheel,
+        of: .search(.typeSearchAfterWheel),
         [
             (
                 "the search field and title bar draw for the text and the result",
@@ -13,7 +13,7 @@ extension WorkBudgets {
         ] + searchListMeasured
     )
     static let deleteTypedSearchAfterWheelExceptions = exceptions(
-        of: .deleteTypedSearchAfterWheel,
+        of: .search(.deleteTypedSearchAfterWheel),
         [
             (
                 "the search field and title bar draw for the text and the result",
@@ -24,11 +24,11 @@ extension WorkBudgets {
         ] + searchListMeasured
     )
     static let focusSearchWithResultsExceptions = exceptions(
-        of: .focusSearchWithResults,
+        of: .search(.focusSearchWithResults),
         searchListMeasured
     )
     static let showSearchByClickExceptions = exceptions(
-        of: .showSearchByClick,
+        of: .search(.showSearchByClick),
         searchListMeasured
     )
 }

@@ -32,7 +32,7 @@ struct AlbumCardInteractionTests {
             let before = TileWork(run.recorder)
 
             let over = try await run.overBudget(
-                .pickAlbumCard,
+                .libraryGrid(.pickAlbumCard),
                 settling: "the card to be picked",
                 until: {
                     try selection.selectedIds == [id]
@@ -66,7 +66,7 @@ struct AlbumCardInteractionTests {
             let before = TileWork(run.recorder)
 
             let over = try await run.overBudget(
-                .unpickAlbumCard,
+                .libraryGrid(.unpickAlbumCard),
                 settling: "the second card to be unpicked",
                 until: {
                     try selection.selectedIds == [first]
@@ -109,7 +109,7 @@ struct AlbumCardInteractionTests {
 
             // Core reads the albums between the two cards.
             let over = try await run.overBudget(
-                .pickAlbumCardRange,
+                .libraryGrid(.pickAlbumCardRange),
                 settling: "the three cards to be picked",
                 until: {
                     try selection.selectedIds == [first, second, third]
@@ -140,7 +140,7 @@ struct AlbumCardInteractionTests {
             // The question takes the Mac's key focus.
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .askToDeleteAlbumFromCardMenu,
+                    .libraryGrid(.askToDeleteAlbumFromCardMenu),
                     settling: "the question to show",
                     until: { run.questionPanel != nil }
                 ) {
@@ -188,7 +188,7 @@ extension AlbumCardInteractionTests {
             let id = try run.albumId(of: top[1])
 
             let over = try await run.overBudget(
-                .openAlbumDetail,
+                .albumDetail(.openAlbumDetail),
                 settling: "the detail of \(top[1]) to open with no card picked",
                 until: {
                     try run.showsDetail(of: id)
@@ -215,7 +215,7 @@ extension AlbumCardInteractionTests {
             try Self.holdCommand(in: run.window)
 
             let opened = try await run.overBudget(
-                .openAlbumDetail,
+                .albumDetail(.openAlbumDetail),
                 settling: "the detail of \(title) to open",
                 until: { run.showsDetail(of: id) }
             ) {
@@ -225,7 +225,7 @@ extension AlbumCardInteractionTests {
             #expect(opened.isEmpty, "\(opened.joined(separator: "\n"))")
 
             let closed = try await run.overBudget(
-                .closeAlbumDetailByCard,
+                .albumDetail(.closeAlbumDetailByCard),
                 settling: "the detail to close",
                 until: { run.showsDetail(of: nil) }
             ) {
@@ -254,7 +254,7 @@ extension AlbumCardInteractionTests {
             let other = try Self.cardMiddle(of: id, under: "artist-2", in: run)
 
             let moved = try await run.overBudget(
-                .switchAlbumDetailToAnotherRow,
+                .albumDetail(.switchAlbumDetailToAnotherRow),
                 settling: "the other card to show open",
                 until: {
                     try run.showsDetail(of: id)
@@ -268,7 +268,7 @@ extension AlbumCardInteractionTests {
             try await Self.showCard(of: id, under: "artist-2", in: run)
             let again = try Self.cardMiddle(of: id, under: "artist-2", in: run)
             let closed = try await run.overBudget(
-                .closeAlbumDetailByCard,
+                .albumDetail(.closeAlbumDetailByCard),
                 settling: "the detail to close",
                 until: {
                     try run.showsDetail(of: nil)
@@ -307,7 +307,7 @@ extension AlbumCardInteractionTests {
             }
 
             let over = try await run.overBudget(
-                .openAlbumFromPersonPage,
+                .personAndWorkPages(.openAlbumFromPersonPage),
                 settling: "the album to open in the grid with no card picked",
                 until: {
                     run.showsDetail(of: opened.id)
@@ -346,7 +346,7 @@ extension AlbumCardInteractionTests {
             let height = try run.slot(of: top, in: before).minY
 
             let (change, over) = try await run.change(
-                counting: .groupAlbumsByArtist,
+                counting: .libraryGrid(.groupAlbumsByArtist),
                 settling: "the grid to group by artist",
                 until: { !run.headingSlots().isEmpty }
             ) {
@@ -372,7 +372,7 @@ extension AlbumCardInteractionTests {
             let title = shared.album.title
             let id = shared.album.id
             let first = try Self.cardMiddle(of: id, under: "artist-1", in: run)
-            try await run.checkBudget(.openAlbumDetail) {
+            try await run.checkBudget(.albumDetail(.openAlbumDetail)) {
                 try run.click(at: first)
                 try await run.settled("the detail to open") {
                     run.showsDetail(of: id)
@@ -383,7 +383,9 @@ extension AlbumCardInteractionTests {
             let shown = try #require(run.recording.passes().last?.detail)
             let other = try Self.cardMiddle(of: id, under: "artist-2", in: run)
 
-            try await run.checkBudget(.switchAlbumDetailToAnotherRow) {
+            try await run.checkBudget(
+                .albumDetail(.switchAlbumDetailToAnotherRow)
+            ) {
                 try run.click(at: other)
                 try await Wait.until("the list to take the other card") {
                     run.calls("listView.setMarkedCards").last?
@@ -423,13 +425,13 @@ extension AlbumCardInteractionTests {
             _ = try await run.click(card: title, then: .open)
             #expect(try Self.openStates(of: title, in: run) == [true])
 
-            try await run.checkBudget(.groupAlbumsByArtist) {
+            try await run.checkBudget(.libraryGrid(.groupAlbumsByArtist)) {
                 try await run.groupByArtist()
             }
             #expect(try Self.openStates(of: title, in: run) == [true])
 
             let closed = try await run.overBudget(
-                .closeAlbumDetailByCard,
+                .albumDetail(.closeAlbumDetailByCard),
                 settling: "the detail to close",
                 until: { run.showsDetail(of: nil) }
             ) {
@@ -450,7 +452,7 @@ extension AlbumCardInteractionTests {
             let id = shared.album.id
             try await run.scroll(to: .end)
             let far = try Self.cardMiddle(of: id, under: "artist-2", in: run)
-            try await run.checkBudget(.openAlbumDetail) {
+            try await run.checkBudget(.albumDetail(.openAlbumDetail)) {
                 try run.click(at: far)
                 try await run.settled("the detail to open") {
                     run.showsDetail(of: id)
@@ -459,7 +461,7 @@ extension AlbumCardInteractionTests {
             #expect(try Self.openStates(of: title, in: run) == [true])
 
             let offset = try #require(run.recording.passes().last).offset
-            try await run.checkBudget(.scrollGroupedAlbumGrid) {
+            try await run.checkBudget(.libraryGrid(.scrollGroupedAlbumGrid)) {
                 try await run.scroll(by: -offset)
             }
             let pass = try #require(run.recording.passes().last)

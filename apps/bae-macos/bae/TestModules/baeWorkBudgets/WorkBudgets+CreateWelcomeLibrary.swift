@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let createWelcomeLibraryTurns = TurnException(
-        interaction: .createWelcomeLibrary,
+        interaction: .welcome(.createWelcomeLibrary),
         turns: 6,
         reason:
             "the name step shows the running create, then the window shows the opening screen and lays out the library as its reads answer"
     )
 
     static let createWelcomeLibraryExceptions = exceptions(
-        of: .createWelcomeLibrary,
+        of: .welcome(.createWelcomeLibrary),
         [
             (
                 "the name step changes its field and buttons to their running state while core creates the library",

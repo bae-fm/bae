@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let showComposersTurns = TurnException(
-        interaction: .showComposers,
+        interaction: .libraryGrid(.showComposers),
         turns: 4,
         reason:
             "the window lays out as the view changes, and again as the new view's list and first page answer"
     )
     static let showComposersExceptions = exceptions(
-        of: .showComposers,
+        of: .libraryGrid(.showComposers),
         [
             (
                 "The Library redraws as the composer list arrives.",

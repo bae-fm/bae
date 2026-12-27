@@ -17,7 +17,7 @@ struct CountedWaitTests {
             // The condition's two body runs stand for the work that a read of
             // the accessibility tree starts, whose amount varies by run.
             let over = try await run.overBudget(
-                .openListedTrackMenu,
+                .queueAndPlaylists(.openListedTrackMenu),
                 settling: "the condition to hold",
                 until: {
                     for _ in 1...2 {

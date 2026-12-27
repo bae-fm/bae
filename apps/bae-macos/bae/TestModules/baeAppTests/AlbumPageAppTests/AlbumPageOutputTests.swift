@@ -28,7 +28,8 @@ struct AlbumPageOutputTests {
             try await run.withKeyFocus {
                 let options = try run.enabledElement(named: "Album options")
                 let asked = run.panels
-                let over = try await run.overBudget(.saveAlbumAs) {
+                let over = try await run.overBudget(.albumDetail(.saveAlbumAs))
+                {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Save as…")
                 }
@@ -50,7 +51,9 @@ struct AlbumPageOutputTests {
             try await run.withKeyFocus {
                 let options = try run.enabledElement(named: "Album options")
                 let asked = run.panels
-                let over = try await run.overBudget(.exportRelease) {
+                let over = try await run.overBudget(
+                    .albumDetail(.exportRelease)
+                ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Export…")
                 }
@@ -68,7 +71,9 @@ struct AlbumPageOutputTests {
         try await PageAlbum.open { run in
             try await run.withKeyFocus {
                 let options = try run.enabledElement(named: "Album options")
-                let over = try await run.overBudget(.manageStorage) {
+                let over = try await run.overBudget(
+                    .storageAction(.manageStorage)
+                ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Manage storage…")
                 }
@@ -121,7 +126,9 @@ struct AlbumPageOutputTests {
             try await run.settled()
             try await run.withKeyFocus {
                 let options = try run.enabledElement(named: "Album options")
-                let over = try await run.overBudget(.openAlbumPageMenu) {
+                let over = try await run.overBudget(
+                    .albumDetail(.openAlbumPageMenu)
+                ) {
                     try run.click(centerOf: options)
                     try await run.settled("the menu to list Shuffle") {
                         OpenMenu.titles().contains("Shuffle")

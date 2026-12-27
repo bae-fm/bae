@@ -212,7 +212,7 @@ struct MacMenuScrollTests {
         #expect(frame.minY >= face.minY - 0.5 && frame.maxY <= face.maxY + 0.5)
         #expect(counter.work(of: "MacMenuFace")?.bodies == 1)
         let over = WorkBudgets.overBudget(
-            .scrollMenuToHighlight,
+            .mainWindow(.scrollMenuToHighlight),
             counter: counter
         )
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

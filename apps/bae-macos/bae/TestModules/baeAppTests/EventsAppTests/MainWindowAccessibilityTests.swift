@@ -31,7 +31,7 @@ struct MainWindowAccessibilityTests {
 
             try await run.withKeyFocus {
                 let queue = try run.middle(of: "Queue")
-                try await run.checkBudget(.openQueuePane) {
+                try await run.checkBudget(.queueAndPlaylists(.openQueuePane)) {
                     try run.click(at: queue)
                 }
                 #expect(
@@ -39,7 +39,7 @@ struct MainWindowAccessibilityTests {
                         == [.titleBar, .section, .sidePane, .playbackBar]
                 )
 
-                try await run.checkBudget(.closeQueuePane) {
+                try await run.checkBudget(.queueAndPlaylists(.closeQueuePane)) {
                     try run.click(at: queue)
                 }
                 #expect(

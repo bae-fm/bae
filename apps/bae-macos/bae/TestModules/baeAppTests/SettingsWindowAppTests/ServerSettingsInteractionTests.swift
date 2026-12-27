@@ -24,7 +24,7 @@ struct ServerSettingsInteractionTests {
                 role: kAXCheckBoxRole
             )
             try await settings.interact(
-                .toggleSettingsSubsonic,
+                .settings(.toggleSettingsSubsonic),
                 calls: [
                     RecordedCall("setSubsonicEnabled", "true")
                 ]
@@ -82,7 +82,7 @@ struct ServerSettingsInteractionTests {
                 try await settings.choose(
                     "Every network",
                     in: "Available on",
-                    .changeSettingsSubsonicNetwork,
+                    .settings(.changeSettingsSubsonicNetwork),
                     calls: [RecordedCall("setSubsonicNetwork", "every")]
                 )
             }
@@ -96,7 +96,7 @@ struct ServerSettingsInteractionTests {
                 try await settings.submit(
                     "4540",
                     field: "Port",
-                    interaction: .changeSettingsSubsonicPort,
+                    interaction: .settings(.changeSettingsSubsonicPort),
                     calls: [RecordedCall("setSubsonicPort", "4540")]
                 ) { () throws in
                     try expectValue("4540", field: "Port", in: settings)
@@ -111,7 +111,7 @@ struct ServerSettingsInteractionTests {
             try await settings.submit(
                 "listener",
                 field: "Username",
-                interaction: .changeSettingsSubsonicName,
+                interaction: .settings(.changeSettingsSubsonicName),
                 calls: [RecordedCall("setSubsonicUsername", "listener")]
             ) { () throws in
                 try expectValue("listener", field: "Username", in: settings)
@@ -150,7 +150,7 @@ struct ServerSettingsInteractionTests {
                 try await settings.submit(
                     "fixture-password",
                     field: "Password",
-                    interaction: .changeSettingsSubsonicPassword,
+                    interaction: .settings(.changeSettingsSubsonicPassword),
                     calls: [
                         RecordedCall("setSubsonicPassword", "fixture-password")
                     ]
@@ -172,7 +172,7 @@ struct ServerSettingsInteractionTests {
                 try await settings.submit(
                     "listener",
                     field: "Username",
-                    interaction: .leaveSettingsSubsonicName,
+                    interaction: .settings(.leaveSettingsSubsonicName),
                     calls: [RecordedCall("setSubsonicUsername", "listener")],
                     key: .tab
                 ) { () throws in
@@ -201,7 +201,7 @@ struct ServerSettingsInteractionTests {
                 let port = try settings.control("Port", role: kAXTextFieldRole)
                 try settings.type("47778", into: port)
                 try await settings.interact(
-                    .changeSettingsMcpPort,
+                    .settings(.changeSettingsMcpPort),
                     calls: [
                         RecordedCall("setMcpServerConfig", "true, 47778")
                     ]
@@ -252,7 +252,7 @@ extension ServerSettingsInteractionTests {
                     try HostedInput.type("word", in: settings.window)
                     try await settings.settled()
                     try await settings.interact(
-                        .changeSettingsSubsonicPassword,
+                        .settings(.changeSettingsSubsonicPassword),
                         calls: [
                             RecordedCall(
                                 "setSubsonicPassword",
@@ -322,7 +322,10 @@ extension ServerSettingsInteractionTests {
                 try settings.nodes().contains { $0.controlName == "Retry" }
             }
             let retry = try settings.control("Retry", role: kAXButtonRole)
-            try await settings.interact(.retryMcpStatusRead, calls: []) {
+            try await settings.interact(
+                .settings(.retryMcpStatusRead),
+                calls: []
+            ) {
                 try settings.click(retry)
             } check: {
                 try settings.expectText("Disabled")
@@ -358,7 +361,9 @@ extension ServerSettingsInteractionTests {
             body: { settings in
                 try settings.expectText(address)
                 let button = try settings.control("Copy", role: kAXButtonRole)
-                try await settings.interact(.copySettingsSubsonicAddress) {
+                try await settings.interact(
+                    .settings(.copySettingsSubsonicAddress)
+                ) {
                     try settings.click(button)
                 } check: {
                     #expect(copied == [address])
@@ -379,7 +384,7 @@ extension ServerSettingsInteractionTests {
                         role: kAXButtonRole
                     )
                     try await settings.interact(
-                        .refuseSettingsTokenCopy,
+                        .settings(.refuseSettingsTokenCopy),
                         calls: [RecordedCall("getMcpToken")]
                     ) {
                         try settings.click(copy)
@@ -419,7 +424,7 @@ extension ServerSettingsInteractionTests {
                     role: kAXCheckBoxRole
                 )
                 try await settings.interact(
-                    .refuseSettingsMcp,
+                    .settings(.refuseSettingsMcp),
                     calls: [
                         RecordedCall("setMcpServerConfig", "true, 47777")
                     ]
@@ -557,7 +562,7 @@ extension ServerSettingsInteractionTests {
                 try await settings.settled()
                 let save = try settings.control("Save", role: kAXButtonRole)
                 try await settings.interact(
-                    .changeSettingsMcpPort,
+                    .settings(.changeSettingsMcpPort),
                     calls: [
                         RecordedCall("setMcpServerConfig", "true, 47778")
                     ]
@@ -589,7 +594,7 @@ extension ServerSettingsInteractionTests {
                         role: kAXButtonRole
                     )
                     try await settings.interact(
-                        .openSettingsServerFailureDetails
+                        .settings(.openSettingsServerFailureDetails)
                     ) {
                         try settings.click(details)
                         _ = try await settings.screen.openSheet()
@@ -619,7 +624,7 @@ extension ServerSettingsInteractionTests {
                     role: kAXButtonRole
                 )
                 try await settings.interact(
-                    .copySettingsMcpToken,
+                    .settings(.copySettingsMcpToken),
                     calls: [RecordedCall("getMcpToken")]
                 ) {
                     try settings.click(copy)
@@ -641,7 +646,7 @@ extension ServerSettingsInteractionTests {
                 )
                 try await settings.settled()
                 try await settings.interact(
-                    .openAboutSettings,
+                    .settings(.openAboutSettings),
                     calls: [RecordedCall("setSubsonicUsername", "listener")]
                 ) {
                     try settings.click(
@@ -680,7 +685,7 @@ extension ServerSettingsInteractionTests {
                     try await settings.submit(
                         "fixture-password",
                         field: "Password",
-                        interaction: .changeSettingsSubsonicPassword,
+                        interaction: .settings(.changeSettingsSubsonicPassword),
                         calls: [
                             RecordedCall(
                                 "setSubsonicPassword",
@@ -700,7 +705,7 @@ extension ServerSettingsInteractionTests {
                     try settings.screen.key(.delete)
                     try await settings.settled()
                     try await settings.interact(
-                        .leaveSettingsSubsonicEmptiedPassword
+                        .settings(.leaveSettingsSubsonicEmptiedPassword)
                     ) {
                         try settings.screen.key(.tab)
                     } check: {
@@ -744,7 +749,7 @@ extension ServerSettingsInteractionTests {
             try settings.expectText(chosen ? "Disabled" : url)
             var drawn = try await DrawnMcpSwitch(in: settings)
             try await settings.interact(
-                .toggleSettingsMcp,
+                .settings(.toggleSettingsMcp),
                 calls: [
                     RecordedCall("setMcpServerConfig", "\(chosen), 47777")
                 ]
@@ -765,7 +770,7 @@ extension ServerSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.automation) { settings in
             var drawn = try await DrawnMcpSwitch(in: settings)
             try await settings.interact(
-                .toggleSettingsMcpWhileSaving,
+                .settings(.toggleSettingsMcpWhileSaving),
                 calls: [
                     RecordedCall("setMcpServerConfig", "true, 47777"),
                     RecordedCall("setMcpServerConfig", "false, 47777"),
@@ -796,7 +801,7 @@ extension ServerSettingsInteractionTests {
                 try await settings.submit(
                     "08080",
                     field: "Port",
-                    interaction: .leaveSettingsSubsonicPort,
+                    interaction: .settings(.leaveSettingsSubsonicPort),
                     calls: [],
                     key: .tab
                 ) { () throws in
@@ -805,7 +810,7 @@ extension ServerSettingsInteractionTests {
                 try await settings.submit(
                     "08081",
                     field: "Port",
-                    interaction: .leaveSettingsSubsonicPort,
+                    interaction: .settings(.leaveSettingsSubsonicPort),
                     calls: [RecordedCall("setSubsonicPort", "8081")],
                     key: .tab
                 ) { () throws in
@@ -832,14 +837,16 @@ extension ServerSettingsInteractionTests {
                 )
                 try await settings.settled()
                 try await settings.interact(
-                    .pauseInSettingsSubsonicPort,
+                    .settings(.pauseInSettingsSubsonicPort),
                     calls: [RecordedCall("setSubsonicPort", "80")]
                 ) {
                     clock.advance(by: CommittedTextField.commitDelay)
                 } check: {
                     try expectValue("080", field: "Port", in: settings)
                 }
-                try await settings.interact(.leaveSettingsSubsonicPort) {
+                try await settings.interact(
+                    .settings(.leaveSettingsSubsonicPort)
+                ) {
                     try HostedInput.keyDown(.tab, in: settings.window)
                 } check: {
                     try expectValue("80", field: "Port", in: settings)
@@ -858,7 +865,7 @@ extension ServerSettingsInteractionTests {
                 try await settings.submit(
                     "08080",
                     field: "Port",
-                    interaction: .changeSettingsMcpPort,
+                    interaction: .settings(.changeSettingsMcpPort),
                     calls: [
                         RecordedCall("setMcpServerConfig", "false, 8080")
                     ]

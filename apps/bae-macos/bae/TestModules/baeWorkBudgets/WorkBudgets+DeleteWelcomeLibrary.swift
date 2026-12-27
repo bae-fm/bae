@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let deleteWelcomeLibraryTurns = TurnException(
-        interaction: .deleteWelcomeLibrary,
+        interaction: .welcome(.deleteWelcomeLibrary),
         turns: 5,
         reason:
             "the confirmation closes, the row shows deletion in progress, and the chooser shows the first-run actions after the list refreshes"
     )
 
     static let deleteWelcomeLibraryExceptions = exceptions(
-        of: .deleteWelcomeLibrary,
+        of: .welcome(.deleteWelcomeLibrary),
         [
             (
                 "the row replaces its menu with progress during deletion and restores it before the refreshed list arrives",

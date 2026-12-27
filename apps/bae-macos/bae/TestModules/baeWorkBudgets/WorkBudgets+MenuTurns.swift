@@ -9,22 +9,22 @@ extension WorkBudgets {
     /// The interactions that open one of bae's menus and change the window
     /// in its default turns.
     static let menuChoiceTurns: [TurnException] = [
-        Interaction.changeSettingsCastFormat,
-        .changeSettingsDownloadLimit,
+        Interaction.settings(.changeSettingsCastFormat),
+        .settings(.changeSettingsDownloadLimit),
         .saveFormat(.changeBitDepth),
         .saveFormat(.changeBitrate),
-        .changeSettingsSideCountdown,
-        .changeSettingsSubsonicNetwork,
-        .changeSettingsTheme,
-        .changeSettingsThemeBesideTheLibrary,
-        .changeSettingsTone,
-        .changeSettingsUploadLimit,
-        .disconnectSettingsReceiver,
+        .settings(.changeSettingsSideCountdown),
+        .settings(.changeSettingsSubsonicNetwork),
+        .settings(.changeSettingsTheme),
+        .settings(.changeSettingsThemeBesideTheLibrary),
+        .settings(.changeSettingsTone),
+        .settings(.changeSettingsUploadLimit),
+        .settings(.disconnectSettingsReceiver),
         .importSettings(.changeDestination),
-        .newPlaylistWithTrack,
-        .playFromHistoryMenu,
-        .removePlaylistEntry,
-        .showPlaylistReadFailure,
+        .queueAndPlaylists(.newPlaylistWithTrack),
+        .history(.playFromHistoryMenu),
+        .queueAndPlaylists(.removePlaylistEntry),
+        .queueAndPlaylists(.showPlaylistReadFailure),
     ]
     .map {
         TurnException(

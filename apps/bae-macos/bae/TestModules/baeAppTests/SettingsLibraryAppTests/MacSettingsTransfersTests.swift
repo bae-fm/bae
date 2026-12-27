@@ -57,7 +57,7 @@ struct MacSettingsTransfersTests {
             try await settings.changeSwitch(
                 "Pause uploads",
                 to: true,
-                .toggleSettingsUploads,
+                .settings(.toggleSettingsUploads),
                 calls: [RecordedCall("setSyncPaused", "true")]
             ) { () throws in
                 try settings.expectLabel(containing: "Uploads paused")
@@ -74,7 +74,7 @@ struct MacSettingsTransfersTests {
         ) { settings in
             let toggle = try settings.expectSwitch("Pause downloads", on: false)
             try await settings.interact(
-                .toggleSettingsDownloads,
+                .settings(.toggleSettingsDownloads),
                 calls: [RecordedCall("setDownloadsPaused", "true")]
             ) {
                 try settings.click(toggle)
@@ -110,7 +110,7 @@ struct MacSettingsTransfersTests {
                 try await settings.changeSwitch(
                     "Pause uploads",
                     to: false,
-                    .toggleSettingsUploads,
+                    .settings(.toggleSettingsUploads),
                     calls: [RecordedCall("setSyncPaused", "false")]
                 ) { () throws in
                     try settings.expectSwitch("Pause downloads", on: true)
@@ -127,7 +127,7 @@ struct MacSettingsTransfersTests {
                 try await settings.choose(
                     "5",
                     in: "Uploads at once",
-                    .changeSettingsUploadLimit,
+                    .settings(.changeSettingsUploadLimit),
                     calls: [RecordedCall("setMaxConcurrentUploads", "5")]
                 ) {
                     try settings.expectChoice("3", in: "Downloads at once")
@@ -143,7 +143,7 @@ struct MacSettingsTransfersTests {
                 try await settings.choose(
                     "1",
                     in: "Downloads at once",
-                    .changeSettingsDownloadLimit,
+                    .settings(.changeSettingsDownloadLimit),
                     calls: [RecordedCall("setMaxConcurrentDownloads", "1")]
                 ) {
                     try settings.expectChoice("3", in: "Uploads at once")

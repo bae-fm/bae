@@ -28,7 +28,7 @@ struct SidePaneInteractionTests {
                 .map { $0.map(\.title) }
             let top = try #require(before.first)
             try await run.checkPlaybackInteraction(
-                .openQueuePane,
+                .queueAndPlaylists(.openQueuePane),
                 on: line,
                 perform: {
                     try run.click(at: point)
@@ -54,7 +54,7 @@ struct SidePaneInteractionTests {
             let before = try #require(run.recording.cardRows().first)
                 .map(\.title)
             try await run.checkPlaybackInteraction(
-                .closeQueuePane,
+                .queueAndPlaylists(.closeQueuePane),
                 on: line,
                 perform: {
                     try run.click(at: point)
@@ -75,7 +75,7 @@ struct SidePaneInteractionTests {
         try await Fixture.openWithGrid(pane: .queue) { run, line in
             let close = try run.middle(of: "Close")
             try await run.checkPlaybackInteraction(
-                .closeSidePane,
+                .queueAndPlaylists(.closeSidePane),
                 on: line,
                 perform: {
                     try run.click(at: close)
@@ -90,7 +90,11 @@ struct SidePaneInteractionTests {
 
     @Test("History in the side pane shows the plays the core lists")
     func historyTabShowsPlays() async throws {
-        try await selectTab("History", from: .queue, as: .selectHistoryTab) {
+        try await selectTab(
+            "History",
+            from: .queue,
+            as: .history(.selectHistoryTab)
+        ) {
             (run: HarnessWindow) throws in
             #expect(try run.lists(FakeHistory.runTitles[0]))
         }
@@ -98,15 +102,22 @@ struct SidePaneInteractionTests {
 
     @Test("Playlists in the side pane shows the empty playlist list")
     func playlistsTabShowsPlaylists() async throws {
-        try await selectTab("Playlists", from: .queue, as: .selectPlaylistsTab)
-        { (run: HarnessWindow) throws in
+        try await selectTab(
+            "Playlists",
+            from: .queue,
+            as: .queueAndPlaylists(.selectPlaylistsTab)
+        ) { (run: HarnessWindow) throws in
             #expect(try run.lists("No playlists"))
         }
     }
 
     @Test("Queue in the side pane returns to the queue rows")
     func queueTabShowsQueue() async throws {
-        try await selectTab("Queue", from: .history, as: .selectQueueTab) {
+        try await selectTab(
+            "Queue",
+            from: .history,
+            as: .queueAndPlaylists(.selectQueueTab)
+        ) {
             (run: HarnessWindow) throws in
             #expect(try run.lists("Queue is empty"))
         }
@@ -118,7 +129,7 @@ struct SidePaneInteractionTests {
         as interaction: Interaction,
         shows: (HarnessWindow) throws -> Void
     ) async throws {
-        let opensHistory = interaction == .selectHistoryTab
+        let opensHistory = interaction == .history(.selectHistoryTab)
         try await Fixture.open(
             pane: tab,
             history: opensHistory
@@ -148,13 +159,16 @@ struct SidePaneInteractionTests {
     func playInQueueCardShowsPause() async throws {
         try await cardPlayback(
             playing: false,
-            interaction: .resumeFromQueueCard
+            interaction: .queueAndPlaylists(.resumeFromQueueCard)
         )
     }
 
     @Test("Pause in the queue card pauses the track and offers Play")
     func pauseInQueueCardShowsPlay() async throws {
-        try await cardPlayback(playing: true, interaction: .pauseFromQueueCard)
+        try await cardPlayback(
+            playing: true,
+            interaction: .queueAndPlaylists(.pauseFromQueueCard)
+        )
     }
 
     private func cardPlayback(playing: Bool, interaction: Interaction)
@@ -230,7 +244,7 @@ struct SidePaneInteractionTests {
             #expect(run.target.uiStore.selectedAlbumId == nil)
             let reveals = RecordedReveals(of: run.target.uiStore)
             try await run.checkPlaybackInteraction(
-                .goToNowPlayingFromQueue,
+                .queueAndPlaylists(.goToNowPlayingFromQueue),
                 on: line,
                 perform: {
                     try run.click(at: point)

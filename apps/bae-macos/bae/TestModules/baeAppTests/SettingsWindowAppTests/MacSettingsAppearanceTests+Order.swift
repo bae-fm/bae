@@ -25,10 +25,14 @@ extension MacSettingsAppearanceTests {
             }
 
             try await chooseDetail("More", in: settings, call: first)
-            try await showPane("About", .openAboutSettings, in: settings)
+            try await showPane(
+                "About",
+                .settings(.openAboutSettings),
+                in: settings
+            )
             try await showPane(
                 "Appearance",
-                .openAppearanceSettings,
+                .settings(.openAppearanceSettings),
                 in: settings
             )
             #expect(
@@ -38,7 +42,11 @@ extension MacSettingsAppearanceTests {
 
             try await chooseDetail("More", in: settings)
             try await chooseDetail("Less", in: settings)
-            try await showPane("About", .openAboutSettings, in: settings)
+            try await showPane(
+                "About",
+                .settings(.openAboutSettings),
+                in: settings
+            )
             #expect(Array(line.calls.all.dropFirst(start)) == [first])
 
             try #require(line.handOnHeld(call: method))
@@ -52,7 +60,7 @@ extension MacSettingsAppearanceTests {
 
             try await showPane(
                 "Appearance",
-                .openAppearanceSettings,
+                .settings(.openAppearanceSettings),
                 in: settings
             )
             #expect(Array(line.calls.all.dropFirst(start)) == [first, second])
@@ -70,7 +78,7 @@ extension MacSettingsAppearanceTests {
     ) async throws {
         let point = try settings.point(of: settings.radio(choice, in: "Detail"))
         try await settings.interact(
-            .changeAlbumDetail,
+            .albumDetail(.changeAlbumDetail),
             calls: call.map { [$0] } ?? []
         ) {
             try HostedInput.click(at: point, in: settings.window)

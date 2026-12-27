@@ -31,7 +31,7 @@ struct PersonPageInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
 
             let over = try await run.overBudget(
-                .openSeeAll,
+                .personAndWorkPages(.openSeeAll),
                 settling: "the whole list of Albums to show",
                 until: { run.session.seeAll != nil }
             ) {
@@ -57,7 +57,7 @@ struct PersonPageInteractionTests {
             }
 
             let over = try await run.overBudget(
-                .goBackFromSeeAll,
+                .personAndWorkPages(.goBackFromSeeAll),
                 settling: "the page to show again",
                 until: { run.session.seeAll == nil }
             ) {
@@ -114,7 +114,7 @@ struct PersonPageInteractionTests {
             }
 
             let over = try await run.overBudget(
-                .goBackFromPersonPage,
+                .personAndWorkPages(.goBackFromPersonPage),
                 settling: "the grid to show again",
                 until: { uiStore.libraryPages.isEmpty }
             ) {
@@ -134,7 +134,7 @@ struct PersonPageInteractionTests {
             let uiStore = run.target.uiStore
 
             let over = try await run.overBudget(
-                .openAlbumFromPersonPage,
+                .personAndWorkPages(.openAlbumFromPersonPage),
                 settling: "the album to open",
                 until: { uiStore.selectedAlbumId != nil }
             ) {

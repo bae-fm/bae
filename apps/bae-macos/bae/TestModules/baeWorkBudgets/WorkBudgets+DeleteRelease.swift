@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let deleteReleaseTurns = TurnException(
-        interaction: .deleteRelease,
+        interaction: .albumDetail(.deleteRelease),
         turns: 16,
         reason:
             "the window lays out again at each step as the alert opens and closes, the release is deleted and the reads answer; some runs split the steps over two turns more"
     )
 
     static let deleteReleaseExceptions = exceptions(
-        of: .deleteRelease,
+        of: .albumDetail(.deleteRelease),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

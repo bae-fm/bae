@@ -32,7 +32,7 @@ struct PersonListInteractionTests {
             let row = try run.middle(of: "Artist")
 
             let over = try await run.overBudget(
-                .pickArtistInList,
+                .personAndWorkPages(.pickArtistInList),
                 settling: "the page of Artist to show",
                 until: { run.session.selectedArtistId != nil }
             ) {
@@ -54,7 +54,7 @@ struct PersonListInteractionTests {
             let row = try run.middle(of: "Composer 01")
 
             let over = try await run.overBudget(
-                .pickComposerInList,
+                .personAndWorkPages(.pickComposerInList),
                 settling: "the page of Composer 01 to show",
                 until: { run.session.selectedComposerId != nil }
             ) {
@@ -121,7 +121,7 @@ struct PersonListInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
 
             let over = try await run.overBudget(
-                .goBackToArtistList,
+                .personAndWorkPages(.goBackToArtistList),
                 settling: "the page to go",
                 until: { run.session.selectedArtistId == nil }
             ) {

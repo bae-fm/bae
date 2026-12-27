@@ -31,7 +31,7 @@ struct LibraryViewInteractionTests {
         try await showView(
             "Artists",
             of: .albums,
-            as: .showArtists,
+            as: .libraryGrid(.showArtists),
             mode: .artists,
             listing: "Artist"
         )
@@ -42,7 +42,7 @@ struct LibraryViewInteractionTests {
         try await showView(
             "Composers",
             of: .artists,
-            as: .showComposers,
+            as: .libraryGrid(.showComposers),
             mode: .composers,
             listing: "Composer 01"
         )
@@ -62,7 +62,7 @@ struct LibraryViewInteractionTests {
             // focus scope.
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .showAlbums,
+                    .libraryGrid(.showAlbums),
                     settling: "the album grid to show",
                     until: {
                         uiStore.libraryBrowserMode == .albums
@@ -85,7 +85,7 @@ struct LibraryViewInteractionTests {
             let direction = try run.middle(of: "Descending")
 
             let over = try await run.overBudget(
-                .reverseAlbumSort,
+                .libraryGrid(.reverseAlbumSort),
                 settling: "the oldest album to be first",
                 until: {
                     run.recording.cardRows().first?.first?.title == "Album 00"
@@ -122,7 +122,7 @@ struct LibraryViewInteractionTests {
             // focus scope.
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .addAlbumSortCriterion,
+                    .libraryGrid(.addAlbumSortCriterion),
                     settling: "the title to be a second criterion",
                     until: {
                         albums.sortCriteria.map(\.field) == [
@@ -174,7 +174,7 @@ struct LibraryViewInteractionTests {
             let direction = try run.middle(of: "Ascending")
 
             let over = try await run.overBudget(
-                .reverseComposerSort,
+                .libraryGrid(.reverseComposerSort),
                 settling: "the composers to reverse",
                 until: {
                     composers.sortCriteria.first?.direction == .descending
@@ -201,7 +201,7 @@ struct LibraryViewInteractionTests {
             let heading = try #require(before.heading)
 
             let over = try await run.overBudget(
-                .scrollAlbumGrid,
+                .libraryGrid(.scrollAlbumGrid),
                 settling: "the grid to have scrolled",
                 until: {
                     (run.recording.passes().last?.offset ?? 0) > before.offset
@@ -333,7 +333,7 @@ extension LibraryViewInteractionTests {
             }
 
             let over = try await run.overBudget(
-                .playAlbumFromCardMenu,
+                .libraryGrid(.playAlbumFromCardMenu),
                 settling: "the second album to play",
                 until: { store.nowPlaying.isPlaying }
             ) {

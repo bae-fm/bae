@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let createPlaylistTurns = TurnException(
-        interaction: .createPlaylist,
+        interaction: .queueAndPlaylists(.createPlaylist),
         turns: 4,
         reason:
             "the list shows the new playlist's row, which arrives before the create returns; then the sheet closes and the pane swaps the list for the new playlist's page, whose head and entries each lay it out again as their reads answer"
     )
 
     static let createPlaylistExceptions = exceptions(
-        of: .createPlaylist,
+        of: .queueAndPlaylists(.createPlaylist),
         [
             // The page's head read and its entries read answer apart: the
             // first body run shows the head, the second shows the entries.

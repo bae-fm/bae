@@ -4,11 +4,11 @@ extension WorkBudgets {
     static let personAndWorkPagesLayoutQuestionTotals: [Interaction: Int] = [
         // The window lays out as the artist's page replaces the grid and as
         // its reads and covers answer. Repeats give the same count.
-        .openArtistFromGridHeading: 586,
+        .personAndWorkPages(.openArtistFromGridHeading): 586,
         // As for a grid heading.
-        .openArtistFromPinnedStrip: 586,
+        .personAndWorkPages(.openArtistFromPinnedStrip): 586,
         // The highest count of repeated runs.
-        .openArtistFromAlbum: 86,
+        .personAndWorkPages(.openArtistFromAlbum): 86,
         // As for the artist's name on the album's page.
         .details(.openArtist): 86,
         // Each of the 12 tiles' places is a view of its own
@@ -17,28 +17,28 @@ extension WorkBudgets {
         // top, and SwiftUI asks each counted view of the new tile
         // (MacArtistAlbumTile, Artwork, ArtworkPicture and
         // StableOptionalText) one question more.
-        .pickArtistInList: 660,
+        .personAndWorkPages(.pickArtistInList): 660,
         // The window lays out again as each read of the page answers. The
         // work's preview is in a stack that lays out each of its rows, so that
         // the sections under it stay where they are, and SwiftUI asks each
         // counted view of the row one question more than in a lazy stack.
-        .pickComposerInList: 187,
+        .personAndWorkPages(.pickComposerInList): 187,
         // Back adds a fresh MacContentUnavailable for the Artists title
         // inside MacLibraryArtistsDetail's full-size frame. SwiftUI asks the title
         // 7 questions, one more than the pane's 6. With 4 each for the page
         // and its background that makes 21 in one turn. CI counted 20–21
         // in one turn, and three repeats counted 21 with no work on the rows.
-        .goBackToArtistList: 21,
+        .personAndWorkPages(.goBackToArtistList): 21,
         // Each tile's place is a view of its own (MacArtistAlbumSlot), whose
         // questions count.
-        .openSeeAll: 1174,
+        .personAndWorkPages(.openSeeAll): 1174,
         // Each tile's place is a view of its own (MacArtistAlbumSlot), whose
         // questions count.
-        .goBackFromSeeAll: 615,
+        .personAndWorkPages(.goBackFromSeeAll): 615,
         // The grid shows again. Its heading counts its controls as a view of
         // their own (MacLibraryHeadingControls), which asks 15 of these
         // questions.
-        .goBackFromPersonPage: 234,
+        .personAndWorkPages(.goBackFromPersonPage): 234,
         .libraryBrowse(.goBackInTheHeadingToAPage): 0,
         .libraryBrowse(.openRow): 0,
         .libraryBrowse(.pressRowWords): 0,
@@ -47,34 +47,34 @@ extension WorkBudgets {
         // and the grid's heading controls, which count as a view of their own
         // (MacLibraryHeadingControls), ask 10 in the runs with the highest
         // total. Repeats give the same count.
-        .openAlbumFromPersonPage: 456,
+        .personAndWorkPages(.openAlbumFromPersonPage): 456,
         // The retried cover's picture view draws, which asks SwiftUI nothing.
-        .retryTileCover: 0,
+        .personAndWorkPages(.retryTileCover): 0,
         // The rows that scroll into view lay out.
-        .scrollPeopleList: 124,
+        .personAndWorkPages(.scrollPeopleList): 124,
         // The list's rows lay out as they take the failure's place.
-        .retryFailedArtists: 93,
+        .personAndWorkPages(.retryFailedArtists): 93,
         // The page's twelve tiles lay out at their new width, and each tile's
         // place (MacArtistAlbumSlot) takes 5 questions.
-        .resizePersonPage: 460,
+        .personAndWorkPages(.resizePersonPage): 460,
         // The twelve tiles lay out in one column fewer and read their covers,
         // and each tile's place takes 10 questions.
-        .resizePersonPageAcrossColumns: 881,
-        .openWorkFromComposerPage: 329,
-        .openPartFromComposerPage: 329,
-        .openPartFromWorkPage: 9,
+        .personAndWorkPages(.resizePersonPageAcrossColumns): 881,
+        .personAndWorkPages(.openWorkFromComposerPage): 329,
+        .personAndWorkPages(.openPartFromComposerPage): 329,
+        .personAndWorkPages(.openPartFromWorkPage): 9,
         // The window lays out in three turns as the grid replaces the work's
         // page, scrolls to the album and opens its detail.
-        .openReleaseFromWorkPage: 444,
+        .personAndWorkPages(.openReleaseFromWorkPage): 444,
         // The window lays out in three turns, as for a release on the work's
         // page. The eight track rows lay out in hosting views of their own,
         // whose views count. Repeats give the same count.
-        .openAlbumFromRecording: 474,
-        .showRecordingCredits: 198,
+        .personAndWorkPages(.openAlbumFromRecording): 474,
+        .personAndWorkPages(.showRecordingCredits): 198,
         // The window lays out in four turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.
         // Repeats give the same count.
-        .backFromWorkPage: 208,
+        .personAndWorkPages(.backFromWorkPage): 208,
         // The question opens in a window of its own, over a page that lays
         // out nothing for it.
         .personPage(.askAboutLink): 0,

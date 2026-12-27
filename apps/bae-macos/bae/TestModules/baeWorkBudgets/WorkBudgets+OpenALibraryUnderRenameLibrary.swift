@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openALibraryUnderRenameLibraryTurns = TurnException(
-        interaction: .openALibraryUnderRenameLibrary,
+        interaction: .mainWindow(.openALibraryUnderRenameLibrary),
         turns: 4,
         reason:
             "The sheet closes, the window shows the loading screen, then the other library's shell, and then that library's empty notice."
     )
 
     static let openALibraryUnderRenameLibraryExceptions = exceptions(
-        of: .openALibraryUnderRenameLibrary,
+        of: .mainWindow(.openALibraryUnderRenameLibrary),
         [
             (
                 "The window shows the loading screen, then the other library's shell.",

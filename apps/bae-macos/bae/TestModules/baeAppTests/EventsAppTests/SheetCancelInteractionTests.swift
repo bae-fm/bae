@@ -33,7 +33,9 @@ struct SheetCancelInteractionTests {
             ) { run in
                 try await run.withKeyFocus {
                     try run.choose("Rename Library…", in: "File")
-                    try await run.editAndCancelNameSheet(.cancelLibraryRename)
+                    try await run.editAndCancelNameSheet(
+                        .mainWindow(.cancelLibraryRename)
+                    )
 
                     try await run.focusSearchField()
                     try await run.settled()
@@ -113,7 +115,7 @@ struct SheetCancelInteractionTests {
                         run.window.attachedSheet != nil
                     }
                     let over = try await run.overBudget(
-                        .openALibraryUnderRenameLibrary
+                        .mainWindow(.openALibraryUnderRenameLibrary)
                     ) {
                         delegate.openLocalLibrary(id: "another-library")
                         try await run.settled("the other library to open") {
@@ -198,7 +200,9 @@ struct SheetCancelInteractionTests {
                     "Edit playlist…",
                     fromMenuAt: CGPoint(x: options.midX, y: options.midY)
                 )
-                try await run.editAndCancelNameSheet(.cancelPlaylistEdit)
+                try await run.editAndCancelNameSheet(
+                    .queueAndPlaylists(.cancelPlaylistEdit)
+                )
 
                 try await run.focusSearchField()
                 try await run.settled()

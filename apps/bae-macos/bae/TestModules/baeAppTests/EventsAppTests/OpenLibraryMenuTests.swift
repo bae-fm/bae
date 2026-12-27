@@ -26,7 +26,8 @@ struct OpenLibraryMenuTests {
                 $0 = .Diagnostic(category: .database, detail: "no list")
             }
             let reads = run.calls("listLibraries").count
-            try await run.checkBudget(.reloadLibrariesOnActivation) {
+            try await run.checkBudget(.mainWindow(.reloadLibrariesOnActivation))
+            {
                 delegate.applicationDidBecomeActive(
                     Notification(
                         name: NSApplication.didBecomeActiveNotification
@@ -81,7 +82,7 @@ struct OpenLibraryMenuTests {
                         #expect(run.calls("closeLibrary").count == 1)
 
                         try await run.checkBudget(
-                            .openWelcomeLibrary
+                            .welcome(.openWelcomeLibrary)
                         ) {
                             try run.key(.two, modifiers: [.command, .shift])
                             try await run.settled("the library to open") {

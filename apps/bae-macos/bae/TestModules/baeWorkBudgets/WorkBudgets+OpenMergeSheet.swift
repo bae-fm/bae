@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openMergeSheetTurns = TurnException(
-        interaction: .openMergeSheet,
+        interaction: .personSheet(.openMergeSheet),
         turns: 4,
         reason:
             "the menu's panel lays out as it opens, and the window lays out again at each step as the sheet opens over the window and the finder's list and count answer"
     )
 
     static let openMergeSheetExceptions = exceptions(
-        of: .openMergeSheet,
+        of: .personSheet(.openMergeSheet),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openLinkCatalogSheetTurns = TurnException(
-        interaction: .openLinkCatalogSheet,
+        interaction: .personSheet(.openLinkCatalogSheet),
         turns: 3,
         reason:
             "the window lays out again at each step as the Link sheet opens over the editor and the catalog's artists answer"
     )
 
     static let openLinkCatalogSheetExceptions = exceptions(
-        of: .openLinkCatalogSheet,
+        of: .personSheet(.openLinkCatalogSheet),
         [
             (
                 "the sheet's views run their bodies again as the sheet opens and as each of its reads answers",

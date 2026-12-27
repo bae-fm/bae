@@ -43,7 +43,7 @@ struct NowPlayingSettingsTests {
                 let mark = calls.all.count
                 line.hold(call: "setVolume")
                 try await run.checkPlaybackInteraction(
-                    .changePlaybackVolume,
+                    .playback(.changePlaybackVolume),
                     on: line
                 ) {
                     #expect(control.accessibilityValue() as? Int == 50)
@@ -96,12 +96,15 @@ struct NowPlayingSettingsTests {
 
     @Test("Mute switches the volume control to Unmute")
     func muteShowsUnmute() async throws {
-        try await changeMute(from: false, interaction: .mutePlayback)
+        try await changeMute(from: false, interaction: .playback(.mutePlayback))
     }
 
     @Test("Unmute switches the volume control to Mute")
     func unmuteShowsMute() async throws {
-        try await changeMute(from: true, interaction: .unmutePlayback)
+        try await changeMute(
+            from: true,
+            interaction: .playback(.unmutePlayback)
+        )
     }
 
     private func changeMute(from muted: Bool, interaction: Interaction)
@@ -139,7 +142,7 @@ struct NowPlayingSettingsTests {
             from: .off,
             to: .context,
             reading: "All",
-            interaction: .repeatContext
+            interaction: .playback(.repeatContext)
         )
     }
 
@@ -149,7 +152,7 @@ struct NowPlayingSettingsTests {
             from: .context,
             to: .track,
             reading: "One",
-            interaction: .repeatTrack
+            interaction: .playback(.repeatTrack)
         )
     }
 
@@ -159,7 +162,7 @@ struct NowPlayingSettingsTests {
             from: .track,
             to: .off,
             reading: "Off",
-            interaction: .repeatOff
+            interaction: .playback(.repeatOff)
         )
     }
 
@@ -197,7 +200,7 @@ struct NowPlayingSettingsTests {
             try await run.withKeyFocus {
                 let point = try run.middle(of: "Play on…")
                 try await run.checkPlaybackInteraction(
-                    .openPlayOn,
+                    .playback(.openPlayOn),
                     on: line,
                     call: RecordedCall("startCastDiscovery", "picker"),
                     perform: {
@@ -286,7 +289,9 @@ extension NowPlayingSettingsTests {
                 shown.controls = .setOnReceiver("Living Room")
                 host.layoutSubtreeIfNeeded()
             }
-            try await component.interact(.dragVolumeAsAReceiverTakesIt) {
+            try await component.interact(
+                .playback(.dragVolumeAsAReceiverTakesIt)
+            ) {
                 try HostedInput.track(
                     in: component.window,
                     at: start,

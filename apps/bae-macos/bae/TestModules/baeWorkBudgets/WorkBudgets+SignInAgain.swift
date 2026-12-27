@@ -35,24 +35,24 @@ extension WorkBudgets {
         ]
 
     static let signInAgainOnResetScreenTurns = TurnException(
-        interaction: .signInAgainOnResetScreen,
+        interaction: .welcome(.signInAgainOnResetScreen),
         turns: 6,
         reason: signInAgainReason
     )
 
     static let signInAgainOnResetScreenExceptions = exceptions(
-        of: .signInAgainOnResetScreen,
+        of: .welcome(.signInAgainOnResetScreen),
         signInAgainBodies
     )
 
     static let signInAgainOnWelcomeTurns = TurnException(
-        interaction: .signInAgainOnWelcome,
+        interaction: .welcome(.signInAgainOnWelcome),
         turns: 6,
         reason: signInAgainReason
     )
 
     static let signInAgainOnWelcomeExceptions = exceptions(
-        of: .signInAgainOnWelcome,
+        of: .welcome(.signInAgainOnWelcome),
         signInAgainBodies
     )
 

@@ -359,7 +359,7 @@ extension QueueTableTests {
             try await run.withKeyFocus {
                 let details = try run.middle(of: "Details")
                 let over = try await run.overBudget(
-                    .showUpcomingFailureDetails
+                    .queueAndPlaylists(.showUpcomingFailureDetails)
                 ) {
                     try await run.pressAndRelease(at: details)
                     try await run.settled("Details to open the alert") {
@@ -386,7 +386,9 @@ extension QueueTableTests {
             playback.upcoming = read
             try await run.withKeyFocus {
                 let retry = try run.middle(of: "Retry")
-                let over = try await run.overBudget(.retryUpcoming) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.retryUpcoming)
+                ) {
                     try await run.pressAndRelease(at: retry)
                 }
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

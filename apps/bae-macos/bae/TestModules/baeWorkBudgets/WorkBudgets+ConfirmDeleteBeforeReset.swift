@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let confirmDeleteBeforeResetExceptions = exceptions(
-        of: .confirmDeleteBeforeReset,
+        of: .welcome(.confirmDeleteBeforeReset),
         [
             (
                 "The confirmation returns the keyboard to the form before the storage read removes the From before the reset section.",

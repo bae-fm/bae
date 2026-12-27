@@ -24,7 +24,7 @@ struct SaveAsSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Embed cover art",
                 to: false,
-                .toggleSettingsEmbedCover,
+                .settings(.toggleSettingsEmbedCover),
                 calls: [RecordedCall("setSaveEmbedCover", "false")]
             )
         }
@@ -36,7 +36,7 @@ struct SaveAsSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Cover image in the folder",
                 to: false,
-                .toggleSettingsCoverFile,
+                .settings(.toggleSettingsCoverFile),
                 calls: [RecordedCall("setSaveCoverFile", "false")]
             )
         }
@@ -49,7 +49,7 @@ struct SaveAsSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Loudness tags",
                 to: false,
-                .toggleSettingsLoudnessTags,
+                .settings(.toggleSettingsLoudnessTags),
                 calls: [RecordedCall("setSaveLoudnessTags", "false")]
             )
         }

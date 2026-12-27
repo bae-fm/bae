@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let playQueuedEntryByDoubleClickExceptions = exceptions(
-        of: .playQueuedEntryByDoubleClick,
+        of: .queueAndPlaylists(.playQueuedEntryByDoubleClick),
         [
             (
                 "The row redraws when it is picked, and the player and queue card show the new artwork.",

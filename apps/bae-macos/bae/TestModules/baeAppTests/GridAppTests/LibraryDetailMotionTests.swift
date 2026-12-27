@@ -103,7 +103,7 @@ struct LibraryDetailMotionTests {
             )
             let before = try #require(recording.passes().last)
             let (change, over) = try await run.change(
-                counting: .closeAlbumDetailByCard,
+                counting: .albumDetail(.closeAlbumDetailByCard),
                 settling: "the detail to close",
                 until: { run.showsDetail(of: nil) }
             ) {

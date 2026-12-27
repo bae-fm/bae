@@ -28,7 +28,8 @@ struct TrackCreditsTests {
         try await Self.open([Self.piano(Self.harbor, by: "Juno Vale")]) {
             run in
             let row = try run.textFrame(Self.harbor.display.title).center
-            var over = try await run.overBudget(.showTrackCredits) {
+            var over = try await run.overBudget(.albumDetail(.showTrackCredits))
+            {
                 try await run.openCredits(at: row)
             }
             try await run.reopenCredits(at: row)
@@ -40,7 +41,9 @@ struct TrackCreditsTests {
             ] {
                 #expect(words.contains(expected), "\(expected): \(words)")
             }
-            over += try await run.overBudget(.openFromTrackCredits) {
+            over += try await run.overBudget(
+                .albumDetail(.openFromTrackCredits)
+            ) {
                 try run.press(name)
             }
             #expect(run.popover == nil)

@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let savePlaylistExceptions = exceptions(
-        of: .savePlaylist,
+        of: .queueAndPlaylists(.savePlaylist),
         [
             (
                 "the page runs once as the sheet closes and once for the new name",

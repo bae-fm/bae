@@ -32,7 +32,7 @@ struct PlaylistInteractionTests {
         try await Fixture.openPlaylists(playlists) { run, line in
             let row = try run.playlistRow(Self.name)
             try await run.checkPlaybackInteraction(
-                .openPlaylist,
+                .queueAndPlaylists(.openPlaylist),
                 on: line,
                 perform: { try run.click(centerOf: row) },
                 shows: { () throws in
@@ -152,7 +152,7 @@ struct PlaylistInteractionTests {
         try await Fixture.openPlaylistPage { run, line in
             let back = try run.middle(of: "Back to Playlists")
             try await run.checkPlaybackInteraction(
-                .backToPlaylists,
+                .queueAndPlaylists(.backToPlaylists),
                 on: line,
                 perform: { try run.click(at: back) },
                 shows: { () throws in
@@ -169,7 +169,7 @@ struct PlaylistInteractionTests {
             try await run.withKeyFocus {
                 let new = try run.middle(of: "New playlist…")
                 try await run.checkPlaybackInteraction(
-                    .openNewPlaylist,
+                    .queueAndPlaylists(.openNewPlaylist),
                     on: line,
                     perform: {
                         try run.click(at: new)
@@ -198,7 +198,7 @@ struct PlaylistInteractionTests {
                     "Create"
                 )
                 try await run.checkPlaybackInteraction(
-                    .createPlaylist,
+                    .queueAndPlaylists(.createPlaylist),
                     on: line,
                     perform: {
                         try run.press(create)
@@ -223,7 +223,7 @@ struct PlaylistInteractionTests {
         try await Fixture.openPlaylistPage { run, line in
             let play = try run.middle(of: "Play")
             try await run.checkPlaybackInteraction(
-                .playPlaylist,
+                .queueAndPlaylists(.playPlaylist),
                 on: line,
                 call: RecordedCall("playPlaylist", "\(Self.id), none, false"),
                 perform: { try run.click(at: play) },
@@ -241,7 +241,7 @@ struct PlaylistInteractionTests {
                     as: .popUpButton
                 )
                 try await run.checkPlaybackInteraction(
-                    .shufflePlaylist,
+                    .queueAndPlaylists(.shufflePlaylist),
                     on: line,
                     call: RecordedCall(
                         "playPlaylist",
@@ -275,7 +275,7 @@ extension PlaylistInteractionTests {
                 try await run.settled()
                 let save = try await run.layerControl(named: "Save", "Save")
                 try await run.checkPlaybackInteraction(
-                    .savePlaylist,
+                    .queueAndPlaylists(.savePlaylist),
                     on: line,
                     perform: {
                         try run.press(save)
@@ -305,7 +305,7 @@ extension PlaylistInteractionTests {
                     as: .popUpButton
                 )
                 try await run.checkPlaybackInteraction(
-                    .deletePlaylist,
+                    .queueAndPlaylists(.deletePlaylist),
                     on: line,
                     perform: {
                         try await Self.holdDelete(
@@ -465,7 +465,7 @@ extension PlaylistInteractionTests {
             try await run.withKeyFocus {
                 let row = try run.textFrame(Self.entries[1])
                 try await run.checkPlaybackInteraction(
-                    .playPlaylistEntry,
+                    .queueAndPlaylists(.playPlaylistEntry),
                     on: line,
                     call: RecordedCall(
                         "playPlaylist",
@@ -486,7 +486,7 @@ extension PlaylistInteractionTests {
                 let last = try run.textFrame(Self.entries[2])
                 var drawn: [[String]] = []
                 try await run.checkPlaybackInteraction(
-                    .movePlaylistEntry,
+                    .queueAndPlaylists(.movePlaylistEntry),
                     on: line,
                     perform: {
                         try run.drag(
@@ -528,7 +528,7 @@ extension PlaylistInteractionTests {
                 let second = try run.textFrame(Self.entries[1]).center
                 let height = try run.textFrame(Self.entries[2]).midY - second.y
                 try await run.checkPlaybackInteraction(
-                    .movePlaylistEntry,
+                    .queueAndPlaylists(.movePlaylistEntry),
                     on: line,
                     perform: {
                         // Three quarters of a row from its own row, the middle
@@ -570,7 +570,7 @@ extension PlaylistInteractionTests {
             try await run.withKeyFocus {
                 let row = try run.textFrame(Self.entries[1])
                 try await run.checkPlaybackInteraction(
-                    .removePlaylistEntry,
+                    .queueAndPlaylists(.removePlaylistEntry),
                     on: line,
                     perform: {
                         try run.rightClick(at: row.center)

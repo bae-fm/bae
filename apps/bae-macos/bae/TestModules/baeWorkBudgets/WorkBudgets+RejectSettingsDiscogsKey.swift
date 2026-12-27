@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let rejectSettingsDiscogsKeyExceptions = exceptions(
-        of: .rejectSettingsDiscogsKey,
+        of: .settings(.rejectSettingsDiscogsKey),
         [
             (
                 "The key section redraws its field and notices while the test submits the key and the refusal replaces the spinner.",

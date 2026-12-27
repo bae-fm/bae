@@ -371,7 +371,10 @@ extension WorkBudgets {
 
     static let peoplePageExceptions: [[Exception]] = [
         exceptions(of: .peoplePage(.openInviteSheet), inviteSheetReruns),
-        exceptions(of: .openInviteFromPersonMenu, inviteSheetReruns),
+        exceptions(
+            of: .mainWindow(.openInviteFromPersonMenu),
+            inviteSheetReruns
+        ),
         exceptions(
             of: .peoplePage(.createInviteWithReturn),
             createInviteReruns

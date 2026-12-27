@@ -131,7 +131,10 @@ struct SidePaneDirectionTests {
             try await run.settled("the card's detail to open") {
                 run.showsDetail(of: id)
             }
-            WorkBudgets.expectWithin(.openAlbumDetail, counter: run.viewWork)
+            WorkBudgets.expectWithin(
+                .albumDetail(.openAlbumDetail),
+                counter: run.viewWork
+            )
             #expect(run.calls("albumHead.setId").last == id)
         }
     }

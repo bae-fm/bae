@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openWelcomeLibraryTurns = TurnException(
-        interaction: .openWelcomeLibrary,
+        interaction: .welcome(.openWelcomeLibrary),
         turns: 5,
         reason:
             "the window shows opening, resizes to the library's size, then lays out the grid and title bar as the first reads answer"
     )
 
     static let openWelcomeLibraryExceptions = exceptions(
-        of: .openWelcomeLibrary,
+        of: .welcome(.openWelcomeLibrary),
         [
             (
                 "the main window switches to opening and then to the library",

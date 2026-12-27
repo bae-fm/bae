@@ -102,7 +102,7 @@ struct TrackLeadBoxTests {
             ),
             size: NSSize(width: 840, height: 40)
         ) { component in
-            try await component.interact(.resumeFromTrackLead) {
+            try await component.interact(.albumDetail(.resumeFromTrackLead)) {
                 try component.click("Play")
             }
         }

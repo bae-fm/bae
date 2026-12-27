@@ -46,7 +46,9 @@ extension AlbumPagePlaybackTests {
                 try run.button(named: "Pause", in: row) != nil
             }
             let pause = try #require(try run.button(named: "Pause", in: row))
-            var over = try await run.overBudget(.pauseFromTrackLead) {
+            var over = try await run.overBudget(
+                .albumDetail(.pauseFromTrackLead)
+            ) {
                 try run.click(at: pause.center)
                 try await run.settled("core to receive the pause") {
                     app.handle.line.calls.all.contains { $0.name == "pause" }
@@ -58,7 +60,8 @@ extension AlbumPagePlaybackTests {
                 try run.button(named: "Play", in: row) != nil
             }
             let resume = try #require(try run.button(named: "Play", in: row))
-            over += try await run.overBudget(.resumeFromTrackLead) {
+            over += try await run.overBudget(.albumDetail(.resumeFromTrackLead))
+            {
                 try run.click(at: resume.center)
                 try await run.settled("core to receive the resume") {
                     app.handle.line.calls.all.contains { $0.name == "resume" }
@@ -98,7 +101,7 @@ extension AlbumPagePlaybackTests {
             let row = try run.trackRow(titledAt: titleFrame)
             let size = row.view.frame.size
 
-            var over = try await run.overBudget(.restOnTrackRow) {
+            var over = try await run.overBudget(.albumDetail(.restOnTrackRow)) {
                 let begun = clock.sleepsBegun
                 try HostedInput.hover(
                     at: row.point,
@@ -112,14 +115,15 @@ extension AlbumPagePlaybackTests {
             #expect(try await run.pageText(title) == titleFrame)
 
             let pause = try #require(try run.button(named: "Pause", in: row))
-            over += try await run.overBudget(.pauseFromTrackLead) {
+            over += try await run.overBudget(.albumDetail(.pauseFromTrackLead))
+            {
                 try run.click(at: pause.center)
                 try await run.settled("core to receive the pause") {
                     app.handle.line.calls.all.contains { $0.name == "pause" }
                 }
             }
 
-            over += try await run.overBudget(.leaveTrackRow) {
+            over += try await run.overBudget(.albumDetail(.leaveTrackRow)) {
                 try HostedInput.leave(row.view, of: run.window)
             }
             #expect(try run.button(named: "Pause", in: row) == nil)

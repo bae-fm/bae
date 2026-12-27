@@ -53,7 +53,7 @@ struct HistoryPaneInteractionTests {
                 let avatar = try run.middle(of: "Your menu", as: .popUpButton)
 
                 let over = try await run.overBudget(
-                    .openHistory,
+                    .history(.openHistory),
                     settling: "History to list the plays",
                     until: {
                         uiStore.showSidePane && uiStore.sidePaneTab == .history
@@ -87,7 +87,7 @@ struct HistoryPaneInteractionTests {
             #expect(try run.lists("Today"))
             #expect(try run.lists("Yesterday"))
 
-            let over = try await run.overBudget(.changeDayInHistory) {
+            let over = try await run.overBudget(.history(.changeDayInHistory)) {
                 dayClock.passMidnight()
             }
 
@@ -111,7 +111,9 @@ struct HistoryPaneInteractionTests {
             let guest = FakeHistory.runGuest
 
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.showHistoryOfPerson) {
+                let over = try await run.overBudget(
+                    .history(.showHistoryOfPerson)
+                ) {
                     try await run.choose(guest.name, fromMenuAt: choice)
                 }
 
@@ -138,7 +140,7 @@ struct HistoryPaneInteractionTests {
             let reveals = RecordedReveals(of: run.target.uiStore)
 
             let over = try await run.overBudget(
-                .openAlbumFromHistoryByDoubleClick,
+                .history(.openAlbumFromHistoryByDoubleClick),
                 settling: "the album of \(title) to open",
                 until: { run.target.uiStore.selectedAlbumId == "album-10" }
             ) {
@@ -160,7 +162,7 @@ struct HistoryPaneInteractionTests {
 
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .openAlbumFromHistoryMenu,
+                    .history(.openAlbumFromHistoryMenu),
                     settling: "the album of \(title) to open",
                     until: { run.target.uiStore.selectedAlbumId == "album-10" }
                 ) {
@@ -190,7 +192,7 @@ struct HistoryPaneInteractionTests {
                 try await run.historyMenuCall(
                     "Play",
                     of: track.display.title,
-                    as: .playFromHistoryMenu,
+                    as: .history(.playFromHistoryMenu),
                     calls: RecordedCall(
                         "playRelease",
                         "\(track.display.releaseId), \(start), false"
@@ -210,7 +212,7 @@ struct HistoryPaneInteractionTests {
     func playNextInTheMenuPutsTheTrackFirst() async throws {
         try await Self.queueCall(
             "Play next",
-            as: .playNextFromHistoryMenu,
+            as: .history(.playNextFromHistoryMenu),
             named: "addPickedNext",
             atFront: true
         )
@@ -220,7 +222,7 @@ struct HistoryPaneInteractionTests {
     func addToQueueInTheMenuPutsTheTrackLast() async throws {
         try await Self.queueCall(
             "Add to queue",
-            as: .addToQueueFromHistoryMenu,
+            as: .history(.addToQueueFromHistoryMenu),
             named: "addPickedToQueue",
             atFront: false
         )
@@ -314,7 +316,7 @@ extension HistoryPaneInteractionTests {
             #expect(run.target.uiStore.alert.errors.isEmpty)
             app.handle.failHistory(plays: nil, count: nil)
 
-            let over = try await run.overBudget(.retryFailedHistory) {
+            let over = try await run.overBudget(.history(.retryFailedHistory)) {
                 try run.pressElement(named: { $0 == "Retry" })
             }
 
@@ -384,7 +386,7 @@ extension HistoryPaneInteractionTests {
             try await run.withKeyFocus {
                 for person in [guest, other] {
                     over += try await run.overBudget(
-                        .chooseHistoryPersonWhileReading
+                        .history(.chooseHistoryPersonWhileReading)
                     ) {
                         try await run.choose(person.name, fromMenuAt: choice)
                     }
@@ -392,7 +394,8 @@ extension HistoryPaneInteractionTests {
                     #expect(try run.playTitles() == titles)
                 }
             }
-            over += try await run.overBudget(.showSecondChosenHistory) {
+            over += try await run.overBudget(.history(.showSecondChosenHistory))
+            {
                 // The first reads of each name are the second choice's: the
                 // app ended the first choice's reads.
                 #expect(app.line.handOn(read: Self.playsRead))
@@ -429,7 +432,7 @@ extension HistoryPaneInteractionTests {
 
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .playPickedFromHistoryMenu
+                    .history(.playPickedFromHistoryMenu)
                 ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Play 2 tracks")

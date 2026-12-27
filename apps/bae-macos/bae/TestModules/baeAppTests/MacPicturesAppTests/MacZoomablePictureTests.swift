@@ -33,7 +33,7 @@ struct MacZoomablePictureTests {
 
             // Two moves, each settled, so that work done again on each
             // move passes a view's budget.
-            try await stage.component.interact(.dragZoomedPicture) {
+            try await stage.component.interact(.picture(.dragZoomedPicture)) {
                 try stage.send(.leftMouseDown, at: middle)
                 let halfway = CGSize(
                     width: Self.move.width / 2,
@@ -53,7 +53,7 @@ struct MacZoomablePictureTests {
             }
             try expect(stage.picture, at: zoomed.origin.moved(by: Self.move))
 
-            try await stage.component.interact(.scrollZoomedPicture) {
+            try await stage.component.interact(.picture(.scrollZoomedPicture)) {
                 try HostedInput.sendScroll(
                     CGSize(
                         width: -Self.move.width,
@@ -88,7 +88,9 @@ struct MacZoomablePictureTests {
             try #expect(stage.picture == zoomed)
             #expect(stage.shown.dismissals == 0)
 
-            try await stage.component.interact(.dragBesideZoomedPicture) {
+            try await stage.component.interact(
+                .picture(.dragBesideZoomedPicture)
+            ) {
                 try stage.send(.leftMouseDown, at: beside)
                 try stage.send(.leftMouseDragged, at: middle)
                 try stage.send(
@@ -116,7 +118,9 @@ struct MacZoomablePictureTests {
             )
 
             // The button stays down, so that the arrow is not yet clicked.
-            try await stage.component.interact(.dragArrowOverZoomedPicture) {
+            try await stage.component.interact(
+                .picture(.dragArrowOverZoomedPicture)
+            ) {
                 try stage.send(.leftMouseDown, at: arrow)
                 try stage.send(
                     .leftMouseDragged,

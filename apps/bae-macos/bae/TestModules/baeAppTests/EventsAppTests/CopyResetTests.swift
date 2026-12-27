@@ -89,7 +89,7 @@ struct CopyResetTests {
     @Test("A library that closes before the decision arrives resets nothing")
     func aLibraryThatClosesFirstResetsNothing() async throws {
         try await Self.open { welcome in
-            try await welcome.count(.closeLibrary) {
+            try await welcome.count(.mainWindow(.closeLibrary)) {
                 // Core's decision is on its way as the person closes the
                 // library.
                 try Self.decide(Self.unsentWork, in: welcome)

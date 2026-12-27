@@ -39,7 +39,7 @@ struct LibraryClosePathsTests {
             let before = try #require(run.recording.passes().last)
             let close = try run.middle(of: "Close")
             let (closed, over) = try await run.change(
-                counting: .closeAlbumDetailByButton,
+                counting: .albumDetail(.closeAlbumDetailByButton),
                 settling: "the detail to close",
                 until: { run.showsDetail(of: nil) }
             ) {
@@ -103,7 +103,7 @@ struct LibraryClosePathsTests {
                     }
                 }
                 let over = WorkBudgets.overBudget(
-                    .closeAlbumDetailByButton,
+                    .albumDetail(.closeAlbumDetailByButton),
                     counter: counter
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -167,7 +167,7 @@ struct LibraryClosePathsTests {
                         }
                     }
                     let over = WorkBudgets.overBudget(
-                        .closeMenuOverClosingDetail,
+                        .albumDetail(.closeMenuOverClosingDetail),
                         counter: counter
                     )
                     #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

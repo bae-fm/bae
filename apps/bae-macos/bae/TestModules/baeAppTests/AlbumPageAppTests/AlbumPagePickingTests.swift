@@ -27,7 +27,7 @@ struct AlbumPagePickingTests {
     func commandClickPicksTheTrack() async throws {
         try await PageAlbum.open { run in
             let row = try run.textFrame(Self.tracks[1])
-            let over = try await run.overBudget(.pickTrack) {
+            let over = try await run.overBudget(.albumDetail(.pickTrack)) {
                 try run.queuedClick(at: row.center, modifiers: .command)
             }
             #expect(try run.pickedTracks(of: Self.tracks) == [Self.tracks[1]])
@@ -44,7 +44,7 @@ struct AlbumPagePickingTests {
                 try run.pickedTracks(of: Self.tracks) == [Self.tracks[0]]
             }
             let third = try run.textFrame(Self.tracks[2])
-            let over = try await run.overBudget(.pickTrackRange) {
+            let over = try await run.overBudget(.albumDetail(.pickTrackRange)) {
                 try run.queuedClick(at: third.center, modifiers: .shift)
             }
             #expect(
@@ -70,7 +70,9 @@ struct AlbumPagePickingTests {
                 try run.pickedTracks(of: Self.tracks) == [Self.tracks[0]]
             }
             let second = try run.textFrame(Self.tracks[1])
-            let over = try await run.overBudget(.clearPickedTracks) {
+            let over = try await run.overBudget(
+                .albumDetail(.clearPickedTracks)
+            ) {
                 try run.queuedClick(at: second.center, modifiers: [])
             }
             #expect(try run.pickedTracks(of: Self.tracks) == [])

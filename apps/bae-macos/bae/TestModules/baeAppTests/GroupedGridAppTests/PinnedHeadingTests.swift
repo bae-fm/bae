@@ -109,7 +109,8 @@ struct PinnedHeadingTests {
             let stacking = GridMotionChecks.stacking([sample])
             #expect(overlaps.isEmpty && stacking.isEmpty, "\(stacking)")
 
-            try await run.checkBudget(.clickDetailOverPinnedStrip) {
+            try await run.checkBudget(.albumDetail(.clickDetailOverPinnedStrip))
+            {
                 try run.click(at: point)
             }
 
@@ -124,7 +125,7 @@ struct PinnedHeadingTests {
             try await run.groupByArtist()
 
             let over = try await run.overBudget(
-                .scrollGroupedAlbumGrid,
+                .libraryGrid(.scrollGroupedAlbumGrid),
                 settling: "the strip to show",
                 until: { run.recording.passes().last?.pinned != nil }
             ) {

@@ -31,7 +31,7 @@ struct MacSettingsImportTests {
             let name = "Identify automatically"
             let toggle = try settings.expectSwitch(name, on: true)
             try await settings.interactHolding(
-                .toggleSettingsIdentify,
+                .settings(.toggleSettingsIdentify),
                 call: RecordedCall("setIdentifyAutomatically", "false")
             ) {
                 try settings.click(toggle)
@@ -83,7 +83,7 @@ struct MacSettingsImportTests {
             try await settings.changeSwitch(
                 "Search MusicBrainz",
                 to: false,
-                .toggleSettingsMusicBrainz,
+                .settings(.toggleSettingsMusicBrainz),
                 calls: [
                     RecordedCall(
                         "setMetadataSourceEnabled",
@@ -106,7 +106,7 @@ struct MacSettingsImportTests {
             try await settings.changeSwitch(
                 "Search Discogs",
                 to: false,
-                .toggleSettingsDiscogs,
+                .settings(.toggleSettingsDiscogs),
                 calls: [
                     RecordedCall("setMetadataSourceEnabled", "discogs, false")
                 ]
@@ -133,7 +133,9 @@ struct MacSettingsImportTests {
                         "Search Discogs",
                         role: kAXCheckBoxRole
                     )
-                    try await settings.interact(.askToDisableSettingsDiscogs) {
+                    try await settings.interact(
+                        .settings(.askToDisableSettingsDiscogs)
+                    ) {
                         try settings.click(toggle)
                     } check: {
                         let sheet = try #require(settings.window.attachedSheet)
@@ -153,7 +155,7 @@ struct MacSettingsImportTests {
         try await SettingsInteractionWindow.open(.import) { settings in
             try await saveKey(
                 "fixture-key",
-                .saveSettingsDiscogsKey,
+                .settings(.saveSettingsDiscogsKey),
                 shows: "Key saved",
                 in: settings
             )
@@ -235,7 +237,7 @@ extension MacSettingsImportTests {
                         in: sheet
                     )
                     try await settings.interact(
-                        .confirmDisableSettingsDiscogs,
+                        .settings(.confirmDisableSettingsDiscogs),
                         calls: [
                             RecordedCall(
                                 "setMetadataSourceEnabled",
@@ -277,7 +279,7 @@ extension MacSettingsImportTests {
                     role: kAXButtonRole
                 )
                 try await settings.interact(
-                    .checkSettingsDiscogsKey,
+                    .settings(.checkSettingsDiscogsKey),
                     calls: [RecordedCall("revalidateDiscogsToken")]
                 ) {
                     try settings.click(check)
@@ -357,7 +359,7 @@ extension MacSettingsImportTests {
             body: { settings in
                 try await saveKey(
                     "refused-key",
-                    .rejectSettingsDiscogsKey,
+                    .settings(.rejectSettingsDiscogsKey),
                     shows: "Invalid key",
                     in: settings
                 )
@@ -405,7 +407,9 @@ extension MacSettingsImportTests {
                     role: kAXButtonRole,
                     in: sheet
                 )
-                try await settings.interact(.cancelDisableSettingsDiscogs) {
+                try await settings.interact(
+                    .settings(.cancelDisableSettingsDiscogs)
+                ) {
                     try settings.click(cancel, in: sheet)
                 } check: {
                     #expect(settings.window.attachedSheet == nil)
@@ -440,7 +444,7 @@ extension MacSettingsImportTests {
                 )
                 let spinner = "Checking the key with Discogs…"
                 try await settings.interact(
-                    .checkSettingsDiscogsKeyWhileReading,
+                    .settings(.checkSettingsDiscogsKeyWhileReading),
                     calls: [RecordedCall("revalidateDiscogsToken")]
                 ) {
                     try settings.click(check)
@@ -591,7 +595,9 @@ extension MacSettingsImportTests {
                     let link = try await settings.screen.layerElement(
                         "get your free API key"
                     )
-                    try await settings.interact(.openSettingsInfoTipLink) {
+                    try await settings.interact(
+                        .settings(.openSettingsInfoTipLink)
+                    ) {
                         try settings.screen.press(link)
                     } check: {
                         #expect(opened == [Self.keyPage])
@@ -653,7 +659,7 @@ extension MacSettingsImportTests {
         check: (NSWindow) throws -> Void = { _ in }
     ) async throws {
         let button = try settings.control(tip, role: kAXButtonRole)
-        try await settings.interact(.openSettingsInfoTip) {
+        try await settings.interact(.settings(.openSettingsInfoTip)) {
             try settings.click(button)
         } check: {
             let popover = try #require(settings.screen.popover)

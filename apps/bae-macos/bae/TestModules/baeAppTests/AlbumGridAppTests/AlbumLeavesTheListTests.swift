@@ -442,7 +442,7 @@ extension AlbumLeavesTheListTests {
             line.hold(read: "AlbumsListViewSubscription")
             let drawnCards = run.recorder.count(of: .cardContent)
             let over = try await run.overBudget(
-                .groupedAlbumLeaves,
+                .libraryGrid(.groupedAlbumLeaves),
                 performing: {
                     try #require(run.handle.albumArea)
                         .changeList(
@@ -521,7 +521,7 @@ extension AlbumLeavesTheListTests {
             let top = try #require(card(open.id))
 
             let over = try await run.overBudget(
-                .albumsArriveAtTheTop,
+                .libraryGrid(.albumsArriveAtTheTop),
                 settling: "the grid to show the new albums",
                 until: { card(first) != nil }
             ) {

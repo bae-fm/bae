@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let refuseSettingsTokenCopyExceptions = exceptions(
-        of: .refuseSettingsTokenCopy,
+        of: .settings(.refuseSettingsTokenCopy),
         [
             (
                 "The form redraws as the token buttons turn off while the token is read, and again as they turn on.",

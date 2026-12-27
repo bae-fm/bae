@@ -33,10 +33,10 @@ extension WorkBudgets {
         .cloudHomeSetup(.leaveNameField): 35,
         // The person's menu closes and the list of providers' sheet opens.
         // MacRadioRows counts each provider's row beside the row's own views.
-        .openCloudHomeSetupFromPersonMenu: 419,
-        .askForCloudHomeFromPersonMenu: 140,
-        .closeCloudHomeFirst: 0,
-        .openSetupFromCloudHomeFirst: 320,
+        .cloudHomeSetup(.openCloudHomeSetupFromPersonMenu): 419,
+        .cloudHomeSetup(.askForCloudHomeFromPersonMenu): 140,
+        .cloudHomeSetup(.closeCloudHomeFirst): 0,
+        .cloudHomeSetup(.openSetupFromCloudHomeFirst): 320,
         // MacRadioRows counts each provider's row beside the row's own views.
         .libraryPane(.openCloudHomeSetup): 373,
     ]

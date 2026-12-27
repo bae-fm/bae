@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let changeSettingsSubsonicPasswordExceptions = exceptions(
-        of: .changeSettingsSubsonicPassword,
+        of: .settings(.changeSettingsSubsonicPassword),
         [
             (
                 "The form redraws while saving, and again when the status arrives with the password saved. Saving makes the password field again, which empties it, and the status then gives it the saved password's dots.",

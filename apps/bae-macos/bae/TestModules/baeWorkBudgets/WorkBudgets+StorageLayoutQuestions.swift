@@ -121,6 +121,6 @@ extension WorkBudgets {
         .storageManager(.refusePause): 0,
         // The case counts in the active app, inside a key focus scope.
         // Repeats give the same count.
-        .manageStorage: 409,
+        .storageAction(.manageStorage): 409,
     ]
 }

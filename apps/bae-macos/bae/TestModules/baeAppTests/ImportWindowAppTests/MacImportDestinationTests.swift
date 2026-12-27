@@ -26,7 +26,9 @@ struct MacImportDestinationTests {
             .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: NSSize(width: 300, height: 100)
         ) { component in
-            try await component.interact(.pressDisabledImportDestination) {
+            try await component.interact(
+                .importPane(.pressDisabledImportDestination)
+            ) {
                 let button = try component.element("Import to")
                 #expect(!button.enabled)
                 try component.click("Import to")

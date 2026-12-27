@@ -186,7 +186,7 @@ struct PlaylistDragTests {
                 // The top of the window, over its title bar.
                 let outside = CGPoint(x: third.midX, y: 4)
                 try await run.checkPlaybackInteraction(
-                    .movePlaylistEntry,
+                    .queueAndPlaylists(.movePlaylistEntry),
                     on: line,
                     perform: {
                         try run.dragAndHold(from: third.center, to: outside)
@@ -249,7 +249,7 @@ extension PlaylistDragTests {
                 in: run
             )
             try await run.checkPlaybackInteraction(
-                .dropTracksIntoPlaylist,
+                .queueAndPlaylists(.dropTracksIntoPlaylist),
                 on: line,
                 perform: {
                     line.hold(call: "insertTracksIntoPlaylist")
@@ -308,7 +308,7 @@ extension PlaylistDragTests {
                 in: run
             )
             try await run.checkPlaybackInteraction(
-                .dropTracksIntoPlaylist,
+                .queueAndPlaylists(.dropTracksIntoPlaylist),
                 on: line,
                 perform: {
                     try drag.hold(in: run.window)
@@ -348,7 +348,7 @@ extension PlaylistDragTests {
             let theirs = run.frame(of: try run.playlistRow("Shared Mix"))
             let drag = Self.drag(at: own.center, in: run)
             try await run.checkPlaybackInteraction(
-                .dropTracksOnPlaylist,
+                .queueAndPlaylists(.dropTracksOnPlaylist),
                 on: line,
                 perform: {
                     try drag.hold(in: run.window)

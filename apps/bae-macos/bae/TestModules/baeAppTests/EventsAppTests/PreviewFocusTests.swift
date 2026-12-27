@@ -31,7 +31,7 @@ struct PreviewFocusTests {
             try await run.withKeyFocus {
                 try await run.focusSearchField()
                 try await Self.startPreview(in: run)
-                try await run.checkBudget(.endPreview) {
+                try await run.checkBudget(.playback(.endPreview)) {
                     run.app.handle.deliverPreview(.idle)
                     try await run.settled("the search field to take the keys") {
                         NSApp.keyWindow === run.window && run.isEditingText
@@ -51,14 +51,16 @@ struct PreviewFocusTests {
                 try await Self.startPreview(in: run)
                 var failed = BridgePlaybackValues.fake(.stopped)
                 failed.failure = .audioOutput(problem: .deviceUnavailable)
-                try await run.checkBudget(.showPlaybackFailureOverPreview) {
+                try await run.checkBudget(
+                    .playback(.showPlaybackFailureOverPreview)
+                ) {
                     run.app.handle.deliverPlayback(failed)
                     try await run.settled("the alert to take the keys") {
                         NSApp.keyWindow?.sheetParent != nil
                     }
                 }
 
-                try await run.checkBudget(.endPreviewUnderAlert) {
+                try await run.checkBudget(.playback(.endPreviewUnderAlert)) {
                     run.app.handle.deliverPreview(.idle)
                     try await run.settled("the alert to show on the window") {
                         run.window.attachedSheet != nil
@@ -69,7 +71,7 @@ struct PreviewFocusTests {
                 let alert = try await run.openSheet()
                 let ok = try run.button("OK", of: alert)
                 try await run.checkInteraction(
-                    .dismissPlaybackFailure,
+                    .playback(.dismissPlaybackFailure),
                     on: run.app.line,
                     call: RecordedCall("dismissPlaybackFailure"),
                     answer: {
@@ -87,7 +89,7 @@ struct PreviewFocusTests {
 
     /// Core starts a preview, whose layer takes the keys from the window.
     private static func startPreview(in run: GridWindow) async throws {
-        try await run.checkBudget(.startPreview) {
+        try await run.checkBudget(.playback(.startPreview)) {
             run.app.handle.deliverPreview(playing)
             try await run.settled("the preview to take the keys") {
                 NSApp.keyWindow !== run.window

@@ -32,7 +32,9 @@ struct AlbumPageTrackMenuTests {
         try await PageAlbum.open { run in
             try await run.withKeyFocus {
                 let row = try run.textFrame(PageAlbum.track)
-                let over = try await run.overBudget(.showTrackCredits) {
+                let over = try await run.overBudget(
+                    .albumDetail(.showTrackCredits)
+                ) {
                     try await run.openCredits(at: row.center)
                 }
                 let work = try await run.layerElement(PageAlbum.work)
@@ -59,7 +61,9 @@ struct AlbumPageTrackMenuTests {
         try await PageAlbum.open { run in
             try await run.withKeyFocus {
                 let row = try run.textFrame(PageAlbum.track)
-                let over = try await run.overBudget(.newPlaylistWithTrack) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.newPlaylistWithTrack)
+                ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Add to playlist")
                     try await run.chooseInMenu("New playlist…")
@@ -87,7 +91,9 @@ struct AlbumPageTrackMenuTests {
         try await PageAlbum.open(playlists: playlists) { run in
             try await run.withKeyFocus {
                 let row = try run.textFrame(PageAlbum.track)
-                let over = try await run.overBudget(.showPlaylistReadFailure) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.showPlaylistReadFailure)
+                ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Add to playlist")
                     try await run.chooseInMenu("Details…")
@@ -123,7 +129,9 @@ struct AlbumPageTrackMenuTests {
                     named: "Cancel",
                     "Cancel"
                 )
-                let over = try await run.overBudget(.cancelNewPlaylist) {
+                let over = try await run.overBudget(
+                    .queueAndPlaylists(.cancelNewPlaylist)
+                ) {
                     try run.press(cancel)
                 }
                 #expect(run.window.attachedSheet == nil)
@@ -148,7 +156,8 @@ extension AlbumPageTrackMenuTests {
             try await run.withKeyFocus {
                 let row = try run.textFrame(PageAlbum.track)
                 let asked = run.panels
-                let over = try await run.overBudget(.saveTrackAs) {
+                let over = try await run.overBudget(.albumDetail(.saveTrackAs))
+                {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Save as…")
                 }
@@ -208,7 +217,9 @@ extension AlbumPageTrackMenuTests {
                     $0 = Self.refusal
                 }
                 let row = try run.textFrame(PageAlbum.track)
-                let over = try await run.overBudget(.refuseTrackSaveName) {
+                let over = try await run.overBudget(
+                    .albumDetail(.refuseTrackSaveName)
+                ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Save as…")
                 }
@@ -232,7 +243,9 @@ extension AlbumPageTrackMenuTests {
                 }
                 run.panels.answer = .save
                 let row = try run.textFrame(PageAlbum.track)
-                let over = try await run.overBudget(.refuseTrackSave) {
+                let over = try await run.overBudget(
+                    .albumDetail(.refuseTrackSave)
+                ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Save as…")
                 }
@@ -273,7 +286,7 @@ extension AlbumPageTrackMenuTests {
                 // The person types a name of their own over the suggested one.
                 panel.nameFieldStringValue = "Harbor mix.flac"
                 let over = try await run.overBudget(
-                    .changeSavePanelFormat,
+                    .albumDetail(.changeSavePanelFormat),
                     settling: "the name to take MP3's extension",
                     until: { panel.nameFieldStringValue == "Harbor mix.mp3" }
                 ) {

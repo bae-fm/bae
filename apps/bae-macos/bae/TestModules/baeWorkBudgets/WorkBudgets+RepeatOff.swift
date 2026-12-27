@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let repeatOffExceptions = exceptions(
-        of: .repeatOff,
+        of: .playback(.repeatOff),
         [
             (
                 "The icon style re-evaluates for its pressed state and for changes to its displayed glyph or tint.",

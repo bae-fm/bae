@@ -35,7 +35,7 @@ struct LibrarySortInteractionTests {
             // focus scope.
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .changeAlbumSortField,
+                    .libraryGrid(.changeAlbumSortField),
                     settling: "the albums to sort by artist",
                     until: {
                         Set(Self.topCards(run)) == Self.singers
@@ -80,7 +80,7 @@ struct LibrarySortInteractionTests {
             let remove = try run.middle(of: "Remove sort criterion")
 
             let over = try await run.overBudget(
-                .removeAlbumSortCriterion,
+                .libraryGrid(.removeAlbumSortCriterion),
                 settling: "the albums to sort by date added",
                 until: { Self.newestFirst(run) }
             ) {
@@ -124,7 +124,7 @@ struct LibrarySortInteractionTests {
             let remove = try run.middle(of: "Remove sort criterion")
 
             let over = try await run.overBudgetOfWhatWaits(
-                .removeAlbumSortCriterion,
+                .libraryGrid(.removeAlbumSortCriterion),
                 settling: "the albums to sort by date added",
                 until: { Self.newestFirst(run) }
             ) {
@@ -161,7 +161,7 @@ struct LibrarySortInteractionTests {
             )
 
             let over = try await run.overBudgetOfWhatWaits(
-                .readComposerSortOverArtists,
+                .libraryGrid(.readComposerSortOverArtists),
                 settling: "the composers' new sort to be read",
                 until: {
                     composers.shown?.sortCriteria.first?.direction
@@ -181,7 +181,7 @@ struct LibrarySortInteractionTests {
             let direction = try run.middle(of: "Ascending")
 
             let over = try await run.overBudget(
-                .reverseArtistSort,
+                .libraryGrid(.reverseArtistSort),
                 settling: "the artists to reverse",
                 until: {
                     run.target.libraryBrowseSession.artists.sortCriteria.first?
@@ -207,7 +207,7 @@ struct LibrarySortInteractionTests {
             // focus scope.
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .changeArtistSortField,
+                    .libraryGrid(.changeArtistSortField),
                     settling: "the artists to sort by album count",
                     until: {
                         run.target.libraryBrowseSession.artists.sortCriteria

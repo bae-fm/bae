@@ -67,7 +67,7 @@ struct NowPlayingBarTests {
                 let calls = line.calls
                 let mark = calls.all.count
                 try await run.checkPlaybackInteraction(
-                    .changePlaybackVolume,
+                    .playback(.changePlaybackVolume),
                     on: line
                 ) {
                     try HostedInput.track(
@@ -119,7 +119,7 @@ struct NowPlayingBarTests {
                     )
                 )
                 try await run.checkPlaybackInteraction(
-                    .openNowPlayingMenu,
+                    .playback(.openNowPlayingMenu),
                     on: line,
                     perform: {
                         try run.rightClick(at: run.frame(of: button).center)
@@ -161,7 +161,7 @@ struct NowPlayingBarTests {
         ) { run in
             let queue = try run.control("Queue")
             let over = try await run.overBudget(
-                .dropAlbumsOnQueueButton,
+                .queueAndPlaylists(.dropAlbumsOnQueueButton),
                 settling: "the albums to be queued",
                 until: { !run.calls("addToQueue").isEmpty }
             ) {
@@ -246,7 +246,7 @@ struct NowPlayingBarTests {
             )
             let reveals = RecordedReveals(of: run.target.uiStore)
             try await run.checkPlaybackInteraction(
-                .goToNowPlaying,
+                .playback(.goToNowPlaying),
                 on: line,
                 perform: {
                     try run.click(at: run.frame(of: button).center)

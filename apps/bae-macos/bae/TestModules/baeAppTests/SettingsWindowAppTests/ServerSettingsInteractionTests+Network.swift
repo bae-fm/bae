@@ -94,7 +94,7 @@ extension SettingsInteractionWindow {
     /// it.
     fileprivate func openNetworkMenu(listing lines: [String]) async throws {
         let popUp = try control("Available on", role: kAXPopUpButtonRole)
-        try await interact(.openSettingsSubsonicNetworkMenu) {
+        try await interact(.settings(.openSettingsSubsonicNetworkMenu)) {
             try click(popUp)
             try await settled("the menu to open") { OpenMenu.lines() != nil }
         } check: {

@@ -36,7 +36,7 @@ struct WelcomeCodeInteractionTests {
             try await welcome.withKeyFocus {
                 try await Self.enter(Codes.restoreCode, into: welcome)
                 try await welcome.countPress(
-                    .restoreFromCode,
+                    .welcome(.restoreFromCode),
                     "Continue",
                     closesSheet: true
                 ) {
@@ -64,7 +64,7 @@ struct WelcomeCodeInteractionTests {
                     into: welcome
                 )
                 try await welcome.countPress(
-                    .readRestoreCodeWithoutKey,
+                    .welcome(.readRestoreCodeWithoutKey),
                     "Continue"
                 ) {
                     try welcome.control("Add") != nil
@@ -94,7 +94,7 @@ struct WelcomeCodeInteractionTests {
                 try await welcome.settle {
                     try welcome.control("Add")?.enabled == true
                 }
-                try await welcome.countPress(.addS3Key, "Add") {
+                try await welcome.countPress(.welcome(.addS3Key), "Add") {
                     !welcome.calls("restoreFromCode").isEmpty
                 }
             }
@@ -111,7 +111,8 @@ struct WelcomeCodeInteractionTests {
         try await Self.open { welcome in
             try await welcome.withKeyFocus {
                 try await Self.enter(Codes.inviteCode, into: welcome)
-                try await welcome.countPress(.readInvite, "Continue") {
+                try await welcome.countPress(.welcome(.readInvite), "Continue")
+                {
                     try welcome.control("Join") != nil
                 }
                 let words = try welcome.words()
@@ -129,7 +130,7 @@ struct WelcomeCodeInteractionTests {
             welcome.host.line.hold(call: "joinWithInvite")
             try await welcome.withKeyFocus {
                 try await Self.askName(welcome)
-                try await welcome.countPress(.joinLibrary, "Join") {
+                try await welcome.countPress(.welcome(.joinLibrary), "Join") {
                     try welcome.words().contains(Codes.confirmation)
                 }
                 #expect(
@@ -197,7 +198,10 @@ struct WelcomeCodeInteractionTests {
             welcome.host.line.hold(call: "joinWithPairing")
             try await welcome.withKeyFocus {
                 try await Self.enter(Codes.pairingCode, into: welcome)
-                try await welcome.countPress(.readPairingCode, "Continue") {
+                try await welcome.countPress(
+                    .welcome(.readPairingCode),
+                    "Continue"
+                ) {
                     try welcome.words().contains(Codes.confirmation)
                 }
                 #expect(
@@ -216,7 +220,10 @@ struct WelcomeCodeInteractionTests {
     @Test("Restore on a saved code opens its restore step")
     func restoreOnASavedCodeShowsItsStep() async throws {
         try await Self.open(savedCodes: true) { welcome in
-            try await welcome.countPress(.openSavedCodeRestore, "Restore") {
+            try await welcome.countPress(
+                .welcome(.openSavedCodeRestore),
+                "Restore"
+            ) {
                 try welcome.words()
                     .contains("Restore from iCloud Keychain")
             }
@@ -232,7 +239,8 @@ struct WelcomeCodeInteractionTests {
             try await welcome.settle {
                 try welcome.control("Back") != nil
             }
-            try await welcome.countPress(.restoreSavedCode, "Restore") {
+            try await welcome.countPress(.welcome(.restoreSavedCode), "Restore")
+            {
                 !welcome.calls("restoreFromSavedCode").isEmpty
             }
             #expect(welcome.calls("restoreFromSavedCode") == ["library-9"])
@@ -244,7 +252,7 @@ struct WelcomeCodeInteractionTests {
         try await Self.open(savedCodes: true) { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openLibraryMenu()
-                try await welcome.count(.askToDeleteSavedCode) {
+                try await welcome.count(.welcome(.askToDeleteSavedCode)) {
                     try OpenMenu.press("Delete…")
                 } until: {
                     welcome.window.attachedSheet != nil
@@ -263,7 +271,7 @@ struct WelcomeCodeInteractionTests {
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove("Delete…")
                 try await welcome.countPress(
-                    .confirmDeleteSavedCode,
+                    .welcome(.confirmDeleteSavedCode),
                     "Delete"
                 ) {
                     try welcome.control("Restore") == nil
@@ -284,7 +292,7 @@ extension WelcomeCodeInteractionTests {
             try await welcome.withKeyFocus {
                 try await Self.askName(welcome)
                 try await welcome.countPress(
-                    .joinLeavingNoJoinUnderWay,
+                    .welcome(.joinLeavingNoJoinUnderWay),
                     "Join"
                 ) {
                     try welcome.shows("Something went wrong.")

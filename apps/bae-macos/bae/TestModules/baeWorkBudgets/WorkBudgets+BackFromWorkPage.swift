@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let backFromWorkPageTurns = TurnException(
-        interaction: .backFromWorkPage,
+        interaction: .personAndWorkPages(.backFromWorkPage),
         turns: 7,
         reason:
             "the window lays out as the composer's page takes the work's place and as each of its sections, rows and pictures answers"
     )
 
     static let backFromWorkPageExceptions = exceptions(
-        of: .backFromWorkPage,
+        of: .personAndWorkPages(.backFromWorkPage),
         [
             (
                 "the composer's page and its own pictures draw as it takes its place and as its sections and rows answer",

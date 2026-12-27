@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let toggleSettingsMcpExceptions = exceptions(
-        of: .toggleSettingsMcp,
+        of: .settings(.toggleSettingsMcp),
         [
             (
                 "The form redraws for the pending switch, the stored preferences and the end of the save.",
@@ -24,7 +24,7 @@ extension WorkBudgets {
     )
 
     static let toggleSettingsMcpWhileSavingExceptions = exceptions(
-        of: .toggleSettingsMcpWhileSaving,
+        of: .settings(.toggleSettingsMcpWhileSaving),
         [
             (
                 "The switch turns on and off again, the status shows the server start and stop, and the form redraws for each pending switch and each save's write.",

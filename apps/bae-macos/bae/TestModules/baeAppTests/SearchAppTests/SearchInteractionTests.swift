@@ -30,7 +30,7 @@ struct SearchInteractionTests {
                 #expect(!run.isEditingText)
 
                 let over = try await run.overBudget(
-                    .focusSearchFromViewMenu,
+                    .search(.focusSearchFromViewMenu),
                     settling: "the search field to take the keys",
                     until: { run.isEditingText }
                 ) {
@@ -51,7 +51,7 @@ struct SearchInteractionTests {
                 let field = try #require(try run.elements(of: .textField).first)
 
                 let over = try await run.overBudget(
-                    .focusSearchByClick,
+                    .search(.focusSearchByClick),
                     settling: "the search field to take the keys",
                     until: { run.isEditingText }
                 ) {
@@ -71,7 +71,7 @@ struct SearchInteractionTests {
             try await run.withKeyFocus {
                 try await type(
                     query,
-                    as: .typeSearch,
+                    as: .search(.typeSearch),
                     in: run,
                     line: line,
                     clock: clock
@@ -97,7 +97,7 @@ struct SearchInteractionTests {
             try await run.withKeyFocus {
                 try await type(
                     query,
-                    as: .typeSearchWithNoMatches,
+                    as: .search(.typeSearchWithNoMatches),
                     in: run,
                     line: line,
                     clock: clock
@@ -124,7 +124,7 @@ struct SearchInteractionTests {
                 // The grid rests once the detail's spring has: its last pass
                 // runs no motion.
                 let (change, over) = try await run.change(
-                    counting: .openSearchAlbum,
+                    counting: .search(.openSearchAlbum),
                     settling: "the picked album to be in view, open, at rest",
                     until: { restsOpen(title, in: run) }
                 ) {
@@ -167,7 +167,7 @@ struct SearchInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .openSearchAlbumFromImport,
+                    .search(.openSearchAlbumFromImport),
                     settling: "the picked album to be in view, open",
                     until: {
                         run.target.uiStore.activeSection == .library
@@ -211,7 +211,7 @@ struct SearchInteractionTests {
                 // The grid scrolls the album into view, opens its detail, reads
                 // its tracks and scrolls the row into view, then says so.
                 let over = try await run.overBudget(
-                    .openSearchTrack,
+                    .search(.openSearchTrack),
                     settling: "the track's row to be revealed",
                     until: { run.recording.has(.trackRevealed, since: mark) }
                 ) {
@@ -241,7 +241,7 @@ struct SearchInteractionTests {
         let artist = SearchFixture.guest
         try await openPage(
             artist.name,
-            as: .openSearchArtist,
+            as: .search(.openSearchArtist),
             calls: [.init("personHead.setId", artist.personId)]
         )
     }
@@ -251,7 +251,7 @@ struct SearchInteractionTests {
         let composer = SearchFixture.people.composers[0]
         try await openPage(
             composer.name,
-            as: .openSearchComposer,
+            as: .search(.openSearchComposer),
             calls: [.init("personHead.setId", composer.personId)]
         )
     }
@@ -261,7 +261,7 @@ struct SearchInteractionTests {
         let work = SearchFixture.people.works[0].work
         try await openPage(
             work.title,
-            as: .openSearchWork,
+            as: .search(.openSearchWork),
             calls: [
                 .init("workHead.setId", work.workId),
                 .init("workParts.setId", work.workId),
@@ -310,7 +310,7 @@ extension SearchInteractionTests {
                 let overInCard = try await clickKeepingResults(
                     of: query,
                     at: CGPoint(x: heading.midX, y: heading.midY),
-                    as: .clickInSearchResults,
+                    as: .search(.clickInSearchResults),
                     in: run
                 )
                 // The magnifying glass before the field's text is above the
@@ -318,12 +318,12 @@ extension SearchInteractionTests {
                 let overOnField = try await clickKeepingResults(
                     of: query,
                     at: CGPoint(x: field.minX - 8, y: field.midY),
-                    as: .clickSearchFieldWithResults,
+                    as: .search(.clickSearchFieldWithResults),
                     in: run
                 )
 
                 let overBeside = try await run.overBudget(
-                    .clickBesideSearchResults,
+                    .search(.clickBesideSearchResults),
                     settling: "the card to hide and the field to give up keys",
                     until: {
                         !run.target.uiStore.showSearchPopover
@@ -368,7 +368,7 @@ extension SearchInteractionTests {
                 #expect(run.isEditingText)
 
                 let over = try await run.overBudget(
-                    .typeSearchAfterWheel,
+                    .search(.typeSearchAfterWheel),
                     settling: "the results of \(query + typed) to show",
                     until: { showsResults(for: query + typed, in: run) }
                 ) {
@@ -412,7 +412,7 @@ extension SearchInteractionTests {
                 try await run.settled("the search to wait for the pause")
 
                 let over = try await run.overBudget(
-                    .deleteTypedSearchAfterWheel,
+                    .search(.deleteTypedSearchAfterWheel),
                     settling: "the results of \(query) to show",
                     until: { showsResults(for: query, in: run) }
                 ) {
@@ -449,7 +449,7 @@ extension SearchInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .replaceSearchWithSpace,
+                    .search(.replaceSearchWithSpace),
                     settling: "the results of \(query) to hide",
                     until: { !run.target.uiStore.showSearchPopover }
                 ) {
@@ -502,7 +502,7 @@ extension SearchInteractionTests {
                 #expect(try !listsFarAlbumResult(run))
 
                 let over = try await run.overBudget(
-                    .focusSearchWithResults,
+                    .search(.focusSearchWithResults),
                     settling: "the results of \(query + typed) to show",
                     until: {
                         run.isEditingText
@@ -547,7 +547,7 @@ extension SearchInteractionTests {
                 // and the app answers the press before the release, as it
                 // does while the person holds the button.
                 let over = try await run.overBudget(
-                    .openSearchAlbum,
+                    .search(.openSearchAlbum),
                     settling: "the picked album to be in view, open, at rest",
                     until: { restsOpen(title, in: run) }
                 ) {
@@ -591,7 +591,7 @@ extension SearchInteractionTests {
                 let over = try await clickKeepingResults(
                     of: query,
                     at: CGPoint(x: field.minX + 8, y: field.midY),
-                    as: .clickSearchFieldWithResults,
+                    as: .search(.clickSearchFieldWithResults),
                     in: run
                 )
 

@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let changeAlbumDetailTurns = TurnException(
-        interaction: .changeAlbumDetail,
+        interaction: .albumDetail(.changeAlbumDetail),
         turns: 3,
         reason:
             "The form lays out after the pending choice, the stored configuration and the end of the pending write."
     )
     static let changeAlbumDetailExceptions = exceptions(
-        of: .changeAlbumDetail,
+        of: .albumDetail(.changeAlbumDetail),
         [
             (
                 "The Detail row and both radio marks draw the pending choice, the stored configuration and the end of the pending write.",

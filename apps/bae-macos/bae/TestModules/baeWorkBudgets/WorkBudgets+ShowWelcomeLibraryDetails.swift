@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let showWelcomeLibraryDetailsTurns = TurnException(
-        interaction: .showWelcomeLibraryDetails,
+        interaction: .welcome(.showWelcomeLibraryDetails),
         turns: 4,
         reason:
             "the menu closes, the popover lays out with a spinner, then lays out the sync status once the standing read returns"
     )
 
     static let showWelcomeLibraryDetailsExceptions = exceptions(
-        of: .showWelcomeLibraryDetails,
+        of: .welcome(.showWelcomeLibraryDetails),
         [
             (
                 "the details box and its rows replace their spinner with the library's last known sync status",

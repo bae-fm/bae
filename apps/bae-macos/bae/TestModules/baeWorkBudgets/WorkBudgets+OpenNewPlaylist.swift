@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openNewPlaylistExceptions = exceptions(
-        of: .openNewPlaylist,
+        of: .queueAndPlaylists(.openNewPlaylist),
         [
             (
                 "the + draws pressed and released under the pointer",

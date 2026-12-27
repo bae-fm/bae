@@ -24,7 +24,7 @@ struct CardMenuQueueInteractionTests {
     func addToQueueOnACardsMenu() async throws {
         try await queueTheThirdAlbum(
             "Add to queue",
-            as: .addAlbumToQueueFromCardMenu
+            as: .libraryGrid(.addAlbumToQueueFromCardMenu)
         )
     }
 
@@ -32,7 +32,7 @@ struct CardMenuQueueInteractionTests {
     func addNextOnACardsMenu() async throws {
         try await queueTheThirdAlbum(
             "Add next",
-            as: .addAlbumNextFromCardMenu
+            as: .libraryGrid(.addAlbumNextFromCardMenu)
         )
     }
 
@@ -48,7 +48,7 @@ struct CardMenuQueueInteractionTests {
             let store = run.target.playbackStore
 
             let over = try await run.overBudget(
-                .playAlbumFromCardMenu,
+                .libraryGrid(.playAlbumFromCardMenu),
                 settling: "the album to play",
                 until: { store.nowPlaying.isPlaying }
             ) {
@@ -89,7 +89,7 @@ struct CardMenuQueueInteractionTests {
             // The menu takes the Mac's key focus for its life.
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .openCardOptionsMenu,
+                    .libraryGrid(.openCardOptionsMenu),
                     settling: "the card's menu to open",
                     until: { OpenMenu.lines() != nil }
                 ) {
@@ -147,7 +147,8 @@ struct CardMenuQueueInteractionTests {
         let page = GridLibraryFixture.albums[2]
         let ids = page.page.trackList.trackGroups.flatMap(\.tracks).map(\.id)
         let command =
-            interaction == .addAlbumNextFromCardMenu ? "addNext" : "addToQueue"
+            interaction == .libraryGrid(.addAlbumNextFromCardMenu)
+            ? "addNext" : "addToQueue"
         try await GridWindow.openFake(
             .landscape,
             handle: try GridLibraryFixture.handle(

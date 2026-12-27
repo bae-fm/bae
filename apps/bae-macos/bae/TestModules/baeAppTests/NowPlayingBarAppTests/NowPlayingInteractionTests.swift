@@ -22,7 +22,7 @@ struct NowPlayingInteractionTests {
     func playShowsPause() async throws {
         try await playPause(
             label: "Play",
-            interaction: .resumeNowPlaying,
+            interaction: .playback(.resumeNowPlaying),
             command: "resume"
         )
     }
@@ -31,7 +31,7 @@ struct NowPlayingInteractionTests {
     func pauseShowsPlay() async throws {
         try await playPause(
             label: "Pause",
-            interaction: .pauseNowPlaying,
+            interaction: .playback(.pauseNowPlaying),
             command: "pause"
         )
     }
@@ -74,7 +74,7 @@ struct NowPlayingInteractionTests {
         try await step(
             "Next",
             command: "nextTrack",
-            interaction: .nextTrack,
+            interaction: .playback(.nextTrack),
             to: Fixture.next
         )
     }
@@ -84,7 +84,7 @@ struct NowPlayingInteractionTests {
         try await step(
             "Previous",
             command: "previousTrack",
-            interaction: .previousTrack,
+            interaction: .playback(.previousTrack),
             to: Fixture.previous
         )
     }
@@ -128,7 +128,7 @@ struct NowPlayingInteractionTests {
             let point = try run.middle(of: "Previous")
             #expect(try run.lists("0:05"))
             try await run.checkPlaybackInteraction(
-                .restartTrack,
+                .playback(.restartTrack),
                 on: line,
                 call: RecordedCall("previousTrack")
             ) {
@@ -166,7 +166,10 @@ struct NowPlayingInteractionTests {
             )
             let mark = line.calls.all.count
             let position = Int64(Fixture.current.durationMs / 2)
-            try await run.checkPlaybackInteraction(.seekNowPlaying, on: line) {
+            try await run.checkPlaybackInteraction(
+                .playback(.seekNowPlaying),
+                on: line
+            ) {
                 playback.timeline.owe(
                     Fixture.line(for: Fixture.current, at: position, seeks: 1)
                 )
@@ -203,7 +206,7 @@ struct NowPlayingInteractionTests {
             #expect(run.target.uiStore.selectedAlbumId == nil)
             let reveals = RecordedReveals(of: run.target.uiStore)
             try await run.checkPlaybackInteraction(
-                .goToNowPlaying,
+                .playback(.goToNowPlaying),
                 on: line,
                 perform: {
                     try run.click(at: point)

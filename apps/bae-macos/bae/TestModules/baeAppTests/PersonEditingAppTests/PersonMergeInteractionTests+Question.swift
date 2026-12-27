@@ -177,7 +177,7 @@ extension PersonMergeInteractionTests {
                 }
 
                 let over = try await run.overBudget(
-                    .cancelMergeQuestion,
+                    .personSheet(.cancelMergeQuestion),
                     settling: "the question to close",
                     until: { run.window.attachedSheet == nil }
                 ) {
@@ -210,7 +210,7 @@ extension PersonMergeInteractionTests {
                 let choice = try run.radio("Composer 01", in: sheet)
 
                 let over = try await run.overBudget(
-                    .pickKeptName,
+                    .personSheet(.pickKeptName),
                     settling: "Composer 01 to be chosen",
                     until: {
                         try run.chosenNames(in: sheet) == ["Composer 01"]

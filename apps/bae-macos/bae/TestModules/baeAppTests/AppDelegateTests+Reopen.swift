@@ -61,7 +61,7 @@ extension AppDelegateTests {
             second.isKeyWindow
         }
         WorkBudgets.expectWithin(
-            .reopenClosedMainWindow,
+            .mainWindow(.reopenClosedMainWindow),
             counter: recorder.viewWork
         )
         #expect(

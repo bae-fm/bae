@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let removeHoveredQueueEntryExceptions = exceptions(
-        of: .removeHoveredQueueEntry,
+        of: .queueAndPlaylists(.removeHoveredQueueEntry),
         [
             (
                 "The row shows Remove on hover. If the table reuses the cell, the row then shows the next track under the pointer.",

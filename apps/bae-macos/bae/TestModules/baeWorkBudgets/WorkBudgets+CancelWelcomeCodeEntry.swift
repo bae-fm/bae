@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let cancelWelcomeCodeEntryTurns = TurnException(
-        interaction: .cancelWelcomeCodeEntry,
+        interaction: .welcome(.cancelWelcomeCodeEntry),
         turns: 3,
         reason:
             "the code sheet closes and the library and saved-code listings update the welcome"
     )
 
     static let cancelWelcomeCodeEntryExceptions = exceptions(
-        of: .cancelWelcomeCodeEntry,
+        of: .welcome(.cancelWelcomeCodeEntry),
         [
             (
                 "the welcome receives its library and saved-code listings when the sheet closes",

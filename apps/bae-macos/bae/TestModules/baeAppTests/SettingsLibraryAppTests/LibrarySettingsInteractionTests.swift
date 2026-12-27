@@ -145,7 +145,9 @@ struct LibrarySettingsInteractionTests {
                 role: kAXButtonRole
             )
             try await settings.withKeyFocus {
-                try await settings.interact(.showLibraryFolderRefused) {
+                try await settings.interact(
+                    .settings(.showLibraryFolderRefused)
+                ) {
                     try settings.click(show)
                     try await settings.settled("the alert to open") {
                         settings.window.attachedSheet != nil

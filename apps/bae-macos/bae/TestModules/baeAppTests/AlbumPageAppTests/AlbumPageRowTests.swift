@@ -27,7 +27,8 @@ struct AlbumPageRowTests {
         let clock = ManualClock()
         try await PageAlbum.open(debounceClock: clock) { run in
             let row = try run.trackRow(PageAlbum.tracks[1])
-            var over = try await run.overBudget(.passOverTrackRow) {
+            var over = try await run.overBudget(.albumDetail(.passOverTrackRow))
+            {
                 let begun = clock.sleepsBegun
                 try HostedInput.hover(
                     at: row.point,
@@ -48,7 +49,7 @@ struct AlbumPageRowTests {
             clock.advance(by: .milliseconds(49))
             try await run.settled()
             #expect(try run.button(named: "Play", in: row) == nil)
-            over += try await run.overBudget(.restOnTrackRow) {
+            over += try await run.overBudget(.albumDetail(.restOnTrackRow)) {
                 clock.advance(by: .milliseconds(1))
             }
             #expect(try run.button(named: "Play", in: row) != nil)
@@ -68,7 +69,8 @@ struct AlbumPageRowTests {
                 $0.listTracks(4)
                 $0.trackList.revealedPlace = Self.place(row: 90)
             }
-            let over = try await run.overBudget(.shortenTrackList) {
+            let over = try await run.overBudget(.albumDetail(.shortenTrackList))
+            {
                 albums.replacePages(of: PageAlbum.albumId, with: shorter)
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -82,12 +84,13 @@ struct AlbumPageRowTests {
             let built = try Self.identities(in: run.window)
             let row = try run.trackRow("Track Title 1").view
             let wide = row.frame.width
-            var over = try await run.overBudget(.resizeAlbumPage) {
+            var over = try await run.overBudget(.albumDetail(.resizeAlbumPage))
+            {
                 run.window.setContentSize(NSSize(width: 1_000, height: 900))
             }
             #expect(row.frame.width < wide)
             #expect(try Self.identities(in: run.window) == built)
-            over += try await run.overBudget(.resizeAlbumPage) {
+            over += try await run.overBudget(.albumDetail(.resizeAlbumPage)) {
                 run.window.setContentSize(NSSize(width: 1_400, height: 900))
             }
             #expect(row.frame.width == wide)
@@ -113,7 +116,7 @@ struct AlbumPageRowTests {
             let other = try Self.flashFill(run, of: PageAlbum.tracks[2])
             #expect(flashed.animationKeys() == nil)
             #expect(flashed.opacity == 0)
-            let over = try await run.overBudget(.flashTrackRow) {
+            let over = try await run.overBudget(.albumDetail(.flashTrackRow)) {
                 run.target.uiStore.flashTrack(PageAlbum.trackId(1))
             }
             let fade = try #require(
@@ -133,16 +136,17 @@ struct AlbumPageRowTests {
         try await WindowAlbum.open(edit: Self.listLongSide) { run, _ in
             try await run.openPage(of: PageAlbum.title)
             let top = try Self.identities(in: run.window)
-            var over = try await run.overBudget(.scrollAlbumPage) {
+            var over = try await run.overBudget(.albumDetail(.scrollAlbumPage))
+            {
                 try await run.scrollWheel(by: 1_200)
             }
             let down = try Self.identities(in: run.window)
             #expect(down.isStrictSuperset(of: top))
-            over += try await run.overBudget(.scrollAlbumPage) {
+            over += try await run.overBudget(.albumDetail(.scrollAlbumPage)) {
                 try await run.scrollWheel(by: -1_200)
             }
             #expect(try Self.identities(in: run.window) == down)
-            over += try await run.overBudget(.scrollAlbumPage) {
+            over += try await run.overBudget(.albumDetail(.scrollAlbumPage)) {
                 try await run.scrollWheel(by: 1_200)
             }
             #expect(try Self.identities(in: run.window) == down)

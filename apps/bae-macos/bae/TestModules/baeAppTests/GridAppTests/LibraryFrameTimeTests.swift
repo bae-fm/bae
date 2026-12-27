@@ -58,7 +58,7 @@ struct LibraryFrameTimeTests {
                 let before = try #require(run.recording.passes().last)
                 let columns = GridMotionChecks.topRow(before).count
                 let (change, over) = try await run.change(
-                    counting: .fullWidthFromViewMenu,
+                    counting: .libraryGrid(.fullWidthFromViewMenu),
                     settling: "the cards to take more columns",
                     until: {
                         guard let pass = run.recording.passes().last else {

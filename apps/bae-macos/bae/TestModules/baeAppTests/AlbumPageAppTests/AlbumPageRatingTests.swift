@@ -16,7 +16,7 @@ struct AlbumPageRatingTests {
     @Test("Stars chosen in the album menu's Rate show on the page")
     func ratingTheAlbumShowsItsStars() async throws {
         try await changeStars(
-            .rateAlbum,
+            .albumDetail(.rateAlbum),
             from: nil,
             to: .four,
             visible: "4 of 5 stars"
@@ -26,7 +26,7 @@ struct AlbumPageRatingTests {
     @Test("Clear rating in the album menu's Rate takes the stars off the page")
     func clearingTheAlbumsRatingTakesItsStarsOff() async throws {
         try await changeStars(
-            .clearAlbumRating,
+            .albumDetail(.clearAlbumRating),
             from: .three,
             to: nil,
             visible: "3 of 5 stars"
@@ -35,18 +35,18 @@ struct AlbumPageRatingTests {
 
     @Test("Add heart in the album's menu draws a heart on the page once")
     func heartingTheAlbumDrawsAHeartOnce() async throws {
-        try await changeHeart(.heartAlbum, to: true)
+        try await changeHeart(.albumDetail(.heartAlbum), to: true)
     }
 
     @Test("Remove heart in the album's menu takes the heart off the page once")
     func unheartingTheAlbumTakesTheHeartOffOnce() async throws {
-        try await changeHeart(.unheartAlbum, to: false)
+        try await changeHeart(.albumDetail(.unheartAlbum), to: false)
     }
 
     @Test("Stars chosen in a track menu's Rate show on its row")
     func ratingATrackShowsItsStars() async throws {
         try await changeStars(
-            .rateTrack,
+            .albumDetail(.rateTrack),
             track: 0,
             from: nil,
             to: .four,
@@ -57,7 +57,7 @@ struct AlbumPageRatingTests {
     @Test("Clear rating in a track menu's Rate takes the stars off its row")
     func clearingATracksRatingTakesItsStarsOff() async throws {
         try await changeStars(
-            .clearTrackRating,
+            .albumDetail(.clearTrackRating),
             track: 1,
             from: .three,
             to: nil,
@@ -67,12 +67,12 @@ struct AlbumPageRatingTests {
 
     @Test("Add heart in a track's menu draws a heart on its row once")
     func heartingATrackDrawsAHeartOnce() async throws {
-        try await changeHeart(.heartTrack, track: 2, to: true)
+        try await changeHeart(.albumDetail(.heartTrack), track: 2, to: true)
     }
 
     @Test("Remove heart in a track's menu takes the heart off its row once")
     func unheartingATrackTakesTheHeartOffOnce() async throws {
-        try await changeHeart(.unheartTrack, track: 3, to: false)
+        try await changeHeart(.albumDetail(.unheartTrack), track: 3, to: false)
     }
 
     @Test("Add heart in a playlist row's menu draws the choice once")
@@ -92,7 +92,7 @@ struct AlbumPageRatingTests {
             var commands: [String] = []
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
-                    .heartListedTrack,
+                    .albumDetail(.heartListedTrack),
                     call: RecordedCall(
                         "setHearted",
                         "\(target(track)), true"

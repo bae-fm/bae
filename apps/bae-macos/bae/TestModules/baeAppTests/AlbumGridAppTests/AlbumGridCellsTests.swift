@@ -40,7 +40,7 @@ struct AlbumGridCellsTests {
             var unread: CGRect?
 
             let over = try await run.overBudget(
-                .scrollAlbumGridToUnreadRows,
+                .libraryGrid(.scrollAlbumGridToUnreadRows),
                 performing: {
                     try await run.scroll(to: .end)
                     let placeholder = try #require(

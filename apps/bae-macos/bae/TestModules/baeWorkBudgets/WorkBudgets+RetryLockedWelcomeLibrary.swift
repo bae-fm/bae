@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let retryLockedWelcomeLibraryTurns = TurnException(
-        interaction: .retryLockedWelcomeLibrary,
+        interaction: .welcome(.retryLockedWelcomeLibrary),
         turns: 5,
         reason:
             "the keychain screen gives way to opening and the window resizes and lays out the library when its first reads answer"
     )
 
     static let retryLockedWelcomeLibraryExceptions = exceptions(
-        of: .retryLockedWelcomeLibrary,
+        of: .welcome(.retryLockedWelcomeLibrary),
         [
             (
                 "the main window switches to opening and then to the library",

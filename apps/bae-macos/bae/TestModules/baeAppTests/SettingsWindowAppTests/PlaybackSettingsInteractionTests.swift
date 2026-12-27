@@ -31,7 +31,7 @@ struct PlaybackSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Pause between sides and discs",
                 to: true,
-                .toggleSettingsSidePause,
+                .settings(.toggleSettingsSidePause),
                 calls: [RecordedCall("setPauseBetweenSides", "true")]
             ) { () throws in
                 #expect(
@@ -56,7 +56,7 @@ struct PlaybackSettingsInteractionTests {
                 try await settings.choose(
                     "After 15 seconds",
                     in: "Resume automatically",
-                    .changeSettingsSideCountdown,
+                    .settings(.changeSettingsSideCountdown),
                     calls: [RecordedCall("setSidePauseCountdown", "seconds15")]
                 )
             }
@@ -69,7 +69,7 @@ struct PlaybackSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Restore on launch",
                 to: true,
-                .toggleSettingsRestorePlayback
+                .settings(.toggleSettingsRestorePlayback)
             )
         }
     }
@@ -83,7 +83,7 @@ struct PlaybackSettingsInteractionTests {
                 selected: false
             )
             try await settings.interact(
-                .changeSettingsLoudness,
+                .settings(.changeSettingsLoudness),
                 calls: [RecordedCall("setLoudness", "track")]
             ) {
                 try settings.click(radio)
@@ -110,7 +110,7 @@ struct PlaybackSettingsInteractionTests {
             )
             try await settings.withKeyFocus {
                 try await settings.interact(
-                    .refuseSettingsLoudness,
+                    .settings(.refuseSettingsLoudness),
                     calls: [RecordedCall("setLoudness", "off")]
                 ) {
                     try settings.click(off)
@@ -152,7 +152,7 @@ struct PlaybackSettingsInteractionTests {
             )
             line.hold(call: "setLoudness")
             try await settings.interact(
-                .replaceSettingsLoudness,
+                .settings(.replaceSettingsLoudness),
                 calls: [
                     RecordedCall("setLoudness", "off"),
                     RecordedCall("setLoudness", "track"),
@@ -186,7 +186,7 @@ struct PlaybackSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Play on other devices",
                 to: true,
-                .enableSettingsCast,
+                .settings(.enableSettingsCast),
                 calls: [RecordedCall("setCastEnabled", "true")]
             ) {
                 try settings.expectChoice("MP3", in: "Convert to")
@@ -203,7 +203,7 @@ struct PlaybackSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Play on other devices",
                 to: false,
-                .disableSettingsCast,
+                .settings(.disableSettingsCast),
                 calls: [RecordedCall("setCastEnabled", "false")]
             ) { () throws in
                 #expect(
@@ -225,7 +225,7 @@ struct PlaybackSettingsInteractionTests {
                 try await settings.choose(
                     "WAV (lossless)",
                     in: "Convert to",
-                    .changeSettingsCastFormat,
+                    .settings(.changeSettingsCastFormat),
                     calls: [RecordedCall("setCastTranscodeFormat", "wav")]
                 )
             }

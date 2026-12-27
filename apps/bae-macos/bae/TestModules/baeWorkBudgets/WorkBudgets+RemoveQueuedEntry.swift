@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let removeQueuedEntryExceptions = exceptions(
-        of: .removeQueuedEntry,
+        of: .queueAndPlaylists(.removeQueuedEntry),
         [
             (
                 "Artwork re-evaluates as the queue or reveal installs the view at its new size.",

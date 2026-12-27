@@ -28,7 +28,7 @@ extension SheetCancelInteractionTests {
                     "the sheet's Rename"
                 )
                 run.app.line.hold(call: "renameLibrary")
-                try await run.checkBudget(.saveLibraryRename) {
+                try await run.checkBudget(.mainWindow(.saveLibraryRename)) {
                     try run.press(rename)
                     try await run.settled("the rename to be asked for") {
                         run.calls("renameLibrary").count == 1
@@ -64,7 +64,7 @@ extension SheetCancelInteractionTests {
 
                 try await run.focus()
                 try await run.checkInteraction(
-                    .playFromSidePauseAfterSave,
+                    .mainWindow(.playFromSidePauseAfterSave),
                     on: run.app.line,
                     call: RecordedCall("resume")
                 ) {
@@ -85,7 +85,9 @@ extension SheetCancelInteractionTests {
                 try run.choose("Rename Library…", in: "File")
                 let sheet = try await run.openSheet()
 
-                try await run.checkBudget(.endSidePauseUnderRenameLibrary) {
+                try await run.checkBudget(
+                    .mainWindow(.endSidePauseUnderRenameLibrary)
+                ) {
                     run.app.handle.deliverPlayback(.fake(.stopped))
                 }
                 #expect(try !run.lists(Self.sidePause.title()))

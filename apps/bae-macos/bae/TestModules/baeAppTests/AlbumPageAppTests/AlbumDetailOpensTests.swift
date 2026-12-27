@@ -53,7 +53,7 @@ struct AlbumDetailOpensTests {
                 // The interaction ends when the app settles. Reading the
                 // accessibility tree starts SwiftUI transactions of its own.
                 let over = WorkBudgets.overBudget(
-                    .openAlbumDetail,
+                    .albumDetail(.openAlbumDetail),
                     counter: counter
                 )
                 let heights = run.recording.passes().dropFirst(before)

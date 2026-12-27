@@ -115,7 +115,10 @@ struct LibrarySessionTests {
         try await app.settle {
             try shows("Album 02", in: app.window)
         }
-        WorkBudgets.expectWithin(.switchToListedLibrary, counter: app.counter)
+        WorkBudgets.expectWithin(
+            .mainWindow(.switchToListedLibrary),
+            counter: app.counter
+        )
         #expect(try !shows("Album 01", in: app.window))
         #expect(person(in: app) == "Person of second")
         #expect(

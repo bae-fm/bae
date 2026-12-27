@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let editPersonTurns = TurnException(
-        interaction: .editPerson,
+        interaction: .personSheet(.editPerson),
         turns: 4,
         reason:
             "the window lays out again at each step as the editor opens over the window and reads the person's text, pictures and records"
     )
 
     static let editPersonExceptions = exceptions(
-        of: .editPerson,
+        of: .personSheet(.editPerson),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
@@ -34,7 +34,7 @@ extension WorkBudgets {
     )
 
     static let savePersonExceptions = exceptions(
-        of: .savePerson,
+        of: .personSheet(.savePerson),
         [
             (
                 "Save turns off as its write starts and on again as the write ends, before the sheet closes",

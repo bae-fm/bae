@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let confirmDisableSettingsDiscogsExceptions = exceptions(
-        of: .confirmDisableSettingsDiscogs,
+        of: .settings(.confirmDisableSettingsDiscogs),
         [
             (
                 "The confirmation returns focus to the form, then the settings read and the key check redraw the switched-off key section.",

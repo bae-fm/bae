@@ -47,7 +47,7 @@ struct WelcomeInteractionTests {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             let titles = try await welcome.withKeyFocus {
                 try await welcome.countPress(
-                    .showAddLibraryMenu,
+                    .welcome(.showAddLibraryMenu),
                     "Add library…",
                     role: "AXPopUpButton"
                 )
@@ -66,7 +66,7 @@ struct WelcomeInteractionTests {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             let row = try #require(try welcome.libraryRow(Self.library.title))
             try await welcome.withKeyFocus {
-                try await welcome.count(.openWelcomeLibrary) {
+                try await welcome.count(.welcome(.openWelcomeLibrary)) {
                     try welcome.click(row)
                 } until: {
                     welcome.app.libraryIsOpen
@@ -87,7 +87,7 @@ struct WelcomeInteractionTests {
             welcome in
             let words = try await welcome.withKeyFocus {
                 try await welcome.openLibraryMenu()
-                try await welcome.count(.showWelcomeLibraryDetails) {
+                try await welcome.count(.welcome(.showWelcomeLibraryDetails)) {
                     try OpenMenu.press("Details…")
                 } until: {
                     welcome.popover != nil
@@ -117,7 +117,7 @@ struct WelcomeInteractionTests {
         try await WelcomeWindow.with { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.countPress(
-                    .openWelcomeCodeEntry,
+                    .welcome(.openWelcomeCodeEntry),
                     "Enter code"
                 ) {
                     welcome.window.attachedSheet != nil
@@ -138,7 +138,7 @@ struct WelcomeInteractionTests {
         try await WelcomeWindow.with { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openCodeSheet()
-                try await welcome.count(.typeWelcomeCode) {
+                try await welcome.count(.welcome(.typeWelcomeCode)) {
                     try welcome.type("abcde")
                 }
                 let values = try welcome.fieldValues()
@@ -159,7 +159,7 @@ struct WelcomeInteractionTests {
                 try await welcome.settle()
                 let editor = try #require(welcome.codeEditor())
                 editor.setSelectedRange(NSRange(location: 2, length: 0))
-                try await welcome.count(.typeWelcomeCode) {
+                try await welcome.count(.welcome(.typeWelcomeCode)) {
                     try welcome.type("x")
                 }
                 let values = try welcome.fieldValues()
@@ -200,7 +200,7 @@ struct WelcomeInteractionTests {
             try await welcome.withKeyFocus {
                 try await welcome.openCodeSheet()
                 let sheet = try #require(welcome.window.attachedSheet)
-                try await welcome.count(.cancelWelcomeCodeEntry) {
+                try await welcome.count(.welcome(.cancelWelcomeCodeEntry)) {
                     try welcome.window.closeSheet {
                         try HostedInput.dispatch(.escape, in: sheet)
                     }
@@ -224,7 +224,7 @@ extension WelcomeInteractionTests {
             welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openLibraryMenu()
-                try await welcome.count(.askToRemoveWelcomeLibrary) {
+                try await welcome.count(.welcome(.askToRemoveWelcomeLibrary)) {
                     try OpenMenu.press("Remove…")
                 }
                 #expect(try welcome.shows("Remove Home library from this Mac?"))
@@ -253,7 +253,7 @@ extension WelcomeInteractionTests {
                 try await welcome.held("unsentBeforeRemoval")
                 try welcome.press("Add library…", role: "AXPopUpButton")
                 try await welcome.settle { !OpenMenu.titles().isEmpty }
-                try await welcome.count(.stopWelcomeRemovalCount) {
+                try await welcome.count(.welcome(.stopWelcomeRemovalCount)) {
                     try OpenMenu.press("Create new library…")
                 } until: {
                     try welcome.control("Create") != nil
@@ -270,7 +270,10 @@ extension WelcomeInteractionTests {
             welcome in
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove()
-                try await welcome.countPress(.cancelWelcomeRemoval, "Cancel") {
+                try await welcome.countPress(
+                    .welcome(.cancelWelcomeRemoval),
+                    "Cancel"
+                ) {
                     welcome.window.attachedSheet == nil
                 }
             }
@@ -292,7 +295,7 @@ extension WelcomeInteractionTests {
                 try await welcome.askToRemove()
                 line.hold(call: call)
                 line.hold(call: "listLibraries")
-                try await welcome.count(.removeWelcomeLibrary) {
+                try await welcome.count(.welcome(.removeWelcomeLibrary)) {
                     try welcome.press("Remove")
                     try await welcome.held(call)
                     try await welcome.settle()
@@ -348,7 +351,7 @@ extension WelcomeInteractionTests {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openLibraryMenu()
-                try await welcome.count(.askToDeleteWelcomeLibrary) {
+                try await welcome.count(.welcome(.askToDeleteWelcomeLibrary)) {
                     try OpenMenu.press("Delete…")
                 } until: {
                     welcome.window.attachedSheet != nil
@@ -370,7 +373,10 @@ extension WelcomeInteractionTests {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove("Delete…")
-                try await welcome.countPress(.deleteWelcomeLibrary, "Delete") {
+                try await welcome.countPress(
+                    .welcome(.deleteWelcomeLibrary),
+                    "Delete"
+                ) {
                     try welcome.control("Create new library…") != nil
                 }
             }
@@ -391,7 +397,9 @@ extension WelcomeInteractionTests {
             welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openLibraryMenu()
-                try await welcome.count(.askToRemoveUnopenableWelcomeLibrary) {
+                try await welcome.count(
+                    .welcome(.askToRemoveUnopenableWelcomeLibrary)
+                ) {
                     try OpenMenu.press("Remove…")
                 } until: {
                     welcome.window.attachedSheet != nil
@@ -417,7 +425,9 @@ extension WelcomeInteractionTests {
                 let call = "removeUnopenableLibrary"
                 let line = welcome.host.line
                 line.hold(call: call)
-                try await welcome.count(.removeUnopenableWelcomeLibrary) {
+                try await welcome.count(
+                    .welcome(.removeUnopenableWelcomeLibrary)
+                ) {
                     try welcome.press("Remove")
                     try await welcome.held(call)
                     try await welcome.settle()
@@ -473,7 +483,7 @@ extension WelcomeInteractionTests {
             }
             welcome.host.openError.change { $0 = nil }
             try await welcome.countPress(
-                .retryLockedWelcomeLibrary,
+                .welcome(.retryLockedWelcomeLibrary),
                 "Try again"
             ) {
                 welcome.app.libraryIsOpen
@@ -501,7 +511,10 @@ extension WelcomeInteractionTests {
             #expect(try welcome.shows("Could not open"))
             #expect(try welcome.control("Reset from cloud…") == nil)
             welcome.host.openError.change { $0 = nil }
-            try await welcome.countPress(.retryBusyWelcomeLibrary, "Retry") {
+            try await welcome.countPress(
+                .welcome(.retryBusyWelcomeLibrary),
+                "Retry"
+            ) {
                 welcome.app.libraryIsOpen
             }
             #expect(
@@ -541,7 +554,7 @@ extension WelcomeInteractionTests {
                 #expect(try welcome.control("Retry") == nil)
                 welcome.host.succeedReset(of: Self.syncedLibrary.id)
                 try await welcome.countPress(
-                    .signInAgainOnResetScreen,
+                    .welcome(.signInAgainOnResetScreen),
                     "Sign in again…"
                 ) {
                     welcome.app.libraryIsOpen
@@ -579,7 +592,7 @@ extension WelcomeInteractionTests {
                 #expect(try welcome.control("Retry") == nil)
                 welcome.host.succeedReset(of: Self.syncedLibrary.id)
                 try await welcome.countPress(
-                    .signInAgainOnWelcome,
+                    .welcome(.signInAgainOnWelcome),
                     "Sign in again…"
                 ) {
                     welcome.app.libraryIsOpen
@@ -659,7 +672,7 @@ extension WelcomeInteractionTests {
                     in: welcome
                 )
                 try await Self.cancelSignIn(
-                    .cancelSignInOnResetScreen,
+                    .welcome(.cancelSignInOnResetScreen),
                     in: welcome
                 )
             }
@@ -680,7 +693,7 @@ extension WelcomeInteractionTests {
                 let line = welcome.host.line
                 line.hold(call: "listLibraries")
                 try await Self.cancelSignIn(
-                    .cancelSignInOnWelcome,
+                    .welcome(.cancelSignInOnWelcome),
                     in: welcome
                 ) {
                     try await welcome.held("listLibraries")
@@ -726,7 +739,7 @@ extension WelcomeInteractionTests {
                     ]
                 )
                 try await Self.cancelSignIn(
-                    .cancelSignInOnUnfinishedReset,
+                    .welcome(.cancelSignInOnUnfinishedReset),
                     in: welcome
                 )
             }
@@ -786,7 +799,7 @@ extension WelcomeInteractionTests {
             #expect(try welcome.control("Retry") == nil)
             try await welcome.withKeyFocus {
                 try await welcome.countPress(
-                    .showWelcomeOpenFailureDetails,
+                    .welcome(.showWelcomeOpenFailureDetails),
                     "Details"
                 ) {
                     welcome.window.attachedSheet != nil

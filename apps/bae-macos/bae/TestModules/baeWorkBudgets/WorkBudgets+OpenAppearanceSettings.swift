@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openAppearanceSettingsExceptions = exceptions(
-        of: .openAppearanceSettings,
+        of: .settings(.openAppearanceSettings),
         [
             (
                 "The Detail control redraws after its sketches report the positions of its radio buttons.",

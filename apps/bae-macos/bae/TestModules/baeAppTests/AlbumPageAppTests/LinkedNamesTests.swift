@@ -106,7 +106,7 @@ struct LinkedNamesTests {
             )
             let wrapped = try Self.wrappedName(in: text)
             let first = wrapped.lines[0].center
-            try await component.interact(.hoverLinkedName) {
+            try await component.interact(.albumDetail(.hoverLinkedName)) {
                 try HostedInput.hover(
                     at: first,
                     in: text,
@@ -119,7 +119,7 @@ struct LinkedNamesTests {
                 )
             }
             #expect(Self.isUnderlined(wrapped.range, in: text))
-            try await component.interact(.hoverLinkedName) {
+            try await component.interact(.albumDetail(.hoverLinkedName)) {
                 try HostedInput.move(
                     to: wrapped.lines[1].center,
                     in: text,
@@ -143,7 +143,9 @@ struct LinkedNamesTests {
             try #require(!shown.isEmpty, "the window shows none of the name")
             let point = shown.center
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.openArtistFromAlbum) {
+                let over = try await run.overBudget(
+                    .personAndWorkPages(.openArtistFromAlbum)
+                ) {
                     try HostedInput.click(at: point, in: run.window)
                 }
                 #expect(

@@ -31,7 +31,9 @@ struct QueueInteractionTests {
 
     @Test("Play in a queue row's menu shows that entry as now playing")
     func playQueuedEntryShowsItNowPlaying() async throws {
-        try await playQueuedEntry(.playQueuedEntry) { run, point in
+        try await playQueuedEntry(.queueAndPlaylists(.playQueuedEntry)) {
+            run,
+            point in
             try run.rightClick(at: point)
             try await run.chooseInMenu("Play")
         }
@@ -39,7 +41,9 @@ struct QueueInteractionTests {
 
     @Test("Double-clicking a queue row shows that entry as now playing")
     func doubleClickQueuedEntryShowsItNowPlaying() async throws {
-        try await playQueuedEntry(.playQueuedEntryByDoubleClick) { run, point in
+        try await playQueuedEntry(
+            .queueAndPlaylists(.playQueuedEntryByDoubleClick)
+        ) { run, point in
             try run.doubleClick(at: point)
         }
     }
@@ -82,7 +86,9 @@ struct QueueInteractionTests {
 
     @Test("Remove from queue leaves the other entries in order")
     func removeQueuedEntryLeavesTheOtherEntries() async throws {
-        try await removeQueuedEntry(.removeQueuedEntry) { run, point in
+        try await removeQueuedEntry(.queueAndPlaylists(.removeQueuedEntry)) {
+            run,
+            point in
             try run.rightClick(at: point)
             try await run.chooseInMenu("Remove from queue")
         }
@@ -92,7 +98,9 @@ struct QueueInteractionTests {
         "Hovering reveals Remove and clicking it leaves the other entries in order"
     )
     func removeHoveredEntryLeavesTheOtherEntries() async throws {
-        try await removeQueuedEntry(.removeHoveredQueueEntry) { run, point in
+        try await removeQueuedEntry(
+            .queueAndPlaylists(.removeHoveredQueueEntry)
+        ) { run, point in
             #expect(
                 try run.element(named: "Remove from queue", as: .button) == nil
             )
@@ -164,7 +172,9 @@ extension QueueInteractionTests {
             )
             let remaining = upNext ? Self.upcoming : Self.manual
             try await run.checkPlaybackInteraction(
-                upNext ? .clearUpNext : .clearPlayingFrom,
+                upNext
+                    ? .queueAndPlaylists(.clearUpNext)
+                    : .queueAndPlaylists(.clearPlayingFrom),
                 on: line,
                 call: RecordedCall(upNext ? "clearUpNext" : "clearPlayingFrom")
             ) {
@@ -235,7 +245,9 @@ extension QueueInteractionTests {
             let order =
                 selected ? Array(Self.upcoming.reversed()) : Self.upcoming
             try await run.checkPlaybackInteraction(
-                shuffled ? .turnOffQueueShuffle : .turnOnQueueShuffle,
+                shuffled
+                    ? .queueAndPlaylists(.turnOffQueueShuffle)
+                    : .queueAndPlaylists(.turnOnQueueShuffle),
                 on: line,
                 call: RecordedCall("setShuffle", "\(selected)")
             ) {
@@ -339,7 +351,7 @@ extension QueueInteractionTests {
                 let start = run.inWindow(try queueRow(entry, in: run).center)
                 line.hold(call: "reorderEntry")
                 try await run.checkPlaybackInteraction(
-                    .reorderQueuedEntry,
+                    .queueAndPlaylists(.reorderQueuedEntry),
                     on: line,
                     call: RecordedCall(
                         "reorderEntry",

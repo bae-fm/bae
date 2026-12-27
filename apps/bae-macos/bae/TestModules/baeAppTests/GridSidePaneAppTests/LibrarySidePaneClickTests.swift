@@ -41,7 +41,10 @@ struct LibrarySidePaneClickTests {
             try await run.settled("the card's detail to open") {
                 run.showsDetail(of: id)
             }
-            WorkBudgets.expectWithin(.openAlbumDetail, counter: run.viewWork)
+            WorkBudgets.expectWithin(
+                .albumDetail(.openAlbumDetail),
+                counter: run.viewWork
+            )
             #expect(run.calls("albumHead.setId").last == id)
         }
     }
@@ -74,7 +77,10 @@ struct LibrarySidePaneClickTests {
                 run.recording.passes().last?.motion == false
             }
             // The press adds no work to the pane's close.
-            WorkBudgets.expectWithin(.closeQueuePane, counter: run.viewWork)
+            WorkBudgets.expectWithin(
+                .queueAndPlaylists(.closeQueuePane),
+                counter: run.viewWork
+            )
             #expect(run.showsDetail(of: nil), "\(run.detailState())")
             #expect(run.calls("albumHead.setId").isEmpty)
         }

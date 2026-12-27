@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let readInviteTurns = TurnException(
-        interaction: .readInvite,
+        interaction: .welcome(.readInvite),
         turns: 3,
         reason:
             "the sheet closes, the name step takes the window, and its field takes the keyboard"
     )
 
     static let readInviteExceptions = exceptions(
-        of: .readInvite,
+        of: .welcome(.readInvite),
         [
             (
                 "The code's screen runs again as the invite is read, then as core answers about a join under way.",

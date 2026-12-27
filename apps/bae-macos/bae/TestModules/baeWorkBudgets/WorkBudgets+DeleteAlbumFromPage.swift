@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let deleteAlbumFromPageTurns = TurnException(
-        interaction: .deleteAlbumFromPage,
+        interaction: .albumDetail(.deleteAlbumFromPage),
         turns: 19,
         reason:
             "the window lays out again at each step as the alert opens and closes, the album is deleted and the grid closes the page; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
     )
 
     static let deleteAlbumFromPageExceptions = exceptions(
-        of: .deleteAlbumFromPage,
+        of: .albumDetail(.deleteAlbumFromPage),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

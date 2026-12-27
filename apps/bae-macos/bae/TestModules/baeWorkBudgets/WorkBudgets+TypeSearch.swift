@@ -22,11 +22,11 @@ extension WorkBudgets {
             )
         ] + searchListMeasured
     static let typeSearchExceptions = exceptions(
-        of: .typeSearch,
+        of: .search(.typeSearch),
         typedResults
     )
     static let typeSearchOverPickedTrackExceptions = exceptions(
-        of: .typeSearchOverPickedTrack,
+        of: .search(.typeSearchOverPickedTrack),
         typedResults + [
             (
                 "the card's row of the found track shows as picked until its list, which clears the picks as it appears, draws it unpicked, and the playlist's row of that track draws unpicked",
@@ -38,7 +38,7 @@ extension WorkBudgets {
         ]
     )
     static let typeFailingSearchExceptions = exceptions(
-        of: .typeFailingSearch,
+        of: .search(.typeFailingSearch),
         [
             (
                 "the search field and title bar draw for the text and the failure",
@@ -49,11 +49,11 @@ extension WorkBudgets {
         ]
     )
     static let answerSearchAfterPickExceptions = exceptions(
-        of: .answerSearchAfterPick,
+        of: .search(.answerSearchAfterPick),
         searchListMeasured
     )
     static let replaceSearchWithSpaceExceptions = exceptions(
-        of: .replaceSearchWithSpace,
+        of: .search(.replaceSearchWithSpace),
         [
             (
                 "the search field and title bar draw for the space and the emptied search",

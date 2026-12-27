@@ -124,7 +124,9 @@ extension QueueTableTests {
             )
             let entries = tracks.enumerated()
                 .map { BridgeQueueEntry(entryId: "m\($0)", track: $1) }
-            let over = try await run.overBudget(.dropTracksOnEmptyQueue) {
+            let over = try await run.overBudget(
+                .queueAndPlaylists(.dropTracksOnEmptyQueue)
+            ) {
                 try drag.drop(in: run.window)
                 try await run.settled("core to receive the tracks") {
                     !run.calls("insertInQueue").isEmpty

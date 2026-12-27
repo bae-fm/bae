@@ -27,7 +27,7 @@ struct TitleBarInteractionTests {
         try await Self.open { _, run in
             let album = try Self.firstAlbum(run)
             let tab = try run.middle(of: "Import", as: .tab)
-            try await run.checkBudget(.showImportSection) {
+            try await run.checkBudget(.mainWindow(.showImportSection)) {
                 try run.click(at: tab)
             }
             #expect(run.target.uiStore.activeSection == .importing)
@@ -41,7 +41,7 @@ struct TitleBarInteractionTests {
             let album = try Self.firstAlbum(run)
             try await run.showImport()
             let tab = try run.middle(of: "Library", as: .tab)
-            try await run.checkBudget(.showLibrarySection) {
+            try await run.checkBudget(.mainWindow(.showLibrarySection)) {
                 try run.click(at: tab)
             }
             #expect(run.target.uiStore.activeSection == .library)
@@ -54,7 +54,9 @@ struct TitleBarInteractionTests {
         try await Self.open { _, run in
             try await run.withKeyFocus {
                 let avatar = try run.middle(of: "Your menu", as: .popUpButton)
-                try await run.checkBudget(.openPlaylistsFromPersonMenu) {
+                try await run.checkBudget(
+                    .mainWindow(.openPlaylistsFromPersonMenu)
+                ) {
                     try await run.choose("Playlists", fromMenuAt: avatar)
                 }
                 _ = try run.playlistRow("Night Drive")
@@ -75,7 +77,7 @@ struct TitleBarInteractionTests {
                 }
                 let done = try run.listedControl(named: "Done", in: sheet)
                 try await run.checkInteraction(
-                    .closeAddDeviceFromPersonMenu,
+                    .mainWindow(.closeAddDeviceFromPersonMenu),
                     on: app.line,
                     call: RecordedCall("endAddDevice", "1"),
                     answer: {}
@@ -107,7 +109,7 @@ struct TitleBarInteractionTests {
             }
             try await run.withKeyFocus {
                 let activity = try run.middle(of: "Activity", as: .button)
-                try await run.checkBudget(.openActivityPanel) {
+                try await run.checkBudget(.mainWindow(.openActivityPanel)) {
                     try run.click(at: activity)
                 }
                 _ = try await run.layerElement("Uploading")
@@ -125,7 +127,9 @@ struct TitleBarInteractionTests {
             app.handle.deliverQueueStatus(.fake())
             try await run.settled()
             try await run.withKeyFocus {
-                try await run.checkBudget(.toggleQueueFromViewMenu) {
+                try await run.checkBudget(
+                    .queueAndPlaylists(.toggleQueueFromViewMenu)
+                ) {
                     try run.choose("Toggle Queue", in: "View")
                 }
                 let uiStore = run.target.uiStore
@@ -142,7 +146,7 @@ struct TitleBarInteractionTests {
             try await run.withKeyFocus {
                 let capped = try Self.firstRowSpan(run)
                 try await run.checkInteraction(
-                    .fullWidthFromViewMenu,
+                    .libraryGrid(.fullWidthFromViewMenu),
                     on: app.line,
                     call: RecordedCall("setLibraryFullWidth", "true")
                 ) {
@@ -168,7 +172,7 @@ struct TitleBarInteractionTests {
         try await Self.open { _, run in
             let album = try Self.firstAlbum(run)
             try await run.withKeyFocus {
-                try await run.checkBudget(.artistsFromViewMenu) {
+                try await run.checkBudget(.libraryGrid(.artistsFromViewMenu)) {
                     try run.choose("Artists", in: "View")
                 }
                 #expect(
@@ -184,7 +188,7 @@ struct TitleBarInteractionTests {
         try await Self.open { app, run in
             try await run.withKeyFocus {
                 try await run.checkInteraction(
-                    .shuffleLibraryFromMenu,
+                    .playback(.shuffleLibraryFromMenu),
                     on: app.line,
                     call: RecordedCall("playLibraryShuffled")
                 ) {
@@ -294,7 +298,9 @@ extension TitleBarInteractionTests {
                         "Open storage manager"
                     )
                     #expect(!storage.window.isVisible)
-                    try await run.checkBudget(.openStorageManagerFromActivity) {
+                    try await run.checkBudget(
+                        .mainWindow(.openStorageManagerFromActivity)
+                    ) {
                         try run.press(link)
                         try await run.settled("the panel to close") {
                             run.popover == nil
@@ -332,7 +338,7 @@ extension TitleBarInteractionTests {
             try await Self.choose(
                 "Invite someone…",
                 in: run,
-                counting: .openInviteFromPersonMenu,
+                counting: .mainWindow(.openInviteFromPersonMenu),
                 opensSheetShowing: "Invite a person"
             )
         }
@@ -369,7 +375,7 @@ extension TitleBarInteractionTests {
             try await Self.choose(
                 "Set up a cloud home…",
                 in: run,
-                counting: .openCloudHomeSetupFromPersonMenu,
+                counting: .cloudHomeSetup(.openCloudHomeSetupFromPersonMenu),
                 opensSheetShowing: "Set up a cloud home"
             )
         }
@@ -381,7 +387,7 @@ extension TitleBarInteractionTests {
             try await Self.choose(
                 "Add device…",
                 in: run,
-                counting: .askForCloudHomeFromPersonMenu,
+                counting: .cloudHomeSetup(.askForCloudHomeFromPersonMenu),
                 opensSheetShowing:
                     "To add a device, set up a cloud home first. Your library and music stay on this Mac until you do."
             )
@@ -400,7 +406,8 @@ extension TitleBarInteractionTests {
                     in: run
                 )
                 let cancel = try run.listedControl(named: "Cancel", in: sheet)
-                try await run.checkBudget(.closeCloudHomeFirst) {
+                try await run.checkBudget(.cloudHomeSetup(.closeCloudHomeFirst))
+                {
                     try run.window.closeSheet { try run.press(cancel) }
                 }
                 try await run.settled("the sheet to close") {
@@ -423,7 +430,9 @@ extension TitleBarInteractionTests {
                     named: "Set up a cloud home…",
                     in: question
                 )
-                try await run.checkBudget(.openSetupFromCloudHomeFirst) {
+                try await run.checkBudget(
+                    .cloudHomeSetup(.openSetupFromCloudHomeFirst)
+                ) {
                     try run.press(setUp)
                 }
                 // The sheet's window stays, and shows the setup in place of
@@ -468,7 +477,9 @@ extension TitleBarInteractionTests {
                         as: .popUpButton
                     )
                     #expect(!window.isVisible)
-                    try await run.checkBudget(.openSettingsFromPersonMenu) {
+                    try await run.checkBudget(
+                        .mainWindow(.openSettingsFromPersonMenu)
+                    ) {
                         try await run.choose("Settings…", fromMenuAt: avatar)
                     }
                     #expect(window.isVisible)
@@ -569,7 +580,7 @@ extension TitleBarInteractionTests {
         try await Self.open { _, run in
             try await run.withKeyFocus {
                 try await run.focusSearchField()
-                try await run.checkBudget(.leaveSearchField) {
+                try await run.checkBudget(.mainWindow(.leaveSearchField)) {
                     try run.key(.escape)
                 }
                 #expect(!run.isEditingText)
@@ -677,7 +688,7 @@ extension TitleBarInteractionTests {
             )
             try await run.withKeyFocus {
                 let before = run.window.frame
-                try await run.checkBudget(.zoomFromTitleBar) {
+                try await run.checkBudget(.mainWindow(.zoomFromTitleBar)) {
                     try run.take(.leftMouseDown, at: room, count: 2)
                     try run.take(.leftMouseUp, at: room, count: 2)
                 }

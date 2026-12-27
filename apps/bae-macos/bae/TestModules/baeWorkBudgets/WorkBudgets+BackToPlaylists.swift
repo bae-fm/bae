@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let backToPlaylistsExceptions = exceptions(
-        of: .backToPlaylists,
+        of: .queueAndPlaylists(.backToPlaylists),
         [
             (
                 "the + that replaces Back appears under the pointer and draws again as hovered",

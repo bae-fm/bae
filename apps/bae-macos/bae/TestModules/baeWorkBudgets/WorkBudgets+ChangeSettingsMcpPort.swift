@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let changeSettingsMcpPortExceptions = exceptions(
-        of: .changeSettingsMcpPort,
+        of: .settings(.changeSettingsMcpPort),
         [
             (
                 "The form redraws while saving, when the stored port arrives and when the controls become available again.",

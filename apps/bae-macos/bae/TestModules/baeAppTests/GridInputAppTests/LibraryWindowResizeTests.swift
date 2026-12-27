@@ -112,7 +112,7 @@ struct LibraryWindowResizeTests {
             let travel = run.window.frame.height - MainWindow.minSize.height
 
             let over = try await run.overBudget(
-                .resizeGridHeight,
+                .libraryGrid(.resizeGridHeight),
                 settling: "core to hear of the shorter grid's rows",
                 until: { run.calls("listView.setVisible").count > told }
             ) {

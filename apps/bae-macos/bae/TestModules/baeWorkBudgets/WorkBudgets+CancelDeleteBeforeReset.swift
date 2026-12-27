@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let cancelDeleteBeforeResetExceptions = exceptions(
-        of: .cancelDeleteBeforeReset,
+        of: .welcome(.cancelDeleteBeforeReset),
         [
             (
                 "The Storage form and its rows run again as the confirmation returns the keyboard to Settings.",

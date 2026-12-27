@@ -36,7 +36,7 @@ struct PersonMergeInteractionTests {
 
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .openMergeSheet,
+                    .personSheet(.openMergeSheet),
                     settling: "the merge sheet to open and the menu to close",
                     until: {
                         run.window.attachedSheet != nil
@@ -119,7 +119,7 @@ struct PersonMergeInteractionTests {
                 let typing = try #require(sheet.firstResponder as? NSTextView)
 
                 let over = try await run.overBudget(
-                    .findMergePerson,
+                    .personSheet(.findMergePerson),
                     settling: "the people found to list",
                     until: {
                         try !run.layerWords(in: sheet)
@@ -160,7 +160,7 @@ struct PersonMergeInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .pickMergePerson,
+                    .personSheet(.pickMergePerson),
                     settling: "Merge… to be enabled",
                     until: {
                         try run.enabledLayerControl(named: "Merge…", in: sheet)
@@ -237,7 +237,7 @@ struct PersonMergeInteractionTests {
 
                 // The new text still finds the person picked before.
                 let over = try await run.overBudget(
-                    .findMergePerson,
+                    .personSheet(.findMergePerson),
                     settling: "Merge… to be off",
                     until: {
                         try run.enabledLayerControl(named: "Merge…", in: sheet)
@@ -281,7 +281,7 @@ struct PersonMergeInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .previewMerge,
+                    .personSheet(.previewMerge),
                     settling: "the preview to show",
                     until: {
                         try run.layerWords(in: sheet)
@@ -526,7 +526,7 @@ extension PersonMergeInteractionTests {
                 run.handle.fakePeople.mergeFind.error.change { $0 = nil }
                 let asked = run.calls("people.subscribeListView").count
                 let over = try await run.overBudget(
-                    .retryMergeFind,
+                    .personSheet(.retryMergeFind),
                     settling: "the people found to list",
                     until: {
                         try run.layerWords(in: sheet)
@@ -583,7 +583,7 @@ extension PersonMergeInteractionTests {
                 let typing = try #require(sheet.firstResponder as? NSTextView)
 
                 let over = try await run.overBudget(
-                    .findMergePerson,
+                    .personSheet(.findMergePerson),
                     settling: "the people found to list",
                     until: {
                         try run.layerWords(in: sheet)

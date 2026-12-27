@@ -45,7 +45,7 @@ extension WorkBudgets {
 
     private static let librarySessionExceptions: [[Exception]] = [
         exceptions(
-            of: .closeLibrary,
+            of: .mainWindow(.closeLibrary),
             [
                 (
                     "The primary window shows shutdown progress and then switches to the welcome chooser.",
@@ -58,7 +58,7 @@ extension WorkBudgets {
             ]
         ),
         exceptions(
-            of: .cancelLibraryRename,
+            of: .mainWindow(.cancelLibraryRename),
             [
                 (
                     "The name field ends editing as AppKit dismisses the sheet and returns focus to the window.",
@@ -75,7 +75,7 @@ extension WorkBudgets {
         openALibraryUnderRenameLibraryExceptions,
         switchToListedLibraryExceptions,
         exceptions(
-            of: .cancelPlaylistEdit,
+            of: .queueAndPlaylists(.cancelPlaylistEdit),
             [
                 (
                     "The sheet leaves the modal stack and AppKit returns focus to the playlist window.",

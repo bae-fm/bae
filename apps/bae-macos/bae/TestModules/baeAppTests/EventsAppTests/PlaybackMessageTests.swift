@@ -29,7 +29,7 @@ struct PlaybackMessageTests {
         async throws
     {
         try await Self.open { run in
-            try await run.checkBudget(.showPlaybackFailure) {
+            try await run.checkBudget(.playback(.showPlaybackFailure)) {
                 run.app.handle.deliverPlayback(
                     Self.failed(
                         .diagnostic(
@@ -47,7 +47,7 @@ struct PlaybackMessageTests {
 
             let ok = try run.button("OK", of: alert)
             try await run.checkInteraction(
-                .dismissPlaybackFailure,
+                .playback(.dismissPlaybackFailure),
                 on: run.app.line,
                 call: RecordedCall("dismissPlaybackFailure"),
                 answer: { run.app.handle.deliverPlayback(.fake(.stopped)) }
@@ -72,7 +72,7 @@ struct PlaybackMessageTests {
             let forgot = try await Self.forget(in: run)
             let pair = try run.button("Pair again…", of: forgot)
             try await run.checkInteraction(
-                .pairAgainOnRefusingReceiver,
+                .playback(.pairAgainOnRefusingReceiver),
                 on: run.app.line,
                 call: RecordedCall("castTo", "kitchen"),
                 answer: { run.app.handle.deliverPlayback(.fake(.stopped)) }
@@ -86,7 +86,7 @@ struct PlaybackMessageTests {
                     .contains("Could not play on Kitchen")
             )
             let ok = try run.button("OK", of: refusal)
-            try await run.checkBudget(.dismissCastRefusal) {
+            try await run.checkBudget(.playback(.dismissCastRefusal)) {
                 HostedInput.press(ok)
                 try await run.settled("the refusal to close") {
                     run.window.attachedSheet == nil
@@ -107,7 +107,7 @@ struct PlaybackMessageTests {
             let forgot = try await Self.forget(in: run)
             let pair = try run.button("Pair again…", of: forgot)
             try await run.checkInteraction(
-                .pairAgain,
+                .playback(.pairAgain),
                 on: run.app.line,
                 call: RecordedCall("castTo", "kitchen"),
                 answer: {}

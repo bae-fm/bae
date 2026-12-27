@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let dropTracksOnEmptyQueueTurns = TurnException(
-        interaction: .dropTracksOnEmptyQueue,
+        interaction: .queueAndPlaylists(.dropTracksOnEmptyQueue),
         turns: 3,
         reason:
             "The window lays out as core takes the tracks, then the queue's status and its rows arrive in separate turns."
     )
 
     static let dropTracksOnEmptyQueueExceptions = exceptions(
-        of: .dropTracksOnEmptyQueue,
+        of: .queueAndPlaylists(.dropTracksOnEmptyQueue),
         [
             (
                 "The queue container re-evaluates when the status and the rows arrive separately.",

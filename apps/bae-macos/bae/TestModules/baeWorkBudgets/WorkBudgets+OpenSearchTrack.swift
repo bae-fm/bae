@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openSearchTrackTurns = TurnException(
-        interaction: .openSearchTrack,
+        interaction: .search(.openSearchTrack),
         turns: 6,
         reason:
             "the window lays out as the card closes, the grid scrolls to the album and its detail reveals the track"
     )
     static let openSearchTrackExceptions = exceptions(
-        of: .openSearchTrack,
+        of: .search(.openSearchTrack),
         [
             (
                 "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",

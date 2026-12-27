@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let refuseAlbumDetailExceptions = exceptions(
-        of: .refuseAlbumDetail,
+        of: .settings(.refuseAlbumDetail),
         [
             (
                 "The Detail row and both radio marks draw the pending choice and draw again when the refused write restores the stored choice.",

@@ -64,7 +64,7 @@ struct BrowseListScreenTests {
             let before = reads()
 
             let over = try await run.overBudget(
-                .retryFailedArtists,
+                .personAndWorkPages(.retryFailedArtists),
                 settling: "the artists to show",
                 until: { run.session.artists.list?.initialLoadError == nil }
             ) {
@@ -158,7 +158,9 @@ struct BrowseListScreenTests {
             let scroll = try run.browseListScroll()
 
             // The picked row, third in the list, stays in view.
-            let over = try await run.overBudget(.scrollPeopleList) {
+            let over = try await run.overBudget(
+                .personAndWorkPages(.scrollPeopleList)
+            ) {
                 try await scroll.wheel(to: 40)
             }
             // Read before the accessibility tree, whose reads run bodies.

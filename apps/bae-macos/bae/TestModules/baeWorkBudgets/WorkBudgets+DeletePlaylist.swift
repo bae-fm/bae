@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let deletePlaylistTurns = TurnException(
-        interaction: .deletePlaylist,
+        interaction: .queueAndPlaylists(.deletePlaylist),
         turns: 3,
         reason:
             "the menu closes, the question opens and closes, and the pane swaps the page for the list as its reads answer; some runs split these steps over more turns"
     )
 
     static let deletePlaylistExceptions = exceptions(
-        of: .deletePlaylist,
+        of: .queueAndPlaylists(.deletePlaylist),
         [
             (
                 "the list shows again, then without the deleted playlist; the pane runs once more as the count read answers, and the list takes only whether the count is zero, so its rows stay",

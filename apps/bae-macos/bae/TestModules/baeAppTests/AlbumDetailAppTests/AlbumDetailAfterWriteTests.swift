@@ -376,7 +376,7 @@ extension AlbumDetailAfterWriteTests {
             try await run.settled("every read of the write to answer")
 
             // Past the rows that the list loaded around the detail's card.
-            try await run.checkBudget(.scrollPastAlbumDetail) {
+            try await run.checkBudget(.albumDetail(.scrollPastAlbumDetail)) {
                 try await run.scroll(by: 20 * rowPitch)
                 try await run.settled("the cards there to load")
             }

@@ -66,7 +66,7 @@ struct SeekBarTests {
                     try run.texts().first { $0.text == shown }
                 )
                 try await run.checkPlaybackInteraction(
-                    .toggleRemainingTime,
+                    .playback(.toggleRemainingTime),
                     on: line,
                     call: RecordedCall("setShowRemainingTime", "\(choice)"),
                     perform: {
@@ -145,7 +145,7 @@ private struct SteppedBar {
         time: String
     ) async throws {
         try await run.checkPlaybackInteraction(
-            .seekNowPlaying,
+            .playback(.seekNowPlaying),
             on: line,
             call: RecordedCall("seekByRatio", ratio)
         ) {

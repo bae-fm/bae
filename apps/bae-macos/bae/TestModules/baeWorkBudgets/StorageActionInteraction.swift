@@ -41,6 +41,8 @@ enum StorageActionInteraction: Hashable, Sendable {
     case advanceUpload
     /// Core answers that the release left the library.
     case loseRelease
+    /// Manage storage… in the album's menu opens the release's Storage sheet.
+    case manageStorage
 }
 
 extension WorkBudgets {

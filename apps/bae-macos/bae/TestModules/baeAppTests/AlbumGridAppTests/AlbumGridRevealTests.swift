@@ -473,7 +473,7 @@ extension AlbumGridRevealTests {
             let mark = run.recording.passes().count
             let offset = start.offset
             let over = try await run.overBudget(
-                .revealMovedAlbum,
+                .libraryGrid(.revealMovedAlbum),
                 settling: "the grid to scroll to the moved album",
                 until: {
                     run.recording.passes().last.map { $0.offset != offset }
@@ -517,7 +517,7 @@ extension AlbumGridRevealTests {
             line.hold(read: "AlbumTrackListSubscription")
 
             let over = try await run.overBudget(
-                .scrollEndsReveal,
+                .libraryGrid(.scrollEndsReveal),
                 performing: {
                     run.target.uiStore.navigateToAlbum(
                         page.album.id,
@@ -558,7 +558,7 @@ extension AlbumGridRevealTests {
             let mark = run.recording.passes().count
 
             let over = try await run.overBudget(
-                .revealTrack,
+                .libraryGrid(.revealTrack),
                 settling: "the reveal to flash the track",
                 until: { !flashed.isEmpty }
             ) {

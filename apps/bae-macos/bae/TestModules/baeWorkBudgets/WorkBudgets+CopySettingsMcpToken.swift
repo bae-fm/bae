@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let copySettingsMcpTokenExceptions = exceptions(
-        of: .copySettingsMcpToken,
+        of: .settings(.copySettingsMcpToken),
         [
             (
                 "The Save and token buttons turn off while the token is read, and turn back on as its line appears under the status.",

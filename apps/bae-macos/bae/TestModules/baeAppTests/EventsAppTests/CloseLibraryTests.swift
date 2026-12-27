@@ -34,7 +34,9 @@ struct CloseLibraryTests {
                     )
 
                     let before = app.line.calls.all.count
-                    let over = try await run.overBudget(.closeLibrary) {
+                    let over = try await run.overBudget(
+                        .mainWindow(.closeLibrary)
+                    ) {
                         try run.choose("Close Library", in: "File")
                         try await run.settled("the welcome window to resize") {
                             abs(run.window.frame.width - 690) <= 2

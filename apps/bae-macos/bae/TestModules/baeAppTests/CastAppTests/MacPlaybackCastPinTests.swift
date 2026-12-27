@@ -26,7 +26,7 @@ struct MacPlaybackCastPinTests {
             .pin,
             typed: "4821",
             retyped: "7302",
-            pairing: .pairAirPlayRefusedPin
+            pairing: .playback(.pairAirPlayRefusedPin)
         )
     }
 
@@ -36,7 +36,7 @@ struct MacPlaybackCastPinTests {
             .password,
             typed: "gardenwall",
             retyped: "riverstone",
-            pairing: .pairAirPlayRefusedPassword
+            pairing: .playback(.pairAirPlayRefusedPassword)
         )
     }
 
@@ -50,7 +50,7 @@ struct MacPlaybackCastPinTests {
                 "the sheet's Pair button"
             )
             try await run.checkPlaybackInteraction(
-                .pairAirPlayPinThenPassword,
+                .playback(.pairAirPlayPinThenPassword),
                 on: line
             ) {
                 try run.press(pair)
@@ -74,7 +74,7 @@ struct MacPlaybackCastPinTests {
             try HostedInput.type("4821", in: sheet)
 
             try await run.checkPlaybackInteraction(
-                .undoAirPlayPin,
+                .playback(.undoAirPlayPin),
                 on: line
             ) {
                 try HostedInput.undo(in: sheet)
@@ -84,7 +84,7 @@ struct MacPlaybackCastPinTests {
                 #expect(Self.pairIsOff(nodes, run: run), "Pair is off")
             }
             try await run.checkPlaybackInteraction(
-                .redoAirPlayPin,
+                .playback(.redoAirPlayPin),
                 on: line
             ) {
                 try HostedInput.redo(in: sheet)
@@ -102,7 +102,7 @@ struct MacPlaybackCastPinTests {
             #expect(Self.editor(in: sheet)?.string == "48")
 
             try await run.checkPlaybackInteraction(
-                .undoAirPlayPin,
+                .playback(.undoAirPlayPin),
                 on: line
             ) {
                 try HostedInput.undo(in: sheet)
@@ -110,7 +110,7 @@ struct MacPlaybackCastPinTests {
                 #expect(Self.editor(in: sheet)?.string == "")
             }
             try await run.checkPlaybackInteraction(
-                .redoAirPlayPin,
+                .playback(.redoAirPlayPin),
                 on: line
             ) {
                 try HostedInput.redo(in: sheet)

@@ -46,7 +46,7 @@ struct AlbumDetailInteractionTests {
             let id = try run.albumId(of: nextRow)
 
             let over = try await run.overBudget(
-                .switchAlbumDetailToAnotherRow,
+                .albumDetail(.switchAlbumDetailToAnotherRow),
                 settling: "the detail to show \(nextRow)",
                 until: { run.showsDetail(of: id) }
             ) {
@@ -82,7 +82,9 @@ struct AlbumDetailInteractionTests {
             let wide = run.window.frame.width
 
             for width in [wide - 300, wide] {
-                try await run.checkBudget(.resizeWindowOverAlbumDetail) {
+                try await run.checkBudget(
+                    .albumDetail(.resizeWindowOverAlbumDetail)
+                ) {
                     AlbumGridColumnChangeTests.resize(
                         run.window,
                         toWidth: width
@@ -111,7 +113,7 @@ struct AlbumDetailInteractionTests {
             let id = try run.albumId(of: first)
             run.app.line.hold(read: "AlbumHeadSubscription")
 
-            try await run.checkBudget(.openAlbumDetail) {
+            try await run.checkBudget(.albumDetail(.openAlbumDetail)) {
                 try await run.click(card: first)
                 try await run.settled("core to be asked for the album")
                 #expect(run.recording.passes().last?.detail == nil)
@@ -141,7 +143,7 @@ struct AlbumDetailInteractionTests {
             let last = rows[0][rows[0].count - 1].title
             let next = rows[1][0].title
 
-            try await run.checkBudget(.openAlbumDetail) {
+            try await run.checkBudget(.albumDetail(.openAlbumDetail)) {
                 try await run.clickAndSettle(card: last, then: .open)
             }
 
@@ -206,7 +208,7 @@ struct AlbumDetailInteractionTests {
                 run.showsDetail(of: id)
             }
             WorkBudgets.expectWithin(
-                .switchAlbumDetailToAnotherRow,
+                .albumDetail(.switchAlbumDetailToAnotherRow),
                 counter: run.viewWork
             )
             #expect(run.calls("albumHead.setId").last == id)
@@ -238,7 +240,7 @@ struct AlbumDetailInteractionTests {
                     try run.click(at: CGPoint(x: button.midX, y: button.midY))
                     try await run.handingOnAnswers { OpenMenu.lines() != nil }
                     WorkBudgets.expectWithin(
-                        .openCardOptionsMenu,
+                        .libraryGrid(.openCardOptionsMenu),
                         counter: run.viewWork
                     )
                 }
@@ -261,7 +263,7 @@ struct AlbumDetailInteractionTests {
             run.app.line.hold(read: "AlbumHeadSubscription")
 
             let clicked = run.recording.passes().count
-            try await run.checkBudget(.switchAlbumDetailInRow) {
+            try await run.checkBudget(.albumDetail(.switchAlbumDetailInRow)) {
                 try await run.click(card: second)
                 try await run.settled("core to be asked for the album")
                 #expect(run.recording.passes().last?.detail == detail)

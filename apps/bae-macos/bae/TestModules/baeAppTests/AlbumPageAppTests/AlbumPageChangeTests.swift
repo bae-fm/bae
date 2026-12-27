@@ -32,7 +32,7 @@ struct AlbumPageChangeTests {
             let row = try await run.pageText(track)
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
-                    .addTrackToPlaylist,
+                    .albumDetail(.addTrackToPlaylist),
                     call: RecordedCall(
                         "appendPickedToPlaylist",
                         "\(WindowAlbum.rowPlaylistId), \(BridgeTrackList.release), \([PageAlbum.trackId(1)])"
@@ -57,7 +57,7 @@ struct AlbumPageChangeTests {
             let row = try await run.pageText(tracks[2])
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
-                    .addPickedToPlaylist,
+                    .albumDetail(.addPickedToPlaylist),
                     call: RecordedCall(
                         "appendPickedToPlaylist",
                         "\(WindowAlbum.pickedPlaylistId), \(BridgeTrackList.release), \([PageAlbum.trackId(1), PageAlbum.trackId(2)])"
@@ -88,7 +88,7 @@ struct AlbumPageChangeTests {
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
-                    .setPrimaryRelease,
+                    .albumDetail(.setPrimaryRelease),
                     call: RecordedCall(
                         "setPrimaryRelease",
                         "\(PageAlbum.albumId), \(PageAlbum.otherReleaseId)"
@@ -119,7 +119,7 @@ struct AlbumPageChangeTests {
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
-                    .deleteRelease,
+                    .albumDetail(.deleteRelease),
                     call: RecordedCall("deleteRelease", PageAlbum.releaseId)
                 ) {
                     try await run.deleteFromPage(
@@ -145,7 +145,7 @@ struct AlbumPageChangeTests {
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
-                    .deleteAlbumFromPage,
+                    .albumDetail(.deleteAlbumFromPage),
                     call: RecordedCall("deleteAlbum", PageAlbum.albumId)
                 ) {
                     try await run.deleteFromPage(

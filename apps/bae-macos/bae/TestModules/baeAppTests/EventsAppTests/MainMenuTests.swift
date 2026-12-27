@@ -49,7 +49,9 @@ struct MainMenuTests {
             try await asApplicationDelegate(delegate) {
                 try await run.withKeyFocus {
                     #expect(!settings.window.isVisible)
-                    try await run.checkBudget(.openSettingsWithShortcut) {
+                    try await run.checkBudget(
+                        .mainWindow(.openSettingsWithShortcut)
+                    ) {
                         try run.key(.comma, modifiers: .command)
                     }
                     #expect(settings.window.isVisible)
@@ -71,7 +73,9 @@ struct MainMenuTests {
             try await asApplicationDelegate(delegate) {
                 try await run.withKeyFocus {
                     #expect(!storage.window.isVisible)
-                    try await run.checkBudget(.openStorageManagerFromViewMenu) {
+                    try await run.checkBudget(
+                        .mainWindow(.openStorageManagerFromViewMenu)
+                    ) {
                         try run.choose("Storage Manager", in: "View")
                     }
                     #expect(storage.window.isVisible)
@@ -84,7 +88,7 @@ struct MainMenuTests {
     func aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy() async throws {
         try await Self.primaryWindow { run, _ in
             run.panels.finderError = .failed
-            try await run.checkBudget(.revealLibraryRefused) {
+            try await run.checkBudget(.mainWindow(.revealLibraryRefused)) {
                 try run.choose("Reveal Library in Finder", in: "File")
                 try await run.settled("the alert to open") {
                     run.window.attachedSheet != nil
@@ -106,7 +110,9 @@ struct MainMenuTests {
             run.app.handle.deliverQueueStatus(.fake())
             try await run.settled()
             try await run.withKeyFocus {
-                try await run.checkBudget(.toggleQueueWithShortcut) {
+                try await run.checkBudget(
+                    .queueAndPlaylists(.toggleQueueWithShortcut)
+                ) {
                     try run.key(.s, modifiers: [.command, .shift])
                 }
                 let uiStore = run.target.uiStore
@@ -158,7 +164,7 @@ extension MainMenuTests {
     func nextTrackInTheMenuSkipsAhead() async throws {
         try await Self.playing { run in
             try await run.checkInteraction(
-                .nextTrack,
+                .playback(.nextTrack),
                 on: run.app.line,
                 call: RecordedCall("nextTrack"),
                 answer: {
@@ -177,7 +183,7 @@ extension MainMenuTests {
     func previousTrackInTheMenuSkipsBack() async throws {
         try await Self.playing { run in
             try await run.checkInteraction(
-                .previousTrack,
+                .playback(.previousTrack),
                 on: run.app.line,
                 call: RecordedCall("previousTrack"),
                 answer: {
@@ -196,7 +202,7 @@ extension MainMenuTests {
     func muteInTheMenuMutes() async throws {
         try await Self.playing { run in
             try await run.checkInteraction(
-                .mutePlayback,
+                .playback(.mutePlayback),
                 on: run.app.line,
                 call: RecordedCall("setMuted", "true"),
                 answer: {
@@ -217,7 +223,7 @@ extension MainMenuTests {
     func cycleRepeatModeInTheMenuSetsTheNextMode() async throws {
         try await Self.playing { run in
             try await run.checkInteraction(
-                .repeatContext,
+                .playback(.repeatContext),
                 on: run.app.line,
                 call: RecordedCall("setRepeatMode", "context"),
                 answer: {
@@ -236,7 +242,7 @@ extension MainMenuTests {
     func aRepeatModeInTheSubmenuSetsIt() async throws {
         try await Self.playing { run in
             try await run.checkInteraction(
-                .repeatTrack,
+                .playback(.repeatTrack),
                 on: run.app.line,
                 call: RecordedCall("setRepeatMode", "track"),
                 answer: {
@@ -258,7 +264,7 @@ extension MainMenuTests {
                 $0 = .Diagnostic(category: .databaseDamaged, detail: "x")
             }
             try await run.checkInteraction(
-                .refuseRepeatModeFromPlaybackMenu,
+                .playback(.refuseRepeatModeFromPlaybackMenu),
                 on: run.app.line,
                 call: RecordedCall("setRepeatMode", "context")
             ) {
@@ -278,7 +284,7 @@ extension MainMenuTests {
                 $0 = .nothingToPlay
             }
             try await run.checkInteraction(
-                .shuffleNothingFromPlaybackMenu,
+                .playback(.shuffleNothingFromPlaybackMenu),
                 on: run.app.line,
                 call: RecordedCall("playLibraryShuffled")
             ) {
@@ -304,7 +310,7 @@ extension MainMenuTests {
                 try await run.withKeyFocus {
                     #expect(try run.marked(item, in: "Playback"))
                     try await run.checkInteraction(
-                        .pauseBetweenSidesFromPlaybackMenu,
+                        .playback(.pauseBetweenSidesFromPlaybackMenu),
                         on: app.line,
                         call: RecordedCall("setPauseBetweenSides", "false")
                     ) {
@@ -333,7 +339,7 @@ extension MainMenuTests {
                         try await run.settled()
                         let calls = app.line.calls.all.count
                         try await run.checkBudget(
-                            .restoreOnLaunchFromPlaybackMenu
+                            .playback(.restoreOnLaunchFromPlaybackMenu)
                         ) {
                             try run.choose("Restore on Launch", in: "Playback")
                         }
@@ -390,7 +396,7 @@ extension MainMenuTests {
     func syncNowInTheMenuSyncs() async throws {
         try await Self.primaryWindow { run, _ in
             try await run.checkInteraction(
-                .syncNowFromFileMenu,
+                .mainWindow(.syncNowFromFileMenu),
                 on: run.app.line,
                 call: RecordedCall("triggerSync")
             ) {
@@ -408,7 +414,7 @@ extension MainMenuTests {
         try await Self.primaryWindow(pasteboard: pasteboard) { run, _ in
             try await run.settled()
             let calls = run.app.line.calls.all.count
-            try await run.checkBudget(.copyLibraryIdFromFileMenu) {
+            try await run.checkBudget(.mainWindow(.copyLibraryIdFromFileMenu)) {
                 try run.choose("Copy Library ID", in: "File")
             }
             #expect(pasteboard.string(forType: .string) == "library-1")
@@ -420,7 +426,9 @@ extension MainMenuTests {
     func openLibraryFolderOpensTheLibrarysFolder() async throws {
         try await Self.primaryWindow { run, delegate in
             let folder = try #require(delegate.appService).libraryPath
-            try await run.checkBudget(.openLibraryFolderFromFileMenu) {
+            try await run.checkBudget(
+                .mainWindow(.openLibraryFolderFromFileMenu)
+            ) {
                 try run.choose("Reveal Library in Finder", in: "File")
             }
             #expect(run.panels.opened == [folder])

@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openSearchArtistTurns = TurnException(
-        interaction: .openSearchArtist,
+        interaction: .search(.openSearchArtist),
         turns: 7,
         reason:
             "the window lays out as the card closes, the page replaces the grid and the person's reads answer"
     )
     static let openSearchArtistExceptions = exceptions(
-        of: .openSearchArtist,
+        of: .search(.openSearchArtist),
         [
             (
                 "the page draws as its header, links and albums arrive and as it arranges the albums in columns",

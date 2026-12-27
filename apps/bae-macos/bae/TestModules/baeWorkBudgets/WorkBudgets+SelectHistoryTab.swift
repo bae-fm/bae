@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let selectHistoryTabExceptions = exceptions(
-        of: .selectHistoryTab,
+        of: .history(.selectHistoryTab),
         [
             (
                 "History rebuilds as its count and the first screen of plays arrive.",

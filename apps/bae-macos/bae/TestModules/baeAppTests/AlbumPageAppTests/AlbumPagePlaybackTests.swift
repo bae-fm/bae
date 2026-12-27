@@ -14,13 +14,13 @@ import Testing
 struct AlbumPagePlaybackTests {
     @Test("Play plays the album from its first track")
     func playPlaysTheAlbum() async throws {
-        try await plays(.playAlbum, via: .button, playing: 0)
+        try await plays(.albumDetail(.playAlbum), via: .button, playing: 0)
     }
 
     @Test("Shuffle in the album's menu plays the album with shuffle on")
     func shufflePlaysTheAlbumShuffled() async throws {
         try await plays(
-            .shuffleAlbum,
+            .albumDetail(.shuffleAlbum),
             via: .albumMenu("Shuffle"),
             playing: 2,
             shuffled: true
@@ -30,7 +30,7 @@ struct AlbumPagePlaybackTests {
     @Test("A double click on a track's row plays the album from that track")
     func doubleClickPlaysFromTheTrack() async throws {
         try await plays(
-            .playFromTrack,
+            .albumDetail(.playFromTrack),
             via: .doubleClick(2),
             playing: 2,
             start: 2
@@ -77,7 +77,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play in a track's menu plays the album from that track")
     func playInTheMenuPlaysFromTheTrack() async throws {
         try await plays(
-            .playTrackFromMenu,
+            .albumDetail(.playTrackFromMenu),
             via: .trackMenu(1, "Play"),
             playing: 1,
             start: 1
@@ -87,7 +87,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play in the menu of picked tracks plays them in the album's order")
     func playPickedPlaysThem() async throws {
         try await plays(
-            .playPickedTracks,
+            .albumDetail(.playPickedTracks),
             via: .pickedMenu("Play 2 tracks"),
             playing: 1
         )
@@ -96,7 +96,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in the album's menu puts its tracks first in Up next")
     func playNextPutsTheAlbumFirst() async throws {
         try await queues(
-            .playAlbumNext,
+            .albumDetail(.playAlbumNext),
             via: .albumMenu("Play next"),
             adding: [0, 1, 2, 3],
             next: true
@@ -106,7 +106,7 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in the album's menu puts its tracks last in Up next")
     func addToQueuePutsTheAlbumLast() async throws {
         try await queues(
-            .addAlbumToQueue,
+            .albumDetail(.addAlbumToQueue),
             via: .albumMenu("Add to queue"),
             adding: [0, 1, 2, 3],
             next: false
@@ -116,7 +116,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in a track's menu puts the track first in Up next")
     func playNextInTheMenuPutsTheTrackFirst() async throws {
         try await queues(
-            .playTrackNext,
+            .albumDetail(.playTrackNext),
             via: .trackMenu(1, "Play next"),
             adding: [1],
             next: true
@@ -126,7 +126,7 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in a track's menu puts the track last in Up next")
     func addToQueueInTheMenuPutsTheTrackLast() async throws {
         try await queues(
-            .addTrackToQueue,
+            .albumDetail(.addTrackToQueue),
             via: .trackMenu(1, "Add to queue"),
             adding: [1],
             next: false
@@ -136,7 +136,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in the menu of picked tracks puts them first in Up next")
     func playPickedNextPutsThemFirst() async throws {
         try await queues(
-            .playPickedNext,
+            .albumDetail(.playPickedNext),
             via: .pickedMenu("Play next"),
             adding: [1, 2],
             next: true
@@ -146,7 +146,7 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in the menu of picked tracks puts them last in Up next")
     func addPickedToQueuePutsThemLast() async throws {
         try await queues(
-            .addPickedToQueue,
+            .albumDetail(.addPickedToQueue),
             via: .pickedMenu("Add to queue"),
             adding: [1, 2],
             next: false

@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let heartAlbumTurns = TurnException(
-        interaction: .heartAlbum,
+        interaction: .albumDetail(.heartAlbum),
         turns: 10,
         reason:
             "the window lays out again at each step as the menu closes, the write returns and the album's read answers; some runs split the steps over two turns more"
     )
 
     static let heartAlbumExceptions = exceptions(
-        of: .heartAlbum,
+        of: .albumDetail(.heartAlbum),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

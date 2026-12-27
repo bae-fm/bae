@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let previousTrackExceptions = exceptions(
-        of: .previousTrack,
+        of: .playback(.previousTrack),
         [
             (
                 "The icon style re-evaluates for its pressed state and for changes to its displayed glyph or tint.",

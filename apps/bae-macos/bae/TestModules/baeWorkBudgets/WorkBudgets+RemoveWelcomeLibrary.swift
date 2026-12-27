@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let removeWelcomeLibraryTurns = TurnException(
-        interaction: .removeWelcomeLibrary,
+        interaction: .welcome(.removeWelcomeLibrary),
         turns: 7,
         reason:
             "the alert closes, the row switches to the removal step, and the chooser refreshes its list after re-enabling the other row"
     )
 
     static let removeWelcomeLibraryExceptions = exceptions(
-        of: .removeWelcomeLibrary,
+        of: .welcome(.removeWelcomeLibrary),
         [
             (
                 "the chooser disables and re-enables the other row and Add library, then removes the finished row when the listing refreshes",

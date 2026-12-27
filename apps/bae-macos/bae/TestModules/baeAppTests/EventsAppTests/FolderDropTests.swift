@@ -22,8 +22,8 @@ struct FolderDropTests {
 
         var budget: baeWorkBudgets.Interaction {
             switch self {
-            case .library: .dropFolderOnLibrary
-            case .importing: .dropFolderOnImport
+            case .library: .mainWindow(.dropFolderOnLibrary)
+            case .importing: .mainWindow(.dropFolderOnImport)
             }
         }
     }

@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let addAlbumToQueueTurns = TurnException(
-        interaction: .addAlbumToQueue,
+        interaction: .albumDetail(.addAlbumToQueue),
         turns: 180,
         reason:
             "the add badge springs to the new count, and the window lays out on each frame of the spring, which takes 0.75 s at most: 180 frames at 240 a second"
     )
 
     static let addAlbumToQueueExceptions = exceptions(
-        of: .addAlbumToQueue,
+        of: .albumDetail(.addAlbumToQueue),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

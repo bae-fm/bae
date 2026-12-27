@@ -28,7 +28,7 @@ struct PlaybackBarTests {
             }
             let passes = run.recording.passes().count
 
-            try await run.checkBudget(.changePlaybackPosition) {
+            try await run.checkBudget(.playback(.changePlaybackPosition)) {
                 run.app.handle.deliverTimeline(
                     FakePlaybackState.timeline(of: track, positionMs: 120_000)
                 )

@@ -41,7 +41,7 @@ struct ArtworkScanTests {
                     app.delegate.appService?.libraryId == "second"
                 }
                 WorkBudgets.expectWithin(
-                    .switchToListedLibrary,
+                    .mainWindow(.switchToListedLibrary),
                     counter: app.counter
                 )
 

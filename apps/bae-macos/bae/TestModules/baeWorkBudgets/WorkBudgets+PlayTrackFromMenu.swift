@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let playTrackFromMenuTurns = TurnException(
-        interaction: .playTrackFromMenu,
+        interaction: .albumDetail(.playTrackFromMenu),
         turns: 11,
         reason:
             "the window lays out again at each step as what plays changes, as the track loads and then plays; some runs split the steps over two turns more"
     )
 
     static let playTrackFromMenuExceptions = exceptions(
-        of: .playTrackFromMenu,
+        of: .albumDetail(.playTrackFromMenu),
         [
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",

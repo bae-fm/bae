@@ -28,7 +28,7 @@ struct StorageSettingsInteractionTests {
                 role: kAXButtonRole
             )
             try await settings.interact(
-                .clearStorageCache,
+                .settings(.clearStorageCache),
                 calls: [RecordedCall("clearCache")]
             ) {
                 try settings.click(button)
@@ -57,7 +57,7 @@ struct StorageSettingsInteractionTests {
             )
             try await settings.withKeyFocus {
                 try await settings.interact(
-                    .chooseStorageCacheLimit,
+                    .settings(.chooseStorageCacheLimit),
                     calls: [RecordedCall("setCacheLimit", "gb50")]
                 ) {
                     try settings.click(popUp)
@@ -83,7 +83,7 @@ struct StorageSettingsInteractionTests {
             try await settings.changeSwitch(
                 "Ask before unpinning",
                 to: false,
-                .toggleAskBeforeUnpinning,
+                .settings(.toggleAskBeforeUnpinning),
                 calls: [RecordedCall("setAskBeforeUnpinning", "false")]
             )
         }
@@ -95,7 +95,7 @@ struct StorageSettingsInteractionTests {
             try await settings.reveal("Delete…", role: kAXButtonRole)
             let button = try settings.control("Delete…", role: kAXButtonRole)
             try await settings.withKeyFocus {
-                try await settings.interact(.askToDeleteBeforeReset) {
+                try await settings.interact(.welcome(.askToDeleteBeforeReset)) {
                     try settings.click(button)
                 } check: {
                     let sheet = try #require(settings.window.attachedSheet)
@@ -119,7 +119,8 @@ struct StorageSettingsInteractionTests {
                     role: kAXButtonRole,
                     in: sheet
                 )
-                try await settings.interact(.cancelDeleteBeforeReset) {
+                try await settings.interact(.welcome(.cancelDeleteBeforeReset))
+                {
                     try settings.click(cancel, in: sheet)
                 } check: {
                     #expect(settings.window.attachedSheet == nil)
@@ -141,7 +142,7 @@ struct StorageSettingsInteractionTests {
                     in: sheet
                 )
                 try await settings.interact(
-                    .confirmDeleteBeforeReset,
+                    .welcome(.confirmDeleteBeforeReset),
                     calls: [RecordedCall("deleteDataFromBeforeReset")]
                 ) {
                     try settings.click(confirm, in: sheet)
@@ -172,7 +173,7 @@ struct StorageSettingsInteractionTests {
             let retry = try settings.control("Retry", role: kAXButtonRole)
             // The failed read ends as the new one starts.
             try await settings.interact(
-                .retryStorageRead,
+                .settings(.retryStorageRead),
                 calls: [
                     RecordedCall("DeviceStorageSubscription.cancel"),
                     RecordedCall("DeviceStorageSubscription.cancel"),

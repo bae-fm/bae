@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openWelcomeCodeEntryTurns = TurnException(
-        interaction: .openWelcomeCodeEntry,
+        interaction: .welcome(.openWelcomeCodeEntry),
         turns: 3,
         reason:
             "the welcome puts the code flow over the chooser, then the sheet lays out and focuses its text field"
@@ -16,7 +16,7 @@ extension WorkBudgets {
         )
 
     static let openWelcomeCodeEntryExceptions = exceptions(
-        of: .openWelcomeCodeEntry,
+        of: .welcome(.openWelcomeCodeEntry),
         [
             (
                 "the chooser reloads its listings when the code screen presents it as the sheet's background",

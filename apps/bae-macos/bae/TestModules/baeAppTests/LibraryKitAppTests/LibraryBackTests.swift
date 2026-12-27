@@ -68,7 +68,7 @@ struct LibraryBackTests {
             try await run.settled()
             #expect(backNames(run) == ["Back to Artists"])
 
-            try await run.interact(.goBackToArtistList) {
+            try await run.interact(.personAndWorkPages(.goBackToArtistList)) {
                 try run.pressBack()
             } check: {
                 #expect(run.session.selectedArtistId == nil)
@@ -176,7 +176,7 @@ struct LibraryBackTests {
             #expect(backNames(run) == ["Back"])
 
             let over = try await run.overBudget(
-                .goBackFromPersonPage,
+                .personAndWorkPages(.goBackFromPersonPage),
                 settling: "the work's page to show",
                 until: { uiStore.libraryPages == [.work("work-1")] }
             ) {

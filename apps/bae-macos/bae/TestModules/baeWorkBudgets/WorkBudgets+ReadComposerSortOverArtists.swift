@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let readComposerSortOverArtistsExceptions = exceptions(
-        of: .readComposerSortOverArtists,
+        of: .libraryGrid(.readComposerSortOverArtists),
         [
             (
                 "The artists' list shows nothing of the composers' sort, so it runs no body.",

@@ -47,7 +47,7 @@ struct PersonSaveInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .savePerson,
+                    .personSheet(.savePerson),
                     settling: "the editor to close on the saved name",
                     until: { run.window.attachedSheet == nil }
                 ) {
@@ -162,7 +162,7 @@ struct PersonSaveInteractionTests {
             )
 
             let over = try await run.overBudget(
-                .savePerson,
+                .personSheet(.savePerson),
                 settling: "the editor to close",
                 until: { run.window.attachedSheet == nil }
             ) {
@@ -254,7 +254,7 @@ struct PersonSaveInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .mergePerson,
+                    .personSheet(.mergePerson),
                     settling: "the sheet to close on the merged person",
                     until: { run.window.attachedSheet == nil }
                 ) {

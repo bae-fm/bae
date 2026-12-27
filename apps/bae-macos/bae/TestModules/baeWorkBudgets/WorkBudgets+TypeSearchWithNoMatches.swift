@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let typeSearchWithNoMatchesExceptions = exceptions(
-        of: .typeSearchWithNoMatches,
+        of: .search(.typeSearchWithNoMatches),
         [
             (
                 "the search field and title bar draw for the text and the result",

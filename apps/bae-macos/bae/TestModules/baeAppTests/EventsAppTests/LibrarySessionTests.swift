@@ -176,7 +176,10 @@ extension LibrarySessionTests {
             #expect(delegate.appService === open)
             #expect(try welcome.shows("No albums"))
             try await welcome.withKeyFocus {
-                try await welcome.countPress(.openActivityPanel, "Activity") {
+                try await welcome.countPress(
+                    .mainWindow(.openActivityPanel),
+                    "Activity"
+                ) {
                     welcome.popover != nil
                 }
                 let panel = try #require(welcome.popover)
@@ -315,7 +318,7 @@ extension LibrarySessionTests {
             #expect(welcome.calls("revalidateDiscogsToken").count == 1)
 
             welcome.host.line.hold(call: "revalidateDiscogsToken")
-            try await welcome.count(.switchToListedLibrary) {
+            try await welcome.count(.mainWindow(.switchToListedLibrary)) {
                 try welcome.app.delegate.chooseFromOpenLibrary(Self.other.title)
             } until: {
                 delegate.appService?.libraryId == Self.other.id

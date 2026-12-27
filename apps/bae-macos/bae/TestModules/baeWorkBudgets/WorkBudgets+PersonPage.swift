@@ -49,7 +49,7 @@ extension WorkBudgets {
     )
 
     static let goBackFromSeeAllExceptions = exceptions(
-        of: .goBackFromSeeAll,
+        of: .personAndWorkPages(.goBackFromSeeAll),
         [
             (
                 "the section reads its list again, whose rows show their places, then take their ids",

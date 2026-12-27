@@ -2,14 +2,14 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let cancelLibraryCreationTurns = TurnException(
-        interaction: .cancelLibraryCreation,
+        interaction: .welcome(.cancelLibraryCreation),
         turns: 3,
         reason:
             "the name step goes away and the welcome lays out again when the library listing answers"
     )
 
     static let cancelLibraryCreationExceptions = exceptions(
-        of: .cancelLibraryCreation,
+        of: .welcome(.cancelLibraryCreation),
         [
             (
                 "the logo changes size when the welcome receives the empty library list",

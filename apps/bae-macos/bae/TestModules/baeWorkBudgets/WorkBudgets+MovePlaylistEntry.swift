@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let movePlaylistEntryExceptions = exceptions(
-        of: .movePlaylistEntry,
+        of: .queueAndPlaylists(.movePlaylistEntry),
         [
             (
                 "the dragged row fades as it lifts, the rows draw the order the drop wrote without numbers as it is let go, and draw the stored order and their numbers as the write returns",

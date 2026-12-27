@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openImportSettingsExceptions = exceptions(
-        of: .openImportSettings,
+        of: .settings(.openImportSettings),
         [
             (
                 "Opening the pane focuses the key field and starts its validation spinner, then the section redraws as the spinner disappears.",

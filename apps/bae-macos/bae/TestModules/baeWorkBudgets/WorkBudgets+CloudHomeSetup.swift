@@ -49,6 +49,15 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
     case goUp
     /// Escape in the new folder's name field closes the field.
     case leaveNameField
+    /// Set up a cloud home… in the person's menu opens the setup.
+    case openCloudHomeSetupFromPersonMenu
+    /// Add device… in the person's menu of a library with no cloud home says
+    /// that the cloud home comes first.
+    case askForCloudHomeFromPersonMenu
+    /// Cancel on the sheet that asks for a cloud home first closes it.
+    case closeCloudHomeFirst
+    /// Set up a cloud home… on that sheet opens the setup in its place.
+    case openSetupFromCloudHomeFirst
 }
 
 extension WorkBudgets {

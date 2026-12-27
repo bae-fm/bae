@@ -63,7 +63,9 @@ struct ArtistAlbumTileTests {
 
             // The tile reads as one button, so the retry takes a click on
             // the cover, the square at the tile's top.
-            let over = try await run.overBudget(.retryTileCover) {
+            let over = try await run.overBudget(
+                .personAndWorkPages(.retryTileCover)
+            ) {
                 try run.click(
                     at: CGPoint(x: tile.midX, y: tile.minY + tile.width / 2)
                 )
@@ -110,7 +112,7 @@ struct ArtistAlbumTileTests {
             let uiStore = run.target.uiStore
 
             let over = try await run.overBudget(
-                .openAlbumFromPersonPage,
+                .personAndWorkPages(.openAlbumFromPersonPage),
                 settling: "the album to open",
                 until: { uiStore.selectedAlbumId != nil }
             ) {
@@ -137,7 +139,9 @@ struct ArtistAlbumTileTests {
             let shown = try Self.tiles(run)
             let before = Self.coverReads(run)
 
-            let within = try await run.overBudget(.resizePersonPage) {
+            let within = try await run.overBudget(
+                .personAndWorkPages(.resizePersonPage)
+            ) {
                 try await HostedResize.narrow(run.window, steps: 1, stride: 20)
             }
 
@@ -146,7 +150,7 @@ struct ArtistAlbumTileTests {
             #expect(Self.coverReads(run) == before)
 
             let across = try await run.overBudget(
-                .resizePersonPageAcrossColumns
+                .personAndWorkPages(.resizePersonPageAcrossColumns)
             ) {
                 try await HostedResize.narrow(run.window, steps: 1, stride: 20)
             }

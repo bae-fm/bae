@@ -36,7 +36,7 @@ struct WorkPageInteractionTests {
             try await run.openComposerPage()
             let work = try await run.row(Fixture.work)
             let over = try await run.overBudget(
-                .openWorkFromComposerPage,
+                .personAndWorkPages(.openWorkFromComposerPage),
                 settling: "the work's page to open",
                 until: { run.target.uiStore.libraryPages.count == 2 }
             ) {
@@ -59,7 +59,7 @@ struct WorkPageInteractionTests {
             try await run.openComposerPage()
             let part = try await run.row(Fixture.part)
             let over = try await run.overBudget(
-                .openPartFromComposerPage,
+                .personAndWorkPages(.openPartFromComposerPage),
                 settling: "the page of the part's work to open",
                 until: { run.target.uiStore.libraryPages.count == 2 }
             ) {
@@ -82,7 +82,7 @@ struct WorkPageInteractionTests {
             try await run.openWorkPage()
             let part = try await run.row(Fixture.part)
             let over = try await run.overBudget(
-                .openPartFromWorkPage,
+                .personAndWorkPages(.openPartFromWorkPage),
                 settling: "the part's page to open",
                 until: { run.target.uiStore.libraryPages.count == 3 }
             ) {
@@ -108,7 +108,7 @@ struct WorkPageInteractionTests {
             try await run.openWorkPage()
             let release = try await run.row(Fixture.album)
             let over = try await run.overBudget(
-                .openReleaseFromWorkPage,
+                .personAndWorkPages(.openReleaseFromWorkPage),
                 settling: "the album to open in the grid",
                 until: {
                     run.target.uiStore.libraryPages.isEmpty
@@ -130,7 +130,7 @@ struct WorkPageInteractionTests {
             try await run.openWorkPage()
             let row = try await run.recordingRow(Fixture.recording)
             let over = try await run.overBudget(
-                .openAlbumFromRecording,
+                .personAndWorkPages(.openAlbumFromRecording),
                 settling: "the track to be revealed in its album",
                 until: {
                     run.target.uiStore.libraryPages.isEmpty
@@ -153,7 +153,9 @@ struct WorkPageInteractionTests {
             try await run.withKeyFocus {
                 try await run.openWorkPage()
                 let row = try await run.recordingRow(Fixture.recording)
-                let over = try await run.overBudget(.showRecordingCredits) {
+                let over = try await run.overBudget(
+                    .personAndWorkPages(.showRecordingCredits)
+                ) {
                     try await run.openCredits(at: row)
                 }
                 try await run.reopenCredits(at: row)
@@ -197,7 +199,9 @@ struct WorkPageInteractionTests {
             try await run.withKeyFocus {
                 try await run.openCredits(at: row.center)
                 let work = try await run.layerElement(Fixture.work)
-                let over = try await run.overBudget(.openFromTrackCredits) {
+                let over = try await run.overBudget(
+                    .albumDetail(.openFromTrackCredits)
+                ) {
                     try run.press(work, at: .wordsStart)
                 }
 
@@ -220,7 +224,7 @@ struct WorkPageInteractionTests {
             )
             let point = run.frame(of: back).center
             let over = try await run.overBudget(
-                .backFromWorkPage,
+                .personAndWorkPages(.backFromWorkPage),
                 settling: "the composer's page to show again",
                 until: { run.target.uiStore.libraryPages.count == 1 }
             ) {

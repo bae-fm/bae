@@ -352,4 +352,6 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of a pick that a newer one replaced, after which the
     /// newer one is sent.
     case sendPickAfterRefusedPick
+    /// A click on *Import to* while it is off opens no menu.
+    case pressDisabledImportDestination
 }

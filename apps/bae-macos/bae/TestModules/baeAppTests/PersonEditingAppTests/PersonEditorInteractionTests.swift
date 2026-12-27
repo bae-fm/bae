@@ -47,7 +47,7 @@ struct PersonEditorInteractionTests {
 
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
-                    .editPerson,
+                    .personSheet(.editPerson),
                     settling: "the editor to open and the menu to close",
                     until: {
                         run.window.attachedSheet != nil
@@ -86,7 +86,7 @@ struct PersonEditorInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .cancelPersonEdit,
+                    .personSheet(.cancelPersonEdit),
                     settling: "the editor to close",
                     until: { run.window.attachedSheet == nil }
                 ) {
@@ -168,7 +168,7 @@ struct PersonEditorInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .openLinkCatalogSheet,
+                    .personSheet(.openLinkCatalogSheet),
                     settling: "the catalog's artists to list",
                     until: { editor.attachedSheet != nil }
                 ) {
@@ -211,7 +211,7 @@ struct PersonEditorInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .addOtherName,
+                    .personSheet(.addOtherName),
                     settling: "the name to join the other names",
                     until: { true }
                 ) {
@@ -246,7 +246,7 @@ extension PersonEditorInteractionTests {
             #expect(!add.enabled)
 
             let over = try await run.overBudget(
-                .addOtherName,
+                .personSheet(.addOtherName),
                 settling: "the press on + Add to be handled",
                 until: { true }
             ) {

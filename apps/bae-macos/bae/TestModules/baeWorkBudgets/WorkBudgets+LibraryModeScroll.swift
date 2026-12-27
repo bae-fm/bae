@@ -2,11 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let showComposersAfterArtistScroll = firstComposerVisit(
-        .showComposersAfterArtistScroll
+        .libraryGrid(.showComposersAfterArtistScroll)
     )
-    static let showEmptyComposers = firstComposerVisit(.showEmptyComposers)
+    static let showEmptyComposers = firstComposerVisit(
+        .libraryGrid(.showEmptyComposers)
+    )
     static let showUnreadableComposers = firstComposerVisit(
-        .showUnreadableComposers
+        .libraryGrid(.showUnreadableComposers)
     )
 
     /// The composers list opens on its first visit, so the Library updates

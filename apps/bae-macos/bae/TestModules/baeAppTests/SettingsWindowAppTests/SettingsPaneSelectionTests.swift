@@ -30,42 +30,42 @@ struct SettingsPaneSelectionTests {
             Pane(
                 name: "Appearance",
                 content: "Detail",
-                interaction: .openAppearanceSettings
+                interaction: .settings(.openAppearanceSettings)
             ),
             Pane(
                 name: "Playback",
                 content: "Loudness",
-                interaction: .openPlaybackSettings
+                interaction: .settings(.openPlaybackSettings)
             ),
             Pane(
                 name: "Transfers",
                 content: "Uploads at once",
-                interaction: .openTransfersSettings
+                interaction: .settings(.openTransfersSettings)
             ),
             Pane(
                 name: "Import",
                 content: "Identify automatically",
-                interaction: .openImportSettings
+                interaction: .settings(.openImportSettings)
             ),
             Pane(
                 name: "Save as",
                 content: "Formats",
-                interaction: .openSaveAsSettings
+                interaction: .settings(.openSaveAsSettings)
             ),
             Pane(
                 name: "Subsonic",
                 content: "Sign-in",
-                interaction: .openSubsonicSettings
+                interaction: .settings(.openSubsonicSettings)
             ),
             Pane(
                 name: "Automation",
                 content: "Status",
-                interaction: .openAutomationSettings
+                interaction: .settings(.openAutomationSettings)
             ),
             Pane(
                 name: "About",
                 content: "About",
-                interaction: .openAboutSettings
+                interaction: .settings(.openAboutSettings)
             ),
         ]
     )
@@ -75,9 +75,9 @@ struct SettingsPaneSelectionTests {
             #expect(button.selected != true)
             let calls: [RecordedCall]
             switch pane.interaction {
-            case .openPlaybackSettings:
+            case .settings(.openPlaybackSettings):
                 calls = [RecordedCall("startCastDiscovery", "settingsPage")]
-            case .openImportSettings:
+            case .settings(.openImportSettings):
                 calls = [RecordedCall("revalidateDiscogsToken")]
             default:
                 calls = []
@@ -90,7 +90,7 @@ struct SettingsPaneSelectionTests {
                         .selected == true
                 )
                 try settings.expectText(pane.content)
-                if pane.interaction == .openAboutSettings {
+                if pane.interaction == .settings(.openAboutSettings) {
                     let version = try #require(
                         Bundle.main.infoDictionary?[
                             "CFBundleShortVersionString"
@@ -118,7 +118,9 @@ struct SettingsPaneSelectionTests {
                     settings.control("Appearance", role: kAXButtonRole)
                 )
                 try await settings.settled()
-                try await settings.interact(.chooseSettingsPaneByArrowKey) {
+                try await settings.interact(
+                    .settings(.chooseSettingsPaneByArrowKey)
+                ) {
                     try settings.screen.key(.downArrow)
                 } check: {
                     #expect(
@@ -178,7 +180,7 @@ struct SettingsPaneSelectionTests {
                 "Check for updates…",
                 role: kAXButtonRole
             )
-            try await settings.interact(.checkSettingsForUpdates) {
+            try await settings.interact(.settings(.checkSettingsForUpdates)) {
                 try settings.click(button)
             } check: {
                 #expect(asked == 1)

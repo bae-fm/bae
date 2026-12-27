@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
 
     static let typeWelcomeCodeExceptions = exceptions(
-        of: .typeWelcomeCode,
+        of: .welcome(.typeWelcomeCode),
         [
             (
                 "the field takes the edited text, then draws the grouped code from the form",

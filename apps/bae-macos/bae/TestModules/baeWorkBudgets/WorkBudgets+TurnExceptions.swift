@@ -17,7 +17,7 @@ extension WorkBudgets {
             createLibraryFromSheetTurns,
             switchToListedLibraryTurns,
             TurnException(
-                interaction: .closeLibrary,
+                interaction: .mainWindow(.closeLibrary),
                 turns: 3,
                 reason:
                     "The window shows the closing screen, replaces it with the welcome chooser and fits the chooser's size."

@@ -2,13 +2,13 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openSearchWorkTurns = TurnException(
-        interaction: .openSearchWork,
+        interaction: .search(.openSearchWork),
         turns: 4,
         reason:
             "the window lays out as the card closes, the page replaces the grid and the work's reads answer"
     )
     static let openSearchWorkExceptions = exceptions(
-        of: .openSearchWork,
+        of: .search(.openSearchWork),
         [
             (
                 "the library draws as the work page opens and its reads answer",

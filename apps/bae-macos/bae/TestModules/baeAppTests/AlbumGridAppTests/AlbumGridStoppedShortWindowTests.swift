@@ -35,7 +35,7 @@ struct AlbumGridStoppedShortWindowTests {
             _ = try await Self.stopShortUnderAnOpenAlbum(run)
             let close = try run.middle(of: "Close")
             let (_, over) = try await run.change(
-                counting: .closeAlbumDetailByButton,
+                counting: .albumDetail(.closeAlbumDetailByButton),
                 settling: "the detail to close",
                 until: { run.showsDetail(of: nil) }
             ) {

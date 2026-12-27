@@ -45,7 +45,7 @@ extension SearchInteractionTests {
             try await run.withKeyFocus {
                 try await run.focusSearchField()
                 let over = try await run.overBudget(
-                    .typeFailingSearch,
+                    .search(.typeFailingSearch),
                     settling: "the alert to show",
                     until: { run.questionPanel != nil },
                     { try await enter(query, in: run, clock: clock) }
@@ -61,7 +61,7 @@ extension SearchInteractionTests {
                 #expect(try !run.lists("No matches"))
 
                 let overOK = try await run.overBudget(
-                    .closeSearchAlert,
+                    .search(.closeSearchAlert),
                     settling: "the alert to close",
                     until: { run.questionPanel == nil },
                     { try run.queuedClick(try run.button("OK", of: alert)) }
@@ -88,7 +88,7 @@ extension SearchInteractionTests {
             try await run.withKeyFocus {
                 try await type(
                     query,
-                    as: .typeSearch,
+                    as: .search(.typeSearch),
                     in: run,
                     line: line,
                     clock: clock
@@ -118,7 +118,7 @@ extension SearchInteractionTests {
             try await run.withKeyFocus {
                 try await type(
                     query,
-                    as: .typeSearch,
+                    as: .search(.typeSearch),
                     in: run,
                     line: line,
                     clock: clock
@@ -161,7 +161,7 @@ extension SearchInteractionTests {
                 )
 
                 let overEscape = try await run.overBudget(
-                    .hideSearchByEscape,
+                    .search(.hideSearchByEscape),
                     settling: "the card to hide and the field to give up keys",
                     until: {
                         !run.target.uiStore.showSearchPopover
@@ -177,7 +177,7 @@ extension SearchInteractionTests {
                 )
 
                 let overClick = try await run.overBudget(
-                    .showSearchByClick,
+                    .search(.showSearchByClick),
                     settling: "the results of \(query) to show",
                     until: {
                         run.isEditingText && showsResults(for: query, in: run)
@@ -215,27 +215,26 @@ extension SearchInteractionTests {
                     ofResult: tracks[0].display.title,
                     in: run
                 )
-                let overPick = try await run.overBudget(.pickSearchTrack) {
+                let overPick = try await run.overBudget(
+                    .search(.pickSearchTrack)
+                ) {
                     try run.queuedClick(at: first, modifiers: .command)
                 }
                 let last = try middle(
                     ofResult: tracks[2].display.title,
                     in: run
                 )
-                let overExtend = try await run.overBudget(.extendSearchPicks) {
+                let overExtend = try await run.overBudget(
+                    .search(.extendSearchPicks)
+                ) {
                     try run.queuedClick(at: last, modifiers: .shift)
                 }
                 let titles = tracks.map(\.display.title)
-                let picked = try run.elements(of: .button)
-                    .filter { $0.selected == true }
-                    .compactMap { node in
-                        titles.first { run.isRow(node, titled: $0) }
-                    }
-                #expect(picked == titles)
+                #expect(try pickedResults(among: titles, in: run) == titles)
                 #expect(showsResults(for: query, in: run))
 
                 let overAdd = try await run.overBudget(
-                    .addSearchPicksToQueue
+                    .search(.addSearchPicksToQueue)
                 ) {
                     try run.rightClick(at: last)
                     try await run.chooseInMenu("Add to queue")
@@ -288,7 +287,7 @@ extension SearchInteractionTests {
                 !run.isEditingText
             }
             let over = try await run.overBudget(
-                .answerSearchAfterPick,
+                .search(.answerSearchAfterPick),
                 settling: "the results of \(query + typed) to show",
                 until: { showsResults(for: query + typed, in: run) }
             ) {
@@ -341,7 +340,7 @@ extension SearchInteractionTests {
                 )
 
                 let over = try await run.overBudget(
-                    .closeSearchAlert,
+                    .search(.closeSearchAlert),
                     settling: "the alert to close",
                     until: { run.questionPanel == nil },
                     { try run.queuedClick(try run.button("OK", of: alert)) }
@@ -380,7 +379,7 @@ extension SearchInteractionTests {
                 let calls = line.calls.all
 
                 let over = try await run.overBudget(
-                    .closeSearchTrackMenu,
+                    .search(.closeSearchTrackMenu),
                     settling: "the menu to close",
                     until: { OpenMenu.lines() == nil },
                     {
@@ -459,7 +458,7 @@ extension SearchInteractionTests {
             try await run.withKeyFocus {
                 try await type(
                     title,
-                    as: .typeSearch,
+                    as: .search(.typeSearch),
                     in: run,
                     line: line,
                     clock: clock
@@ -490,5 +489,18 @@ extension SearchInteractionTests {
                 }
             }
         }
+    }
+
+    /// The titles among `titles` whose result rows show as picked, in the rows'
+    /// order.
+    private func pickedResults(
+        among titles: [String],
+        in run: GridWindow
+    ) throws -> [String] {
+        try run.elements(of: .button)
+            .filter { $0.selected == true }
+            .compactMap { node in
+                titles.first { run.isRow(node, titled: $0) }
+            }
     }
 }
