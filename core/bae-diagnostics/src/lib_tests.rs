@@ -705,13 +705,8 @@ fn a_refused_row_is_reported() {
 
 #[track_caller]
 fn assert_a_full_disk_takes_the_place_of(category: UiErrorCategory) {
-    let UiError::Diagnostic { category: told, .. } =
-        UiError::of(category.clone(), &sqlite_failed_with(13));
+    let UiError::Diagnostic { category: told, .. } = UiError::of(category, &sqlite_failed_with(13));
     assert_eq!(told, UiErrorCategory::DiskFull);
-    assert_eq!(
-        CategorizedError::new(category, sqlite_failed_with(13)).category,
-        UiErrorCategory::DiskFull
-    );
 }
 
 #[test]

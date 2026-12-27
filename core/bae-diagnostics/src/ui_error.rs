@@ -386,7 +386,6 @@ impl CategorizedError {
         category: UiErrorCategory,
         source: impl std::error::Error + TypedError + Send + Sync + 'static,
     ) -> Self {
-        let category = category.unless_full_disk(&ErrorFields::of(&source));
         Self { category, source: Box::new(source) }
     }
 }

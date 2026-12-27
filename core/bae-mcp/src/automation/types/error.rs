@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::{ErrorFields, TypedError, UiError, UiErrorCategory};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind", content = "message")]
@@ -52,6 +53,14 @@ impl AutomationError {
     pub(crate) fn internal(message: impl Into<String>) -> Self {
         Self::Internal(message.into())
     }
+
+    /// The answer to `error` when a cause of it is a full disk, which is the
+    /// same whatever operation met it.
+    fn of_full_disk<E: TypedError + std::fmt::Display>(error: &E) -> Option<Self> {
+        ErrorFields::of(error)
+            .is_full_disk()
+            .then(|| UiError::diagnostic(UiErrorCategory::DiskFull, error).into())
+    }
 }
 
 impl std::fmt::Display for AutomationError {
@@ -64,13 +73,16 @@ impl std::error::Error for AutomationError {}
 
 impl From<bae_store::DbError> for AutomationError {
     fn from(value: bae_store::DbError) -> Self {
-        Self::Database(value.to_string())
+        Self::of_full_disk(&value).unwrap_or_else(|| Self::Database(value.to_string()))
     }
 }
 
 impl From<bae_transfers::TransferError> for AutomationError {
     fn from(value: bae_transfers::TransferError) -> Self {
         use bae_transfers::TransferError as E;
+        if let Some(full) = Self::of_full_disk(&value) {
+            return full;
+        }
         match value {
             E::Database(e) => Self::Database(e.to_string()),
             E::Io(e) => Self::Unavailable(e.to_string()),
@@ -82,9 +94,7 @@ impl From<bae_transfers::TransferError> for AutomationError {
             error @ (E::Closed(_) | E::FileRead { .. } | E::MoveToThisDevice(_)) => {
                 Self::Unavailable(error.to_string())
             }
-            error @ E::StorageMove(_) => {
-                bae_diagnostics::UiError::diagnostic(error.category(), error).into()
-            }
+            error @ E::StorageMove(_) => UiError::diagnostic(error.category(), error).into(),
             E::Internal(e) => Self::Internal(e),
             error @ (E::Panicked(_) | E::Unfinished(_)) => Self::Internal(error.to_string()),
             E::Preferences(e) => Self::Internal(e.to_string()),
@@ -100,6 +110,9 @@ impl From<bae_transfers::TransferError> for AutomationError {
 impl From<bae_import::ReleaseEditError> for AutomationError {
     fn from(value: bae_import::ReleaseEditError) -> Self {
         use bae_import::ReleaseEditError as E;
+        if let Some(full) = Self::of_full_disk(&value) {
+            return full;
+        }
         match value {
             E::Database(e) => Self::Database(e.to_string()),
             // An import step's failure crosses as any import error does.
@@ -123,15 +136,14 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
             | E::ChangedDuringEdit { .. }) => Self::Import(error.to_string()),
             error
             @ (E::PeopleChanged | E::Identity(_) | E::PersonLookup(_) | E::Cleanup { .. }) => {
-                bae_diagnostics::UiError::diagnostic(error.category(), error).into()
+                UiError::diagnostic(error.category(), error).into()
             }
         }
     }
 }
 
-impl From<bae_diagnostics::UiError> for AutomationError {
-    fn from(value: bae_diagnostics::UiError) -> Self {
-        use bae_diagnostics::{UiError, UiErrorCategory};
+impl From<UiError> for AutomationError {
+    fn from(value: UiError) -> Self {
         // An MCP answer is no bug's report: it has no use for the fields.
         let UiError::Diagnostic { category, detail, fields: _ } = value;
         match category {
@@ -216,7 +228,7 @@ impl From<ImportError> for AutomationError {
     /// Import failures cross as an opaque `import` error carrying the typed
     /// error's Display as the message.
     fn from(value: ImportError) -> Self {
-        Self::Import(value.to_string())
+        Self::of_full_disk(&value).unwrap_or_else(|| Self::Import(value.to_string()))
     }
 }
 
