@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageSelection,
 };
 use bae_gpui_fake_core::Answers;
-use bae_gpui_storage_manager::GpuiStorageWindow;
+use bae_gpui_storage_manager::{table_row_height, GpuiStorageWindow};
 use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
 use gpui::{
     Bounds, InputEvent, KeyDownEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, Pixels,
@@ -216,9 +216,6 @@ fn answer_late(stage: &mut WindowStage, command: &str) {
     });
 }
 
-/// How tall the table draws each row.
-const ROW_HEIGHT: Pixels = gpui::px(28.);
-
 /// Scroll the rows `count` rows down.
 fn scroll_rows(stage: &mut WindowStage, count: u8) {
     let over = stage.point_of("Date added") + gpui::point(gpui::px(0.), gpui::px(100.));
@@ -228,7 +225,10 @@ fn scroll_rows(stage: &mut WindowStage, count: u8) {
     stage.window.counted(budget, |input| {
         input.visual.simulate_event(ScrollEvent {
             position: over,
-            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), -ROW_HEIGHT * f32::from(count))),
+            delta: ScrollDelta::Pixels(gpui::point(
+                gpui::px(0.),
+                -table_row_height() * f32::from(count),
+            )),
             ..Default::default()
         });
         hand_on(input, &line);
@@ -839,7 +839,7 @@ fn assert_menu_under(stage: &mut WindowStage, row: Bounds<Pixels>) {
     assert_eq!(highlighted, ["Inspect"]);
     // The row below starts a row's height lower, so the menu is at this row.
     let below = stage.bounds_of("Inspect").top() - row.bottom();
-    assert!(below > gpui::px(0.) && below < gpui::px(28.), "{below:?} under {row:?}");
+    assert!(below > gpui::px(0.) && below < table_row_height(), "{below:?} under {row:?}");
 }
 
 fn close_menu(mut stage: WindowStage) {

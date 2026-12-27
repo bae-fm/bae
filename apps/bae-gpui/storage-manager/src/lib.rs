@@ -45,7 +45,7 @@ pub use storage_bar_look::StorageBarLook;
 pub use storage_footer::{GpuiStorageFooter, StorageSummary};
 pub use storage_toolbar::{GpuiStorageToolbar, StorageToolbarHandlers, StorageToolbarState};
 pub use storage_window::{GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary};
-pub use table::{GpuiTable, RowActions, TableHandlers, TableParts};
+pub use table::{table_row_height, GpuiTable, RowActions, TableHandlers, TableParts};
 pub use transfer_queue_rate::{GpuiTransferQueueRate, QueueStores, TransferQueue};
 pub use transfer_readout::{
     GpuiTransferReadout, ReleaseTransferSource, StorageTransferKind, TransferDetail,

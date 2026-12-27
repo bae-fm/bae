@@ -38,7 +38,11 @@ use crate::StorageActionTargets;
 pub use row_menu::RowActions;
 
 const HEADING_HEIGHT: Pixels = px(28.);
-const ROW_HEIGHT: Pixels = px(28.);
+
+/// The height of each of the table's rows.
+pub fn table_row_height() -> Pixels {
+    px(28.)
+}
 
 type SortHandler = Box<dyn Fn(BridgeStorageSort, &mut Window, &mut App)>;
 type ReleaseHandler = Box<dyn Fn(String, &mut Window, &mut App)>;
@@ -212,7 +216,7 @@ impl<H: ImageCore> GpuiTable<H> {
         let restore = self.manager.read(cx).anchor_position(cx);
         if let Some((position, offset)) = restore {
             let base = self.scroll.0.borrow().base_handle.clone();
-            let top = ROW_HEIGHT * position as f32 + offset;
+            let top = table_row_height() * position as f32 + offset;
             base.set_offset(point(base.offset().x, -top));
         }
         let Some(seen) = &self.seen else { return };
@@ -241,7 +245,7 @@ impl<H: ImageCore> GpuiTable<H> {
         // The list measures its first row whether or not that row is on screen.
         let kept: BTreeSet<String> = range.clone().chain([0]).filter_map(id_at).collect();
         self.rows.retain(|id, _| kept.contains(id));
-        let offset = -scroll.y - ROW_HEIGHT * range.start as f32;
+        let offset = -scroll.y - table_row_height() * range.start as f32;
         self.seen = Some(range.clone());
         let anchor = ListAnchor { position: range.start, offset };
         self.manager.update(cx, |manager, cx| manager.set_visible(range, Some(anchor), cx));
@@ -476,13 +480,13 @@ impl<H: ImageCore> GpuiTable<H> {
         // The menu needs its place now, so the table scrolls here and not at the next layout.
         let base = self.scroll.0.borrow().base_handle.clone();
         let view = base.bounds();
-        let top = ROW_HEIGHT * position as f32;
-        let offset = base.offset().y.max(-top).min(view.size.height - top - ROW_HEIGHT);
+        let top = table_row_height() * position as f32;
+        let offset = base.offset().y.max(-top).min(view.size.height - top - table_row_height());
         base.set_offset(point(base.offset().x, offset));
         // The menu opens under the row, inset from each of its ends.
         let row = Bounds::new(
             view.origin + point(ThemeSpace::EDGE, top + offset),
-            size(view.size.width - ThemeSpace::EDGE * 2., ROW_HEIGHT),
+            size(view.size.width - ThemeSpace::EDGE * 2., table_row_height()),
         );
         self.manager.update(cx, |manager, cx| manager.select_unless_selected(release.clone(), cx));
         let offer = self.selection_offer(cx);
@@ -613,7 +617,7 @@ impl<H: ImageCore> GpuiTable<H> {
             .role(Role::Row)
             .aria_selected(selected)
             .w_full()
-            .h(ROW_HEIGHT)
+            .h(table_row_height())
             .rounded(ThemeRadius::CHIP)
             .when(position % 2 == 1, |line| line.bg(theme.color(GpuiThemeColor::HOVER)))
             .relative()
