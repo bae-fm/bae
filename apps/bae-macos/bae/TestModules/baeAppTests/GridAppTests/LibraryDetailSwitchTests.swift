@@ -95,10 +95,10 @@ struct LibraryDetailSwitchTests {
             let other = cards[1].title
             let slot = "detail(\"\(try run.albumId(of: first))\")"
             let otherId = try run.albumId(of: other)
-            let answers = try #require(run.fake, "the window has no fake core")
-                .line
             try await run.holdingMotion { clock in
                 try await run.click(card: first)
+                // Ends with the first album's cover loaded, so that the count
+                // below has none of the first click's work.
                 try await run.handingOnAnswers {
                     let pass = run.recording.passes().last
                     return pass?.openDetail == slot && pass?.motion == true
@@ -118,11 +118,8 @@ struct LibraryDetailSwitchTests {
                     counter: counter
                 ) {
                     try await run.click(card: other)
-                    // The page asks for its four reads at once, so the fake
-                    // owes nothing only when the app has taken all four.
                     try await run.handingOnAnswers {
                         run.calls("albumHead.setId").last == otherId
-                            && answers.isSettled
                     }
                     // Returns once a sample shows the motion from now on,
                     // the last of the samples checked below.

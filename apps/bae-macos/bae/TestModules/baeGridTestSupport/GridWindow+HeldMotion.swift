@@ -96,9 +96,11 @@ extension GridWindow {
         }
     }
 
-    /// Returns once `shows` holds, handing on the answers the fake core owes
-    /// one at a time: a wait while a motion holds the clock, which `settled`
-    /// cannot end.
+    /// Returns once `shows` holds and the app has each answer it asked for,
+    /// an opening detail's cover among them, handing on the answers the fake
+    /// core owes one at a time: a wait while a motion holds the clock, which
+    /// `settled` cannot end. A count that starts next therefore counts no
+    /// work of a load that was under way before it.
     func handingOnAnswers(
         file: StaticString = #filePath,
         line: UInt = #line,
@@ -110,8 +112,8 @@ extension GridWindow {
             file: file,
             line: line
         ) {
-            _ = try FakeSettling.unsettled(line: answers, windowWork: nil)
-            return try shows()
+            try FakeSettling.unsettled(line: answers, windowWork: nil) == nil
+                && shows()
         }
     }
 
