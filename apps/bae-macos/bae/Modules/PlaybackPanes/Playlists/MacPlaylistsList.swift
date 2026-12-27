@@ -23,7 +23,7 @@ public struct MacPlaylistsList: View {
     public var body: some View {
         Group {
             if let playlistId = uiStore.openPlaylistId {
-                MacPlaylistPage(head: openHead(playlistId))
+                MacPlaylistPage(playlistId: playlistId)
                     // The side pane's body sets the page in from its edge.
                     .padding(.horizontal, ThemeSpace.related)
             }
@@ -53,13 +53,6 @@ public struct MacPlaylistsList: View {
             deactivate: libraryProjections.deactivatePlaylist
         )
         .countsLayout(countsBody)
-    }
-
-    /// The open playlist's head as the read last delivered it, once the read
-    /// has delivered that playlist.
-    private func openHead(_ playlistId: String) -> BridgePlaylistHead? {
-        let head = libraryProjections.playlistHead.value
-        return head?.summary.card.id == playlistId ? head : nil
     }
 }
 

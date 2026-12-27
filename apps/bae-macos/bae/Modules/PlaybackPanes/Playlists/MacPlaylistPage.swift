@@ -15,9 +15,8 @@ struct MacPlaylistPage: View {
     @CountsBody(MacPlaylistPage.self)
     private var countsBody
 
-    /// The playlist's head as its read last delivered it; nil until the read
-    /// of the open playlist delivers it.
-    let head: BridgePlaylistHead?
+    /// The open playlist's id.
+    let playlistId: String
 
     @Environment(\.commandCount)
     private var commandCount
@@ -41,7 +40,7 @@ struct MacPlaylistPage: View {
                 if let error = libraryProjections.playlistHead.error {
                     PlaylistsReadFailure(error: error)
                 }
-                else if let head {
+                else if let head = openHead {
                     MacPlaylistHeader(
                         summary: head.summary,
                         deleting: $deleting
@@ -74,6 +73,13 @@ struct MacPlaylistPage: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The open playlist's head as the read last delivered it, once the read
+    /// has delivered that playlist.
+    private var openHead: BridgePlaylistHead? {
+        let head = libraryProjections.playlistHead.value
+        return head?.summary.card.id == playlistId ? head : nil
     }
 
     /// Delete `playlist` and go back to the list when it is open. When the
