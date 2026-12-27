@@ -19,13 +19,24 @@ ignore = [
     # fxhash: unmaintained hasher, pinned by hashers <- tracing-etw (the Windows
     # ETW logging layer). No upgrade path until tracing-etw drops it.
     "RUSTSEC-2025-0057",
-    # zvariant, zbus_names, zvariant_derive: unmaintained standalone crates,
-    # pulled by coven-foundation's Linux Secret Service keyring store via zbus 5.
-    # No safe upgrade until that dependency chain moves to zbus 6, which
-    # incorporates these crates.
+    # zvariant, zbus_names, zvariant_derive: unmaintained standalone crates that
+    # zbus 5 depends on, and that zbus 6 incorporates. Three things use zbus 5:
+    # - GPUI's Linux platform: gpui_platform_linux 0.3.0 requires ashpd 0.13 and
+    #   accesskit_unix 0.22. ashpd 0.14 uses zbus 6, and accesskit_unix 0.24.2,
+    #   its newest release, still uses zbus 5.
+    # - coven's keyring store, zbus-secret-service-keyring-store 1. Its release
+    #   2.0.0 uses zbus 6, and coven can move to it.
+    # - coven's network watch, which depends on zbus itself and can move too.
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
+    # zbus 5, from the same three: a message with a header field that it doesn't
+    # know stops its connection to D-Bus, and the fix is in zbus 6.9. Once
+    # stopped, bae on Linux can't read its keychain, tell its network or answer a
+    # screen reader until it starts again. The sender is a program of the same
+    # user, or, for the network watch, any local user. The watch then reports
+    # that the bus closed.
+    "RUSTSEC-2026-0724",
     # basic-toml: unmaintained TOML parser, read only by askama's proc macro,
     # which uniffi_bindgen uses to template the generated bindings. Compile-time
     # only; no runtime exposure. No upgrade path until askama drops it.

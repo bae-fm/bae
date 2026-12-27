@@ -759,11 +759,11 @@ yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-featu
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true, features = ["blocking-api"] }
-zbus_macros-6_8_0 = { package = "zbus_macros", version = "=6.8.0", default-features = false, features = ["comms", "proxy", "service"] }
+zbus_macros-6_9_0 = { package = "zbus_macros", version = "=6.9.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
-zcheapstr-1_2_0 = { package = "zcheapstr", version = "=1.2.0", default-features = true, features = ["serde"] }
+zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false, features = ["source"] }
 zed-xim-parser-0_3_0 = { package = "zed-xim-parser", version = "=0.3.0", default-features = false, features = ["std"] }
 zeno-0_3_3 = { package = "zeno", version = "=0.3.3", default-features = false, features = ["eval", "std"] }
@@ -1503,11 +1503,11 @@ yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-featu
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true, features = ["blocking-api"] }
-zbus_macros-6_8_0 = { package = "zbus_macros", version = "=6.8.0", default-features = false, features = ["comms", "proxy", "service"] }
+zbus_macros-6_9_0 = { package = "zbus_macros", version = "=6.9.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
-zcheapstr-1_2_0 = { package = "zcheapstr", version = "=1.2.0", default-features = true, features = ["serde"] }
+zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false, features = ["source"] }
 zed-xim-parser-0_3_0 = { package = "zed-xim-parser", version = "=0.3.0", default-features = false, features = ["std"] }
 zeno-0_3_3 = { package = "zeno", version = "=0.3.3", default-features = false, features = ["eval", "std"] }
@@ -2782,11 +2782,11 @@ yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-featu
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true, features = ["blocking-api"] }
-zbus_macros-6_8_0 = { package = "zbus_macros", version = "=6.8.0", default-features = false, features = ["comms", "proxy", "service"] }
+zbus_macros-6_9_0 = { package = "zbus_macros", version = "=6.9.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
-zcheapstr-1_2_0 = { package = "zcheapstr", version = "=1.2.0", default-features = true, features = ["serde"] }
+zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false, features = ["source"] }
 zed-xim-parser-0_3_0 = { package = "zed-xim-parser", version = "=0.3.0", default-features = false, features = ["std"] }
 zeno-0_3_3 = { package = "zeno", version = "=0.3.3", default-features = false, features = ["eval", "std"] }
@@ -3593,16 +3593,16 @@ yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version =
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
 zbus-5_19_0 = { package = "zbus", version = "=5.19.0", default-features = true, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking", "blocking-api"] }
-zbus-6_3_0 = { package = "zbus", version = "=6.3.0", default-features = true, features = ["comms", "default-rt", "object-manager", "proxy", "service", "tracing"] }
+zbus-6_9_0 = { package = "zbus", version = "=6.9.0", default-features = true, features = ["comms", "core", "default-rt", "object-manager", "proxy", "service", "tracing"] }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus-secret-service-keyring-store-1_0_1 = { package = "zbus-secret-service-keyring-store", version = "=1.0.1", default-features = false, features = ["crypto-rust"] }
 zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true, features = ["blocking-api"] }
-zbus_macros-6_8_0 = { package = "zbus_macros", version = "=6.8.0", default-features = false, features = ["comms", "proxy", "service"] }
+zbus_macros-6_9_0 = { package = "zbus_macros", version = "=6.9.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
-zcheapstr-1_2_0 = { package = "zcheapstr", version = "=1.2.0", default-features = true, features = ["serde"] }
+zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
 zed-xim-0_3_0 = { package = "zed-xim", version = "=0.3.0", default-features = true, features = ["client", "std", "x11rb", "x11rb-client", "x11rb-xcb"] }
 zed-xim-ctext-0_3_0 = { package = "zed-xim-ctext", version = "=0.3.0", default-features = false, features = ["std"] }

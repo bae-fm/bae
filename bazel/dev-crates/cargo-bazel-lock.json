@@ -1,5 +1,5 @@
 {
-  "checksum": "0cd7a3c4d01cf768d28a4b3bee44cbcc7698169c25500cdabf0d7afdc1b17d8c",
+  "checksum": "c8b6290a72a320d44dc0b3d709bd4f45376ac26fcb9709aab9cfbe96b20307c2",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -2106,7 +2106,7 @@
             "target": "wayland_protocols"
           },
           {
-            "id": "zbus 6.3.0",
+            "id": "zbus 6.9.0",
             "target": "zbus"
           }
         ],
@@ -15620,8 +15620,8 @@
                 "target": "zbus_xml"
               },
               {
-                "alias": "zcheapstr_1_2_0",
-                "id": "zcheapstr 1.2.0",
+                "alias": "zcheapstr_1_4_0",
+                "id": "zcheapstr 1.4.0",
                 "target": "zcheapstr"
               },
               {
@@ -18997,8 +18997,8 @@
                 "target": "zbus_xml"
               },
               {
-                "alias": "zcheapstr_1_2_0",
-                "id": "zcheapstr 1.2.0",
+                "alias": "zcheapstr_1_4_0",
+                "id": "zcheapstr 1.4.0",
                 "target": "zcheapstr"
               },
               {
@@ -25041,8 +25041,8 @@
                 "target": "zbus_xml"
               },
               {
-                "alias": "zcheapstr_1_2_0",
-                "id": "zcheapstr 1.2.0",
+                "alias": "zcheapstr_1_4_0",
+                "id": "zcheapstr 1.4.0",
                 "target": "zcheapstr"
               },
               {
@@ -28748,8 +28748,8 @@
                 "target": "zbus"
               },
               {
-                "alias": "zbus_6_3_0",
-                "id": "zbus 6.3.0",
+                "alias": "zbus_6_9_0",
+                "id": "zbus 6.9.0",
                 "target": "zbus"
               },
               {
@@ -28778,8 +28778,8 @@
                 "target": "zbus_xml"
               },
               {
-                "alias": "zcheapstr_1_2_0",
-                "id": "zcheapstr 1.2.0",
+                "alias": "zcheapstr_1_4_0",
+                "id": "zcheapstr 1.4.0",
                 "target": "zcheapstr"
               },
               {
@@ -29216,8 +29216,8 @@
                 "target": "zbus_macros"
               },
               {
-                "alias": "zbus_macros_6_8_0",
-                "id": "zbus_macros 6.8.0",
+                "alias": "zbus_macros_6_9_0",
+                "id": "zbus_macros 6.9.0",
                 "target": "zbus_macros"
               },
               {
@@ -29553,8 +29553,8 @@
                 "target": "zbus_macros"
               },
               {
-                "alias": "zbus_macros_6_8_0",
-                "id": "zbus_macros 6.8.0",
+                "alias": "zbus_macros_6_9_0",
+                "id": "zbus_macros 6.9.0",
                 "target": "zbus_macros"
               },
               {
@@ -29890,8 +29890,8 @@
                 "target": "zbus_macros"
               },
               {
-                "alias": "zbus_macros_6_8_0",
-                "id": "zbus_macros 6.8.0",
+                "alias": "zbus_macros_6_9_0",
+                "id": "zbus_macros 6.9.0",
                 "target": "zbus_macros"
               },
               {
@@ -30227,8 +30227,8 @@
                 "target": "zbus_macros"
               },
               {
-                "alias": "zbus_macros_6_8_0",
-                "id": "zbus_macros 6.8.0",
+                "alias": "zbus_macros_6_9_0",
+                "id": "zbus_macros 6.9.0",
                 "target": "zbus_macros"
               },
               {
@@ -46359,7 +46359,7 @@
             "target": "serde"
           },
           {
-            "id": "zbus 6.3.0",
+            "id": "zbus 6.9.0",
             "target": "zbus"
           }
         ],
@@ -47946,7 +47946,7 @@
               "target": "serde"
             },
             {
-              "id": "zbus 6.3.0",
+              "id": "zbus 6.9.0",
               "target": "zbus"
             }
           ],
@@ -50926,7 +50926,7 @@
             "target": "subtle"
           },
           {
-            "id": "zbus 6.3.0",
+            "id": "zbus 6.9.0",
             "target": "zbus"
           },
           {
@@ -73902,10 +73902,11 @@
       ],
       "version": "5.19.0"
     },
-    "zbus 6.3.0": {
+    "zbus 6.9.0": {
       "common_attrs": {
         "crate_features": [
           "comms",
+          "core",
           "default",
           "default-rt",
           "object-manager",
@@ -73939,16 +73940,8 @@
             "target": "ordered_stream"
           },
           {
-            "id": "rustix 1.1.5",
-            "target": "rustix"
-          },
-          {
             "id": "serde 1.0.230",
             "target": "serde"
-          },
-          {
-            "id": "socket2 0.6.7",
-            "target": "socket2"
           },
           {
             "id": "tracing 0.1.44",
@@ -73967,8 +73960,12 @@
             "target": "zbus_utils"
           },
           {
-            "id": "zcheapstr 1.2.0",
+            "id": "zcheapstr 1.4.0",
             "target": "zcheapstr"
+          },
+          {
+            "id": "zocket 0.2.1",
+            "target": "zocket"
           },
           {
             "id": "zruntime 0.2.5",
@@ -73986,7 +73983,7 @@
             "target": "serde_repr"
           },
           {
-            "id": "zbus_macros 6.8.0",
+            "id": "zbus_macros 6.9.0",
             "target": "zbus_macros"
           }
         ]
@@ -74001,8 +73998,8 @@
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "6b4aae740b23927ceabed962431abab2cdefb9f7f885e5bbab062da09bf580e4",
-          "url": "https://static.crates.io/crates/zbus/6.3.0/download"
+          "sha256": "e4adc72f1c326825fe21d3f56b348c70f0c300910f33154204b9b661f0803142",
+          "url": "https://static.crates.io/crates/zbus/6.9.0/download"
         }
       },
       "targets": [
@@ -74013,7 +74010,7 @@
           }
         }
       ],
-      "version": "6.3.0"
+      "version": "6.9.0"
     },
     "zbus-lockstep 0.5.2": {
       "common_attrs": {
@@ -74215,7 +74212,7 @@
       ],
       "version": "5.19.0"
     },
-    "zbus_macros 6.8.0": {
+    "zbus_macros 6.9.0": {
       "common_attrs": {
         "crate_features": [
           "comms",
@@ -74252,8 +74249,8 @@
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "1dfa059ddc1df07102fa4990cce0fa04b784ed11da0633e4ef77b0fdf088b9e8",
-          "url": "https://static.crates.io/crates/zbus_macros/6.8.0/download"
+          "sha256": "20a1d9475002d1c9c4384c132dc115c530a26780472885d271202e1c7366e375",
+          "url": "https://static.crates.io/crates/zbus_macros/6.9.0/download"
         }
       },
       "targets": [
@@ -74264,7 +74261,7 @@
           }
         }
       ],
-      "version": "6.8.0"
+      "version": "6.9.0"
     },
     "zbus_names 4.3.4": {
       "common_attrs": {
@@ -74409,7 +74406,7 @@
       ],
       "version": "5.2.1"
     },
-    "zcheapstr 1.2.0": {
+    "zcheapstr 1.4.0": {
       "common_attrs": {
         "crate_features": [
           "default",
@@ -74433,8 +74430,8 @@
       "package_url": "https://github.com/z-galaxy/zcheapstr/",
       "repository": {
         "Http": {
-          "sha256": "939f186d9ecebe044315a5cb6d6f78568bbc21152adc954d5a0c2f58bdbc9920",
-          "url": "https://static.crates.io/crates/zcheapstr/1.2.0/download"
+          "sha256": "2da34e7164b75d803c3197b86e6cf61b874106fbd472c5082575a8bc5fbd0907",
+          "url": "https://static.crates.io/crates/zcheapstr/1.4.0/download"
         }
       },
       "targets": [
@@ -74445,7 +74442,7 @@
           }
         }
       ],
-      "version": "1.2.0"
+      "version": "1.4.0"
     },
     "zed-font-kit 0.3.0": {
       "build_script_attrs": {
@@ -75296,7 +75293,7 @@
             "target": "zbus_utils"
           },
           {
-            "id": "zcheapstr 1.2.0",
+            "id": "zcheapstr 1.4.0",
             "target": "zcheapstr"
           }
         ],
@@ -75606,6 +75603,49 @@
         }
       ],
       "version": "0.8.4"
+    },
+    "zoter 0.3.0": {
+      "common_attrs": {
+        "deps": {
+          "common": [],
+          "selects": {
+            "cfg(target_os = \"linux\")": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "zocket 0.2.1",
+                "target": "zocket"
+              }
+            ]
+          }
+        },
+        "edition": "2024"
+      },
+      "library_target_name": "zoter",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "MIT"
+      ],
+      "name": "zoter",
+      "package_url": "https://github.com/z-galaxy/zoter",
+      "repository": {
+        "Http": {
+          "sha256": "f443372a23cd604c033c0ada0ac496fab76f72d77bc994ab6a25b71a293bb71b",
+          "url": "https://static.crates.io/crates/zoter/0.3.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "zoter",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.3.0"
     },
     "zruntime 0.2.5": {
       "common_attrs": {
@@ -76032,7 +76072,7 @@
             "target": "winnow"
           },
           {
-            "id": "zcheapstr 1.2.0",
+            "id": "zcheapstr 1.4.0",
             "target": "zcheapstr"
           },
           {
@@ -77039,16 +77079,16 @@
     "yoke 0.8.4",
     "yoke-derive 0.8.4",
     "zbus 5.19.0",
-    "zbus 6.3.0",
+    "zbus 6.9.0",
     "zbus-lockstep 0.5.2",
     "zbus-lockstep-macros 0.5.2",
     "zbus-secret-service-keyring-store 1.0.1",
     "zbus_macros 5.19.0",
-    "zbus_macros 6.8.0",
+    "zbus_macros 6.9.0",
     "zbus_names 4.3.4",
     "zbus_utils 6.2.0",
     "zbus_xml 5.2.1",
-    "zcheapstr 1.2.0",
+    "zcheapstr 1.4.0",
     "zed-font-kit 0.3.0",
     "zed-xim 0.3.0",
     "zed-xim-ctext 0.3.0",
