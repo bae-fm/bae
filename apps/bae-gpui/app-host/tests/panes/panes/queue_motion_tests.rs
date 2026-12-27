@@ -502,8 +502,8 @@ async fn rows_at_175_percent_stand_where_the_model_has_them(_cx: &mut TestAppCon
     queue.finish();
 }
 
-/// At 125%, a row that starts at the list's foot is on screen by the model's
-/// sums, by less than a float's rounding, and the list draws none of it.
+/// At 125%, the model's sums put a row that starts at the list's foot a float's
+/// rounding above it, and the list draws none of the row.
 #[gpui::test]
 async fn a_row_that_starts_at_the_lists_foot_leaves_with_no_bug(_cx: &mut TestAppContext) {
     let mut queue = open(1..=8).await;

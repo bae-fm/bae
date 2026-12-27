@@ -155,6 +155,26 @@ fn a_row_from_far_off_screen_starts_where_it_stood() {
     assert_eq!(motion.starts[0], start(1, 2500., 1.));
 }
 
+/// At 125%, a row is `52.8_f32` points tall, and a view of 272 points at its
+/// content's end over such rows starts a float's rounding above a row's top, by
+/// the sums of the heights.
+#[test]
+fn a_row_above_the_view_by_a_rounding_error_does_not_leave() {
+    let row = f64::from(52.8_f32);
+    let rows = |ids: &[&str]| {
+        let mut parts = up_next(ids);
+        let BridgeQueuePart::Entries { row_height, .. } = &mut parts[1] else {
+            panic!("the lane's entries follow its heading");
+        };
+        *row_height = row;
+        // Scrolled to where the second of six entries starts.
+        table(HEADING + row, 272., parts)
+    };
+    let motion =
+        changed(rows(&["a", "b", "c", "d", "e", "f"]), rows(&["a", "b", "c", "d", "e", "f", "g"]));
+    assert_eq!(motion.leaving, []);
+}
+
 #[test]
 fn an_entry_that_arrives_was_the_row_at_its_place() {
     let context = BridgeQueueLane::Context;

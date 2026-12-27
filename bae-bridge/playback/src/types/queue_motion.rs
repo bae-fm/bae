@@ -251,6 +251,11 @@ impl BridgeQueueTable {
     }
 }
 
+/// How much of a row, in points, a view has to show for the row to be on screen.
+/// Sums of heights round, so a row at an edge of the view can show by a float's
+/// rounding, and no screen's pixel is as short as this.
+const LEAST_SHOWN: f64 = 0.01;
+
 /// A table's rows from its top down, with where the view is over them.
 struct Rows {
     rows: Vec<BridgeQueuePlacedRow>,
@@ -269,7 +274,7 @@ impl Rows {
 
     fn on_screen(&self, row: usize) -> bool {
         let top = self.screen_top(row);
-        top < self.view_height && top + self.rows[row].height > 0.
+        top < self.view_height - LEAST_SHOWN && top + self.rows[row].height > LEAST_SHOWN
     }
 
     /// The row of `self` that each row of `after` was, none for a new one.

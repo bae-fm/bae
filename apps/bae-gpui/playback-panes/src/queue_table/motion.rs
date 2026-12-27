@@ -290,15 +290,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
         let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(&after));
         springs.rekey(&before, &now, &after.rows_before(&last.table));
-        let Some(mut motion) = bridge_queue_motion(last.table.clone(), after.clone(), replaced)
-        else {
+        let Some(motion) = bridge_queue_motion(last.table.clone(), after.clone(), replaced) else {
             return;
         };
-        // The model and the list round their sums of heights apart, so the model
-        // can have a row leave from the foot that the list starts there and draws
-        // none of. A row that the list draws starts a device pixel or more above.
-        let foot = last.table.view_height - 0.5 / f64::from(window.scale_factor());
-        motion.leaving.retain(|leaving| leaving.from < foot);
         let look = |key: &RowKey| {
             last.looks.iter().find(|(of, _)| of == key).map(|(_, look)| look.clone())
         };
