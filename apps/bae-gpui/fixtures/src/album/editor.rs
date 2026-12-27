@@ -234,6 +234,7 @@ fn snapshot(labels: Vec<BridgeLabelRow>) -> FakeReleaseEditSnapshot {
             catalog: BridgeCatalog::MusicBrainz,
             url: "https://example.com/release".parse().expect("a valid address"),
         }]),
+        discogs_page: None,
     });
     let artist = credit(ALBUM.artist, BridgePersonStanding::Library { image: None });
     snapshot.album_artists =

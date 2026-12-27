@@ -481,6 +481,12 @@ public struct Candidate: Equatable, Identifiable, Sendable {
         draft.summary?.records
     }
 
+    /// The page the draft's Discogs data notice opens; `nil` while the draft
+    /// shows no notice.
+    public var discogsPage: URL? {
+        draft.summary?.discogsPage
+    }
+
     /// The tab the queue places this candidate on.
     public var tab: BridgeTriageTab? {
         switch placement {

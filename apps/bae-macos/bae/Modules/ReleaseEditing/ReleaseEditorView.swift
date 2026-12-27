@@ -88,6 +88,7 @@ public struct ReleaseEditorView: View {
                         identifyEnabled: .live { !session.isBusy }
                     ),
                     card: card,
+                    catalogs: catalogs,
                     tracks: ReleaseEditorTracks(
                         images: drawnImages,
                         sides: { session.tracks },
@@ -146,6 +147,19 @@ public struct ReleaseEditorView: View {
         }
     }
 
+    /// The release's catalog records and Discogs' data notice, which the
+    /// section that ends the card reads.
+    private var catalogs: Reading<ReleaseEditorCatalogs> {
+        let session = session
+        return .live {
+            ReleaseEditorCatalogs(
+                records: session.head?.records,
+                discogsPage: session.head?.discogsPage,
+                link: nil
+            )
+        }
+    }
+
     /// The card's parts, each read by the view that draws it.
     private var card: ReleaseEditorCard {
         let session = session
@@ -161,9 +175,7 @@ public struct ReleaseEditorView: View {
             ),
             sourceAudio: { session.head?.sourceAudio },
             album: { session.filedAlbum },
-            albumActions: session.albumActions,
-            records: .live { session.head?.records },
-            catalogLink: nil
+            albumActions: session.albumActions
         )
     }
 

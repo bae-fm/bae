@@ -49,7 +49,23 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     }
 
     var body: some View {
-        CandidateRuntimeReader(
+        // The pane's closures capture these and the candidate's key, never
+        // this view with its candidate: SwiftUI compares what a closure
+        // captures to find whether a view's inputs changed, and copies of one
+        // candidate can compare as changed.
+        let actions = Actions(
+            importer: importer,
+            importStore: importStore,
+            endEditing: endEditing,
+            onMovePane: onMovePane
+        )
+        let (importer, importStore, bugReports) = (
+            importer, importStore, bugReports
+        )
+        let (settingsNavigation, openSettings) = (
+            settingsNavigation, openSettings
+        )
+        return CandidateRuntimeReader(
             candidate: candidate,
             follower: identifyFollower
         ) {
@@ -72,14 +88,16 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                     read: read,
                     openSection: shown.panePosition.findOnlineSection,
                     onOpenSection: {
-                        onMovePane(shownKey, .openSection($0))
+                        actions.onMovePane(shownKey, .openSection($0))
                     },
-                    onKeepOwnDraft: { apply(.keepOwnDraft, to: shownKey) },
+                    onKeepOwnDraft: {
+                        actions.apply(.keepOwnDraft, to: shownKey)
+                    },
                     onLinkSharedAlbum: {
-                        apply(.linkSharedAlbum, to: shownKey)
+                        actions.apply(.linkSharedAlbum, to: shownKey)
                     },
                     onCancelIdentification: {
-                        cancelIdentification(shownKey)
+                        actions.cancelIdentification(shownKey)
                     }
                 ),
                 openSettings: {
@@ -88,9 +106,9 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                         present: { openSettings() }
                     )
                 },
-                onBack: { onMovePane(shownKey, .back) },
+                onBack: { actions.onMovePane(shownKey, .back) },
                 onSelect: { pressing in
-                    apply(.pick(pressing.link), to: shownKey)
+                    actions.apply(.pick(pressing.link), to: shownKey)
                 }
             )
             .disabled(isPrevious)
@@ -100,30 +118,43 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
         .countsLayout(countsBody)
     }
 
-    /// Answer the candidate's lookup with `application`.
-    private func apply(
-        _ application: MetadataApplication,
-        to candidateKey: Data
-    ) {
-        MacImportIdentify.applyMetadata(
-            importer: importer,
-            importStore: importStore,
-            endEditing: endEditing,
-            key: candidateKey,
-            application: application
-        )
-    }
+    /// What the page's controls do to the candidate with a key, through
+    /// services that stay while the window shows.
+    private struct Actions {
+        let importer: Importer
+        let importStore: ImportStore
+        let endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
+        let onMovePane: (Data, PaneMove) -> Void
 
-    /// Take the candidate off the identification queue, and go back to the
-    /// draft once it is off, as Back does.
-    private func cancelIdentification(_ candidateKey: Data) {
-        UnansweredCommand.task(counting: importer.unanswered) {
-            do {
-                try await importer.cancelCandidateIdentification(candidateKey)
-                onMovePane(candidateKey, .back)
+        /// Answer the candidate's lookup with `application`.
+        @MainActor
+        func apply(
+            _ application: MetadataApplication,
+            to candidateKey: Data
+        ) {
+            MacImportIdentify.applyMetadata(
+                importer: importer,
+                importStore: importStore,
+                endEditing: endEditing,
+                key: candidateKey,
+                application: application
+            )
+        }
+
+        /// Take the candidate off the identification queue, and go back to
+        /// the draft once it is off, as Back does.
+        @MainActor
+        func cancelIdentification(_ candidateKey: Data) {
+            UnansweredCommand.task(counting: importer.unanswered) {
+                do {
+                    try await importer.cancelCandidateIdentification(
+                        candidateKey
+                    )
+                    onMovePane(candidateKey, .back)
+                }
+                catch is CancellationError {}
+                catch { importStore.reportFailure(error) }
             }
-            catch is CancellationError {}
-            catch { importStore.reportFailure(error) }
         }
     }
 }

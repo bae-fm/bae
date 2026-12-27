@@ -521,13 +521,17 @@ pub(super) fn delete_release_on(
 // records the form shows as the JSON array
 // [`records_of_json`](super::read::records_of_json) reads (the form's own, the
 // JSON array `records` of `[catalog, kind, key, album_key]`, once the form
-// replaced the release's with `relinked`, else the release's), and whether the
-// form shows any; no row when the library holds no such release.
+// replaced the release's with `relinked`, else the release's), whether the
+// form shows any, and what decides its Discogs data notice: the page the
+// release's values came from and the record its cover from Discogs points at;
+// no row when the library holds no such release.
 coven::fragment!(
     EditedHead complete(release: String, relinked: bool, records: String, edits: String) {
         shows_records: bool,
         shown_records: String,
-        source_audio: Option<String>
+        source_audio: Option<String>,
+        discogs_page: Option<String>,
+        discogs_cover_record: Option<String>
     },
     r#"
     SELECT CASE WHEN :relinked THEN json_array_length(:records) > 0
@@ -549,10 +553,13 @@ coven::fragment!(
                                laid.source_audio_bitrate_kbps, laid.source_audio_channels
                         FROM @crate::records::sheet_fragments::LaidFiles(
                             release: :release, edits: :edits) AS laid)) AS summed) AS source_audio,
+           rel.discogs_page, sourced.discogs_cover_record,
            cover.*
     FROM releases AS rel
     JOIN @crate::records::fragments::ReleaseRecords AS described
       ON described.records_release_id = rel.id
+    JOIN @crate::records::release_detail::DiscogsCoverRecord AS sourced
+      ON sourced.discogs_cover_release_id = rel.id
     LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = rel.id
     WHERE rel.id = :release
 "#
@@ -576,6 +583,11 @@ pub struct EditedRelease {
     /// The records the form shows: the form's, once it replaced the
     /// release's, else the release's own; `None` when it shows none.
     pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
+    /// The page on Discogs the release's own values came from.
+    pub discogs_page: Option<url::Url>,
+    /// The page of the release's Discogs record, when its cover came from
+    /// Discogs.
+    pub discogs_cover_page: Option<url::Url>,
 }
 
 /// The release as its editor's head shows it, from its [`EditedHead`] row.
@@ -593,6 +605,13 @@ pub fn edited_release_of(head: EditedHead) -> Result<EditedRelease, DbError> {
         cover_version: head.cover.and_then(super::files::CoverVersion::into_version),
         source_audio,
         records: head.shows_records.then_some(records),
+        discogs_page: bae_store::url_column::decode(
+            "releases.discogs_page",
+            head.discogs_page.as_deref(),
+        )?,
+        discogs_cover_page: super::release_detail::discogs_cover_page(
+            head.discogs_cover_record.as_deref(),
+        )?,
     })
 }
 

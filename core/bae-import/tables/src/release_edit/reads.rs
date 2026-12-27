@@ -19,8 +19,8 @@ use bae_records::records::{
 };
 
 // The head of the editor of `release` for a form: the release's cover, the
-// summary of its audio as the form's `edits` lay it out and the records the
-// form shows ([`EditedHead`](bae_records::records::release::EditedHead)); no
+// summary of its audio as the form's `edits` lay it out, what decides its
+// Discogs data notice and the records the form shows ([`EditedHead`](bae_records::records::release::EditedHead)); no
 // row once the library holds no such release.
 coven::read!(
     EditorHead(release: String, relinked: bool, form_records: String, edits: String),
@@ -148,10 +148,17 @@ fn head_of(
         return Ok(None);
     };
     let edited = bae_records::records::edited_release_of(row.head)?;
+    // The values the form applied replace the release's own, and their page
+    // with them.
+    let values_page = match &form.applied {
+        Some(applied) => applied.discogs_page.clone(),
+        None => edited.discogs_page,
+    };
     Ok(Some(ReleaseEditHead {
         cover: bae_records::cover_ref(&form.release_id, edited.cover_version),
         source_audio: edited.source_audio,
         records: edited.records,
+        discogs_page: values_page.or(edited.discogs_cover_page),
     }))
 }
 

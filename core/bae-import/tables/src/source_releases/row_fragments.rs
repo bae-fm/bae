@@ -21,6 +21,17 @@ coven::fragment!(
     WHERE release.catalog = @parent.source AND release.release_id = @parent.release_id
 "#);
 
+// The page on Discogs that has the values each stored release took from
+// Discogs, NULL where it took none.
+coven::fragment!(
+    ReleaseDiscogsPage complete { discogs_page: Option<String> },
+    r#"
+    SELECT release.catalog AS page_catalog, release.release_id AS page_release_id,
+           release.discogs_page
+    FROM source_release AS release
+"#
+);
+
 // The own albums of each stored release `listed` names, in the order
 // surfaces list them by `ord`: the one its catalog files it under, then those
 // its records name, in their catalogs' order.

@@ -81,8 +81,13 @@ extension WorkBudgets {
         .releaseEditor(.changeReleaseMediumCount): 238,
         .releaseEditor(.removeReleaseMedium): 209,
         .releaseEditor(.addReleaseMedium): 356,
-        .releaseEditor(.unlinkReleaseRecords): 147,
-        .releaseEditor(.resetReleaseToFileMetadata): 153,
+        // Discogs' data notice stays under the records' divider after the
+        // records line goes, so the card lays it out again.
+        .releaseEditor(.unlinkReleaseRecords): 164,
+        .releaseEditor(.openDiscogsNotice): 0,
+        // The editor lays out the replaced form, then again as the head read
+        // drops Discogs' data notice.
+        .releaseEditor(.resetReleaseToFileMetadata): 310,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseToResetReleaseFileTags): 263,
         // The cleared values and the facts they change reach the form in one

@@ -70,6 +70,7 @@ pub fn candidate_summary(title: &str, year: &str) -> BridgeCandidateDraftSummary
         track_count: 0,
         untitled_track_count: 0,
         records: None,
+        discogs_page: None,
     }
 }
 

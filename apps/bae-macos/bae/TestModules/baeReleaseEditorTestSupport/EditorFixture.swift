@@ -292,6 +292,10 @@ extension EditorFixture {
             after.values.albumTitle = pickedTitle
         case .fileTags:
             after.values.albumTitle = fileTitle
+            if after.head?.discogsPage != nil {
+                after.head?.discogsPage = nil
+                after.changedParts = [.head]
+            }
         case .clear:
             clearMetadata(in: &after)
         case .track(let id, let change):

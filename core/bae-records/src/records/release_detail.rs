@@ -168,6 +168,11 @@ fn discogs_notice_page(
     if values_page.is_some() {
         return Ok(values_page);
     }
+    discogs_cover_page(cover_record)
+}
+
+/// The page of the record [`DiscogsCoverRecord`] reads.
+pub(super) fn discogs_cover_page(cover_record: Option<&str>) -> Result<Option<url::Url>, DbError> {
     cover_record
         .map(|record| super::read::record_of_json(record).map(|record| record.page()))
         .transpose()

@@ -65,6 +65,7 @@ extension CandidateDraft {
         leftOutAudio: BridgeLeftOutAudio? = nil,
         cover: BridgeCoverImageSource? = nil,
         records: [BridgeReleaseRecord]? = nil,
+        discogsPage: URL? = nil,
         hasCoverOptions: Bool = false,
         sourceAudio: BridgeSourceAudioSummary? = nil
     ) -> CandidateDraft {
@@ -83,7 +84,8 @@ extension CandidateDraft {
                 sourceAudio: sourceAudio,
                 trackCount: mapping.trackCount,
                 untitledTrackCount: mapping.untitledTrackCount,
-                records: records
+                records: records,
+                discogsPage: discogsPage
             ),
             albumArtists: albumPeople,
             tracks: mapping.trackSides.map { BridgeCandidateTracks(sides: $0) },

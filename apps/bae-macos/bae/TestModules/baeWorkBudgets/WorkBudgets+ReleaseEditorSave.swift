@@ -85,18 +85,26 @@ extension WorkBudgets {
         ]
     )
 
+    static let resetReleaseToFileMetadataTurns = TurnException(
+        interaction: .releaseEditor(.resetReleaseToFileMetadata),
+        turns: 4,
+        reason:
+            "The window lays out the replaced form, then the card without Discogs' data notice as the head read reaches it."
+    )
+
     static let resetReleaseToFileMetadataExceptions = exceptions(
         of: .releaseEditor(.resetReleaseToFileMetadata),
         [
             (
-                "The warning closes and the editor disables its fields while the file tags reach the form. The replaced form enables editing again.",
+                "The warning closes and the editor disables its fields while the file tags reach the form. The replaced form enables editing again. The head read then drops Discogs' data notice, which moves the sections below the card and runs the views that read the head again.",
                 [
                     "CardHeader": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 11],
+                    "MacButton": [.body: 16],
                     "MacInlineField": [.body: 21],
-                    "ReleaseEditControls": [.body: 7],
-                    "SaveRowControls": [.body: 7],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditControls": [.body: 8],
+                    "SaveRowControls": [.body: 8],
                     "SaveRowNotices": [.body: 3],
                 ]
             )

@@ -612,6 +612,7 @@ impl crate::types::BridgeCandidateDraftSummary {
             track_count,
             untitled_track_count,
             records,
+            discogs_page,
         } = summary;
         Self {
             picked_library_status: picked_library_status
@@ -632,6 +633,7 @@ impl crate::types::BridgeCandidateDraftSummary {
             track_count,
             untitled_track_count,
             records: mirror_from!(records, (opt each bae_bridge_shared::BridgeReleaseRecord)),
+            discogs_page,
         }
     }
 }

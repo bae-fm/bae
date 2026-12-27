@@ -56,7 +56,8 @@
 /* A label sits on its value's first text baseline, so a list fact's name heads its first row. */
 .bae-m-idraft-grid > .bae-muted { justify-self: end; text-align: right; font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
 .bae-m-relfields { display: flex; flex-direction: column; gap: var(--space-group); }
-.bae-m-idraft-records { display: flex; gap: calc(var(--space-related) + var(--space-line)); align-items: center; padding-top: var(--space-related); border-top: 1px solid var(--hairline); }
+.bae-m-idraft-records { display: flex; flex-wrap: wrap; gap: var(--space-related) calc(var(--space-related) + var(--space-line)); align-items: center; padding-top: var(--space-related); border-top: 1px solid var(--hairline); }
+.bae-m-idraft-notice { flex-basis: 100%; }
 /* The link-out arrow is larger than the text beside it; held to the text's line height, it never makes the line taller. */
 .bae-m-irow-noarrow { flex: none; width: var(--icon-medium); height: var(--icon-medium); }
 .bae-m-reclinks { display: flex; flex-wrap: wrap; gap: var(--space-inline) var(--space-group); min-width: 0; }

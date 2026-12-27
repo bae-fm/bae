@@ -116,7 +116,8 @@ coven::fragment!(
 // What the pane's summary reads of the draft of each candidate of `keys` that
 // holds one: the draft's album values, pressing and provenance, the release it
 // is linked to and the catalogs that describe it (while the candidate is
-// actionable and linked), the status of the release it picked in the library,
+// actionable and linked), the Discogs page of the values read from the
+// release its provenance names, the status of the release it picked in the library,
 // its cover choice, whether the scan found pictures the cover picker offers (the
 // folder's images and the audio tags' embedded pictures), the summary of the
 // folder's audio, and the tallies of the draft's tracks.
@@ -128,7 +129,8 @@ coven::fragment!(
         source_audio: Option<String>,
         track_count: Option<i64>,
         untitled_track_count: Option<i64>,
-        track_length_ms: Option<i64>
+        track_length_ms: Option<i64>,
+        drafted_discogs_page: Option<String>
     },
     r#"
     SELECT drafting.drafting_key AS summary_key,
@@ -145,6 +147,7 @@ coven::fragment!(
            audio.audio_summary AS source_audio,
            tally.tally_tracks AS track_count, tally.tally_untitled AS untitled_track_count,
            tally.tally_length_ms AS track_length_ms,
+           drafted.discogs_page AS drafted_discogs_page,
            draft.*, flags.*, provenance.*, link.*, status.*, cover.*
     FROM @crate::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
         AS drafting
@@ -162,6 +165,9 @@ coven::fragment!(
         AS flags ON flags.draft_flags_key = drafting.drafting_key
     LEFT JOIN @bae_import_tables::import_state::listed_fragments::ListedProvenance AS provenance
         ON provenance.provenance_hash = scan.content_hash
+    LEFT JOIN @bae_import_tables::source_releases::row_fragments::ReleaseDiscogsPage AS drafted
+        ON drafted.page_catalog = provenance.provenance_source
+        AND drafted.page_release_id = provenance.provenance_release_id
     LEFT JOIN @bae_import_tables::import_state::listed_fragments::ListedLink AS link
         ON link.link_hash = scan.content_hash
     LEFT JOIN @bae_import_tables::import_state::current_owner::CurrentOwner(

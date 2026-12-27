@@ -345,6 +345,7 @@ fn summary(
         track_count: tracks,
         untitled_track_count: 0,
         records: None,
+        discogs_page: None,
     }
 }
 
@@ -612,6 +613,7 @@ pub(super) fn northbound_release(
         cover: Some(cover),
         source_audio: Some(flac(BridgeSourceAudioLayout::File)),
         records: Some(vec![music_brainz_record("northbound")]),
+        discogs_page: None,
     });
     release.album_artists = Some(library_artist("Mara Quill"));
     let mut tracks = file_tracks(&NORTHBOUND);

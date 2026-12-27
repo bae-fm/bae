@@ -88,7 +88,12 @@ pub fn opening() -> FakeReleaseEditSnapshot {
 /// A saved release's opening form over `sides`.
 pub fn saved(sides: Vec<BridgeTrackTableSide>) -> FakeReleaseEditSnapshot {
     let mut form = opening();
-    form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
+    form.head = Some(BridgeReleaseEditHead {
+        cover: None,
+        source_audio: None,
+        records: None,
+        discogs_page: None,
+    });
     form.tracks = Some(sides);
     form
 }

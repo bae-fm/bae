@@ -17,6 +17,9 @@ struct MacReleaseEditor<Search: View>: View {
     let actionRow: ReleaseEditorActionRow
     let commands: ReleaseEditorCommands
     let card: ReleaseEditorCard
+    /// What ends the card: the release's catalog records and Discogs' data
+    /// notice.
+    let catalogs: Reading<ReleaseEditorCatalogs>
     let tracks: ReleaseEditorTracks
     let editingCommands: EditingCommitCommands
     /// Whether the person can edit and identify the release now; the
@@ -41,6 +44,7 @@ struct MacReleaseEditor<Search: View>: View {
                     actionRow: actionRow,
                     commands: commands,
                     card: card,
+                    catalogs: catalogs,
                     editingCommands: editingCommands,
                     editable: editable
                 )
@@ -268,12 +272,20 @@ struct ReleaseEditorCard {
     /// and files under nothing yet.
     let album: @MainActor () -> BridgeDraftAlbum?
     let albumActions: DraftAlbumActions
+}
+
+/// What the card shows of the catalogs that describe the release.
+struct ReleaseEditorCatalogs: Equatable {
     /// Every catalog record that describes the release, the applied
     /// catalog's first; `nil` while none does, and the card then draws no
     /// records line and no Unlink.
-    let records: Reading<[BridgeReleaseRecord]?>
-    /// The candidate's catalog link, which can name an album without its pressing.
-    let catalogLink: BridgeReleaseLink?
+    let records: [BridgeReleaseRecord]?
+    /// The page the Discogs data notice under the records opens; `nil` where
+    /// the card shows no Discogs data.
+    let discogsPage: URL?
+    /// The candidate's catalog link, which can name an album without its
+    /// pressing.
+    let link: BridgeReleaseLink?
 }
 
 /// The card's cover and what it does: a click opens Change cover, and a
@@ -308,37 +320,48 @@ struct ReleaseEditorTracks {
     let actions: ReleaseTrackTableActions
 }
 
-/// The catalogs' records line with Unlink, which reads the records in its own
-/// body. Two lines are equal when they draw the same records, the same link
-/// and the same Unlink; the unlink action names the release alone, so it
-/// stays out of the comparison.
+/// The catalogs' records line with Unlink and Discogs' data notice under it,
+/// which reads the catalogs in its own body. Two sections are equal when
+/// they draw the same catalogs and the same Unlink; the unlink action names
+/// the release alone, so it stays out of the comparison.
 private struct RecordsSection: View, @MainActor Equatable {
     @CountsBody(RecordsSection.self)
     private var countsBody
 
-    let card: ReleaseEditorCard
+    let catalogs: Reading<ReleaseEditorCatalogs>
     let unlink: () -> Void
     let editable: Reading<Bool>
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.card.records == rhs.card.records
-            && lhs.card.catalogLink == rhs.card.catalogLink
-            && lhs.editable == rhs.editable
+        lhs.catalogs == rhs.catalogs && lhs.editable == rhs.editable
     }
 
     var body: some View {
-        Group {
-            if let records = card.records() {
-                line(records)
+        let shown = catalogs()
+        return Group {
+            if shown.records != nil || shown.discogsPage != nil {
+                VStack(alignment: .leading, spacing: ThemeSpace.related) {
+                    if let records = shown.records {
+                        line(records, link: shown.link)
+                    }
+                    if let page = shown.discogsPage {
+                        MacDiscogsDataNotice(page: page)
+                    }
+                }
+                .padding(.top, ThemeSpace.related + ThemeSpace.hairline)
+                .overlay(alignment: .top) { MacDivider() }
             }
         }
         .countsLayout(countsBody)
     }
 
-    private func line(_ records: [BridgeReleaseRecord]) -> some View {
+    private func line(
+        _ records: [BridgeReleaseRecord],
+        link: BridgeReleaseLink?
+    ) -> some View {
         HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
             MacRecordLinks(records: records)
-            if case .albumWithoutPressing = card.catalogLink {
+            if case .albumWithoutPressing = link {
                 Text("Pressing unknown")
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
@@ -355,8 +378,6 @@ private struct RecordsSection: View, @MainActor Equatable {
             )
             .enabled(while: editable)
         }
-        .padding(.top, ThemeSpace.related + ThemeSpace.hairline)
-        .overlay(alignment: .top) { MacDivider() }
     }
 }
 
@@ -369,6 +390,7 @@ private struct ReleaseEditorCardView: View {
     let actionRow: ReleaseEditorActionRow
     let commands: ReleaseEditorCommands
     let card: ReleaseEditorCard
+    let catalogs: Reading<ReleaseEditorCatalogs>
     let editingCommands: EditingCommitCommands
     let editable: Reading<Bool>
 
@@ -401,9 +423,10 @@ private struct ReleaseEditorCardView: View {
                 )
                 .enabled(while: editable)
                 // The catalogs that describe the release end the card, under
-                // their own divider, beside the way to unlink them.
+                // their own divider, beside the way to unlink them, with
+                // Discogs' data notice under them.
                 RecordsSection(
-                    card: card,
+                    catalogs: catalogs,
                     unlink: commands.unlink,
                     editable: editable
                 )

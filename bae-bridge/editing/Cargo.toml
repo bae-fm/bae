@@ -19,6 +19,7 @@ uniffi = { workspace = true, features = ["tokio"] }
 # editor only there.
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 bae-import = { workspace = true }
+url = { workspace = true }
 
 [lints]
 workspace = true

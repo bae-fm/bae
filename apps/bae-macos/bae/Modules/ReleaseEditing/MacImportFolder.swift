@@ -184,9 +184,14 @@ public struct MacImportFolder: View {
                         candidate.metadataDraftIsBlank
                             ? nil : candidate.draft.filedAlbum
                     },
-                    albumActions: albumActions,
-                    records: .value(candidate.records),
-                    catalogLink: summary.releaseLink
+                    albumActions: albumActions
+                ),
+                catalogs: .value(
+                    ReleaseEditorCatalogs(
+                        records: candidate.records,
+                        discogsPage: candidate.discogsPage,
+                        link: summary.releaseLink
+                    )
                 ),
                 tracks: ReleaseEditorTracks(
                     images: {

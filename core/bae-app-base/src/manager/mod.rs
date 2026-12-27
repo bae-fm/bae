@@ -290,6 +290,10 @@ mod release_edit_album_tests;
 mod release_edit_draft_tests;
 
 #[cfg(all(desktop, test))]
+#[path = "release_edit_discogs_tests.rs"]
+mod release_edit_discogs_tests;
+
+#[cfg(all(desktop, test))]
 #[path = "release_metadata_tests.rs"]
 mod release_metadata_tests;
 

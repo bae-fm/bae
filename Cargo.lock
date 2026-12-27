@@ -1082,6 +1082,7 @@ dependencies = [
  "bae-import",
  "bae-mirror",
  "uniffi",
+ "url",
 ]
 
 [[package]]
@@ -2430,6 +2431,7 @@ dependencies = [
  "serde_json",
  "time",
  "tokio",
+ "url",
 ]
 
 [[package]]

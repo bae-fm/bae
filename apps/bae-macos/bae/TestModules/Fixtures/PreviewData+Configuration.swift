@@ -125,7 +125,8 @@ extension PreviewData {
                         format: format
                     )
                 ),
-                records: nil
+                records: nil,
+                discogsPage: nil
             ),
             images: nil,
             sides: [

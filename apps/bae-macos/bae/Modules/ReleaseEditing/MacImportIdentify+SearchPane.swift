@@ -92,6 +92,14 @@ extension MacImportIdentify {
         let onSelect: (Pressing) -> Void
     }
 
+    /// The candidate the pane's controls act on, by its key and source, and
+    /// the services they act through.
+    private struct PaneTarget {
+        let services: ImportServices
+        let key: Data
+        let source: CandidateSource
+    }
+
     /// The pane, with what each of its controls does for this candidate.
     @MainActor
     private static func findOnline(
@@ -103,8 +111,16 @@ extension MacImportIdentify {
             wiring.services, wiring.input, wiring.state,
             wiring.openSettings, wiring.onBack, wiring.onSelect
         )
-        let key = input.key
-        let importStore = services.importStore
+        // The controls' closures capture the candidate's key and source, never
+        // the candidate: SwiftUI compares what a closure captures to find
+        // whether a view's inputs changed, and copies of one candidate can
+        // compare as changed.
+        let target = PaneTarget(
+            services: services,
+            key: input.key,
+            source: input.candidate.source
+        )
+        let (key, importStore) = (target.key, services.importStore)
         return MacFindOnline(
             state: state,
             onBack: onBack,
@@ -132,25 +148,20 @@ extension MacImportIdentify {
             // The chip acts on one identifier; that change goes to core, and
             // the run that reads the changed choices starts from there.
             onToggleLookup: { edit in
-                editLookupChoices(edit, services: services, input: input)
+                editLookupChoices(edit, on: target)
             },
             // Re-asking what failed is asking for the run again: it reads
             // its inputs afresh, and the response cache answers the lookups
             // that had already succeeded. Where those inputs live is what
             // differs — the same split `onToggleLookup` makes.
             onRetryFailed: {
-                rerunIdentification(services: services, input: input)
+                rerunIdentification(target)
             },
             // The words go to core as a change to what the candidate's
             // identification searches by, and the run that reads them starts
             // from there.
             onEditTitleSearch: { album, artist in
-                editTitleSearch(
-                    album: album,
-                    artist: artist,
-                    services: services,
-                    input: input
-                )
+                editTitleSearch(album: album, artist: artist, on: target)
             },
             onSelect: onSelect,
             onKeepOwnDraft: input.onKeepOwnDraft,
@@ -168,24 +179,20 @@ extension MacImportIdentify {
     private static func editTitleSearch(
         album: String,
         artist: String,
-        services: ImportServices,
-        input: SearchPaneInput
+        on target: PaneTarget
     ) {
         editLookupChoices(
             .searchBy(album: album, artist: artist),
-            services: services,
-            input: input
+            on: target
         )
     }
 
     /// Run identification again from the choices core holds: a folder's stored
     /// ones, or a library release's for its session.
     @MainActor
-    private static func rerunIdentification(
-        services: ImportServices,
-        input: SearchPaneInput
-    ) {
-        switch input.candidate.source {
+    private static func rerunIdentification(_ target: PaneTarget) {
+        let services = target.services
+        switch target.source {
         case .releaseReIdentify(let releaseId):
             let importStore = services.importStore
             UnansweredCommand.task(counting: services.importer.unanswered) {
@@ -196,7 +203,7 @@ extension MacImportIdentify {
                 catch { importStore.reportFailure(error) }
             }
         case .folder:
-            services.importer.rerunIdentifyForCandidate(input.key)
+            services.importer.rerunIdentifyForCandidate(target.key)
         }
     }
 
@@ -209,12 +216,11 @@ extension MacImportIdentify {
     @MainActor
     private static func editLookupChoices(
         _ edit: BridgeLookupChoiceEdit,
-        services: ImportServices,
-        input: SearchPaneInput
+        on target: PaneTarget
     ) {
-        let key = input.key
+        let (services, key) = (target.services, target.key)
         let importStore = services.importStore
-        switch input.candidate.source {
+        switch target.source {
         case .releaseReIdentify(let releaseId):
             UnansweredCommand.task(counting: services.importer.unanswered) {
                 do {

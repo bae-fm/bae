@@ -505,9 +505,14 @@ struct ImportMetadataCardLayoutTests {
                 albumActions: DraftAlbumActions(
                     pick: { _ in },
                     search: { _ in .fixed([]) }
-                ),
-                records: .value(nil),
-                catalogLink: nil
+                )
+            ),
+            catalogs: .value(
+                ReleaseEditorCatalogs(
+                    records: nil,
+                    discogsPage: nil,
+                    link: nil
+                )
             ),
             tracks: ReleaseEditorTracks(
                 images: { nil },

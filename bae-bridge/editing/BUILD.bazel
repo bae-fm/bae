@@ -165,6 +165,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -172,6 +173,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -179,6 +181,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:gpui_windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -186,6 +189,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -193,6 +197,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -200,6 +205,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -207,6 +213,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:windows_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -214,6 +221,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_release": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -221,6 +229,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -228,6 +237,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_motion_linux": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -235,6 +245,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_motion//:uniffi-0.32.2",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:gpui_motion_windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -242,6 +253,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_motion//:uniffi-0.32.2",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:macos": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -249,6 +261,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_opt": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -256,6 +269,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_release": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -263,6 +277,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_baeium_release": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -270,6 +285,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates_bridge//:uniffi-0.32.2",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_release_exports": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -277,6 +293,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_baeium_release_exports": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -284,6 +301,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:ios": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -333,6 +351,7 @@ rust_library(
             "//core/bae-import:bae-import",
             "//core/bae-mirror:bae-mirror",
             "@crates//:uniffi-0.32.2",
+            "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],
     }) + [

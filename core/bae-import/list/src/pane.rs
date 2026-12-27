@@ -24,6 +24,8 @@ use super::pane_read::{
     PaneImagesParams, PaneLeftOutParams, PaneTracksParams, PaneUnplayedFilesParams,
 };
 use crate::candidate_detail::CandidateDraftSummary;
+use bae_catalogs::catalog::Catalog;
+use bae_import_base::cover_art::CoverChoice;
 use bae_import_base::ArtistField;
 use bae_import_base::DraftAlbum;
 
@@ -144,8 +146,24 @@ pub fn summary_of(
         u64::try_from(row.track_length_ms.ok_or_else(|| missing("the tracks' length"))?).map_err(
             |error| DbError::unreadable(format!("the tracks' length of {key}"), error.to_string()),
         )?;
-    let release_link = row.link.map(|stored| stored.into_stored().0.link()).transpose()?;
+    let (release_link, claimed_records) = match row.link {
+        Some(listed) => {
+            let (link, claimed) = listed.into_stored();
+            (Some(link.link()?), Some(claimed))
+        }
+        None => (None, None),
+    };
+    let cover = row.cover.map(|cover| folder_scans::cover_choice_of(cover, &key)).transpose()?;
+    let discogs_page = discogs_notice_page(
+        bae_store::url_column::decode(
+            "source_release.discogs_page",
+            row.drafted_discogs_page.as_deref(),
+        )?,
+        cover.as_ref(),
+        claimed_records.as_deref(),
+    )?;
     Ok(Some(CandidateDraftSummary {
+        discogs_page,
         picked_library_status: row
             .status
             .map(|status| status.library_status())
@@ -168,7 +186,7 @@ pub fn summary_of(
         // The picker offers a linked release's catalog art beside the scan's pictures.
         has_cover_options: release_link.is_some() || row.has_scanned_pictures,
         release_link,
-        cover: row.cover.map(|cover| folder_scans::cover_choice_of(cover, &key)).transpose()?,
+        cover,
         records: row
             .linked_records
             .as_deref()
@@ -178,6 +196,31 @@ pub fn summary_of(
         track_count: count(row.track_count, "the track count")?,
         untitled_track_count: count(row.untitled_track_count, "the untitled track count")?,
     }))
+}
+
+/// The page on Discogs that a draft's data notice opens, or `None` when the
+/// draft shows no notice: the page of the values read from the release the
+/// draft's provenance names, else, for a cover from Discogs, the page of the
+/// Discogs record the draft's link claims (`claimed_records`, the JSON array
+/// [`import_state::claimed_records_of_json`] reads).
+fn discogs_notice_page(
+    values_page: Option<url::Url>,
+    cover: Option<&CoverChoice>,
+    claimed_records: Option<&str>,
+) -> Result<Option<url::Url>, DbError> {
+    if values_page.is_some() {
+        return Ok(values_page);
+    }
+    if !matches!(cover, Some(CoverChoice::Remote { source: Catalog::Discogs, .. })) {
+        return Ok(None);
+    }
+    let Some(claimed) = claimed_records else {
+        return Ok(None);
+    };
+    Ok(import_state::claimed_records_of_json(claimed)?
+        .into_iter()
+        .find(|record| record.catalog() == Catalog::Discogs)
+        .map(|record| record.page()))
 }
 
 /// The draft's album artists as a read at one key returned them; `None` when

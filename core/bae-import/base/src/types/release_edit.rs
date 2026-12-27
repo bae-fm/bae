@@ -466,8 +466,8 @@ pub struct ReleaseImage {
 
 /// The head of a library release's editor, as the editor shows it beside one
 /// form: the release's cover as it is now, the summary of its audio files as
-/// the form lays them out, and the catalogs that describe the release the form
-/// holds.
+/// the form lays them out, the catalogs that describe the release the form
+/// holds, and the page its Discogs data notice opens.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseEditHead {
     pub cover: Option<bae_records::ImageRef>,
@@ -477,6 +477,8 @@ pub struct ReleaseEditHead {
     /// catalog's records, the applied one first, else the release's own;
     /// `None` when none does.
     pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
+    /// The page the editor's Discogs data notice opens, when it shows one.
+    pub discogs_page: Option<url::Url>,
 }
 
 /// The title a track that plays a whole file takes from the file's name: the

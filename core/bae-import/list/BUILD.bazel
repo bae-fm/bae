@@ -587,6 +587,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-catalogs:bae-catalogs",
@@ -607,6 +608,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-catalogs:bae-catalogs",
@@ -627,6 +629,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:gpui_windows": [
             "//core/bae-catalogs:bae-catalogs",
@@ -647,6 +650,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-catalogs:bae-catalogs",
@@ -667,6 +671,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
@@ -687,6 +692,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:windows": [
             "//core/bae-catalogs:bae-catalogs",
@@ -707,6 +713,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
@@ -727,6 +734,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_release": [
             "//core/bae-catalogs:bae-catalogs",
@@ -747,6 +755,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//core/bae-catalogs:bae-catalogs",
@@ -767,6 +776,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-catalogs:bae-catalogs",
@@ -787,6 +797,7 @@ rust_library(
             "@crates_motion//:rusqlite-0.42.0",
             "@crates_motion//:serde-1.0.230",
             "@crates_motion//:serde_json-1.0.157",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:gpui_motion_windows": [
             "//core/bae-catalogs:bae-catalogs",
@@ -807,6 +818,7 @@ rust_library(
             "@crates_motion//:rusqlite-0.42.0",
             "@crates_motion//:serde-1.0.230",
             "@crates_motion//:serde_json-1.0.157",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:macos": [
             "//core/bae-catalogs:bae-catalogs",
@@ -827,6 +839,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_opt": [
             "//core/bae-catalogs:bae-catalogs",
@@ -847,6 +860,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_release": [
             "//core/bae-catalogs:bae-catalogs",
@@ -867,6 +881,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_baeium_release": [
             "//core/bae-catalogs:bae-catalogs",
@@ -887,6 +902,7 @@ rust_library(
             "@crates_bridge//:rusqlite-0.42.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_release_exports": [
             "//core/bae-catalogs:bae-catalogs",
@@ -907,6 +923,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_baeium_release_exports": [
             "//core/bae-catalogs:bae-catalogs",
@@ -927,6 +944,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
             "//core/bae-catalogs:bae-catalogs",
@@ -947,6 +965,7 @@ rust_library(
             "@crates//:rusqlite-0.42.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],
     }) + [
@@ -1233,6 +1252,7 @@ rust_test(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-audio:bae-audio",
@@ -1260,6 +1280,7 @@ rust_test(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-audio:bae-audio",
@@ -1287,6 +1308,7 @@ rust_test(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-audio:bae-audio",
@@ -1314,6 +1336,7 @@ rust_test(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-audio:bae-audio",
@@ -1341,6 +1364,7 @@ rust_test(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
+            "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],
     }),

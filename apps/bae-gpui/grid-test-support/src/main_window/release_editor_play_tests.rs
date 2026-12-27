@@ -17,7 +17,12 @@ fn one_library_track(library: &mut FakeLibrary) {
     let mut row = track_row(1);
     row.audition = BridgeTrackAudition::LibraryTrack;
     let mut form = opening();
-    form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
+    form.head = Some(BridgeReleaseEditHead {
+        cover: None,
+        source_audio: None,
+        records: None,
+        discogs_page: None,
+    });
     form.tracks = Some(one_side(vec![row]));
     *library.release_edit.lock().unwrap() = Some((RELEASE.into(), form));
 }

@@ -89,6 +89,11 @@ extension ShotScene {
             actionRow: .saving(saveRow(changed: false)),
             openAlbum: true
         ),
+        editorScene(
+            "mac.component.release-editor.save-data-from-discogs",
+            actionRow: .saving(saveRow(changed: false)),
+            fromDiscogs: true
+        ),
     ]
 
     static func saveRow(
@@ -111,6 +116,13 @@ extension ShotScene {
     }
 
     private static let editorWidth: CGFloat = 720
+
+    /// The Discogs record of the release a save applied values from Discogs
+    /// to.
+    private static let discogsRecord = BridgeReleaseRecord(
+        catalog: .discogs,
+        url: PreviewData.web("https://www.discogs.com/release/board-northbound")
+    )
 
     /// Find online for the editor's release, which nothing answered to: its
     /// Disc ID, its title search, and its catalog number left to activate,
@@ -154,7 +166,8 @@ extension ShotScene {
         actionRow: ReleaseEditorActionRow,
         editable: Bool = true,
         openAlbum: Bool = false,
-        searching: Bool = false
+        searching: Bool = false,
+        fromDiscogs: Bool = false
     ) -> ShotScene {
         component(
             id,
@@ -187,6 +200,11 @@ extension ShotScene {
                             draft: draft,
                             art: art,
                             identified: identified
+                        ),
+                        catalogs: editorCatalogs(
+                            draft: draft,
+                            identified: identified,
+                            fromDiscogs: fromDiscogs
                         ),
                         tracks: editorTracks(
                             draft: draft,
@@ -235,9 +253,24 @@ extension ShotScene {
             ),
             sourceAudio: { scanned ? draft.head.sourceAudio : nil },
             album: { album },
-            albumActions: inertAlbumActions,
-            records: .value(identified ? draft.head.records : nil),
-            catalogLink: nil
+            albumActions: inertAlbumActions
+        )
+    }
+
+    private static func editorCatalogs(
+        draft: PreviewReleaseParts,
+        identified: Bool,
+        fromDiscogs: Bool
+    ) -> Reading<ReleaseEditorCatalogs> {
+        .value(
+            ReleaseEditorCatalogs(
+                records: identified
+                    ? (draft.head.records ?? [])
+                        + (fromDiscogs ? [discogsRecord] : [])
+                    : nil,
+                discogsPage: fromDiscogs ? discogsRecord.url : nil,
+                link: nil
+            )
         )
     }
 

@@ -20,6 +20,8 @@ use bae_store::test_fixtures::empty_db;
 use bae_store::test_fixtures::fixed_now;
 use std::path::PathBuf;
 
+#[path = "pane_tests/discogs_notice.rs"]
+pub mod discogs_notice;
 #[path = "pane_tests/parts.rs"]
 pub mod parts;
 #[path = "pane_tests/reruns.rs"]

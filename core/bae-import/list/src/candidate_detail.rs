@@ -257,6 +257,8 @@ pub struct CandidateDraftSummary {
     /// surfaces list catalogs, while the candidate is actionable and linked
     /// to a release; `None` otherwise.
     pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
+    /// The page the draft's Discogs data notice opens, when it shows one.
+    pub discogs_page: Option<url::Url>,
 }
 
 /// A candidate's draft as the tests read it, once: the parts the pane reads

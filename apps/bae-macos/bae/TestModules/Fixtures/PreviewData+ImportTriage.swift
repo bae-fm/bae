@@ -545,11 +545,10 @@ extension PreviewData {
         let rows = importTabRowsByKey()
         let candidates = importTabCandidates.map { read in
             var candidate = read
-            candidate.placement = rows[candidate.key]
-                .map(panePlacement(of:))
-            candidate.draft.summary?.records = rows[candidate.key]
-                .flatMap(paneRecords(of:))
-            candidate.live = rows[candidate.key]?.live.paneFixtureState
+            let row = rows[candidate.key]
+            candidate.placement = row.map(panePlacement(of:))
+            candidate.draft.summary?.records = row.flatMap(paneRecords(of:))
+            candidate.live = row?.live.paneFixtureState
             return candidate
         }
         store.identificationProgress = IdentificationProgress(

@@ -4594,7 +4594,9 @@ three places. Only the actions differ:
 Metadata menu, then its actions. The release summary shows the cover, the
 album's title, artists and year, the audio line and the album picker, then
 the pressing's fields, and ends with the
-release's catalog records and *Unlink*; the release's images; the track table;
+release's catalog records and *Unlink*, with Discogs' data notice under them
+where the release shows data from Discogs (*Records and Unlink*); the release's
+images; the track table;
 and the *Files* list. A part with nothing to show is left out: no audio line
 where nothing read the files, no album picker while a Found folder's draft is
 blank, no records line without records, no images, no table without tracks
@@ -4728,6 +4730,16 @@ save then writes the release with no records and leaves it in its album unless
 the person picked another. A catalog applied after Unlink links the release to
 that catalog's records. On Windows and Linux the card's catalog links wrap
 whole, with 12 points between two links on a line and 4 points between lines.
+On macOS, Discogs' data notice (§2.5, *Discogs' data notice*) is under the
+records, under the card's rule, also where the card has no records after
+*Unlink*. In a Found folder's pane it shows where the draft's values were read
+from a Discogs release or one that took values from Discogs, and opens that
+page, else where the chosen cover is a Discogs picture and the release the
+draft is linked to has a Discogs record, and opens the record's page; editing
+the draft's fields keeps it. In a library release's editor it shows the page
+of the values a catalog applied, else the release's own stored page, else by
+the cover rule of §2.5 with the release's stored records; applying the files'
+tags or clearing the metadata leaves only the cover rule.
 
 **Identify.** *Automatic* identifies the release from its files, and *Search*
 opens the typed search (§3.5). Their results replace the release summary

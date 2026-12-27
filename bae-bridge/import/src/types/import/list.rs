@@ -320,6 +320,8 @@ pub struct BridgeCandidateDraftSummary {
     /// surfaces list catalogs; `None` for a candidate linked to no release or
     /// one nothing can act on.
     pub records: Option<Vec<bae_bridge_shared::BridgeReleaseRecord>>,
+    /// The page the draft's Discogs data notice opens, when it shows one.
+    pub discogs_page: Option<url::Url>,
 }
 
 /// The draft's tracks on the track table's sides, as the pane's track table

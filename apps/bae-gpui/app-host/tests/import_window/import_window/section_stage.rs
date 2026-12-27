@@ -238,7 +238,12 @@ impl SectionStage {
             url: "https://example.com/release".parse().expect("a valid address"),
         };
         let records = Some(vec![record]);
-        form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records });
+        form.head = Some(BridgeReleaseEditHead {
+            cover: None,
+            source_audio: None,
+            records,
+            discogs_page: None,
+        });
         form.tracks = Some(Vec::new());
         // Save is on from the start, with nothing to type first.
         form.changed = true;

@@ -312,10 +312,10 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    @Test("Unlink drops the records and keeps the title")
+    @Test("Unlink drops the records and keeps the title and the Discogs notice")
     func unlinksRecords() async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle(opening: linkedForm())
+            handle: EditorFixture.handle(opening: discogsForm())
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let unlink = try await run.layerControl(
@@ -328,6 +328,10 @@ extension ReleaseEditorInteractionTests {
                 try run.press(unlink)
             }
             #expect(try !run.layerWords(in: unlink.window).contains("Unlink"))
+            #expect(
+                try run.layerWords(in: unlink.window)
+                    .contains(bridgeDiscogsDataNotice())
+            )
             try EditorFixture.expectTitle(
                 EditorFixture.album.album.title,
                 in: unlink.window,
@@ -346,7 +350,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Confirming Reset to file metadata replaces the form")
     func resetsToFileMetadata() async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle(opening: linkedForm())
+            handle: EditorFixture.handle(opening: discogsForm())
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let confirm = try await metadataConfirmation(
@@ -370,6 +374,10 @@ extension ReleaseEditorInteractionTests {
                 run: run
             )
             #expect(try run.layerWords(in: sheet).contains("Unlink"))
+            #expect(
+                try !run.layerWords(in: sheet)
+                    .contains(bridgeDiscogsDataNotice())
+            )
             expectMetadataRequest("applyReleaseEditFileTags", in: run)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -876,6 +884,15 @@ extension ReleaseEditorInteractionTests {
     private func linkedForm() -> FakeReleaseEditSnapshot {
         var opening = EditorFixture.opening
         opening.head?.records = PreviewData.boardRecords("fixture-release")
+        return opening
+    }
+
+    /// A linked form whose values came from Discogs.
+    private func discogsForm() -> FakeReleaseEditSnapshot {
+        var opening = linkedForm()
+        opening.head?.discogsPage = PreviewData.web(
+            "https://www.discogs.com/release/fixture-release"
+        )
         return opening
     }
 

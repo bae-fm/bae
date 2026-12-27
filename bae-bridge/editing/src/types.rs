@@ -4,9 +4,11 @@ use bae_bridge_shared::{
     BridgeCoverKey, BridgeGallerySource, BridgeImageRef, BridgeReleaseRecord,
     BridgeSourceAudioSummary,
 };
+use url::Url;
 
-// The editor's head contains a type that the shared crate declares for uniffi.
+// The editor's head contains types that the shared crate declares for uniffi.
 uniffi::use_remote_type!(bae_bridge_shared::BridgeImageRef);
+uniffi::use_remote_type!(bae_bridge_shared::Url);
 
 /// One image bae can show among a library release's files. Mirror of
 /// `bae_import::ReleaseImage`.
@@ -33,8 +35,9 @@ pub struct BridgeReleaseEditSaved {
 
 /// The head of a library release's editor, beside the form it holds, which the
 /// editor draws itself (`BridgeReleaseEditForm::edit`): the release's cover as
-/// it is now, the summary of its audio as the form lays it out and the
-/// catalogs that describe the release the form holds. Mirrors
+/// it is now, the summary of its audio as the form lays it out, the catalogs
+/// that describe the release the form holds and the page its Discogs data
+/// notice opens. Mirrors
 /// `bae_import::ReleaseEditHead`.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseEditHead {
@@ -43,6 +46,8 @@ pub struct BridgeReleaseEditHead {
     /// The catalogs that describe the release the form holds, the applied
     /// one first; `None` when none does.
     pub records: Option<Vec<BridgeReleaseRecord>>,
+    /// The page the editor's Discogs data notice opens, when it shows one.
+    pub discogs_page: Option<Url>,
 }
 
 mirror_struct! {
@@ -58,5 +63,6 @@ mirror_struct! {
         cover,
         source_audio: (opt BridgeSourceAudioSummary),
         records: (opt each BridgeReleaseRecord),
+        discogs_page,
     },
 }

@@ -83,6 +83,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case addReleaseMedium
     /// Unlink removes the draft's catalog records.
     case unlinkReleaseRecords
+    /// The Discogs data notice under the records opens the page with the data.
+    case openDiscogsNotice
     /// The Metadata confirmation applies what the release's files say.
     case resetReleaseToFileMetadata
     /// Reset keeps the form and shows the error for an unavailable original.
@@ -163,6 +165,7 @@ extension WorkBudgets {
         openEditorCoverPickerTurns,
         openImageInEditorTurns,
         clearReleaseMetadataTurns,
+        resetReleaseToFileMetadataTurns,
         changeCoverInEditorTurns,
         closeCoverPickerWhileSavingTurns,
         rebindReleaseCueFileTurns,

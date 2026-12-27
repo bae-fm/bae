@@ -395,6 +395,7 @@ extension PreviewData {
         session: CandidatePaneState = CandidatePaneState(),
         placement: BridgeCandidatePanePlacement = .pending(folderCheck: nil),
         records: [BridgeReleaseRecord]? = nil,
+        discogsPage: URL? = nil,
         live: BridgeCandidateLiveState? = nil,
         importStatus: BridgeCandidateImportStatus? = nil,
         takesPicks: Bool = true,
@@ -442,6 +443,7 @@ extension PreviewData {
                 leftOutAudio: leftOutAudio,
                 cover: cover,
                 records: records,
+                discogsPage: discogsPage,
                 hasCoverOptions: hasCoverOptions,
                 sourceAudio: files?.sourceAudio
             ),

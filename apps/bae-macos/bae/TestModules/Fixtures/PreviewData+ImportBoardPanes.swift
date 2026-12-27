@@ -177,7 +177,8 @@ extension PreviewData {
                         format: previewSourceAudioFormat
                     )
                 ),
-                records: boardRecords("board-northbound")
+                records: boardRecords("board-northbound"),
+                discogsPage: nil
             ),
             images: nil,
             sides: [
@@ -317,14 +318,12 @@ extension PreviewData {
     ) -> ImportPaneFixture {
         let tracks = lowTideHoursTracks
         let edit = lowTideHoursEdit()
+        let discogsPage = PreviewData.web(
+            "https://www.discogs.com/release/board-low-tide-hours"
+        )
         let records =
             boardRecords("board-low-tide-hours") + [
-                BridgeReleaseRecord(
-                    catalog: .discogs,
-                    url: PreviewData.web(
-                        "https://www.discogs.com/release/board-low-tide-hours"
-                    )
-                )
+                BridgeReleaseRecord(catalog: .discogs, url: discogsPage)
             ]
         let files = boardFolderFiles(tracks: tracks, images: [cover])
         return paneFixture(
@@ -351,6 +350,7 @@ extension PreviewData {
             cover: boardCover(cover),
             session: session,
             records: records,
+            discogsPage: discogsPage,
             live: live,
             libraryStatus: inLibrary ? lowTideHoursInLibrary : nil,
             album: inLibrary
