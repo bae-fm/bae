@@ -47,6 +47,8 @@ pub(super) struct QueueMotion<V> {
     /// Which the rows of the list read as they are placed.
     pub(super) springs: Rc<RefCell<RowSprings<RowLook<V>>>>,
     last: Option<LaidOut<V>>,
+    /// The table that this layout pass's list draws, unless motion is off.
+    drawing: Option<BridgeQueueTable>,
     /// The list's items that take no room, as of this layout pass.
     hidden: Vec<usize>,
     /// The height of each of [`MEASURED`] that the table has, as the list lays
@@ -63,6 +65,7 @@ impl<V> Default for QueueMotion<V> {
         Self {
             springs: Rc::default(),
             last: None,
+            drawing: None,
             hidden: Vec::new(),
             heights: [None; 3],
             changed: false,
@@ -125,6 +128,26 @@ impl<V> QueueMotion<V> {
     /// How many of the list's items before `item` take no room.
     fn hidden_before(&self, item: usize) -> usize {
         self.hidden.partition_point(|hidden| *hidden < item)
+    }
+
+    /// The list draws its item `item`, which is the row `key`. A copy of the row
+    /// that still fades out gives the row its springs.
+    pub(super) fn drew(&self, item: usize, key: &RowKey)
+    where
+        V: Clone,
+    {
+        self.springs.borrow_mut().drew(key, || {
+            let (drawing, last) = self
+                .drawing
+                .as_ref()
+                .zip(self.last.as_ref())
+                .expect("a copy fades out of a table that has laid out");
+            // A change that moved the rows left the copies where the view over
+            // this table shows them. Without one they are where the last pass's
+            // scroll has them until the list is laid out.
+            let offset = if self.changed { drawing } else { &last.table }.drawn_offset();
+            drawing.rows()[item - self.hidden_before(item)].top - offset
+        });
     }
 }
 
@@ -276,8 +299,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             return;
         }
         self.measure_heights(view.width, window, cx);
-        let after = self.laid_out(view.height, window, cx);
-        let Some(last) = &self.motion.last else { return };
+        self.motion.drawing = Some(self.laid_out(view.height, window, cx));
+        let (Some(last), Some(after)) = (&self.motion.last, &self.motion.drawing) else { return };
         if last.table.parts == after.parts {
             return;
         }
@@ -294,7 +317,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             springs.clear();
             return;
         }
-        let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(&after));
+        let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(after));
         springs.rekey(&before, &now, &after.rows_before(&last.table));
         let BridgeQueueChange::Moves { motion } = change else { return };
         let look = |key: &RowKey| {

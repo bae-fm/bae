@@ -77,6 +77,13 @@ struct Moving<L> {
     over: Option<Over<L>>,
 }
 
+impl<L> Moving<L> {
+    /// Whether this is the copy of a row that left the table, fading out.
+    fn gone(&self) -> bool {
+        matches!(self.over, Some(Over::Gone { .. }))
+    }
+}
+
 /// The rows on their way, each on its own spring state.
 pub(super) struct RowSprings<L> {
     rows: Vec<Moving<L>>,
@@ -129,10 +136,10 @@ impl<L: Clone> RowSprings<L> {
     /// and by its entry's id once that arrives.
     pub(super) fn rekey(&mut self, before: &DrawnRows, after: &DrawnRows, were: &[Option<usize>]) {
         for row in &mut self.rows {
-            if !matches!(row.key, RowKey::Unread(..)) {
+            // A copy fading out keeps the name of the row that left.
+            if row.gone() || !matches!(row.key, RowKey::Unread(..)) {
                 continue;
             }
-            // A row fading out has no row in either table.
             let Some(was) = before.rows.iter().position(|of| of.key == row.key) else { continue };
             let Some(now) = were.iter().position(|of| *of == Some(was)) else { continue };
             row.key = after.rows[now].key.clone();
@@ -152,13 +159,6 @@ impl<L: Clone> RowSprings<L> {
         lifted: Option<&str>,
         report_bug: &dyn Fn(AppBug),
     ) {
-        // A row that comes back while it fades out goes on from where it shows.
-        for row in &mut self.rows {
-            let Some(Over::Gone { top, .. }) = row.over else { continue };
-            let Some(back) = after.find(&row.key) else { continue };
-            row.below.position += (top - (back.top - after.offset)) as f32;
-            row.over = None;
-        }
         for start in &motion.starts {
             let row = self.moving(&after.rows[start.index as usize].key, motion.spring);
             row.below.position += start.below as f32;
@@ -185,7 +185,7 @@ impl<L: Clone> RowSprings<L> {
         // A row that was drawn over the list and left the table off screen fades
         // out from where it was.
         self.rows.retain_mut(|row| {
-            if matches!(row.over, Some(Over::Gone { .. })) || after.find(&row.key).is_some() {
+            if row.gone() || after.find(&row.key).is_some() {
                 return true;
             }
             match (row.over.take(), before.find(&row.key)) {
@@ -207,6 +207,31 @@ impl<L: Clone> RowSprings<L> {
         }
     }
 
+    /// The list draws the row `key`. When a copy of the row still fades out,
+    /// the row has come back: it takes the copy's springs and goes on from
+    /// where and how opaque the copy shows. `top` answers how far down the view
+    /// the list draws it. An unread row takes over no copy: its place names it,
+    /// which tells no row that left from one that came.
+    pub(super) fn drew(&mut self, key: &RowKey, top: impl FnOnce() -> f64) {
+        if matches!(key, RowKey::Unread(..)) {
+            return;
+        }
+        let copy = self.rows.iter().enumerate().find_map(|(at, row)| match row.over {
+            Some(Over::Gone { top, .. }) if row.key == *key => Some((at, top)),
+            _ => None,
+        });
+        let Some((at, from)) = copy else { return };
+        let mut back = self.rows.remove(at);
+        back.over = None;
+        back.below.position += (from - top()) as f32;
+        // A copy ends unseen, and a row ends opaque.
+        back.fade.position -= 1.;
+        // The row goes on from its copy alone, without the springs that a change
+        // gave it before the list drew it.
+        self.rows.retain(|row| row.key != *key);
+        self.rows.push(back);
+    }
+
     /// The table scrolled `by` points with no change of its rows: the rows that
     /// left it scroll with it.
     pub(super) fn scrolled(&mut self, by: f64) {
@@ -217,9 +242,9 @@ impl<L: Clone> RowSprings<L> {
         }
     }
 
-    /// The row `key` on its way on `spring`, from where it shows.
+    /// The row `key` of the table on its way on `spring`, from where it shows.
     fn moving(&mut self, key: &RowKey, spring: BridgeSpring) -> &mut Moving<L> {
-        let at = match self.rows.iter().position(|row| row.key == *key) {
+        let at = match self.rows.iter().position(|row| row.key == *key && !row.gone()) {
             Some(at) => at,
             None => {
                 self.rows.push(Moving {
@@ -237,16 +262,21 @@ impl<L: Clone> RowSprings<L> {
         row
     }
 
+    /// The row `key` of the table, if it is on its way.
+    fn on_its_way(&self, key: &RowKey) -> Option<&Moving<L>> {
+        self.rows.iter().find(|row| row.key == *key && !row.gone())
+    }
+
     /// How far below its place the row `key` is drawn, in whole device pixels.
     pub(super) fn below(&self, key: &RowKey, window: &Window) -> Pixels {
-        let row = self.rows.iter().find(|row| row.key == *key);
+        let row = self.on_its_way(key);
         row.map_or(px(0.), |row| window.pixel_snap(px(row.below.position)))
     }
 
     /// How opaque the list draws its row `key`: not at all while the table draws
     /// it over the list.
     pub(super) fn opacity(&self, key: &RowKey) -> f32 {
-        match self.rows.iter().find(|row| row.key == *key) {
+        match self.on_its_way(key) {
             Some(row) if row.over.is_some() => 0.,
             Some(row) => (1. + row.fade.position).clamp(0., 1.),
             None => 1.,

@@ -8651,9 +8651,12 @@ leaves without waiting for the remove. There, when a drop, a remove, playback,
 a sync or another client changes the queue's rows, each row on screen moves from
 where it stood to its new place on the spring of the album grid's column change
 (§2.1). A row that leaves the queue fades out in its place, and a row that comes
-into it fades in at its place. A dropped row moves from the place it was dragged
-from. It shows above the other rows until it is there. A row that fades out takes
-no pointer, and a screen reader doesn't read it. A drop while rows move lands by
+into it fades in at its place. A row that comes back while it fades out, such as
+after a refused removal, goes on from the opacity and the place it shows, also
+when its entry arrives after its row does. A dropped row moves from the place it
+was dragged from. It shows above the other rows until it is there. A row that
+fades out takes no pointer, and a screen reader doesn't read it. A drop while
+rows move lands by
 the places the rows move to. A change that comes while rows move starts from
 where they stand, at the speed they have. The rows show at once when the queue
 first shows them, also after it emptied. They also show at once when bae plays

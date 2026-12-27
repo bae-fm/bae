@@ -528,6 +528,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         // the motion is.
         let content = match self.row_key(index, cx) {
             Some(key) => {
+                self.motion.drew(index, &key);
                 let (springs, opacity_of) = (self.motion.springs.clone(), key.clone());
                 let content = Faded::new(content, move || springs.borrow().opacity(&opacity_of));
                 let springs = self.motion.springs.clone();

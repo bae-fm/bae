@@ -5083,5 +5083,4 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aDroppedRowThatComesBackShowsAboveTheOthers",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aRefusedDropAtTheTopSpringsBack",
-    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::anEntryThatArrivesUnderItsPlaceholderGoesOnFromItsPicture",
 ]

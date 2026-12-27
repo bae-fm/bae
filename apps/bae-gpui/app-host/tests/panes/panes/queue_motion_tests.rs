@@ -390,6 +390,47 @@ async fn an_entry_that_arrives_as_its_placeholder_fades_in_goes_on_fading(
 }
 
 #[gpui::test]
+async fn an_entry_that_arrives_under_its_placeholder_goes_on_from_its_picture(
+    _cx: &mut TestAppContext,
+) {
+    let mut queue = open_with_context([], Some(3..=5)).await;
+    let before = queue.frame();
+    queue.upcoming.give(all_covered([4, 5]));
+    queue.hand_on();
+    for _ in 0..4 {
+        assert!(queue.next_frame());
+    }
+    // The entry comes back after the others, where the list has yet to read it.
+    let line = queue.window.app.host.line.clone();
+    line.hold("subscribe_list_view");
+    queue.upcoming.give(all_covered([4, 5, 3]));
+    queue.hand_on();
+    assert!(queue.next_frame(), "the placeholder does not fade in");
+    let shown = queue.frame().items["3"];
+    assert!(shown.opacity > 0. && shown.opacity < 1., "the row is part of the way out");
+    line.release("subscribe_list_view");
+    queue.hand_on();
+    let back = queue.frame().items["3"];
+    assert!(back.rect.distance(shown.rect) <= 0.5, "the row jumps from {shown:?} to {back:?}");
+    assert!((back.opacity - shown.opacity).abs() <= 0.02, "{back:?} goes on from {shown:?}");
+    let came = queue.frame();
+    let frames = queue.frames();
+    let opacities: Vec<_> = frames.iter().map(|frame| frame.items["3"].opacity).collect();
+    assert!(opacities.is_sorted_by(|a, b| a <= b), "{opacities:?}");
+    assert_eq!(opacities.last(), Some(&1.));
+    let after = frames.last().expect("the row moves").clone();
+    assert_eq!(top(&after, "3"), top(&before, "5"));
+    // The other rows are still on their way from the change before.
+    let back_alone = |mut frame: BridgeFrame| {
+        frame.items.retain(|row, _| row == "3");
+        frame
+    };
+    let path: Vec<_> = frames.into_iter().map(back_alone).collect();
+    follows(&path, &back_alone(came), &back_alone(after));
+    queue.finish();
+}
+
+#[gpui::test]
 async fn a_shuffle_moves_the_rows_on_the_spring(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=1, Some(3..=5)).await;
     let before = queue.frame();
