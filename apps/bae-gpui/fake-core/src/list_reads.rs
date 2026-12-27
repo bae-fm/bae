@@ -3,23 +3,15 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bae_gpui_bae_kit::{
-    BridgeAlbumGridWindowGroup, BridgeError, BridgeRowsOnScreen, Visible, WindowSpan,
-};
+use bae_gpui_bae_kit::{BridgeError, BridgeRowsOnScreen, Visible, WindowSpan};
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
+    BesideRows, BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{OwedAnswers, PullQueue};
 
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
-
-/// What a window says beside its rows: the index of the one that has each of
-/// the marks its view was given, the artists' groups they are in, and the play
-/// that filled what's playing from.
-pub(super) type Beside<Mark> =
-    (Vec<(Mark, Option<usize>)>, Vec<BridgeAlbumGridWindowGroup>, Option<i64>);
 
 /// Whether two rows of a list are the same row.
 pub(super) type Same<Row> = fn(&Row, &Row) -> bool;
@@ -109,9 +101,10 @@ impl<Row> View<Row> {
 /// changes. A report of the rows on screen is recorded under `list_view`. Core's [`WindowSpan`]
 /// places the window and says when a report moves it, and only a move owes the window's answer
 /// again. A screen that keeps its top row keeps it where the changed rows have it, which `same`
-/// finds; `None` for a list whose screen keeps none. The window's answer says what `beside` says of its marks and groups, from the list's
-/// rows and the positions the window has. Where `fails_after` is `Some((read, error))`, a window
-/// reads the rows before `read`, and its read of the rest fails with `error`.
+/// finds; `None` for a list whose screen keeps none. The window's answer says beside its rows what
+/// `beside` answers from the list's rows, the positions the window has and the marks its view was
+/// given. Where `fails_after` is `Some((read, error))`, a window reads the rows before `read`, and
+/// its read of the rest fails with `error`.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,
@@ -119,7 +112,7 @@ pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     list_view: &'static str,
     key: String,
     rows: impl Fn() -> Result<Arc<[Row]>, BridgeError> + Send + Sync + 'static,
-    beside: impl Fn(&[Row], Range<usize>, &[Mark]) -> Beside<Mark> + Send + Sync + 'static,
+    beside: impl Fn(&[Row], Range<usize>, &[Mark]) -> BesideRows<Mark> + Send + Sync + 'static,
     count: impl Fn() -> Result<LibraryListCount<Extra>, BridgeError> + Send + Sync + 'static,
     sections: Option<OpenSections<Sections>>,
     fails_after: Option<(usize, BridgeError)>,
@@ -177,15 +170,12 @@ where
                         break (range, unread);
                     }
                 };
-                let (marked, groups, play) = beside(&rows, range.clone(), &asked.lock().unwrap());
+                let beside = beside(&rows, range.clone(), &asked.lock().unwrap());
                 window.owe(Ok(ListViewDelivery {
                     start: range.start,
                     rows: rows[range].to_vec(),
                     top_row_moved_by,
-                    section_end: None,
-                    marked,
-                    groups,
-                    play,
+                    beside,
                 }));
                 if let Some(error) = unread {
                     window.owe(Err(error));

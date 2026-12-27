@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
-    KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
+    BesideRows, KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
     StorageManagerReads, StorageReads, StorageSelectionQuery,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledValues};
@@ -16,7 +16,7 @@ use bae_gpui_services::desktop_subscriptions::DesktopSources;
 
 use crate::{
     beside::{extend_beside, release_beside},
-    list_reads::{fixed, live_list_reads, Beside, Changes},
+    list_reads::{fixed, live_list_reads, Changes},
     pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
@@ -232,7 +232,7 @@ impl FakeStorage {
                     "storage_list",
                     key,
                     move || Ok(rows()),
-                    |_, _, _: &[()]| Beside::default(),
+                    |_, _, _: &[()]| BesideRows::Nothing,
                     move || {
                         if let Some(error) = failure.lock().unwrap().take() {
                             return Err(error);

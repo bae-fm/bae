@@ -7,9 +7,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{BridgeError, BridgeHistoryPlay, BridgeListCountExtra};
-use bae_gpui_bae_kit_services::{HistoryCountExtra, HistoryQueries, LibraryListCount};
+use bae_gpui_bae_kit_services::{BesideRows, HistoryCountExtra, HistoryQueries, LibraryListCount};
 
-use crate::list_reads::{live_list_reads, Beside, Changes};
+use crate::list_reads::{live_list_reads, Changes};
 use crate::OwedAnswers;
 
 /// What core answers for one choice of whose plays.
@@ -77,7 +77,7 @@ impl FakeHistory {
             "history_list_view",
             key,
             move || rows().map(|answer| answer.plays),
-            |_, _, _: &[()]| Beside::default(),
+            |_, _, _: &[()]| BesideRows::Nothing,
             move || {
                 if let Some(failure) = count_failure.lock().unwrap().clone() {
                     return Err(failure);

@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
     BridgeDay, BridgeHistoryPlay, BridgeHistoryShown,
 };
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, HistoryCountExtra, HistoryList, HistoryStore, LibraryListCount, ListAnchor,
-    ListViewDelivery, ListViewQuery,
+    BesideRows, BridgeListQueries, HistoryCountExtra, HistoryList, HistoryStore, LibraryListCount,
+    ListAnchor, ListViewDelivery, ListViewQuery,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{fake_history_play, OwedAnswers, PullQueue};
@@ -87,10 +87,7 @@ impl Fixture {
             start: 0,
             rows: vec![fake_history_play(id, member)],
             top_row_moved_by: 0,
-            section_end: None,
-            play: None,
-            marked: Vec::new(),
-            groups: Vec::new(),
+            beside: BesideRows::Nothing,
         }));
     }
 
@@ -173,10 +170,7 @@ fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
         start: 0,
         rows: vec![fake_history_play("play-2", "Ana"), fake_history_play("play-1", "Ana")],
         top_row_moved_by: 0,
-        section_end: None,
-        play: None,
-        marked: Vec::new(),
-        groups: Vec::new(),
+        beside: BesideRows::Nothing,
     }));
     test.owe_count(1, BridgeHistoryShown::Everyone);
     test.settle(cx);

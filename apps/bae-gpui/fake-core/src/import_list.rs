@@ -15,15 +15,15 @@ use bae_gpui_bae_kit::{
     BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
-    LibraryListCount,
+    BesideRows, ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries,
+    ImportSelectionQuery, LibraryListCount,
 };
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 use bae_gpui_services::import_list_slot::candidate_key;
 
 use crate::{
     beside::{extend_beside, release_beside},
-    list_reads::{live_list_reads, Beside, Changes},
+    list_reads::{live_list_reads, Changes},
     FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
 };
 
@@ -421,7 +421,7 @@ impl FakeImportList {
             "import_list_view",
             key,
             move || current().map(|(rows, _)| rows),
-            |_, _, _: &[()]| Beside::default(),
+            |_, _, _: &[()]| BesideRows::Nothing,
             move || counted().map(|(_, count)| count),
             None,
             None,

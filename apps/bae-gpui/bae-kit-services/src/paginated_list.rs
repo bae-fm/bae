@@ -10,8 +10,8 @@ use gpui::{Context, EventEmitter, Pixels};
 
 use crate::waiting::Waiting;
 use crate::{
-    BridgeListQueries, DrawnListPlace, LibraryListCount, ListViewDelivery, ListViewQuery,
-    PersonSectionEnd,
+    BesideRows, BridgeListQueries, DrawnListPlace, LibraryListCount, ListViewDelivery,
+    ListViewQuery, PersonSectionEnd,
 };
 
 /// The top row's position and its offset from the clip's top edge.
@@ -443,9 +443,16 @@ where
         else {
             return false;
         };
+        let (
+            BesideRows::Albums { marked: had_marked, groups: had_groups },
+            BesideRows::Albums { marked, groups },
+        ) = (&window.beside, &next.beside)
+        else {
+            return false;
+        };
         window.start == next.start
-            && window.groups == next.groups
-            && window.marked != next.marked
+            && had_groups == groups
+            && had_marked != marked
             && same_rows(&window.rows, &next.rows)
             && self.drawn_marks.iter().all(|mark| window.answer(mark) == next.answer(mark))
     }
@@ -611,7 +618,8 @@ where
     /// The artist in whose group the latest window has the row at `position`,
     /// none in a list with no groups.
     pub fn window_section_at(&self, position: usize) -> Option<&str> {
-        let group = BridgeAlbumGridWindowGroup::of(&self.window.as_ref()?.groups, position as u64)?;
+        let group =
+            BridgeAlbumGridWindowGroup::of(self.window.as_ref()?.groups(), position as u64)?;
         Some(&group.section_id)
     }
 
@@ -619,7 +627,7 @@ where
     /// after its last row; none before a window arrives.
     pub fn window_groups(&self) -> Option<(Vec<BridgeAlbumGridWindowGroup>, u64)> {
         let window = self.window.as_ref()?;
-        Some((window.groups.clone(), (window.start + window.rows.len()) as u64))
+        Some((window.groups().to_vec(), (window.start + window.rows.len()) as u64))
     }
 
     pub fn count(&self) -> Option<&LibraryListCount<Extra>> {
@@ -630,19 +638,21 @@ where
         self.displayed_count.unwrap_or(0)
     }
 
-    /// The play the latest window names, as [`ListViewDelivery::play`]; none until a window
+    /// The play the latest window names, as [`BesideRows::Upcoming`]; none until a window
     /// answers.
     pub fn play(&self) -> Option<i64> {
-        self.window.as_ref()?.play
+        match self.window.as_ref()?.beside {
+            BesideRows::Upcoming { play } => play,
+            _ => panic!("a delivery of the upcoming list names its play"),
+        }
     }
 
     /// Where the latest window's answer ends the section of a person's page that the list is,
-    /// as [`ListViewDelivery::section_end`]; None until a window answers.
+    /// as [`BesideRows::PersonSection`]; None until a window answers.
     pub fn section_end(&self) -> Option<PersonSectionEnd> {
-        self.window.as_ref().map(|window| {
-            window
-                .section_end
-                .expect("a delivery of a person's section says where the section ends")
+        self.window.as_ref().map(|window| match window.beside {
+            BesideRows::PersonSection(end) => end,
+            _ => panic!("a delivery of a person's section says where the section ends"),
         })
     }
 

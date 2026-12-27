@@ -10,10 +10,12 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{BridgeError, BridgeRowsOnScreen};
-use bae_gpui_bae_kit_services::{BridgeListQueries, LibraryListCount, ListViewDelivery};
+use bae_gpui_bae_kit_services::{
+    BesideRows, BridgeListQueries, LibraryListCount, ListViewDelivery,
+};
 use bae_gpui_bae_kit_store::{PulledSubscription as _, PulledValues};
 
-use super::{live_list_reads, Beside, Changes};
+use super::{live_list_reads, Changes};
 use crate::fake_core_contract::poll;
 use crate::OwedAnswers;
 
@@ -48,7 +50,7 @@ fn a_window_has_a_screen_of_rows_on_each_side_and_moves_near_its_edge() {
         "rows",
         "rows".into(),
         || Ok((0..100).collect()),
-        |_, _, _: &[()]| Beside::default(),
+        |_, _, _: &[()]| BesideRows::Nothing,
         || Ok(LibraryListCount { rows: 100, items: 100, extra: () }),
         None,
         None,
@@ -89,7 +91,7 @@ fn a_window_whose_rerun_fails_still_moves_near_its_edge() {
             }
             Ok((0..100).collect())
         },
-        |_, _, _: &[()]| Beside::default(),
+        |_, _, _: &[()]| BesideRows::Nothing,
         || Ok(LibraryListCount { rows: 100, items: 100, extra: () }),
         None,
         None,

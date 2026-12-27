@@ -5,7 +5,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeTrackList};
-use bae_gpui_bae_kit_services::{LibraryListCount, Queue, UpcomingQueries};
+use bae_gpui_bae_kit_services::{BesideRows, LibraryListCount, Queue, UpcomingQueries};
 
 use crate::{
     list_reads::{live_list_reads, Changes},
@@ -89,7 +89,9 @@ impl FakeUpcoming {
                 "upcoming",
                 format!("upcoming {shuffled}"),
                 rows,
-                move |_, _, _: &[()]| (Vec::new(), Vec::new(), Some(played.lock().unwrap().play)),
+                move |_, _, _: &[()]| BesideRows::Upcoming {
+                    play: Some(played.lock().unwrap().play),
+                },
                 move || {
                     let rows = counted()?.len();
                     Ok(LibraryListCount { rows, items: rows, extra: () })

@@ -37,7 +37,8 @@ use bae_gpui_bae_kit_store::{pulled, PulledValues};
 use crate::{
     bridge_list_queries::{list_window, unmarked_query, ListWindow},
     list_answers::{self, own_answer},
-    BridgeListQueries, KeyedDetailQuery, LibraryListCount, ListViewDelivery, PersonSectionEnd,
+    BesideRows, BridgeListQueries, KeyedDetailQuery, LibraryListCount, ListViewDelivery,
+    PersonSectionEnd,
 };
 
 pub trait PersonReads: PeopleLists {
@@ -181,22 +182,21 @@ pub(crate) fn merge_candidates(
     )
 }
 
-/// Where the section of a person's page that has `rows` ends; none for the rows of a list that
-/// is no such section.
-fn section_end(rows: &BridgePeopleListRows) -> Option<PersonSectionEnd> {
-    match rows {
+/// What a window of `rows` says beside them: where the section ends, when they are a section of
+/// a person's page.
+fn beside_rows(rows: &BridgePeopleListRows) -> BesideRows {
+    let end = match rows {
         BridgePeopleListRows::Albums { count, .. }
         | BridgePeopleListRows::PersonMembers { count, .. } => {
-            Some(PersonSectionEnd::Listed(*count as usize))
+            PersonSectionEnd::Listed(*count as usize)
         }
-        BridgePeopleListRows::PersonWorks { shown, .. } => {
-            Some(PersonSectionEnd::Shown(*shown as usize))
-        }
+        BridgePeopleListRows::PersonWorks { shown, .. } => PersonSectionEnd::Shown(*shown as usize),
         BridgePeopleListRows::ComposerPage { .. }
         | BridgePeopleListRows::ArtistSearch { .. }
         | BridgePeopleListRows::PersonMerge { .. }
-        | BridgePeopleListRows::WorkChildren { .. } => None,
-    }
+        | BridgePeopleListRows::WorkChildren { .. } => return BesideRows::Nothing,
+    };
+    BesideRows::PersonSection(end)
 }
 
 pub(crate) fn people_list<Row: 'static>(
@@ -218,11 +218,11 @@ pub(crate) fn people_list<Row: 'static>(
             let window = people.people_window(list.clone(), on_screen)?;
             let reporter = reporter.clone();
             Ok(unmarked_query(window, move |value: BridgePeopleListView| {
-                let section_end = section_end(&value.rows);
+                let beside = beside_rows(&value.rows);
                 let rows = own_answer(rows(value.rows), operation, &reporter)?;
                 let start = value.start as usize;
-                let delivery = ListViewDelivery::unmarked(start, rows, value.top_row_moved_by);
-                Ok(ListViewDelivery { section_end, ..delivery })
+                let top_row_moved_by = value.top_row_moved_by;
+                Ok(ListViewDelivery { start, rows, top_row_moved_by, beside })
             }))
         }),
         count: Box::new(move || {

@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeRowsOnScreen};
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, LibraryListCount, ListAnchor, ListReadFailed, ListViewDelivery,
+    BesideRows, BridgeListQueries, LibraryListCount, ListAnchor, ListReadFailed, ListViewDelivery,
     ListViewQuery, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -82,10 +82,7 @@ impl Probe {
             start: 0,
             rows,
             top_row_moved_by: 0,
-            section_end: None,
-            play: None,
-            marked: Vec::new(),
-            groups: Vec::new(),
+            beside: BesideRows::Nothing,
         }));
     }
 
@@ -126,10 +123,7 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
         start: 71,
         rows: vec!["target"],
         top_row_moved_by: 0,
-        section_end: None,
-        play: None,
-        marked: Vec::new(),
-        groups: Vec::new(),
+        beside: BesideRows::Nothing,
     }));
     settled.wait(cx, |_| count.value()).unwrap();
     list.update(cx, |list, _| {
@@ -171,10 +165,7 @@ fn a_move_past_the_start_stays_at_the_start(cx: &mut TestAppContext) {
         start: 0,
         rows: Vec::new(),
         top_row_moved_by: -5,
-        marked: Vec::new(),
-        groups: Vec::new(),
-        section_end: None,
-        play: None,
+        beside: BesideRows::Nothing,
     }));
     test.settle(cx);
 
@@ -227,10 +218,7 @@ fn the_list_sums_how_far_core_moved_its_top_row(cx: &mut TestAppContext) {
             start: 0,
             rows: Vec::new(),
             top_row_moved_by,
-            marked: Vec::new(),
-            groups: Vec::new(),
-            section_end: None,
-            play: None,
+            beside: BesideRows::Nothing,
         }))
     };
     moves(3);
@@ -270,10 +258,7 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
             start: 0,
             rows: vec!["new-1", "new-2", "new-3"],
             top_row_moved_by,
-            section_end: None,
-            play: None,
-            marked: Vec::new(),
-            groups: Vec::new(),
+            beside: BesideRows::Nothing,
         }))
     };
     show(7);
@@ -324,10 +309,7 @@ fn a_second_sync_before_the_stack_settles_keeps_the_top_row(cx: &mut TestAppCont
             start: 91,
             rows,
             top_row_moved_by,
-            section_end: None,
-            play: None,
-            marked: Vec::new(),
-            groups: Vec::new(),
+            beside: BesideRows::Nothing,
         }));
     }
     settled.wait(cx, |_| count.value()).unwrap();
@@ -391,10 +373,7 @@ impl TestList {
             start,
             rows,
             top_row_moved_by: 0,
-            section_end: None,
-            play: None,
-            marked: Vec::new(),
-            groups: Vec::new(),
+            beside: BesideRows::Nothing,
         }));
     }
 
@@ -570,10 +549,7 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         top_row_moved_by: 0,
-        section_end: None,
-        play: None,
-        marked: Vec::new(),
-        groups: Vec::new(),
+        beside: BesideRows::Nothing,
     }));
     test.deliver_one(cx);
     test.list.read_with(cx, |list, _| {
@@ -612,10 +588,7 @@ fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         top_row_moved_by: 0,
-        section_end: None,
-        play: None,
-        marked: Vec::new(),
-        groups: Vec::new(),
+        beside: BesideRows::Nothing,
     }));
     test.settle(cx);
     test.list.read_with(cx, |list, _| {
@@ -638,10 +611,7 @@ fn replacement_outlasts_a_count_failure(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         top_row_moved_by: 0,
-        section_end: None,
-        play: None,
-        marked: Vec::new(),
-        groups: Vec::new(),
+        beside: BesideRows::Nothing,
     }));
     test.deliver_one(cx);
     replacement.count().owe(Err(error.clone()));

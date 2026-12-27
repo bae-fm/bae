@@ -122,7 +122,7 @@ where
                 let values = fixed_read(requests.clone(), move |range: RangeInclusive<u64>| {
                     let visible = Visible::new(*range.start(), *range.end());
                     let window = WindowSpan::around(visible).positions_in(rows.len());
-                    ListViewDelivery::unmarked(window.start, rows[window].to_vec(), 0)
+                    ListViewDelivery::rows_alone(window.start, rows[window].to_vec(), 0)
                 });
                 let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
                     // A report can race the fixed query's cancellation.
