@@ -77,9 +77,9 @@ sha2 = { workspace = true }
 # receivers take an AES-128 session key the sender RSA-OAEP(SHA-1)-wraps to a
 # fixed public key baked into every AirPort Express, then AES-128-CBC-encrypt
 # each audio packet's payload (per-packet IV reset, trailing `len%16` bytes left
-# in the clear — openairplay spec §7.2). rsa on num-bigint-dig, aes/cbc on the
-# cipher-0.4 stack `chacha20poly1305` already pulls in; base64 carries the
-# wrapped key in the ANNOUNCE.
+# in the clear — openairplay spec §7.2). rsa takes its padding hash from sha1 on
+# digest 0.11, aes/cbc on the cipher-0.4 stack `chacha20poly1305` already pulls
+# in; base64 carries the wrapped key in the ANNOUNCE.
 rsa = { workspace = true }
 aes = { workspace = true }
 cbc = { workspace = true }
@@ -87,12 +87,9 @@ base64 = { workspace = true }
 sha1 = { workspace = true }
 # AirPlay 2 control-channel and audio-packet encryption (src/airplay/ap2_channel.rs,
 # airplay2.rs): ChaCha20-Poly1305 with HKDF-SHA512 keys from the transient
-# pair-setup secret, on the same digest-0.10 stack as `sha2`. rand_core 0.6 is the
-# RNG trait `rsa` is built against — bae is on `rand` 0.9, so `secure_rng` adapts
-# the current OS RNG to the older trait.
+# pair-setup secret, on the same digest-0.10 stack as `sha2`.
 chacha20poly1305 = { workspace = true }
 hkdf = { workspace = true }
-rand_core = { workspace = true }
 # AirPlay 2 pairing with a PIN or a password (src/airplay/pairing.rs,
 # pair_verify.rs): the Ed25519 identities bae and the receiver sign with, and
 # the X25519 exchange each pair-verify keys a session from.

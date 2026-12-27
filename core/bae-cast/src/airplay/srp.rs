@@ -26,7 +26,7 @@
 //! `srptools`' `int_to_bytes`/`pad`.
 
 use num_bigint::BigUint;
-use sha1::Sha1;
+use sha1::{Digest as _, Sha1};
 use sha2::{Digest, Sha512};
 
 /// The SRP group: modulus `N` and generator `g`.

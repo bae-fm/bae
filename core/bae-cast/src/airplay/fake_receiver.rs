@@ -21,6 +21,7 @@ use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use hkdf::Hkdf;
 use num_bigint::BigUint;
+use sha1::{Digest as _, Sha1};
 use sha2::{Digest, Sha512};
 
 use super::rtsp::{read_request, ParsedRequest};
@@ -54,13 +55,14 @@ pub(crate) struct SrpServer {
     session: Option<(Vec<u8>, Vec<u8>, BigUint)>, // (K, M1, A)
 }
 
-/// The `D` digest of `parts`, one after another.
-fn hash_parts<D: Digest>(parts: &[&[u8]]) -> Vec<u8> {
-    let mut d = D::new();
-    for p in parts {
-        d.update(p);
-    }
-    d.finalize().to_vec()
+/// The SHA-512 digest of `parts`, one after another.
+fn sha512_of_parts(parts: &[&[u8]]) -> Vec<u8> {
+    Sha512::digest(parts.concat()).to_vec()
+}
+
+/// The SHA-1 digest of `parts`, one after another.
+fn sha1_of_parts(parts: &[&[u8]]) -> Vec<u8> {
+    Sha1::digest(parts.concat()).to_vec()
 }
 
 fn pad(width: usize, v: &BigUint) -> Vec<u8> {
@@ -79,14 +81,14 @@ impl SrpServer {
     /// The server of a pair-setup over `password`, a PIN's digits or a
     /// password.
     pub(crate) fn with_password(password: &[u8]) -> Self {
-        Self::over(SrpGroup::rfc5054_3072(), hash_parts::<Sha512>, USERNAME, false, password)
+        Self::over(SrpGroup::rfc5054_3072(), sha512_of_parts, USERNAME, false, password)
     }
 
     /// The server of AirPlay 1 device verification for the sender that names
     /// itself `username`, over the PIN `pin`: the 2048-bit group, SHA-1 and
     /// the two-hash `K` (OwnTone `pair_fruit.c`).
     pub(crate) fn airplay1(username: &[u8], pin: &[u8]) -> Self {
-        Self::over(SrpGroup::rfc5054_2048(), hash_parts::<sha1::Sha1>, username, true, pin)
+        Self::over(SrpGroup::rfc5054_2048(), sha1_of_parts, username, true, pin)
     }
 
     fn over(

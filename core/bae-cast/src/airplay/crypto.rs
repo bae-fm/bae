@@ -16,15 +16,14 @@
 //! project (`qasim/Airstream`, `master`, `Airstream/Airport.h`), extracted with
 //! openssl. Without the matching private key a sender can only *wrap* a key to
 //! the receiver, never read one back — which is exactly the sender's role, so no
-//! round-trip against the real key is possible (or needed). Crates: rsa 0.9,
-//! aes 0.8, cbc 0.1.
+//! round-trip against the real key is possible (or needed).
 
 use aes::cipher::block_padding::NoPadding;
 use aes::cipher::{BlockEncryptMut, KeyIvInit};
 use aes::Aes128;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine as _;
-use rsa::{BigUint, Oaep, RsaPublicKey};
+use rsa::{BoxedUint, PublicKey};
 use sha1::Sha1;
 
 /// AES-128 key/IV width in bytes.
@@ -42,19 +41,16 @@ dde698beddf3599603eb3e6f61372bb628f6559f599a78bf500687aa7f4976c0\
 562d412956f8989e18a6355bd81597825e0fc875343ec782117625cdbf98447b";
 
 /// Apple's RAOP public key, for wrapping the AES session key.
-pub(crate) fn apple_public_key() -> RsaPublicKey {
+pub(crate) fn apple_public_key() -> PublicKey {
     let modulus = hex::decode(APPLE_MODULUS_HEX).expect("valid Apple modulus hex");
-    let n = BigUint::from_bytes_be(&modulus);
-    let e = BigUint::from(65_537u32);
-    RsaPublicKey::new(n, e).expect("valid Apple RAOP public key")
+    let n = BoxedUint::from_be_slice_vartime(&modulus);
+    let e = BoxedUint::from(65_537u32);
+    PublicKey::new(n, e).expect("valid Apple RAOP public key")
 }
 
 /// RSA-OAEP(SHA-1)-encrypt `aes_key` to `public_key` for the SDP `rsaaeskey`.
-pub(crate) fn wrap_aes_key(
-    public_key: &RsaPublicKey,
-    aes_key: &[u8],
-) -> Result<Vec<u8>, rsa::Error> {
-    public_key.encrypt(&mut super::secure_rng::SecureRng, Oaep::new::<Sha1>(), aes_key)
+pub(crate) fn wrap_aes_key(public_key: &PublicKey, aes_key: &[u8]) -> Result<Vec<u8>, rsa::Error> {
+    public_key.oaep_encrypt::<Sha1>(aes_key)
 }
 
 /// The AES-128-CBC cipher a RAOP session applies to each audio packet, holding
@@ -82,7 +78,7 @@ impl RaopCipher {
 
     /// A fresh AES-128-CBC cipher: random key + IV, the key RSA-wrapped to
     /// `public_key`.
-    pub(crate) fn new_aes(public_key: &RsaPublicKey) -> Result<Self, rsa::Error> {
+    pub(crate) fn new_aes(public_key: &PublicKey) -> Result<Self, rsa::Error> {
         use rand::RngCore as _;
         let mut key = [0u8; AES_BLOCK];
         let mut iv = [0u8; AES_BLOCK];
@@ -98,7 +94,7 @@ impl RaopCipher {
     /// keeps the key fixed for golden-fixture tests.
     #[cfg(test)]
     pub(crate) fn from_key_iv(
-        public_key: &RsaPublicKey,
+        public_key: &PublicKey,
         key: [u8; AES_BLOCK],
         iv: [u8; AES_BLOCK],
     ) -> Result<Self, rsa::Error> {

@@ -72,17 +72,28 @@ fn encrypted_cipher_exposes_sdp_keys() {
     assert_eq!(BASE64.decode(iv_b64).unwrap(), iv.to_vec());
 }
 
-/// RSA-OAEP wrap → unwrap round-trips against a locally generated keypair
-/// (Apple's private key is unavailable, so this proves the wrap primitive
-/// independently of the fixed public key).
+/// The two primes of a 1024-bit RSA key made for these tests.
+const TEST_KEY_PRIMES_HEX: [&str; 2] = [
+    "\
+d244357089e4ee9072f82e700e6eeb0a152f76a017782c793b432521b6131a37\
+54fa24f8573a7b25236d9f9185d686b02d423e74f0adf81d80c210f1c12cf249",
+    "\
+e285521b0891e9ad9ec6803f0c05d2b0910283673bae310f86159484536b9794\
+27851773dbcd42c252e087cab6bf2da711862a032bc44402286a308ced3d0021",
+];
+
+/// RSA-OAEP wrap → unwrap round-trips against a test keypair (Apple's private
+/// key is unavailable, so this proves the wrap primitive independently of the
+/// fixed public key).
 #[test]
 fn rsa_oaep_wrap_unwraps_with_matching_private_key() {
-    use rsa::RsaPrivateKey;
-    let private = RsaPrivateKey::new(&mut crate::airplay::secure_rng::SecureRng, 2048).unwrap();
+    let [p, q] = TEST_KEY_PRIMES_HEX
+        .map(|prime| BoxedUint::from_be_slice_vartime(&hex::decode(prime).unwrap()));
+    let private = rsa::PrivateKey::from_p_q(p, q, BoxedUint::from(65_537u32)).unwrap();
     let public = private.to_public_key();
 
     let aes_key = [0xABu8; 16];
     let wrapped = wrap_aes_key(&public, &aes_key).unwrap();
-    let recovered = private.decrypt(Oaep::new::<Sha1>(), &wrapped).unwrap();
+    let recovered = private.oaep_decrypt::<Sha1>(&wrapped).unwrap();
     assert_eq!(recovered, aes_key.to_vec());
 }

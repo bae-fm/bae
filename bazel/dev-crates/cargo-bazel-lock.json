@@ -1,5 +1,5 @@
 {
-  "checksum": "5579bf5231ba60f92306e97b4b35f489db18b74791b0e44db1116a1b1f5cf61a",
+  "checksum": "4644d2c22e89ea57a7790684f9ce85534ee623b101fb88ccdb8e5844595fee5c",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -4262,6 +4262,35 @@
       ],
       "version": "0.3.77"
     },
+    "base16ct 1.0.0": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "library_target_name": "base16ct",
+      "license": "Apache-2.0 OR MIT",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "base16ct",
+      "package_url": "https://github.com/RustCrypto/formats",
+      "repository": {
+        "Http": {
+          "sha256": "fd307490d624467aa6f74b0eabb77633d1f758a7b25f12bceb0b22e08d9726f6",
+          "url": "https://static.crates.io/crates/base16ct/1.0.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "base16ct",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "1.0.0"
+    },
     "base64 0.22.1": {
       "common_attrs": {
         "crate_features": [
@@ -4333,9 +4362,6 @@
     },
     "base64ct 1.8.3": {
       "common_attrs": {
-        "crate_features": [
-          "alloc"
-        ],
         "edition": "2024"
       },
       "library_target_name": "base64ct",
@@ -7601,35 +7627,6 @@
         }
       ],
       "version": "0.10.2"
-    },
-    "const-oid 0.9.6": {
-      "common_attrs": {
-        "edition": "2021"
-      },
-      "library_target_name": "const_oid",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "const-oid",
-      "package_url": "https://github.com/RustCrypto/formats/tree/master/const-oid",
-      "repository": {
-        "Http": {
-          "sha256": "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8",
-          "url": "https://static.crates.io/crates/const-oid/0.9.6/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "const_oid",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.9.6"
     },
     "const-random 0.1.20": {
       "common_attrs": {
@@ -12633,11 +12630,6 @@
                 "target": "concurrent_queue"
               },
               {
-                "alias": "const_oid_0_9_6",
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              },
-              {
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
@@ -12863,6 +12855,11 @@
                 "target": "cpal"
               },
               {
+                "alias": "cpubits_0_1_1",
+                "id": "cpubits 0.1.1",
+                "target": "cpubits"
+              },
+              {
                 "alias": "cpufeatures_0_2_17",
                 "id": "cpufeatures 0.2.17",
                 "target": "cpufeatures"
@@ -12908,6 +12905,11 @@
                 "target": "crunchy"
               },
               {
+                "alias": "crypto_bigint_0_7_12",
+                "id": "crypto-bigint 0.7.12",
+                "target": "crypto_bigint"
+              },
+              {
                 "alias": "crypto_common_0_1_7",
                 "id": "crypto-common 0.1.7",
                 "target": "crypto_common"
@@ -12916,6 +12918,11 @@
                 "alias": "crypto_common_0_2_2",
                 "id": "crypto-common 0.2.2",
                 "target": "crypto_common"
+              },
+              {
+                "alias": "crypto_primes_0_7_2",
+                "id": "crypto-primes 0.7.2",
+                "target": "crypto_primes"
               },
               {
                 "alias": "csv_1_4_0",
@@ -12938,8 +12945,8 @@
                 "target": "ctr"
               },
               {
-                "alias": "ctutils_0_4_5",
-                "id": "ctutils 0.4.5",
+                "alias": "ctutils_0_4_9",
+                "id": "ctutils 0.4.9",
                 "target": "ctutils"
               },
               {
@@ -12986,11 +12993,6 @@
                 "alias": "data_url_0_3_2",
                 "id": "data-url 0.3.2",
                 "target": "data_url"
-              },
-              {
-                "alias": "der_0_7_10",
-                "id": "der 0.7.10",
-                "target": "der"
               },
               {
                 "alias": "deranged_0_5_8",
@@ -14068,11 +14070,6 @@
                 "target": "num_bigint"
               },
               {
-                "alias": "num_bigint_dig_0_8_6",
-                "id": "num-bigint-dig 0.8.6",
-                "target": "num_bigint_dig"
-              },
-              {
                 "alias": "num_bigint_dig_0_9_1",
                 "id": "num-bigint-dig 0.9.1",
                 "target": "num_bigint_dig"
@@ -14308,11 +14305,6 @@
                 "target": "peeking_take_while"
               },
               {
-                "alias": "pem_rfc7468_0_7_0",
-                "id": "pem-rfc7468 0.7.0",
-                "target": "pem_rfc7468"
-              },
-              {
                 "alias": "percent_encoding_2_3_2",
                 "id": "percent-encoding 2.3.2",
                 "target": "percent_encoding"
@@ -14341,16 +14333,6 @@
                 "alias": "pin_project_lite_0_2_19",
                 "id": "pin-project-lite 0.2.19",
                 "target": "pin_project_lite"
-              },
-              {
-                "alias": "pkcs1_0_7_5",
-                "id": "pkcs1 0.7.5",
-                "target": "pkcs1"
-              },
-              {
-                "alias": "pkcs8_0_10_2",
-                "id": "pkcs8 0.10.2",
-                "target": "pkcs8"
               },
               {
                 "alias": "pkg_config_0_3_33",
@@ -14488,8 +14470,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_9_2",
-                "id": "rand 0.9.2",
+                "alias": "rand_0_9_5",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -14618,8 +14600,8 @@
                 "target": "roxmltree"
               },
               {
-                "alias": "rsa_0_9_10",
-                "id": "rsa 0.9.10",
+                "alias": "rsa_0_10_0",
+                "id": "rsa 0.10.0",
                 "target": "rsa"
               },
               {
@@ -14838,11 +14820,6 @@
                 "target": "serde_urlencoded"
               },
               {
-                "alias": "sha1_0_10_6",
-                "id": "sha1 0.10.6",
-                "target": "sha1"
-              },
-              {
                 "alias": "sha1_0_11_0",
                 "id": "sha1 0.11.0",
                 "target": "sha1"
@@ -14881,11 +14858,6 @@
                 "alias": "signal_hook_registry_1_4_8",
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
-              },
-              {
-                "alias": "signature_2_2_0",
-                "id": "signature 2.2.0",
-                "target": "signature"
               },
               {
                 "alias": "signature_3_0_0",
@@ -14976,11 +14948,6 @@
                 "alias": "spin_0_10_1",
                 "id": "spin 0.10.1",
                 "target": "spin"
-              },
-              {
-                "alias": "spki_0_7_3",
-                "id": "spki 0.7.3",
-                "target": "spki"
               },
               {
                 "alias": "sqlite3_parser_0_17_0",
@@ -16110,11 +16077,6 @@
                 "target": "concurrent_queue"
               },
               {
-                "alias": "const_oid_0_9_6",
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              },
-              {
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
@@ -16285,6 +16247,11 @@
                 "target": "cpal"
               },
               {
+                "alias": "cpubits_0_1_1",
+                "id": "cpubits 0.1.1",
+                "target": "cpubits"
+              },
+              {
                 "alias": "cpufeatures_0_2_17",
                 "id": "cpufeatures 0.2.17",
                 "target": "cpufeatures"
@@ -16330,6 +16297,11 @@
                 "target": "crunchy"
               },
               {
+                "alias": "crypto_bigint_0_7_12",
+                "id": "crypto-bigint 0.7.12",
+                "target": "crypto_bigint"
+              },
+              {
                 "alias": "crypto_common_0_1_7",
                 "id": "crypto-common 0.1.7",
                 "target": "crypto_common"
@@ -16338,6 +16310,11 @@
                 "alias": "crypto_common_0_2_2",
                 "id": "crypto-common 0.2.2",
                 "target": "crypto_common"
+              },
+              {
+                "alias": "crypto_primes_0_7_2",
+                "id": "crypto-primes 0.7.2",
+                "target": "crypto_primes"
               },
               {
                 "alias": "csv_1_4_0",
@@ -16355,8 +16332,8 @@
                 "target": "ctr"
               },
               {
-                "alias": "ctutils_0_4_5",
-                "id": "ctutils 0.4.5",
+                "alias": "ctutils_0_4_9",
+                "id": "ctutils 0.4.9",
                 "target": "ctutils"
               },
               {
@@ -16403,11 +16380,6 @@
                 "alias": "data_url_0_3_2",
                 "id": "data-url 0.3.2",
                 "target": "data_url"
-              },
-              {
-                "alias": "der_0_7_10",
-                "id": "der 0.7.10",
-                "target": "der"
               },
               {
                 "alias": "deranged_0_5_8",
@@ -17455,11 +17427,6 @@
                 "target": "num_bigint"
               },
               {
-                "alias": "num_bigint_dig_0_8_6",
-                "id": "num-bigint-dig 0.8.6",
-                "target": "num_bigint_dig"
-              },
-              {
                 "alias": "num_bigint_dig_0_9_1",
                 "id": "num-bigint-dig 0.9.1",
                 "target": "num_bigint_dig"
@@ -17575,11 +17542,6 @@
                 "target": "peeking_take_while"
               },
               {
-                "alias": "pem_rfc7468_0_7_0",
-                "id": "pem-rfc7468 0.7.0",
-                "target": "pem_rfc7468"
-              },
-              {
                 "alias": "percent_encoding_2_3_2",
                 "id": "percent-encoding 2.3.2",
                 "target": "percent_encoding"
@@ -17608,16 +17570,6 @@
                 "alias": "pin_project_lite_0_2_19",
                 "id": "pin-project-lite 0.2.19",
                 "target": "pin_project_lite"
-              },
-              {
-                "alias": "pkcs1_0_7_5",
-                "id": "pkcs1 0.7.5",
-                "target": "pkcs1"
-              },
-              {
-                "alias": "pkcs8_0_10_2",
-                "id": "pkcs8 0.10.2",
-                "target": "pkcs8"
               },
               {
                 "alias": "pkg_config_0_3_33",
@@ -17755,8 +17707,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_9_2",
-                "id": "rand 0.9.2",
+                "alias": "rand_0_9_5",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -17885,8 +17837,8 @@
                 "target": "roxmltree"
               },
               {
-                "alias": "rsa_0_9_10",
-                "id": "rsa 0.9.10",
+                "alias": "rsa_0_10_0",
+                "id": "rsa 0.10.0",
                 "target": "rsa"
               },
               {
@@ -18095,11 +18047,6 @@
                 "target": "serde_urlencoded"
               },
               {
-                "alias": "sha1_0_10_6",
-                "id": "sha1 0.10.6",
-                "target": "sha1"
-              },
-              {
                 "alias": "sha1_0_11_0",
                 "id": "sha1 0.11.0",
                 "target": "sha1"
@@ -18133,11 +18080,6 @@
                 "alias": "shlex_2_0_1",
                 "id": "shlex 2.0.1",
                 "target": "shlex"
-              },
-              {
-                "alias": "signature_2_2_0",
-                "id": "signature 2.2.0",
-                "target": "signature"
               },
               {
                 "alias": "signature_3_0_0",
@@ -18228,11 +18170,6 @@
                 "alias": "spin_0_10_1",
                 "id": "spin 0.10.1",
                 "target": "spin"
-              },
-              {
-                "alias": "spki_0_7_3",
-                "id": "spki 0.7.3",
-                "target": "spki"
               },
               {
                 "alias": "sqlite3_parser_0_17_0",
@@ -19377,11 +19314,6 @@
                 "target": "concurrent_queue"
               },
               {
-                "alias": "const_oid_0_9_6",
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              },
-              {
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
@@ -19532,6 +19464,11 @@
                 "target": "cpal"
               },
               {
+                "alias": "cpubits_0_1_1",
+                "id": "cpubits 0.1.1",
+                "target": "cpubits"
+              },
+              {
                 "alias": "cpufeatures_0_2_17",
                 "id": "cpufeatures 0.2.17",
                 "target": "cpufeatures"
@@ -19567,6 +19504,11 @@
                 "target": "crossbeam_utils"
               },
               {
+                "alias": "crypto_bigint_0_7_12",
+                "id": "crypto-bigint 0.7.12",
+                "target": "crypto_bigint"
+              },
+              {
                 "alias": "crypto_common_0_1_7",
                 "id": "crypto-common 0.1.7",
                 "target": "crypto_common"
@@ -19577,13 +19519,18 @@
                 "target": "crypto_common"
               },
               {
+                "alias": "crypto_primes_0_7_2",
+                "id": "crypto-primes 0.7.2",
+                "target": "crypto_primes"
+              },
+              {
                 "alias": "ctr_0_9_2",
                 "id": "ctr 0.9.2",
                 "target": "ctr"
               },
               {
-                "alias": "ctutils_0_4_5",
-                "id": "ctutils 0.4.5",
+                "alias": "ctutils_0_4_9",
+                "id": "ctutils 0.4.9",
                 "target": "ctutils"
               },
               {
@@ -19610,11 +19557,6 @@
                 "alias": "data_url_0_3_2",
                 "id": "data-url 0.3.2",
                 "target": "data_url"
-              },
-              {
-                "alias": "der_0_7_10",
-                "id": "der 0.7.10",
-                "target": "der"
               },
               {
                 "alias": "deranged_0_5_8",
@@ -20532,11 +20474,6 @@
                 "target": "num_bigint"
               },
               {
-                "alias": "num_bigint_dig_0_8_6",
-                "id": "num-bigint-dig 0.8.6",
-                "target": "num_bigint_dig"
-              },
-              {
                 "alias": "num_complex_0_4_6",
                 "id": "num-complex 0.4.6",
                 "target": "num_complex"
@@ -20627,11 +20564,6 @@
                 "target": "parking_lot_core"
               },
               {
-                "alias": "pem_rfc7468_0_7_0",
-                "id": "pem-rfc7468 0.7.0",
-                "target": "pem_rfc7468"
-              },
-              {
                 "alias": "percent_encoding_2_3_2",
                 "id": "percent-encoding 2.3.2",
                 "target": "percent_encoding"
@@ -20650,16 +20582,6 @@
                 "alias": "pin_project_lite_0_2_19",
                 "id": "pin-project-lite 0.2.19",
                 "target": "pin_project_lite"
-              },
-              {
-                "alias": "pkcs1_0_7_5",
-                "id": "pkcs1 0.7.5",
-                "target": "pkcs1"
-              },
-              {
-                "alias": "pkcs8_0_10_2",
-                "id": "pkcs8 0.10.2",
-                "target": "pkcs8"
               },
               {
                 "alias": "png_0_18_1",
@@ -20742,8 +20664,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_9_2",
-                "id": "rand 0.9.2",
+                "alias": "rand_0_9_5",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -20862,8 +20784,8 @@
                 "target": "roxmltree"
               },
               {
-                "alias": "rsa_0_9_10",
-                "id": "rsa 0.9.10",
+                "alias": "rsa_0_10_0",
+                "id": "rsa 0.10.0",
                 "target": "rsa"
               },
               {
@@ -21027,11 +20949,6 @@
                 "target": "serde_urlencoded"
               },
               {
-                "alias": "sha1_0_10_6",
-                "id": "sha1 0.10.6",
-                "target": "sha1"
-              },
-              {
                 "alias": "sha1_0_11_0",
                 "id": "sha1 0.11.0",
                 "target": "sha1"
@@ -21055,11 +20972,6 @@
                 "alias": "sharded_slab_0_1_7",
                 "id": "sharded-slab 0.1.7",
                 "target": "sharded_slab"
-              },
-              {
-                "alias": "signature_2_2_0",
-                "id": "signature 2.2.0",
-                "target": "signature"
               },
               {
                 "alias": "signature_3_0_0",
@@ -21135,11 +21047,6 @@
                 "alias": "spin_0_10_1",
                 "id": "spin 0.10.1",
                 "target": "spin"
-              },
-              {
-                "alias": "spki_0_7_3",
-                "id": "spki 0.7.3",
-                "target": "spki"
               },
               {
                 "alias": "sqlite3_parser_0_17_0",
@@ -22149,11 +22056,6 @@
                 "target": "concurrent_queue"
               },
               {
-                "alias": "const_oid_0_9_6",
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              },
-              {
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
@@ -22324,6 +22226,11 @@
                 "target": "cpal"
               },
               {
+                "alias": "cpubits_0_1_1",
+                "id": "cpubits 0.1.1",
+                "target": "cpubits"
+              },
+              {
                 "alias": "cpufeatures_0_2_17",
                 "id": "cpufeatures 0.2.17",
                 "target": "cpufeatures"
@@ -22369,6 +22276,11 @@
                 "target": "crunchy"
               },
               {
+                "alias": "crypto_bigint_0_7_12",
+                "id": "crypto-bigint 0.7.12",
+                "target": "crypto_bigint"
+              },
+              {
                 "alias": "crypto_common_0_1_7",
                 "id": "crypto-common 0.1.7",
                 "target": "crypto_common"
@@ -22377,6 +22289,11 @@
                 "alias": "crypto_common_0_2_2",
                 "id": "crypto-common 0.2.2",
                 "target": "crypto_common"
+              },
+              {
+                "alias": "crypto_primes_0_7_2",
+                "id": "crypto-primes 0.7.2",
+                "target": "crypto_primes"
               },
               {
                 "alias": "csv_1_4_0",
@@ -22394,8 +22311,8 @@
                 "target": "ctr"
               },
               {
-                "alias": "ctutils_0_4_5",
-                "id": "ctutils 0.4.5",
+                "alias": "ctutils_0_4_9",
+                "id": "ctutils 0.4.9",
                 "target": "ctutils"
               },
               {
@@ -22442,11 +22359,6 @@
                 "alias": "data_url_0_3_2",
                 "id": "data-url 0.3.2",
                 "target": "data_url"
-              },
-              {
-                "alias": "der_0_7_10",
-                "id": "der 0.7.10",
-                "target": "der"
               },
               {
                 "alias": "deranged_0_5_8",
@@ -23499,11 +23411,6 @@
                 "target": "num_bigint"
               },
               {
-                "alias": "num_bigint_dig_0_8_6",
-                "id": "num-bigint-dig 0.8.6",
-                "target": "num_bigint_dig"
-              },
-              {
                 "alias": "num_bigint_dig_0_9_1",
                 "id": "num-bigint-dig 0.9.1",
                 "target": "num_bigint_dig"
@@ -23619,11 +23526,6 @@
                 "target": "peeking_take_while"
               },
               {
-                "alias": "pem_rfc7468_0_7_0",
-                "id": "pem-rfc7468 0.7.0",
-                "target": "pem_rfc7468"
-              },
-              {
                 "alias": "percent_encoding_2_3_2",
                 "id": "percent-encoding 2.3.2",
                 "target": "percent_encoding"
@@ -23652,16 +23554,6 @@
                 "alias": "pin_project_lite_0_2_19",
                 "id": "pin-project-lite 0.2.19",
                 "target": "pin_project_lite"
-              },
-              {
-                "alias": "pkcs1_0_7_5",
-                "id": "pkcs1 0.7.5",
-                "target": "pkcs1"
-              },
-              {
-                "alias": "pkcs8_0_10_2",
-                "id": "pkcs8 0.10.2",
-                "target": "pkcs8"
               },
               {
                 "alias": "pkg_config_0_3_33",
@@ -23799,8 +23691,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_9_2",
-                "id": "rand 0.9.2",
+                "alias": "rand_0_9_5",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -23929,8 +23821,8 @@
                 "target": "roxmltree"
               },
               {
-                "alias": "rsa_0_9_10",
-                "id": "rsa 0.9.10",
+                "alias": "rsa_0_10_0",
+                "id": "rsa 0.10.0",
                 "target": "rsa"
               },
               {
@@ -24139,11 +24031,6 @@
                 "target": "serde_urlencoded"
               },
               {
-                "alias": "sha1_0_10_6",
-                "id": "sha1 0.10.6",
-                "target": "sha1"
-              },
-              {
                 "alias": "sha1_0_11_0",
                 "id": "sha1 0.11.0",
                 "target": "sha1"
@@ -24177,11 +24064,6 @@
                 "alias": "shlex_2_0_1",
                 "id": "shlex 2.0.1",
                 "target": "shlex"
-              },
-              {
-                "alias": "signature_2_2_0",
-                "id": "signature 2.2.0",
-                "target": "signature"
               },
               {
                 "alias": "signature_3_0_0",
@@ -24272,11 +24154,6 @@
                 "alias": "spin_0_10_1",
                 "id": "spin 0.10.1",
                 "target": "spin"
-              },
-              {
-                "alias": "spki_0_7_3",
-                "id": "spki 0.7.3",
-                "target": "spki"
               },
               {
                 "alias": "sqlite3_parser_0_17_0",
@@ -25656,11 +25533,6 @@
                 "target": "concurrent_queue"
               },
               {
-                "alias": "const_oid_0_9_6",
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              },
-              {
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
@@ -25886,6 +25758,11 @@
                 "target": "crunchy"
               },
               {
+                "alias": "crypto_bigint_0_7_12",
+                "id": "crypto-bigint 0.7.12",
+                "target": "crypto_bigint"
+              },
+              {
                 "alias": "crypto_common_0_1_7",
                 "id": "crypto-common 0.1.7",
                 "target": "crypto_common"
@@ -25894,6 +25771,11 @@
                 "alias": "crypto_common_0_2_2",
                 "id": "crypto-common 0.2.2",
                 "target": "crypto_common"
+              },
+              {
+                "alias": "crypto_primes_0_7_2",
+                "id": "crypto-primes 0.7.2",
+                "target": "crypto_primes"
               },
               {
                 "alias": "csv_1_4_0",
@@ -25911,8 +25793,8 @@
                 "target": "ctr"
               },
               {
-                "alias": "ctutils_0_4_5",
-                "id": "ctutils 0.4.5",
+                "alias": "ctutils_0_4_9",
+                "id": "ctutils 0.4.9",
                 "target": "ctutils"
               },
               {
@@ -25959,11 +25841,6 @@
                 "alias": "data_url_0_3_2",
                 "id": "data-url 0.3.2",
                 "target": "data_url"
-              },
-              {
-                "alias": "der_0_7_10",
-                "id": "der 0.7.10",
-                "target": "der"
               },
               {
                 "alias": "deranged_0_5_8",
@@ -27126,11 +27003,6 @@
                 "target": "num_bigint"
               },
               {
-                "alias": "num_bigint_dig_0_8_6",
-                "id": "num-bigint-dig 0.8.6",
-                "target": "num_bigint_dig"
-              },
-              {
                 "alias": "num_bigint_dig_0_9_1",
                 "id": "num-bigint-dig 0.9.1",
                 "target": "num_bigint_dig"
@@ -27291,11 +27163,6 @@
                 "target": "peeking_take_while"
               },
               {
-                "alias": "pem_rfc7468_0_7_0",
-                "id": "pem-rfc7468 0.7.0",
-                "target": "pem_rfc7468"
-              },
-              {
                 "alias": "percent_encoding_2_3_2",
                 "id": "percent-encoding 2.3.2",
                 "target": "percent_encoding"
@@ -27334,16 +27201,6 @@
                 "alias": "piper_0_2_5",
                 "id": "piper 0.2.5",
                 "target": "piper"
-              },
-              {
-                "alias": "pkcs1_0_7_5",
-                "id": "pkcs1 0.7.5",
-                "target": "pkcs1"
-              },
-              {
-                "alias": "pkcs8_0_10_2",
-                "id": "pkcs8 0.10.2",
-                "target": "pkcs8"
               },
               {
                 "alias": "pkg_config_0_3_33",
@@ -27491,8 +27348,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_9_2",
-                "id": "rand 0.9.2",
+                "alias": "rand_0_9_5",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -27626,8 +27483,8 @@
                 "target": "roxmltree"
               },
               {
-                "alias": "rsa_0_9_10",
-                "id": "rsa 0.9.10",
+                "alias": "rsa_0_10_0",
+                "id": "rsa 0.10.0",
                 "target": "rsa"
               },
               {
@@ -27861,11 +27718,6 @@
                 "target": "serde_urlencoded"
               },
               {
-                "alias": "sha1_0_10_6",
-                "id": "sha1 0.10.6",
-                "target": "sha1"
-              },
-              {
                 "alias": "sha1_0_11_0",
                 "id": "sha1 0.11.0",
                 "target": "sha1"
@@ -27904,11 +27756,6 @@
                 "alias": "signal_hook_registry_1_4_8",
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
-              },
-              {
-                "alias": "signature_2_2_0",
-                "id": "signature 2.2.0",
-                "target": "signature"
               },
               {
                 "alias": "signature_3_0_0",
@@ -28009,11 +27856,6 @@
                 "alias": "spirv_0_4_0_sdk_1_4_341_0",
                 "id": "spirv 0.4.0+sdk-1.4.341.0",
                 "target": "spirv"
-              },
-              {
-                "alias": "spki_0_7_3",
-                "id": "spki 0.7.3",
-                "target": "spki"
               },
               {
                 "alias": "sqlite3_parser_0_17_0",
@@ -30750,6 +30592,67 @@
       ],
       "version": "0.2.4"
     },
+    "crypto-bigint 0.7.12": {
+      "common_attrs": {
+        "crate_features": [
+          "alloc",
+          "getrandom",
+          "rand_core",
+          "zeroize"
+        ],
+        "deps": [
+          {
+            "id": "cpubits 0.1.1",
+            "target": "cpubits"
+          },
+          {
+            "id": "ctutils 0.4.9",
+            "target": "ctutils"
+          },
+          {
+            "id": "getrandom 0.4.3",
+            "target": "getrandom"
+          },
+          {
+            "id": "num-traits 0.2.19",
+            "target": "num_traits"
+          },
+          {
+            "id": "rand_core 0.10.1",
+            "target": "rand_core"
+          },
+          {
+            "id": "zeroize 1.9.0",
+            "target": "zeroize"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "crypto_bigint",
+      "license": "Apache-2.0 OR MIT",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "crypto-bigint",
+      "package_url": "https://github.com/RustCrypto/crypto-bigint",
+      "repository": {
+        "Http": {
+          "sha256": "c20ddcb723ddbfd26159cd407e040dcfd3b07b1021a0d9548a8a63d3bdd47ddd",
+          "url": "https://static.crates.io/crates/crypto-bigint/0.7.12/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "crypto_bigint",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.7.12"
+    },
     "crypto-common 0.1.7": {
       "common_attrs": {
         "crate_features": [
@@ -30801,7 +30704,10 @@
     "crypto-common 0.2.2": {
       "common_attrs": {
         "crate_features": {
-          "common": [],
+          "common": [
+            "getrandom",
+            "rand_core"
+          ],
           "selects": {
             "x86_64-unknown-linux-gnu": [
               "zeroize"
@@ -30810,8 +30716,16 @@
         },
         "deps": [
           {
+            "id": "getrandom 0.4.3",
+            "target": "getrandom"
+          },
+          {
             "id": "hybrid-array 0.4.13",
             "target": "hybrid_array"
+          },
+          {
+            "id": "rand_core 0.10.1",
+            "target": "rand_core"
           }
         ],
         "edition": "2024"
@@ -30840,6 +30754,45 @@
         }
       ],
       "version": "0.2.2"
+    },
+    "crypto-primes 0.7.2": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "crypto-bigint 0.7.12",
+            "target": "crypto_bigint"
+          },
+          {
+            "id": "rand_core 0.10.1",
+            "target": "rand_core"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "crypto_primes",
+      "license": "Apache-2.0 OR MIT",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "crypto-primes",
+      "package_url": "https://github.com/entropyxyz/crypto-primes",
+      "repository": {
+        "Http": {
+          "sha256": "3633a51a39c69ebbaa4feaa694bd83d241e4093901c84a0963b19d9bb3f0cf8f",
+          "url": "https://static.crates.io/crates/crypto-primes/0.7.2/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "crypto_primes",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.7.2"
     },
     "csv 1.4.0": {
       "common_attrs": {
@@ -31008,7 +30961,7 @@
       ],
       "version": "0.9.2"
     },
-    "ctutils 0.4.5": {
+    "ctutils 0.4.9": {
       "common_attrs": {
         "deps": [
           {
@@ -31029,8 +30982,8 @@
       "package_url": "https://github.com/RustCrypto/utils",
       "repository": {
         "Http": {
-          "sha256": "38d28fb6aa7dd680b3ffd1a3e64e115c177bdba63c0ae7f9cd48129ff05c4fa0",
-          "url": "https://static.crates.io/crates/ctutils/0.4.5/download"
+          "sha256": "46e5308b8efe0682b61acf9a49226e64aadfad52dfe9d6e21566550b0bc3ae13",
+          "url": "https://static.crates.io/crates/ctutils/0.4.9/download"
         }
       },
       "targets": [
@@ -31041,7 +30994,7 @@
           }
         }
       ],
-      "version": "0.4.5"
+      "version": "0.4.9"
     },
     "curve25519-dalek 5.1.0": {
       "build_script_attrs": {
@@ -31603,30 +31556,9 @@
       ],
       "version": "0.3.2"
     },
-    "der 0.7.10": {
+    "der 0.8.3": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "oid",
-          "pem",
-          "std",
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "const-oid 0.9.6",
-            "target": "const_oid"
-          },
-          {
-            "id": "pem-rfc7468 0.7.0",
-            "target": "pem_rfc7468"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
-          }
-        ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "der",
       "license": "Apache-2.0 OR MIT",
@@ -31636,11 +31568,11 @@
         "MIT"
       ],
       "name": "der",
-      "package_url": "https://github.com/RustCrypto/formats/tree/master/der",
+      "package_url": "https://github.com/RustCrypto/formats",
       "repository": {
         "Http": {
-          "sha256": "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb",
-          "url": "https://static.crates.io/crates/der/0.7.10/download"
+          "sha256": "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004",
+          "url": "https://static.crates.io/crates/der/0.8.3/download"
         }
       },
       "targets": [
@@ -31651,7 +31583,7 @@
           }
         }
       ],
-      "version": "0.7.10"
+      "version": "0.8.3"
     },
     "der-parser 10.0.0": {
       "common_attrs": {
@@ -32020,11 +31952,9 @@
         "crate_features": [
           "alloc",
           "block-buffer",
-          "const-oid",
           "core-api",
           "default",
           "mac",
-          "oid",
           "std",
           "subtle"
         ],
@@ -32032,10 +31962,6 @@
           {
             "id": "block-buffer 0.10.4",
             "target": "block_buffer"
-          },
-          {
-            "id": "const-oid 0.9.6",
-            "target": "const_oid"
           },
           {
             "id": "crypto-common 0.1.7",
@@ -32098,7 +32024,7 @@
             "target": "crypto_common"
           },
           {
-            "id": "ctutils 0.4.5",
+            "id": "ctutils 0.4.9",
             "target": "ctutils"
           },
           {
@@ -36765,7 +36691,7 @@
               "target": "profiling"
             },
             {
-              "id": "rand 0.9.2",
+              "id": "rand 0.9.5",
               "target": "rand"
             },
             {
@@ -38238,7 +38164,7 @@
                 "target": "parking_lot"
               },
               {
-                "id": "rand 0.9.2",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -38629,7 +38555,7 @@
             "target": "parking_lot"
           },
           {
-            "id": "rand 0.9.2",
+            "id": "rand 0.9.5",
             "target": "rand"
           },
           {
@@ -44223,16 +44149,6 @@
     },
     "lazy_static 1.5.0": {
       "common_attrs": {
-        "crate_features": [
-          "spin",
-          "spin_no_std"
-        ],
-        "deps": [
-          {
-            "id": "spin 0.9.9",
-            "target": "spin"
-          }
-        ],
         "edition": "2015"
       },
       "library_target_name": "lazy_static",
@@ -48214,88 +48130,6 @@
       ],
       "version": "0.4.8"
     },
-    "num-bigint-dig 0.8.6": {
-      "build_script_attrs": {
-        "use_cc_toolchain": 0
-      },
-      "common_attrs": {
-        "crate_features": [
-          "i128",
-          "prime",
-          "rand",
-          "u64_digit",
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "lazy_static 1.5.0",
-            "target": "lazy_static"
-          },
-          {
-            "id": "libm 0.2.16",
-            "target": "libm"
-          },
-          {
-            "id": "num-integer 0.1.46",
-            "target": "num_integer"
-          },
-          {
-            "id": "num-iter 0.1.46",
-            "target": "num_iter"
-          },
-          {
-            "id": "num-traits 0.2.19",
-            "target": "num_traits"
-          },
-          {
-            "id": "rand 0.8.7",
-            "target": "rand"
-          },
-          {
-            "id": "smallvec 1.16.7",
-            "target": "smallvec"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
-          }
-        ],
-        "edition": "2021",
-        "extra_deps": [
-          ":build_script_build"
-        ]
-      },
-      "library_target_name": "num_bigint_dig",
-      "license": "MIT/Apache-2.0",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "num-bigint-dig",
-      "package_url": "https://github.com/dignifiedquire/num-bigint",
-      "repository": {
-        "Http": {
-          "sha256": "e661dda6640fad38e827a6d4a310ff4763082116fe217f279885c97f511bb0b7",
-          "url": "https://static.crates.io/crates/num-bigint-dig/0.8.6/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "num_bigint_dig",
-            "crate_root": "src/lib.rs"
-          }
-        },
-        {
-          "BuildScript": {
-            "crate_name": "build_script_build",
-            "crate_root": "build.rs"
-          }
-        }
-      ],
-      "version": "0.8.6"
-    },
     "num-bigint-dig 0.9.1": {
       "build_script_attrs": {
         "use_cc_toolchain": 0
@@ -48331,7 +48165,7 @@
             "target": "once_cell"
           },
           {
-            "id": "rand 0.9.2",
+            "id": "rand 0.9.5",
             "target": "rand"
           },
           {
@@ -51711,18 +51545,15 @@
       ],
       "version": "0.1.2"
     },
-    "pem-rfc7468 0.7.0": {
+    "pem-rfc7468 1.0.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc"
-        ],
         "deps": [
           {
             "id": "base64ct 1.8.3",
             "target": "base64ct"
           }
         ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "pem_rfc7468",
       "license": "Apache-2.0 OR MIT",
@@ -51732,11 +51563,11 @@
         "MIT"
       ],
       "name": "pem-rfc7468",
-      "package_url": "https://github.com/RustCrypto/formats/tree/master/pem-rfc7468",
+      "package_url": "https://github.com/RustCrypto/formats",
       "repository": {
         "Http": {
-          "sha256": "88b39c9bfcfc231068454382784bb460aae594343fb030d46e9f50a645418412",
-          "url": "https://static.crates.io/crates/pem-rfc7468/0.7.0/download"
+          "sha256": "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9",
+          "url": "https://static.crates.io/crates/pem-rfc7468/1.0.0/download"
         }
       },
       "targets": [
@@ -51747,7 +51578,7 @@
           }
         }
       ],
-      "version": "0.7.0"
+      "version": "1.0.0"
     },
     "percent-encoding 2.3.2": {
       "common_attrs": {
@@ -52281,30 +52112,19 @@
       ],
       "version": "0.2.5"
     },
-    "pkcs1 0.7.5": {
+    "pkcs1 0.8.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "pem",
-          "pkcs8",
-          "std",
-          "zeroize"
-        ],
         "deps": [
           {
-            "id": "der 0.7.10",
+            "id": "der 0.8.3",
             "target": "der"
           },
           {
-            "id": "pkcs8 0.10.2",
-            "target": "pkcs8"
-          },
-          {
-            "id": "spki 0.7.3",
+            "id": "spki 0.8.1",
             "target": "spki"
           }
         ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "pkcs1",
       "license": "Apache-2.0 OR MIT",
@@ -52314,11 +52134,11 @@
         "MIT"
       ],
       "name": "pkcs1",
-      "package_url": "https://github.com/RustCrypto/formats/tree/master/pkcs1",
+      "package_url": "https://github.com/RustCrypto/formats",
       "repository": {
         "Http": {
-          "sha256": "c8ffb9f10fa047879315e6625af03c164b16962a5368d724ed16323b68ace47f",
-          "url": "https://static.crates.io/crates/pkcs1/0.7.5/download"
+          "sha256": "6250dd7321adbe93d12b750aee0ced159fd13e77f625edcdf1cb6f83cd99f650",
+          "url": "https://static.crates.io/crates/pkcs1/0.8.0/download"
         }
       },
       "targets": [
@@ -52329,26 +52149,21 @@
           }
         }
       ],
-      "version": "0.7.5"
+      "version": "0.8.0"
     },
-    "pkcs8 0.10.2": {
+    "pkcs8 0.11.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "pem",
-          "std"
-        ],
         "deps": [
           {
-            "id": "der 0.7.10",
+            "id": "der 0.8.3",
             "target": "der"
           },
           {
-            "id": "spki 0.7.3",
+            "id": "spki 0.8.1",
             "target": "spki"
           }
         ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "pkcs8",
       "license": "Apache-2.0 OR MIT",
@@ -52358,11 +52173,11 @@
         "MIT"
       ],
       "name": "pkcs8",
-      "package_url": "https://github.com/RustCrypto/formats/tree/master/pkcs8",
+      "package_url": "https://github.com/RustCrypto/formats",
       "repository": {
         "Http": {
-          "sha256": "f950b2377845cebe5cf8b5165cb3cc1a5e0fa5cfa3e1f7f55707d8fd82e0a7b7",
-          "url": "https://static.crates.io/crates/pkcs8/0.10.2/download"
+          "sha256": "451913da69c775a56034ea8d9003d27ee8948e12443eae7c038ba100a4f21cb7",
+          "url": "https://static.crates.io/crates/pkcs8/0.11.0/download"
         }
       },
       "targets": [
@@ -52373,7 +52188,7 @@
           }
         }
       ],
-      "version": "0.10.2"
+      "version": "0.11.0"
     },
     "pkg-config 0.3.33": {
       "common_attrs": {
@@ -53950,7 +53765,7 @@
               "target": "lru_slab"
             },
             {
-              "id": "rand 0.9.2",
+              "id": "rand 0.9.5",
               "target": "rand"
             },
             {
@@ -54318,7 +54133,7 @@
       ],
       "version": "0.8.7"
     },
-    "rand 0.9.2": {
+    "rand 0.9.5": {
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -54352,8 +54167,8 @@
       "package_url": "https://github.com/rust-random/rand",
       "repository": {
         "Http": {
-          "sha256": "6db2770f06117d490610c7488547d543617b21bfa07796d7a12f6f1bd53850d1",
-          "url": "https://static.crates.io/crates/rand/0.9.2/download"
+          "sha256": "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41",
+          "url": "https://static.crates.io/crates/rand/0.9.5/download"
         }
       },
       "targets": [
@@ -54364,7 +54179,7 @@
           }
         }
       ],
-      "version": "0.9.2"
+      "version": "0.9.5"
     },
     "rand_chacha 0.3.1": {
       "common_attrs": {
@@ -54736,7 +54551,7 @@
                 "target": "libfuzzer_sys"
               },
               {
-                "id": "rand 0.9.2",
+                "id": "rand 0.9.5",
                 "target": "rand"
               },
               {
@@ -56384,66 +56199,55 @@
       ],
       "version": "0.21.3"
     },
-    "rsa 0.9.10": {
+    "rsa 0.10.0": {
       "common_attrs": {
         "crate_features": [
-          "default",
-          "pem",
-          "std",
-          "u64_digit"
+          "getrandom",
+          "std"
         ],
         "deps": [
           {
-            "id": "const-oid 0.9.6",
+            "id": "const-oid 0.10.2",
             "target": "const_oid"
           },
           {
-            "id": "digest 0.10.7",
+            "id": "crypto-bigint 0.7.12",
+            "target": "crypto_bigint"
+          },
+          {
+            "id": "crypto-common 0.2.2",
+            "target": "crypto_common"
+          },
+          {
+            "id": "crypto-primes 0.7.2",
+            "target": "crypto_primes"
+          },
+          {
+            "id": "digest 0.11.3",
             "target": "digest"
           },
           {
-            "alias": "num_bigint",
-            "id": "num-bigint-dig 0.8.6",
-            "target": "num_bigint_dig"
+            "id": "hmac 0.13.0",
+            "target": "hmac"
           },
           {
-            "id": "num-integer 0.1.46",
-            "target": "num_integer"
-          },
-          {
-            "id": "num-traits 0.2.19",
-            "target": "num_traits"
-          },
-          {
-            "id": "pkcs1 0.7.5",
-            "target": "pkcs1"
-          },
-          {
-            "id": "pkcs8 0.10.2",
-            "target": "pkcs8"
-          },
-          {
-            "id": "rand_core 0.6.4",
+            "id": "rand_core 0.10.1",
             "target": "rand_core"
           },
           {
-            "id": "signature 2.2.0",
+            "id": "sha2 0.11.0",
+            "target": "sha2"
+          },
+          {
+            "id": "signature 3.0.0",
             "target": "signature"
-          },
-          {
-            "id": "spki 0.7.3",
-            "target": "spki"
-          },
-          {
-            "id": "subtle 2.6.1",
-            "target": "subtle"
           },
           {
             "id": "zeroize 1.9.0",
             "target": "zeroize"
           }
         ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "rsa",
       "license": "MIT OR Apache-2.0",
@@ -56456,8 +56260,8 @@
       "package_url": "https://github.com/RustCrypto/RSA",
       "repository": {
         "Http": {
-          "sha256": "b8573f03f5883dcaebdfcf4725caa1ecb9c15b2ef50c43a07b816e06799bb12d",
-          "url": "https://static.crates.io/crates/rsa/0.9.10/download"
+          "sha256": "23e77fd77e0dea28b3011fd62d15445b7de7959333b0276d930e03be0f755699",
+          "url": "https://static.crates.io/crates/rsa/0.10.0/download"
         }
       },
       "targets": [
@@ -56468,7 +56272,7 @@
           }
         }
       ],
-      "version": "0.9.10"
+      "version": "0.10.0"
     },
     "rsqlite-vfs 0.2.0": {
       "common_attrs": {
@@ -59349,86 +59153,52 @@
       ],
       "version": "0.7.1"
     },
-    "sha1 0.10.6": {
+    "serdect 0.4.3": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
-        "deps": {
-          "common": [
-            {
-              "id": "cfg-if 1.0.4",
-              "target": "cfg_if"
-            },
-            {
-              "id": "digest 0.10.7",
-              "target": "digest"
-            }
-          ],
-          "selects": {
-            "cfg(any(target_arch = \"aarch64\", target_arch = \"x86\", target_arch = \"x86_64\"))": [
-              {
-                "id": "cpufeatures 0.2.17",
-                "target": "cpufeatures"
-              }
-            ]
+        "deps": [
+          {
+            "id": "base16ct 1.0.0",
+            "target": "base16ct"
+          },
+          {
+            "id": "serde 1.0.230",
+            "target": "serde"
           }
-        },
-        "edition": "2018"
+        ],
+        "edition": "2024"
       },
-      "library_target_name": "sha1",
-      "license": "MIT OR Apache-2.0",
+      "library_target_name": "serdect",
+      "license": "Apache-2.0 OR MIT",
       "license_file": "LICENSE-APACHE",
       "license_ids": [
         "Apache-2.0",
         "MIT"
       ],
-      "name": "sha1",
-      "package_url": "https://github.com/RustCrypto/hashes",
+      "name": "serdect",
+      "package_url": "https://github.com/RustCrypto/formats",
       "repository": {
         "Http": {
-          "sha256": "e3bf829a2d51ab4a5ddf1352d8470c140cadc8301b2ae1789db023f01cedd6ba",
-          "url": "https://static.crates.io/crates/sha1/0.10.6/download"
+          "sha256": "66cf8fedced2fcf12406bcb34223dffb92eaf34908ede12fed414c82b7f00b3e",
+          "url": "https://static.crates.io/crates/serdect/0.4.3/download"
         }
       },
       "targets": [
         {
           "Library": {
-            "crate_name": "sha1",
+            "crate_name": "serdect",
             "crate_root": "src/lib.rs"
           }
         }
       ],
-      "version": "0.10.6"
+      "version": "0.4.3"
     },
     "sha1 0.11.0": {
       "common_attrs": {
-        "crate_features": {
-          "common": [],
-          "selects": {
-            "aarch64-pc-windows-msvc": [
-              "alloc",
-              "default",
-              "oid"
-            ],
-            "x86_64-pc-windows-gnu": [
-              "alloc",
-              "default",
-              "oid"
-            ],
-            "x86_64-pc-windows-msvc": [
-              "alloc",
-              "default",
-              "oid"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "alloc",
-              "default",
-              "oid"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "default",
+          "oid"
+        ],
         "deps": {
           "common": [
             {
@@ -59751,53 +59521,23 @@
       ],
       "version": "1.4.8"
     },
-    "signature 2.2.0": {
+    "signature 3.0.0": {
       "common_attrs": {
         "crate_features": [
           "alloc",
           "digest",
-          "rand_core",
-          "std"
+          "rand_core"
         ],
         "deps": [
           {
-            "id": "digest 0.10.7",
+            "id": "digest 0.11.3",
             "target": "digest"
           },
           {
-            "id": "rand_core 0.6.4",
+            "id": "rand_core 0.10.1",
             "target": "rand_core"
           }
         ],
-        "edition": "2021"
-      },
-      "library_target_name": "signature",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "signature",
-      "package_url": "https://github.com/RustCrypto/traits/tree/master/signature",
-      "repository": {
-        "Http": {
-          "sha256": "77549399552de45a898a580c1b41d445bf730df867cc44e6c0233bbc4b8329de",
-          "url": "https://static.crates.io/crates/signature/2.2.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "signature",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "2.2.0"
-    },
-    "signature 3.0.0": {
-      "common_attrs": {
         "edition": "2024"
       },
       "library_target_name": "signature",
@@ -60672,20 +60412,15 @@
       ],
       "version": "0.4.0+sdk-1.4.341.0"
     },
-    "spki 0.7.3": {
+    "spki 0.8.1": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "pem",
-          "std"
-        ],
         "deps": [
           {
-            "id": "der 0.7.10",
+            "id": "der 0.8.3",
             "target": "der"
           }
         ],
-        "edition": "2021"
+        "edition": "2024"
       },
       "library_target_name": "spki",
       "license": "Apache-2.0 OR MIT",
@@ -60695,11 +60430,11 @@
         "MIT"
       ],
       "name": "spki",
-      "package_url": "https://github.com/RustCrypto/formats/tree/master/spki",
+      "package_url": "https://github.com/RustCrypto/formats",
       "repository": {
         "Http": {
-          "sha256": "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d",
-          "url": "https://static.crates.io/crates/spki/0.7.3/download"
+          "sha256": "7ef958a98b9d5da290cfc78946e9f3e61e1e62a18db0d92cac0b83cc161491a9",
+          "url": "https://static.crates.io/crates/spki/0.8.1/download"
         }
       },
       "targets": [
@@ -60710,7 +60445,7 @@
           }
         }
       ],
-      "version": "0.7.3"
+      "version": "0.8.1"
     },
     "sqlite-wasm-rs 0.6.3": {
       "build_script_attrs": {
@@ -66302,7 +66037,7 @@
             "target": "crypto_common"
           },
           {
-            "id": "ctutils 0.4.5",
+            "id": "ctutils 0.4.9",
             "target": "ctutils"
           }
         ],
@@ -76326,7 +76061,6 @@
     "codespan-reporting 0.13.1",
     "color_quant 1.1.0",
     "concurrent-queue 2.5.0",
-    "const-oid 0.9.6",
     "const-oid 0.10.2",
     "const-random 0.1.20",
     "const-random-macro 0.1.18",
@@ -76384,13 +76118,15 @@
     "crossbeam-queue 0.3.14",
     "crossbeam-utils 0.8.22",
     "crunchy 0.2.4",
+    "crypto-bigint 0.7.12",
     "crypto-common 0.1.7",
     "crypto-common 0.2.2",
+    "crypto-primes 0.7.2",
     "csv 1.4.0",
     "csv-core 0.1.13",
     "ctor 1.0.15",
     "ctr 0.9.2",
-    "ctutils 0.4.5",
+    "ctutils 0.4.9",
     "curve25519-dalek 5.1.0",
     "curve25519-dalek-derive 0.1.1",
     "darling 0.20.11",
@@ -76403,7 +76139,6 @@
     "dasp_sample 0.11.0",
     "data-encoding 2.11.1",
     "data-url 0.3.2",
-    "der 0.7.10",
     "deranged 0.5.8",
     "derivative 2.2.0",
     "derive_builder 0.20.2",
@@ -76673,7 +76408,6 @@
     "nu-ansi-term 0.50.3",
     "num 0.4.3",
     "num-bigint 0.4.8",
-    "num-bigint-dig 0.8.6",
     "num-bigint-dig 0.9.1",
     "num-complex 0.4.6",
     "num-conv 0.2.2",
@@ -76730,7 +76464,6 @@
     "pbkdf2 0.13.0",
     "pdf-writer 0.16.0",
     "peeking_take_while 0.1.2",
-    "pem-rfc7468 0.7.0",
     "percent-encoding 2.3.2",
     "phf 0.13.1",
     "phf_generator 0.13.1",
@@ -76741,8 +76474,6 @@
     "pin-project-internal 1.2.0",
     "pin-project-lite 0.2.19",
     "piper 0.2.5",
-    "pkcs1 0.7.5",
-    "pkcs8 0.10.2",
     "pkg-config 0.3.33",
     "plain 0.2.3",
     "png 0.18.1",
@@ -76775,7 +76506,7 @@
     "quick-xml 0.41.0",
     "quote 1.0.47",
     "rand 0.8.7",
-    "rand 0.9.2",
+    "rand 0.9.5",
     "rand 0.10.1",
     "rand_chacha 0.3.1",
     "rand_chacha 0.9.0",
@@ -76804,7 +76535,7 @@
     "rmcp-macros 3.9.0",
     "roxmltree 0.20.0",
     "roxmltree 0.21.3",
-    "rsa 0.9.10",
+    "rsa 0.10.0",
     "rten 0.28.0",
     "rten-base 0.28.0",
     "rten-gemm 0.28.0",
@@ -76859,7 +76590,6 @@
     "serde_spanned 0.6.9",
     "serde_spanned 1.1.2",
     "serde_urlencoded 0.7.1",
-    "sha1 0.10.6",
     "sha1 0.11.0",
     "sha1_smol 1.0.1",
     "sha2 0.10.9",
@@ -76868,7 +76598,6 @@
     "shlex 1.3.0",
     "shlex 2.0.1",
     "signal-hook-registry 1.4.8",
-    "signature 2.2.0",
     "signature 3.0.0",
     "simd-adler32 0.3.10",
     "simd_cesu8 1.2.0",
@@ -76889,7 +76618,6 @@
     "spin 0.9.9",
     "spin 0.10.1",
     "spirv 0.4.0+sdk-1.4.341.0",
-    "spki 0.7.3",
     "sqlite3-parser 0.17.0",
     "sqlive 0.1.0",
     "sqlive-compose 0.1.0",

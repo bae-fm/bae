@@ -8,14 +8,10 @@ yanked = "deny"
 # with its reason.
 unmaintained = "all"
 ignore = [
-    # rsa: phantom dep from sqlx-macros-core optional mysql backend, never compiled.
-    # https://github.com/rust-lang/cargo/issues/10801
-    "RUSTSEC-2023-0071",
-    # paste: unmaintained proc-macro crate. Compile-time only; no runtime exposure.
+    # paste: unmaintained proc-macro crate, which lofty, nokhwa, rav1e and
+    # tracing-etw still use in their newest releases. Compile-time only; no
+    # runtime exposure.
     "RUSTSEC-2024-0436",
-    # rand: unsound only when a custom global logger races rand::rng(). We use no
-    # custom global logger, so this unsoundness path is never reached.
-    "RUSTSEC-2026-0097",
     # fxhash: unmaintained hasher, pinned by hashers <- tracing-etw (the Windows
     # ETW logging layer). No upgrade path until tracing-etw drops it.
     "RUSTSEC-2025-0057",
@@ -40,8 +36,8 @@ ignore = [
     # only; no runtime exposure. No upgrade path until askama drops it.
     "RUSTSEC-2026-0374",
     # chrono is an unmaintained date and time crate. oauth2 (through coven-storage),
-    # rmcp (through bae-mcp) and tracing-etw (through bae-bridge) each depend on
-    # it unconditionally, and their newest releases (oauth2 5.0.0, rmcp 3.10.0,
+    # rxing (bae's barcode reader) and tracing-etw (through bae-bridge) each depend
+    # on it unconditionally, and their newest releases (oauth2 5.0.0, rxing 0.9.4,
     # tracing-etw 0.3.0) still do, so no update of them removes chrono from
     # bae's dependencies.
     "RUSTSEC-2026-0543",
@@ -49,8 +45,14 @@ ignore = [
     # parses fonts with it directly and through fontdb and cosmic-text, and no
     # release of GPUI replaces it yet.
     "RUSTSEC-2026-0192",
-    # Velopack uses derivative while compiling its Rust data types.
+    # Velopack 1.2.161, its newest stable release, requires derivative, which is
+    # unmaintained and runs only while Velopack compiles. Its prerelease 1.3.39
+    # drops derivative. bae ships stable Velopack releases, so this ignore and
+    # the zip ones below go when a stable Velopack has both changes.
     "RUSTSEC-2024-0388",
+    # zip 9.0.0 fixes the advisories below, and zip 9.0.5 fixes
+    # RUSTSEC-2026-0548. Velopack 1.2.161 requires zip 8.6, and its prerelease
+    # 1.3.39 requires zip 9.
     # Velopack 1.2.161 reads ZIP 8.6 via ZipArchive::by_index and copies
     # selected file data. Its package path uses neither ZipArchive::extract
     # nor ZipStreamReader. bae verifies the signed size and SHA-256 before

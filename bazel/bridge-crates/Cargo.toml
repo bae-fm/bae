@@ -44,7 +44,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bindgen-0_65_1 = { package = "bindgen", version = "=0.65.1", default-features = true, features = ["log", "logging", "runtime", "which", "which-rustfmt"] }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
@@ -83,7 +83,6 @@ cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 codepage-437-0_1_0 = { package = "codepage-437", version = "=0.1.0", default-features = false }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 const-random-macro-0_1_18 = { package = "const-random-macro", version = "=0.1.18", default-features = false }
 convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-features = false }
 core-foundation-0_10_1 = { package = "core-foundation", version = "=0.10.1", default-features = true, features = ["link"] }
@@ -117,6 +116,7 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
@@ -125,12 +125,14 @@ crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", defau
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
 crunchy-0_2_4 = { package = "crunchy", version = "=0.2.4", default-features = true, features = ["limit_128"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 csv-1_4_0 = { package = "csv", version = "=1.4.0", default-features = false }
 csv-core-0_1_13 = { package = "csv-core", version = "=0.1.13", default-features = true }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 curve25519-dalek-derive-0_1_1 = { package = "curve25519-dalek-derive", version = "=0.1.1", default-features = false }
 darling-0_20_11 = { package = "darling", version = "=0.20.11", default-features = true, features = ["suggestions"] }
@@ -142,13 +144,12 @@ darling_macro-0_24_1 = { package = "darling_macro", version = "=0.24.1", default
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derivative-2_2_0 = { package = "derivative", version = "=2.2.0", default-features = false }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_builder_macro-0_20_2 = { package = "derive_builder_macro", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_more-impl-2_1_1 = { package = "derive_more-impl", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not"] }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dispatch2-0_3_1 = { package = "dispatch2", version = "=0.3.1", default-features = false, features = ["alloc", "objc2"] }
 displaydoc-0_2_5 = { package = "displaydoc", version = "=0.2.5", default-features = false }
@@ -279,7 +280,7 @@ jobserver-0_1_34 = { package = "jobserver", version = "=0.1.34", default-feature
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
 khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lazycell-1_3_0 = { package = "lazycell", version = "=1.3.0", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
@@ -316,13 +317,11 @@ notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true
 notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
-num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint"] }
-num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
+num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "std"] }
 num_cpus-1_17_0 = { package = "num_cpus", version = "=1.17.0", default-features = false }
 num_enum_derive-0_7_5 = { package = "num_enum_derive", version = "=0.7.5", default-features = false, features = ["proc-macro-crate", "std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
@@ -348,15 +347,12 @@ paste-1_0_15 = { package = "paste", version = "=1.0.15", default-features = fals
 pastey-0_2_3 = { package = "pastey", version = "=0.2.3", default-features = false }
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
 peeking_take_while-0_1_2 = { package = "peeking_take_while", version = "=0.1.2", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 phf_generator-0_13_1 = { package = "phf_generator", version = "=0.13.1", default-features = false }
 phf_macros-0_13_1 = { package = "phf_macros", version = "=0.13.1", default-features = false }
 phf_shared-0_13_1 = { package = "phf_shared", version = "=0.13.1", default-features = false }
 pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 pkg-config-0_3_33 = { package = "pkg-config", version = "=0.3.33", default-features = false }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
@@ -377,7 +373,7 @@ quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-feature
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -394,7 +390,7 @@ rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, fe
 rmcp-macros-3_9_0 = { package = "rmcp-macros", version = "=3.9.0", default-features = false }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
@@ -426,8 +422,7 @@ serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.
 serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-features = false }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
@@ -435,8 +430,7 @@ sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-fea
 shlex-1_3_0 = { package = "shlex", version = "=1.3.0", default-features = true, features = ["std"] }
 shlex-2_0_1 = { package = "shlex", version = "=2.0.1", default-features = true, features = ["std"] }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simd_cesu8-1_2_0 = { package = "simd_cesu8", version = "=1.2.0", default-features = true, features = ["std"] }
 simdutf8-0_1_5 = { package = "simdutf8", version = "=0.1.5", default-features = false, features = ["std"] }
@@ -448,7 +442,6 @@ socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["compiler"] }
@@ -600,7 +593,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
@@ -626,7 +619,7 @@ cipher-0_4_4 = { package = "cipher", version = "=0.4.4", default-features = fals
 cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = false, features = ["block-buffer", "stream-wrapper"] }
 cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
+const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 core-foundation-0_10_1 = { package = "core-foundation", version = "=0.10.1", default-features = true, features = ["link"] }
 core-foundation-sys-0_8_7 = { package = "core-foundation-sys", version = "=0.8.7", default-features = true, features = ["link"] }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
@@ -657,21 +650,23 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
-digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["block-api", "mac", "zeroize"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
+digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dispatch2-0_3_1 = { package = "dispatch2", version = "=0.3.1", default-features = false, features = ["alloc", "objc2"] }
 ed25519-3_0_0 = { package = "ed25519", version = "=3.0.0", default-features = false }
 ed25519-dalek-3_0_0 = { package = "ed25519-dalek", version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
@@ -698,7 +693,7 @@ futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-f
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["std"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
-getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false }
+getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["sys_rng"] }
 ghash-0_5_1 = { package = "ghash", version = "=0.5.1", default-features = false }
 gif-0_14_2 = { package = "gif", version = "=0.14.2", default-features = true, features = ["color_quant", "raii_no_panic", "std"] }
 gimli-0_34_1 = { package = "gimli", version = "=0.34.1", default-features = false, features = ["read", "read-core"] }
@@ -759,9 +754,8 @@ iri-string-0_7_10 = { package = "iri-string", version = "=0.7.10", default-featu
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
-libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
@@ -782,12 +776,10 @@ moxcms-0_8_1 = { package = "moxcms", version = "=0.8.1", default-features = true
 natord-1_0_9 = { package = "natord", version = "=1.0.9", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
-num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint"] }
-num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
+num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
 objc2-0_6_5 = { package = "objc2", version = "=0.6.5", default-features = true, features = ["alloc", "std"] }
 objc2-audio-toolbox-0_3_2 = { package = "objc2-audio-toolbox", version = "=0.3.2", default-features = false, features = ["AUComponent", "AudioCodec", "AudioComponent", "AudioFormat", "AudioOutputUnit", "AudioServices", "AudioSession", "AudioUnitProperties", "alloc", "bitflags", "libc", "objc2-core-audio", "objc2-core-audio-types", "objc2-core-foundation", "std"] }
@@ -806,11 +798,8 @@ panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/b
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
@@ -822,7 +811,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -834,7 +823,7 @@ regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-f
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
@@ -853,22 +842,18 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
-sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["zeroize"] }
+sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union"] }
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
-spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = false, features = ["once"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -953,7 +938,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
@@ -979,7 +964,7 @@ cipher-0_4_4 = { package = "cipher", version = "=0.4.4", default-features = fals
 cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = false, features = ["block-buffer", "stream-wrapper"] }
 cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
+const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 core-foundation-0_10_1 = { package = "core-foundation", version = "=0.10.1", default-features = true, features = ["link"] }
 core-foundation-sys-0_8_7 = { package = "core-foundation-sys", version = "=0.8.7", default-features = true, features = ["link"] }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
@@ -1010,21 +995,23 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
-digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["block-api", "mac", "zeroize"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
+digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dispatch2-0_3_1 = { package = "dispatch2", version = "=0.3.1", default-features = false, features = ["alloc", "objc2"] }
 ed25519-3_0_0 = { package = "ed25519", version = "=3.0.0", default-features = false }
 ed25519-dalek-3_0_0 = { package = "ed25519-dalek", version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
@@ -1051,7 +1038,7 @@ futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-f
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["std"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
-getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false }
+getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["sys_rng"] }
 ghash-0_5_1 = { package = "ghash", version = "=0.5.1", default-features = false }
 gif-0_14_2 = { package = "gif", version = "=0.14.2", default-features = true, features = ["color_quant", "raii_no_panic", "std"] }
 gimli-0_34_1 = { package = "gimli", version = "=0.34.1", default-features = false, features = ["read", "read-core"] }
@@ -1112,9 +1099,8 @@ iri-string-0_7_10 = { package = "iri-string", version = "=0.7.10", default-featu
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
-libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
@@ -1135,12 +1121,10 @@ moxcms-0_8_1 = { package = "moxcms", version = "=0.8.1", default-features = true
 natord-1_0_9 = { package = "natord", version = "=1.0.9", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
-num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint"] }
-num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
+num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
 objc2-0_6_5 = { package = "objc2", version = "=0.6.5", default-features = true, features = ["alloc", "std"] }
 objc2-audio-toolbox-0_3_2 = { package = "objc2-audio-toolbox", version = "=0.3.2", default-features = false, features = ["AUComponent", "AudioCodec", "AudioComponent", "AudioFormat", "AudioOutputUnit", "AudioServices", "AudioSession", "AudioUnitProperties", "alloc", "bitflags", "libc", "objc2-core-audio", "objc2-core-audio-types", "objc2-core-foundation", "std"] }
@@ -1159,11 +1143,8 @@ panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/b
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
@@ -1175,7 +1156,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -1187,7 +1168,7 @@ regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-f
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
@@ -1206,22 +1187,18 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
-sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["zeroize"] }
+sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union"] }
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
-spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = false, features = ["once"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -1308,7 +1285,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
@@ -1335,7 +1312,7 @@ cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = fals
 cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 combine-4_6_7 = { package = "combine", version = "=4.6.7", default-features = true, features = ["alloc", "bytes", "std"] }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
+const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
 coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
@@ -1362,20 +1339,22 @@ coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://gith
 coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
-digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["block-api", "mac", "zeroize"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
+digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 ed25519-3_0_0 = { package = "ed25519", version = "=3.0.0", default-features = false }
 ed25519-dalek-3_0_0 = { package = "ed25519-dalek", version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
 either-1_15_0 = { package = "either", version = "=1.15.0", default-features = false }
@@ -1402,7 +1381,7 @@ futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-f
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["std"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
-getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false }
+getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["sys_rng"] }
 ghash-0_5_1 = { package = "ghash", version = "=0.5.1", default-features = false }
 gif-0_14_2 = { package = "gif", version = "=0.14.2", default-features = true, features = ["color_quant", "raii_no_panic", "std"] }
 gimli-0_34_1 = { package = "gimli", version = "=0.34.1", default-features = false, features = ["read", "read-core"] }
@@ -1468,9 +1447,8 @@ jni-sys-0_3_0 = { package = "jni-sys", version = "=0.3.0", default-features = fa
 jni-sys-0_4_1 = { package = "jni-sys", version = "=0.4.1", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
-libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
 linux-raw-sys-0_12_1 = { package = "linux-raw-sys", version = "=0.12.1", default-features = false, features = ["general", "ioctl", "no_std", "prctl"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
@@ -1495,12 +1473,10 @@ ndk-context-0_1_1 = { package = "ndk-context", version = "=0.1.1", default-featu
 ndk-sys-0_6_0_11769913 = { package = "ndk-sys", version = "=0.6.0+11769913", default-features = false, features = ["audio"] }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
-num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint"] }
-num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
+num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "std"] }
 num_enum-0_7_5 = { package = "num_enum", version = "=0.7.5", default-features = true, features = ["std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
 object-0_40_0 = { package = "object", version = "=0.40.0", default-features = false, features = ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"] }
@@ -1511,11 +1487,8 @@ panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/b
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
@@ -1527,7 +1500,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -1540,7 +1513,7 @@ regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-f
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
@@ -1558,15 +1531,13 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
-sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["zeroize"] }
+sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simd_cesu8-1_2_0 = { package = "simd_cesu8", version = "=1.2.0", default-features = true, features = ["std"] }
 simdutf8-0_1_5 = { package = "simdutf8", version = "=0.1.5", default-features = false, features = ["std"] }
@@ -1576,7 +1547,6 @@ socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -1670,7 +1640,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
 bitflags-1_3_2 = { package = "bitflags", version = "=1.3.2", default-features = true }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false }
@@ -1702,7 +1672,6 @@ codepage-437-0_1_0 = { package = "codepage-437", version = "=0.1.0", default-fea
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", default-features = false, features = ["std"] }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = false, features = ["std", "swash", "sys-locale"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
@@ -1732,6 +1701,7 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
@@ -1739,19 +1709,20 @@ crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features 
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dunce-1_0_5 = { package = "dunce", version = "=1.0.5", default-features = false }
 dyn-clone-1_0_20 = { package = "dyn-clone", version = "=1.0.20", default-features = false }
@@ -1898,7 +1869,7 @@ jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-fea
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
 khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
 kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true, features = ["std"] }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
@@ -1936,7 +1907,6 @@ notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-fea
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
@@ -1957,13 +1927,10 @@ parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = fa
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features = true, features = ["eq-separator"] }
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 pollster-0_4_0 = { package = "pollster", version = "=0.4.0", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
@@ -1983,7 +1950,7 @@ quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-featu
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -2006,7 +1973,7 @@ rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, fe
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rten-0_28_0 = { package = "rten", version = "=0.28.0", default-features = false, features = ["onnx_format"] }
 rten-base-0_28_0 = { package = "rten-base", version = "=0.28.0", default-features = false }
 rten-gemm-0_28_0 = { package = "rten-gemm", version = "=0.28.0", default-features = false }
@@ -2040,14 +2007,12 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
@@ -2062,7 +2027,6 @@ socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["lock_api", "mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -2242,7 +2206,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bit-set-0_11_1 = { package = "bit-set", version = "=0.11.1", default-features = false }
 bit-vec-0_10_2 = { package = "bit-vec", version = "=0.10.2", default-features = false }
 bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
@@ -2282,7 +2246,6 @@ codespan-reporting-0_13_1 = { package = "codespan-reporting", version = "=0.13.1
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", default-features = true, features = ["std"] }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 const-random-0_1_20 = { package = "const-random", version = "=0.1.20", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = true, features = ["fontconfig", "std", "swash", "sys-locale"] }
@@ -2321,20 +2284,21 @@ crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features 
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["zeroize"] }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core", "zeroize"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derive_builder-0_20_2 = { package = "derive_builder", version = "=0.20.2", default-features = true, features = ["std"] }
 derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dirs-6_0_0 = { package = "dirs", version = "=6.0.0", default-features = false }
 dirs-sys-0_5_0 = { package = "dirs-sys", version = "=0.5.0", default-features = false }
@@ -2491,7 +2455,7 @@ jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-fea
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
 khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
 kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true, features = ["std"] }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
@@ -2541,7 +2505,6 @@ notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-fea
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
@@ -2570,7 +2533,6 @@ pathfinder_geometry-0_5_1 = { package = "pathfinder_geometry", version = "=0.5.1
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
 pbkdf2-0_13_0 = { package = "pbkdf2", version = "=0.13.0", default-features = false, features = ["hmac"] }
 pdf-writer-0_16_0 = { package = "pdf-writer", version = "=0.16.0", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 phf-0_13_1 = { package = "phf", version = "=0.13.1", default-features = true, features = ["macros", "phf_macros", "std"] }
 phf_shared-0_13_1 = { package = "phf_shared", version = "=0.13.1", default-features = false, features = ["std"] }
@@ -2578,8 +2540,6 @@ pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features 
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
 piper-0_2_5 = { package = "piper", version = "=0.2.5", default-features = true, features = ["futures-io", "std"] }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 polling-3_11_0 = { package = "polling", version = "=3.11.0", default-features = false }
 pollster-0_4_0 = { package = "pollster", version = "=0.4.0", default-features = false }
@@ -2601,7 +2561,7 @@ quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-featu
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -2625,7 +2585,7 @@ rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, fe
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rten-0_28_0 = { package = "rten", version = "=0.28.0", default-features = false, features = ["onnx_format"] }
 rten-base-0_28_0 = { package = "rten-base", version = "=0.28.0", default-features = false }
 rten-gemm-0_28_0 = { package = "rten-gemm", version = "=0.28.0", default-features = false }
@@ -2665,15 +2625,13 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
@@ -2690,7 +2648,6 @@ socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = fa
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["lock_api", "mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spirv-0_4_0_sdk-1_4_341_0 = { package = "spirv", version = "=0.4.0+sdk-1.4.341.0", default-features = false }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -2858,7 +2815,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bitflags-1_3_2 = { package = "bitflags", version = "=1.3.2", default-features = true }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
@@ -2887,7 +2844,6 @@ cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = fals
 cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 core-foundation-0_10_1 = { package = "core-foundation", version = "=0.10.1", default-features = true, features = ["link"] }
 core-foundation-0_9_4 = { package = "core-foundation", version = "=0.9.4", default-features = true, features = ["link"] }
 core-foundation-sys-0_8_7 = { package = "core-foundation-sys", version = "=0.8.7", default-features = true, features = ["link"] }
@@ -2919,21 +2875,23 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dispatch2-0_3_1 = { package = "dispatch2", version = "=0.3.1", default-features = false, features = ["alloc", "objc2"] }
 dyn-clone-1_0_20 = { package = "dyn-clone", version = "=1.0.20", default-features = false }
@@ -3031,9 +2989,8 @@ iri-string-0_7_10 = { package = "iri-string", version = "=0.7.10", default-featu
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
-libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
@@ -3057,12 +3014,10 @@ notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true
 notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
-num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint"] }
-num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
+num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
 objc2-0_6_5 = { package = "objc2", version = "=0.6.5", default-features = true, features = ["alloc", "std"] }
 objc2-audio-toolbox-0_3_2 = { package = "objc2-audio-toolbox", version = "=0.3.2", default-features = false, features = ["AUComponent", "AudioCodec", "AudioComponent", "AudioFormat", "AudioOutputUnit", "AudioServices", "AudioSession", "AudioUnitProperties", "alloc", "bitflags", "libc", "objc2-core-audio", "objc2-core-audio-types", "objc2-core-foundation", "std"] }
@@ -3082,11 +3037,8 @@ panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/b
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
@@ -3099,7 +3051,7 @@ pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false 
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -3113,7 +3065,7 @@ reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = 
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
@@ -3134,15 +3086,13 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union"] }
@@ -3150,7 +3100,6 @@ socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -3243,7 +3192,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
@@ -3270,7 +3219,7 @@ cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = fals
 cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 combine-4_6_7 = { package = "combine", version = "=4.6.7", default-features = true, features = ["alloc", "bytes", "std"] }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
+const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
 coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
@@ -3297,20 +3246,22 @@ coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://gith
 coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
-digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["block-api", "mac", "zeroize"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
+digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 ed25519-3_0_0 = { package = "ed25519", version = "=3.0.0", default-features = false }
 ed25519-dalek-3_0_0 = { package = "ed25519-dalek", version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
 either-1_15_0 = { package = "either", version = "=1.15.0", default-features = false }
@@ -3337,7 +3288,7 @@ futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-f
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["std"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
-getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false }
+getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["sys_rng"] }
 ghash-0_5_1 = { package = "ghash", version = "=0.5.1", default-features = false }
 gif-0_14_2 = { package = "gif", version = "=0.14.2", default-features = true, features = ["color_quant", "raii_no_panic", "std"] }
 gimli-0_34_1 = { package = "gimli", version = "=0.34.1", default-features = false, features = ["read", "read-core"] }
@@ -3403,9 +3354,8 @@ jni-sys-0_3_0 = { package = "jni-sys", version = "=0.3.0", default-features = fa
 jni-sys-0_4_1 = { package = "jni-sys", version = "=0.4.1", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
-libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
 linux-raw-sys-0_12_1 = { package = "linux-raw-sys", version = "=0.12.1", default-features = false, features = ["general", "ioctl", "no_std", "prctl"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
@@ -3430,12 +3380,10 @@ ndk-context-0_1_1 = { package = "ndk-context", version = "=0.1.1", default-featu
 ndk-sys-0_6_0_11769913 = { package = "ndk-sys", version = "=0.6.0+11769913", default-features = false, features = ["audio"] }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
-num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint"] }
-num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
+num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "std"] }
 num_enum-0_7_5 = { package = "num_enum", version = "=0.7.5", default-features = true, features = ["std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
 object-0_40_0 = { package = "object", version = "=0.40.0", default-features = false, features = ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"] }
@@ -3446,11 +3394,8 @@ panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/b
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
@@ -3462,7 +3407,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -3475,7 +3420,7 @@ regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-f
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
@@ -3493,15 +3438,13 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
-sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["zeroize"] }
+sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = false, features = ["oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simd_cesu8-1_2_0 = { package = "simd_cesu8", version = "=1.2.0", default-features = true, features = ["std"] }
 simdutf8-0_1_5 = { package = "simdutf8", version = "=0.1.5", default-features = false, features = ["std"] }
@@ -3511,7 +3454,6 @@ socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -3605,7 +3547,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
 bitflags-1_3_2 = { package = "bitflags", version = "=1.3.2", default-features = true }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false }
@@ -3637,7 +3579,6 @@ codepage-437-0_1_0 = { package = "codepage-437", version = "=0.1.0", default-fea
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", default-features = false, features = ["std"] }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = false, features = ["std", "swash", "sys-locale"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false, features = ["block-store"] }
@@ -3667,6 +3608,7 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
@@ -3674,19 +3616,20 @@ crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features 
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dunce-1_0_5 = { package = "dunce", version = "=1.0.5", default-features = false }
 dyn-clone-1_0_20 = { package = "dyn-clone", version = "=1.0.20", default-features = false }
@@ -3833,7 +3776,7 @@ jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-fea
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
 khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
 kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true, features = ["std"] }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
@@ -3872,7 +3815,6 @@ notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-fea
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
@@ -3893,13 +3835,10 @@ parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = fa
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features = true, features = ["eq-separator"] }
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 pollster-0_4_0 = { package = "pollster", version = "=0.4.0", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
@@ -3919,7 +3858,7 @@ quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-featu
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -3942,7 +3881,7 @@ rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, fe
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rten-0_28_0 = { package = "rten", version = "=0.28.0", default-features = false, features = ["onnx_format"] }
 rten-base-0_28_0 = { package = "rten-base", version = "=0.28.0", default-features = false }
 rten-gemm-0_28_0 = { package = "rten-gemm", version = "=0.28.0", default-features = false }
@@ -3976,14 +3915,12 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
@@ -3998,7 +3935,6 @@ socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default
 socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["lock_api", "mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
@@ -4178,7 +4114,7 @@ axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features 
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
+base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 bit-set-0_11_1 = { package = "bit-set", version = "=0.11.1", default-features = false }
 bit-vec-0_10_2 = { package = "bit-vec", version = "=0.10.2", default-features = false }
 bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
@@ -4218,7 +4154,6 @@ codespan-reporting-0_13_1 = { package = "codespan-reporting", version = "=0.13.1
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
 concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", default-features = true, features = ["std"] }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
-const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 const-random-0_1_20 = { package = "const-random", version = "=0.1.20", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = true, features = ["fontconfig", "std", "swash", "sys-locale"] }
@@ -4257,20 +4192,21 @@ crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features 
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
+crypto-bigint-0_7_12 = { package = "crypto-bigint", version = "=0.7.12", default-features = false, features = ["alloc", "getrandom", "rand_core", "zeroize"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["zeroize"] }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["getrandom", "rand_core", "zeroize"] }
+crypto-primes-0_7_2 = { package = "crypto-primes", version = "=0.7.2", default-features = false }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
-ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
+ctutils-0_4_9 = { package = "ctutils", version = "=0.4.9", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
-der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derive_builder-0_20_2 = { package = "derive_builder", version = "=0.20.2", default-features = true, features = ["std"] }
 derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
-digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
+digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "core-api", "mac", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
 dirs-6_0_0 = { package = "dirs", version = "=6.0.0", default-features = false }
 dirs-sys-0_5_0 = { package = "dirs-sys", version = "=0.5.0", default-features = false }
@@ -4429,7 +4365,7 @@ jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-fea
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
 khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
 kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true, features = ["std"] }
-lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
@@ -4480,7 +4416,6 @@ notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-fea
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
-num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
 num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
@@ -4510,7 +4445,6 @@ pathfinder_geometry-0_5_1 = { package = "pathfinder_geometry", version = "=0.5.1
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
 pbkdf2-0_13_0 = { package = "pbkdf2", version = "=0.13.0", default-features = false, features = ["hmac"] }
 pdf-writer-0_16_0 = { package = "pdf-writer", version = "=0.16.0", default-features = false }
-pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 phf-0_13_1 = { package = "phf", version = "=0.13.1", default-features = true, features = ["macros", "phf_macros", "std"] }
 phf_shared-0_13_1 = { package = "phf_shared", version = "=0.13.1", default-features = false, features = ["std"] }
@@ -4518,8 +4452,6 @@ pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features 
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
 piper-0_2_5 = { package = "piper", version = "=0.2.5", default-features = true, features = ["futures-io", "std"] }
-pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
-pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 polling-3_11_0 = { package = "polling", version = "=3.11.0", default-features = false }
 pollster-0_4_0 = { package = "pollster", version = "=0.4.0", default-features = false }
@@ -4541,7 +4473,7 @@ quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-featu
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
-rand-0_9_2 = { package = "rand", version = "=0.9.2", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
+rand-0_9_5 = { package = "rand", version = "=0.9.5", default-features = true, features = ["alloc", "os_rng", "small_rng", "std", "std_rng", "thread_rng"] }
 rand_chacha-0_3_1 = { package = "rand_chacha", version = "=0.3.1", default-features = false, features = ["std"] }
 rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-features = false, features = ["std"] }
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
@@ -4565,7 +4497,7 @@ rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, fe
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
 roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
-rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
+rsa-0_10_0 = { package = "rsa", version = "=0.10.0", default-features = false, features = ["getrandom", "std"] }
 rten-0_28_0 = { package = "rten", version = "=0.28.0", default-features = false, features = ["onnx_format"] }
 rten-base-0_28_0 = { package = "rten-base", version = "=0.28.0", default-features = false }
 rten-gemm-0_28_0 = { package = "rten-gemm", version = "=0.28.0", default-features = false }
@@ -4605,15 +4537,13 @@ serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-fea
 serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
-sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
 sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
-signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
-signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
+signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
@@ -4630,7 +4560,6 @@ socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = fa
 spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["lock_api", "mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spirv-0_4_0_sdk-1_4_341_0 = { package = "spirv", version = "=0.4.0+sdk-1.4.341.0", default-features = false }
-spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }
 sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "8031cde0485bf3a695d1cab60b70bc38cfc1380b", default-features = false }

@@ -447,13 +447,6 @@ crate.annotation(
     crate = "num-bigint-dig",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
-    version = "0.8.6",
-)
-
-crate.annotation(
-    crate = "num-bigint-dig",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
     version = "0.9.1",
 )
 
@@ -1272,13 +1265,6 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
     version = "9.0.1",
-)
-
-crate.annotation(
-    crate = "num-bigint-dig",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_bridge"],
-    version = "0.8.6",
 )
 
 crate.annotation(
@@ -2342,13 +2328,6 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_motion"],
     version = "9.0.1",
-)
-
-crate.annotation(
-    crate = "num-bigint-dig",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_motion"],
-    version = "0.8.6",
 )
 
 crate.annotation(
