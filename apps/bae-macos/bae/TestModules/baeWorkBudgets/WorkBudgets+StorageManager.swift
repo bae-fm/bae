@@ -101,6 +101,8 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case refuseMoveToCloud
     /// Unpin on the question, for a release that no longer offers it.
     case refuseUnpin
+    /// Move to This Mac… on a folder, for a release that no longer offers it.
+    case refuseMoveToThisMac
     /// Cancel in the menu of releases that are moving.
     case cancelTransitions
     /// Move to This Mac… in a row's menu asks for the folder.

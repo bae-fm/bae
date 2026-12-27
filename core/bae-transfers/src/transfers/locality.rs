@@ -8,8 +8,7 @@ impl Transfers {
     /// Queue the releases of a selection that still offer Move to This Device
     /// to be moved into `folder`, a folder the person picked, each in a folder
     /// of its own below it named for the release, in one write, and return the
-    /// releases it queued. The write skips a release already waiting or
-    /// downloading. Coven refuses a release
+    /// releases it queued. Coven refuses a release
     /// whose files are not in the cloud when its move runs, and the entry
     /// fails with coven's reason. Coven
     /// downloads each release's files there, then one write switches them to
@@ -27,13 +26,18 @@ impl Transfers {
         use bae_util::timestamp::StoredTimestamp as _;
 
         let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
-        self.downloads
-            .enqueue_moves_to_this_device(release_ids, folder.to_path_buf(), enqueued_at)
+        let queued = self
+            .downloads
+            .enqueue_moves_to_this_device(release_ids.clone(), folder.to_path_buf(), enqueued_at)
             .await
             .map_err(|error| {
                 self.diagnostics.report_failure("queue releases to move to this device", &error);
-                error.into()
-            })
+                TransferError::from(error)
+            })?;
+        for release_id in release_ids.iter().filter(|id| !queued.contains(id)) {
+            tracing::info!(%release_id, "release no longer offers a move to this device");
+        }
+        Ok(queued)
     }
 
     /// Start the move-to-this-device the download queue took up: list the copies it
@@ -178,6 +182,9 @@ impl Transfers {
                 file_count,
             });
             ran.push(release_id);
+        }
+        for release_id in release_ids.iter().filter(|id| !ran.contains(id)) {
+            tracing::info!(%release_id, "release no longer offers Unpin");
         }
         Ok(ran)
     }

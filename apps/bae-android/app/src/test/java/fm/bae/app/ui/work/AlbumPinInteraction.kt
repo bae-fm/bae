@@ -31,4 +31,7 @@ enum class AlbumPinInteraction : BudgetedInteraction {
 
     /** Unpin in the album's menu unpins at once while the person is not asked. */
     UNPIN_ALBUM_WITHOUT_ASKING,
+
+    /** Unpin on the unpin question, for a release that no longer offers it, says nothing changed. */
+    UNPIN_ALBUM_THAT_RAN_ON_NOTHING,
 }

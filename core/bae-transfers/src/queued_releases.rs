@@ -417,6 +417,9 @@ where
     ///   cancel takes the entry out of the table before it aborts the registered
     ///   task: either the table refuses the start, and the work just started is
     ///   aborted and dropped, or the cancel finds the task and aborts it.
+    /// - A move-to-this-device can take a picked pin's place in that gap. The
+    ///   table refuses to start work the entry no longer names, and the next
+    ///   pick takes the entry as it then reads.
     /// - A cancel during the work takes the entry out and aborts the task, so
     ///   the table refusing the finish or the failure is what tells a cancel
     ///   from either. A cancelled release is neither re-added nor marked failed.
@@ -483,6 +486,7 @@ where
                 }
             };
             let release_id = entry.release_id.clone();
+            let picked = entry.payload.clone();
             let active = ActiveEntry::new(&release_id);
 
             let started = caught(label, async { start(entry, active).await })
@@ -515,14 +519,14 @@ where
             self.register(&release_id, abort.clone(), progress);
             let activated = release_id.clone();
             match store
-                .call(move |sql| tables::activate_queued_release_on::<Extra>(sql, &activated))
+                .call(move |sql| tables::activate_picked_release_on(sql, &activated, &picked))
                 .await
             {
                 Ok(true) => self.publish_started(&release_id),
                 Ok(false) => {
                     self.unregister(&release_id);
                     abort.abort();
-                    debug!("{label} for {release_id} cancelled before it started; aborting");
+                    debug!("{label} for {release_id} cancelled or replaced before it started; aborting");
                     continue;
                 }
                 Err(store) => {
@@ -586,11 +590,8 @@ where
     }
 
     /// Queue to move to this device into `target_dir`, in the order given, each of
-    /// `release_ids`, in one write that decides which: the write skips one
-    /// waiting or downloading, turns one whose download failed into this
-    /// move-to-this-device in its place, and names each one the library no
-    /// longer holds. coven says whether it moves a release's files when the
-    /// move runs.
+    /// `release_ids` that still offers Move to This Device, and return them
+    /// (see [`tables::enqueue_moves_to_this_device_on`]).
     #[cfg(desktop)]
     pub async fn enqueue_moves_to_this_device(
         &self,

@@ -26,8 +26,9 @@ import SwiftUI
 /// unpinning" is on, so it stashes the targets in `pendingUnpin` and the view
 /// shows the alert (`unpinConfirmation`).
 ///
-/// Every action passes core the ids the person picked. Core refuses a
-/// release it can't act on, and the Storage Manager window shows the refusal.
+/// Every action passes core the ids the person picked, and core runs it on the
+/// releases that still offer it. The window shows each release coven refused to
+/// move, and says so when a confirmed action ran on no release.
 @MainActor
 @Observable
 public final class StorageActionRunner {

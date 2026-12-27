@@ -323,6 +323,51 @@ async fn a_cancel_before_the_start_aborts_the_work() {
     assert!(done.is_empty(), "a cancel is not an outcome");
 }
 
+/// An entry that does something else by the time its work would start, as a
+/// waiting pin a move-to-this-device took the place of, does not start the
+/// work picked for it: that work is aborted, and the entry starts as it reads.
+#[tokio::test]
+async fn work_the_entry_no_longer_names_does_not_start() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue_all(vec![entry(RELEASE_A)]).await.unwrap();
+    // The pin's task keeps the sender until it is aborted.
+    let (pin_alive, pin_ended) = tokio::sync::oneshot::channel::<()>();
+    let pin_alive = Arc::new(Mutex::new(Some(pin_alive)));
+    let replacer = queue.clone();
+    let moving = DownloadRequest::MoveToThisDevice { target_dir: "picked".into() };
+    let (task, done) = worker(&queue, move |picked, ending| {
+        let replacer = replacer.clone();
+        let pin_alive = pin_alive.clone();
+        let moving = moving.clone();
+        async move {
+            let work = if picked.payload == DownloadRequest::Pin {
+                replacer.cancel(&picked.release_id).await.unwrap();
+                replacer
+                    .enqueue_all(vec![ReleaseQueueEntry { payload: moving, ..picked }])
+                    .await
+                    .unwrap();
+                let alive = pin_alive.lock().unwrap().take().expect("the pin starts once");
+                bae_util::test_spawn::task(async move {
+                    let _alive = alive;
+                    std::future::pending::<()>().await
+                })
+            } else {
+                assert_eq!(picked.payload, moving);
+                bae_util::test_spawn::task(async {})
+            };
+            Ok((0, ending.spawned(work)))
+        }
+    });
+
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, pin_ended)
+        .await
+        .expect("the refused start aborts the pin's work")
+        .expect_err("the pin's work sends nothing");
+    assert_eq!(reported(&done, 1).await, vec![(RELEASE_A.to_string(), Ok(()))]);
+    assert!(phases(&queue).await.is_empty());
+    task.abort();
+}
+
 /// A cancel while the work runs aborts it; the entry is gone, its progress
 /// with it, and the cancel is no failure.
 #[tokio::test]

@@ -87,6 +87,10 @@ internal class FakePinning(
     @Volatile
     var failure: BridgeException? = null
 
+    /** Whether core finds that each release stopped offering Unpin before its write, so an unpin runs on none. */
+    @Volatile
+    var unpinRunsOnNothing = false
+
     private val recorded = mutableListOf<PinCall>()
 
     /** The pin calls the app has made, in the order they reached the fake. */
@@ -147,12 +151,19 @@ internal class FakePinning(
             run()
         }
 
-    fun unpin(releaseIds: List<String>): List<String> {
-        change(PinCall.UnpinReleases(releaseIds)) {
-            releaseIds.forEach(::checkOffered)
-            releaseIds.forEach { pinned[it] = false }
+    suspend fun unpin(releaseIds: List<String>): List<String> {
+        var ran = emptyList<String>()
+        val write: suspend () -> List<String> = {
+            change(PinCall.UnpinReleases(releaseIds)) {
+                releaseIds.forEach(::checkOffered)
+                if (!unpinRunsOnNothing) {
+                    releaseIds.forEach { pinned[it] = false }
+                    ran = releaseIds
+                }
+            }
+            ran
         }
-        return releaseIds
+        return line?.answerCall("unpinReleases", listOf(releaseIds), write) ?: write()
     }
 
     private fun checkOffered(releaseId: String) = check(releaseId in titles) { "$releaseId is not offered to pin" }

@@ -67,10 +67,11 @@ async fn a_failed_moves_storage_row_names_the_file_its_pending_record_names() {
 }
 
 /// Moving a selection moves each release in a write of its own. A release
-/// whose earlier move failed offers only cancelling: the command passes over
-/// it, and the other releases move.
+/// whose earlier move failed is still in that move, so coven refuses to move
+/// it again: the other releases move, and the outcome names that release with
+/// coven's reason.
 #[tokio::test]
-async fn a_release_in_a_failed_move_is_passed_over_and_the_rest_of_the_selection_moves() {
+async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves() {
     let (manager, temp, failed, _file_id) = queued_upload_fixture("failed").await;
     let library = manager.library.manager();
     let transfers = manager.library.transfers();
@@ -99,7 +100,12 @@ async fn a_release_in_a_failed_move_is_passed_over_and_the_rest_of_the_selection
         .expect("the selection returns what it did");
 
     assert_eq!(outcome.release_ids, vec![first.id.clone(), last.id.clone()]);
-    assert!(outcome.refusals.is_empty(), "{:?}", outcome.refusals);
+    let [refusal] = outcome.refusals.as_slice() else {
+        panic!("one release is refused: {:?}", outcome.refusals);
+    };
+    assert_eq!(refusal.release_id, failed.id);
+    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &refusal.error;
+    assert!(detail.contains(" is in move "), "the refusal gives coven's reason: {detail}");
     for release in [&first, &last] {
         assert_eq!(moving_file_count(library, &release.id).await, 1);
     }

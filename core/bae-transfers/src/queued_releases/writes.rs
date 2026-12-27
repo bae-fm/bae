@@ -276,7 +276,6 @@ coven::write!(
     ON CONFLICT (release_id) DO UPDATE SET state = 'queued', category = NULL, error = NULL,
         file_count = excluded.file_count, total_size = excluded.total_size,
         kind = 'move_to_this_device', target_dir = excluded.target_dir
-    WHERE download_queue.state = 'failed'
 "#
 );
 

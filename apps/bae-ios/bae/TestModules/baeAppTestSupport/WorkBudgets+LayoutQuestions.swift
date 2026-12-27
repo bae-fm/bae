@@ -64,6 +64,7 @@ extension WorkBudgets {
         .pinAlbumRelease: 0,
         .askToUnpinAlbumRelease: 8,
         .unpinAlbumRelease: 8,
+        .refuseAlbumUnpin: 8,
         .closeAlbumByBackButton: 4,
         .closeAlbumBySwipe: 4,
         .openSearch: 47,

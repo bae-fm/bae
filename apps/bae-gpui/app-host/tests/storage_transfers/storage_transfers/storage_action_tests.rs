@@ -264,13 +264,16 @@ async fn a_move_to_cloud_that_ran_on_no_release_says_so(_cx: &mut TestAppContext
 }
 
 #[gpui::test]
-async fn an_action_that_ran_on_no_release_says_so(_cx: &mut TestAppContext) {
+async fn an_unpin_that_ran_on_no_release_says_so(_cx: &mut TestAppContext) {
     let mut actions = open_actions_that_run_on_nothing().await;
     actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
     assert_eq!(actions.error().as_deref(), RAN_ON_NOTHING);
     actions.finish();
+}
 
+#[gpui::test]
+async fn a_move_to_this_device_that_ran_on_no_release_says_so(_cx: &mut TestAppContext) {
     let mut actions = open_actions_that_run_on_nothing().await;
     actions.run(BridgeReleaseStorageAction::MoveToThisDevice, "a", "Low Tide Hours");
     actions.answer_panel(Some("/music".into()));

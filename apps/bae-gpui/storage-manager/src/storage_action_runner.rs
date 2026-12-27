@@ -65,7 +65,8 @@ struct Services<E, S, D, C: OutputCalls> {
 /// Runs the Storage Manager's and the album page's actions on releases' files, in the window
 /// whose presentations it was given.
 ///
-/// Core refuses a release it can't act on, and the window shows the refusal.
+/// Core runs an action on the releases that still offer it. The window shows each release coven
+/// refused to move, and says so when a confirmed action ran on no release.
 pub struct StorageActionRunner<E, S, D, C: OutputCalls> {
     services: Rc<Services<E, S, D, C>>,
     /// Whether the alert of a failed action says whether a transfer or an export failed, for a
@@ -121,10 +122,12 @@ impl Failures {
     }
 
     /// Shows that an action ran on no release: each stopped offering it before core's write.
+    /// No transfer or export ran, so the alert takes neither's title.
     fn show_nothing_changed(&self, cx: &mut App) {
         let strings = self.strings.read(cx);
         let line = text!(strings, Core, "ui.storage.nothing_changed").into_owned();
-        self.report(DisplayError { offers_retry: false, ..DisplayError::new(line) }, cx);
+        let error = DisplayError { offers_retry: false, ..DisplayError::new(line) };
+        self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, None, cx));
     }
 
     fn report(&self, error: DisplayError, cx: &mut App) {

@@ -71,6 +71,7 @@ extension WorkBudgets {
         .storageManager(.cancelMoveToCloud): 0,
         .storageManager(.refuseMoveToCloud): 0,
         .storageManager(.refuseUnpin): 0,
+        .storageManager(.refuseMoveToThisMac): 0,
         .storageManager(.cancelTransitions): 0,
         .storageManager(.moveToThisMac): 0,
         .storageManager(.exportReleases): 0,

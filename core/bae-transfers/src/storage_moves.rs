@@ -23,7 +23,7 @@ coven::read!(
 "#
 );
 
-/// Why [`move_release_to_cloud`] or coven refused the write that moves a
+/// Why [`move_release_on`] or coven refused the write that moves a
 /// release's files to the cloud. The refused write changes nothing.
 #[derive(Debug, thiserror::Error)]
 pub enum StorageMoveRefusal {

@@ -102,8 +102,7 @@ impl ReleaseStorageActions {
 }
 
 // The releases of `releases`, a JSON array of ids, that offer the action
-// `action` names, in the array's order. A release whose only action is Cancel
-// offers none.
+// `action` names, in the array's order. A release mid-transition offers none.
 coven::read!(
     ReleasesOffering(releases: String, action: String) { release: String },
     r#"
@@ -111,8 +110,7 @@ coven::read!(
     FROM json_each(:releases) AS asked
     JOIN @crate::storage_actions::ReleaseStorageActions AS actions
       ON actions.actions_release_id = asked.value
-    WHERE NOT actions.cancel_only
-      AND CASE :action
+    WHERE CASE :action
               WHEN 'upload' THEN actions.can_upload
               WHEN 'pin' THEN actions.can_pin
               WHEN 'unpin' THEN actions.can_unpin

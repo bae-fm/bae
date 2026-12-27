@@ -57,6 +57,8 @@ enum Interaction: Hashable {
     case pinAlbumRelease
     case askToUnpinAlbumRelease
     case unpinAlbumRelease
+    /// Unpin on the question, for a release that no longer offers it.
+    case refuseAlbumUnpin
     /// A tap on the mini player's track opens the full player.
     case openFullPlayer
     /// A tap on the mini player's Play resumes the paused track.

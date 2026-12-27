@@ -203,6 +203,18 @@ class AlbumPinInteractionTest : InteractionOnFake() {
     }
 
     @Test
+    fun anUnpinThatRanOnNoReleaseSaysSo() {
+        askToUnpin()
+        pinning.unpinRunsOnNothing = true
+        perform(
+            AlbumPinInteraction.UNPIN_ALBUM_THAT_RAN_ON_NOTHING,
+            action = { compose.onNodeWithText("Unpin").performClick() },
+            shows = { compose.waitForText("Nothing changed. This action no longer applies to what you chose.") },
+        )
+        assertCalls(PinCall.UnpinReleases(listOf(release)))
+    }
+
+    @Test
     fun unpinWithTheBoxTickedStopsTheAsking() {
         askToUnpin()
         compose.clickText("Do not show this again")

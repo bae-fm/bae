@@ -8,6 +8,7 @@ internal object AlbumDetailBudgets {
     private const val CHOICE_THEN_SAVED_RATING =
         "the heart shows the person's choice at once and runs again as the saved rating answers with who hearts the album"
     private const val RING_MOVES = "the thumbnail that gains the ring and the one that loses it each run"
+    private const val QUESTION_THEN_ANSWER = "the question closes at once and the line shows as the unpin answers"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
@@ -25,6 +26,13 @@ internal object AlbumDetailBudgets {
                 Work.COMPOSITIONS,
                 2,
                 PRIMARY_ANSWERS_ONE_AT_A_TIME,
+            ),
+            WorkBudgets.Exception(
+                "ReleaseUnpinShown",
+                AlbumPinInteraction.UNPIN_ALBUM_THAT_RAN_ON_NOTHING,
+                Work.COMPOSITIONS,
+                2,
+                QUESTION_THEN_ANSWER,
             ),
             WorkBudgets.Exception("AlbumLoaded", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 2, PRIMARY_ANSWERS_ONE_AT_A_TIME),
             WorkBudgets.Exception(

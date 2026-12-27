@@ -76,15 +76,7 @@ async fn unpins_several_releases(_cx: &mut TestAppContext) {
 
     stage.window.input.accessible_node("AlertDialog", "Unpin 2 releases?");
     assert!(stage.calls("unpin_releases").is_empty());
-    // Core reads the selection again before the releases are unpinned.
-    let storage = stage.storage.clone();
-    let budget = WorkBudget::discrete("Unpin")
-        .allow_draws(4, "GPUI draws the press, the release, the closed question and core's answer");
-    stage.window.counted(budget, |input| {
-        input.click("alert-answer-0");
-        input.visual.run_until_parked();
-        storage.selection_read().owe(Ok(pinned(&[3, 5])));
-    });
+    stage.answer_question("Unpin", "alert-answer-0");
     stage.assert_question_closed();
     assert_eq!(stage.calls("unpin_releases"), [r#"["rel-row-3", "rel-row-5"]"#]);
     stage.finish();

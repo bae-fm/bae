@@ -721,10 +721,10 @@ async fn making_a_release_local_replaces_its_failed_pin() {
     assert!(release_files(manager, &release_id).await.iter().all(|file| !file.stored));
 }
 
-/// A move-to-this-device waits behind the entry already downloading, and is passed over
-/// for a release that already has an entry waiting or running.
+/// A move-to-this-device of a release whose pin waits takes the pin's place
+/// in the queue.
 #[tokio::test]
-async fn a_move_to_this_device_passes_over_a_release_already_queued() {
+async fn a_move_to_this_device_takes_a_waiting_pins_place() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
@@ -732,14 +732,21 @@ async fn a_move_to_this_device_passes_over_a_release_already_queued() {
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
 
-    transfers
+    let queued = transfers
         .move_releases_to_this_device(vec![release_id.clone()], temp_dir.path())
         .await
         .unwrap();
 
+    assert_eq!(queued, vec![release_id.clone()]);
     let rows = download_queue_now(manager).await.rows;
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].op.payload, bae_transfers::DownloadRequest::Pin, "the pin is still queued");
+    assert_eq!(
+        rows[0].op.payload,
+        bae_transfers::DownloadRequest::MoveToThisDevice {
+            target_dir: temp_dir.path().to_path_buf()
+        },
+        "the move took the pin's place"
+    );
 }
 
 /// A local release offers no Move to This Device, so a move asked of one is

@@ -6,8 +6,12 @@ use crate::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeTransferBatch,
     BridgeUploadQueueActivity,
 };
+#[cfg(desktop)]
+use bae_app_base::test_libraries::{
+    connect_storage, insert_local_release_with_files, storage_library,
+};
 use bae_diagnostics::{Diagnostics, FullDiskListener, UiError, UiErrorCategory};
-use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
+use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY};
 use bae_store::live_results::LiveResults;
 use bae_views::test_storage::{
     queue_upload, run_on_library_with_storage, write_releases_with_files,
@@ -158,13 +162,41 @@ async fn library_with_paused_downloads(
 #[cfg(desktop)]
 #[tokio::test]
 async fn both_download_lines_carry_the_queues_hold() {
-    let (library, dir) = library_with_paused_downloads().await;
+    let dir = bae_util::test_files::TestFolder::new();
+    let (library, storage) = storage_library(
+        dir.path(),
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        bae_util::http::Http::for_test(),
+    )
+    .await;
+    connect_storage(library.manager(), library.store(), &storage).await;
+    let local = insert_local_release_with_files(
+        library.records(),
+        &dir,
+        "pinned",
+        "Album Title A",
+        &[("a.flac", b"a")],
+    )
+    .await;
+    // Only a release in storage offers a move to this device.
+    let stored = insert_local_release_with_files(
+        library.records(),
+        &dir,
+        "stored",
+        "Album Title B",
+        &[("b.flac", b"b")],
+    )
+    .await;
     let transfers = library.transfers();
-    transfers.enqueue_pins(vec![RELEASE_EARLY.into()]).await.unwrap();
-    transfers
-        .move_releases_to_this_device(vec![RELEASE_LATE.into()], &dir.create_folder("local"))
+    transfers.upload_release(&stored.id).await.unwrap();
+    assert_eq!(transfers.drain_uploads_expecting_work().await.unwrap(), 1);
+    transfers.set_downloads_paused(true).await.unwrap();
+    transfers.enqueue_pins(vec![local.id]).await.unwrap();
+    let queued = transfers
+        .move_releases_to_this_device(vec![stored.id.clone()], &dir.create_folder("local"))
         .await
         .unwrap();
+    assert_eq!(queued, vec![stored.id]);
     transfers.settle_download_worker_for_test().await;
 
     let held = Some(BridgeDownloadQueueActivity {

@@ -245,6 +245,27 @@ final class AlbumPinActionsTests: HostedTestCase {
         )
     }
 
+    func testConfirmingAnUnpinThatRunsOnNoReleaseSaysSo() async throws {
+        let (library, screen) = try await showAlbumMenu(pinned: true)
+        library.handle.fakeTransfers.storageActionsRunOnNothing.change {
+            $0 = true
+        }
+        try await screen.tap(.button("Unpin"))
+        try await screen.untilSettled()
+        let unpin = try await screen.element(.button("Unpin"))
+        try await screen.checkWork(.refuseAlbumUnpin) {
+            try await screen.activate(unpin)
+        }
+
+        XCTAssertNotNil(
+            screen.find(.any(starting: "Nothing changed. This action"))
+        )
+        library.expectCall(
+            "unpinReleases",
+            String(reflecting: [FakeAlbumPage.twelveDiscs.release.id])
+        )
+    }
+
     private func showAlbumMenu(pinned: Bool) async throws -> (FakeLibrary, HostedScreen) {
         let album = FakeAlbumPage.twelveDiscs
         let releaseStorage = BridgeReleaseStorageBand(

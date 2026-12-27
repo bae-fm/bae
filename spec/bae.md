@@ -5530,9 +5530,11 @@ the selection holds exactly one release the list shows, the inspector shows it
 and the Unpin alert names its album's title. The write that moves releases to
 storage, unpins them or queues them to move to this device runs on each release
 the person picked that still offers the action, and passes over the rest: a
-release that someone deleted meanwhile, one that is moving or whose move
-failed, one whose place no longer allows the action, and for a move to storage
-each release once no storage is connected. When the write runs on no release,
+release that someone deleted meanwhile, one that is moving, one whose place no
+longer allows the action, and for a move to storage each release once no
+storage is connected. A release whose move to storage failed is not passed
+over: coven refuses to move it again until the person cancels that move, and
+the app shows coven's reason. When the write runs on no release,
 the app says "Nothing changed. This action no longer applies to what you
 chose." A release in a download is the download queue's
 entry for it (§4.3, §4.4), a pin or a move-to-this-device, ended in the write
@@ -5805,10 +5807,11 @@ Each release she selects goes in a folder of its own below it, named for the
 release's source folder, so two releases that both hold `01.flac` do not
 collide; a release with no source folder name fails its entry. One request
 queues in the download queue (§4.3), in one write, the releases of the
-selection that still offer the move (§4.2): a release already waiting or
-downloading needs nothing, and a failed pin's entry becomes this
-move-to-this-device in its place. When coven refuses a release's move as it
-runs, the entry fails with coven's reason. The
+selection that still offer the move (§4.2). A release whose pin or move is
+downloading, or that already waits to move, offers none. A release whose pin
+waits or failed keeps its place in the queue: its entry becomes this
+move-to-this-device, and the pin ends as *Cancel pinning* ends it. When coven
+refuses a release's move as it runs, the entry fails with coven's reason. The
 queue makes them local one release at a time, in the order asked, and its
 pause, cancel, retry and restarts are the pins': pausing stops the download
 that is running at once and its entry stays queued; resuming starts it again

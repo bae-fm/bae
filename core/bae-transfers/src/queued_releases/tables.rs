@@ -63,6 +63,13 @@ pub trait QueuedPayload: QueueWrites + Clone + PartialEq + Send + Sync + 'static
     fn cancelling_in(_sql: &WriteContext<'_>, _release_id: &str) -> Result<(), DbError> {
         Ok(())
     }
+    /// Whether the queue's entry for `release_id` still does what `self` says,
+    /// asked in the write that starts it. An entry of this queue that keeps
+    /// what it does as long as it is queued needs no look.
+    #[doc(hidden)]
+    fn still_queued_on(&self, _sql: &WriteContext<'_>, _release_id: &str) -> Result<bool, DbError> {
+        Ok(true)
+    }
 }
 
 /// A download carries what it does: a pin nothing more, a move-to-this-device its
@@ -114,6 +121,19 @@ impl QueuedPayload for DownloadRequest {
             crate::storage_moves::unpin_files_on(sql, release_id)?;
         }
         Ok(())
+    }
+
+    /// A move-to-this-device takes a waiting pin's place, so a pin the worker
+    /// picked before that write must not start.
+    fn still_queued_on(&self, sql: &WriteContext<'_>, release_id: &str) -> Result<bool, DbError> {
+        let statement = QueuedDownloadKindParams { release: release_id.to_string() };
+        let kind = bae_store::statement_optional(sql, &statement)?.map(|row| row.kind);
+        let picked = match self {
+            Self::Pin => "pin",
+            #[cfg(desktop)]
+            Self::MoveToThisDevice { .. } => "move_to_this_device",
+        };
+        Ok(kind.as_deref() == Some(picked))
     }
 }
 
@@ -340,6 +360,17 @@ pub(crate) fn activate_queued_release_on<P: QueuedPayload>(
     Ok(P::activate_on(sql, release_id)? > 0)
 }
 
+/// [`activate_queued_release_on`] for the work the worker picked: `false` also
+/// when the release's entry no longer does what `picked` says.
+pub(crate) fn activate_picked_release_on<P: QueuedPayload>(
+    sql: &WriteContext<'_>,
+    release_id: &str,
+    picked: &P,
+) -> Result<bool, DbError> {
+    Ok(picked.still_queued_on(sql, release_id)?
+        && activate_queued_release_on::<P>(sql, release_id)?)
+}
+
 /// The active entry for `release_id` finished: it leaves the queue.
 /// `false` when it had already left, cancelled while it ran.
 pub(crate) fn finish_queued_release_on<P: QueuedPayload>(
@@ -416,11 +447,10 @@ pub(crate) fn cancel_queued_release_on<P: QueuedPayload>(
 
 /// Queue to move to this device into `target_dir`, in the order given, each of
 /// `release_ids` that still offers Move to This Device, in one write that
-/// decides which, and return the releases it queued. The write skips one that
-/// already waits in the download queue and turns one whose download failed
-/// into this move-to-this-device in its place. Whether coven moves a release's
-/// files is coven's to say when the move runs: it refuses a file not in the
-/// cloud, and the entry fails with its reason.
+/// decides which, and return them. The move takes the place of the release's
+/// waiting or failed entry, ending a pin as cancelling it does. Whether coven
+/// moves a release's files is coven's to say when the move runs: it refuses a
+/// file not in the cloud, and the entry fails with its reason.
 #[cfg(desktop)]
 pub(crate) fn enqueue_moves_to_this_device_on(
     sql: &WriteContext<'_>,
@@ -433,18 +463,15 @@ pub(crate) fn enqueue_moves_to_this_device_on(
         release_ids,
         bae_types::release_storage::ReleaseStorageAction::MoveToThisDevice,
     )?;
-    let mut queued = Vec::with_capacity(offered.len());
-    for release_id in offered {
-        let rows = sql.run(&writes::QueueMoveToThisDeviceParams {
+    for release_id in &offered {
+        DownloadRequest::cancelling_in(sql, release_id)?;
+        sql.run(&writes::QueueMoveToThisDeviceParams {
             created_at,
-            release: &release_id,
+            release: release_id,
             target_dir: coven::path_bytes(target_dir),
         })?;
-        if rows > 0 {
-            queued.push(release_id);
-        }
     }
-    Ok(queued)
+    Ok(offered)
 }
 
 /// Empty the export and save queue and let it run: what the library opens

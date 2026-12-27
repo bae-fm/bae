@@ -267,7 +267,7 @@ extension StorageManagerActionTests {
     }
 
     @Test("Unpin that runs on no release says so")
-    func anActionThatRanOnNoReleaseSaysSo() async throws {
+    func anUnpinThatRanOnNoReleaseSaysSo() async throws {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
                 run.handle.fakeTransfers.storageActionsRunOnNothing.change {
@@ -293,6 +293,7 @@ extension StorageManagerActionTests {
                 let alert = try #require(run.window.attachedSheet)
                 let words = try run.alertWords(in: alert)
                 #expect(words.contains(Self.nothingChanged), "\(words)")
+                #expect(run.calls("unpinReleases") == ["[\"rel-row-3\"]"])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -324,6 +325,37 @@ extension StorageManagerActionTests {
                 let alert = try #require(run.window.attachedSheet)
                 let words = try run.alertWords(in: alert)
                 #expect(words.contains(Self.nothingChanged), "\(words)")
+                #expect(run.calls("uploadReleases") == ["[\"rel-row-1\"]"])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Move to This Mac that runs on no release says so")
+    func aMoveToThisDeviceThatRanOnNoReleaseSaysSo() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                run.handle.fakeTransfers.storageActionsRunOnNothing.change {
+                    $0 = true
+                }
+                let folder = try Self.folder(run)
+                run.panels.answer = .choose(folder)
+                try await Self.openMenu(ofRow: 2, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.refuseMoveToThisMac),
+                    settling: "the alert to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    try await run.chooseInMenu("Move to This Mac…")
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains(Self.nothingChanged), "\(words)")
+                #expect(
+                    run.calls("moveReleasesToThisDevice") == [
+                        "[\"rel-row-3\"], \(folder.path)"
+                    ]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

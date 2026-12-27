@@ -484,6 +484,10 @@ extension AlbumDetailView {
                 try await transition()
             }
             catch is CancellationError {}
+            catch let error as StorageActionDidNothing {
+                // No transfer ran, so none failed.
+                uiStore.showError(error)
+            }
             catch {
                 uiStore.showError(
                     error,
