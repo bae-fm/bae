@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
@@ -63,7 +64,7 @@ extension ShotScene {
         return component(id, width: 842, height: 240, images: images) {
             let backing = boardLibraryBacking(uiStore: UiStore())
             MacPlaylistPage(
-                head: .read(
+                head: .loaded(
                     BridgePlaylistHead(summary: summary, empty: true)
                 )
             )

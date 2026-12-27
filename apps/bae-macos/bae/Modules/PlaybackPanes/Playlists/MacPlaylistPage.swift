@@ -26,14 +26,14 @@ struct MacPlaylistPageContainer: View {
 
     /// The failure of the head's read, or else the head as the read last
     /// delivered it, once the read has delivered the open playlist.
-    private var head: MacPlaylistPage.Head? {
+    private var head: SectionLoad<BridgePlaylistHead> {
         let read = libraryProjections.playlistHead
         if let error = read.error {
             return .failed(error)
         }
         guard let value = read.value, value.summary.card.id == playlistId
-        else { return nil }
-        return .read(value)
+        else { return .loading }
+        return .loaded(value)
     }
 }
 
@@ -42,17 +42,11 @@ struct MacPlaylistPageContainer: View {
 /// order. Where the read of the head failed, the page says so in the head's
 /// place and shows no track.
 struct MacPlaylistPage: View {
-    /// What the read of the playlist's head gave.
-    enum Head {
-        case read(BridgePlaylistHead)
-        case failed(DisplayError)
-    }
-
     @CountsBody(MacPlaylistPage.self)
     private var countsBody
 
-    /// nil until the read of the head answers or fails.
-    let head: Head?
+    /// What the read of the playlist's head gave.
+    let head: SectionLoad<BridgePlaylistHead>
 
     @Environment(\.commandCount)
     private var commandCount
@@ -74,7 +68,7 @@ struct MacPlaylistPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.section) {
                 switch head {
-                case .read(let head):
+                case .loaded(let head):
                     MacPlaylistHeader(
                         summary: head.summary,
                         deleting: $deleting
@@ -87,7 +81,7 @@ struct MacPlaylistPage: View {
                     )
                 case .failed(let error):
                     MacLibraryReadFailure(error: error, retry: nil)
-                case nil:
+                case .loading:
                     // The read is local: until it answers or fails, nothing
                     // shows.
                     EmptyView()
