@@ -22,6 +22,17 @@ use super::*;
 use crate::tests::{counted, install_test_appearance};
 
 #[test]
+fn a_notices_causes_cut_a_url_to_its_host() {
+    let strings = Strings::new(
+        LocalePreferences::default().resolve(),
+        MessageBugs::new(|detail| panic!("{detail}")),
+    );
+    let cause = io::Error::other("Could not reach https://example.com/path?token=secret");
+    let notice = NoticeCopy::from_reopen_failure(&strings, ReopenFailure::Window(&cause));
+    assert_eq!(notice.cause.as_deref(), Some("Could not reach https://example.com/…"));
+}
+
+#[test]
 fn launch_notice_names_the_edition_and_explains_uncertain_delivery() {
     let locales =
         LocalePreferences { languages: vec!["pl".into()], ..Default::default() }.resolve();

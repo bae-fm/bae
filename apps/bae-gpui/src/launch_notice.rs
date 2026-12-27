@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::GpuiWindowTheme,
+    CauseChain,
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -93,8 +94,8 @@ pub(super) fn show_folder_without_library(
 }
 
 pub(super) enum ReopenFailure<'a> {
-    ListenerStopped(&'a dyn Error),
-    Window(&'a dyn Error),
+    ListenerStopped(&'a (dyn Error + 'static)),
+    Window(&'a (dyn Error + 'static)),
 }
 
 pub(super) fn show_reopen_error(
@@ -138,7 +139,7 @@ pub(super) fn show_media_failure(
     cx: &mut App,
     edition: Edition,
     strings: &gpui::Entity<Strings>,
-    error: &dyn Error,
+    error: &(dyn Error + 'static),
 ) {
     let strings = strings.read(cx);
     let copy = NoticeCopy::new(
@@ -211,7 +212,7 @@ fn notice_root(
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub enum ShotLaunchFailure<'a> {
     Launch(&'a LaunchError),
-    ListenerStopped(&'a dyn Error),
+    ListenerStopped(&'a (dyn Error + 'static)),
     FailedUpdate { version: &'a str },
 }
 
@@ -320,7 +321,7 @@ impl NoticeCopy {
     }
 
     /// Add `words`, which say that the dismissal was not saved, with `error` among the details.
-    fn say_not_saved(&mut self, words: &str, error: &dyn Error) {
+    fn say_not_saved(&mut self, words: &str, error: &(dyn Error + 'static)) {
         self.recovery = format!("{}\n\n{words}", self.recovery).into();
         let causes = error_causes(error);
         self.cause = Some(match &self.cause {
@@ -347,14 +348,9 @@ impl NoticeCopy {
     }
 }
 
-pub(crate) fn error_causes(error: &dyn Error) -> SharedString {
-    let mut lines = Vec::new();
-    let mut current = Some(error);
-    while let Some(cause) = current {
-        lines.push(cause.to_string());
-        current = cause.source();
-    }
-    lines.join("\n").into()
+/// `error` and each of its causes on a line of its own, as a notice shows and copies them.
+pub(crate) fn error_causes(error: &(dyn Error + 'static)) -> SharedString {
+    format!("{:#}", CauseChain(error)).into()
 }
 
 struct LaunchNotice {

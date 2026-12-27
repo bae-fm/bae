@@ -1824,6 +1824,7 @@ reason = "AppKit's secure field refuses Copy and Cut, and a GPUI password field 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/src/launch_notice_tests.rs::a_notices_causes_cut_a_url_to_its_host",
     "apps/bae-gpui/src/launch_notice_tests.rs::an_open_notice_follows_a_chosen_appearance",
     "apps/bae-gpui/src/launch_notice_tests.rs::launch_close_dismisses_the_notice",
     "apps/bae-gpui/src/launch_notice_tests.rs::launch_copy_copies_the_causes",
