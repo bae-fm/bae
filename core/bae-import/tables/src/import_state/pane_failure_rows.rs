@@ -3,7 +3,7 @@
 //! device's library holds.
 
 use super::*;
-use bae_diagnostics::{category_column, category_of, UiError};
+use bae_diagnostics::{category_column, UiError};
 use bae_import_base::PaneCommand;
 use bae_import_base::PaneFailure;
 use bae_store::WriteStatements as _;
@@ -65,9 +65,10 @@ pub fn pane_failure_of(
     category: &str,
     detail: String,
 ) -> Result<PaneFailure, DbError> {
-    let category = category_of(category)
-        .map_err(|unread| DbError::unreadable("import_candidate_pane_failure.category", unread))?;
-    Ok(PaneFailure { command: command_of(command)?, error: UiError::diagnostic(category, detail) })
+    Ok(PaneFailure {
+        command: command_of(command)?,
+        error: error_of(detail, category, "import_candidate_pane_failure.category")?,
+    })
 }
 
 coven::write!(
