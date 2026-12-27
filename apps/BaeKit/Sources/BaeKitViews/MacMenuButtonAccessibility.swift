@@ -65,6 +65,13 @@ import BaeKit
                 .popUpButton
             }
 
+            /// The button's place. This view stands in for the button outside
+            /// the window, and SwiftUI on macOS 27.0 gives it no place of its
+            /// own in a lazy stack.
+            override func accessibilityFrame() -> NSRect {
+                presentation.anchor.screenFrame ?? super.accessibilityFrame()
+            }
+
             override func isAccessibilityExpanded() -> Bool {
                 presentation.session?.isOpen ?? false
             }
