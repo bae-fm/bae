@@ -141,7 +141,12 @@ struct MacImportSidebarTests {
             try await second.moveTheRowsDown()
             try HostedInput.click(row: 0, in: second.table, count: 2)
 
-            #expect(second.opened.map(\.albumId) == ["album"])
+            #expect(
+                second.opened.map(\.albumId) == ["album"],
+                second.drawsImportedRelease(at: 0)
+                    ? "AppKit sent the table no double action"
+                    : "the double action found no imported release on the row"
+            )
         }
     }
 
@@ -167,9 +172,9 @@ struct MacImportSidebarTests {
     }
 
     /// Open the Import screen over `rows`, and a second table
-    /// of its list in a focused window. The screen's own table draws each
-    /// delivery at once, so a case that clicks a row the list has moved
-    /// clicks the second table, which draws what it was last told to.
+    /// of its list. The screen's own table draws each delivery at once, so a
+    /// case that clicks a row the list has moved clicks the second table,
+    /// which draws what it was last told to.
     static func openSecondTable(
         rows: [BridgeImportListItem] = [imported("Release 01", as: "album")],
         _ body: (SecondTable) async throws -> Void
@@ -190,11 +195,9 @@ struct MacImportSidebarTests {
             let second = try SecondTable(in: run, rows: rows)
             defer { second.close() }
             second.window.layoutIfNeeded()
+            second.window.orderFront(nil)
 
-            try await run.withKeyFocus {
-                try await run.focus(second.window)
-                try await body(second)
-            }
+            try await body(second)
         }
     }
 
@@ -297,6 +300,12 @@ struct MacImportSidebarTests {
 
 /// A table of the screen's list in a window of its own, which draws the rows
 /// the list holds now and nothing that arrives later.
+///
+/// AppKit's table drops a press in a window that can become key and is not,
+/// and another process can take the Mac's key focus at any moment, even during
+/// a test's foreground turn: macOS opens a panel that does so while it checks a
+/// new program. This window can never become key, so its table takes each press
+/// and the test needs no key focus.
 @MainActor
 final class SecondTable {
     let table = ImportCandidateTableView()
@@ -323,7 +332,7 @@ final class SecondTable {
             frame: NSRect(x: 0, y: 0, width: 400, height: 300)
         )
         scroll.documentView = table
-        window = NSWindow(
+        window = SnapshotTestWindow(
             contentRect: scroll.frame,
             styleMask: [.titled],
             backing: .buffered,
@@ -332,6 +341,7 @@ final class SecondTable {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         window.contentView = scroll
+        try LeasedDisplay.put(window)
         let coordinator = ImportCandidateTableCoordinator(
             list: shown.list,
             importStore: shown.importStore,
@@ -365,6 +375,13 @@ final class SecondTable {
             revealing: false
         )
         self.coordinator = coordinator
+    }
+
+    /// Whether `row`'s cell draws an imported release.
+    func drawsImportedRelease(at row: Int) -> Bool {
+        let cell = table.view(atColumn: 0, row: row, makeIfNecessary: false)
+        return (cell as? ImportListEntryCell)?.shownItem?.triageRow?
+            .importedRelease != nil
     }
 
     /// The selections written to core, in order.
