@@ -443,7 +443,9 @@
                     let members = person.members[section] ?? []
                     return .personMembers(
                         rows: members,
-                        count: UInt64(members.count)
+                        count: UInt64(members.count),
+                        discogsPage: nil,
+                        seeAllDiscogsPage: nil
                     )
                 case .albums, .role:
                     let albums = person.albums[section] ?? []
@@ -670,17 +672,22 @@
         /// Makes the section `section` of the page of `personId`, Members or
         /// Member of, list `members`, which its open reads then owe. `count`
         /// is how many people the section has where `members` are only its
-        /// first ones.
+        /// first ones. `discogsPage` and `seeAllDiscogsPage` are where the
+        /// section's Discogs notice leads on the page and over the whole list.
         public func publishPersonMembers(
             _ members: [BridgePersonMember],
             of section: BridgePersonSectionKind,
             personId: String,
-            count: Int? = nil
+            count: Int? = nil,
+            discogsPage: URL? = nil,
+            seeAllDiscogsPage: URL? = nil
         ) {
             lists.publish(
                 .personMembers(
                     rows: members,
-                    count: UInt64(count ?? members.count)
+                    count: UInt64(count ?? members.count),
+                    discogsPage: discogsPage,
+                    seeAllDiscogsPage: seeAllDiscogsPage
                 ),
                 of: .personSection(personId: personId, section: section)
             )

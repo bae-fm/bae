@@ -10,10 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
+import fm.bae.app.data.PersonSectionEnd
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
 import fm.bae.app.ui.RowsFollowed
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.PageErrorNotice
@@ -21,6 +23,7 @@ import fm.bae.app.ui.navigation.PersonSeeAll
 import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /**
  * One section of a person's page, whole: the section's rows in the page's place, titled with the section's name and
@@ -74,6 +77,11 @@ fun PersonSeeAllScreen(
                     ) { index ->
                         val row = rows.rowAt(index)
                         if (row == null) AndroidLibraryRowPlaceholder(inset = true) else PersonRowContent(row, opens)
+                    }
+                    (rows.sectionEnd as? PersonSectionEnd.Members)?.discogs?.seeAll?.let { page ->
+                        item(key = "discogs-notice") {
+                            AndroidDiscogsDataNotice(words = bridgeDiscogsDataNotice(), page = page)
+                        }
                     }
                 }
             }

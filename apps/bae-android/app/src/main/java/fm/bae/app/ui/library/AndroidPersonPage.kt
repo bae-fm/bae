@@ -80,6 +80,8 @@ class PersonSectionShown(
     val rowAt: (Int) -> PersonRow?,
     /** How many places the page lays out of the section. */
     val positions: () -> Int,
+    /** The page the notice about data from Discogs under the section's rows opens, while it shows any. */
+    val discogsPage: () -> Uri?,
 ) {
     val kind: BridgePersonSectionKind get() = section.kind
 }
@@ -149,6 +151,11 @@ fun AndroidPersonPage(
             ) { index ->
                 val row = section.rowAt(index)
                 if (row == null) AndroidLibraryRowPlaceholder(inset = true) else PersonRowContent(row, opens)
+            }
+            section.discogsPage()?.let { page ->
+                item(key = "discogs-${section.title}") {
+                    AndroidDiscogsDataNotice(words = discogsDataNotice(), page = page)
+                }
             }
         }
         shownLinks?.let { links ->

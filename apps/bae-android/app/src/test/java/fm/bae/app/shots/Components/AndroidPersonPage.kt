@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,6 +59,7 @@ class AndroidPersonPageShots : BaeBoardShot() {
                                 previewPersonMember("Northlight String Quartet", "Piano", withPicture = true),
                                 previewPersonMember("The Low Hours", "Voice and piano", withPicture = false),
                             ),
+                            discogsPage = Uri.parse("https://example.test/discogs"),
                         ),
                     ),
             )
@@ -129,6 +131,7 @@ private fun Page(
                 opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
                 onSeeAll = {},
                 onOpenLink = {},
+                discogsDataNotice = shotWording.discogsDataNotice,
             )
         }
     }

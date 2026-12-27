@@ -158,7 +158,12 @@ fn members_section(members: &[(&str, &str)]) -> Section {
     Section {
         kind: BridgePersonSectionKind::Members,
         count: rows.len() as u64,
-        rows: BridgePeopleListRows::PersonMembers { count: rows.len() as u64, rows },
+        rows: BridgePeopleListRows::PersonMembers {
+            count: rows.len() as u64,
+            rows,
+            discogs_page: None,
+            see_all_discogs_page: None,
+        },
     }
 }
 

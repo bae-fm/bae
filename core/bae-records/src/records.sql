@@ -208,12 +208,13 @@ CREATE INDEX IF NOT EXISTS idx_person_links_text ON person_links (person_id, lan
 -- A band's members (§2.3): one row for each person who is or was a member of
 -- a band, both rows of `people`. `instruments` is a JSON array of what the
 -- member plays in the band, each a non-empty text, `[]` when the catalog names
--- none. A member the library has no other credit for is still an artist, kept
+-- none. `catalog` is the catalog of the lookup that wrote the row last. A member the library has no other credit for is still an artist, kept
 -- while a row names it as a member or a band.
 CREATE TABLE IF NOT EXISTS person_members (
     band_id TEXT NOT NULL,
     member_id TEXT NOT NULL,
     instruments TEXT NOT NULL CHECK (json_valid(instruments) AND json_type(instruments) = 'array'),
+    catalog TEXT NOT NULL CHECK (catalog IN ('musicbrainz', 'discogs')),
     PRIMARY KEY (band_id, member_id),
     CHECK (band_id <> member_id),
     FOREIGN KEY (band_id) REFERENCES people (id) ON DELETE CASCADE,

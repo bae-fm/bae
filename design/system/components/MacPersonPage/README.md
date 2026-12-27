@@ -6,6 +6,6 @@ A long section shows two rows of tiles or five rows, and See all in its heading 
 
 A click on a link opens the site at once for Wikipedia, Wikidata, Discogs and MusicBrainz; for any other site an alert asks first (Open link?).
 
-When the bio or the picture is from Discogs, `discogsNotice` draws `MacDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`.
+When the bio or the picture is from Discogs, `discogsNotice` draws `MacDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`. Members and Member of end with `MacDiscogsDataNotice` when Discogs named a membership they show.
 
 **In the code:** macOS: `MacPersonPage` (`apps/bae-macos/bae/Modules/LibraryBrowse/MacPersonPage.swift`), in `MacBrowseSplit`.

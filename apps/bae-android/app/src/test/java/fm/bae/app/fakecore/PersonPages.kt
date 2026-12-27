@@ -115,7 +115,7 @@ internal class PersonSectionReads {
                 }
 
                 BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
-                    BridgePeopleListRows.PersonMembers(emptyList(), 0uL)
+                    BridgePeopleListRows.PersonMembers(emptyList(), 0uL, null, null)
                 }
             }
         val size =
@@ -917,7 +917,7 @@ internal class PersonPages(
                             } else {
                                 PersonSectionModel(
                                     BridgePersonSection(kind, count, count, 5uL, false),
-                                    BridgePeopleListRows.PersonMembers(members, count),
+                                    BridgePeopleListRows.PersonMembers(members, count, null, null),
                                 )
                             }
                         }

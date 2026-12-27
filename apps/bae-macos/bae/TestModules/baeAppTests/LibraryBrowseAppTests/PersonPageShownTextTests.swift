@@ -158,4 +158,83 @@ struct PersonPageShownTextTests {
             )
         }
     }
+
+    @Test("The notice under a band's members opens the page with the data")
+    func theMembersDiscogsNoticeOpensThePageWithTheData() async throws {
+        let page = "https://www.discogs.com/artist/1"
+        let url = try #require(URL(string: page))
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [Self.members(of: 1)]
+        }
+        handle.fakePeople.publishPersonMembers(
+            [Self.member],
+            of: .members,
+            personId: FakePeopleState.personId("Artist"),
+            discogsPage: url
+        )
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Members")
+            let notice = try run.enabledElement(
+                named: bridgeDiscogsDataNotice()
+            )
+            try await run.withKeyFocus {
+                try await run.interact(.personPage(.openDiscogsNotice)) {
+                    try run.clickWords(of: notice)
+                } check: {
+                    #expect(
+                        run.openedLinks.addresses.map(\.absoluteString) == [
+                            page
+                        ]
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("See all shows the notice for members the page does not show")
+    func seeAllHasTheNoticeForMembersThePageDoesNotShow() async throws {
+        let url = try #require(
+            URL(string: "https://www.discogs.com/artist/1")
+        )
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [Self.members(of: 7)]
+        }
+        handle.fakePeople.publishPersonMembers(
+            [Self.member],
+            of: .members,
+            personId: FakePeopleState.personId("Artist"),
+            count: 7,
+            seeAllDiscogsPage: url
+        )
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Members")
+            try await run.settled()
+            #expect(
+                !(try run.layerWords(in: run.window))
+                    .contains(bridgeDiscogsDataNotice())
+            )
+            try run.pressElement(of: .link) { $0 == "See all" }
+            try await run.settled()
+            _ = try run.enabledElement(named: bridgeDiscogsDataNotice())
+        }
+    }
+
+    private static let member = BridgePersonMember(
+        personId: "member",
+        name: "Member",
+        picture: nil,
+        instruments: []
+    )
+
+    /// A *Members* section of `count` people, of whom the page shows five at
+    /// most.
+    private static func members(of count: UInt64) -> BridgePersonSection {
+        BridgePersonSection(
+            kind: .members,
+            count: count,
+            shown: min(count, 5),
+            most: 5,
+            showsSeeAll: count > 5
+        )
+    }
 }

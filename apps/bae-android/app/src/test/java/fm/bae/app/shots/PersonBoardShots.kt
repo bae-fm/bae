@@ -365,6 +365,7 @@ private fun section(
     title: String,
     rows: List<PersonRow?>,
     count: Int = rows.size,
+    discogsPage: Uri? = null,
 ) = PersonSectionShown(
     section =
         BridgePersonSection(
@@ -378,6 +379,7 @@ private fun section(
     failure = null,
     rowAt = { rows.getOrNull(it) },
     positions = { rows.size },
+    discogsPage = { discogsPage },
 )
 
 private val roleAlbums = BridgePersonSectionKind.Albums
@@ -657,6 +659,7 @@ private val northlight =
                         member("Petter Holm", "Viola", withPicture = false),
                         member("Saga Lind", "Cello", withPicture = false),
                     ),
+                    discogsPage = Uri.parse("https://example.test/discogs"),
                 ),
                 section(BridgePersonSectionKind.Albums, "Albums", albums(listOf("Bowed Light" to 2001))),
                 section(roleGuitar, "Strings", albums(listOf("Glass Weather" to 2003), line = "Juno Vale")),
@@ -684,7 +687,8 @@ internal fun previewPersonSection(
     title: String,
     rows: List<PersonRow?>,
     count: Int = rows.size,
-) = section(kind, title, rows, count)
+    discogsPage: Uri? = null,
+) = section(kind, title, rows, count, discogsPage)
 
 internal fun previewPersonAlbums(
     titles: List<Pair<String, Int>>,

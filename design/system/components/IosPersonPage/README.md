@@ -4,6 +4,6 @@ A person's page on iOS, for an artist, a composer or any credited person, inside
 
 A long section shows five rows and See all in its heading (`seeAll`). A person bae has no picture of draws an empty round picture (`noImage`). `scrolled` draws the page scrolled that many points, with `pinned` (`Works:2`) the section heading held under the bar while its rows scroll; the bar shows the person's small picture and name at a strength in step with how much of the header is gone (`titlePicture` and `titleStrength` of `IosDetailScreen`).
 
-When the bio or the picture is from Discogs, `discogsNotice` draws `IosDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`.
+When the bio or the picture is from Discogs, `discogsNotice` draws `IosDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`. Members and Member of end with `IosDiscogsDataNotice` when Discogs named a membership they show.
 
 **In the code:** iOS: `IosPersonPage` (`apps/bae-ios/bae/Modules/IosComponents/IosPersonPage.swift`), which `IosLibraryPerson` fills.

@@ -1,5 +1,6 @@
 package fm.bae.app.data
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,11 +25,26 @@ sealed interface PersonSectionEnd {
         val rows: Int,
     ) : PersonSectionEnd
 
-    /** The section has [rows] rows. */
+    /** An album or role section of [rows] albums. */
     data class Listed(
         val rows: Int,
     ) : PersonSectionEnd
+
+    /** A membership section of [rows] people, with where its Discogs data notice leads. */
+    data class Members(
+        val rows: Int,
+        val discogs: MembershipDiscogsPages,
+    ) : PersonSectionEnd
 }
+
+/**
+ * The pages a membership section's Discogs data notice opens, one for each view of the section; null where the view
+ * shows no membership Discogs named. [personPage] is for the rows the person's page shows, [seeAll] for the whole list.
+ */
+data class MembershipDiscogsPages(
+    val personPage: Uri? = null,
+    val seeAll: Uri? = null,
+)
 
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].

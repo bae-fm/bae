@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import android.net.Uri
 import fm.bae.app.BAND_MEMBER
 import fm.bae.app.BROWSE_ALBUMS
 import fm.bae.app.BROWSE_WORKS
@@ -86,11 +87,14 @@ internal object PeopleLibrary {
     fun memberSection(
         kind: BridgePersonSectionKind,
         name: String,
+        discogsPage: Uri? = null,
     ) = PersonSectionModel(
         section(kind, 1, shown = 1, most = 5),
         BridgePeopleListRows.PersonMembers(
             listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano"))),
             1uL,
+            discogsPage,
+            discogsPage,
         ),
     )
 

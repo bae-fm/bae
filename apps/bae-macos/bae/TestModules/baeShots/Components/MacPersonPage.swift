@@ -51,23 +51,26 @@ extension ShotScene {
         ),
         personPageComponent(
             "mac.component.person-page.members",
-            previewPerson(sections: [
-                BoardPerson.Section(
-                    kind: .memberOf,
-                    count: 2,
-                    members: [
-                        BoardPerson.Member(
-                            "Northlight String Quartet",
-                            "Piano"
-                        ),
-                        BoardPerson.Member(
-                            "The Low Hours",
-                            "Voice and piano",
-                            hasPicture: false
-                        ),
-                    ]
-                )
-            ]),
+            previewPerson(
+                sections: [
+                    BoardPerson.Section(
+                        kind: .memberOf,
+                        count: 2,
+                        members: [
+                            BoardPerson.Member(
+                                "Northlight String Quartet",
+                                "Piano"
+                            ),
+                            BoardPerson.Member(
+                                "The Low Hours",
+                                "Voice and piano",
+                                hasPicture: false
+                            ),
+                        ]
+                    )
+                ],
+                membersFromDiscogs: true
+            ),
             height: 560,
             shows: "The Low Hours"
         ),
@@ -108,7 +111,8 @@ extension ShotScene {
     /// Juno Vale as the preview's rows draw them.
     private static func previewPerson(
         sections: [BoardPerson.Section] = [],
-        hasPicture: Bool = true
+        hasPicture: Bool = true,
+        membersFromDiscogs: Bool = false
     ) -> BoardPerson {
         BoardPerson(
             name: BoardPerson.juno.name,
@@ -117,7 +121,8 @@ extension ShotScene {
             composer: false,
             list: [],
             sections: sections,
-            hasPicture: hasPicture
+            hasPicture: hasPicture,
+            membersFromDiscogs: membersFromDiscogs
         )
     }
 

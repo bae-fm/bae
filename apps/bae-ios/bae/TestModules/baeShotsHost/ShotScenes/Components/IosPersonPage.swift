@@ -19,6 +19,7 @@ extension ShotScene {
             Section {
                 memberRow("Northlight String Quartet", "Piano")
                 memberRow("The Low Hours", "Voice and piano", missing: true)
+                IosDiscogsDataNotice(page: BoardDetails.discogsPage)
             } header: {
                 IosListHeading(Text("Member of"), pinned: true, count: 2)
             }

@@ -1,22 +1,24 @@
 //! A band's members (§2.3): rows between two artists, each with what the
-//! member plays in the band. A catalog states them (MusicBrainz' member-of-band
-//! relationships with their instruments, else Discogs' members and groups), and
-//! a person's fill stores what one catalog says about one artist, finding each
-//! artist it names by its catalog id as a credit's artist is found. An artist a
-//! membership names is kept while the membership is, however few credits it
-//! has.
+//! member plays in the band and the catalog that named it. A catalog states
+//! them (MusicBrainz' member-of-band relationships with their instruments,
+//! else Discogs' members and groups), and a person's fill stores what one
+//! catalog says about one artist, finding each artist it names by its catalog
+//! id as a credit's artist is found. An artist a membership names is kept while
+//! the membership is, however few credits it has.
 
 use super::*;
+use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_store::WriteStatements as _;
 use std::collections::BTreeMap;
 
 /// The other artist of a membership a catalog names, as a credit carrying the
-/// catalog's id for it, and what the member plays there.
+/// catalog's id for it, what the member plays there and the catalog.
 #[derive(Debug, Clone)]
 pub(super) struct MembershipCredit {
     credit: DbPerson,
     instruments: Vec<String>,
+    catalog: LookupCatalog,
 }
 
 impl MembershipCredit {
@@ -34,6 +36,7 @@ impl MembershipCredit {
                 created_at: now,
             },
             instruments: membership.instruments.clone(),
+            catalog: membership.catalog,
         }
     }
 
@@ -66,21 +69,31 @@ coven::write!(
 );
 
 coven::write!(
-    InsertMembership(band: &'p str, member: &'p str, instruments: &'p str),
-    "INSERT INTO person_members (band_id, member_id, instruments) VALUES (:band, :member, :instruments)"
+    InsertMembership(band: &'p str, member: &'p str, instruments: &'p str, catalog: &'p str),
+    r#"
+    INSERT INTO person_members (band_id, member_id, instruments, catalog)
+    VALUES (:band, :member, :instruments, :catalog)
+"#
 );
 
 // Each membership as the artists it is between show: the band and the member
-// each as the artist it shows as (§2.3), with what the member plays. A
+// each as the artist it shows as (§2.3), with what the member plays and whether
+// Discogs named it. A
 // membership of an artist merged into another counts for the survivor, and
 // one a merge makes of an artist with itself is none. Two memberships of one
 // pair of survivors are two rows.
 coven::fragment!(
-    ShownMembership complete { shown_band: String, shown_member: String, shown_instruments: String },
+    ShownMembership complete {
+        shown_band: String,
+        shown_member: String,
+        shown_instruments: String,
+        shown_from_discogs: bool
+    },
     r#"
     SELECT band_shown.shown_person_id AS shown_band,
            member_shown.shown_person_id AS shown_member,
-           membership.instruments AS shown_instruments
+           membership.instruments AS shown_instruments,
+           membership.catalog = 'discogs' AS shown_from_discogs
     FROM person_members AS membership
     JOIN person_shown_as AS band_shown ON band_shown.person_id = membership.band_id
     JOIN person_shown_as AS member_shown ON member_shown.person_id = membership.member_id
@@ -91,18 +104,20 @@ coven::fragment!(
 // Each artist at the other end of the memberships of the artist `artist`
 // shows as, one row for each, with the sort key of its name and what it plays
 // in the band, a JSON array of both memberships' instruments when two merged
-// artists hold one: with `as_band`, the members of the band, else the bands
-// of the member.
+// artists hold one, and whether Discogs named any of them: with `as_band`, the
+// members of the band, else the bands of the member.
 coven::fragment!(
     PersonMembershipEntry complete(artist: String, as_band: bool) {
         entry_person: String,
         entry_sort_key: Vec<u8>,
-        entry_instruments: String
+        entry_instruments: String,
+        entry_from_discogs: bool
     },
     r#"
     WITH shown_edge AS (
         SELECT CASE WHEN :as_band THEN edge.shown_member ELSE edge.shown_band END AS counterpart,
-               edge.shown_instruments AS instruments
+               edge.shown_instruments AS instruments,
+               edge.shown_from_discogs AS from_discogs
         FROM @crate::records::person_members::ShownMembership AS edge
         WHERE CASE WHEN :as_band THEN edge.shown_band ELSE edge.shown_member END = (
                   SELECT asked.shown_person_id
@@ -115,7 +130,10 @@ coven::fragment!(
             FROM (SELECT DISTINCT instrument.value AS instrument
                   FROM shown_edge AS same, json_each(same.instruments) AS instrument
                   WHERE same.counterpart = named.id
-                  ORDER BY instrument.value) AS listed) AS entry_instruments
+                  ORDER BY instrument.value) AS listed) AS entry_instruments,
+           EXISTS (SELECT 1 FROM shown_edge AS named_by
+                   WHERE named_by.counterpart = named.id AND named_by.from_discogs)
+               AS entry_from_discogs
     FROM people AS named
     WHERE named.id IN (SELECT picked.counterpart FROM shown_edge AS picked)
 "#
@@ -172,13 +190,13 @@ pub(super) fn store_memberships_on(
     let resolved =
         PersonCredits { credits: &credits, picked: &[] }.resolve_on(sql, GonePicked::Refuse)?;
     resolved.write_on(sql)?;
-    let mut stored: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut stored: BTreeMap<String, (LookupCatalog, Vec<String>)> = BTreeMap::new();
     for (other, id) in others.iter().zip(&resolved.ids) {
         if id == artist {
             tracing::warn!(person_id = %artist, "catalog names an artist as its own member or band");
             continue;
         }
-        let held = stored.entry(id.clone()).or_default();
+        let (_, held) = stored.entry(id.clone()).or_insert_with(|| (other.catalog, Vec::new()));
         held.extend(other.instruments.iter().cloned());
     }
     let before: Vec<String> = match end {
@@ -199,14 +217,15 @@ pub(super) fn store_memberships_on(
         End::Band => sql.run(&DeleteMembersOfBandParams { band: artist })?,
         End::Member => sql.run(&DeleteBandsOfMemberParams { member: artist })?,
     };
-    for (other, instruments) in &stored {
+    for (other, (catalog, instruments)) in &stored {
         let instruments = serde_json::to_string(&stored_instruments(instruments))
             .expect("instruments serialize as JSON");
         let (band, member) = match end {
             End::Band => (artist, other.as_str()),
             End::Member => (other.as_str(), artist),
         };
-        sql.run(&InsertMembershipParams { band, member, instruments: &instruments })?;
+        let catalog = catalog.catalog().as_str();
+        sql.run(&InsertMembershipParams { band, member, instruments: &instruments, catalog })?;
     }
     for left in before.iter().filter(|id| !stored.contains_key(*id)) {
         super::emptied::delete_uncredited_person(sql, left)?;

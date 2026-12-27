@@ -301,9 +301,17 @@ private fun rememberSectionShown(
     // policy is what keeps an equal number from counting as a change to the list, whose content is derived from it.
     val positions =
         remember(store, section) { derivedStateOf(structuralEqualityPolicy()) { store.positionsLaidOut(section) } }
+    // Derived with the same policy, so that the list's items run again only when the notice comes, goes or leads
+    // elsewhere.
+    val discogsPage =
+        remember(store) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                (store.sectionEnd as? PersonSectionEnd.Members)?.discogs?.personPage
+            }
+        }
     // Kept while the section is the same, so that its heading does not run again as the page's other reads answer.
     return remember(store, section, title, failure) {
-        PersonSectionShown(section, title, failure, store::rowAt, positions::value)
+        PersonSectionShown(section, title, failure, store::rowAt, positions::value, discogsPage::value)
     }
 }
 
@@ -317,6 +325,7 @@ private fun PersonSectionPageStore.positionsLaidOut(section: BridgePersonSection
         null -> section.shown.toInt()
         is PersonSectionEnd.Shown -> end.rows
         is PersonSectionEnd.Listed -> minOf(end.rows, section.most.toInt())
+        is PersonSectionEnd.Members -> minOf(end.rows, section.most.toInt())
     }
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */

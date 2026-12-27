@@ -22,6 +22,7 @@ import BaeKitStore
                 @escaping @Sendable (BridgePersonSectionKind)
                 -> [BridgeAlbumAppearance] = { _ in [] },
             members: [BridgePersonMember] = [],
+            membersDiscogs: MembershipDiscogsPages = MembershipDiscogsPages(),
             works: [BridgePersonWork] = []
         ) -> PersonReads {
             let answers = UnansweredCount()
@@ -49,7 +50,10 @@ import BaeKitStore
                     .fixed(
                         members,
                         answers: answers,
-                        sectionEnd: .listed(members.count)
+                        sectionEnd: .members(
+                            members.count,
+                            discogs: membersDiscogs
+                        )
                     )
                 },
                 works: { _ in

@@ -79,6 +79,9 @@ struct BoardPerson {
     /// Whether the person's bio came from Discogs, whose notice the page
     /// shows in its place of a source line.
     var bioFromDiscogs = false
+    /// Whether Discogs named the person's members or bands, which puts its
+    /// notice under them.
+    var membersFromDiscogs = false
 }
 
 extension BoardPerson {
@@ -288,7 +291,8 @@ extension BoardPerson {
                 count: 1,
                 tiles: [Tile("Glass Weather", "Juno Vale", 2003)]
             ),
-        ]
+        ],
+        membersFromDiscogs: true
     )
 
     /// Mara's page after the other spelling of the name merged into it: one
@@ -471,6 +475,10 @@ extension ShotScene {
                         instruments: [member.plays]
                     )
                 },
+            membersDiscogs: MembershipDiscogsPages(
+                personPage: person.membersFromDiscogs ? boardDiscogsPage : nil,
+                seeAll: person.membersFromDiscogs ? boardDiscogsPage : nil
+            ),
             works: workRows(person)
         )
     }

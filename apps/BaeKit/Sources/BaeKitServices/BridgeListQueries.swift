@@ -28,8 +28,28 @@ extension BugReports {
 public enum PersonSectionEnd: Sendable, Equatable {
     /// The page shows the list's first `rows` rows.
     case shown(Int)
-    /// The section has `rows` rows.
+    /// An album or role section of `rows` albums.
     case listed(Int)
+    /// A membership section of `rows` people, with where its Discogs data
+    /// notice leads.
+    case members(Int, discogs: MembershipDiscogsPages)
+}
+
+/// The pages a membership section's Discogs data notice opens, one for each
+/// view of the section; none where the view shows no membership Discogs named.
+public struct MembershipDiscogsPages: Sendable, Equatable {
+    /// For the rows the person's page shows.
+    public let personPage: URL?
+    /// For the section's whole list, which See all shows.
+    public let seeAll: URL?
+
+    public init(
+        personPage: URL? = nil,
+        seeAll: URL? = nil
+    ) {
+        self.personPage = personPage
+        self.seeAll = seeAll
+    }
 }
 
 /// One delivery of a list's view: the rows of the window core keeps around
@@ -581,8 +601,15 @@ extension BridgePeopleListRows {
     /// the rows of a list that is no such section.
     fileprivate var sectionEnd: PersonSectionEnd? {
         switch self {
-        case .albums(_, let count), .personMembers(_, let count):
-            .listed(Int(count))
+        case .albums(_, let count): .listed(Int(count))
+        case .personMembers(_, let count, let personPage, let seeAll):
+            .members(
+                Int(count),
+                discogs: MembershipDiscogsPages(
+                    personPage: personPage,
+                    seeAll: seeAll
+                )
+            )
         case .personWorks(_, let shown): .shown(Int(shown))
         case .composerPage, .artistSearch, .personMerge, .workChildren: nil
         }

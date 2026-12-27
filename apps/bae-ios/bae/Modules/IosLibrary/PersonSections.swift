@@ -208,6 +208,16 @@ private struct PersonMemberRows: View {
     private var open
 
     var body: some View {
+        // The list's container lays its content over one another; a stack
+        // sets the notice under the rows.
+        VStack(alignment: .leading, spacing: 0) {
+            rows
+            IosMembershipDiscogsNotice(list: list, onPersonPage: preview != nil)
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var rows: some View {
         PersonRowList(list: list, preview: preview) { member in
             if let member {
                 IosLibraryRow(
@@ -221,6 +231,24 @@ private struct PersonMemberRows: View {
             }
             else {
                 IosLibraryRowPlaceholder()
+            }
+        }
+    }
+}
+
+/// The notice about Discogs' data under the rows of a membership section, when
+/// Discogs named a membership the view shows.
+private struct IosMembershipDiscogsNotice: View {
+    @CountsBody(IosMembershipDiscogsNotice.self)
+    private var countsBody
+
+    let list: PaginatedList<BridgePersonMember>
+    let onPersonPage: Bool
+
+    var body: some View {
+        Group {
+            if let page = list.discogsNoticePage(onPersonPage: onPersonPage) {
+                IosDiscogsDataNotice(page: page)
             }
         }
         .countsLayout(countsBody)

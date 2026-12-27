@@ -407,7 +407,12 @@ fn a_member_opens_their_page(cx: &mut TestAppContext) {
         picture: None,
         instruments: Vec::new(),
     };
-    let rows = BridgePeopleListRows::PersonMembers { rows: vec![member], count: 1 };
+    let rows = BridgePeopleListRows::PersonMembers {
+        rows: vec![member],
+        count: 1,
+        discogs_page: None,
+        see_all_discogs_page: None,
+    };
     fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
     let mut stage = PersonStage::open(fixtures, cx);
     let row = (Role::Button, "Second Name");
@@ -477,7 +482,12 @@ fn members(first: usize, count: usize) -> BridgePeopleListRows {
             instruments: Vec::new(),
         })
         .collect::<Vec<_>>();
-    BridgePeopleListRows::PersonMembers { count: rows.len() as u64, rows }
+    BridgePeopleListRows::PersonMembers {
+        count: rows.len() as u64,
+        rows,
+        discogs_page: None,
+        see_all_discogs_page: None,
+    }
 }
 
 /// The `count` works numbered from `first` on, each followed by its `parts` parts.
@@ -717,7 +727,12 @@ fn a_first_window_shorter_than_its_section_leaves_the_section_its_places(cx: &mu
     let BridgePeopleListRows::PersonMembers { rows, .. } = members(100, 3) else {
         unreachable!("members gives members");
     };
-    let first = BridgePeopleListRows::PersonMembers { rows, count: 5 };
+    let first = BridgePeopleListRows::PersonMembers {
+        rows,
+        count: 5,
+        discogs_page: None,
+        see_all_discogs_page: None,
+    };
     let mut stage = works_above_bands(members_section(5), first, cx);
     let under = stage.tops("Member of");
     stage.window_answers(list_key(kind), members(100, 5), 0, cx);

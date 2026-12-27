@@ -9,7 +9,7 @@ use bae_store::{DbError, Store, WindowRead};
 const TILE_ROWS_SHOWN: i64 = 2;
 /// How many works the *Works* section shows, and how many rows *Members* and
 /// *Member of* show.
-const ROWS_SHOWN: i64 = 5;
+pub(crate) const ROWS_SHOWN: i64 = 5;
 
 /// One window of an *Albums*, role, *Members* or *Member of* section, with how
 /// many rows the section has, both read on one snapshot.

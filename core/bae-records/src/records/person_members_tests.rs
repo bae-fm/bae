@@ -67,6 +67,36 @@ async fn entries(records: &Records, artist: &str, as_band: bool) -> Vec<(String,
         .collect()
 }
 
+/// Each entry's name, and whether Discogs named the membership.
+async fn from_discogs(records: &Records, artist: &str) -> Vec<(String, bool)> {
+    records
+        .store
+        .read_rows(EntriesOfParams { artist: artist.to_string(), as_band: true })
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.name, row.entry.entry_from_discogs))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_membership_keeps_the_catalog_of_the_lookup_that_wrote_it_last() {
+    let (records, _temp) = library().await;
+    let both = DbPerson { discogs_artist_id: Some("11".to_string()), ..credit("Both Catalogs") };
+    records.find_or_create_people(&[both]).await.unwrap();
+    let from_musicbrainz = member("Both Catalogs", &[]);
+    let from_discogs_catalog = CatalogMembership {
+        catalog: LookupCatalog::Discogs,
+        id: "11".to_string(),
+        name: "Both Catalogs".to_string(),
+        instruments: vec![],
+    };
+    set_band_members(&records, BAND, vec![from_musicbrainz]).await;
+    assert_eq!(from_discogs(&records, BAND).await, [("Both Catalogs".to_string(), false)]);
+    set_band_members(&records, BAND, vec![from_discogs_catalog]).await;
+    assert_eq!(from_discogs(&records, BAND).await, [("Both Catalogs".to_string(), true)]);
+}
+
 fn named(name: &str, instruments: &[&str]) -> (String, Vec<String>) {
     (name.to_string(), instruments.iter().map(|instrument| instrument.to_string()).collect())
 }

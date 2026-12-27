@@ -161,7 +161,9 @@ extension ShotScene {
         let shownText = shot.awaited(PulledValues.fixed(page.shownText))
         let works = personWorks(page, in: shot)
         let sectionAlbums = page.albums.mapValues { listedSection($0, in: shot) }
-        let sectionPeople = page.people.mapValues { listedSection($0, in: shot) }
+        let sectionPeople = page.people.mapValues {
+            membershipSection($0, discogs: page.membersDiscogs, in: shot)
+        }
         shot.library = Library(
             personReads: PersonReads(
                 head: { head },
@@ -201,8 +203,8 @@ extension ShotScene {
         return shot.stage(screen, isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) })
     }
 
-    /// The list of the albums or the people of one section of a person's
-    /// page, which has all of `rows`.
+    /// The list of the albums of one section of a person's page, which has
+    /// all of `rows`.
     private static func listedSection<Row: Sendable>(
         _ rows: [Row],
         in shot: ShotLibrary
@@ -212,6 +214,22 @@ extension ShotScene {
                 rows,
                 answers: shot.answers,
                 sectionEnd: .listed(rows.count)
+            )
+        )
+    }
+
+    /// The list of the members or bands of one section of a person's page,
+    /// which has all of `rows`, with where its Discogs notice leads.
+    private static func membershipSection(
+        _ rows: [BridgePersonMember],
+        discogs: MembershipDiscogsPages,
+        in shot: ShotLibrary
+    ) -> BridgeListQueries<BridgePersonMember> {
+        shot.awaited(
+            BridgeListQueries.fixed(
+                rows,
+                answers: shot.answers,
+                sectionEnd: .members(rows.count, discogs: discogs)
             )
         )
     }

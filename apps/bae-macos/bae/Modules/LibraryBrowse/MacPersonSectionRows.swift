@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import LibraryKit
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -41,13 +42,38 @@ struct MacPersonSectionRows: View {
                     .keptList(albums, section: preview?.kind)
                 }
             case .members(let members):
-                PositionRows(list: members, preview: preview) {
-                    MacPersonMemberRow(row: $0)
+                VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                    PositionRows(list: members, preview: preview) {
+                        MacPersonMemberRow(row: $0)
+                    }
+                    MacMembershipDiscogsNotice(
+                        list: members,
+                        onPersonPage: preview != nil
+                    )
                 }
             case .works(let works):
                 PositionRows(list: works, preview: preview) {
                     MacPersonWorkRow(row: $0)
                 }
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The notice about Discogs' data under the rows of a membership section,
+/// when Discogs named a membership the view shows.
+private struct MacMembershipDiscogsNotice: View {
+    @CountsBody(MacMembershipDiscogsNotice.self)
+    private var countsBody
+
+    let list: PaginatedList<BridgePersonMember>
+    let onPersonPage: Bool
+
+    var body: some View {
+        Group {
+            if let page = list.discogsNoticePage(onPersonPage: onPersonPage) {
+                MacDiscogsDataNotice(page: page)
             }
         }
         .countsLayout(countsBody)

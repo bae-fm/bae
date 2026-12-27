@@ -536,9 +536,12 @@ pub(super) fn below(
             above.extend(rows);
             Albums { rows: above, count: added + count }
         }
-        (PersonMembers { rows: mut above, count: added }, PersonMembers { rows, count }) => {
+        (
+            PersonMembers { rows: mut above, count: added, .. },
+            PersonMembers { rows, count, discogs_page, see_all_discogs_page },
+        ) => {
             above.extend(rows);
-            PersonMembers { rows: above, count: added + count }
+            PersonMembers { rows: above, count: added + count, discogs_page, see_all_discogs_page }
         }
         (PersonWorks { rows: mut above, .. }, PersonWorks { rows, shown }) => {
             above.extend(rows);

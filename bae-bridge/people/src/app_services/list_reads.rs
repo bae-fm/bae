@@ -378,9 +378,18 @@ impl PeopleServices {
                 side,
                 window,
             ),
-            |crate::reads::person_page::SectionWindow { read, count }| {
+            |crate::reads::person_members::PersonMemberSectionWindow {
+                 section: crate::reads::person_page::SectionWindow { read, count },
+                 discogs_page,
+                 see_all_discogs_page,
+             }| {
                 crate::lists::ListWindowValue::of(read, |rows| {
-                    crate::lists::ListRows::PersonMembers { rows, count }
+                    crate::lists::ListRows::PersonMembers {
+                        rows,
+                        count,
+                        discogs_page,
+                        see_all_discogs_page,
+                    }
                 })
             },
         )

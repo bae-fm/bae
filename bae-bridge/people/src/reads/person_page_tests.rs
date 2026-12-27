@@ -432,6 +432,7 @@ async fn first_member(db: &Store) -> String {
     .expect("the query stays open")
     .result
     .unwrap()
+    .section
     .read
     .rows
     .remove(0)

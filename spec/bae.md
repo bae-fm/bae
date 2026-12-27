@@ -1804,7 +1804,13 @@ name as the header scrolls under it (§2.1, *Browsing*).
 two artists, each with what the member plays in the band (`person_members`).
 They sync and show offline like the rest of the page. A catalog states them for
 the person linked to it: MusicBrainz' member-of-band relationships with their
-instruments, else Discogs' members and groups, which name no instrument. Storing
+instruments, else Discogs' members and groups, which name no instrument. Each row
+also keeps the catalog that named it, the one of the lookup that wrote the row
+last. *Members* and *Member of* end with Discogs' data notice (§2.5, *Discogs'
+data notice*) when Discogs named a membership among the rows they show: the first
+five on the person's page, and each of them in the whole list that *See all*
+opens. The notice arrives with the rows and opens the Discogs record of the
+person whose page it is. Storing
 one catalog's account of a person replaces the memberships of that person on
 that side, as a band's members or as a member's bands. The artist at the other
 end is found as a credit is found: the artist holding the credit's catalog id,
@@ -12468,7 +12474,7 @@ All sync.
 | `person_descriptions` | what MusicBrainz says of an artist in its short fields: its disambiguation, type, country, and the dates its life span begins and ends, as MusicBrainz writes them, keyed by the artist. A row says at least one of them. Owned by the records domain |
 | `person_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
 | `person_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
-| `person_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments, keyed by the band and the member (§2.3). Owned by the records domain |
+| `person_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments and the catalog that named it (MusicBrainz or Discogs), keyed by the band and the member (§2.3). Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_people` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |

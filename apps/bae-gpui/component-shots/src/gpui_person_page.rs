@@ -361,6 +361,8 @@ fn sections(
             answer(images, "Northlight String Quartet", ThemeSize::ROW_ARTWORK, scale);
             let rows = BridgePeopleListRows::PersonMembers {
                 count: 2,
+                discogs_page: None,
+                see_all_discogs_page: None,
                 rows: vec![
                     member("Northlight String Quartet", "Piano", true),
                     member("The Low Hours", "Voice and piano", false),

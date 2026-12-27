@@ -62,6 +62,7 @@ async fn rows(
         .expect("the query stays open")
         .result
         .unwrap()
+        .section
         .read
         .rows
         .into_iter()
@@ -70,9 +71,57 @@ async fn rows(
 }
 
 /// The names of a window's people, and how many people its section has.
-fn names_and_count(window: SectionWindow<BridgePersonMember>) -> (Vec<String>, u64) {
-    let names = window.read.rows.into_iter().map(|(member, _key)| member.name).collect();
-    (names, window.count)
+fn names_and_count(window: PersonMemberSectionWindow) -> (Vec<String>, u64) {
+    let section = window.section;
+    let names = section.read.rows.into_iter().map(|(member, _key)| member.name).collect();
+    (names, section.count)
+}
+
+/// Where the Discogs notice of the *Members* section of `PERSON` leads: on
+/// the person's page, and over the section's whole list.
+async fn notice_pages(db: &Store) -> (Option<String>, Option<String>) {
+    let window = subscribe_person_member_window(
+        db,
+        PERSON,
+        MembershipSide::Members,
+        ListWindow { from: None, limit: 10 },
+    )
+    .next_inline()
+    .await
+    .expect("the query stays open")
+    .result
+    .unwrap();
+    let address = |page: Option<url::Url>| page.map(String::from);
+    (address(window.discogs_page), address(window.see_all_discogs_page))
+}
+
+#[tokio::test]
+async fn a_section_names_the_bands_discogs_page_while_it_shows_a_membership_discogs_named() {
+    let (db, _tmp) = seeded().await;
+    test_records(&db)
+        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, "9")
+        .await
+        .unwrap();
+    let page = Some("https://www.discogs.com/artist/9".to_string());
+    let from_musicbrainz = |name: &str| CatalogMembership {
+        catalog: LookupCatalog::MusicBrainz,
+        ..member(&format!("mb-{name}"), name, &[])
+    };
+    // Five names before the Discogs member's, so the page's section, which
+    // shows five rows, leaves it to See all.
+    let five: Vec<_> =
+        ["Ada", "Bo", "Cy", "Dee", "Eli"].into_iter().map(from_musicbrainz).collect();
+
+    store_members(&db, five.clone()).await;
+    assert_eq!(notice_pages(&db).await, (None, None));
+
+    let mut six = five;
+    six.push(member("1", "Zed Member", &[]));
+    store_members(&db, six).await;
+    assert_eq!(notice_pages(&db).await, (None, page.clone()));
+
+    store_members(&db, vec![member("1", "Zed Member", &[])]).await;
+    assert_eq!(notice_pages(&db).await, (page.clone(), page));
 }
 
 /// The id of the member of `PERSON` named `name`.
@@ -132,7 +181,7 @@ async fn a_window_from_a_key_its_start_and_the_count_agree() {
     .unwrap()
     .result
     .unwrap();
-    assert_eq!(from.read.before.row, 1);
+    assert_eq!(from.section.read.before.row, 1);
     assert_eq!(names_and_count(from), (vec!["Other Name".into(), "Zed Member".into()], 3));
     let count = subscribe_person_member_count(&db, PERSON, MembershipSide::Members)
         .next_inline()

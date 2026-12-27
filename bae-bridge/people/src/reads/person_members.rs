@@ -5,6 +5,7 @@
 //! of a page, and its length counts them.
 
 use crate::reads::person_page::SectionWindow;
+use crate::reads::person_text::discogs_record_page;
 use bae_records::records::person_members::PersonMembershipEntry;
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
@@ -83,6 +84,34 @@ coven::read!(
 "#
 );
 
+// The Discogs record the artist `artist` shows as links, and whether Discogs
+// named a membership among the first `shown` people of a membership section of
+// their page, and among all of its people. No row for an artist the library
+// doesn't hold.
+coven::read!(
+    PersonMembersNamedBy(artist: String, as_band: bool, shown: i64) {
+        discogs_artist_id: Option<String>,
+        among_shown: bool,
+        among_all: bool,
+    },
+    r#"
+    SELECT named.discogs_artist_id,
+           EXISTS (SELECT 1
+                   FROM (SELECT entry.entry_from_discogs
+                         FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+                         ORDER BY entry.entry_sort_key, entry.entry_person
+                         LIMIT :shown) AS first
+                   WHERE first.entry_from_discogs) AS among_shown,
+           EXISTS (SELECT 1
+                   FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+                   WHERE entry.entry_from_discogs) AS among_all
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS named
+      ON named.person_id = asked.shown_person_id
+    WHERE asked.person_id = :artist
+"#
+);
+
 // How many people a membership section lists.
 coven::read!(
     PersonMemberCount(artist: String, as_band: bool) { entries: i64 },
@@ -128,25 +157,57 @@ pub(crate) fn instruments(entry: PersonMembershipEntry) -> Result<Vec<String>, D
     entry.into_instruments()
 }
 
+/// One window of a membership section, with what the section's notice opens.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct PersonMemberSectionWindow {
+    pub(crate) section: SectionWindow<BridgePersonMember>,
+    /// The page of the person's Discogs record, when Discogs named a
+    /// membership the person's page shows in the section.
+    pub(crate) discogs_page: Option<url::Url>,
+    /// The same for the section's whole list, which See all shows.
+    pub(crate) see_all_discogs_page: Option<url::Url>,
+}
+
 /// Follow one window of the membership section `side` of `artist`'s page: the
 /// rows from a key of its order on, and, on the same snapshot, how many people
-/// the section lists.
+/// the section lists and where its Discogs notice leads.
 pub(crate) fn subscribe_person_member_window(
     store: &Store,
     artist: &str,
     side: MembershipSide,
     initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, SectionWindow<BridgePersonMember>, DbError> {
+) -> coven::ReconfigurableLiveQuery<ListWindow, PersonMemberSectionWindow, DbError> {
     let artist = artist.to_string();
     store
         .subscribe_reconfigurable(initial, move |window| {
             let rows = person_member_window_read(&artist, side, window)?;
-            Ok(coven::Both(rows, person_member_count_read(&artist, side)))
+            let named_by = PersonMembersNamedByParams {
+                artist: artist.clone(),
+                as_band: side.as_band(),
+                shown: crate::reads::person_page::ROWS_SHOWN,
+            };
+            Ok(coven::Both(coven::Both(rows, person_member_count_read(&artist, side)), named_by))
         })
-        .process(|window, (read, count)| {
+        .process(|window, ((read, count), named_by)| {
             let entries = exactly_one::<PersonMemberCountParams, _>(count)?.entries;
             let read = WindowRead::of(window, read, |(shown, key)| Ok((shown.record()?, key)))?;
-            SectionWindow::of(read, entries)
+            let section = SectionWindow::of(read, entries)?;
+            // No row for a person the library no longer holds, whose section
+            // is empty.
+            let named_by = named_by.into_iter().next();
+            let page = |shows_discogs: fn(&PersonMembersNamedByRow) -> bool| {
+                named_by
+                    .as_ref()
+                    .filter(|row| shows_discogs(row))
+                    .and_then(|row| row.discogs_artist_id.as_deref())
+                    .map(discogs_record_page)
+                    .transpose()
+            };
+            Ok(PersonMemberSectionWindow {
+                section,
+                discogs_page: page(|row| row.among_shown)?,
+                see_all_discogs_page: page(|row| row.among_all)?,
+            })
         })
 }
 

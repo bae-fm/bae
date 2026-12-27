@@ -412,13 +412,15 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
             let end = usize::try_from(last)
                 .map_or($rows.len(), |last| last.saturating_add(1).min($rows.len()));
             let rows = $rows[start..end].to_vec();
-            (start, BridgePeopleListRows::$variant { rows $(, $field: *$field)* })
+            (start, BridgePeopleListRows::$variant { rows $(, $field: Clone::clone($field))* })
         }};
     }
     let (start, rows) = match rows {
         BridgePeopleListRows::Albums { rows, count } => part!(rows, Albums, count),
         BridgePeopleListRows::PersonWorks { rows, shown } => part!(rows, PersonWorks, shown),
-        BridgePeopleListRows::PersonMembers { rows, count } => part!(rows, PersonMembers, count),
+        BridgePeopleListRows::PersonMembers { rows, count, discogs_page, see_all_discogs_page } => {
+            part!(rows, PersonMembers, count, discogs_page, see_all_discogs_page)
+        }
         BridgePeopleListRows::PersonMerge { rows } => part!(rows, PersonMerge),
         BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),
         _ => panic!("a test gives whole rows only for a person's sections and the searches"),

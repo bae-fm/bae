@@ -32,17 +32,28 @@ internal fun personMemberRows(rows: BridgePeopleListRows): List<BridgePersonMemb
 /** Where the section of a person's page that has [rows] ends; null for the rows of a list that is no such section. */
 internal fun sectionEnd(rows: BridgePeopleListRows): PersonSectionEnd? =
     when (rows) {
-        is BridgePeopleListRows.Albums -> PersonSectionEnd.Listed(rows.count.toInt())
+        is BridgePeopleListRows.Albums -> {
+            PersonSectionEnd.Listed(rows.count.toInt())
+        }
 
-        is BridgePeopleListRows.PersonMembers -> PersonSectionEnd.Listed(rows.count.toInt())
+        is BridgePeopleListRows.PersonMembers -> {
+            PersonSectionEnd.Members(
+                rows.count.toInt(),
+                MembershipDiscogsPages(personPage = rows.discogsPage, seeAll = rows.seeAllDiscogsPage),
+            )
+        }
 
-        is BridgePeopleListRows.PersonWorks -> PersonSectionEnd.Shown(rows.shown.toInt())
+        is BridgePeopleListRows.PersonWorks -> {
+            PersonSectionEnd.Shown(rows.shown.toInt())
+        }
 
         is BridgePeopleListRows.ComposerPage,
         is BridgePeopleListRows.ArtistSearch,
         is BridgePeopleListRows.PersonMerge,
         is BridgePeopleListRows.WorkChildren,
-        -> null
+        -> {
+            null
+        }
     }
 
 /** The rows of a person's Works section. */

@@ -107,6 +107,7 @@ extension ShotScene {
             shownText: page.shownText,
             albums: page.albums,
             people: page.people,
+            membersDiscogs: page.membersDiscogs,
             works: page.works
         )
     }

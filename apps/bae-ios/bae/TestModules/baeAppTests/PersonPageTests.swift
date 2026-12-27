@@ -63,6 +63,23 @@ final class PersonPageTests: HostedTestCase {
         XCTAssertNil(screen.find(.any(starting: "Data provided by Discogs.")))
     }
 
+    func testTheDiscogsNoticeUnderTheMembersOpensItsPage() async throws {
+        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
+        var opened: [URL] = []
+        let (library, screen) = try await artistPage(openURL: { opened.append($0) })
+        let notice = HostedQuery.any(starting: "Data provided by Discogs.")
+        XCTAssertNil(screen.find(notice))
+        library.handle.fakePeople.publishPersonMembers(
+            Fixture.members,
+            of: .members,
+            personId: Fixture.artistId,
+            discogsPage: page
+        )
+        try await screen.untilSettled("the members' notice") { screen.find(notice) != nil }
+        try await screen.tap(notice)
+        XCTAssertEqual(opened, [page])
+    }
+
     func testSeeAllShowsTheAlbumsOmittedFromTheArtistPage() async throws {
         let (library, screen) = try await artistPage(page: Fixture.artistWithAlbums)
         let lastAlbum = HostedQuery.button(starting: Fixture.wholeListAlbum.album.title)

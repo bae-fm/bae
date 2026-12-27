@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import fm.bae.app.BAND_MEMBER
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.HARBOR_ALBUM
@@ -199,6 +200,26 @@ class PersonPageInteractionTest : PersonInteraction() {
             action = { compose.onNodeWithText(DISCOGS_NOTICE).performClick() },
             shows = { assertEquals(DISCOGS_PAGE, compose.openedAddress()) },
         )
+    }
+
+    @Test
+    fun theMembersDiscogsNoticeOpensThePageWithTheData() {
+        val page = Uri.parse(DISCOGS_PAGE)
+        val members = PeopleLibrary.memberSection(BridgePersonSectionKind.Members, BAND_MEMBER, page)
+        peoplePages.setSections(personId(HARBOR_ARTIST), listOf(members))
+        compose.openArtist(HARBOR_ARTIST)
+        compose.onNodeWithText(DISCOGS_NOTICE).performClick()
+        compose.waitForIdle()
+        assertEquals(DISCOGS_PAGE, compose.openedAddress())
+    }
+
+    @Test
+    fun membersWithNothingFromDiscogsHaveNoNotice() {
+        val members = PeopleLibrary.memberSection(BridgePersonSectionKind.Members, BAND_MEMBER)
+        peoplePages.setSections(personId(HARBOR_ARTIST), listOf(members))
+        compose.openArtist(HARBOR_ARTIST)
+        compose.onNodeWithText(BAND_MEMBER).assertExists()
+        compose.onNodeWithText(DISCOGS_NOTICE).assertDoesNotExist()
     }
 
     @Test
@@ -380,7 +401,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         most: Int,
     ) = PersonSectionModel(
         BridgePersonSection(kind, members.size.toULong(), members.size.toULong(), most.toULong(), false),
-        BridgePeopleListRows.PersonMembers(members, members.size.toULong()),
+        BridgePeopleListRows.PersonMembers(members, members.size.toULong(), null, null),
     )
 
     /** The section under the one a test scrolls into, with rows enough to put that one's last row on top. */
@@ -468,11 +489,11 @@ class PersonPageInteractionTest : PersonInteraction() {
         val five = (100 until 105).map(::member)
         peoplePages.setSections(composer, listOf(membersSection(kind, five, most = 5), below))
         // The window answers three of the five rows.
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five.take(3), 5uL), movedBy = 0)
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five.take(3), 5uL, null, null), movedBy = 0)
         compose.openComposer(HARBOR_COMPOSER)
         val under = topOf("Member of")
 
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five, 5uL), movedBy = 0)
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five, 5uL, null, null), movedBy = 0)
         compose.waitForIdle()
 
         assertEquals(under, topOf("Member of"))
@@ -511,7 +532,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         val under = topOf("Member of")
         val pitch = topOf("Member 1") - topOf("Member 0")
 
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(emptyList(), 0uL), movedBy = 0)
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(emptyList(), 0uL, null, null), movedBy = 0)
         compose.waitForIdle()
 
         assertEquals(under - pitch, topOf("Member of"))

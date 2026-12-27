@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 
 /// The people whose pages the person boards draw: Juno Vale, a singer with
@@ -47,6 +48,9 @@ enum BoardPerson {
         /// Whether the person's bio came from Discogs, whose notice the page
         /// shows in place of a source line.
         var bioFromDiscogs = false
+        /// Whether Discogs named the person's members or bands, which puts its
+        /// notice under them.
+        var membersFromDiscogs = false
         let roles: [(role: String, albums: [BridgeAlbumAppearance])]
     }
 
@@ -57,6 +61,8 @@ enum BoardPerson {
         let shownText: BridgePersonShownText
         let albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]]
         let people: [BridgePersonSectionKind: [BridgePersonMember]]
+        /// Where the notice under the members or bands leads.
+        let membersDiscogs: MembershipDiscogsPages
         let works: [BridgePersonWork]
     }
 
@@ -124,6 +130,7 @@ enum BoardPerson {
                 member("Petter Holm", "Viola", picture: false),
                 member("Saga Lind", "Cello", picture: false),
             ],
+            membersFromDiscogs: true,
             roles: [("Strings", [BoardLibrary.album("Glass Weather", "Juno Vale", 2003)])]
         )
     )
@@ -223,8 +230,16 @@ enum BoardPerson {
             ),
             albums: albumRows,
             people: people,
+            membersDiscogs: membersDiscogs(fromDiscogs: content.membersFromDiscogs),
             works: workRows(works, by: name)
         )
+    }
+
+    /// Where the notice under the members or bands leads, when Discogs named
+    /// them.
+    private static func membersDiscogs(fromDiscogs: Bool) -> MembershipDiscogsPages {
+        let page = fromDiscogs ? BoardDetails.discogsPage : nil
+        return MembershipDiscogsPages(personPage: page, seeAll: page)
     }
 
     /// The rows of a Works section: each work by `composer`, a part set in
