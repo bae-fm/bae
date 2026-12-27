@@ -8,6 +8,12 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::spring_config;
 use gpui::{SpringState, VisualTestContext};
 
+/// Fail with each problem a check of a motion's frames found.
+#[track_caller]
+pub fn holds(problems: Vec<String>) {
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
 /// Show the window's next frame, `interval` after the one before. Whether
 /// anything had asked for that frame.
 pub fn next_frame(window: &mut VisualTestContext, interval: Duration) -> bool {

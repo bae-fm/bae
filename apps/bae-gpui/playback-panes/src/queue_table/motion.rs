@@ -12,14 +12,15 @@ use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::next_frame::on_next_frame;
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, px, App, Context, Entity, EntityId, IntoElement, ParentElement, Pixels, Styled, Window,
+    div, px, size, App, AvailableSpace, Context, Entity, IntoElement, ParentElement, Pixels, Size,
+    Styled, Window,
 };
 
 use super::{
     row_springs::{DrawnRows, Over, RowKey, RowSprings},
-    GpuiQueuePlaceholderRow, GpuiQueueTable, QueueHeading, QueueRow, Shown, PITCH,
+    GpuiQueueTable, QueueHeading, QueueRow, Shown, PITCH,
 };
-use crate::queue_entry_row::{entry_frame, QueueEntryRow};
+use crate::queue_entry_row::QueueEntryRow;
 
 /// How a row on screen looked, which a picture of it is drawn from.
 #[derive(Clone)]
@@ -37,8 +38,10 @@ struct LaidOut<V> {
     table: BridgeQueueTable,
     /// The rows that were on screen.
     looks: Vec<(RowKey, RowLook<V>)>,
-    /// What played, and the upcoming list that its tracks were read from.
-    playing: Option<(BridgePlaybackContext, Option<EntityId>)>,
+    /// What played.
+    playing: Option<BridgePlaybackContext>,
+    /// The entries that the moves then out had dragged.
+    held: Vec<String>,
 }
 
 /// The table's rows on their way.
@@ -48,11 +51,9 @@ pub(super) struct QueueMotion<V> {
     last: Option<LaidOut<V>>,
     /// The list's items that take no room, as of this layout pass.
     hidden: Vec<usize>,
-    /// The heights the list last laid out Up next's heading, the context's
-    /// heading and the failure with.
+    /// The height of each of [`MEASURED`] that the table has, as the list lays
+    /// it out.
     heights: [Option<f64>; 3],
-    /// The entry that a drop moved, which the next change draws over the list.
-    lifted: Option<String>,
     /// Whether this layout pass changed the rows.
     changed: bool,
     /// Whether the motion's next frame is asked for.
@@ -66,21 +67,24 @@ impl<V> Default for QueueMotion<V> {
             last: None,
             hidden: Vec::new(),
             heights: [None; 3],
-            lifted: None,
             changed: false,
             frame_asked: false,
         }
     }
 }
 
-/// Where a heading's or the failure's height is kept in [`QueueMotion`].
+/// The rows whose heights depend on what they show, in the order
+/// [`QueueMotion`] keeps their heights.
+const MEASURED: [QueueRow; 3] = [
+    QueueRow::Header(BridgeQueueLane::Manual),
+    QueueRow::Header(BridgeQueueLane::Context),
+    QueueRow::Failure,
+];
+
+/// Where a row's height is kept in [`QueueMotion`]; none for an entry's row,
+/// which is [`PITCH`] tall.
 fn height_slot(row: QueueRow) -> Option<usize> {
-    match row {
-        QueueRow::Header(BridgeQueueLane::Manual) => Some(0),
-        QueueRow::Header(BridgeQueueLane::Context) => Some(1),
-        QueueRow::Failure => Some(2),
-        QueueRow::Item { .. } => None,
-    }
+    MEASURED.iter().position(|measured| *measured == row)
 }
 
 fn points(pixels: Pixels) -> f64 {
@@ -88,19 +92,17 @@ fn points(pixels: Pixels) -> f64 {
 }
 
 impl<V> QueueMotion<V> {
-    /// Have the next change draw the entry `entry_id` of `lane`, dropped from
-    /// the list's item `item`, over the list, moving from that item.
-    pub(super) fn drop_row(
+    /// Have the last layout read the dragged entry `entry_id` of `lane` at the
+    /// list's item `item`: a drag that scrolled its row far off screen leaves it
+    /// out of the rows read near the screen.
+    pub(super) fn read_dragged_row(
         &mut self,
         lane: BridgeQueueLane,
         entry_id: &str,
         item: usize,
         start: usize,
     ) {
-        self.lifted = Some(entry_id.to_owned());
-        // A drag that scrolled its row far off screen leaves it out of the
-        // rows read near the screen.
-        let Some(last) = &mut self.last else { return };
+        let last = self.last.as_mut().expect("an entry is dragged from a table that has laid out");
         let place = u32::try_from(item.saturating_sub(start)).expect("a place in a lane");
         for part in &mut last.table.parts {
             let BridgeQueuePart::Entries { lane: of, count, read, .. } = part else { continue };
@@ -141,9 +143,43 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         })
     }
 
+    /// Measure at `width` each of [`MEASURED`] that the table has and the list
+    /// has not laid out.
+    fn measure_heights(&mut self, width: Pixels, window: &mut Window, cx: &mut Context<Self>) {
+        let context = self.rows.context;
+        let has = [
+            self.rows.manual_header,
+            context.is_some(),
+            context.is_some_and(|context| context.failure),
+        ];
+        for ((slot, row), has) in MEASURED.into_iter().enumerate().zip(has) {
+            if !has {
+                self.motion.heights[slot] = None;
+                continue;
+            }
+            if self.motion.heights[slot].is_some() {
+                continue;
+            }
+            let mut element = match row {
+                QueueRow::Header(lane) => self.heading_element(&self.heading_shows(lane, cx), cx),
+                QueueRow::Failure => self.failure(cx),
+                QueueRow::Item { .. } => unreachable!("an entry's row is not measured"),
+            };
+            let available = size(AvailableSpace::Definite(width), AvailableSpace::MinContent);
+            let height = element.layout_as_root(available, window, cx).height;
+            self.motion.heights[slot] = Some(points(height));
+        }
+    }
+
     /// The table as the list draws it now, in a view `view_height` tall.
     fn laid_out(&self, view_height: Pixels, cx: &App) -> BridgeQueueTable {
-        let [manual, context, failure] = self.motion.heights;
+        let height = |row| {
+            let slot = height_slot(row).expect("a heading or the failure");
+            self.motion.heights[slot].expect("each heading and failure of the table is measured")
+        };
+        let top = self.list.logical_scroll_top();
+        // No more rows than this are on screen at once.
+        let screen = (view_height / PITCH).ceil() as usize + MEASURED.len();
         let mut parts = Vec::new();
         let entries = |lane, near: Range<usize>| {
             let (start, count) = self.rows.lane(lane).expect("a lane the table has");
@@ -170,25 +206,24 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 read,
             }
         };
-        // Both headings are the same component, so one measured stands for
-        // the other until the list lays it out.
         if self.rows.manual_header {
-            let height = manual.or(context).unwrap_or_default();
+            let height = height(QueueRow::Header(BridgeQueueLane::Manual));
             parts.push(BridgeQueuePart::Heading { lane: BridgeQueueLane::Manual, height });
         }
         // Up next is read whole.
         parts.push(entries(BridgeQueueLane::Manual, 0..self.rows.manual));
         if let Some(rows) = self.rows.context {
-            let height = context.or(manual).unwrap_or_default();
-            parts.push(BridgeQueuePart::Heading { lane: BridgeQueueLane::Context, height });
+            let heading = height(QueueRow::Header(BridgeQueueLane::Context));
+            parts
+                .push(BridgeQueuePart::Heading { lane: BridgeQueueLane::Context, height: heading });
             let (start, count) =
                 self.rows.lane(BridgeQueueLane::Context).expect("the context lane shows");
-            let screen = self.painted.len();
-            let near = self.painted.start.saturating_sub(screen).saturating_sub(start).min(count)
-                ..(self.painted.end + screen).saturating_sub(start).min(count);
+            // The rows near the screen: a screen above it and one below.
+            let near = top.item_ix.saturating_sub(screen + start).min(count)
+                ..(top.item_ix + 2 * screen).saturating_sub(start).min(count);
             parts.push(entries(BridgeQueueLane::Context, near));
             if rows.failure {
-                parts.push(BridgeQueuePart::Failure { height: failure.unwrap_or_default() });
+                parts.push(BridgeQueuePart::Failure { height: height(QueueRow::Failure) });
             }
         }
         let mut table = BridgeQueueTable {
@@ -197,7 +232,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             space_after: points(ThemeSpace::RELATED),
             parts,
         };
-        let top = self.list.logical_scroll_top();
         let above = top.item_ix - self.motion.hidden_before(top.item_ix);
         let rows = table.rows();
         table.offset = rows.get(above).map_or_else(
@@ -207,11 +241,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         table
     }
 
-    /// Before the list lays out its items in a view `view_height` tall: when
-    /// the table has other rows than the last pass laid out, start them moving.
+    /// Before the list lays out its items in a view of `view` size: when the
+    /// table has other rows than the last pass laid out, start them moving.
+    /// `drawn_before` says whether the last frame drew the table.
     pub(super) fn start_motion(
         &mut self,
-        view_height: Pixels,
+        view: Size<Pixels>,
+        drawn_before: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -221,30 +257,44 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         } else {
             (0..self.rows.len()).filter(|item| self.draws_nothing(*item, cx)).collect()
         };
-        let lifted = self.motion.lifted.take();
-        if cx.reduce_motion() {
+        // A table that the last frame did not draw, such as one whose queue had
+        // emptied, has no rows on screen to move from.
+        if !drawn_before {
+            self.motion.last = None;
+        }
+        if !drawn_before || cx.reduce_motion() {
             self.motion.springs.borrow_mut().clear();
+        }
+        if cx.reduce_motion() {
             return;
         }
-        let after = self.laid_out(view_height, cx);
+        self.measure_heights(view.width, window, cx);
+        let after = self.laid_out(view.height, cx);
         let Some(last) = &self.motion.last else { return };
         if last.table.parts == after.parts {
             return;
         }
         let replaced = self.replaced(last, &after, cx);
+        // The entry that a drop since the last layout moved.
+        let lifted = self
+            .held
+            .iter()
+            .map(|held| held.dragged.as_str())
+            .find(|dragged| !last.held.iter().any(|held| held == dragged));
         let mut springs = self.motion.springs.borrow_mut();
         springs.step(cx.background_executor().now(), window);
         if replaced {
             springs.clear();
         }
+        let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(&after));
+        springs.rekey(&before, &now, &after.rows_before(&last.table));
         let Some(motion) = bridge_queue_motion(last.table.clone(), after.clone(), replaced) else {
             return;
         };
         let look = |key: &RowKey| {
             last.looks.iter().find(|(of, _)| of == key).map(|(_, look)| look.clone())
         };
-        let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(&after));
-        springs.change(&motion, &before, &now, look, lifted.as_deref());
+        springs.change(&motion, &before, &now, look, lifted);
         let moving = !springs.is_empty();
         drop(springs);
         self.motion.changed = true;
@@ -254,14 +304,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// Whether another list replaced what's playing from since `last`: another
-    /// context or upcoming list, or none of the tracks read then.
+    /// context, or none of the tracks read then.
     fn replaced(
         &self,
         last: &LaidOut<Entity<QueueEntryRow<H, C, E, I>>>,
         after: &BridgeQueueTable,
         cx: &App,
     ) -> bool {
-        let (Some(before), Some(now)) = (&last.playing, self.playing(cx)) else { return false };
+        let now = self.store.read(cx).queue_context(cx);
+        let (Some(before), Some(now)) = (&last.playing, now) else { return false };
         let ids = |table: &BridgeQueueTable| -> Vec<String> {
             let read = table.parts.iter().filter_map(|part| match part {
                 BridgeQueuePart::Entries { lane: BridgeQueueLane::Context, read, .. } => Some(read),
@@ -272,13 +323,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let (old, new) = (ids(&last.table), ids(after));
         let none_stays =
             !old.is_empty() && !new.is_empty() && old.iter().all(|id| !new.contains(id));
-        *before != now || none_stays
-    }
-
-    fn playing(&self, cx: &App) -> Option<(BridgePlaybackContext, Option<EntityId>)> {
-        let store = self.store.read(cx);
-        let list = store.upcoming_moves(cx).map(|(list, _)| list);
-        Some((store.queue_context(cx)?.clone(), list))
+        before != now || none_stays
     }
 
     /// After the list laid out its items: keep what it laid out, and give the
@@ -302,22 +347,28 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             on_screen.push(item);
             item += 1;
         }
+        self.measure_heights(width, window, cx);
         // How each row on screen looks.
         let looks: Vec<(RowKey, Look<H, C, E, I>)> = on_screen
             .into_iter()
             .filter_map(|item| {
+                // An item that draws nothing has no look.
                 let key = self.row_key(item, cx)?;
-                let look = match self.rows.row(item)? {
+                let look = match self.rows.row(item).expect("the list's item is a row") {
                     QueueRow::Header(lane) => RowLook::Heading(self.heading_shows(lane, cx)),
                     QueueRow::Failure => {
-                        RowLook::Failure(self.store.read(cx).upcoming_failure(cx)?.clone())
+                        let failure = self.store.read(cx).upcoming_failure(cx);
+                        RowLook::Failure(
+                            failure.expect("the failure row shows while the read failed").clone(),
+                        )
                     }
                     QueueRow::Item { lane, place } => match self.shown(lane, place, cx) {
                         Shown::Entry(entry) => {
-                            RowLook::Entry(self.views.get(&entry.entry_id)?.clone())
+                            let view = self.views.get(&entry.entry_id);
+                            RowLook::Entry(view.expect("the list drew the entry's row").clone())
                         }
                         Shown::Placeholder => RowLook::Placeholder,
-                        Shown::Nothing => return None,
+                        Shown::Nothing => unreachable!("a row that draws nothing has no key"),
                     },
                 };
                 Some((key, look))
@@ -330,8 +381,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.motion.springs.borrow_mut().scrolled(by);
         }
         let over = self.draw_over(&drawn, width, window, cx);
-        let playing = self.playing(cx);
-        self.motion.last = Some(LaidOut { table, looks, playing });
+        let playing = self.store.read(cx).queue_context(cx).cloned();
+        let held = self.held.iter().map(|held| held.dragged.clone()).collect();
+        self.motion.last = Some(LaidOut { table, looks, playing, held });
         over
     }
 
@@ -369,11 +421,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         match look {
             RowLook::Entry(row) => row.update(cx, |row, cx| row.picture(window, cx)),
             RowLook::Heading(heading) => self.heading_element(heading, cx),
-            RowLook::Placeholder => {
-                let theme = self.actions.theme().read(cx).theme();
-                let placeholder = GpuiQueuePlaceholderRow { theme }.element();
-                entry_frame().child(placeholder).into_any_element()
-            }
+            RowLook::Placeholder => self.placeholder_element(cx),
             RowLook::Failure(error) => self.failure_element(error, cx),
         }
     }

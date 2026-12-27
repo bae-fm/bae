@@ -304,7 +304,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.rows.lane(lane).expect("a drop moves a row of a lane the table has");
         let place = line - start;
         let from = self.handles.get(&drag.entry.entry_id).expect("a dragged row was drawn");
-        self.motion.drop_row(lane, &drag.entry.entry_id, from.item.get(), start);
+        self.motion.read_dragged_row(lane, &drag.entry.entry_id, from.item.get(), start);
         let held = self.keep(&drag.entry, lane, (start, count), place, cx);
         self.held.push(held);
         self.sync(cx);

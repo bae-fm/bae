@@ -8569,9 +8569,9 @@ screen moves from where it stood to its new place on the spring of the album
 grid's column change (§2.1). A row that leaves the queue fades out in its place,
 and a row that comes into it fades in at its place. A dropped row moves from the
 place it was dragged from. A change that comes while rows move starts from where
-they stand, at the speed they have. The rows show at once when another list
-replaces what's playing from. With reduced motion the rows are in their places
-at once.
+they stand, at the speed they have. The rows show at once when the queue first
+shows them, also after it emptied, and when another list replaces what's playing
+from. With reduced motion the rows are in their places at once.
 
 While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag

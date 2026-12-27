@@ -2,15 +2,16 @@
 //! and come.
 
 use bae_gpui_bae_kit::{
-    motion_frame_checks, BridgeError, BridgeErrorCategory, BridgeFrame, BridgeQueuePart,
+    motion_frame_checks, BridgeError, BridgeErrorCategory, BridgeFrame, BridgeQueueRow,
     BridgeSpring,
 };
-use bae_gpui_test_support::shares;
+use bae_gpui_test_support::{holds, shares};
+use bae_gpui_work_budgets::queue_removal_at_60_hz;
 use gpui::{
     point, px, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
 };
 
-use super::queue_window::{all_covered, QueueWindow};
+use super::queue_window::{all_covered, renders, QueueWindow, FRAME};
 
 /// How tall an entry's row is.
 const ROW: f64 = 53.;
@@ -72,11 +73,6 @@ fn top(frame: &BridgeFrame, row: &str) -> f64 {
     drawn.unwrap_or_else(|| panic!("row {row} is not drawn among {:?}", frame.items)).rect.top
 }
 
-#[track_caller]
-fn holds(problems: Vec<String>) {
-    assert!(problems.is_empty(), "{}", problems.join("\n"));
-}
-
 /// Check that `frames` take each row of `before` that `after` keeps to its place
 /// there on the rows' spring.
 #[track_caller]
@@ -109,6 +105,28 @@ async fn a_removal_closes_the_rows_up_on_the_spring(_cx: &mut TestAppContext) {
     let after = frames.last().expect("the rows move").clone();
     assert_eq!([top(&after, "3"), top(&after, "4")], [top(&before, "2"), top(&before, "3")]);
     follows(&frames, &before, &after);
+    finish(queue, "remove_entry");
+}
+
+#[gpui::test]
+async fn a_removal_draws_the_frames_that_change_a_pixel(_cx: &mut TestAppContext) {
+    let mut queue = open(1..=3).await;
+    queue.window.app.host.line.hold("remove_entry");
+    queue.point_at(2);
+    let at = queue.button("Remove from queue").expect("the row under the pointer has Remove");
+    queue.window.input.visual.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    let work = queue.window.app.counted(queue_removal_at_60_hz(), |app| {
+        let pointer = &mut queue.window.input.visual;
+        pointer.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+        app.settle_frames(FRAME).unwrap();
+    });
+    assert_eq!(work.values().map(|window| window.draws).sum::<usize>(), 16);
+    // The row above the removed one renders for the release, and the row that
+    // moves renders in each draw that moves it.
+    let mut rendered = renders(&work, "QueueEntryRow");
+    rendered.sort_unstable();
+    assert_eq!(rendered, [1, 14]);
     finish(queue, "remove_entry");
 }
 
@@ -306,6 +324,109 @@ async fn a_change_above_a_kept_row_moves_no_row(_cx: &mut TestAppContext) {
     queue.finish();
 }
 
+/// Core says that playback took the first of three Up next entries, in two
+/// answers with a frame between them: the count of the entries first, or the
+/// entries first.
+async fn playback_takes_an_entry_in_two_answers(count_first: bool) {
+    let mut queue = open(1..=3).await;
+    let before = queue.frame();
+    if count_first {
+        queue.give_status(2, false, false);
+        assert!(!queue.next_frame(), "the count alone moves a row");
+        assert_eq!(queue.frame().items, before.items);
+        queue.give_up_next(all_covered([2, 3]));
+    } else {
+        queue.give_up_next(all_covered([2, 3]));
+    }
+    let frames = queue.frames();
+    let after = frames.last().expect("the rows move").clone();
+    assert_eq!([top(&after, "2"), top(&after, "3")], [top(&before, "1"), top(&before, "2")]);
+    follows(&frames, &before, &after);
+    if !count_first {
+        queue.give_status(2, false, false);
+        assert!(!queue.next_frame(), "the count moves a row");
+        assert_eq!(queue.frame().items, after.items);
+    }
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_count_that_answers_before_up_nexts_entries_moves_the_rows_once(
+    _cx: &mut TestAppContext,
+) {
+    playback_takes_an_entry_in_two_answers(true).await;
+}
+
+#[gpui::test]
+async fn entries_that_answer_before_up_nexts_count_move_the_rows_once(_cx: &mut TestAppContext) {
+    playback_takes_an_entry_in_two_answers(false).await;
+}
+
+#[gpui::test]
+async fn a_queue_emptied_and_filled_again_shows_at_once(_cx: &mut TestAppContext) {
+    let mut queue = open(1..=3).await;
+    queue.status(Vec::new(), false);
+    queue.give(all_covered([4, 5]), false);
+    assert!(!queue.next_frame(), "a row moves");
+    assert_eq!(queue.frame().items.keys().collect::<std::collections::BTreeSet<_>>(), {
+        ["4".to_string(), "5".to_string()].iter().collect()
+    });
+    queue.finish();
+}
+
+#[gpui::test]
+async fn the_queues_first_rows_show_at_once(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::unread(Some(all_covered(3..=5)), |_| {}).await;
+    queue.decode_covers();
+    let line = queue.window.app.host.line.clone();
+    line.hold("subscribe_list_view");
+    line.hold("subscribe_list_count");
+    queue.status(Vec::new(), true);
+    queue.allow_motion();
+    line.release("subscribe_list_view");
+    line.release("subscribe_list_count");
+    queue.hand_on();
+    assert!(!queue.next_frame(), "a row moves");
+    assert_eq!(queue.frame().items.len(), 3);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn an_entry_that_arrives_as_its_placeholder_fades_in_goes_on_fading(
+    _cx: &mut TestAppContext,
+) {
+    let mut queue = open_with_context(1..=1, Some(3..=4)).await;
+    let line = queue.window.app.host.line.clone();
+    line.hold("subscribe_list_view");
+    queue.upcoming.give(all_covered(3..=6));
+    queue.hand_on();
+    for _ in 0..3 {
+        assert!(queue.next_frame(), "the placeholders do not fade in");
+    }
+    line.release("subscribe_list_view");
+    queue.hand_on();
+    let shown = queue.frame();
+    for row in ["5", "6"] {
+        let opacity = shown.items[row].opacity;
+        assert!(opacity > 0. && opacity < 1., "{row} shows at {opacity}");
+    }
+    queue.frames();
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_shuffle_moves_the_rows_on_the_spring(_cx: &mut TestAppContext) {
+    let mut queue = open_with_context(1..=1, Some(3..=5)).await;
+    let before = queue.frame();
+    queue.give_status(1, true, true);
+    queue.hand_on();
+    let frames = queue.frames();
+    let after = frames.last().expect("the rows move").clone();
+    assert_eq!([top(&after, "5"), top(&after, "3")], [top(&before, "3"), top(&before, "5")]);
+    follows(&frames, &before, &after);
+    queue.finish();
+}
+
 #[gpui::test]
 async fn another_list_shows_at_once(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=1, Some(4..=8)).await;
@@ -342,23 +463,15 @@ async fn rows_at_rest_stand_where_the_model_has_them(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=2, Some(3..=6)).await;
     let table = queue.laid_out();
     let view = queue.window.input.visual.debug_bounds("queue-table").expect("the table shows");
-    let (mut top, mut item, mut entries) = (-table.offset, 0, 0);
-    for part in &table.parts {
-        match part {
-            BridgeQueuePart::Heading { height, .. } | BridgeQueuePart::Failure { height } => {
-                top += height;
-                item += 1;
-            }
-            BridgeQueuePart::Entries { count, row_height, .. } => {
-                for _ in 0..*count {
-                    let drawn = f64::from(f32::from(queue.row(item).top() - view.top()));
-                    assert!((drawn - top).abs() <= 0.5, "item {item} at {drawn}, not {top}");
-                    top += row_height;
-                    item += 1;
-                    entries += 1;
-                }
-            }
+    let mut entries = 0;
+    for (item, placed) in table.rows().into_iter().enumerate() {
+        if !matches!(placed.row, BridgeQueueRow::Entry { .. }) {
+            continue;
         }
+        let drawn = f64::from(f32::from(queue.row(item).top() - view.top()));
+        let top = placed.top - table.drawn_offset();
+        assert!((drawn - top).abs() <= 0.5, "item {item} at {drawn}, not {top}");
+        entries += 1;
     }
     assert_eq!(entries, 6);
     queue.finish();

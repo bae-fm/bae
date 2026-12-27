@@ -154,7 +154,9 @@ pub use settings_box::{BoxRow, GpuiBox};
 pub use sheet::{GpuiSheet, SheetHeading, SheetLayout};
 pub use sheet_footer::GpuiSheetFooter;
 pub use sheet_place_menu::GpuiSheetPlaceMenu;
-pub use side_pane_motion::{spring_config, spring_rests, SidePaneMotion, SIDE_PANE_WIDTH};
+pub use side_pane_motion::{
+    spring_config, spring_rests, SidePaneMotion, OPACITY_REST, POINTS_REST, SIDE_PANE_WIDTH,
+};
 pub use site_links::{GpuiSiteLink, GpuiSiteLinks};
 pub use site_mark::SiteMark;
 pub use slim_track::{GpuiSlimTrack, SlimTrackEvent, TrackLevel};

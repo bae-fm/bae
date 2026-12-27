@@ -9,16 +9,15 @@ use std::{
 };
 
 use bae_gpui_album_tracks::GpuiTrackRow;
-use bae_gpui_app_host::pictures::blank_png;
+use bae_gpui_app_host::pictures::{answer_numbered_cover, decode_covers, numbered_cover};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     line_clock::LineNow,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCoverImageSource, BridgeError, BridgeErrorCategory, BridgeFrame, BridgeFrameItem,
-    BridgeImageRef, BridgeLibraryImageType, BridgeNowPlayingDisplay, BridgePictureFit,
-    BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackPauseReason, BridgePlaybackSourceKind,
-    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeQueueTable, BridgeRect,
-    BridgeRepeatMode, BridgeTrackList,
+    BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackPauseReason,
+    BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus,
+    BridgeQueueTable, BridgeRect, BridgeRepeatMode, BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
@@ -55,20 +54,11 @@ const COVERS: u32 = 24;
 /// The time from one display frame to the next.
 pub(super) const FRAME: Duration = Duration::from_nanos(16_666_667);
 
-fn cover(number: u32) -> BridgeImageRef {
-    BridgeImageRef {
-        id: format!("cover-{number}"),
-        version: "1".into(),
-        image_type: BridgeLibraryImageType::Cover,
-    }
-}
-
-/// The entry `number`, with a cover whose picture is as many pixels across as
-/// `number`, so a painted picture tells whose row it is.
+/// The entry `number`, with the cover of its number.
 pub(super) fn covered(number: u32) -> BridgeQueueEntry {
     assert!((1..=COVERS).contains(&number), "no cover {number}");
     let mut entry = entry(&number.to_string());
-    entry.track.display.cover_image = Some(cover(number));
+    entry.track.display.cover_image = Some(numbered_cover(number));
     entry
 }
 
@@ -154,7 +144,14 @@ pub(super) fn answer(
     shuffled: bool,
     cx: &mut Context<PlaybackStore>,
 ) {
-    let status = BridgeQueueStatus {
+    let count = up_next.len() as u32;
+    store.apply_up_next(up_next, cx);
+    store.apply_queue_status(status(count, has_context, shuffled), cx);
+}
+
+/// The queue status that counts `up_next_count` entries in Up next.
+fn status(up_next_count: u32, has_context: bool, shuffled: bool) -> BridgeQueueStatus {
+    BridgeQueueStatus {
         context: has_context.then_some(BridgePlaybackContext {
             kind: BridgePlaybackSourceKind::Library,
             source_title: None,
@@ -163,11 +160,9 @@ pub(super) fn answer(
         repeat_mode: BridgeRepeatMode::Off,
         has_next: true,
         has_previous: false,
-        up_next_count: up_next.len() as u32,
-        is_empty: up_next.is_empty() && !has_context,
-    };
-    store.apply_up_next(up_next, cx);
-    store.apply_queue_status(status, cx);
+        up_next_count,
+        is_empty: up_next_count == 0 && !has_context,
+    }
 }
 
 /// An entry `id` whose track is titled after it.
@@ -261,9 +256,7 @@ impl QueueWindow {
                 view.update(cx, |pane, window, cx| {
                     let images = Arc::new(FakeImages::new(host.line.clone()));
                     for number in 1..=COVERS {
-                        let source = BridgeCoverImageSource::Library { image: cover(number) };
-                        let picture = blank_png(number, number);
-                        images.answer_picture_at_every_size(&source, Ok(Some(picture)));
+                        answer_numbered_cover(&images, number);
                     }
                     let actions = TrackActionsFixture::new(
                         handle,
@@ -322,24 +315,15 @@ impl QueueWindow {
         queue
     }
 
-    /// Decode each cover at the size a row draws it. A cover decodes on a
-    /// worker thread, which a motion's frames do not wait for, so a row that a
-    /// motion brings in paints its picture on its first frame only when the
-    /// store already has it decoded.
+    /// Decode each cover at the size a row draws it, ahead of a motion.
     pub(super) fn decode_covers(&mut self) {
         let scale = self.window.input.visual.update(|window, _| window.scale_factor());
-        let pixels = ImageStore::<FakeImages>::pixel_width(GpuiTrackRow::COVER_SIZE.into(), scale);
         let executor = self.window.app.cx.executor();
-        let decoding: Vec<_> = (1..=COVERS)
-            .map(|number| {
-                let source = BridgeCoverImageSource::Library { image: cover(number) };
-                let decoded = self.images.warm(source.into(), pixels, BridgePictureFit::Cover);
-                executor.spawn(decoded)
-            })
-            .collect();
-        self.settle();
-        // Dropping a task ends its decode, so each is kept until the pictures have arrived.
-        drop(decoding);
+        let covers = (1..=COVERS)
+            .map(|number| BridgeCoverImageSource::Library { image: numbered_cover(number) });
+        let app = &mut self.window.app;
+        let side = GpuiTrackRow::COVER_SIZE;
+        decode_covers(&self.images, covers, side, scale, &executor, || app.settle().unwrap());
     }
 
     /// Let the rows move and fade, which the window otherwise shows at once.
@@ -367,29 +351,23 @@ impl QueueWindow {
     /// its entry's id, as its cover's box in the table and how opaque it paints.
     pub(super) fn frame(&mut self) -> BridgeFrame {
         let table = self.laid_out();
-        let visual = &mut self.window.input.visual;
-        let view = visual.debug_bounds("queue-table").expect("the table shows");
-        let pictures = visual.update(|window, _| {
-            let scale = window.scale_factor();
-            let painted = window.painted_pictures().into_iter();
-            painted
-                .filter(|picture| picture.opacity > 0.)
-                .map(|picture| {
-                    let bounds = picture.bounds.map(|length| px(length.as_f32() / scale));
-                    (picture.tile.bounds.size.width.0, bounds, f64::from(picture.opacity))
-                })
-                .collect::<Vec<_>>()
-        });
+        let input = &mut self.window.input;
+        let view = input.visual.debug_bounds("queue-table").expect("the table shows");
+        let pictures = input.painted_pictures();
         let points = |pixels: Pixels| f64::from(f32::from(pixels));
         let mut items = HashMap::new();
-        for (number, bounds, opacity) in pictures {
+        for (bounds, number, opacity) in pictures {
+            if opacity == 0. {
+                continue;
+            }
             let rect = BridgeRect {
                 left: points(bounds.left() - view.left()),
                 top: points(bounds.top() - view.top()),
                 width: points(bounds.size.width),
                 height: points(bounds.size.height),
             };
-            let drawn = items.insert(number.to_string(), BridgeFrameItem { rect, opacity });
+            let item = BridgeFrameItem { rect, opacity: f64::from(opacity) };
+            let drawn = items.insert(number.to_string(), item);
             assert!(drawn.is_none(), "row {number} paints twice");
         }
         BridgeFrame {
@@ -424,6 +402,37 @@ impl QueueWindow {
             store.update(cx, |store, cx| answer(store, up_next, has_context, false, cx));
         });
         self.window.app.cx.run_until_parked();
+    }
+
+    /// Core's queue status alone, which counts `up_next_count` entries in Up
+    /// next while a context plays or not, with no wait for what moves.
+    pub(super) fn give_status(&mut self, up_next_count: u32, has_context: bool, shuffled: bool) {
+        let store = self.store.clone();
+        self.window.app.cx.update(|cx| {
+            store.update(cx, |store, cx| {
+                store.apply_queue_status(status(up_next_count, has_context, shuffled), cx);
+            });
+        });
+        self.window.app.cx.run_until_parked();
+    }
+
+    /// Core's Up next entries alone, with no wait for what moves.
+    pub(super) fn give_up_next(&mut self, up_next: Vec<BridgeQueueEntry>) {
+        let store = self.store.clone();
+        self.window
+            .app
+            .cx
+            .update(|cx| store.update(cx, |store, cx| store.apply_up_next(up_next, cx)));
+        self.window.app.cx.run_until_parked();
+    }
+
+    /// Hand on each answer that core owes, with no wait for what moves.
+    pub(super) fn hand_on(&mut self) {
+        let line = self.window.app.host.line.clone();
+        self.window.app.cx.run_until_parked();
+        while line.hand_on_next() {
+            self.window.app.cx.run_until_parked();
+        }
     }
 
     /// The first and last places of the window that the latest call of `name`

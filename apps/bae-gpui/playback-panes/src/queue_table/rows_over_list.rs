@@ -2,11 +2,12 @@
 
 use gpui::{
     point, px, size, AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId,
-    GlobalElementId, InspectorElementId, LayoutId, Pixels, Window,
+    GlobalElementId, InspectorElementId, LayoutId, Pixels, Size, Window,
 };
 
-/// What the table does before its list lays out, given the view's height.
-type Before = Box<dyn FnMut(Pixels, &mut Window, &mut App)>;
+/// What the table does before its list lays out, given the view's size and
+/// whether the last frame drew the table.
+type Before = Box<dyn FnMut(Size<Pixels>, bool, &mut Window, &mut App)>;
 /// The rows to draw over the laid-out list, each with how far down the view it
 /// goes, given the view's size.
 type After = Box<dyn FnMut(Bounds<Pixels>, &mut Window, &mut App) -> Vec<(Pixels, AnyElement)>>;
@@ -24,7 +25,7 @@ impl Element for RowsOverList {
     type PrepaintState = Vec<(Pixels, AnyElement)>;
 
     fn id(&self) -> Option<ElementId> {
-        None
+        Some("queue-rows".into())
     }
 
     fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
@@ -43,14 +44,19 @@ impl Element for RowsOverList {
 
     fn prepaint(
         &mut self,
-        _: Option<&GlobalElementId>,
+        id: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         _: &mut (),
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        (self.before)(bounds.size.height, window, cx);
+        // GPUI keeps an element's state from one frame to the next, and drops it
+        // after a frame that did not draw the element.
+        let id = id.expect("the element has an id");
+        let drawn_before =
+            window.with_element_state(id, |state: Option<()>, _| (state.is_some(), ()));
+        (self.before)(bounds.size, drawn_before, window, cx);
         self.list.prepaint(window, cx);
         let mut rows = (self.after)(bounds, window, cx);
         let available =

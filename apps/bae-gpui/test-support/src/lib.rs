@@ -6,6 +6,6 @@ mod motion;
 mod settle;
 
 #[cfg(debug_assertions)]
-pub use motion::{next_frame, shares};
+pub use motion::{holds, next_frame, shares};
 #[cfg(debug_assertions)]
 pub use settle::{HeldCommand, Settling};

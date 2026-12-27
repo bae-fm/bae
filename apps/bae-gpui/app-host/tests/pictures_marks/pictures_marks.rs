@@ -138,7 +138,7 @@ impl CoverTest {
 
     /// How many pixels across each picture the window paints is.
     fn painted_widths(&mut self) -> Vec<i32> {
-        self.input.painted_pictures().into_iter().map(|(_, pixels)| pixels).collect()
+        self.input.painted_pictures().into_iter().map(|(_, pixels, _)| pixels).collect()
     }
 
     fn clicks(&self) -> usize {

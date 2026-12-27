@@ -55,11 +55,7 @@ pub(crate) fn views(frames: &[BridgeAlbumGridFrame]) -> Vec<BridgeFrame> {
     frames.iter().map(|frame| frame.view.clone()).collect()
 }
 
-/// Fail with each problem a check found.
-#[track_caller]
-pub(crate) fn holds(problems: Vec<String>) {
-    assert!(problems.is_empty(), "{}", problems.join("\n"));
-}
+pub(crate) use bae_gpui_test_support::holds;
 
 /// Each card of `frame` whose cover's middle is in view paints its album's picture among
 /// `pictures`, over the whole of the cover that the card's size leaves it.
@@ -176,7 +172,7 @@ impl GridFixture {
         let view = self.view();
         let pictures = self.window.painted_pictures().into_iter();
         pictures
-            .map(|(bounds, side)| PaintedPicture { rect: in_view(view, bounds), side })
+            .map(|(bounds, side, _)| PaintedPicture { rect: in_view(view, bounds), side })
             .collect()
     }
 

@@ -79,15 +79,15 @@ pub struct BridgeQueueLeavingRow {
     pub from: f64,
     /// How far down the view the row goes.
     pub to: f64,
-    pub opacity_from: f64,
+    /// How opaque the row ends; it starts fully opaque.
     pub opacity_to: f64,
 }
 
 /// How the rows move from `before` to `after`, the table as it was laid out
 /// before a change and after it; `replaced` says that another list replaced
 /// what's playing from. `None` when the rows show at once: that list was
-/// replaced, the table loads first, or the two have the same rows in the same
-/// order.
+/// replaced, the table had no rows yet, as while it loads, or the two have the
+/// same rows in the same order.
 ///
 /// A row in both tables starts where it stood on screen. A heading is the same
 /// row while its lane is, and an entry while its entry id is. An entry that the
@@ -101,10 +101,13 @@ pub fn bridge_queue_motion(
     after: BridgeQueueTable,
     replaced: bool,
 ) -> Option<BridgeQueueMotion> {
-    if replaced || before.parts.is_empty() || same_rows(&before.parts, &after.parts) {
+    if replaced || same_rows(&before.parts, &after.parts) {
         return None;
     }
     let (old, new) = (Rows::new(&before), Rows::new(&after));
+    if old.rows.is_empty() {
+        return None;
+    }
     // The row before the change of each row after it, and the other way.
     let from = old.matches(&new);
     let mut to = vec![None; old.rows.len()];
@@ -136,13 +139,7 @@ pub fn bridge_queue_motion(
                 Some(at) => (new.screen_top(at), 1.),
                 None => (from, 0.),
             };
-            Some(BridgeQueueLeavingRow {
-                index: index(was),
-                from,
-                to,
-                opacity_from: 1.,
-                opacity_to,
-            })
+            Some(BridgeQueueLeavingRow { index: index(was), from, to, opacity_to })
         })
         .collect();
     Some(BridgeQueueMotion { spring: BridgeSpring::Rows, starts, leaving })
@@ -239,6 +236,12 @@ impl BridgeQueueTable {
             BridgeQueuePart::Entries { count, row_height, .. } => f64::from(*count) * row_height,
         });
         rows.sum::<f64>() + self.space_after
+    }
+
+    /// The row of `before` that each row of this table was, none for a new
+    /// one.
+    pub fn rows_before(&self, before: &BridgeQueueTable) -> Vec<Option<usize>> {
+        Rows::new(before).matches(&Rows::new(self))
     }
 
     /// How far the table is scrolled once its offset stops at its content's

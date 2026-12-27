@@ -6,13 +6,8 @@ use std::time::Instant;
 use bae_gpui_bae_kit::{
     BridgeQueueLane, BridgeQueueMotion, BridgeQueueRow, BridgeQueueTable, BridgeSpring,
 };
-use bae_gpui_components::{spring_config, spring_rests};
+use bae_gpui_components::{spring_config, spring_rests, OPACITY_REST, POINTS_REST};
 use gpui::{px, Pixels, SpringState, Window};
-
-/// How near its place a row is at rest, and how slow, each second: in points.
-const DISTANCE_REST: (f32, f32) = (0.5, 10.);
-/// The same for its opacity, in parts of one.
-const OPACITY_REST: (f32, f32) = (0.01, 0.2);
 
 /// What a row of the table is, from one layout to the next.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,6 +71,8 @@ struct Moving<L> {
     below: SpringState,
     /// How much more opaque than it ends the row is.
     fade: SpringState,
+    /// The spring that the two go on.
+    spring: BridgeSpring,
     over: Option<Over<L>>,
 }
 
@@ -106,7 +103,6 @@ impl<L: Clone> RowSprings<L> {
     /// before the step, or has gone.
     pub(super) fn step(&mut self, now: Instant, window: &Window) -> bool {
         let Some(sampled) = self.sampled.replace(now) else { return false };
-        let spring = spring_config(BridgeSpring::Rows);
         let elapsed = (now - sampled).as_secs_f32();
         let shows = |row: &Moving<L>| {
             let opacity = (row.fade.position * 255.).round();
@@ -115,14 +111,31 @@ impl<L: Clone> RowSprings<L> {
         let mut changed = false;
         self.rows.retain_mut(|row| {
             let before = shows(row);
+            let spring = spring_config(row.spring);
             row.below = spring.step(row.below, 0., elapsed);
             row.fade = spring.step(row.fade, 0., elapsed);
             let rests =
-                spring_rests(row.below, DISTANCE_REST) && spring_rests(row.fade, OPACITY_REST);
+                spring_rests(row.below, POINTS_REST) && spring_rests(row.fade, OPACITY_REST);
             changed |= rests || shows(row) != before;
             !rests
         });
         changed
+    }
+
+    /// Name each row on its way whose entry was unread as the row of `after`
+    /// that it is, where `were` gives the row of `before` that each row of
+    /// `after` was: an unread row is named by its place, which a change moves,
+    /// and by its entry's id once that arrives.
+    pub(super) fn rekey(&mut self, before: &DrawnRows, after: &DrawnRows, were: &[Option<usize>]) {
+        for row in &mut self.rows {
+            if !matches!(row.key, RowKey::Unread(..)) {
+                continue;
+            }
+            // A row fading out has no row in either table.
+            let Some(was) = before.rows.iter().position(|of| of.key == row.key) else { continue };
+            let Some(now) = were.iter().position(|of| *of == Some(was)) else { continue };
+            row.key = after.rows[now].key.clone();
+        }
     }
 
     /// Start the rows of a change from `before` to `after`, as `motion` says,
@@ -145,16 +158,19 @@ impl<L: Clone> RowSprings<L> {
             row.over = None;
         }
         for start in &motion.starts {
-            let row = self.moving(&after.rows[start.index as usize].key);
+            let row = self.moving(&after.rows[start.index as usize].key, motion.spring);
             row.below.position += start.below as f32;
             row.fade.position += (start.opacity - 1.) as f32;
         }
         for leaving in &motion.leaving {
             let key = &before.rows[leaving.index as usize].key;
-            let Some(look) = look(key) else { continue };
-            let row = self.moving(key);
+            let Some(look) = look(key) else {
+                tracing::error!(?key, "A queue row that leaves the screen has no look kept");
+                continue;
+            };
+            let row = self.moving(key, motion.spring);
             row.below.position += (leaving.from - leaving.to) as f32;
-            row.fade.position += (leaving.opacity_from - leaving.opacity_to) as f32;
+            row.fade.position += (1. - leaving.opacity_to) as f32;
             row.over = Some(if leaving.opacity_to == 0. {
                 Over::Gone { top: leaving.to, look }
             } else {
@@ -196,7 +212,8 @@ impl<L: Clone> RowSprings<L> {
         }
     }
 
-    fn moving(&mut self, key: &RowKey) -> &mut Moving<L> {
+    /// The row `key` on its way on `spring`, from where it shows.
+    fn moving(&mut self, key: &RowKey, spring: BridgeSpring) -> &mut Moving<L> {
         let at = match self.rows.iter().position(|row| row.key == *key) {
             Some(at) => at,
             None => {
@@ -204,12 +221,15 @@ impl<L: Clone> RowSprings<L> {
                     key: key.clone(),
                     below: SpringState::default(),
                     fade: SpringState::default(),
+                    spring,
                     over: None,
                 });
                 self.rows.len() - 1
             }
         };
-        &mut self.rows[at]
+        let row = &mut self.rows[at];
+        row.spring = spring;
+        row
     }
 
     /// How far below its place the row `key` is drawn, in whole device pixels.

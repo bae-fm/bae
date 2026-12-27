@@ -43,7 +43,7 @@ fn start(index: u32, below: f64, opacity: f64) -> BridgeQueueRowStart {
 }
 
 fn leaving(index: u32, from: f64, to: f64, opacity_to: f64) -> BridgeQueueLeavingRow {
-    BridgeQueueLeavingRow { index, from, to, opacity_from: 1., opacity_to }
+    BridgeQueueLeavingRow { index, from, to, opacity_to }
 }
 
 #[test]
@@ -112,8 +112,9 @@ mod the_rows_show_at_once {
 
     #[test]
     fn on_the_first_load() {
+        let before = at_top(vec![lane_of(BridgeQueueLane::Manual, 0, &[])]);
         let after = at_top(up_next(&["a"]));
-        assert_eq!(bridge_queue_motion(at_top(Vec::new()), after, false), None);
+        assert_eq!(bridge_queue_motion(before, after, false), None);
     }
 
     #[test]
@@ -152,6 +153,14 @@ fn a_row_from_far_off_screen_starts_where_it_stood() {
     ids.insert(0, moved);
     let motion = changed(before, table(0., 200., up_next(&ids)));
     assert_eq!(motion.starts[0], start(1, 2500., 1.));
+}
+
+#[test]
+fn an_entry_that_arrives_was_the_row_at_its_place() {
+    let context = BridgeQueueLane::Context;
+    let before = at_top(vec![heading(context), lane_of(context, 3, &[(0, "a")])]);
+    let after = at_top(vec![heading(context), lane_of(context, 3, &[(0, "a"), (1, "b")])]);
+    assert_eq!(after.rows_before(&before), [Some(0), Some(1), Some(2), Some(3)]);
 }
 
 #[test]

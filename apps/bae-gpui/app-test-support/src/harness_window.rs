@@ -261,15 +261,15 @@ impl HarnessWindow {
         self.painted_texts().into_iter().map(|(words, _)| words).collect()
     }
 
-    /// Each picture the window's last frame paints: the box it paints over, and how many
-    /// pixels across its image is.
-    pub fn painted_pictures(&mut self) -> Vec<(Bounds<Pixels>, i32)> {
+    /// Each picture the window's last frame paints: the box it paints over, how many
+    /// pixels across its image is, and how opaque it paints.
+    pub fn painted_pictures(&mut self) -> Vec<(Bounds<Pixels>, i32, f32)> {
         self.visual.update(|window, _| {
             let scale = window.scale_factor();
             let pictures = window.painted_pictures().into_iter();
             let painted = pictures.map(|picture| {
                 let bounds = picture.bounds.map(|length| px(length.as_f32() / scale));
-                (bounds, picture.tile.bounds.size.width.0)
+                (bounds, picture.tile.bounds.size.width.0, picture.opacity)
             });
             painted.collect()
         })

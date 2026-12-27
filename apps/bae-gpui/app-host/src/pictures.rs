@@ -3,9 +3,10 @@
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType, BridgePictureFit,
 };
-use bae_gpui_bae_kit_services::ImageContent;
-use bae_gpui_fake_core::FakeLibrary;
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
+use bae_gpui_fake_core::{FakeImages, FakeLibrary};
 use bae_gpui_fixtures::settings::people;
+use gpui::{BackgroundExecutor, Pixels};
 
 /// The cover of the library's picture `id` at `version`.
 pub fn cover(id: &str, version: &str) -> ImageContent {
@@ -17,6 +18,46 @@ pub fn cover(id: &str, version: &str) -> ImageContent {
         },
     }
     .into()
+}
+
+/// The cover numbered `number`, whose picture [`answer_numbered_cover`] gives.
+pub fn numbered_cover(number: u32) -> BridgeImageRef {
+    BridgeImageRef {
+        id: format!("cover-{number}"),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    }
+}
+
+/// Have `images` answer the picture of cover `number` at every size with a blank
+/// square as many pixels across as `number`, so a painted picture tells whose it
+/// is.
+pub fn answer_numbered_cover(images: &FakeImages, number: u32) -> BridgeCoverImageSource {
+    let cover = BridgeCoverImageSource::Library { image: numbered_cover(number) };
+    images.answer_picture_at_every_size(&cover, Ok(Some(blank_png(number, number))));
+    cover
+}
+
+/// Decode each of `covers` for a box `side` wide at `scale`, which `settle`
+/// waits for. A cover decodes on a worker thread, which a motion's frames do not
+/// wait for, so a row or a card that a motion brings into view paints its
+/// picture on its first frame only when the store already has it decoded.
+pub fn decode_covers(
+    images: &ImageStore<FakeImages>,
+    covers: impl IntoIterator<Item = BridgeCoverImageSource>,
+    side: Pixels,
+    scale: f32,
+    executor: &BackgroundExecutor,
+    settle: impl FnOnce(),
+) {
+    let pixels = ImageStore::<FakeImages>::pixel_width(side.into(), scale);
+    let decoding: Vec<_> = covers
+        .into_iter()
+        .map(|cover| executor.spawn(images.warm(cover.into(), pixels, BridgePictureFit::Cover)))
+        .collect();
+    settle();
+    // Dropping a task ends its decode, so each is kept until the pictures have arrived.
+    drop(decoding);
 }
 
 /// A blank PNG, `width` by `height`.

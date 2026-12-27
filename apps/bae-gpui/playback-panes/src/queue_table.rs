@@ -187,13 +187,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     fn rows_now(&self, cx: &App) -> QueueRows {
         let store = self.store.read(cx);
-        // A lane that core counts as empty has no rows, whatever a held move
+        // A lane that core gives no entries has no rows, whatever a held move
         // kept of it.
         let places = |lane, counted: usize| match self.held_move(lane) {
             Some(held) if counted > 0 => held.count,
             _ => counted,
         };
-        let manual = places(BridgeQueueLane::Manual, store.up_next_count(cx) as usize);
+        // Up next is read whole, so its rows are its entries. Core's count of
+        // them is a read of its own, which answers before or after them.
+        let manual = places(BridgeQueueLane::Manual, store.manual_queue().read(cx).len());
         let context = store.shows_playing_from(cx).then(|| ContextRows {
             entries: places(BridgeQueueLane::Context, store.upcoming_positions(cx)),
             failure: store.upcoming_failure(cx).is_some(),
@@ -547,15 +549,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .into_any_element()
     }
 
+    fn placeholder_element(&self, cx: &App) -> AnyElement {
+        let theme = self.actions.theme().read(cx).theme();
+        let placeholder = GpuiQueuePlaceholderRow { theme }.element();
+        entry_frame().child(placeholder).into_any_element()
+    }
+
     /// What `lane`'s heading shows.
     fn heading_shows(&self, lane: BridgeQueueLane, cx: &App) -> QueueHeading {
         let store = self.store.read(cx);
         let strings = self.actions.strings().read(cx);
-        let (title, count, shuffled) = match lane {
+        let (title, count, lane) = match lane {
             BridgeQueueLane::Manual => (
                 SharedString::from(text!(strings, Localizable, "Up next").into_owned()),
                 store.up_next_count(cx) as usize,
-                None,
+                HeadingLane::UpNext,
             ),
             BridgeQueueLane::Context => (
                 context_heading(
@@ -563,14 +571,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                     strings,
                 ),
                 store.upcoming_total(cx),
-                Some(store.shuffled(cx)),
+                HeadingLane::PlayingFrom { shuffled: store.shuffled(cx) },
             ),
         };
-        QueueHeading { lane, title, clears: count > 0, shuffled }
+        QueueHeading { lane, title, clears: count > 0 }
     }
 
     fn heading_element(&self, heading: &QueueHeading, cx: &App) -> AnyElement {
-        let QueueHeading { lane, ref title, clears, shuffled } = *heading;
+        let QueueHeading { lane: of, ref title, clears } = *heading;
+        let (lane, shuffled) = match of {
+            HeadingLane::UpNext => (BridgeQueueLane::Manual, None),
+            HeadingLane::PlayingFrom { shuffled } => (BridgeQueueLane::Context, Some(shuffled)),
+        };
         let theme = self.actions.theme().read(cx).theme();
         let strings = self.actions.strings().read(cx);
         let focus = match lane {
@@ -607,11 +619,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) -> AnyElement {
         let entry = match self.shown(lane, place, cx) {
             Shown::Nothing => return div().into_any_element(),
-            Shown::Placeholder => {
-                let theme = self.actions.theme().read(cx).theme();
-                let placeholder = GpuiQueuePlaceholderRow { theme }.element();
-                return entry_frame().child(placeholder).into_any_element();
-            }
+            Shown::Placeholder => return self.placeholder_element(cx),
             Shown::Entry(entry) => entry,
         };
         let handles = self
@@ -718,13 +726,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 /// What a lane's heading shows.
 #[derive(Clone)]
 struct QueueHeading {
-    lane: BridgeQueueLane,
+    lane: HeadingLane,
     title: SharedString,
     /// Whether it offers Clear, while the lane holds tracks.
     clears: bool,
-    /// Whether what's playing from is shuffled; none on Up next's heading,
-    /// which has no shuffle toggle.
-    shuffled: Option<bool>,
+}
+
+/// The lane that a heading is of.
+#[derive(Clone, Copy)]
+enum HeadingLane {
+    UpNext,
+    /// What's playing from, whose heading has the shuffle toggle.
+    PlayingFrom {
+        shuffled: bool,
+    },
 }
 
 /// What a lane's item shows.
@@ -766,10 +781,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let (before, after) = (cx.weak_entity(), cx.weak_entity());
         let rows = RowsOverList {
             list: items.size_full().into_any_element(),
-            before: Box::new(move |height, window, cx| {
+            before: Box::new(move |view, drawn_before, window, cx| {
                 // A released table has no rows to move.
                 before.update_unless_released(cx, |table, cx| {
-                    table.start_motion(height, window, cx);
+                    table.start_motion(view, drawn_before, window, cx);
                 });
             }),
             after: Box::new(move |bounds, window, cx| {

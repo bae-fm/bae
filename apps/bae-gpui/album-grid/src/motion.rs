@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeSpring,
 };
 use bae_gpui_bae_kit_services::AlbumCard;
-use bae_gpui_components::{spring_config, spring_rests};
+use bae_gpui_components::{spring_config, spring_rests, OPACITY_REST, POINTS_REST};
 use gpui::{SpringConfig, SpringState};
 
 /// A slot's inset from the side where a row starts, its top, width and height, in the grid's
@@ -108,7 +108,7 @@ impl Posed {
 
 /// How near its destination each axis of a slot is at rest, and how slow, each
 /// second: in points, and for the opacity in parts of one.
-const REST: [(f32, f32); 5] = [(0.5, 10.), (0.5, 10.), (0.5, 10.), (0.5, 10.), (0.01, 0.2)];
+const REST: [(f32, f32); 5] = [POINTS_REST, POINTS_REST, POINTS_REST, POINTS_REST, OPACITY_REST];
 
 /// One change of layout the slots are still moving through. Each slot keeps
 /// the distance it has to travel on top of its destination, which may move

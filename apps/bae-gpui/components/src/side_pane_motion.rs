@@ -16,13 +16,16 @@ pub fn spring_config(spring: BridgeSpring) -> SpringConfig {
     SpringConfig::new(frequency * frequency, 2. * damping_ratio * frequency, 1.)
 }
 
+/// How near its end a place or a distance is at rest, in points, and how slow,
+/// each second.
+pub const POINTS_REST: (f32, f32) = (0.5, 10.);
+/// The same for an opacity, in parts of one.
+pub const OPACITY_REST: (f32, f32) = (0.01, 0.2);
+
 /// Whether a spring with `left` to go is within `distance` of its end and slower than `speed`.
 pub fn spring_rests(left: SpringState, (distance, speed): (f32, f32)) -> bool {
     left.position.abs() < distance && left.velocity.abs() < speed
 }
-
-/// How near its end the pane is at rest, in points, and how slow, each second.
-const REST: (f32, f32) = (0.5, 10.);
 
 /// Where the last toggle turned the pane to and what it had to go then.
 #[derive(Clone, Copy)]
@@ -90,7 +93,7 @@ impl SidePaneMotion {
         let turn = self.turn.get();
         let elapsed = turn.began.map_or(0., |began| (now - began).as_secs_f32());
         let left = spring_config(BridgeSpring::Pane).step(turn.from, 0., elapsed);
-        if spring_rests(left, REST) {
+        if spring_rests(left, POINTS_REST) {
             SpringState::default()
         } else {
             left

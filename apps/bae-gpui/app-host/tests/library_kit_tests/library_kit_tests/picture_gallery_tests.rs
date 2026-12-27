@@ -448,7 +448,7 @@ async fn a_source_picture_stays_until_its_new_scale_arrives(_cx: &mut TestAppCon
     let paints = |gallery: &mut Gallery| {
         let tile = gallery.window.visual.debug_bounds(COMMONS_TILE).expect("the tile is drawn");
         let pictures = gallery.window.painted_pictures();
-        pictures.iter().any(|(bounds, _)| tile.contains(&bounds.center()))
+        pictures.iter().any(|(bounds, _, _)| tile.contains(&bounds.center()))
     };
     assert!(paints(&mut gallery));
     gallery.app.host.line.hold("source_picture_bytes");
