@@ -17,7 +17,7 @@ use gpui::{
 };
 
 use super::{
-    row_springs::{DrawnRows, Over, RowKey, RowSprings},
+    row_springs::{DrawnRows, RowKey, RowSprings},
     GpuiQueueTable, QueueHeading, QueueRow, Shown,
 };
 use crate::queue_entry_row::QueueEntryRow;
@@ -136,7 +136,8 @@ impl<V> QueueMotion<V> {
     where
         V: Clone,
     {
-        self.springs.borrow_mut().drew(key, || {
+        let at = item - self.hidden_before(item);
+        self.springs.borrow_mut().drew(key, at, || {
             let (drawing, last) = self
                 .drawing
                 .as_ref()
@@ -146,7 +147,7 @@ impl<V> QueueMotion<V> {
             // this table shows them. Without one they are where the last pass's
             // scroll has them until the list is laid out.
             let offset = if self.changed { drawing } else { &last.table }.drawn_offset();
-            drawing.rows()[item - self.hidden_before(item)].top - offset
+            drawing.rows()[at].top - offset
         });
     }
 }
@@ -313,17 +314,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .find(|dragged| !last.held.iter().any(|held| held == dragged));
         let mut springs = self.motion.springs.borrow_mut();
         springs.step(cx.background_executor().now(), window);
-        if change == BridgeQueueChange::AtOnce {
-            springs.clear();
-            return;
-        }
-        let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(after));
-        springs.rekey(&before, &now, &after.rows_before(&last.table));
-        let BridgeQueueChange::Moves { motion } = change else { return };
+        let motion = match change {
+            BridgeQueueChange::AtOnce => {
+                springs.clear();
+                return;
+            }
+            BridgeQueueChange::SameRows => {
+                springs.rename(&DrawnRows::of(after));
+                return;
+            }
+            BridgeQueueChange::Moves { motion } => motion,
+        };
         let look = |key: &RowKey| {
             last.looks.iter().find(|(of, _)| of == key).map(|(_, look)| look.clone())
         };
-        springs.change(&motion, &before, &now, look, lifted, &*self.report_bug);
+        springs.change(&motion, &last.table, after, look, lifted, &*self.report_bug);
         let moving = !springs.is_empty();
         drop(springs);
         self.motion.changed = true;
@@ -403,15 +408,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let springs = self.motion.springs.clone();
         let springs = springs.borrow();
         springs
-            .over(window)
-            .filter_map(|(key, over, below, opacity)| {
-                let (top, look) = match over {
-                    Over::Kept(look) => (drawn.find(key)?.top - drawn.offset, look),
-                    Over::Gone { top, look } => (*top, look),
-                };
+            .over(drawn, window)
+            .into_iter()
+            .map(|(top, look, below, opacity)| {
                 let picture = self.picture(look, window, cx);
                 let picture = div().w(width).opacity(opacity).child(picture);
-                Some((px(top as f32) + below, picture.into_any_element()))
+                (px(top as f32) + below, picture.into_any_element())
             })
             .collect()
     }
