@@ -143,9 +143,16 @@ impl CatalogPerson {
 /// which of them the library doesn't hold answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShownCatalogPeople {
-    pub people: Vec<CatalogPerson>,
+    people: Vec<CatalogPerson>,
     /// Whether Discogs found one of them.
-    pub from_discogs: bool,
+    from_discogs: bool,
+}
+
+impl ShownCatalogPeople {
+    pub fn new(people: Vec<CatalogPerson>) -> Self {
+        let from_discogs = people.iter().any(|person| person.catalog == LookupCatalog::Discogs);
+        Self { people, from_discogs }
+    }
 }
 
 /// Where the catalogs' search for the name typed into an artist picker
@@ -176,9 +183,6 @@ impl CatalogPeopleState {
     ) -> Self {
         let mut answers: Vec<_> = answers.into_iter().collect();
         answers.sort_by_key(|(catalog, _)| *catalog);
-        let discogs_found = answers.iter().any(|(catalog, answer)| {
-            *catalog == LookupCatalog::Discogs && matches!(answer, Ok(found) if !found.is_empty())
-        });
         let mut people = Vec::new();
         let mut unreachable = Vec::new();
         for (catalog, answer) in answers {
@@ -195,8 +199,9 @@ impl CatalogPeopleState {
                 }
             }
         }
+        let ShownCatalogPeople { people, from_discogs } = ShownCatalogPeople::new(people);
         let discogs_page =
-            LookupCatalog::Discogs.discogs_search_page(name).filter(|_| discogs_found);
+            LookupCatalog::Discogs.discogs_search_page(name).filter(|_| from_discogs);
         Self::Answered { people, unreachable, discogs_page }
     }
 

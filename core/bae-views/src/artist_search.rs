@@ -60,10 +60,7 @@ impl LibraryViews {
                     })
                     .collect::<Result<Vec<bae_catalogs::artist_search::CatalogPerson>, DbError>>(
                     )?;
-                let from_discogs = people
-                    .iter()
-                    .any(|person| person.catalog == bae_catalogs::catalog::LookupCatalog::Discogs);
-                Ok(bae_catalogs::artist_search::ShownCatalogPeople { people, from_discogs })
+                Ok(bae_catalogs::artist_search::ShownCatalogPeople::new(people))
             })
     }
 }

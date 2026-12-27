@@ -46,13 +46,10 @@ async fn the_unheld_people_read_follows_the_artists_that_link_them() {
     }
     assert_eq!(
         event.result.unwrap(),
-        ShownCatalogPeople {
-            people: vec![
-                person(LookupCatalog::MusicBrainz, "mb-2"),
-                person(LookupCatalog::Discogs, "d-9"),
-            ],
-            from_discogs: true,
-        }
+        ShownCatalogPeople::new(vec![
+            person(LookupCatalog::MusicBrainz, "mb-2"),
+            person(LookupCatalog::Discogs, "d-9"),
+        ])
     );
 
     RecordsFixture::new()
@@ -66,11 +63,5 @@ async fn the_unheld_people_read_follows_the_artists_that_link_them() {
         .unwrap()
         .result
         .unwrap();
-    assert_eq!(
-        unheld,
-        ShownCatalogPeople {
-            people: vec![person(LookupCatalog::Discogs, "d-9")],
-            from_discogs: true,
-        }
-    );
+    assert_eq!(unheld, ShownCatalogPeople::new(vec![person(LookupCatalog::Discogs, "d-9")]));
 }

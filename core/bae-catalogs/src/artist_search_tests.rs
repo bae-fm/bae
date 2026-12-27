@@ -191,12 +191,13 @@ fn the_pickers_answer_names_the_discogs_search_while_it_lists_a_discogs_person()
     assert_eq!(page(&found).as_deref(), Some(searched));
     assert_eq!(page(&none_from_discogs), None);
     // The people the library doesn't hold decide whether the notice shows.
-    let listed = |from_discogs| {
-        let people = found.people()[..1].to_vec();
-        found.showing(ShownCatalogPeople { people, from_discogs })
+    let listed =
+        |person: &CatalogPerson| found.showing(ShownCatalogPeople::new(vec![person.clone()]));
+    let [musicbrainz, discogs] = found.people() else {
+        panic!("each catalog found one person");
     };
-    assert_eq!(page(&listed(false)), None);
-    assert_eq!(page(&listed(true)).as_deref(), Some(searched));
+    assert_eq!(page(&listed(musicbrainz)), None);
+    assert_eq!(page(&listed(discogs)).as_deref(), Some(searched));
 }
 
 /// Picking a catalog's person credits a new person by the catalog's name for
