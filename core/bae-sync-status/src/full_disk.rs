@@ -5,8 +5,10 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use bae_diagnostics::{Diagnostics, FullDiskListener, ReportedTask, UiError, UiErrorCategory};
-use bae_store::Store;
+use bae_store::{DbError, Store};
 use rusqlite::types::Value;
+
+use crate::sync_status::fragments::CurrentSyncStatus;
 
 /// The host table that holds the full disk, and its one row's key.
 const TABLE: &str = "full_disk";
@@ -21,9 +23,16 @@ coven::fragment!(
 );
 
 impl FullDiskCauses {
-    /// The full disk as the person is told of it, with its causes.
-    pub fn into_error(self) -> UiError {
-        UiError::diagnostic(UiErrorCategory::DiskFull, self.full_disk_detail)
+    /// The full disk as the Activity panel lists it beside `sync`'s status,
+    /// with its causes; `None` while sync's own failure is a full disk, which
+    /// says the same.
+    pub fn listed_beside(self, sync: CurrentSyncStatus) -> Result<Option<UiError>, DbError> {
+        let sync_says_so = sync.into_snapshot()?.failure().is_some_and(|failure| {
+            let UiError::Diagnostic { category, .. } = failure;
+            category == UiErrorCategory::DiskFull
+        });
+        Ok((!sync_says_so)
+            .then(|| UiError::diagnostic(UiErrorCategory::DiskFull, self.full_disk_detail)))
     }
 }
 
@@ -32,8 +41,9 @@ impl FullDiskCauses {
 /// tells the person once.
 pub struct FullDiskWriter {
     store: Store,
-    /// The sink the write of the row runs under. It tells no listener of full
-    /// disks.
+    /// The sink the write of the row runs under, and hears of its failure. It
+    /// tells no listener of full disks, so that failure never comes back to
+    /// this writer.
     diagnostics: Diagnostics,
     runtime: tokio::runtime::Handle,
     heard: AtomicBool,
@@ -53,16 +63,15 @@ impl FullDiskWriter {
         let store = self.store.clone();
         let undelivered = store.undelivered_changes().start();
         let row = vec![SINGLETON, detail.to_owned().into()];
+        let diagnostics = self.diagnostics.clone();
         let put = async move {
             let put = store
                 .change_host_tables(move |rows| {
                     rows.put(TABLE, row);
                 })
                 .await;
-            // Not `report_failure`, which would tell this writer of a full disk
-            // again.
             if let Err(error) = put {
-                tracing::error!("record the full disk: {error}");
+                diagnostics.report_failure("record the full disk", &error);
             }
             drop(undelivered);
         };

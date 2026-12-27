@@ -821,6 +821,7 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
@@ -831,6 +832,7 @@ rust_test(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
@@ -841,6 +843,7 @@ rust_test(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_linux": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
@@ -851,6 +854,7 @@ rust_test(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_windows": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
@@ -861,6 +865,7 @@ rust_test(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",

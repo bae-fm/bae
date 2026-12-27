@@ -45,6 +45,8 @@ url = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync"] }
 
 [dev-dependencies]
+# The full disk test's recording bug reporter.
+bae-diagnostics = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
 bae-members = { workspace = true, features = ["test-utils"] }

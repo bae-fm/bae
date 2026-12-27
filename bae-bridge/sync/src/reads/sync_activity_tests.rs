@@ -6,7 +6,7 @@ use crate::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeTransferBatch,
     BridgeUploadQueueActivity,
 };
-use bae_diagnostics::{Diagnostics, FullDiskListener};
+use bae_diagnostics::{Diagnostics, FullDiskListener, UiError, UiErrorCategory};
 use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
 use bae_store::live_results::LiveResults;
 use bae_views::test_storage::{
@@ -109,31 +109,29 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
 /// The indicator names a full disk that stopped a write, and leaves it to
 /// sync's failure while that is a full disk too.
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
-#[test]
-fn the_indicator_names_a_full_disk_once() {
-    run_on_library_with_storage(bae_app_base::SCHEMA, async |store, _storage, _originals| {
-        let mut indicator = store.results(subscribe_sync_indicator(store));
-        let writer = bae_sync_status::FullDiskWriter::new(
-            store.clone(),
-            Diagnostics::noop(),
-            tokio::runtime::Handle::current(),
-        );
-        writer.full_disk("no space left");
-        let named =
-            bae_app_base::followed::value_matching(&mut indicator, |next| next.full_disk.is_some())
-                .await;
-        let full = UiError::diagnostic(UiErrorCategory::DiskFull, "no space left");
-        assert_eq!(named.full_disk, Some(BridgeError::from_core(full)));
+#[tokio::test]
+async fn the_indicator_names_a_full_disk_once() {
+    let (store, _dir) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    let mut indicator = store.results(subscribe_sync_indicator(&store));
+    let writer = bae_sync_status::FullDiskWriter::new(
+        store.clone(),
+        Diagnostics::noop(),
+        tokio::runtime::Handle::current(),
+    );
+    writer.full_disk("no space left");
+    let named =
+        bae_app_base::followed::value_matching(&mut indicator, |next| next.full_disk.is_some())
+            .await;
+    let full = UiError::diagnostic(UiErrorCategory::DiskFull, "no space left");
+    assert_eq!(named.full_disk, Some(BridgeError::from_core(full)));
 
-        bae_sync_status::SyncStatus::new(store.clone())
-            .record_sync_start_failure(UiError::diagnostic(UiErrorCategory::DiskFull, "at start"))
-            .await
-            .unwrap();
-        let both =
-            bae_app_base::followed::value_matching(&mut indicator, |next| next.failure.is_some())
-                .await;
-        assert_eq!(both.full_disk, None);
-    });
+    bae_sync_status::SyncStatus::new(store.clone())
+        .record_sync_start_failure(UiError::diagnostic(UiErrorCategory::DiskFull, "at start"))
+        .await
+        .unwrap();
+    let both =
+        bae_app_base::followed::value_matching(&mut indicator, |next| next.failure.is_some()).await;
+    assert_eq!(both.full_disk, None);
 }
 
 /// An open library over a test database holding the two releases of

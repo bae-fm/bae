@@ -6,7 +6,6 @@
 use crate::types::BridgeDownloadQueueActivity;
 use bae_bridge_shared::BridgeError;
 use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
-use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::full_disk::FullDiskCauses;
@@ -138,18 +137,14 @@ pub(crate) fn failure(current: CurrentSyncStatus) -> Result<Option<BridgeError>,
     Ok(current.into_snapshot()?.failure().map(BridgeError::from_core))
 }
 
-/// The full disk that stopped a write, `stopped`; `None` while there is none,
-/// and while sync's own failure is a full disk, which says the same.
+/// The full disk that stopped a write, `stopped`, while the panel lists it
+/// beside sync's status.
 pub(crate) fn full_disk(
     current: CurrentSyncStatus,
     stopped: Option<FullDiskCauses>,
 ) -> Result<Option<BridgeError>, DbError> {
     let Some(stopped) = stopped else { return Ok(None) };
-    let sync_says_so = current.into_snapshot()?.failure().is_some_and(|failure| {
-        let UiError::Diagnostic { category, .. } = failure;
-        category == UiErrorCategory::DiskFull
-    });
-    Ok((!sync_says_so).then(|| BridgeError::from_core(stopped.into_error())))
+    Ok(stopped.listed_beside(current)?.map(BridgeError::from_core))
 }
 
 pub(crate) fn syncing(current: CurrentSyncStatus) -> Result<bool, DbError> {

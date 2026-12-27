@@ -236,8 +236,6 @@ fn a_database_another_holds_open_opens_as_busy() {
     )));
 }
 
-/// The store dir of a closed library created on `runtime` under `home`,
-/// with storage set up when `stored`.
 #[test]
 fn a_librarys_services_report_a_full_disk_to_its_row() {
     let runtime = crate::test_libraries::multi_thread_runtime();
@@ -284,6 +282,8 @@ fn a_librarys_services_report_a_full_disk_to_its_row() {
     opened_on.block_on(library.close()).unwrap();
 }
 
+/// The store dir of a closed library created on `runtime` under `home`,
+/// with storage set up when `stored`.
 fn closed_library(
     runtime: &tokio::runtime::Runtime,
     home: &std::path::Path,
