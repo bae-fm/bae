@@ -36,18 +36,19 @@ KOTLIN_VIEW = "apps/bae-android/app/src/main/java/fm/bae/app/ui/FixtureStream.kt
 
 class FastValueStreamBoundaryTests(unittest.TestCase):
     def copied_tree(self, destination: Path) -> None:
-        """The bridge's sources and every app tree the check reads."""
-        roots = list(BOUNDARY.BRIDGE_ROOTS)
+        """Only the files every case needs: the bridge's sources and each
+        app's attach API. A case adds its own fixture file to these."""
+        for root in BOUNDARY.BRIDGE_ROOTS:
+            # copyfile: a Bazel test's inputs are read-only, and a case
+            # rewrites its copies.
+            shutil.copytree(
+                ROOT / root, destination / root, dirs_exist_ok=True, copy_function=shutil.copyfile
+            )
         for app in BOUNDARY.APPS:
-            roots.extend(app.roots)
-        for root in roots:
-            source = ROOT / root
-            if source.is_dir():
-                # copyfile: a Bazel test's inputs are read-only, and a case
-                # rewrites its copies.
-                shutil.copytree(
-                    source, destination / root, dirs_exist_ok=True, copy_function=shutil.copyfile
-                )
+            for relative in app.attach_files:
+                target = destination / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, target)
 
     def write(self, root: Path, relative: str, text: str) -> None:
         path = root / relative
