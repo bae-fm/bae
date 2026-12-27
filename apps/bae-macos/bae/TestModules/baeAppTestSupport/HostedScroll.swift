@@ -23,7 +23,6 @@ struct HostedScroll {
 
     private let kind: Kind
     private let scroll: NSScrollView
-    private let window: NSWindow
     private let distances: DistancesToEnd
 
     /// How far each frame since the start that moved the content moved it up.
@@ -34,22 +33,21 @@ struct HostedScroll {
     init(_ kind: Kind, in scroll: NSScrollView) throws {
         self.kind = kind
         self.scroll = scroll
-        window = try #require(scroll.window)
         distances = try DistancesToEnd(of: scroll)
         switch kind {
-        case .gesture: try send(0, phase: .began)
+        case .gesture: try scroll.sendScroll(0, phase: .began)
         case .momentum:
             let now = ProcessInfo.processInfo.systemUptime
             let frame = 1.0 / 60
-            try send(0, phase: .began, time: now - 7 * frame)
+            try scroll.sendScroll(0, phase: .began, time: now - 7 * frame)
             for left in (1...6).reversed() {
-                try send(
+                try scroll.sendScroll(
                     2 * Self.step,
                     phase: .changed,
                     time: now - Double(left) * frame
                 )
             }
-            try send(0, phase: .ended, time: now)
+            try scroll.sendScroll(0, phase: .ended, time: now)
         }
     }
 
@@ -57,7 +55,7 @@ struct HostedScroll {
     func goOn() async throws {
         let before = frames.count
         switch kind {
-        case .gesture: try send(Self.step, phase: .changed)
+        case .gesture: try scroll.sendScroll(Self.step, phase: .changed)
         case .momentum: break
         }
         try await Wait.until("a frame to show the scroll") {
@@ -73,22 +71,7 @@ struct HostedScroll {
 
     /// Lifts the fingers of a gesture.
     func end() throws {
-        if kind == .gesture { try send(0, phase: .ended) }
-    }
-
-    private func send(
-        _ distance: CGFloat,
-        phase: CGScrollPhase,
-        time: TimeInterval = ProcessInfo.processInfo.systemUptime
-    ) throws {
-        let box = scroll.convert(scroll.bounds, to: nil)
-        try HostedInput.sendScroll(
-            CGSize(width: 0, height: distance),
-            at: CGPoint(x: box.midX, y: box.midY),
-            in: window,
-            phase: phase,
-            time: time
-        )
+        if kind == .gesture { try scroll.sendScroll(0, phase: .ended) }
     }
 }
 

@@ -31,6 +31,25 @@ extension NSScrollView {
         try #require(contentView.bounds.origin.y == offset)
     }
 
+    /// Sends a step of a scroll with the pointer over the middle of this view,
+    /// which moves the content up by `distance` (`HostedInput.sendScroll`).
+    @MainActor
+    @discardableResult
+    func sendScroll(
+        _ distance: CGFloat,
+        phase: CGScrollPhase? = nil,
+        time: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) throws -> NSEvent {
+        let box = convert(bounds, to: nil)
+        return try HostedInput.sendScroll(
+            CGSize(width: 0, height: distance),
+            at: CGPoint(x: box.midX, y: box.midY),
+            in: try #require(window),
+            phase: phase,
+            time: time
+        )
+    }
+
     @MainActor
     private func scrollTable(to offset: CGFloat) {
         let center = NotificationCenter.default
@@ -42,8 +61,6 @@ extension NSScrollView {
 
     @MainActor
     private func gesture(to offset: CGFloat) async throws {
-        let window = try #require(window)
-        let box = convert(bounds, to: nil)
         let ended = Recorded(false)
         let observer = NotificationCenter.default.addObserver(
             forName: NSScrollView.didEndLiveScrollNotification,
@@ -53,25 +70,16 @@ extension NSScrollView {
             ended.change { $0 = true }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        func send(
-            _ distance: CGFloat,
-            _ phase: CGScrollPhase,
-            at time: TimeInterval
-        ) throws {
-            try HostedInput.sendScroll(
-                CGSize(width: 0, height: distance),
-                at: CGPoint(x: box.midX, y: box.midY),
-                in: window,
-                phase: phase,
-                time: time
-            )
-        }
         // The fingers rest for a second and then send a step of no distance, so
         // nothing coasts. Without that step AppKit sometimes doesn't end the
         // scroll.
         let moved = ProcessInfo.processInfo.systemUptime - 1
-        try send(0, .began, at: moved)
-        try send(offset - contentView.bounds.origin.y, .changed, at: moved)
+        try sendScroll(0, phase: .began, time: moved)
+        try sendScroll(
+            offset - contentView.bounds.origin.y,
+            phase: .changed,
+            time: moved
+        )
         try await Wait.until(
             "the view to stand at \(offset)",
             notices: [
@@ -83,8 +91,8 @@ extension NSScrollView {
         ) {
             contentView.bounds.origin.y == offset
         }
-        try send(0, .changed, at: moved + 1)
-        try send(0, .ended, at: moved + 1)
+        try sendScroll(0, phase: .changed, time: moved + 1)
+        try sendScroll(0, phase: .ended, time: moved + 1)
         try await Wait.until(
             "the scroll to end",
             notices: [

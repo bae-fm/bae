@@ -134,12 +134,7 @@ extension GridWindow {
             (.began, 0), (.changed, delta), (.ended, 0),
         ]
         for (phase, moved) in phases {
-            let event = try HostedInput.sendScroll(
-                CGSize(width: 0, height: moved),
-                at: CGPoint(x: box.midX, y: box.midY),
-                in: window,
-                phase: phase
-            )
+            let event = try scrollView.sendScroll(moved, phase: phase)
             if phase == .changed {
                 // The grid draws a pass at the new offset.
                 try await Wait.until(

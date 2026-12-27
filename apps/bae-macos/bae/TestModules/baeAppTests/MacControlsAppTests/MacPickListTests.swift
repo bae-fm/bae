@@ -130,17 +130,10 @@ struct MacPickListTests {
         try await SnapshotTestSupport.withHostedWindow(
             pickList(Array(0..<200), list: lists[0], drawn: drawn),
             size: Self.size
-        ) { window, host in
+        ) { _, host in
             try await SnapshotTestSupport.settle(host)
             let found = try foundRows(in: host)
-            try HostedInput.sendScroll(
-                CGSize(width: 0, height: 100),
-                at: found.convert(
-                    NSPoint(x: found.bounds.midX, y: found.bounds.midY),
-                    to: nil
-                ),
-                in: window
-            )
+            try found.sendScroll(100)
             try await Wait.untilLaidOut(host) {
                 found.contentView.bounds.minY > 0
             }
