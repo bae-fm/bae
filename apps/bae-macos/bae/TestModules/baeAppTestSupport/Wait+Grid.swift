@@ -173,10 +173,9 @@ extension Wait {
 
     /// Hands on the fake's answers until the app settles, then checks
     /// `condition` once. Throws `Unsettled` naming `what` when `seconds` pass
-    /// after the last answer, and `AsksWithoutEnd` when the app asks for
-    /// more answers than a wait takes (`FakeSettling.Limit`). `libraryChange` names the
-    /// open, close or reset of a library that the app runs, nil while it runs
-    /// none.
+    /// after the last answer, or the app asks for more answers than a wait
+    /// takes (`FakeSettling.Limit`). `libraryChange` names the open, close or
+    /// reset of a library that the app runs, nil while it runs none.
     @MainActor
     static func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
@@ -192,23 +191,31 @@ extension Wait {
         libraryChange: (@MainActor () -> String?)? = nil
     ) async throws {
         var limit = FakeSettling.Limit(.seconds(seconds), for: lineOfAnswers)
-        try await waitForSettlement(
-            what,
-            window: window,
-            before: { try limit.current() },
-            source: (file, line)
-        ) {
-            try await waitForWindow?(try limit.current())
-            // A library change may wait on the fake's answers, so the wait
-            // hands them on first and reads the change once the fake owes
-            // nothing.
-            if let unsettled = try FakeSettling.unsettled(
-                line: lineOfAnswers,
-                windowWork: Settled.windowWork(window)
+        do {
+            try await waitForSettlement(
+                what,
+                window: window,
+                before: { limit.current() },
+                source: (file, line)
             ) {
-                return unsettled
+                try await waitForWindow?(limit.current())
+                // A library change may wait on the fake's answers, so the wait
+                // hands them on first and reads the change once the fake owes
+                // nothing.
+                if let unsettled = try FakeSettling.unsettled(
+                    line: lineOfAnswers,
+                    windowWork: Settled.windowWork(window)
+                ) {
+                    return unsettled
+                }
+                return libraryChange?()
             }
-            return libraryChange?()
+        }
+        catch let unsettled as Unsettled {
+            throw Unsettled(
+                what: unsettled.what,
+                busy: limit.atTheEnd(unsettled.busy)
+            )
         }
         guard try autoreleasepool(invoking: condition) else {
             throw SettledWithoutResult(
@@ -216,6 +223,47 @@ extension Wait {
                 waitingInFake: (
                     lineOfAnswers.waitingCalls,
                     lineOfAnswers.waitingReads
+                )
+            )
+        }
+    }
+
+    /// Hands on the answers that the fake owes one at a time, each at an idle
+    /// of the main run loop, until it owes none, the app waits for none and
+    /// `condition` holds: for a wait that a window's settling cannot end.
+    /// Throws `Unsettled` naming the caller's line when the wait gives up
+    /// (`FakeSettling.Limit`).
+    @MainActor
+    static func untilAnswered(
+        fake lineOfAnswers: OwedAnswers,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () throws -> Bool
+    ) async throws {
+        var limit = FakeSettling.Limit(.seconds(5), for: lineOfAnswers)
+        var busy: String?
+        do {
+            while true {
+                let done = try autoreleasepool {
+                    busy = try FakeSettling.unsettled(
+                        line: lineOfAnswers,
+                        windowWork: nil
+                    )
+                    return try busy == nil && condition()
+                }
+                if done { return }
+                try await nextIdle(
+                    before: limit.current(),
+                    file: file,
+                    line: line
+                )
+            }
+        }
+        catch is TimedOut {
+            throw Unsettled(
+                what: "the answers at \(file):\(line)",
+                busy: limit.atTheEnd(
+                    busy ?? "the wait's condition did not hold"
                 )
             )
         }
@@ -270,7 +318,7 @@ extension Wait {
     private static func waitForSettlement(
         _ what: () -> String,
         window: NSWindow,
-        before end: @MainActor () throws -> ContinuousClock.Instant,
+        before end: @MainActor () -> ContinuousClock.Instant,
         source: (file: StaticString, line: UInt),
         reading: @MainActor () async throws -> String?
     ) async throws {
@@ -285,7 +333,7 @@ extension Wait {
                             1,
                             of: view,
                             requiring: givingFrames(window),
-                            by: try end(),
+                            by: end(),
                             file: source.file,
                             line: source.line
                         )
@@ -294,7 +342,7 @@ extension Wait {
                 }
                 step = "an idle of the main run loop"
                 try await nextIdle(
-                    before: try end(),
+                    before: end(),
                     file: source.file,
                     line: source.line
                 )

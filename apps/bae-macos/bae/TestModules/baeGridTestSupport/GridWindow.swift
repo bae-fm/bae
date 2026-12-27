@@ -291,7 +291,9 @@ final class GridWindow: HarnessWindow {
         uiStore.navigateToLibraryRoot()
         try await settled(
             "the grid to draw \(minimumCardRows) card rows; \(drawnState())",
-            within: 20
+            // On bae's own core the one limit covers every page that the grid
+            // reads from the library; on the fake, each answer has its own.
+            within: fake == nil ? 20 : 5
         ) {
             uiStore.activeSection == .library
                 && recording.cardRows().count >= minimumCardRows

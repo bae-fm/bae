@@ -266,8 +266,8 @@ class HarnessWindow {
 
     /// Returns once the app has settled after the test's last interaction
     /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
-    /// naming `what` when a window takes longer than `seconds`, over one
-    /// answer where the app runs on the fake core.
+    /// naming `what` when a window takes longer than `seconds`: over one
+    /// answer where the app runs on the fake core (`FakeSettling.Limit`).
     func settled(
         _ what: @autoclosure () -> String = "the app to settle",
         within seconds: Double = 5,
@@ -353,14 +353,12 @@ extension HarnessWindow {
         until shows: @MainActor () throws -> Bool
     ) async throws {
         let answers = try #require(fake, "the window has no fake core").line
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
+        try await Wait.untilAnswered(
+            fake: answers,
             file: file,
-            line: line
-        ) {
-            try FakeSettling.unsettled(line: answers, windowWork: nil) == nil
-                && shows()
-        }
+            line: line,
+            shows
+        )
     }
 
     var app: FakeApp {

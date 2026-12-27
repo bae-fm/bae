@@ -32,8 +32,7 @@ extension HostedAlbumGrid {
         try await Wait.untilSettled(
             "the fake grid's first rows",
             window: placeholder.window,
-            fake: app.line,
-            within: 15
+            fake: app.line
         ) {
             session.albums.shown != nil
         }

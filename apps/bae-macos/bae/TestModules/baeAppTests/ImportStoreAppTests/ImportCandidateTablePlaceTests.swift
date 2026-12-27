@@ -102,14 +102,8 @@ struct ImportCandidateTablePlaceTests {
             // Finish the filter change while the table is away. The new
             // table must read the saved place without a scroll notification.
             slot.setFilterText("release")
-            try await Wait.untilIdle(
-                before: ContinuousClock.now.advanced(by: .seconds(5)),
-                file: #filePath,
-                line: #line
-            ) {
-                try FakeSettling.unsettled(line: list.app.line, windowWork: nil)
-                    == nil
-                    && slot.current?.request.view.filterText == "release"
+            try await Wait.untilAnswered(fake: list.app.line) {
+                slot.current?.request.view.filterText == "release"
             }
             try await list.hosting(size: Self.size) { table in
                 #expect(Self.topRow(of: table) == 0)

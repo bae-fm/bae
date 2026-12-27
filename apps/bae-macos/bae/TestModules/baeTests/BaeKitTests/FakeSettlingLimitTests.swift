@@ -12,7 +12,7 @@ struct FakeSettlingLimitTests {
     func eachAnswerStartsTheLimitAgain() async throws {
         let line = OwedAnswers()
         var limit = FakeSettling.Limit(.seconds(5), for: line)
-        let end = try limit.current()
+        let end = limit.current()
         let read = PullQueue<String>(
             line: line,
             arguments: .nothing,
@@ -21,18 +21,18 @@ struct FakeSettlingLimitTests {
         let reader = Task { try await read.next() }
         read.owe("first")
         try await Wait.until { line.readersWaiting == 1 }
-        #expect(try limit.current() == end)
+        #expect(limit.current() == end)
 
         #expect(line.handOnNext())
 
-        let later = try limit.current()
+        let later = limit.current()
         #expect(later > end)
-        #expect(try limit.current() == later)
+        #expect(limit.current() == later)
         _ = try await reader.value
         read.cancel()
     }
 
-    @Test("a wait that hands on more answers than it takes gives up")
+    @Test("a wait that hands on more answers than it takes runs out")
     func answersWithoutEndGiveUp() async throws {
         let line = OwedAnswers()
         var limit = FakeSettling.Limit(.seconds(5), for: line, mostAnswers: 1)
@@ -51,9 +51,8 @@ struct FakeSettlingLimitTests {
             #expect(line.handOnNext())
         }
 
-        #expect(throws: FakeSettling.Limit.AsksWithoutEnd.self) {
-            try limit.current()
-        }
+        #expect(limit.current() < ContinuousClock.now)
+        #expect(limit.atTheEnd("busy").contains("more than 1 answers"))
         try await reader.value
         read.cancel()
     }

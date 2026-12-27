@@ -15,8 +15,8 @@ extension HostedScreen {
     }
 
     /// Returns at the first settled reading or reports the work in progress
-    /// when the app took longer than the limit over one answer
-    /// (`FakeSettling.Limit`). The caller checks what the interaction did.
+    /// once the wait gives up (`FakeSettling.Limit`). The caller checks what
+    /// the interaction did.
     ///
     /// The wait reads the app after each display frame, at the next idle of
     /// the main run loop. The frame and idle give a caller that has taken a
@@ -29,13 +29,12 @@ extension HostedScreen {
         handingOnAnswers: Bool = true
     ) async throws {
         guard let fake else { throw FakeCoreRequired() }
-        let seconds = 5
-        var limit = FakeSettling.Limit(.seconds(seconds), for: fake)
+        var limit = FakeSettling.Limit(.seconds(5), for: fake)
         var busy = "the test was waiting for its first reading"
         do {
-            while try ContinuousClock.now < limit.current() {
+            while ContinuousClock.now < limit.current() {
                 await DisplayFrames.wait()
-                try await Wait.nextIdle(before: try limit.current(), file: file, line: line)
+                try await Wait.nextIdle(before: limit.current(), file: file, line: line)
                 try fake.checkForFailure()
                 noteUncoveredContent()
                 let windowWork =
@@ -64,7 +63,7 @@ extension HostedScreen {
         catch is Wait.TimedOut {}
         let failure = SettleTimedOut(
             description:
-                "The test waited \(seconds) seconds after the last answer for \(what()). At the end, \(busy)."
+                "The wait for \(what()) timed out. At the end, \(limit.atTheEnd(busy))."
         )
         XCTFail(failure.description, file: file, line: line)
         throw failure
