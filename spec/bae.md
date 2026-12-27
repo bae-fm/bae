@@ -2250,7 +2250,10 @@ error in the sheet.
 - *Discogs' notice*: when the release shows values or a cover that came from
   Discogs, Details has Discogs' data notice (§2.5, *Discogs' data notice*), and
   none otherwise. On a desktop the notice is the last line of the sheet's left
-  column, under the *Catalogs*.
+  column, under the *Catalogs*. On a phone it is the last line of Details, under
+  the catalog links, and takes a press as tall as the platform asks of a control
+  while its words keep their place. On Android, when no app on the device opens
+  the page, a notice under it says so, as under a catalog's link.
 - *Musicians*: performer credits, whether of an instrument, a voice or
   neither.
 - *Works*: each work the tracks perform, with its composers, and a work's parts

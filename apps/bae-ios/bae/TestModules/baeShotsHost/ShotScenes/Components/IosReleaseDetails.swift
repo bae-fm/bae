@@ -29,6 +29,7 @@ extension ShotScene {
         var release = BoardDetails.releaseDetails()
         release.head.phoneEdition = nil
         release.head.catalogs = nil
+        release.head.discogsPage = nil
         release.creditSections = [
             .musicians(credits: [BoardDetails.credit("Juno Vale", "Piano")]),
             .production(credits: [BoardDetails.credit("Ines Varga", "Producer")]),
@@ -40,7 +41,8 @@ extension ShotScene {
         IosReleaseDetails(
             lines: release.lines(reportingTo: BugReports(CoreBugReporter())),
             sections: release.creditsPage,
-            links: release.links
+            links: release.links,
+            discogsPage: release.head.discogsPage
         )
     }
 }

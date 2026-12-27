@@ -20,6 +20,7 @@ import fm.bae.app.factSeparator
 import fm.bae.app.text
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.SiteLinkRow
 import fm.bae.app.ui.components.rememberPageLinks
 import fm.bae.app.ui.credits.DetailsOpens
@@ -31,24 +32,33 @@ import uniffi.bae_bridge_albums.BridgeReleaseHead
 import uniffi.bae_bridge_shared.BridgeCatalog
 import uniffi.bae_bridge_shared.BridgeLinkSite
 import uniffi.bae_bridge_shared.bridgeCatalogName
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /**
- * What the bridge names for Details: a catalog's name and mark and an audio channel count's words. A test, which has
- * no native library, passes its own.
+ * What the bridge names for Details: a catalog's name and mark, an audio channel count's words and the words of the
+ * notice about data from Discogs. A test, which has no native library, passes its own.
  */
 class DetailsWording(
     val catalogName: (BridgeCatalog) -> String,
     val catalogSite: (BridgeCatalog) -> BridgeLinkSite,
     val audioChannelsKey: (Long) -> String?,
+    val discogsDataNotice: () -> String,
 ) {
     companion object {
-        val Bridge = DetailsWording(::bridgeCatalogName, ::bridgeCatalogSite, ::bridgeAudioChannelsKey)
+        val Bridge =
+            DetailsWording(
+                ::bridgeCatalogName,
+                ::bridgeCatalogSite,
+                ::bridgeAudioChannelsKey,
+                ::bridgeDiscogsDataNotice,
+            )
     }
 }
 
 /**
  * The release's details under the album page's last track, across the screen's width: the release lines core
- * gives, then each credits section core gives, then the release's links. Every row is [ThemeSpace.edge] in, so
+ * gives, then each credits section core gives, then the release's links, and last Discogs' data notice when the
+ * release shows data from Discogs. Every row is [ThemeSpace.edge] in, so
  * the lines, headings and pictures share the track numbers' left edge and a credit's tracks share the track
  * lengths' right edge; a work's parts start where the track titles do, [positionColumnWidth] in from the number.
  * A section with nothing in it is left out. [wording] names what the bridge names.
@@ -93,6 +103,7 @@ fun AndroidReleaseDetails(
                 }
             }
         }
+        details.head.discogsPage?.let { AndroidDiscogsDataNotice(words = wording.discogsDataNotice(), page = it) }
     }
 }
 

@@ -1104,6 +1104,7 @@
             "about": "The release's details under the album page's tracks, and a track's credits.",
             "components": [
               "AndroidReleaseDetails",
+              "AndroidDiscogsDataNotice",
               "AndroidTrackCredits"
             ]
           },
@@ -1336,6 +1337,7 @@
           "IosPinControl",
           "IosUploadLine",
           "IosReleaseDetails",
+          "IosDiscogsDataNotice",
           "IosTrackCredits",
           "IosLightbox",
           "IosThumbnailStrip"

@@ -602,16 +602,19 @@ export declare function AndroidQRScanner(props: { instructions?: string; width?:
 export declare function MacQRScanner(props: { state?: 'starting' | 'denied' | 'unavailable' | 'camera' }): React.ReactElement;
 
 /** The Details sheet's content, for a large MacSheet: the album's title and artist, then the release's facts, catalogs and files at the left and its credits at the right. */
-export interface ReleaseDetailsProps { title: string; artist?: string; /** "label|value" entries separated by semicolons. */ release?: string; /** Catalog names, comma-separated, each a link. */ catalogs?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string; /** Names with no page, comma-separated, drawn as plain text. */ plain?: string; /** The link drawn under the pointer. */ hover?: string; /** The release shows data from Discogs: the Mac's sheet draws the notice under the catalogs. */ discogsNotice?: boolean }
+export interface ReleaseDetailsProps { title: string; artist?: string; /** "label|value" entries separated by semicolons. */ release?: string; /** Catalog names, comma-separated, each a link. */ catalogs?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string; /** Names with no page, comma-separated, drawn as plain text. */ plain?: string; /** The link drawn under the pointer. */ hover?: string; /** The release shows data from Discogs: the notice under the catalogs. */ discogsNotice?: boolean }
 export interface MacSiteLinksProps { /** Site names, comma-separated, in order. */ links?: string }
 export declare function MacSiteLinks(props: MacSiteLinksProps): React.ReactElement;
 export declare function MacReleaseDetails(props: ReleaseDetailsProps): React.ReactElement;
 /** The notice "Data provided by Discogs." next to data from Discogs: one link to the page that has the data, wrapping where its width is short. */
 export declare function MacDiscogsDataNotice(props: { /** Drawn under the pointer. */ hover?: boolean }): React.ReactElement;
 /** The release's details on a phone's album page, under its last track: the release lines, the credits and the links. */
-export interface PhoneReleaseDetailsProps { /** "label|value" entries separated by semicolons. */ release?: string; /** Site names, comma-separated, each a link. */ catalogs?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string }
+export interface PhoneReleaseDetailsProps { /** "label|value" entries separated by semicolons. */ release?: string; /** Site names, comma-separated, each a link. */ catalogs?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string; /** The release shows data from Discogs: the notice under the links. */ discogsNotice?: boolean }
 export declare function AndroidReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;
 export declare function IosReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;
+/** The notice "Data provided by Discogs." next to data from Discogs: one link to the page that has the data, wrapping where its width is short. */
+export declare function IosDiscogsDataNotice(): React.ReactElement;
+export declare function AndroidDiscogsDataNotice(): React.ReactElement;
 /** A track's credits: its title and number, its work, and the Musicians and Production credits that cover it. */
 export interface TrackCreditsProps { title: string; position: number | string; works?: string; musicians?: string; production?: string; plain?: string }
 export declare function MacTrackCredits(props: TrackCreditsProps & { top?: number; bottom?: number; right?: number; arrow?: number }): React.ReactElement;

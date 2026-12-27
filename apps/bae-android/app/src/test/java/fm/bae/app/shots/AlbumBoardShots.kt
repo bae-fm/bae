@@ -536,4 +536,5 @@ internal val shotWording =
         catalogName = { if (it == BridgeCatalog.DISCOGS) "Discogs" else "MusicBrainz" },
         catalogSite = { if (it == BridgeCatalog.DISCOGS) BridgeLinkSite.DISCOGS else BridgeLinkSite.MUSIC_BRAINZ },
         audioChannelsKey = { "core.audio.channels.stereo" },
+        discogsDataNotice = { "Data provided by Discogs." },
     )

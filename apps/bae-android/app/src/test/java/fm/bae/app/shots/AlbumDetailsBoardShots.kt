@@ -177,7 +177,7 @@ internal fun releaseDetails(): BridgeReleaseDetails {
                         BridgeReleaseRecord(BridgeCatalog.MUSIC_BRAINZ, Uri.parse("https://example.com/musicbrainz")),
                         BridgeReleaseRecord(BridgeCatalog.DISCOGS, Uri.parse("https://example.com/discogs")),
                     ),
-                discogsPage = null,
+                discogsPage = Uri.parse("https://example.com/discogs"),
             ),
         creditSections = emptyList(),
     )

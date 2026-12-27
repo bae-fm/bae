@@ -50,7 +50,8 @@ struct AlbumReleaseDetailsContainer: View, Equatable {
                 IosReleaseDetails(
                     lines: details.lines(reportingTo: bugReports),
                     sections: details.creditsPage,
-                    links: details.links
+                    links: details.links,
+                    discogsPage: details.head.discogsPage
                 )
             }
         }

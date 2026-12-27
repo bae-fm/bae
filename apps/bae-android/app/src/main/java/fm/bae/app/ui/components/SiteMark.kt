@@ -112,9 +112,9 @@ fun SiteLinkRow(
     }
 }
 
-/** The notice under a tapped row, which scrolls into view: a row at the bottom of the screen leaves it no room. */
+/** The notice under a tapped link, which scrolls into view: a link at the bottom of the screen leaves it no room. */
 @Composable
-private fun OpenFailureNotice(failure: DisplayError) {
+internal fun OpenFailureNotice(failure: DisplayError) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(failure) { requester.bringIntoView() }
     AndroidNotice(

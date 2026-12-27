@@ -57,7 +57,8 @@ public struct IosReleaseLink: Hashable {
 /// The release's details on the album page, under its last track: the
 /// release lines (`lines`) in the detail style, then the credits (`sections`)
 /// one under another, each under its heading, then the release's links, as
-/// the person page lists its own. Every block is the page's edge in, so the
+/// the person page lists its own, and last the Discogs data notice when the
+/// release shows data from Discogs (`discogsPage`). Every block is the page's edge in, so the
 /// lines, the headings and the pictures start where the track numbers start
 /// and a credit's tracks end where the track lengths end.
 public struct IosReleaseDetails: View {
@@ -67,15 +68,18 @@ public struct IosReleaseDetails: View {
     private let lines: [String]
     private let sections: [IosReleaseCreditsSection]
     private let links: [IosReleaseLink]
+    private let discogsPage: URL?
 
     public init(
         lines: [String],
         sections: [IosReleaseCreditsSection],
-        links: [IosReleaseLink]
+        links: [IosReleaseLink],
+        discogsPage: URL?
     ) {
         self.lines = lines
         self.sections = sections
         self.links = links
+        self.discogsPage = discogsPage
     }
 
     public var body: some View {
@@ -108,6 +112,9 @@ public struct IosReleaseDetails: View {
                 .padding(.top, ThemeSpace.section)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text("Links"))
+            }
+            if let discogsPage {
+                IosDiscogsDataNotice(page: discogsPage)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

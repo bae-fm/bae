@@ -19,7 +19,12 @@
     return h('span', null, prefix || '', names.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, link(n))]; }));
   }
 
-  // A phone album page's details, under its last track (`p`: the platform's parts, `platform`, `Heading` and `Row`; props as `MacReleaseDetails` takes them): the release lines in the detail style, then Musicians as library rows (each person's round picture, their name in the accent over the instrument, the tracks at the row's end), then Works, Production and Other, then the release's links as the person page's link rows. A work reads its title in the accent over "by" and its writers, each in the accent, a part starting where the track titles start; a role reads in grey over the name in the accent; each row's tracks are at its end. A section with nothing in it is left out.
+  // The notice Discogs' terms require next to data from Discogs, as a phone draws it: the words the terms give, as one link to the page that has the data, in the detail style and the secondary colour, in from the screen's edge as the rows around it are. It wraps where its width is short.
+  function phoneDiscogsDataNotice(platform) {
+    return h('div', { className: 'bae-pd-notice' }, h('a', { className: cx('bae-pd-discogs', 'bae-pd-discogs-' + platform), role: 'link' }, 'Data provided by Discogs.'));
+  }
+
+  // A phone album page's details, under its last track (`p`: the platform's parts, `platform`, `Heading` and `Row`; props as `MacReleaseDetails` takes them): the release lines in the detail style, then Musicians as library rows (each person's round picture, their name in the accent over the instrument, the tracks at the row's end), then Works, Production and Other, then the release's links as the person page's link rows, and last the Discogs data notice when the release has one (`discogsNotice`). A work reads its title in the accent over "by" and its writers, each in the accent, a part starting where the track titles start; a role reads in grey over the name in the accent; each row's tracks are at its end. A section with nothing in it is left out.
   function phoneReleaseDetails(p, props) {
     var link = function (text) { return h('a', { className: 'bae-pd-link', role: 'link' }, text); };
     var tracks = function (text) { return text ? h('span', { className: 'bae-pd-tracks' }, text) : null; };
@@ -42,7 +47,8 @@
     return h('div', { className: cx('bae-pd', 'bae-pd-' + p.platform) },
       h('div', { className: 'bae-pd-facts' }, releaseLines(props.release).map(function (l) { return h('span', { key: l }, l); })),
       sec('Musicians', musicians), sec('Works', works), sec('Production', roles(props.production)), sec('Other', roles(props.other)),
-      links.length ? h('section', { className: 'bae-pd-links', 'aria-label': 'Links' }, links.map(function (l) { return phoneSiteLink(p.platform, l); })) : null);
+      links.length ? h('section', { className: 'bae-pd-links', 'aria-label': 'Links' }, links.map(function (l) { return phoneSiteLink(p.platform, l); })) : null,
+      props.discogsNotice ? phoneDiscogsDataNotice(p.platform) : null);
   }
 
   // A name or a work, which opens its page: every person and work in Details is a link. The row's own text colour, underlined under the pointer (`hover` names the link drawn under it).

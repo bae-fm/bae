@@ -38,7 +38,7 @@
     IosS3KeyFields: IosS3KeyFields,
     IosPinControl: IosPinControl,
     IosUploadLine: IosUploadLine,
-    IosReleaseDetails: IosReleaseDetails,
+    IosReleaseDetails: IosReleaseDetails, IosDiscogsDataNotice: IosDiscogsDataNotice,
     IosTrackCredits: IosTrackCredits,
     IosLightbox: IosLightbox,
     IosThumbnailStrip: IosThumbnailStrip,

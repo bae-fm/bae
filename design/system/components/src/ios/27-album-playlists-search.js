@@ -16,7 +16,12 @@
       props.missing ? h(IosNotice, { quiet: true, tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null);
   }
 
-  // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on iOS: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `IosListHeading`s, the musicians as `IosLibraryRow`s, then the release's links (`catalogs`). Every block is 16 points in from the screen's edges, so the lines, headings and pictures start where the track numbers start, and the tracks of a credit end where the track lengths end.
+  // The notice about data from Discogs, as `phoneDiscogsDataNotice` draws it.
+  function IosDiscogsDataNotice() {
+    return phoneDiscogsDataNotice('ios');
+  }
+
+  // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on iOS: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `IosListHeading`s, the musicians as `IosLibraryRow`s, then the release's links (`catalogs`), and last `IosDiscogsDataNotice` when the release has one (`discogsNotice`). Every block is 16 points in from the screen's edges, so the lines, headings and pictures start where the track numbers start, and the tracks of a credit end where the track lengths end.
   function IosReleaseDetails(props) {
     return phoneReleaseDetails({ platform: 'ios', Heading: IosListHeading, Row: IosLibraryRow }, props);
   }

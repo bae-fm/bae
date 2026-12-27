@@ -51,13 +51,18 @@ enum BoardDetails {
                     ),
                     BridgeReleaseRecord(
                         catalog: .discogs,
-                        url: url("https://example.com/discogs/low-tide-hours")
+                        url: discogsPage
                     ),
                 ],
-                discogsPage: nil
+                discogsPage: discogsPage
             ),
             creditSections: credits ? creditSections : []
         )
+    }
+
+    /// The Discogs page Low Tide Hours' values came from.
+    static var discogsPage: URL {
+        url("https://example.com/discogs/low-tide-hours")
     }
 
     /// The credits of Low Tide Hours' fourth track: the work it performs,

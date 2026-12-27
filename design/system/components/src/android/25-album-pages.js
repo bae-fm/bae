@@ -1,6 +1,11 @@
   // ---- Android pieces: the album, artist and playlist pages, the gallery, the side pause, and the lines they share ----
 
-  // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on Android: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `AndroidSearchSection`s, the musicians as `AndroidLibraryRow`s, then the release's links (`catalogs`). The block spans the screen, every row 16dp in from its edges, so the lines, headings and pictures start where the page's track numbers start, and the tracks of a credit end where the track lengths end.
+  // The notice about data from Discogs, as `phoneDiscogsDataNotice` draws it.
+  function AndroidDiscogsDataNotice() {
+    return phoneDiscogsDataNotice('android');
+  }
+
+  // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on Android: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `AndroidSearchSection`s, the musicians as `AndroidLibraryRow`s, then the release's links (`catalogs`), and last `AndroidDiscogsDataNotice` when the release has one (`discogsNotice`). The block spans the screen, every row 16dp in from its edges, so the lines, headings and pictures start where the page's track numbers start, and the tracks of a credit end where the track lengths end.
   function AndroidReleaseDetails(props) {
     return phoneReleaseDetails({ platform: 'android', Heading: AndroidSearchSection, Row: AndroidLibraryRow }, props);
   }
