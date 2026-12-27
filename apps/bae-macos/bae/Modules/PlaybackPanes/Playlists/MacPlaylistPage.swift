@@ -39,7 +39,7 @@ struct MacPlaylistPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.section) {
                 if let error = libraryProjections.playlistHead.error {
-                    PlaylistReadFailure(error: error)
+                    PlaylistsReadFailure(error: error)
                 }
                 else if let head {
                     MacPlaylistHeader(
@@ -124,7 +124,7 @@ private struct PlaylistEntriesSection: View {
     var body: some View {
         Group {
             if let error = libraryProjections.playlistEntries.error {
-                PlaylistReadFailure(error: error)
+                PlaylistsReadFailure(error: error)
             }
             else if let entries = libraryProjections.playlistEntries.value {
                 PlaylistEntryList(
@@ -203,25 +203,5 @@ private struct PlaylistEntriesSection: View {
         catch {
             uiStore.showError(error)
         }
-    }
-}
-
-/// What the page shows in the place of what a failed read would have shown:
-/// its head, or its entries.
-private struct PlaylistReadFailure: View {
-    @CountsBody(PlaylistReadFailure.self)
-    private var countsBody
-
-    let error: DisplayError
-
-    var body: some View {
-        MacNotice(
-            title: String(localized: "Could not read your library"),
-            advice: nil,
-            error: error,
-            look: .centered,
-            action: nil
-        )
-        .countsLayout(countsBody)
     }
 }

@@ -35,13 +35,7 @@ public struct MacPlaylistsList: View {
             else if let error = libraryProjections.playlists.error
                 ?? libraryProjections.playlistsEmpty.error
             {
-                MacNotice(
-                    title: String(localized: "Could not read your library"),
-                    advice: nil,
-                    error: error,
-                    look: .centered,
-                    action: nil
-                )
+                PlaylistsReadFailure(error: error)
             }
             else {
                 // The first value is a local read; nothing shows until it
@@ -116,13 +110,7 @@ struct PlaylistList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         else if let error = libraryProjections.canCreatePlaylist.error {
-            MacNotice(
-                title: String(localized: "Could not read your library"),
-                advice: nil,
-                error: error,
-                look: .centered,
-                action: nil
-            )
+            PlaylistsReadFailure(error: error)
         }
     }
 }
