@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 @testable import AlbumGrid
+@testable import baeAppTestSupport
 
 /// What a picture of the grid may show between the grid's samples
 /// (`GridMotionChecks`).
@@ -50,19 +51,6 @@ extension GridMotionChecks {
     /// two samples at most: down to about ten microseconds of ten seconds,
     /// in which a card that crosses the window moves a tenth of a point.
     static let refinedHalvingsMost = 14
-
-    /// The one spring a change's motion runs on, and when it began, on
-    /// `CACurrentMediaTime`'s clock.
-    struct ChangeSpring {
-        let spring: Spring
-        let begin: Double
-
-        /// How far the spring has come at `time`: 0 until it begins, 1 at
-        /// rest, past 1 where it overshoots.
-        func share(at time: Double) -> Double {
-            spring.value(target: 1.0, time: max(0, time - begin))
-        }
-    }
 
     /// How far each edge of a slot's frame moves, in points, over the
     /// spring's whole travel, from share 0 to share 1.

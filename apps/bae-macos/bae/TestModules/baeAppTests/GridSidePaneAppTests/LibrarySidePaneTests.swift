@@ -94,7 +94,7 @@ struct LibrarySidePaneTests {
             let queue = try run.control("Queue")
             run.window.layoutIfNeeded()
             var mark = 0
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try run.click(centerOf: queue)
                 try await clock.startMotions()
                 try await Wait.until("the pane's slide to begin") {

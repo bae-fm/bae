@@ -25,7 +25,7 @@ struct ClosingDetailTests {
             _ = try await run.click(card: title, then: .open)
             let buttons = try Self.detailButtons(in: run)
 
-            try await run.holdingMotion { _ in
+            try await run.window.holdingMotion { _ in
                 try await run.click(card: title)
 
                 try await Self.untilTurnedOff(buttons, in: run)
@@ -41,7 +41,7 @@ struct ClosingDetailTests {
             _ = try await run.click(card: title, then: .open)
             let buttons = try Self.detailButtons(in: run)
 
-            try await run.holdingMotion { _ in
+            try await run.window.holdingMotion { _ in
                 try await run.click(card: title)
                 try await Self.untilTurnedOff(buttons, in: run)
 

@@ -3,6 +3,7 @@ import SwiftUI
 import Testing
 
 @testable import MacComponents
+@testable import baeAppTestSupport
 @testable import baeGridTestSupport
 
 /// The checks of a change's pictures (`GridMotionChecks`), on pictures and
@@ -115,7 +116,7 @@ struct PanelCheckTests {
     func refinedAfterIdleWait(travel: Double, idle: Double, first: Double)
         throws
     {
-        let spring = GridMotionChecks.ChangeSpring(
+        let spring = ChangeSpring(
             spring: Spring(response: 0.3, dampingRatio: 0.85),
             begin: idle
         )

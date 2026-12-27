@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import MacComponents
+@testable import baeAppTestSupport
 @testable import baeGridTestSupport
 
 /// The check that the samples show the side pane on its way
@@ -11,7 +12,7 @@ import Testing
 @Suite("The check of the side pane's motion")
 struct SidePaneCheckTests {
     /// The pane's spring, which begins 10 ms after the click at time 0.
-    private static let pane = GridMotionChecks.ChangeSpring(
+    private static let pane = ChangeSpring(
         spring: SidePaneSpring.spring,
         begin: 0.01
     )

@@ -29,7 +29,7 @@ struct LibrarySidePaneClickTests {
             let id = try run.albumId(of: card.title)
             let queue = try run.control("Queue")
             run.window.layoutIfNeeded()
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try run.click(centerOf: queue)
                 try await clock.startMotions()
                 try await Wait.until("the pane's slide to begin") {
@@ -55,7 +55,7 @@ struct LibrarySidePaneClickTests {
             run.window.layoutIfNeeded()
             let width = try #require(run.window.contentView).bounds.width
             run.viewWork.startInteraction()
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try run.click(centerOf: queue)
                 try await clock.startMotions()
                 try await Wait.until("the pane's slide to begin") {

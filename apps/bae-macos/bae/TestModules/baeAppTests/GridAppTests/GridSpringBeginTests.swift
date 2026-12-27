@@ -51,7 +51,7 @@ struct GridSpringBeginTests {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let card = try #require(run.recording.cardRows().first?.first)
             _ = try await run.click(card: card.title, then: .open)
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try await run.click(card: card.title)
                 try await Wait.until("the detail to start closing") {
                     run.recording.passes().last?.motion == true

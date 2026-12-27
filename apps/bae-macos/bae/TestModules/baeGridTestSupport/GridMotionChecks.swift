@@ -2,6 +2,7 @@ import BaeKit
 import Foundation
 
 @testable import MacComponents
+@testable import baeAppTestSupport
 
 /// The rules the grid keeps through one change that judge how the Mac draws
 /// it, each returning what breaks it. The rules both desktop apps' grids keep

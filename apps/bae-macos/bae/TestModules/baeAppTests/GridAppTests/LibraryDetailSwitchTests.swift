@@ -95,7 +95,7 @@ struct LibraryDetailSwitchTests {
             let other = cards[1].title
             let slot = "detail(\"\(try run.albumId(of: first))\")"
             let otherId = try run.albumId(of: other)
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try await run.click(card: first)
                 // Ends with the first album's cover loaded, so that the count
                 // below has none of the first click's work.

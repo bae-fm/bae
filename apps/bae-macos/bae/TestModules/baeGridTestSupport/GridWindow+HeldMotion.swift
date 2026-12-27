@@ -14,15 +14,6 @@ import Testing
 
 /// Motions of the window whose time the test sets.
 extension GridWindow {
-    /// The window's `holdingMotion`. The grid takes no sample of a motion
-    /// that Core Animation has not started, so a test that reads samples calls
-    /// `startMotions` first.
-    func holdingMotion(
-        _ body: (NSWindow.HeldClock) async throws -> Void
-    ) async throws {
-        try await window.holdingMotion(body)
-    }
-
     /// Returns once `shows` holds and the app has each answer it asked for,
     /// an opening detail's cover among them, handing on the answers the fake
     /// core owes one at a time: a wait while a motion holds the clock, which
@@ -57,7 +48,10 @@ extension GridWindow {
 
     /// Waits for a sample that shows a motion, taken after `advanced`, when
     /// the test moved the held clock on in the motion that runs on `spring`.
-    /// When the wait runs out, its failure says why no such sample came.
+    /// When the wait runs out, its failure says why no such sample came. The
+    /// grid takes no sample of a motion that Core Animation has not started,
+    /// so a test that reads samples calls the held clock's `startMotions`
+    /// first.
     func sampleOfMotion(
         _ what: String,
         on spring: MotionRecorder.PassSpring,

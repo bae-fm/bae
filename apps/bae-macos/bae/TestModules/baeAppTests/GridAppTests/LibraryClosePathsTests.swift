@@ -77,7 +77,7 @@ struct LibraryClosePathsTests {
             _ = try await run.click(card: first, then: .open)
             let besideId = try run.albumId(of: beside)
 
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try await run.click(card: first)
                 try await run.handingOnAnswers {
                     try !run.closingDetailSlots().isEmpty
@@ -137,7 +137,7 @@ struct LibraryClosePathsTests {
                 }
                 let focused = run.window.firstResponder
 
-                try await run.holdingMotion { clock in
+                try await run.window.holdingMotion { clock in
                     albums.removeFromList(albumId)
                     try await run.handingOnAnswers {
                         try !run.closingDetailSlots().isEmpty

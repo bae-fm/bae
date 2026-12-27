@@ -3,9 +3,7 @@ import QuartzCore
 import SwiftUI
 import Testing
 
-@testable import BaeKitViews
 @testable import MacComponents
-@testable import baeAppTestSupport
 
 /// Motions of a window whose time the test sets.
 extension NSWindow {
@@ -69,18 +67,20 @@ extension NSWindow {
         }
 
         /// How far `spring` has carried a motion that began while the clock
-        /// stood, or at `begin`, which `slow` gave, at `time` on
-        /// `CACurrentMediaTime`'s clock.
+        /// stood, at `time` on `CACurrentMediaTime`'s clock.
+        func share(of spring: Spring, at time: CFTimeInterval) -> Double {
+            share(of: spring, at: time, since: stopped)
+        }
+
+        /// How far `spring` has carried a motion that began at `begin`, which
+        /// `slow` gave, at `time` on `CACurrentMediaTime`'s clock.
         func share(
             of spring: Spring,
             at time: CFTimeInterval,
-            since begin: CFTimeInterval? = nil
+            since begin: CFTimeInterval
         ) -> Double {
-            GridMotionChecks.ChangeSpring(
-                spring: spring,
-                begin: begin ?? stopped
-            )
-            .share(at: layer.convertTime(time, from: nil))
+            ChangeSpring(spring: spring, begin: begin)
+                .share(at: layer.convertTime(time, from: nil))
         }
 
         /// Moves each motion of the window on by `seconds`.
@@ -104,16 +104,6 @@ extension NSWindow {
             try await body(
                 HeldClock(layer: layer, stopped: layer.timeOffset)
             )
-        }
-    }
-}
-
-extension SpringBegin {
-    /// Returns once the time is known.
-    @MainActor
-    func known() async {
-        await withCheckedContinuation { continuation in
-            whenKnown { _ in continuation.resume() }
         }
     }
 }

@@ -72,7 +72,7 @@ struct LibraryPixelMotionTests {
         ) { run in
             let recording = run.recording
             let detail = try await openDetail(in: run)
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try await run.click(card: detail.title)
                 try await Wait.until("the detail to start closing") {
                     recording.passes().last?.motion == true

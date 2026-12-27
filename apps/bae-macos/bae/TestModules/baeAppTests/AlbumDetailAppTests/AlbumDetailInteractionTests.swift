@@ -170,7 +170,7 @@ struct AlbumDetailInteractionTests {
             let below = rows[1][0]
             let id = try run.albumId(of: below.title)
 
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try await run.click(card: above)
                 try await run.handingOnAnswers {
                     run.recording.passes().last?.motion == true
@@ -228,7 +228,7 @@ struct AlbumDetailInteractionTests {
 
             // The menu takes the Mac's key focus for its life.
             try await run.withKeyFocus {
-                try await run.holdingMotion { clock in
+                try await run.window.holdingMotion { clock in
                     try await run.click(card: open)
                     try await run.handingOnAnswers {
                         run.recording.passes().last?.motion == true

@@ -79,7 +79,7 @@ struct AlbumGridColumnChangeTests {
             }
             // The clock stands, so a card that leaves stays. The smallest
             // window builds few enough rows that cards in view leave them.
-            try await run.holdingMotion { _ in
+            try await run.window.holdingMotion { _ in
                 Self.resize(
                     run.window,
                     toWidth: MainWindow.minSize.width,

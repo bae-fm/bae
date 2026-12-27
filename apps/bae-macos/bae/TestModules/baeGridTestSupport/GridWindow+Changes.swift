@@ -87,7 +87,7 @@ extension GridWindow {
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
         try await recorded(pictures: false) {
-            try await holdingMotion { clock in
+            try await window.holdingMotion { clock in
                 try change()
                 try await Wait.until("the detail to start closing") {
                     recording.passes().last?.motion == true
@@ -341,7 +341,7 @@ struct RecordedChange {
 
     /// The spring of the change's motion, and when it began: nil for a
     /// change that has no one spring (`oneSpring`).
-    var spring: GridMotionChecks.ChangeSpring? { try? oneSpring() }
+    var spring: ChangeSpring? { try? oneSpring() }
 
     /// Why a change's frames follow no one spring.
     struct NoOneSpring: Error {
@@ -352,7 +352,7 @@ struct RecordedChange {
     /// change that runs no motion, runs more than one, or begins while a
     /// motion of an earlier change runs. A test reads it once the change's
     /// springs have begun (`MotionRecorder.PassSpring.start`).
-    func oneSpring() throws -> GridMotionChecks.ChangeSpring {
+    func oneSpring() throws -> ChangeSpring {
         guard before?.motion != true else {
             throw NoOneSpring(why: "a motion of an earlier change runs")
         }
@@ -363,7 +363,7 @@ struct RecordedChange {
         guard springs.allSatisfy({ $0.begin === first.begin }) else {
             throw NoOneSpring(why: "more than one spring ran")
         }
-        return GridMotionChecks.ChangeSpring(
+        return ChangeSpring(
             spring: first.spring,
             begin: first.start
         )
@@ -546,7 +546,7 @@ extension GridWindow {
         let slide = GridMotionChecks.PaneSlide(
             before: before,
             after: after,
-            spring: GridMotionChecks.ChangeSpring(
+            spring: ChangeSpring(
                 spring: SidePaneSpring.spring,
                 begin: begin
             )

@@ -26,7 +26,6 @@ bae_swift_test_library(
         "HostedAlbumGrid+App.swift",
         "MotionRecording.swift",
         "MotionRecording+Events.swift",
-        "NSWindow+HeldMotion.swift",
         "PageAlbum.swift",
         "PageAlbum+Fake.swift",
     ],

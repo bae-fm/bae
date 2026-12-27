@@ -363,7 +363,7 @@ extension AlbumGridResizeTests {
         let columns = GridMotionChecks.topRow(before).count
         // With the clock standing, no card leaves its place in the old rows
         // until the test starts the clock, which then creeps.
-        try await run.holdingMotion { clock in
+        try await run.window.holdingMotion { clock in
             let (changed, narrowed) = try await narrowTwice(
                 run,
                 clock: clock,

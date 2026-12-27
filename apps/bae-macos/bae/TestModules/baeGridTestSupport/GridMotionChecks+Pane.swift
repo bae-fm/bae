@@ -5,6 +5,7 @@ import OSLog
 import SwiftUI
 
 @testable import AlbumGrid
+@testable import baeAppTestSupport
 
 private let paneCheckLogger = Logger.bae("SidePaneCheck")
 

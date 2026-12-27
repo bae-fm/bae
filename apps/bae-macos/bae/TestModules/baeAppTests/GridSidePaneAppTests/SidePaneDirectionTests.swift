@@ -74,7 +74,7 @@ struct SidePaneDirectionTests {
                 let queue = try run.control("Queue")
                 run.window.layoutIfNeeded()
                 var partway = 0
-                try await run.holdingMotion { clock in
+                try await run.window.holdingMotion { clock in
                     try run.click(centerOf: queue)
                     try await clock.startMotions()
                     for _ in 1...8 {
@@ -119,7 +119,7 @@ struct SidePaneDirectionTests {
             let id = try run.albumId(of: card.title)
             let queue = try run.control("Queue")
             run.window.layoutIfNeeded()
-            try await run.holdingMotion { clock in
+            try await run.window.holdingMotion { clock in
                 try run.click(centerOf: queue)
                 try await clock.startMotions()
                 try await Wait.until("the pane's slide to begin") {
