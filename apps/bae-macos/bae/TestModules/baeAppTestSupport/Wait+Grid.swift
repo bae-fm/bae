@@ -124,10 +124,11 @@ extension Wait {
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
+        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         try await waitForSettlement(
             what,
             window: window,
-            before: ContinuousClock.now.advanced(by: .seconds(seconds)),
+            before: { end },
             source: (file, line)
         ) {
             Settled.unsettled(window: window, core: core)
@@ -152,10 +153,11 @@ extension Wait {
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
+        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         try await waitForSettlement(
             what,
             window: window,
-            before: ContinuousClock.now.advanced(by: .seconds(seconds)),
+            before: { end },
             source: (file, line)
         ) {
             Settled.unsettled(
@@ -170,16 +172,17 @@ extension Wait {
     }
 
     /// Hands on the fake's answers until the app settles, then checks
-    /// `condition` once. `libraryChange` names the open, close or reset of a
-    /// library that the app runs, nil while it runs none.
+    /// `condition` once. Throws `Unsettled` naming `what` when `seconds` pass
+    /// after the last answer, and `AsksWithoutEnd` when the app asks for
+    /// more answers than a wait takes (`FakeSettling.Limit`). `libraryChange` names the
+    /// open, close or reset of a library that the app runs, nil while it runs
+    /// none.
     @MainActor
     static func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         window: NSWindow,
         fake lineOfAnswers: OwedAnswers,
-        before end: ContinuousClock.Instant = ContinuousClock.now.advanced(
-            by: .seconds(5)
-        ),
+        within seconds: Double = 5,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true },
@@ -188,13 +191,14 @@ extension Wait {
         )? = nil,
         libraryChange: (@MainActor () -> String?)? = nil
     ) async throws {
+        var limit = FakeSettling.Limit(.seconds(seconds), for: lineOfAnswers)
         try await waitForSettlement(
             what,
             window: window,
-            before: end,
+            before: { try limit.current() },
             source: (file, line)
         ) {
-            try await waitForWindow?(end)
+            try await waitForWindow?(try limit.current())
             // A library change may wait on the fake's answers, so the wait
             // hands them on first and reads the change once the fake owes
             // nothing.
@@ -228,10 +232,11 @@ extension Wait {
         line: UInt = #line
     ) async throws {
         let what = { "the app to take the answer" }
+        let end = ContinuousClock.now.advanced(by: .seconds(5))
         try await waitForSettlement(
             what,
             window: window,
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
+            before: { end },
             source: (file, line)
         ) {
             FakeSettling.pendingWork(
@@ -265,7 +270,7 @@ extension Wait {
     private static func waitForSettlement(
         _ what: () -> String,
         window: NSWindow,
-        before end: ContinuousClock.Instant,
+        before end: @MainActor () throws -> ContinuousClock.Instant,
         source: (file: StaticString, line: UInt),
         reading: @MainActor () async throws -> String?
     ) async throws {
@@ -280,7 +285,7 @@ extension Wait {
                             1,
                             of: view,
                             requiring: givingFrames(window),
-                            by: end,
+                            by: try end(),
                             file: source.file,
                             line: source.line
                         )
@@ -289,7 +294,7 @@ extension Wait {
                 }
                 step = "an idle of the main run loop"
                 try await nextIdle(
-                    before: end,
+                    before: try end(),
                     file: source.file,
                     line: source.line
                 )

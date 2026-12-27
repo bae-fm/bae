@@ -15,6 +15,56 @@
     /// nothing. Unfinished app work can keep the app from settling while the
     /// fake hands on its next answer.
     public enum FakeSettling {
+        /// When a settle wait gives up: once the app has taken `duration`
+        /// over one answer, or the wait has handed on more than
+        /// `mostAnswers`. Each answer that the line hands on gives the app
+        /// the whole duration again, so how many answers a screen asks for,
+        /// and how fast the machine is, do not run a wait out. The count
+        /// ends the wait of an app that asks for answers without end.
+        public struct Limit {
+            /// An app asked for more answers than one wait takes.
+            public struct AsksWithoutEnd: Error, CustomStringConvertible {
+                let answers: Int
+
+                public var description: String {
+                    "The app asked for more than \(answers) answers in one wait."
+                }
+            }
+
+            private let duration: Duration
+            private let line: OwedAnswers
+            private let mostAnswers: Int
+            private let answersBefore: Int
+            private var handedOn: Int
+            private var end: ContinuousClock.Instant
+
+            public init(
+                _ duration: Duration,
+                for line: OwedAnswers,
+                mostAnswers: Int = 1000
+            ) {
+                self.duration = duration
+                self.line = line
+                self.mostAnswers = mostAnswers
+                answersBefore = line.answersHandedOn
+                handedOn = answersBefore
+                end = .now.advanced(by: duration)
+            }
+
+            /// The end of the wait, as of the last answer handed on.
+            public mutating func current() throws -> ContinuousClock.Instant {
+                let now = line.answersHandedOn
+                if now - answersBefore > mostAnswers {
+                    throw AsksWithoutEnd(answers: mostAnswers)
+                }
+                if now != handedOn {
+                    handedOn = now
+                    end = .now.advanced(by: duration)
+                }
+                return end
+            }
+        }
+
         /// Hands on the next answer when the window and the fake are ready.
         @MainActor
         public static func unsettled(line: OwedAnswers, windowWork: String?)

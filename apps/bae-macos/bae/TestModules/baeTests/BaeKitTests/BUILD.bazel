@@ -32,6 +32,7 @@ bae_swift_test_library(
         "FactListTests.swift",
         "FakeAppHandleTests.swift",
         "FakeBridgeHostTests.swift",
+        "FakeSettlingLimitTests.swift",
         "FileSizeTextTests.swift",
         "FlowLayoutTests.swift",
         "HandlelessFakeTests.swift",

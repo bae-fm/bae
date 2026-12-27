@@ -266,7 +266,8 @@ class HarnessWindow {
 
     /// Returns once the app has settled after the test's last interaction
     /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
-    /// naming `what` after `seconds`.
+    /// naming `what` when a window takes longer than `seconds`, over one
+    /// answer where the app runs on the fake core.
     func settled(
         _ what: @autoclosure () -> String = "the app to settle",
         within seconds: Double = 5,
@@ -286,12 +287,11 @@ class HarnessWindow {
             )
             return
         }
-        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         for other in beside {
             try await Wait.untilSettled(
                 window: other,
                 fake: fake.line,
-                before: end,
+                within: seconds,
                 file: file,
                 line: line,
                 waitForWindow: {
@@ -303,7 +303,7 @@ class HarnessWindow {
             what(),
             window: window,
             fake: fake.line,
-            before: end,
+            within: seconds,
             file: file,
             line: line,
             condition,

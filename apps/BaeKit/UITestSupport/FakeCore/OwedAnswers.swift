@@ -151,6 +151,7 @@
         private var held: Set<String> = []
         private var arrivals = 0
         private var onTheirWayNow = 0
+        private var handedOnByTurn = 0
         private var owedNow = 0
         private var owedBeforePullNow = 0
         private var waitingNow = 0
@@ -232,6 +233,9 @@
         /// How many answers the line handed on and the app has not taken.
         public var onTheirWay: Int { counts.value.onTheirWay }
 
+        /// How many answers `handOnNext` has handed on.
+        var answersHandedOn: Int { lock.withLock { handedOnByTurn } }
+
         /// Whether the fake owes nothing and every answer it handed on has been
         /// taken.
         public var isSettled: Bool {
@@ -244,6 +248,7 @@
         public func handOnNext() -> Bool {
             let handed: (() -> Void)? = locking {
                 if let resume = takeOwedRead(where: { !held.contains($0) }) {
+                    handedOnByTurn += 1
                     return resume
                 }
                 let waiting = parked.enumerated()
@@ -256,6 +261,7 @@
                     })
                 else { return nil }
                 onTheirWayNow += 1
+                handedOnByTurn += 1
                 let call = parked.remove(at: next.offset)
                 recount()
                 return {
