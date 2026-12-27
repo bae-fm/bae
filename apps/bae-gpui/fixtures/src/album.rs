@@ -40,14 +40,6 @@ pub fn library() -> FakeBridgeHost {
     showing(page())
 }
 
-/// [`library`] with the open release showing data from Discogs.
-pub fn from_discogs() -> FakeBridgeHost {
-    let mut page = page();
-    let address = "https://www.discogs.com/release/1";
-    page.release.discogs_page = Some(address.parse().expect("a fixed address parses"));
-    showing(page)
-}
-
 /// [`library`] with the album as a record that the person rated four stars: its first five
 /// tracks on side A and the rest on side B.
 pub fn record() -> FakeBridgeHost {
@@ -123,9 +115,12 @@ fn showing_in(mut library: FakeLibrary, page: AlbumDetail) -> FakeLibrary {
     library
 }
 
-/// The page of [`LOW_TIDE_HOURS`], whose fourth track plays.
+/// The page of [`LOW_TIDE_HOURS`], whose release shows data from Discogs and whose fourth
+/// track plays.
 pub(crate) fn page() -> AlbumDetail {
     let mut page = page_of(LOW_TIDE_HOURS, &TRACKS, Some(5));
+    let address = "https://www.discogs.com/release/1";
+    page.release.discogs_page = Some(address.parse().expect("a fixed address parses"));
     page.choices.releases[0].holds_current_track = true;
     for track in &mut page.track_list.track_groups[0].tracks {
         if track.id == PLAYING_TRACK_ID {
