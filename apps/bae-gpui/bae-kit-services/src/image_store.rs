@@ -460,6 +460,9 @@ impl DecodedCache {
     fn insert(&mut self, key: ImageKey, image: Arc<RenderImage>) {
         let Some(cost) = ImageLoader::decoded_byte_cost(&image).filter(|cost| *cost <= CACHE_BYTES)
         else {
+            // A picture cropped to its slot keeps its long side, which a file can make any
+            // length.
+            tracing::warn!(?key, size = ?image.size(0), "Picture too large to keep decoded");
             return;
         };
         while self.bytes > CACHE_BYTES - cost {
