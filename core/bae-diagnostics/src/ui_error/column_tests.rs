@@ -10,7 +10,6 @@ fn every_failure_class_reads_back_as_itself() {
         C::Database,
         C::DatabaseBusy,
         C::DatabaseDamaged,
-        C::DiskFull,
         C::Config,
         C::Internal,
         C::SyncUpdateRequired,
@@ -105,6 +104,12 @@ fn every_failure_class_reads_back_as_itself() {
     }
     assert!(category_of("grouping_blocked.nowhere").is_err());
     assert!(category_of("nothing").is_err());
+}
+
+#[test]
+fn the_disk_full_class_reads_back_as_itself() {
+    let class = UiErrorCategory::DiskFull;
+    assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
 }
 
 #[test]

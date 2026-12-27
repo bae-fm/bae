@@ -147,10 +147,6 @@ async fn each_change_reads_back_as_written() {
             },
         },
         PlaybackErrorReason::internal("decode failed"),
-        PlaybackErrorReason::of_error(
-            &std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR),
-            "write what playback is doing",
-        ),
         PlaybackErrorReason::renderer("LOAD refused"),
     ] {
         row.apply(&PlaybackChange::Failed(reason.clone())).await.unwrap();
@@ -161,6 +157,19 @@ async fn each_change_reads_back_as_written() {
         );
         assert_eq!(now(&db).await.failure, Some(reason));
     }
+}
+
+#[tokio::test]
+async fn a_full_disk_failure_reads_back_as_written() {
+    let (db, _tmp) = bae_store::test_fixtures::temp_db(crate::TEST_SCHEMA).await;
+    let mut row = writer(&db).await;
+    let reason = PlaybackErrorReason::of_error(
+        &std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR),
+        "write what playback is doing",
+    );
+    row.apply(&PlaybackChange::Failed(reason.clone())).await.unwrap();
+    assert_the_table_accepts(include_str!("failure.sql"), "playback_failure", failure_row(&reason));
+    assert_eq!(now(&db).await.failure, Some(reason));
 }
 
 /// A new writer puts a stopped row, at the volume and mute kept for the next

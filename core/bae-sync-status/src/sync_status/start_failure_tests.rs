@@ -65,7 +65,6 @@ async fn every_class_a_start_fails_in_reads_back_as_written() {
         C::Database,
         C::DatabaseBusy,
         C::DatabaseDamaged,
-        C::DiskFull,
         C::Config,
         C::Internal,
         C::SyncUpdateRequired,
@@ -86,6 +85,14 @@ async fn every_class_a_start_fails_in_reads_back_as_written() {
     }
     sync_status.clear_sync_start_failure().await.unwrap();
     assert_eq!(read_back(&db).await, None);
+}
+
+#[tokio::test]
+async fn a_start_that_met_a_full_disk_reads_back_as_written() {
+    let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let sync_status = crate::test_fixtures::test_sync_status(&db);
+    sync_status.record_sync_start_failure(failure(C::DiskFull)).await.unwrap();
+    assert_eq!(read_back(&db).await, Some(failure(C::DiskFull)));
 }
 
 /// A class no start fails in is a caller's bug: refused, and the failure
