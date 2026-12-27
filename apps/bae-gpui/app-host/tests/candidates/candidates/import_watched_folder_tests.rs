@@ -1,6 +1,7 @@
-//! A watched folder's *Refresh* and *Remove folder* in the list's menu.
+//! A watched folder's *Refresh*, *Show in file manager* and *Remove folder* in the list's menu.
 
 use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgeWatchedFolderScanStatus};
+use bae_gpui_work_budgets::import_list_reveal_folder;
 use gpui::TestAppContext;
 
 use super::{
@@ -46,6 +47,20 @@ async fn refreshes_folder(_cx: &mut TestAppContext) {
     stage.click("Refresh");
     let refreshed = format!("{:?}", path());
     assert_eq!(stage.calls("refresh_watched_folder"), [refreshed.clone(), refreshed]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn show_in_file_manager_reveals_a_watched_folder(_cx: &mut TestAppContext) {
+    let mut stage = folder_menu().await;
+    let calls = stage.app.host.line.calls().len();
+    stage.counted(import_list_reveal_folder(), |stage| stage.click("Show in file manager"));
+    let shown = String::from_utf8(path()).expect("the folder's path is text");
+    assert_eq!(*stage.asked.borrow(), [format!("reveal {shown}")]);
+    assert_eq!(stage.app.host.line.calls().len(), calls);
+    // The command closes the menu.
+    assert!(!stage.lists("Show in file manager"));
+    assert!(!stage.lists("Expand all"));
     stage.finish();
 }
 

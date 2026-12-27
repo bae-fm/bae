@@ -217,6 +217,29 @@ fn a_failed_first_window_is_surfaced(cx: &mut TestAppContext) {
     check_work(&test.work);
 }
 
+/// A list's rows can answer before its count, and a read can fail between the two.
+#[gpui::test]
+fn a_first_read_that_fails_before_its_count_is_surfaced(cx: &mut TestAppContext) {
+    let error = BridgeError::internal("The list read failed");
+    let test = Test::new(fixtures(), cx);
+    test.line.hold("subscribe_list_count");
+    test.show(cx);
+    test.line.drawn_at_each_answer(|| cx.run_until_parked());
+    test.list.rows.read_with(cx, |rows, _| {
+        assert!(rows.has_requested_window());
+        assert!(rows.count().is_none());
+    });
+    test.list.slot.read_with(cx, |slot, _| assert!(slot.failure().is_none()));
+
+    test.fake.fail(&request(), error.clone());
+    test.line.drawn_at_each_answer(|| cx.run_until_parked());
+
+    test.list.rows.read_with(cx, |rows, _| assert!(rows.count().is_none()));
+    test.list.slot.read_with(cx, |slot, _| assert_eq!(slot.failure(), Some(&error)));
+    assert_eq!(*test.reports.borrow(), [error]);
+    check_work(&test.work);
+}
+
 #[gpui::test]
 fn a_cancelled_read_is_not_a_failure(cx: &mut TestAppContext) {
     let mut fixtures = fixtures();

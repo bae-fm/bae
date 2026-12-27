@@ -116,6 +116,15 @@ pub fn import_list_add_folder() -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the focus it moves")
 }
 
+/// A press on a watched folder's *Show in file manager* in the list's menu.
+pub fn import_list_reveal_folder() -> WorkBudget {
+    WorkBudget::discrete("reveal a watched folder").allow_draws(
+        3,
+        "GPUI draws the press, the release that closes the menu and the keys going back to its \
+         button",
+    )
+}
+
 /// A press on a tab of the import list.
 pub fn import_list_tab(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(
