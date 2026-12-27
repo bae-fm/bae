@@ -28,14 +28,44 @@ struct WaitUntilSettledTests {
 
             try LeasedDisplay.put(window, at: .topLeft)
             try #require(window.screen != nil)
-            let notice = NSApp.nextEvent(
-                matching: .appKitDefined,
-                until: .now + 5,
-                inMode: .default,
-                dequeue: false
-            )
-            try #require(notice?.subtype == .windowMoved)
+            try Self.bringMoveNoticeToFront(of: window)
             try await Wait.untilSettled(window: window, core: nil)
+        }
+    }
+
+    /// Return once the window server's notice of `window`'s move is the
+    /// first AppKit notice in the app's queue. AppKit queues other notices
+    /// when it wants, and the app gets each one in front of the move's, as
+    /// from its run loop.
+    private static func bringMoveNoticeToFront(of window: NSWindow) throws {
+        let deadline = Date.now + 5
+        var sent: [Int16] = []
+        while true {
+            let notice = try #require(
+                NSApp.nextEvent(
+                    matching: .appKitDefined,
+                    until: deadline,
+                    inMode: .default,
+                    dequeue: false
+                ),
+                "no notice of the move came, after subtypes \(sent)"
+            )
+            if notice.subtype == .windowMoved,
+                notice.windowNumber == window.windowNumber
+            {
+                return
+            }
+            sent.append(notice.subtype.rawValue)
+            NSApp.sendEvent(
+                try #require(
+                    NSApp.nextEvent(
+                        matching: .appKitDefined,
+                        until: nil,
+                        inMode: .default,
+                        dequeue: true
+                    )
+                )
+            )
         }
     }
 
