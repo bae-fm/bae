@@ -217,17 +217,20 @@ class OnboardingFlowTest {
                     host,
                     NoErrorDisplays::display,
                     BugReports(),
-                    {
-                        LibrarySetupStatus.written(
-                            FakeLibrarySetup(),
-                            SaidStates().also { said += it },
-                            LatestStream.written(),
-                            scope,
-                        )
-                    },
-                    RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
-                    // A join under way here is for the invite's library.
-                    JoinCore { BridgeJoinControl(NoHandle) },
+                    CallCore(
+                        {
+                            LibrarySetupStatus.written(
+                                FakeLibrarySetup(),
+                                SaidStates().also { said += it },
+                                LatestStream.written(),
+                                scope,
+                            )
+                        },
+                        ::FakeBridgeCancellation,
+                        ::unfakedOpenProgress,
+                        // A join under way here is for the invite's library.
+                        { BridgeJoinControl(NoHandle) },
+                    ),
                     decodeCode,
                 ),
                 null,

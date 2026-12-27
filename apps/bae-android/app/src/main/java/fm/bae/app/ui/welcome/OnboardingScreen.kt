@@ -96,11 +96,12 @@ fun OnboardingScreen(
                     app.host,
                     { context.displayError(it) },
                     app.bugs,
-                    { LibrarySetupStatus.of(app.libraries.newSetup(), scope, app.bugs) },
-                    RestoreCore(app.libraries::newCancellation) {
-                        LibraryOpenProgress(app.libraries.newOpening(), scope, app.bugs)
-                    },
-                    JoinCore(app.libraries::newJoinControl),
+                    CallCore(
+                        { LibrarySetupStatus.of(app.libraries.newSetup(), scope, app.bugs) },
+                        app.libraries::newCancellation,
+                        { LibraryOpenProgress(app.libraries.newOpening(), scope, app.bugs) },
+                        app.libraries::newJoinControl,
+                    ),
                 ),
                 oauthProvidersError,
                 restoreOver,

@@ -16,6 +16,7 @@ kt_jvm_library(
         "EnterCodeStep.kt",
         "LibraryRemovalDialogs.kt",
         "LibraryRemovals.kt",
+        "OnboardingCalls.kt",
         "OnboardingFlow.kt",
         "OnboardingScreen.kt",
         "PairingSteps.kt",
