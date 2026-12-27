@@ -1,11 +1,18 @@
-use std::io;
+use std::{
+    cell::{Cell, RefCell},
+    io,
+    rc::Rc,
+};
 
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearanceMode, GpuiAppearancePreferences},
     strings::MessageBugs,
     theme::GpuiTheme,
 };
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{
+    shot_elements::{Paint, ShotPaint},
+    view_work_counter::ViewWorkCounter,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     BorrowAppContext, Modifiers, QuitMode, TestAppContext, VisualTestContext, WindowAppearance,
@@ -115,21 +122,69 @@ async fn launch_close_dismisses_the_notice(cx: &mut TestAppContext) {
     assert!(cx.windows().is_empty());
 }
 
+/// A dismissal whose save fails as `results` says, one call after another, and counts its calls.
+fn dismissal(results: &'static [bool]) -> (Dismiss, Rc<Cell<usize>>) {
+    let calls = Rc::new(Cell::new(0));
+    let called = calls.clone();
+    let save = move || {
+        let saves = results[called.replace(called.get() + 1)];
+        saves.then_some(()).ok_or_else(|| io::Error::other("The disk is full").into())
+    };
+    let dismiss = Dismiss {
+        save: Box::new(save),
+        not_saved: "The notice was not saved".into(),
+        failed: false,
+    };
+    (dismiss, calls)
+}
+
+/// The words the window paints, as a shot records them, with plain spaces where the alert joins
+/// words to balance its lines.
+fn painted_words(cx: &mut VisualTestContext) -> Vec<String> {
+    let words = Rc::new(RefCell::new(Vec::new()));
+    let found = words.clone();
+    cx.update(|window, cx| {
+        cx.set_global(ShotPaint::new(move |paint| {
+            if let Paint::Element(element) = paint {
+                found.borrow_mut().extend(element.semantics.label);
+            }
+            None
+        }));
+        window.refresh();
+        window.draw(cx).clear(cx);
+        cx.remove_global::<ShotPaint>();
+    });
+    words.take().into_iter().map(|words: String| words.replace('\u{a0}', " ")).collect()
+}
+
+fn says_not_saved(cx: &mut VisualTestContext) -> bool {
+    painted_words(cx).iter().any(|words| words.ends_with("The notice was not saved"))
+}
+
 #[gpui::test]
-async fn launch_close_closes_a_notice_whose_dismissal_is_not_kept(cx: &mut TestAppContext) {
-    let dismiss: Dismiss = Rc::new(|| Err(io::Error::other("The disk is full").into()));
+async fn launch_close_says_a_dismissal_was_not_saved_and_then_closes(cx: &mut TestAppContext) {
+    let (dismiss, saves) = dismissal(&[false, false]);
     let (mut notice, counter, _preferences) = open_test_notice(cx, Some(dismiss)).await;
     click(&mut notice, &counter, "launch-close");
-    let window = cx.windows()[0].downcast::<LaunchNotice>().expect("the notice stays open");
-    window
-        .read_with(cx, |notice, _| {
-            assert!(notice.copy.recovery.ends_with("Could not save that change."));
-            assert_eq!(notice.copy.cause.as_deref(), Some("Reply timed out\nThe disk is full"));
-        })
-        .unwrap();
+    assert!(says_not_saved(&mut notice), "{:?}", painted_words(&mut notice));
+    click(&mut notice, &counter, "launch-details");
+    let words = painted_words(&mut notice);
+    assert!(words.iter().any(|words| words.contains("The disk is full")), "{words:?}");
 
     click(&mut notice, &counter, "launch-close");
     assert!(cx.windows().is_empty());
+    assert_eq!(saves.get(), 2);
+}
+
+#[gpui::test]
+async fn closing_the_window_saves_the_dismissal_again(cx: &mut TestAppContext) {
+    let (dismiss, saves) = dismissal(&[false, true]);
+    let (mut notice, _counter, _preferences) = open_test_notice(cx, Some(dismiss)).await;
+    assert!(!notice.simulate_close(), "the notice stays to say that nothing was saved");
+    assert!(says_not_saved(&mut notice), "{:?}", painted_words(&mut notice));
+
+    assert!(notice.simulate_close());
+    assert_eq!(saves.get(), 2);
 }
 
 #[gpui::test]

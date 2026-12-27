@@ -13158,8 +13158,9 @@ launch finds that an attempted update did not install, bae downloads that
 version again and installs it at the next quit. When that install fails too, the
 launch after it explains where to download the update. Dismissing the notice
 silences it and skips automatic installation of that version. When bae cannot
-save the dismissal, the notice stays open and says so, closing it again closes
-it, and a later launch shows it again. A manual check can retry the version.
+save the dismissal, the notice stays open and says so. Closing it again tries
+to save it once more and closes it either way, and when that fails too, a later
+launch shows it again. A manual check can retry the version.
 
 A check that the person asks for shows its notice in a window of its own, and
 a second request brings that window to the front. A request while a check runs

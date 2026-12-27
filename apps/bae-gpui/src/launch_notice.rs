@@ -1,4 +1,4 @@
-use std::{borrow::Cow, error::Error, rc::Rc};
+use std::{borrow::Cow, error::Error};
 
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
@@ -26,8 +26,18 @@ use crate::{
     window_frame,
 };
 
-/// Saves that the person closed a notice, so that no later launch shows it again.
-type Dismiss = Rc<dyn Fn() -> Result<(), Box<dyn Error>>>;
+/// What closing a notice saves, and what the notice says when that can't be saved.
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "windows")),
+    expect(dead_code, reason = "only Windows and Linux have a notice with something to save")
+)]
+struct Dismiss {
+    /// Saves that the person closed the notice, so that no later launch shows it again.
+    save: Box<dyn Fn() -> Result<(), Box<dyn Error>>>,
+    not_saved: SharedString,
+    /// A save failed and the notice said so, so the next close closes it either way.
+    failed: bool,
+}
 
 pub fn show_launch_error(
     edition: Edition,
@@ -111,9 +121,10 @@ pub(super) fn show_update_failure(
     version: String,
     dismiss: impl Fn() -> Result<(), Box<dyn Error>> + 'static,
 ) {
-    let copy = NoticeCopy::from_failed_update(&notice_strings(reporter), &version);
-    let opening =
-        open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, Some(Rc::new(dismiss)));
+    let strings = notice_strings(reporter);
+    let copy = NoticeCopy::from_failed_update(&strings, &version);
+    let dismiss = Dismiss::new(&strings, dismiss);
+    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, Some(dismiss));
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             diagnostics::window_open_failed(error.as_ref());
@@ -230,14 +241,20 @@ pub fn launch_notice_for_shot(
     root
 }
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+impl Dismiss {
+    fn new(strings: &Strings, save: impl Fn() -> Result<(), Box<dyn Error>> + 'static) -> Self {
+        let not_saved = text!(strings, Core, "ui.gpui.update.not_dismissed").into_owned().into();
+        Self { save: Box::new(save), not_saved, failed: false }
+    }
+}
+
 struct NoticeCopy {
     title: SharedString,
     recovery: SharedString,
     close: SharedString,
     details: SharedString,
     copy: SharedString,
-    /// What the notice says once its dismissal could not be saved.
-    not_saved: SharedString,
     cause: Option<SharedString>,
     /// The direction that the words read in.
     direction: TextDirection,
@@ -302,9 +319,9 @@ impl NoticeCopy {
         )
     }
 
-    /// Say that the dismissal was not saved, with `error` among the details.
-    fn say_not_saved(&mut self, error: &dyn Error) {
-        self.recovery = format!("{}\n\n{}", self.recovery, self.not_saved).into();
+    /// Add `words`, which say that the dismissal was not saved, with `error` among the details.
+    fn say_not_saved(&mut self, words: &str, error: &dyn Error) {
+        self.recovery = format!("{}\n\n{words}", self.recovery).into();
         let causes = error_causes(error);
         self.cause = Some(match &self.cause {
             Some(cause) => format!("{cause}\n{causes}").into(),
@@ -324,7 +341,6 @@ impl NoticeCopy {
             close: text!(strings, Localizable, "Close").into_owned().into(),
             details: text!(strings, Localizable, "Details").into_owned().into(),
             copy: text!(strings, Localizable, "Copy details").into_owned().into(),
-            not_saved: text!(strings, Core, "ui.gpui.settings.not_saved").into_owned().into(),
             cause,
             direction: TextDirection::translated(strings),
         }
@@ -350,7 +366,6 @@ struct LaunchNotice {
     details_focus: FocusHandle,
     copy_focus: FocusHandle,
     details_visible: bool,
-    /// None once the notice has nothing left to save.
     dismiss: Option<Dismiss>,
 }
 
@@ -361,14 +376,17 @@ impl LaunchNotice {
         }
     }
 
-    /// Save the dismissal and say whether the window may close now. When it can't be saved, the
-    /// notice stays to say so, and the next close closes it with nothing saved, so a later
-    /// launch shows it again.
+    /// Save the dismissal and say whether the window may close now. The first time it can't be
+    /// saved, the notice stays to say so. The next close saves it again and closes the notice
+    /// either way: a later launch shows one that stayed unsaved.
     fn may_close(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some(dismiss) = self.dismiss.take() else { return true };
-        let Err(error) = dismiss() else { return true };
+        let Some(dismiss) = &mut self.dismiss else { return true };
+        let Err(error) = (dismiss.save)() else { return true };
         diagnostics::log_failure("Dismiss a notice", error.as_ref());
-        self.copy.say_not_saved(error.as_ref());
+        if std::mem::replace(&mut dismiss.failed, true) {
+            return true;
+        }
+        self.copy.say_not_saved(&dismiss.not_saved, error.as_ref());
         cx.notify();
         false
     }
