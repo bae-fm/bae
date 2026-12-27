@@ -129,6 +129,23 @@ fn typed_text_shows_its_list(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn rows_before_their_count_show_no_count(cx: &mut TestAppContext) {
+    let search = Search::new(cx);
+    search.line.hold("subscribe_people_list_count");
+    search.reader.update(cx, |reader, cx| reader.show("First".into(), cx));
+    cx.run_until_parked();
+    while search.line.hand_on_next() {
+        cx.run_until_parked();
+    }
+    assert_eq!(search.shown(0, cx).as_deref(), Some("artist-1"));
+    search.reader.read_with(cx, |reader, cx| assert_eq!(reader.stack_position_count(cx), None));
+
+    search.line.release("subscribe_people_list_count");
+    search.wait(cx);
+    search.reader.read_with(cx, |reader, cx| assert_eq!(reader.stack_position_count(cx), Some(1)));
+}
+
+#[gpui::test]
 fn typing_again_opens_once(cx: &mut TestAppContext) {
     let search = Search::new(cx);
     search.type_text("Art", cx);
