@@ -1,9 +1,10 @@
 //! What the person does in a format's sheet while a write of theirs runs, and after it
 //! returns.
 
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
-    BridgeSaveQuality,
+    BridgeError, BridgeErrorCategory, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat,
+    BridgeSavePreset, BridgeSaveQuality,
 };
 use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
 use bae_gpui_work_budgets::WorkBudget;
@@ -441,6 +442,95 @@ async fn a_format_picked_back_while_it_waits_holds_the_quality(_cx: &mut TestApp
     assert_eq!(settings.writes("change_save_preset_quality"), Vec::<String>::new());
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "MP3");
     assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_lossy_codec_read_during_a_rates_write_shows_its_own_rate(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = BridgeSaveCodec::OpusOgg { bitrate_kbps: 256 };
+        let opus = BridgeSavePreset { name: "Opus".into(), codec, ..mp3() };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("mp3".into(), BridgeSaveFormat::OpusOgg), vec![Ok(opus)]);
+    });
+    let budget = WorkBudget::discrete("a_lossy_codec_read_during_a_rates_write_shows_its_own_rate")
+        .allow_draws(4, "the press, the release, the new codec and its name");
+    read_a_new_codec_while_a_rate_it_lacks_is_written(
+        library,
+        "down down",
+        budget,
+        ("Bitrate", "256 kbps"),
+    )
+    .await;
+}
+
+#[gpui::test]
+async fn a_lossless_codec_read_during_a_rates_write_shows_its_bit_depth(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let flac_two = BridgeSavePreset { name: "FLAC (2)".into(), codec: flac().codec, ..mp3() };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("mp3".into(), BridgeSaveFormat::Flac), vec![Ok(flac_two)]);
+    });
+    let budget =
+        WorkBudget::discrete("a_lossless_codec_read_during_a_rates_write_shows_its_bit_depth")
+            .allow_draws(4, "the press, the release, the new codec and its name");
+    read_a_new_codec_while_a_rate_it_lacks_is_written(
+        library,
+        "up up up",
+        budget,
+        ("Bit depth", "Same as source"),
+    )
+    .await;
+}
+
+/// Changes the MP3 format to the codec that `keys` reach in the format menu, with the read of
+/// the change failing, so the sheet still lists MP3's rates. Picks 224 kbps there, which the new
+/// codec does not take, and reads the format again while that write runs. `quality` is the label
+/// and the value of the new codec's quality row.
+async fn read_a_new_codec_while_a_rate_it_lacks_is_written(
+    library: FakeLibrary,
+    keys: &str,
+    budget: WorkBudget,
+    quality: (&str, &str),
+) {
+    let mut settings = open_format(library, "save-format-mp3").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    let failure =
+        BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The format was not read.");
+    line.refuse_next("subscribe_save_preset", failure);
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut(keys);
+    settings.app.settle().expect("the menu marks the codec");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the failed read shows");
+    assert!(settings.window.alert_message().is_some());
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the alert closes");
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
+    line.hold("change_save_preset_quality");
+    let refusal = BridgeError::config("The codec does not take the rate");
+    line.refuse_next("change_save_preset_quality", refusal);
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.window.visual.update(|window, cx| WindowStep::Press("224 kbps").perform(window, cx));
+    settings.app.cx.run_until_parked();
+    let rate = BridgeSaveQuality::BitrateKbps { bitrate_kbps: 224 };
+    assert_eq!(settings.writes("change_save_preset_quality"), [quality_change("mp3", rate)]);
+
+    settings.interaction(budget, |window| {
+        window.visual.update(|window, cx| WindowStep::Press("Retry").perform(window, cx));
+    });
+
+    let (label, value) = quality;
+    settings.read_aloud();
+    assert_eq!(settings.node_now("ComboBox", label)["aria"]["value"], value);
+    line.release("change_save_preset_quality");
+    settings.app.settle().expect("the write returns");
+    assert_eq!(settings.node("ComboBox", label)["aria"]["value"], value);
     settings.finish();
 }
 

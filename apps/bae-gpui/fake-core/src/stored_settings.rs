@@ -220,7 +220,8 @@ impl FakeStoredSettings {
                         let Some(read) = weak.upgrade() else { return false };
                         let next = preset(&current, id);
                         if next != preset(&old, id) {
-                            read.owe(Ok(next));
+                            let refusal = self.line.take_refusal("subscribe_save_preset");
+                            read.owe(refusal.map_or(Ok(next), Err));
                         }
                         true
                     });

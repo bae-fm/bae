@@ -5862,10 +5862,13 @@ Two ways put a release back on disk, from desktop:
   format at a time. Choosing the codec, bit depth or bitrate that a format
   already has writes nothing. On the desktops, the edit sheet's codec, bit
   depth and bitrate menus show the person's choice until its write returns, and
-  the stored value chosen during that write is written again. Each choice
-  changes its own value alone, and bae stores the choices in the order the
-  person made them, so a name, codec, bit depth or bitrate chosen while another
-  is being written keeps the other.
+  the stored value chosen during that write is written again. On Windows and
+  Linux, the bit depth or bitrate menu shows the codec's own value when the
+  codec that the sheet shows does not take the chosen one, which can happen
+  after bae could not read a change of codec. Each choice changes its own value
+  alone, and bae stores the choices in the order the person made them, so a
+  name, codec, bit depth or bitrate chosen while another is being written keeps
+  the other.
   bae names a new format as it adds it, so two adds in a row never ask for one
   name, and bae refuses a changed format whose name another has. A click on a
   format's row, or *Edit…* in its menu, opens its edit sheet, which closes

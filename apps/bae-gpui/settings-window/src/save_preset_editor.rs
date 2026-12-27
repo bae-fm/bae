@@ -475,12 +475,27 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         setting.save(self, chosen, "Change a save format", write, &parts, cx);
     }
 
-    /// The quality that the row of `codec` shows: the one chosen here while its write runs, else
-    /// the codec's own. A chosen quality is one that `codec` takes: the format's writes run one
-    /// at a time, the row takes no choice while a change of format is unanswered, and a write
-    /// returns once the sheet's read has what it wrote.
+    /// The quality that the row of `codec` shows: the one chosen here while its write runs and
+    /// `codec` takes it, else the codec's own. A read that fails leaves the sheet with the codec
+    /// from before a change, so the person can choose from that codec's list a quality that the
+    /// codec of a later read does not take.
     fn presented_quality(&self, codec: &BridgeSaveCodec) -> BridgeSaveQuality {
-        held_or(&self.chosen_quality, quality_of(codec))
+        let own = quality_of(codec);
+        let chosen = held_or(&self.chosen_quality, own);
+        let rates = bridge_save_format_bitrates_kbps(bridge_save_codec_format(codec));
+        let taken = match (chosen, rates) {
+            (BridgeSaveQuality::BitDepth { .. }, None) => true,
+            (BridgeSaveQuality::BitrateKbps { bitrate_kbps }, Some(rates)) => {
+                rates.contains(&bitrate_kbps)
+            }
+            (BridgeSaveQuality::BitDepth { .. }, Some(_))
+            | (BridgeSaveQuality::BitrateKbps { .. }, None) => false,
+        };
+        if taken {
+            chosen
+        } else {
+            own
+        }
     }
 
     fn choose_quality(&mut self, quality: BridgeSaveQuality, cx: &mut Context<Self>) {
