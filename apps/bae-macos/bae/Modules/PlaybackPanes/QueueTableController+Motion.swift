@@ -18,10 +18,15 @@ private enum QueueTableChange {
     case sameRows
     /// The rows show at their places at once.
     case atOnce
-    /// The rows move as `motion` says. `now` has the index after the change of
-    /// each row on its way or leaving that the queue still has, by its index
-    /// before.
-    case moves(BridgeQueueMotion, now: [Int: Int])
+    /// The rows move as `motion` says. `leaving` has a picture of each row of
+    /// `motion.leaving` that the table had a view of, and `now` the index after
+    /// the change of each row on its way or leaving that the queue still has,
+    /// by its index before.
+    case moves(
+        BridgeQueueMotion,
+        leaving: [QueueLeavingRow],
+        now: [Int: Int]
+    )
 }
 
 /// How a change of the table's rows reaches the screen.
@@ -64,16 +69,7 @@ extension QueueTableController {
             to: target,
             height: newHeight
         )
-        var leaving: [(row: BridgeQueueLeavingRow, picture: QueueRowPicture)] =
-            []
-        switch change {
-        case .sameRows: break
-        case .atOnce: motion.end()
-        case .moves(let moves, _):
-            leaving = moves.leaving.compactMap { row in
-                picture(ofRow: Int(row.index), old).map { (row, $0) }
-            }
-        }
+        if case .atOnce = change { motion.end() }
         motion.whileTableChanges {
             show(difference, moving: move, keeping: keeping)
             // Once scrolled, so that the rows that came into view show too.
@@ -82,7 +78,7 @@ extension QueueTableController {
         switch change {
         case .sameRows: motion.reattach()
         case .atOnce: break
-        case .moves(let moves, let now):
+        case .moves(let moves, let leaving, let now):
             motion.move(
                 QueueMotionChange(
                     motion: moves,
@@ -103,8 +99,8 @@ extension QueueTableController {
 
     /// What core's model says the change from `old`, scrolled to `offset`, to
     /// the rows of the table, scrolled to `target` and as tall as `height`
-    /// says, does, with the index after it of each row on its way or leaving
-    /// that the queue still has, by its index before.
+    /// says, does. It takes pictures of the rows that leave, so the table has
+    /// to show `old` still.
     private func queueChange(
         from old: QueueDrawnRows,
         offset: CGFloat,
@@ -136,7 +132,13 @@ extension QueueTableController {
             uniqueKeysWithValues: zip(asked, found)
                 .compactMap { was, at in at.map { (was, Int($0)) } }
         )
-        return .moves(moves, now: now)
+        let leaving = moves.leaving.compactMap { row in
+            picture(ofRow: Int(row.index), old)
+                .map {
+                    QueueLeavingRow(row: row, picture: $0)
+                }
+        }
+        return .moves(moves, leaving: leaving, now: now)
     }
 
     /// Has the table remove and insert the rows of `difference`, or move the

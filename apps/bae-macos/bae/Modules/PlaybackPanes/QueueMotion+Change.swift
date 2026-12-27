@@ -2,13 +2,19 @@ import AppKit
 import BaeKit
 import BaeKitViews
 
+/// A row that a change takes off the table, with a picture of it.
+struct QueueLeavingRow {
+    /// Where core's model says the row starts and goes.
+    let row: BridgeQueueLeavingRow
+    let picture: QueueRowPicture
+}
+
 /// A change of the table's rows, once the table shows the rows after it.
 struct QueueMotionChange {
     /// Where core's model says the rows start, and where they go.
     let motion: BridgeQueueMotion
-    /// The rows of `motion.leaving` that the table had a view of, each with a
-    /// picture of it.
-    let leaving: [(row: BridgeQueueLeavingRow, picture: QueueRowPicture)]
+    /// The rows of `motion.leaving` that the table had a view of.
+    let leaving: [QueueLeavingRow]
     /// The index after the change of each row on its way or leaving that the
     /// queue still has, by its index before.
     let now: [Int: Int]
