@@ -93,24 +93,22 @@ struct MacCoverGallery: View {
                         // One child of the lazy stack for a section: it
                         // estimates the height of the children it has not
                         // built from those it has.
-                        VStack(alignment: .leading, spacing: 0) {
-                            CoverSectionFlow(
-                                spacing: ThemeSpace.edge,
-                                rowSpacing: ThemeSpace.section
-                            ) {
-                                ForEach(group.items) { picture in
-                                    tile(for: picture)
-                                        .keptPicture(picture.id)
-                                }
+                        CoverSectionFlow(
+                            spacing: ThemeSpace.edge,
+                            rowSpacing: ThemeSpace.section,
+                            footerSpacing: ThemeSpace.related
+                        ) {
+                            ForEach(group.items) { picture in
+                                tile(for: picture)
+                                    .keptPicture(picture.id)
                             }
-                            .padding(.horizontal, ThemeSpace.section)
-                            .padding(.top, ThemeSpace.inline)
                             if let page = group.discogsPage {
                                 MacDiscogsDataNotice(page: page)
-                                    .padding(.horizontal, ThemeSpace.section)
-                                    .padding(.top, ThemeSpace.related)
+                                    .coverSectionFooter()
                             }
                         }
+                        .padding(.horizontal, ThemeSpace.section)
+                        .padding(.top, ThemeSpace.inline)
                     } header: {
                         MacCoverSectionHeading(
                             title: group.title,
