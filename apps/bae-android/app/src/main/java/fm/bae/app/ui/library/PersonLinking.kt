@@ -26,6 +26,7 @@ import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSpinner
@@ -41,6 +42,7 @@ import uniffi.bae_bridge_people.BridgeCatalogSays
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /**
  * The screen that links [head]'s person to a record of [catalog]: its field, with the person's name typed in, finds
@@ -98,7 +100,10 @@ private fun rememberCatalogSearch(
         it.catalogArtistSearch(catalog, name)
     }
 
-/** The screen's bar and field over what the search found, or why it found nothing yet. */
+/**
+ * The screen's bar and field over what the search found, or why it found nothing yet. [discogsDataNotice] gives the
+ * words of the notice under Discogs' matches.
+ */
 @Composable
 fun PersonLinkPage(
     catalog: BridgeLookupCatalog,
@@ -109,6 +114,7 @@ fun PersonLinkPage(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
     onPick: (BridgeCatalogArtistMatch) -> Unit,
 ) {
     AndroidScreen(
@@ -118,7 +124,7 @@ fun PersonLinkPage(
     ) {
         NameInput(name, onNameChange)
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            SearchResults(catalog, state, failure, onRetry, onPick)
+            SearchResults(catalog, state, failure, onRetry, discogsDataNotice, onPick)
         }
     }
 }
@@ -147,13 +153,14 @@ private fun SearchResults(
     state: State<BridgeCatalogSearchState?>,
     failure: State<LiveValue.Failed?>,
     onRetry: () -> Unit,
+    discogsDataNotice: () -> String,
     onPick: (BridgeCatalogArtistMatch) -> Unit,
 ) {
     val failed = failure.value
     if (failed != null) {
         ReadFailure(error = failed.error, onRetry = onRetry)
     } else {
-        SearchAnswer(catalog, state.value, onPick)
+        SearchAnswer(catalog, state.value, discogsDataNotice, onPick)
     }
 }
 
@@ -162,6 +169,7 @@ private fun SearchResults(
 private fun SearchAnswer(
     catalog: BridgeLookupCatalog,
     state: BridgeCatalogSearchState?,
+    discogsDataNotice: () -> String,
     onPick: (BridgeCatalogArtistMatch) -> Unit,
 ) {
     when (state) {
@@ -181,6 +189,7 @@ private fun SearchAnswer(
                     onClick = { onPick(match) },
                 )
             }
+            state.discogsPage?.let { AndroidDiscogsDataNotice(words = discogsDataNotice(), page = it) }
         }
 
         BridgeCatalogSearchState.NeedsKey -> {

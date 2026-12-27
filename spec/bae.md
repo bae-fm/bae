@@ -1704,7 +1704,11 @@ years, stored with the person's data), and is empty when it says nothing. A
 catalog's person is drawn as the same row, with no mark of which catalog found
 them: MusicBrainz's with no picture and its disambiguation, country and years,
 Discogs' with its thumbnail and an empty second line, since Discogs' search
-says nothing in words. The library people show at once; until the catalogs
+says nothing in words. When Discogs found one of the people listed,
+Discogs' data notice (§2.5, *Discogs' data notice*) is the last line of the
+catalogs' people. The notice names Discogs once for the list, is a link and no
+person to pick, and opens Discogs' search page for the typed name, which has
+those people together. The library people show at once; until the catalogs
 answer, a loading row stands where their people will be. A catalog bae cannot
 reach, because the device is offline or the catalog fails, is named in one
 line in their place ("bae cannot reach MusicBrainz or Discogs."), and the rest
@@ -1906,7 +1910,11 @@ stores no key, so on a phone Discogs always needs it. A source bae can't reach
 has no row: the menu says in one line which sources, naming every one of them
 ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
 and the field stays as it is. Switching the language asks the sources
-again. The editor has no *Edited* choice and no note that a source has changed.
+again. The editor has no *Edited* choice and no note that a source has changed. While
+the name, or the bio or the links of the language shown, have a value from
+Discogs, one Discogs data notice (§2.5, *Discogs' data notice*) follows those
+fields. An open menu that shows a value from Discogs ends with the notice too.
+Each opens the person's Discogs record.
 The write holds only what the person changed, so a field they left alone stays
 as the library holds it. On Windows and Linux, the editor keeps pending changes
 while the library updates its fields. If saving fails, the editor shows the
@@ -1947,7 +1955,9 @@ Linux, closing the sheet leaves a link running, and one that fails after the
 sheet closed shows why in an alert. While it searches, the list shows that it
 is loading; Discogs without a stored key shows that it needs the key, and a
 catalog bae can't reach shows that bae can't reach it, each in the list's
-place. Another person who already links that record merges with this one,
+place. Under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
+notice*) opens Discogs' search page for the name searched, since each match has
+a page of its own. Another person who already links that record merges with this one,
 because one id is one artist; the page keeps the name of the person with the
 smaller id. A page lists the records its person links, each opening its catalog
 page. The new name is the artist's own, so every credit that prints the
@@ -2429,7 +2439,7 @@ the page's catalog links. A release shows values or a cover that came from
 Discogs when it stores a Discogs page, or when its cover is a Discogs picture
 and it has a Discogs record. The notice opens the stored page, else the
 record's page, and there is no notice for a Discogs record alone. Library grids
-and lists, search, the queue, history and Now Playing show none, since no one
+and lists, the library's search, the queue, history and Now Playing show none, since no one
 Discogs page has their data and each row opens a page that has the notice.
 
 A cover picture from Discogs is Discogs data too. On a desktop, the *Change

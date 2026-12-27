@@ -19,6 +19,7 @@ const val OTHER_MATCH = "Teaspoon Band Quartet"
 /** MusicBrainz' and Wikipedia's bios of [HARBOR_ARTIST]. */
 const val CATALOG_BIO = "MusicBrainz writes of the choir."
 const val WIKIPEDIA_BIO = "Wikipedia writes of the choir."
+const val DISCOGS_BIO = "Discogs writes of the choir."
 
 /** The address MusicBrainz links as [HARBOR_ARTIST]'s own site. */
 const val BAND_SITE = "https://example.test/harbor-kettle-choir"

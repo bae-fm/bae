@@ -155,7 +155,7 @@ struct IosLibraryPersonEdit: View {
         field(
             .name,
             value: draft.name?.name ?? head.name,
-            source: draft.name?.source ?? text?.nameSource
+            source: draft.nameSource(text)
         ) { menus in
             SourceMenuModel(menus.name) { source, name in
                 draft.name = BridgeNameEdit(name: name, source: source)
@@ -179,24 +179,38 @@ struct IosLibraryPersonEdit: View {
             field(
                 .bio,
                 value: draft.bios[tag]?.text ?? text.bio?.text ?? "",
-                source: draft.bios[tag]?.picked ?? text.bio?.source
+                source: draft.bioSource(text)
             ) { menus in
                 SourceMenuModel(menus.bio) { source, bio in
                     draft.bios[tag] = BridgeBioEdit(text: bio, picked: source)
                     openField = nil
                 }
             }
+            linksAndNotice(text)
+        }
+    }
+
+    /// The links field, then Discogs' data notice close under it while a
+    /// field shows Discogs' data.
+    private func linksAndNotice(_ text: BridgePersonEditText) -> some View {
+        let tag = text.language
+        return VStack(alignment: .leading, spacing: 0) {
             field(
                 .links,
                 value: draft.links[tag]?.urls.commaLine ?? text.links.map(\.site.name).commaLine,
-                source: draft.links[tag]?.source ?? text.linksSource
+                source: draft.linksSource(text)
             ) { menus in
                 SourceMenuModel(menus.links) { source, urls in
                     draft.links[tag] = BridgeLinksEdit(urls: urls, source: source)
                     openField = nil
                 }
             }
+            if let page = draft.discogsPage(beside: text) {
+                IosDiscogsDataNotice(page: page, inset: 0)
+            }
         }
+        // The links field's pop-up opens over what follows this block.
+        .zIndex(openField == .links ? 1 : 0)
     }
 
     private func field(

@@ -23,7 +23,11 @@ struct PeoplePickerTests {
             EditorFixture.libraryPerson
         ]
         people.catalogPeople[EditorFixture.addedArtist] = .success(
-            .answered(people: [], unreachable: [.musicBrainz, .discogs])
+            .answered(
+                people: [],
+                unreachable: [.musicBrainz, .discogs],
+                discogsPage: nil
+            )
         )
         try await EditorFixture.open(
             handle: EditorFixture.handle(people: people),
@@ -56,7 +60,8 @@ struct PeoplePickerTests {
                     people: [
                         EditorFixture.catalogPerson(named: "\(words) Quill")
                     ],
-                    unreachable: nil
+                    unreachable: nil,
+                    discogsPage: nil
                 )
             )
         }
@@ -108,7 +113,8 @@ struct PeoplePickerTests {
         people.catalogPeople[words] = .success(
             .answered(
                 people: [EditorFixture.catalogPerson(named: "Mara Quell")],
-                unreachable: nil
+                unreachable: nil,
+                discogsPage: nil
             )
         )
         try await EditorFixture.open(
@@ -153,6 +159,85 @@ struct PeoplePickerTests {
             }
             #expect(run.calls("subscribeCatalogPeople") == [words])
             #expect(searches().count == 1, "\(searches())")
+        }
+    }
+
+    @Test("Discogs' notice under the catalogs' people opens its search page")
+    func theDiscogsNoticeOpensTheSearchPage() async throws {
+        let page = try #require(URL(string: Self.searchPage))
+        try await withTypedArtist(discogsPage: page) { run, dropdown in
+            try await run.settled("the dropdown to show the notice") {
+                try run.layerWords(in: dropdown)
+                    .contains(bridgeDiscogsDataNotice())
+            }
+            let node = try #require(
+                try AccessibilityTree.layerNodes(in: dropdown)
+                    .first { $0.names.contains(bridgeDiscogsDataNotice()) }
+            )
+            let notice = LayerControl(window: dropdown, node: node)
+            try run.press(notice)
+
+            try await run.settled("the notice to open its page") {
+                run.openedLinks.addresses == [page]
+            }
+            #expect(dropdown.isVisible)
+            #expect(run.calls("releaseEdit.withAlbumPeopleEdit").isEmpty)
+        }
+    }
+
+    @Test("The arrow keys pass over Discogs' notice, which is no choice")
+    func theArrowKeysPassOverTheNotice() async throws {
+        let page = try #require(URL(string: Self.searchPage))
+        try await withTypedArtist(discogsPage: page) { run, dropdown in
+            try HostedInput.keyDown(.downArrow, in: dropdown)
+            try HostedInput.keyDown(.return, in: dropdown)
+
+            try await run.settled("Return to add the typed name") {
+                !dropdown.isVisible
+            }
+            #expect(run.openedLinks.addresses.isEmpty)
+            EditorFixture.expectNewCreditCall(in: run)
+        }
+    }
+
+    @Test("Catalogs that name no Discogs page show no notice")
+    func peopleWithNoDiscogsPageHaveNoNotice() async throws {
+        try await withTypedArtist(discogsPage: nil) { run, dropdown in
+            let words = try run.layerWords(in: dropdown)
+            #expect(words.contains { $0.contains("Mara Quell") }, "\(words)")
+            #expect(!words.contains(bridgeDiscogsDataNotice()), "\(words)")
+        }
+    }
+
+    private static let searchPage =
+        "https://www.discogs.com/search/?q=Mara&type=artist"
+
+    /// Runs `body` with the open artist dropdown once it lists the catalogs'
+    /// person for the typed name, with `discogsPage` as their answer's.
+    private func withTypedArtist(
+        discogsPage: URL?,
+        _ body: (HarnessWindow, NSWindow) async throws -> Void
+    ) async throws {
+        let clock = ManualClock()
+        var people = EditorFixture.artistSearch()
+        people.catalogPeople[EditorFixture.addedArtist] = .success(
+            .answered(
+                people: [EditorFixture.catalogPerson(named: "Mara Quell")],
+                unreachable: nil,
+                discogsPage: discogsPage
+            )
+        )
+        try await EditorFixture.open(
+            handle: EditorFixture.handle(people: people),
+            debounceClock: clock
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let add = try await EditorFixture.typedArtist(in: run, clock: clock)
+            try await run.settled("the catalogs' people to show") {
+                try run.layerWords(in: add.window)
+                    .contains { $0.contains("Mara Quell") }
+            }
+            try await body(run, add.window)
         }
     }
 

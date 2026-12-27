@@ -9,7 +9,7 @@ import XCTest
 
 @MainActor
 final class PersonPageTests: HostedTestCase {
-    private typealias Fixture = PersonPageFixture
+    typealias Fixture = PersonPageFixture
     private static let artist = HostedQuery.button(starting: Fixture.artist)
     private static let composer = HostedQuery.button(starting: Fixture.composer)
     private static let options = HostedQuery.button("More")
@@ -38,46 +38,6 @@ final class PersonPageTests: HostedTestCase {
         XCTAssertNotNil(screen.find(.text(Fixture.composer)))
         XCTAssertNotNil(screen.find(.button("Composers")))
         assertCall("personHead.setId", Fixture.composerId, in: library)
-    }
-
-    func testTheDiscogsNoticeInTheHeadOpensItsPage() async throws {
-        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
-        var person = Fixture.artistPage
-        person.shownText = BridgePersonShownText(
-            bio: BridgePersonBio(text: "A bio.", source: .discogs),
-            links: nil,
-            discogsPage: page
-        )
-        var opened: [URL] = []
-        let (_, screen) = try await artistPage(page: person, openURL: { opened.append($0) })
-        XCTAssertNil(screen.find(.text("From Discogs")))
-        try await screen.checkWork(.openDiscogsPageFromPersonHead) {
-            try await screen.tap(.any(starting: "Data provided by Discogs."))
-        }
-        XCTAssertEqual(opened, [page])
-    }
-
-    func testAPageWithNothingFromDiscogsHasNoNotice() async throws {
-        let (_, screen) = try await artistPage()
-        XCTAssertNotNil(screen.find(.text("From Wikipedia")))
-        XCTAssertNil(screen.find(.any(starting: "Data provided by Discogs.")))
-    }
-
-    func testTheDiscogsNoticeUnderTheMembersOpensItsPage() async throws {
-        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
-        var opened: [URL] = []
-        let (library, screen) = try await artistPage(openURL: { opened.append($0) })
-        let notice = HostedQuery.any(starting: "Data provided by Discogs.")
-        XCTAssertNil(screen.find(notice))
-        library.handle.fakePeople.publishPersonMembers(
-            Fixture.members,
-            of: .members,
-            personId: Fixture.artistId,
-            discogsPage: page
-        )
-        try await screen.untilSettled("the members' notice") { screen.find(notice) != nil }
-        try await screen.tap(notice)
-        XCTAssertEqual(opened, [page])
     }
 
     func testSeeAllShowsTheAlbumsOmittedFromTheArtistPage() async throws {
@@ -286,44 +246,6 @@ extension PersonPageTests {
     }
 
     @objc
-    func testTheDiscogsNoticesOnPicturesOpenTheirPage() async throws {
-        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
-        var kept = Fixture.pictures
-        kept.pictures[1].discogsPage = page
-        var opened: [URL] = []
-        let library = fakeLibrary(
-            pictures: kept,
-            sourcePictures: Fixture.discogsSources(page: page)
-        )
-        let screen = try await HostedScreen.fakeSheet(
-            IosLibraryPersonPictures(personId: Fixture.artistId),
-            in: library,
-            openURL: { opened.append($0) },
-            for: self
-        )
-        try await screen.untilSettled()
-        let notice = HostedQuery.any(starting: "Data provided by Discogs.")
-
-        try await screen.checkWork(.openDiscogsPageFromPersonPictures) {
-            try await screen.tap(notice)
-        }
-        XCTAssertEqual(opened, [page])
-
-        try await screen.tap(.button("From Discogs, not kept"))
-        try await screen.untilSettled()
-        XCTAssertNil(screen.find(.text("From Discogs, not kept")))
-        try await screen.tap(notice)
-        XCTAssertEqual(opened, [page, page])
-        try await screen.tap(.button("Close"))
-        try await screen.untilSettled()
-
-        try await openSecondKeptPicture(on: screen)
-        XCTAssertNotNil(screen.find(.text("Kept in your library")))
-        try await screen.tap(notice)
-        XCTAssertEqual(opened, [page, page, page])
-    }
-
-    @objc
     func testDoneReturnsFromPicturesToTheEditor() async throws {
         let (_, screen) = try await editor()
         try await openPictures(on: screen)
@@ -408,7 +330,7 @@ extension PersonPageTests {
         try await screen.untilSettled()
     }
 
-    private func openSecondKeptPicture(on screen: HostedScreen) async throws {
+    func openSecondKeptPicture(on screen: HostedScreen) async throws {
         let kept = try XCTUnwrap(screen.all(.button("Kept in your library")).last)
         try await screen.activate(kept)
         try await screen.untilSettled()
@@ -619,7 +541,7 @@ extension PersonPageTests {
 /// they check the page under it, read the person's header that the page
 /// reads, or count a step that opens a sheet over the editor, which runs
 /// more bodies over an empty screen than over the page.
-private enum SheetReach {
+enum SheetReach {
     case overEmptyScreen
     case throughMore
 }
@@ -651,7 +573,7 @@ extension PersonPageTests {
 
     /// `page`'s artist page, which a tap on its row in the Artists list
     /// opens.
-    private func artistPage(
+    func artistPage(
         page: FakePerson = Fixture.artistPage,
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: ManualClock? = nil
@@ -679,11 +601,12 @@ extension PersonPageTests {
         return (library, screen)
     }
 
-    private func fakeLibrary(
+    func fakeLibrary(
         artist: FakePerson = Fixture.artistPage,
         composer: FakePerson = Fixture.composerPage,
         pictures: BridgePersonPictures = Fixture.pictures,
-        sourcePictures: BridgePersonSourcePictures = Fixture.sources
+        sourcePictures: BridgePersonSourcePictures = Fixture.sources,
+        personEditor: FakePersonEditor = Fixture.editor()
     ) -> FakeLibrary {
         var editedArtist = artist
         editedArtist.pictures = pictures
@@ -699,7 +622,7 @@ extension PersonPageTests {
                     mergePreviews: [Fixture.mergePreview]
                 ),
                 mergeCandidates: ["": [], "Rellun": [Fixture.candidate]],
-                personEditor: Fixture.editor()
+                personEditor: personEditor
             )
         )
     }
@@ -707,7 +630,7 @@ extension PersonPageTests {
     /// The artist's editor, over an empty screen of the fake library, or over the
     /// artist's page through its More menu, which takes a turn of the Mac's
     /// foreground.
-    private func editor(_ reach: SheetReach = .overEmptyScreen, debounceClock: ManualClock? = nil)
+    func editor(_ reach: SheetReach = .overEmptyScreen, debounceClock: ManualClock? = nil)
         async throws -> (FakeLibrary, HostedScreen)
     {
         switch reach {
@@ -958,7 +881,7 @@ extension PersonPageTests {
         try await screen.tap(.button("Link MusicBrainz…"))
     }
 
-    private func typeCatalogQuery(on screen: HostedScreen, clock: ManualClock) async throws {
+    func typeCatalogQuery(on screen: HostedScreen, clock: ManualClock) async throws {
         try await screen.replaceText(in: .field("Name"), with: "Arvethe")
         try await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))

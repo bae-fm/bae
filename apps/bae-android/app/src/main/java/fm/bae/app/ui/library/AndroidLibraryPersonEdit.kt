@@ -1,6 +1,7 @@
 package fm.bae.app.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,11 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.ButtonKind
@@ -32,6 +35,7 @@ import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonPictures
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /** The field whose source menu is open, with what the sources answer while it is. */
 class OpenMenu(
@@ -48,6 +52,7 @@ class PersonEditShown(
     val text: State<BridgePersonEditText?>,
     val pictures: State<BridgePersonPictures?>,
     val menu: State<OpenMenu?>,
+    val discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
 )
 
 /**
@@ -230,7 +235,10 @@ private fun AndroidEditForm(
         NameField(shown.head.name, shown.text, draft.name, shown.menuOf(EditField.NAME), actions)
         LanguageSection(shown.text, actions)
         BioField(shown.text, draft.bios, shown.menuOf(EditField.BIO), actions)
-        LinksField(shown.text, draft.links, shown.menuOf(EditField.LINKS), actions)
+        Column {
+            LinksField(shown.text, draft.links, shown.menuOf(EditField.LINKS), actions)
+            FieldsDiscogsNotice(shown, draft)
+        }
         Section(stringResource(R.string.person_edit_other_names)) {
             AndroidOtherNames(
                 names = draft.names(shown.head.alsoKnownAs.orEmpty()),
@@ -244,6 +252,18 @@ private fun AndroidEditForm(
         Section(stringResource(R.string.person_edit_linked_to)) {
             AndroidLinkedRecords(shown.head.linked, shown.head.unlinked, actions.pictures.onLink)
         }
+    }
+}
+
+/** Discogs' data notice after the fields, while one shows a value from Discogs. */
+@Composable
+private fun FieldsDiscogsNotice(
+    shown: PersonEditShown,
+    draft: PersonEditDraft,
+) {
+    val page = shown.text.value?.let(draft::discogsPage) ?: return
+    Box(modifier = Modifier.countsLayout("FieldsDiscogsNotice")) {
+        AndroidDiscogsDataNotice(words = shown.discogsDataNotice(), page = page, inset = 0.dp)
     }
 }
 

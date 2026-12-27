@@ -46,11 +46,14 @@ macro_rules! field_menu_types {
         /// the order sources show, and the sources that could not be reached,
         /// which the menu names in one line ("bae can't reach Wikipedia or
         /// Discogs offline, so the bio stays as it is.") and gives no row; none
-        /// while every source can be reached.
+        /// while every source can be reached. `discogs_page` is the page the
+        /// Discogs data notice at the menu's end opens, none while no row
+        /// shows a value from Discogs.
         #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
         pub struct $menu {
             pub rows: Vec<$row>,
             pub unreachable: Option<Vec<crate::types::BridgePersonSource>>,
+            pub discogs_page: Option<url::Url>,
         }
 
         impl $menu {
@@ -76,6 +79,7 @@ macro_rules! field_menu_types {
                             .map(crate::types::BridgePersonSource::from_core)
                             .collect()
                     }),
+                    discogs_page: menu.discogs_page,
                 }
             }
         }
@@ -287,6 +291,9 @@ pub enum BridgeCatalogPeopleState {
     Answered {
         people: Vec<BridgeCatalogPerson>,
         unreachable: Option<Vec<bae_bridge_shared::BridgeLookupCatalog>>,
+        /// The page of Discogs' search for the typed name, which the data
+        /// notice under the people opens; none when none of them is Discogs'.
+        discogs_page: Option<url::Url>,
     },
 }
 
@@ -295,7 +302,8 @@ impl BridgeCatalogPeopleState {
         use bae_catalogs::artist_search::CatalogPeopleState as State;
         match state {
             State::Searching => Self::Searching,
-            State::Answered { people, unreachable } => Self::Answered {
+            State::Answered { people, unreachable, discogs_page } => Self::Answered {
+                discogs_page,
                 people: people
                     .into_iter()
                     .map(|person| BridgeCatalogPerson {
@@ -330,6 +338,10 @@ pub enum BridgeCatalogSearchState {
         /// The record a picker selects before the person picks one: the best
         /// match's, and none when the catalog lists no artist.
         selected_record_id: Option<String>,
+        /// The page of Discogs' search for the name, which the data notice
+        /// under the matches opens; none for another catalog and when no
+        /// artist is listed.
+        discogs_page: Option<url::Url>,
     },
     /// The catalog is Discogs, which cannot be searched without a stored key.
     NeedsKey,
@@ -342,9 +354,10 @@ impl BridgeCatalogSearchState {
         use bae_catalogs::artist_search::CatalogSearchState as State;
         match state {
             State::Searching => Self::Searching,
-            State::Found { matches, selected_record_id } => Self::Found {
+            State::Found { matches, selected_record_id, discogs_page } => Self::Found {
                 matches: matches.into_iter().map(BridgeCatalogArtistMatch::from_core).collect(),
                 selected_record_id,
+                discogs_page,
             },
             State::NeedsKey => Self::NeedsKey,
             State::Unreachable => Self::Unreachable,

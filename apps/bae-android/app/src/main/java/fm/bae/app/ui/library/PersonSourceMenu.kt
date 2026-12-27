@@ -1,5 +1,6 @@
 package fm.bae.app.ui.library
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,6 +20,7 @@ import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
 import uniffi.bae_bridge_people.BridgeFetchedSource
@@ -27,6 +29,7 @@ import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgeTextMenu
 import uniffi.bae_bridge_people.BridgeTextRowState
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /** The fields of the editor that take a value from a source's menu. */
 enum class EditField { NAME, BIO, LINKS }
@@ -42,9 +45,13 @@ val SOURCE_MENU_PADDING = ThemeSpace.compact
 
 private val SOURCE_MENU_MAX_WIDTH = 300.dp
 
-/** The state of the sources' menus read, which the menu reads where it draws; none while the read waits to start. */
+/**
+ * The state of the sources' menus read, which the menu reads where it draws; none while the read waits to start.
+ * [discogsDataNotice] gives the words of the notice that ends a menu that shows Discogs' data.
+ */
 class SourcesShown(
     val state: () -> LiveValue<BridgePersonSourceMenus>?,
+    val discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
     val onRetry: () -> Unit,
 )
 
@@ -95,7 +102,7 @@ fun ColumnScope.TextMenuItems(
     checked: BridgePersonSource?,
     onPick: (BridgePersonSource, String) -> Unit,
 ) {
-    MenuFrame(sources, field, menu, { it.unreachable }) { shown ->
+    MenuFrame(sources, field, menu, { it.unreachable }, { it.discogsPage }) { shown ->
         shown.rows.forEach { row ->
             when (val state = row.state) {
                 BridgeTextRowState.Asking -> {
@@ -126,7 +133,7 @@ internal fun ColumnScope.LinksMenuItems(
     onPick: (BridgePersonSource, List<String>) -> Unit,
 ) {
     val context = LocalContext.current
-    MenuFrame(sources, EditField.LINKS, { it.links }, { it.unreachable }) { shown ->
+    MenuFrame(sources, EditField.LINKS, { it.links }, { it.unreachable }, { it.discogsPage }) { shown ->
         shown.rows.forEach { row ->
             when (val state = row.state) {
                 BridgeLinksRowState.Asking -> {
@@ -154,7 +161,7 @@ internal fun ColumnScope.LinksMenuItems(
 /**
  * What every field's menu draws around its rows: the failure of the sources read with Retry, a spinner while it
  * waits, or the menu [pick]ed from it with its [rows], then the line that names the sources bae cannot reach
- * ([unreachable]).
+ * ([unreachable]), then Discogs' data notice while a row shows Discogs' data ([discogsPage]).
  */
 @Composable
 private fun <M> ColumnScope.MenuFrame(
@@ -162,6 +169,7 @@ private fun <M> ColumnScope.MenuFrame(
     field: EditField,
     pick: (BridgePersonSourceMenus) -> M,
     unreachable: (M) -> List<BridgePersonSource>?,
+    discogsPage: (M) -> Uri?,
     rows: @Composable ColumnScope.(M) -> Unit,
 ) {
     val menu =
@@ -193,6 +201,9 @@ private fun <M> ColumnScope.MenuFrame(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = ThemeSpace.fieldInset, vertical = ThemeSpace.related),
             )
+        }
+        discogsPage(menu)?.let { page ->
+            AndroidDiscogsDataNotice(words = sources.discogsDataNotice(), page = page, inset = ThemeSpace.fieldInset)
         }
     }
 }

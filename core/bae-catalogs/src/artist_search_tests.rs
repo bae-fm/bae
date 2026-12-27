@@ -76,28 +76,37 @@ async fn a_finished_search_is_a_state_a_screen_shows() {
     let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
     let found = search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist");
-    let CatalogSearchState::Found { matches, selected_record_id } =
-        CatalogSearchState::of(found.await)
+    let CatalogSearchState::Found { matches, selected_record_id, discogs_page } =
+        CatalogSearchState::of(LookupCatalog::MusicBrainz, "Test Artist", found.await)
     else {
         panic!("a search that answers lists what it found");
     };
     assert_eq!(matches.len(), 2);
     // A picker selects the best match, which the search lists first.
     assert_eq!(selected_record_id.as_deref(), Some(matches[0].record_id.as_str()));
+    assert_eq!(discogs_page, None);
+    let discogs = |search| CatalogSearchState::of(LookupCatalog::Discogs, "Test Artist", search);
     assert_eq!(
-        CatalogSearchState::of(Ok(Vec::new())),
-        CatalogSearchState::Found { matches: Vec::new(), selected_record_id: None }
+        discogs(Ok(Vec::new())),
+        CatalogSearchState::Found {
+            matches: Vec::new(),
+            selected_record_id: None,
+            discogs_page: None
+        }
     );
 
     let needs_key =
         search_catalog_artists(&providers, None, LookupCatalog::Discogs, "Test Artist").await;
-    assert_eq!(CatalogSearchState::of(needs_key), CatalogSearchState::NeedsKey);
+    assert_eq!(discogs(needs_key), CatalogSearchState::NeedsKey);
 
     let down = routed_server(vec![("/ws/2/artist", 500, String::new())]).await;
     let providers = FakeCatalogs::over(http_over(&down)).providers();
     let failed =
         search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist").await;
-    assert_eq!(CatalogSearchState::of(failed), CatalogSearchState::Unreachable);
+    assert_eq!(
+        CatalogSearchState::of(LookupCatalog::MusicBrainz, "Test Artist", failed),
+        CatalogSearchState::Unreachable
+    );
 }
 
 fn matches(prefix: &str, count: usize) -> Vec<CatalogArtistMatch> {
@@ -114,24 +123,30 @@ fn matches(prefix: &str, count: usize) -> Vec<CatalogArtistMatch> {
 /// first whatever order the answers came in, and names a catalog that failed.
 #[test]
 fn the_pickers_answer_takes_each_catalogs_best_and_names_the_failed() {
-    let answered = CatalogPeopleState::of([
-        (LookupCatalog::Discogs, Ok(matches("d", 2))),
-        (LookupCatalog::MusicBrainz, Ok(matches("m", PICKER_MATCHES_PER_CATALOG + 3))),
-    ]);
-    let CatalogPeopleState::Answered { people, unreachable } = &answered else {
+    let answered = CatalogPeopleState::of(
+        "Test Artist",
+        [
+            (LookupCatalog::Discogs, Ok(matches("d", 2))),
+            (LookupCatalog::MusicBrainz, Ok(matches("m", PICKER_MATCHES_PER_CATALOG + 3))),
+        ],
+    );
+    let CatalogPeopleState::Answered { people, unreachable, .. } = &answered else {
         panic!("a finished search answers");
     };
     let records: Vec<_> = people.iter().map(|person| person.found.record_id.as_str()).collect();
     assert_eq!(records, ["m-0", "m-1", "m-2", "m-3", "m-4", "d-0", "d-1"]);
     assert!(unreachable.is_empty());
 
-    let failed = CatalogPeopleState::of([
-        (
-            LookupCatalog::MusicBrainz,
-            Err(CatalogError::MusicBrainz(crate::musicbrainz::MusicBrainzError::Timeout)),
-        ),
-        (LookupCatalog::Discogs, Ok(matches("d", 1))),
-    ]);
+    let failed = CatalogPeopleState::of(
+        "Test Artist",
+        [
+            (
+                LookupCatalog::MusicBrainz,
+                Err(CatalogError::MusicBrainz(crate::musicbrainz::MusicBrainzError::Timeout)),
+            ),
+            (LookupCatalog::Discogs, Ok(matches("d", 1))),
+        ],
+    );
     assert_eq!(
         failed,
         CatalogPeopleState::Answered {
@@ -139,9 +154,45 @@ fn the_pickers_answer_takes_each_catalogs_best_and_names_the_failed() {
                 catalog: LookupCatalog::Discogs,
                 found: matches("d", 1).remove(0)
             }],
-            unreachable: vec![LookupCatalog::MusicBrainz]
+            unreachable: vec![LookupCatalog::MusicBrainz],
+            discogs_page: LookupCatalog::Discogs.discogs_search_page("Test Artist"),
         }
     );
+}
+
+#[test]
+fn the_discogs_search_page_encodes_the_typed_name() {
+    let page = LookupCatalog::Discogs.discogs_search_page("Zo\u{eb} & Sons").map(String::from);
+
+    assert_eq!(
+        page.as_deref(),
+        Some("https://www.discogs.com/search/?q=Zo%C3%AB+%26+Sons&type=artist")
+    );
+    assert_eq!(LookupCatalog::MusicBrainz.discogs_search_page("Zoe"), None);
+}
+
+#[test]
+fn the_pickers_answer_names_the_discogs_search_while_it_lists_a_discogs_person() {
+    let page = |state: &CatalogPeopleState| match state {
+        CatalogPeopleState::Answered { discogs_page, .. } => discogs_page.clone().map(String::from),
+        CatalogPeopleState::Searching => panic!("a finished search answers"),
+    };
+    let searched = "https://www.discogs.com/search/?q=Test+Artist&type=artist";
+    let found = CatalogPeopleState::of(
+        "Test Artist",
+        [
+            (LookupCatalog::MusicBrainz, Ok(matches("m", 1))),
+            (LookupCatalog::Discogs, Ok(matches("d", 1))),
+        ],
+    );
+    let none_from_discogs =
+        CatalogPeopleState::of("Test Artist", [(LookupCatalog::MusicBrainz, Ok(matches("m", 1)))]);
+
+    assert_eq!(page(&found).as_deref(), Some(searched));
+    assert_eq!(page(&none_from_discogs), None);
+    // The people the library doesn't hold decide whether the notice shows.
+    assert_eq!(page(&found.showing(found.people()[..1].to_vec())), None);
+    assert_eq!(page(&found.showing(found.people()[1..].to_vec())).as_deref(), Some(searched));
 }
 
 /// Picking a catalog's person credits a new person by the catalog's name for

@@ -83,6 +83,9 @@ struct MacLibraryPersonLink: View {
                     results
                 }
                 .frame(maxHeight: 260)
+                if let discogsPage {
+                    MacDiscogsDataNotice(page: discogsPage)
+                }
             }
         } footer: {
             MacSheetFooter {
@@ -112,7 +115,7 @@ struct MacLibraryPersonLink: View {
         switch search.value {
         case .none, .searching:
             MacSpinner()
-        case .found(let matches, _):
+        case .found(let matches, _, _):
             MacCatalogMatches(
                 matches: matches,
                 preselectedId: preselectedId,
@@ -132,8 +135,14 @@ struct MacLibraryPersonLink: View {
     /// The match core selects before the person picks one: `nil` until the
     /// search finds an artist.
     private var preselectedId: String? {
-        guard case .found(_, let selected) = search.value else { return nil }
+        guard case .found(_, let selected, _) = search.value else { return nil }
         return selected
+    }
+
+    /// The page the data notice under Discogs' matches opens.
+    private var discogsPage: URL? {
+        guard case .found(_, _, let page) = search.value else { return nil }
+        return page
     }
 
     private func startSearch() {

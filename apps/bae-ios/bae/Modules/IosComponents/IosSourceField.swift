@@ -8,7 +8,8 @@ import SwiftUI
 /// can't type into. Opening the pop-up (`menu`) asks every linked source for
 /// its value as it is now: a source that has not answered shows a spinner, a
 /// source with nothing for the field is dimmed with `none`, and when core
-/// could not reach sources one line says so (`offline`). Picking a source
+/// could not reach sources one line says so (`offline`). While a source shows
+/// a value from Discogs, Discogs' data notice ends the pop-up. Picking a source
 /// fills the field with its value.
 public struct IosSourceField: View {
     @CountsBody(IosSourceField.self)
@@ -117,6 +118,13 @@ public struct IosSourceField: View {
                             .themeText(.detail)
                             .foregroundStyle(Theme.textSecondary)
                             .padding(ThemeSpace.related)
+                    }
+                    if let discogsPage = model.discogsPage {
+                        IosDiscogsDataNotice(
+                            page: discogsPage,
+                            inset: ThemeSpace.related
+                        )
+                        .padding(.bottom, ThemeSpace.compact)
                     }
                 }
                 else {

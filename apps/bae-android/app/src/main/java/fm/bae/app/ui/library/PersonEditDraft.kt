@@ -1,11 +1,13 @@
 package fm.bae.app.ui.library
 
+import android.net.Uri
 import uniffi.bae_bridge_people.BridgeBioEdit
 import uniffi.bae_bridge_people.BridgeLanguageTextEdit
 import uniffi.bae_bridge_people.BridgeLinksEdit
 import uniffi.bae_bridge_people.BridgeNameChange
 import uniffi.bae_bridge_people.BridgeNameEdit
 import uniffi.bae_bridge_people.BridgePersonEdit
+import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_shared.BridgeOtherName
 
@@ -23,6 +25,24 @@ class PickedLinks(
     val urls: List<String>,
     val source: BridgePersonSource,
 )
+
+/** The source of the name field's value: the one [picked], else the one the library stores with the name. */
+internal fun nameSource(
+    text: BridgePersonEditText?,
+    picked: PickedText?,
+): BridgePersonSource? = picked?.source ?: text?.nameSource
+
+/** The source of the bio field's value in the language [text] shows. */
+internal fun bioSource(
+    text: BridgePersonEditText?,
+    picked: PickedText?,
+): BridgePersonSource? = picked?.source ?: text?.bio?.source
+
+/** The source of the links field's value in the language [text] shows. */
+internal fun linksSource(
+    text: BridgePersonEditText?,
+    picked: PickedLinks?,
+): BridgePersonSource? = picked?.source ?: text?.linksSource
 
 /**
  * What the person changed in the editor so far: the name, bios and links picked from sources (the bio and links of
@@ -77,6 +97,20 @@ data class PersonEditDraft(
         }
 
     fun typing(text: String): PersonEditDraft = copy(adding = text)
+
+    /**
+     * The page Discogs' data notice after the fields opens: the linked Discogs record's, while a field of the language
+     * [text] shows has a value from Discogs.
+     */
+    fun discogsPage(text: BridgePersonEditText): Uri? {
+        val sources =
+            listOf(
+                nameSource(text, name),
+                bioSource(text, bios[text.language]),
+                linksSource(text, links[text.language]),
+            )
+        return text.discogsPage.takeIf { BridgePersonSource.DISCOGS in sources }
+    }
 
     /** Move the text into the list when the adding field enables Add. */
     fun add(): PersonEditDraft = copy(added = added + adding.trim(), adding = "")

@@ -397,7 +397,7 @@ enum class Interaction(
     /** More under a person's bio shows the whole bio. */
     SHOW_MORE_BIO,
 
-    /** A tap on the Discogs data notice under a person's bio opens its page. */
+    /** A tap on a Discogs data notice of a person, on their page, pictures screen or editor, opens its page. */
     OPEN_PERSON_DISCOGS_NOTICE,
 
     /** A tap on a Wikipedia link opens it at once. */
@@ -525,9 +525,6 @@ enum class Interaction(
 
     /** Keep on a source's picture keeps it. */
     KEEP_SOURCE_PICTURE,
-
-    /** A tap on the Discogs data notice on the pictures screen opens its page. */
-    OPEN_PICTURES_DISCOGS_NOTICE,
 
     /** A tap on a member's row on a band's page opens the member's page. */
     OPEN_MEMBER_FROM_BAND,

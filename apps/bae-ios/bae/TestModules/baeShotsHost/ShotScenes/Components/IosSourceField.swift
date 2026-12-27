@@ -27,7 +27,8 @@ extension ShotScene {
                             .init(source: .wikipedia, state: .asking) { _ in },
                             .init(source: .discogs, state: .asking) { _ in },
                         ],
-                        unreachable: nil
+                        unreachable: nil,
+                        discogsPage: nil
                     )
                 )
             },
@@ -49,7 +50,8 @@ extension ShotScene {
                             ) { _ in },
                             .init(source: .musicBrainz, state: .nothing) { _ in },
                         ],
-                        unreachable: nil
+                        unreachable: nil,
+                        discogsPage: BoardDetails.discogsPage
                     )
                 )
             },
@@ -57,7 +59,11 @@ extension ShotScene {
                 sourceField(
                     .bio,
                     bio,
-                    menu: SourceMenuModel(rows: [], unreachable: [.wikipedia, .discogs])
+                    menu: SourceMenuModel(
+                        rows: [],
+                        unreachable: [.wikipedia, .discogs],
+                        discogsPage: nil
+                    )
                 )
             },
         ]

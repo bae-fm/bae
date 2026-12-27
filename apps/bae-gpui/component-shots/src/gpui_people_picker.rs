@@ -224,10 +224,12 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
                 cataloged("Mara Quinn", BridgeCatalogSays::Discogs { thumbnail: Some(thumbnail) }),
             ],
             unreachable: None,
+            discogs_page: None,
         }),
         Catalogs::OutOfReach => Ok(BridgeCatalogPeopleState::Answered {
             people: Vec::new(),
             unreachable: Some(vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs]),
+            discogs_page: None,
         }),
         Catalogs::Failed => {
             Err(BridgeError::diagnostic(BridgeErrorCategory::Database, "disk I/O error"))

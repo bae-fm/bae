@@ -105,11 +105,11 @@ extension ShotScene {
     /// The menus of the person editor's sources, which the sheet never
     /// reads.
     static var emptySourceMenus: BridgePersonSourceMenus {
-        let text = BridgeTextMenu(rows: [], unreachable: nil)
+        let text = BridgeTextMenu(rows: [], unreachable: nil, discogsPage: nil)
         return BridgePersonSourceMenus(
             name: text,
             bio: text,
-            links: BridgeLinksMenu(rows: [], unreachable: nil)
+            links: BridgeLinksMenu(rows: [], unreachable: nil, discogsPage: nil)
         )
     }
 }

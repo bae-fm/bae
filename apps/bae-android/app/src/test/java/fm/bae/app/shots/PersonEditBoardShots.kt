@@ -148,7 +148,7 @@ class PersonEditBoardShots : BaeBoardShot() {
                         catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
                         name = rememberUpdatedState("Juno Vale"),
                         onNameChange = {},
-                        state = rememberUpdatedState(BridgeCatalogSearchState.Found(found, selectedRecordId = "1")),
+                        state = rememberUpdatedState(BridgeCatalogSearchState.Found(found, selectedRecordId = "1", discogsPage = null)),
                         failure = rememberUpdatedState(null),
                         onRetry = {},
                         onBack = {},
@@ -254,10 +254,12 @@ private fun bioMenu(
     rows: List<BridgeTextMenuRow>,
     unreachable: List<BridgePersonSource>? = null,
 ) = BridgePersonSourceMenus(
-    name = BridgeTextMenu(emptyList(), null),
-    bio = BridgeTextMenu(rows, unreachable),
-    links = BridgeLinksMenu(emptyList(), null),
+    name = BridgeTextMenu(emptyList(), null, discogsPage = null),
+    bio = BridgeTextMenu(rows, unreachable, discogsPage = DISCOGS_PAGE.takeIf { rows.any { it.givesDiscogs() } }),
+    links = BridgeLinksMenu(emptyList(), null, discogsPage = null),
 )
+
+private fun BridgeTextMenuRow.givesDiscogs() = source == BridgePersonSource.DISCOGS && state is BridgeTextRowState.Gives
 
 /** The bio menu with each source's answer, or [asking] while none has answered. */
 private fun sources(asking: Boolean): BridgePersonSourceMenus {
@@ -326,6 +328,7 @@ private val text =
         bio = BridgePersonBio(ENGLISH_BIO, BridgePersonSource.WIKIPEDIA),
         links = linkSites.map { BridgeWebLink("https://example.test/${it.name}", it, opensAtOnce = true) },
         languages = languages,
+        discogsPage = DISCOGS_PAGE,
     )
 
 private val svenskaText =
@@ -351,6 +354,7 @@ private fun Editor(
                 text = rememberUpdatedState(text),
                 pictures = rememberUpdatedState(pictures()),
                 menu = rememberUpdatedState(null),
+                discogsDataNotice = shotWording.discogsDataNotice,
             ),
         draft = PersonEditDraft(),
         failure = rememberUpdatedState(null),
@@ -372,7 +376,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
             verticalPadding = SOURCE_MENU_PADDING,
         ) {
             TextMenuItems(
-                SourcesShown({ LiveValue.Current(sources) }) {},
+                SourcesShown({ LiveValue.Current(sources) }, shotWording.discogsDataNotice) {},
                 EditField.BIO,
                 { it.bio },
                 BridgePersonSource.WIKIPEDIA,

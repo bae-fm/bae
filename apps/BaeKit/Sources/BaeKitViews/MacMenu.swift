@@ -82,7 +82,7 @@ import BaeKit
                 }
             return sameImage && title == other.title && detail == other.detail
                 && isChecked == other.isChecked
-                && isDisabled == other.isDisabled
+                && isDisabled == other.isDisabled && isLink == other.isLink
         }
     }
 
@@ -177,6 +177,9 @@ import BaeKit
         /// The line under the title, which makes the item two lines tall;
         /// `nil` for a one-line item.
         public let detail: MacMenuDetail?
+        /// Whether the item opens a page, which draws its title as a link's
+        /// words, in detail type and the secondary color.
+        public private(set) var isLink = false
         public let action: () -> Void
 
         /// A title that is localized.
@@ -227,6 +230,16 @@ import BaeKit
             self.isDisabled = false
             self.detail = nil
             self.action = action
+        }
+
+        /// A line that opens a page, which `open` does.
+        public static func link(
+            _ words: String,
+            open: @escaping () -> Void
+        ) -> MacMenuItem {
+            var item = MacMenuItem(verbatim: words, action: open)
+            item.isLink = true
+            return item
         }
 
         public var entries: [MacMenuEntry] { [.item(self)] }
@@ -421,6 +434,9 @@ import BaeKit
         case note(String)
         /// A line that shows the spinner while the options are being read.
         case waiting
+        /// An item that does something and is no option, so it never takes
+        /// the check.
+        case command(MacMenuItem)
     }
 
     /// The menu a pop-up opens: an item for each option, the one `selection`
@@ -446,6 +462,8 @@ import BaeKit
                     entries.append(.note(words))
                 case .waiting:
                     entries.append(.item(.waiting))
+                case .command(let item):
+                    entries.append(.item(item))
                 case .option(let option):
                     // An option whose value is still being read isn't the
                     // chosen one yet, as the boards draw it.

@@ -45,6 +45,9 @@ struct MacSourceFieldMenu: View {
     /// Told that the menu opened (true) or closed (false).
     var onOpenChange: ((Bool) -> Void)?
 
+    @Environment(\.openURL)
+    private var openURL
+
     var body: some View {
         MacPopUpButton(
             label: Text("Source"),
@@ -57,7 +60,8 @@ struct MacSourceFieldMenu: View {
                 SourceMenuModel.popUpEntries(
                     model,
                     offline: field.offline,
-                    none: field.none
+                    none: field.none,
+                    open: { openURL($0) }
                 )
             }
         )

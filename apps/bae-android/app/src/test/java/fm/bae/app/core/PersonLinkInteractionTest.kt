@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -67,6 +68,28 @@ class PersonLinkInteractionTest : CatalogInteraction() {
                 assertEquals(listOf(PersonCall.CatalogSearch(BridgeLookupCatalog.MUSIC_BRAINZ, HARBOR_ARTIST)), peoplePages.calls)
             },
         )
+    }
+
+    @Test
+    fun aTapOnTheNoticeUnderDiscogsMatchesOpensItsSearch() {
+        val searchPage = "https://www.discogs.com/search/?q=Harbor&type=artist"
+        openEditor(linked = false)
+        peoplePages.catalogSearchPage = Uri.parse(searchPage)
+        scrollTo(link)
+        compose.onNodeWithText(link).performClick()
+        finishSearch(HARBOR_ARTIST)
+
+        compose.onNodeWithText("Data provided by Discogs.").performClick()
+        compose.waitForIdle()
+
+        assertEquals(searchPage, compose.openedAddress())
+    }
+
+    @Test
+    fun matchesWithNoDiscogsPageHaveNoNotice() {
+        openSearch()
+        compose.onNodeWithText(MATCH_NOTE).assertIsDisplayed()
+        compose.onNodeWithText("Data provided by Discogs.").assertDoesNotExist()
     }
 
     @Test

@@ -28,13 +28,16 @@ pub struct MenuRow<V> {
     pub state: MenuState<V>,
 }
 
-/// A field's menu: a row for each source that can be asked, and the sources
-/// that cannot be reached, which the menu names in one line; none when every
-/// source can be reached.
+/// A field's menu: a row for each source that can be asked, the sources that
+/// cannot be reached, which the menu names in one line (none when every source
+/// can be reached), and the page its Discogs data notice opens.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldMenu<V> {
     pub rows: Vec<MenuRow<V>>,
     pub unreachable: Option<Vec<PersonSource>>,
+    /// The page of the Discogs record the person links, when a row shows a
+    /// value from Discogs.
+    pub discogs_page: Option<url::Url>,
 }
 
 /// The menus of the name, the bio and the links, for one library language:
@@ -62,6 +65,7 @@ fn stored_source(source: FetchedSource) -> Option<PersonSource> {
 /// from what the source answered.
 fn menu<V>(
     snapshot: &SourcesSnapshot,
+    discogs_page: Option<&url::Url>,
     value: impl Fn(&bae_catalogs::person_sources::SourceValues) -> Option<V>,
 ) -> FieldMenu<V> {
     let mut rows = Vec::new();
@@ -82,17 +86,25 @@ fn menu<V>(
         };
         rows.push(MenuRow { source, state });
     }
-    FieldMenu { rows, unreachable: (!unreachable.is_empty()).then_some(unreachable) }
+    let lists_discogs = rows
+        .iter()
+        .any(|row| row.source == PersonSource::Discogs && matches!(row.state, MenuState::Gives(_)));
+    FieldMenu {
+        rows,
+        unreachable: (!unreachable.is_empty()).then_some(unreachable),
+        discogs_page: discogs_page.filter(|_| lists_discogs).cloned(),
+    }
 }
 
 impl SourceMenus {
     /// The menus `snapshot` gives for the library language `language`, a
-    /// canonical tag.
-    pub fn of(snapshot: &SourcesSnapshot, language: &str) -> Self {
+    /// canonical tag. `discogs_page` is the page of the Discogs record the
+    /// person links, none when they link none.
+    pub fn of(snapshot: &SourcesSnapshot, language: &str, discogs_page: Option<&url::Url>) -> Self {
         Self {
-            name: menu(snapshot, |values| values.name.clone()),
-            bio: menu(snapshot, |values| values.bios.get(language).cloned()),
-            links: menu(snapshot, |values| {
+            name: menu(snapshot, discogs_page, |values| values.name.clone()),
+            bio: menu(snapshot, discogs_page, |values| values.bios.get(language).cloned()),
+            links: menu(snapshot, discogs_page, |values| {
                 let links: Vec<String> = values
                     .links
                     .iter()

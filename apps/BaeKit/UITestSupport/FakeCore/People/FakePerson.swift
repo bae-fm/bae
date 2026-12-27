@@ -38,7 +38,8 @@
                 language: "en",
                 bio: nil,
                 links: [],
-                languages: nil
+                languages: nil,
+                discogsPage: nil
             ),
             pictures: BridgePersonPictures = BridgePersonPictures(
                 pictures: [],

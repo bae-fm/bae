@@ -426,6 +426,7 @@ import BaeKit
                     detail: item.detail,
                     checked: item.isChecked,
                     disabled: item.isDisabled,
+                    link: item.isLink,
                     submenu: false
                 )
             case .submenu(let submenu):
@@ -447,6 +448,7 @@ import BaeKit
             detail: MacMenuDetail? = nil,
             checked: Bool,
             disabled: Bool,
+            link: Bool = false,
             submenu: Bool,
             accessory: MacMenuAccessory? = nil
         ) -> some View {
@@ -483,7 +485,7 @@ import BaeKit
                         .accessibilityHidden(true)
                 }
             }
-            .themeText(.body)
+            .themeText(link ? .detail : .body)
             .padding(.leading, ThemeSpace.related)
             // A pop-up's lines end an edge space from the face, and the
             // board's source menu ends its lines a related space from it.
@@ -500,7 +502,9 @@ import BaeKit
             .foregroundStyle(
                 dimmed
                     ? Theme.textTertiary
-                    : highlighted ? Theme.onFill : Theme.textPrimary
+                    : highlighted
+                        ? Theme.onFill
+                        : link ? Theme.textSecondary : Theme.textPrimary
             )
             .allowsHitTesting(false)
             // The highlight, hover and tap sit in a layer accessibility

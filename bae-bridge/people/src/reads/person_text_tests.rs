@@ -340,3 +340,14 @@ async fn a_person_with_nothing_from_discogs_names_no_discogs_page() {
 
     assert_eq!(head_page(&db).await, None);
 }
+
+#[tokio::test]
+async fn the_editor_names_the_linked_discogs_record_page() {
+    let (db, _tmp) = seeded_linking_discogs().await;
+    let (unlinked, _other_tmp) = seeded().await;
+    set_languages(&unlinked, &["en"]).await;
+
+    let page = text_for(&db, PERSON, None).await.unwrap().discogs_page;
+    assert_eq!(page.map(String::from).as_deref(), Some(DISCOGS_PAGE));
+    assert!(text_for(&unlinked, PERSON, None).await.unwrap().discogs_page.is_none());
+}

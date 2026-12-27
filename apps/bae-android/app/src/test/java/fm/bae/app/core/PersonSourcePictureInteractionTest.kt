@@ -70,7 +70,7 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
         compose.waitForIdle()
 
         perform(
-            Interaction.OPEN_PICTURES_DISCOGS_NOTICE,
+            Interaction.OPEN_PERSON_DISCOGS_NOTICE,
             action = { compose.onNodeWithText(notice).performScrollTo().performClick() },
             shows = { assertEquals(page, compose.openedAddress()) },
         )

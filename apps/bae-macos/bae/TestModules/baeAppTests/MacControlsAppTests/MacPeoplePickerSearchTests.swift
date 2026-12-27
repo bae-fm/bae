@@ -21,7 +21,8 @@ struct MacPeoplePickerSearchTests {
             name: .success(
                 .answered(
                     people: [MacPeoplePickerFixture.catalogPerson(1)],
-                    unreachable: nil
+                    unreachable: nil,
+                    discogsPage: nil
                 )
             )
         ]

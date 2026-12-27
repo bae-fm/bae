@@ -38,24 +38,7 @@ extension ShotScene {
         otherNames: Bool = false
     ) -> ShotStage {
         let page = BoardPerson.juno
-        let head = BridgePersonHead(
-            personId: page.head.personId,
-            name: page.head.name,
-            picture: page.head.picture,
-            alsoKnownAs: otherNames
-                ? [
-                    BridgeOtherName(key: "j-vale", name: "J. Vale"),
-                    BridgeOtherName(key: "juno-v", name: "Juno V."),
-                ] : nil,
-            linked: [
-                BridgeLinkedRecord(
-                    catalog: .discogs,
-                    recordId: "284731",
-                    url: "https://www.discogs.com/artist/284731"
-                )
-            ],
-            unlinked: [.musicBrainz]
-        )
+        let head = editedHead(page, otherNames: otherNames)
         let links = page.shownText.links ?? []
         return personPage(
             Self.page(page, head: head),
@@ -101,6 +84,29 @@ extension ShotScene {
         )
     }
 
+    /// The header of `page`'s person with a record at Discogs, and two other
+    /// names when `otherNames`.
+    private static func editedHead(_ page: BoardPerson.Page, otherNames: Bool) -> BridgePersonHead {
+        BridgePersonHead(
+            personId: page.head.personId,
+            name: page.head.name,
+            picture: page.head.picture,
+            alsoKnownAs: otherNames
+                ? [
+                    BridgeOtherName(key: "j-vale", name: "J. Vale"),
+                    BridgeOtherName(key: "juno-v", name: "Juno V."),
+                ] : nil,
+            linked: [
+                BridgeLinkedRecord(
+                    catalog: .discogs,
+                    recordId: "284731",
+                    url: "https://www.discogs.com/artist/284731"
+                )
+            ],
+            unlinked: [.musicBrainz]
+        )
+    }
+
     /// `page` with `head` as its header.
     private static func page(_ page: BoardPerson.Page, head: BridgePersonHead) -> BoardPerson.Page {
         BoardPerson.Page(
@@ -139,7 +145,8 @@ extension ShotScene {
                         name: name,
                         selected: tag == (swedish ? "sv" : "en")
                     )
-                }
+                },
+            discogsPage: BoardDetails.discogsPage
         )
     }
 
@@ -152,19 +159,27 @@ extension ShotScene {
             let rows = sources.map { BridgeTextMenuRow(source: $0, state: .asking) }
             let links = sources.map { BridgeLinksMenuRow(source: $0, state: .asking) }
             return BridgePersonSourceMenus(
-                name: BridgeTextMenu(rows: rows, unreachable: nil),
-                bio: BridgeTextMenu(rows: rows, unreachable: nil),
-                links: BridgeLinksMenu(rows: links, unreachable: nil)
+                name: BridgeTextMenu(rows: rows, unreachable: nil, discogsPage: nil),
+                bio: BridgeTextMenu(rows: rows, unreachable: nil, discogsPage: nil),
+                links: BridgeLinksMenu(rows: links, unreachable: nil, discogsPage: nil)
             )
         case .offline:
-            let text = BridgeTextMenu(rows: [], unreachable: [.wikipedia, .discogs])
+            let text = BridgeTextMenu(
+                rows: [],
+                unreachable: [.wikipedia, .discogs],
+                discogsPage: nil
+            )
             return BridgePersonSourceMenus(
                 name: text,
                 bio: text,
-                links: BridgeLinksMenu(rows: [], unreachable: [.wikipedia, .discogs])
+                links: BridgeLinksMenu(
+                    rows: [],
+                    unreachable: [.wikipedia, .discogs],
+                    discogsPage: nil
+                )
             )
         case .loaded:
-            let none = BridgeTextMenu(rows: [], unreachable: nil)
+            let none = BridgeTextMenu(rows: [], unreachable: nil, discogsPage: nil)
             return BridgePersonSourceMenus(
                 name: none,
                 bio: BridgeTextMenu(
@@ -185,9 +200,10 @@ extension ShotScene {
                         ),
                         BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
                     ],
-                    unreachable: nil
+                    unreachable: nil,
+                    discogsPage: BoardDetails.discogsPage
                 ),
-                links: BridgeLinksMenu(rows: [], unreachable: nil)
+                links: BridgeLinksMenu(rows: [], unreachable: nil, discogsPage: nil)
             )
         }
     }

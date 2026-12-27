@@ -69,7 +69,9 @@ struct MacPeoplePickerTests {
         var people = FakePeopleState()
         people.artistMatches = ["Person": found]
         people.catalogPeople = [
-            "Person": .success(.answered(people: [], unreachable: nil))
+            "Person": .success(
+                .answered(people: [], unreachable: nil, discogsPage: nil)
+            )
         ]
         let line = OwedAnswers()
         let handle = FakeAppHandle(line: line, people: people)
@@ -125,7 +127,7 @@ struct MacPeoplePickerTests {
         ]
         people.catalogPeople = [
             "Person": .success(
-                .answered(people: cataloged, unreachable: nil)
+                .answered(people: cataloged, unreachable: nil, discogsPage: nil)
             )
         ]
         let line = OwedAnswers()
@@ -154,7 +156,13 @@ struct MacPeoplePickerTests {
             let height = try #require(scroll.documentView).frame.height
             cataloged.remove(at: 1)
             handle.fakePeople.publishCatalogPeople(
-                .success(.answered(people: cataloged, unreachable: nil)),
+                .success(
+                    .answered(
+                        people: cataloged,
+                        unreachable: nil,
+                        discogsPage: nil
+                    )
+                ),
                 for: "Person"
             )
             try await Wait.untilSettled(window: window, fake: line)

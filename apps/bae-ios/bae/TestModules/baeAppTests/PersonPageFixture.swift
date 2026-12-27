@@ -232,19 +232,22 @@ extension PersonPageFixture {
             rows: [
                 BridgeTextMenuRow(source: .musicBrainz, state: .gives(value: revisedName))
             ],
-            unreachable: nil
+            unreachable: nil,
+            discogsPage: nil
         ),
         bio: BridgeTextMenu(
             rows: [
                 BridgeTextMenuRow(source: .wikipedia, state: .gives(value: sourceBio))
             ],
-            unreachable: nil
+            unreachable: nil,
+            discogsPage: nil
         ),
         links: BridgeLinksMenu(
             rows: [
                 BridgeLinksMenuRow(source: .musicBrainz, state: .gives(value: [website.url]))
             ],
-            unreachable: nil
+            unreachable: nil,
+            discogsPage: nil
         )
     )
 
@@ -266,8 +269,11 @@ extension PersonPageFixture {
         )
     )
 
+    /// The artist's editor. `discogsPage` is the page of the Discogs record
+    /// core gives with the text and the menus, which then offer a Discogs bio,
+    /// and `searchPage` the one a catalog's search answers with.
     @MainActor
-    static func editor() -> FakePersonEditor {
+    static func editor(discogsPage: URL? = nil, searchPage: URL? = nil) -> FakePersonEditor {
         let match = BridgeCatalogArtistMatch(
             recordId: catalogRecord.recordId,
             name: catalogName,
@@ -279,13 +285,24 @@ extension PersonPageFixture {
                 end: nil
             )
         )
+        var sources = menus
+        if let discogsPage {
+            sources.bio.rows.append(
+                BridgeTextMenuRow(source: .discogs, state: .gives(value: discogsBio))
+            )
+            sources.bio.discogsPage = discogsPage
+        }
         return FakePersonEditor(
-            text: editText,
-            sourceMenus: { _ in menus },
+            text: { editText($0, discogsPage: discogsPage) },
+            sourceMenus: { [sources] _ in sources },
             sourceImage: AlbumGalleryFixture.bytes,
             catalog: [
-                artist: .found(matches: [], selectedRecordId: nil),
-                "Arvethe": .found(matches: [match], selectedRecordId: match.recordId),
+                artist: .found(matches: [], selectedRecordId: nil, discogsPage: nil),
+                "Arvethe": .found(
+                    matches: [match],
+                    selectedRecordId: match.recordId,
+                    discogsPage: searchPage
+                ),
             ],
             editedHead: head(artistId, revisedName),
             linkedHead: head(artistId, artist, linked: [catalogRecord]),
@@ -293,10 +310,14 @@ extension PersonPageFixture {
         )
     }
 
-    private static func editText(_ language: String?) -> BridgePersonEditText {
+    static let discogsBio = "A bio from Discogs."
+
+    /// The editor's text, whose name came from Discogs once core gives the
+    /// record's `discogsPage`.
+    private static func editText(_ language: String?, discogsPage: URL?) -> BridgePersonEditText {
         let language = language ?? "en"
         return BridgePersonEditText(
-            nameSource: nil,
+            nameSource: discogsPage == nil ? nil : .discogs,
             linksSource: nil,
             language: language,
             bio: language == "sv"
@@ -305,7 +326,8 @@ extension PersonPageFixture {
             languages: [
                 BridgeEditLanguage(tag: "en", name: "English", selected: language == "en"),
                 BridgeEditLanguage(tag: "sv", name: "Svenska", selected: language == "sv"),
-            ]
+            ],
+            discogsPage: discogsPage
         )
     }
 }

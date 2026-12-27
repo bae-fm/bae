@@ -78,7 +78,7 @@ struct PersonLinkSheet: View {
         case .none, .searching:
             IosSpinner(Text("Searching \(catalogName)…"))
                 .padding(ThemeSpace.edge)
-        case .found(let matches, _):
+        case .found(let matches, _, let discogsPage):
             IosSection {
                 IosList {
                     ForEach(matches, id: \.recordId) { match in
@@ -91,6 +91,9 @@ struct PersonLinkSheet: View {
                         }
                     }
                 }
+            }
+            if let discogsPage {
+                IosDiscogsDataNotice(page: discogsPage)
             }
         case .needsKey:
             line(Text("Needs a key"))

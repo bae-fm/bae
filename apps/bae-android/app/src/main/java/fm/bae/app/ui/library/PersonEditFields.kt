@@ -54,7 +54,7 @@ internal fun NameField(
 ) {
     val text = textRead.value
     val menu = menuRead.value
-    val source = picked?.source ?: text?.nameSource
+    val source = nameSource(text, picked)
     AndroidSourceField(
         label = stringResource(R.string.artist_name),
         value = picked?.text ?: headName,
@@ -83,7 +83,7 @@ internal fun BioField(
     val text = textRead.value
     val menu = menuRead.value
     val picked = text?.language?.let { drafts[it] }
-    val bioSource = picked?.source ?: text?.bio?.source
+    val bioSource = bioSource(text, picked)
     AndroidSourceField(
         label = stringResource(R.string.person_edit_bio),
         value = picked?.text ?: text?.bio?.text.orEmpty(),
@@ -115,7 +115,7 @@ internal fun LinksField(
     val text = textRead.value
     val menu = menuRead.value
     val picked = text?.language?.let { drafts[it] }
-    val linksSource = picked?.source ?: text?.linksSource
+    val linksSource = linksSource(text, picked)
     val storedLinks = text?.links.orEmpty()
     val context = LocalContext.current
     AndroidSourceField(

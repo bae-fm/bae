@@ -211,6 +211,21 @@ impl LookupCatalog {
         format!("{prefix}{id}")
     }
 
+    /// The address of the page that has together the artists this catalog's
+    /// search lists under `name`, for Discogs' data notice; none for
+    /// MusicBrainz, whose data takes no notice.
+    pub fn discogs_search_page(self, name: &str) -> Option<url::Url> {
+        match self {
+            Self::MusicBrainz => None,
+            Self::Discogs => {
+                let mut page = url::Url::parse("https://www.discogs.com/search/")
+                    .expect("a constant address parses");
+                page.query_pairs_mut().append_pair("q", name).append_pair("type", "artist");
+                Some(page)
+            }
+        }
+    }
+
     /// The stored `catalog` column value.
     pub fn as_str(self) -> &'static str {
         self.catalog().as_str()

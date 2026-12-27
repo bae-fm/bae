@@ -74,9 +74,8 @@ extension ShotScene {
                 answerPictures(
                     shot,
                     in: library,
-                    keptCount: keptCount,
+                    kept: keptPictures(keptCount, discogsCopy: discogsCopy),
                     copied: copied,
-                    discogsCopy: discogsCopy,
                     fetched: fetched
                 )
             },
@@ -99,9 +98,8 @@ extension ShotScene {
         answerPictures(
             shot,
             in: library,
-            keptCount: keptCount,
+            kept: keptPictures(keptCount),
             copied: copied,
-            discogsCopy: nil,
             fetched: fetched
         )
         let sources = library.personSources
@@ -154,22 +152,20 @@ extension ShotScene {
             .map { $0 }
     }
 
-    /// Sets `library`'s reads to answer the pictures sheet: `keptCount` of
-    /// Juno Vale's kept pictures, a copy of the Discogs picture at `copied`
-    /// when there is one, and the sources' pictures as `shot` says. Records
+    /// Sets `library`'s reads to answer the pictures sheet: Juno Vale's `kept`
+    /// pictures, a copy of the Discogs picture at `copied` when there is one, and the sources' pictures as `shot` says. Records
     /// each address in `fetched` when the fixture returns its bytes.
     private static func answerPictures(
         _ shot: PicturesShot,
         in library: ShotLibrary,
-        keptCount: Int,
+        kept: [BridgePersonPicture],
         copied: String?,
-        discogsCopy: String?,
         fetched: Recorded<Set<String>>
     ) {
         let name = BoardPerson.juno.head.name
         library.personEditorReads = .fixed(
             editText: { _ in nil },
-            pictures: keptPictures(keptCount, discogsCopy: discogsCopy),
+            pictures: kept,
             keptSources: copied.map { [$0] } ?? [],
             merge: (candidates: [], preview: nil),
             answers: library.answers
@@ -265,7 +261,8 @@ extension ShotScene {
                         .fixed(
                             .found(
                                 matches: matches,
-                                selectedRecordId: "7d1c0e52"
+                                selectedRecordId: "7d1c0e52",
+                                discogsPage: nil
                             ),
                             answers: answers
                         )

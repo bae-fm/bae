@@ -28,7 +28,8 @@ extension ShotScene {
             menu: BridgeTextMenu(
                 rows: [.wikipedia, .discogs]
                     .map { BridgeTextMenuRow(source: $0, state: .asking) },
-                unreachable: nil
+                unreachable: nil,
+                discogsPage: nil
             )
         ),
         sourceField(
@@ -49,7 +50,8 @@ extension ShotScene {
                     ),
                     BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
                 ],
-                unreachable: nil
+                unreachable: nil,
+                discogsPage: boardDiscogsPage
             )
         ),
         sourceField(
@@ -57,7 +59,8 @@ extension ShotScene {
             height: 150,
             menu: BridgeTextMenu(
                 rows: [],
-                unreachable: [.wikipedia, .discogs]
+                unreachable: [.wikipedia, .discogs],
+                discogsPage: nil
             )
         ),
     ]
@@ -104,7 +107,8 @@ extension ShotScene {
             SourceMenuModel.popUpEntries(
                 model,
                 offline: field.offline,
-                none: field.none
+                none: field.none,
+                open: { _ in }
             ),
             selection: checked,
             select: { _ in }

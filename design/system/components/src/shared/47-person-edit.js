@@ -8,7 +8,7 @@
       chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main', props.platform && 'bae-picturetile-chip-' + props.platform) }, chip) : null);
   }
 
-  // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none` and `offline` as `MacSourceField`'s. On iOS the open pop-up is the field's own overlay, not a system menu, so VoiceOver reads it after the value.
+  // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none`, `offline` and `discogsMenuNotice` as `MacSourceField`'s, and `discogsNotice` sets Discogs' data notice under the field, as the editor does after its last field that a source fills. On iOS the open pop-up is the field's own overlay, not a system menu, so VoiceOver reads it after the value.
   function sourceFieldPhone(p, props) {
     var sources = String(props.sources || '').split('|').filter(Boolean).map(function (s) { var at = s.indexOf(':'); return { name: at < 0 ? s : s.slice(0, at), value: at < 0 ? '' : s.slice(at + 1) }; });
     var menu = null;
@@ -20,11 +20,12 @@
       return h(gives ? 'button' : 'div', Object.assign({ key: s.name, className: cx('bae-pp-srcmenu-item', gives && 'bae-plainbtn bae-pp-srcmenu-btn', on && 'bae-pp-srcmenu-on', props.menu === 'loaded' && !s.value && 'bae-pp-srcmenu-none') }, gives ? { type: 'button', 'aria-label': (on ? '✓ ' : '') + s.name + ', ' + s.value } : { role: 'menuitem' }),
         h('b', null, (on ? '✓ ' : '') + s.name),
         props.menu === 'loading' ? h('span', { className: 'bae-pp-srcmenu-wait' }, h(p.Spinner)) : h('span', null, s.value || props.none));
-    }));
-    return h('div', { className: cx('bae-pp-field', 'bae-pp-' + p.platform) },
+    }), props.menu === 'loaded' && props.discogsMenuNotice ? h('div', { key: 'notice', className: 'bae-pp-srcmenu-notice' }, phoneDiscogsDataNotice(p.platform)) : null);
+    var field = h('div', { className: cx('bae-pp-field', 'bae-pp-' + p.platform) },
       h('div', { className: 'bae-pp-field-top' }, h('span', null, props.label), h('button', { type: 'button', className: 'bae-plainbtn bae-pp-field-src', 'aria-haspopup': 'menu', 'aria-label': 'Source' }, props.source ? h('span', { className: 'bae-pp-field-src-name' }, props.source) : null, h(p.Chevron))),
       h('div', { className: 'bae-pp-field-value' }, props.value),
       menu);
+    return props.discogsNotice ? h('div', { className: 'bae-pp-field-notice' }, field, phoneDiscogsDataNotice(p.platform)) : field;
   }
 
   // The kept pictures in a phone editor: the round tiles, then Browse sources… and Add picture… under them.

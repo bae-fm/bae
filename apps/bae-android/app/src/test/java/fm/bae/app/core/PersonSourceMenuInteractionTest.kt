@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -12,6 +13,7 @@ import fm.bae.app.BAND_SITE
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CATALOG_BIO
 import fm.bae.app.CATALOG_NAME
+import fm.bae.app.DISCOGS_BIO
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.PeopleFakeApp
 import fm.bae.app.WIKIPEDIA_BIO
@@ -48,6 +50,29 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         openEditorAt(field)
         sourceButton(field).performClick()
         compose.waitUntilShows(hasText(answer, substring = true))
+    }
+
+    @Test
+    fun aMenuThatShowsDiscogsBioEndsWithTheNotice() {
+        val recordPage = "https://www.discogs.com/artist/1"
+        val notice = "Data provided by Discogs."
+        openBrowseLibrary()
+        peoplePages.seedDiscogsRecord(personId(HARBOR_ARTIST), Uri.parse(recordPage), nameFromDiscogs = false)
+        compose.openArtistEditor(HARBOR_ARTIST)
+        sourceButton(Field.BIO).performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithText(notice).assertDoesNotExist()
+        sourceButton(Field.BIO).performClick()
+        compose.waitUntilShows(hasText(DISCOGS_BIO))
+
+        compose.onNodeWithText(notice).performClick()
+        compose.waitForIdle()
+        assertEquals(recordPage, compose.openedAddress())
+
+        // The picked bio is Discogs', so the notice then follows the fields.
+        compose.onNodeWithText(DISCOGS_BIO).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(notice).assertExists()
     }
 
     @Test

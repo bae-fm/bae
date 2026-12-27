@@ -53,6 +53,7 @@ pub(super) fn found_artists() -> BridgeCatalogSearchState {
     BridgeCatalogSearchState::Found {
         matches: vec![artist("mb-1", "the test group"), artist("mb-2", "the other one")],
         selected_record_id: Some("mb-1".into()),
+        discogs_page: None,
     }
 }
 
@@ -75,6 +76,7 @@ pub(super) fn text(language: &str, bio: &str) -> BridgePersonEditText {
         bio: Some(BridgePersonBio { text: bio.into(), source: BridgePersonSource::Wikipedia }),
         links: Vec::new(),
         languages: Some(vec![edit_language("en", "English"), edit_language("sv", "Svenska")]),
+        discogs_page: None,
     }
 }
 
@@ -82,9 +84,13 @@ pub(super) fn text(language: &str, bio: &str) -> BridgePersonEditText {
 pub(super) fn bio_menus(source: BridgePersonSource, bio: &str) -> BridgePersonSourceMenus {
     let state = BridgeTextRowState::Gives { value: bio.into() };
     BridgePersonSourceMenus {
-        name: BridgeTextMenu { rows: Vec::new(), unreachable: None },
-        bio: BridgeTextMenu { rows: vec![BridgeTextMenuRow { source, state }], unreachable: None },
-        links: BridgeLinksMenu { rows: Vec::new(), unreachable: None },
+        name: BridgeTextMenu { rows: Vec::new(), unreachable: None, discogs_page: None },
+        bio: BridgeTextMenu {
+            rows: vec![BridgeTextMenuRow { source, state }],
+            unreachable: None,
+            discogs_page: None,
+        },
+        links: BridgeLinksMenu { rows: Vec::new(), unreachable: None, discogs_page: None },
     }
 }
 

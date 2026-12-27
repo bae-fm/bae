@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ class AndroidSourceFieldShots : BaeBoardShot() {
                         BridgeTextMenuRow(BridgePersonSource.DISCOGS, BridgeTextRowState.Asking),
                     ),
                     null,
+                    discogsPage = null,
                 ),
             )
         }
@@ -64,6 +66,7 @@ class AndroidSourceFieldShots : BaeBoardShot() {
                         BridgeTextMenuRow(BridgePersonSource.MUSIC_BRAINZ, BridgeTextRowState.Nothing),
                     ),
                     null,
+                    discogsPage = Uri.parse("https://example.test/discogs/284731"),
                 ),
             )
         }
@@ -71,7 +74,10 @@ class AndroidSourceFieldShots : BaeBoardShot() {
     @Test
     fun androidComponentSourceFieldOffline() =
         component("android.component.source-field.offline") {
-            OpenBioMenu(150.dp, BridgeTextMenu(emptyList(), listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS)))
+            OpenBioMenu(
+                150.dp,
+                BridgeTextMenu(emptyList(), listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS), discogsPage = null),
+            )
         }
 }
 
@@ -95,7 +101,12 @@ private fun OpenBioMenu(
     height: Dp,
     bio: BridgeTextMenu,
 ) {
-    val data = BridgePersonSourceMenus(BridgeTextMenu(emptyList(), null), bio, BridgeLinksMenu(emptyList(), null))
+    val data =
+        BridgePersonSourceMenus(
+            BridgeTextMenu(emptyList(), null, discogsPage = null),
+            bio,
+            BridgeLinksMenu(emptyList(), null, discogsPage = null),
+        )
     InScreenColumn(ThemeSpace.section) {
         Box(modifier = Modifier.height(height)) {
             AndroidSourceField("Bio", BIO, "Wikipedia", expanded = false, onExpand = {}) {}
@@ -107,7 +118,7 @@ private fun OpenBioMenu(
             ) {
                 AndroidMenuItemStyle {
                     TextMenuItems(
-                        SourcesShown({ LiveValue.Current(data) }) {},
+                        SourcesShown({ LiveValue.Current(data) }, shotWording.discogsDataNotice) {},
                         EditField.BIO,
                         { it.bio },
                         BridgePersonSource.WIKIPEDIA,

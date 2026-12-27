@@ -142,6 +142,32 @@ public final class PersonEditDraft {
         )
     }
 
+    /// The source of the name field's value: the one the person picked, else
+    /// the one the library stores with the name.
+    public func nameSource(_ text: BridgePersonEditText?) -> BridgePersonSource?
+    {
+        name?.source ?? text?.nameSource
+    }
+
+    /// The source of the bio field's value in the language `text` shows.
+    public func bioSource(_ text: BridgePersonEditText) -> BridgePersonSource? {
+        bios[text.language]?.picked ?? text.bio?.source
+    }
+
+    /// The source of the links field's value in the language `text` shows.
+    public func linksSource(_ text: BridgePersonEditText) -> BridgePersonSource?
+    {
+        links[text.language]?.source ?? text.linksSource
+    }
+
+    /// The page the data notice after the fields opens: the linked Discogs
+    /// record's, while a field of the language `text` shows has a value from
+    /// Discogs.
+    public func discogsPage(beside text: BridgePersonEditText) -> URL? {
+        let sources = [nameSource(text), bioSource(text), linksSource(text)]
+        return sources.contains(.discogs) ? text.discogsPage : nil
+    }
+
     /// Whether core takes the draft: it refuses a name with no words.
     public var isSavable: Bool {
         edit.map { bridgePersonEditIsSavable(edit: $0) } ?? true

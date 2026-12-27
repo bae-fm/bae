@@ -124,7 +124,11 @@ extension ReleaseEditorInteractionTests {
             }
             handle.fakePeople.publishCatalogPeople(
                 .success(
-                    .answered(people: [], unreachable: [.musicBrainz])
+                    .answered(
+                        people: [],
+                        unreachable: [.musicBrainz],
+                        discogsPage: nil
+                    )
                 ),
                 for: EditorFixture.addedArtist
             )
@@ -223,7 +227,7 @@ extension ReleaseEditorInteractionTests {
         let person = EditorFixture.catalogPerson(named: Self.addedName)
         var people = EditorFixture.artistSearch()
         people.catalogPeople[Self.addedName] = .success(
-            .answered(people: [person], unreachable: nil)
+            .answered(people: [person], unreachable: nil, discogsPage: nil)
         )
         try await credits(
             // The person's line, which the Add row does not say.

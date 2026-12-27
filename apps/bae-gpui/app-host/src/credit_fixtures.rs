@@ -143,5 +143,5 @@ pub fn catalogs_answer(
             credit: credit_of(name),
         })
         .collect();
-    BridgeCatalogPeopleState::Answered { people, unreachable }
+    BridgeCatalogPeopleState::Answered { people, unreachable, discogs_page: None }
 }

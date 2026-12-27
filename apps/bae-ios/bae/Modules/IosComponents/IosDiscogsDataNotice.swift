@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The notice Discogs' terms require next to data taken from Discogs: the
 /// words the terms give, as one link to the Discogs page that has the data,
-/// in from the screen's edge as the rows around it are. Without a `page` it
+/// `inset` in from each side as the rows around it are: the screen's edge
+/// unless the caller's block already stands in from it. Without a `page` it
 /// keeps its line and shows nothing, so that what is around it stays where it
 /// is.
 public struct IosDiscogsDataNotice: View {
@@ -17,13 +18,16 @@ public struct IosDiscogsDataNotice: View {
     let page: URL?
     /// Whether the notice is on the lightbox's dark ground.
     private let onStage: Bool
+    private let inset: CGFloat
 
     public init(
         page: URL?,
-        onStage: Bool = false
+        onStage: Bool = false,
+        inset: CGFloat = ThemeSpace.edge
     ) {
         self.page = page
         self.onStage = onStage
+        self.inset = inset
     }
 
     public var body: some View {
@@ -46,7 +50,7 @@ public struct IosDiscogsDataNotice: View {
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
         .padding(.top, ThemeSpace.compact)
-        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.horizontal, inset)
         .opacity(page == nil ? 0 : 1)
         .disabled(page == nil)
         .allowsHitTesting(page != nil)

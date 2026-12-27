@@ -227,7 +227,8 @@ extension ShotScene {
             // Core selects the best match, which MusicBrainz lists first.
             search = .found(
                 matches: catalogMatches,
-                selectedRecordId: "7d1c0e52"
+                selectedRecordId: "7d1c0e52",
+                discogsPage: nil
             )
         default: break
         }
@@ -283,11 +284,13 @@ extension ShotScene {
         let rows = shot == .offline ? [] : sources
         let text = BridgeTextMenu(
             rows: rows.map { BridgeTextMenuRow(source: $0, state: .asking) },
-            unreachable: unreachable
+            unreachable: unreachable,
+            discogsPage: nil
         )
         let links = BridgeLinksMenu(
             rows: rows.map { BridgeLinksMenuRow(source: $0, state: .asking) },
-            unreachable: unreachable
+            unreachable: unreachable,
+            discogsPage: nil
         )
         return BridgePersonSourceMenus(
             name: text,
@@ -308,8 +311,13 @@ extension ShotScene {
         {
             BridgeTextMenuRow(source: source, state: state)
         }
+        // Both menus show a value from Discogs.
         func menu(_ rows: [BridgeTextMenuRow]) -> BridgeTextMenu {
-            BridgeTextMenu(rows: rows, unreachable: nil)
+            BridgeTextMenu(
+                rows: rows,
+                unreachable: nil,
+                discogsPage: ShotScene.boardDiscogsPage
+            )
         }
         return BridgePersonSourceMenus(
             name: menu([
@@ -343,7 +351,8 @@ extension ShotScene {
                     BridgeLinksMenuRow(source: .discogs, state: .nothing),
                     BridgeLinksMenuRow(source: .musicBrainz, state: .nothing),
                 ],
-                unreachable: nil
+                unreachable: nil,
+                discogsPage: nil
             )
         )
     }
@@ -366,7 +375,8 @@ extension ShotScene {
                     source: .wikipedia
                 ),
                 links: person.webLinks,
-                languages: boardLanguages(selected: "sv")
+                languages: boardLanguages(selected: "sv"),
+                discogsPage: ShotScene.boardDiscogsPage
             )
             : BridgePersonEditText(
                 nameSource: .discogs,
@@ -374,7 +384,8 @@ extension ShotScene {
                 language: "en",
                 bio: BridgePersonBio(text: person.bio, source: .wikipedia),
                 links: person.webLinks,
-                languages: boardLanguages(selected: "en")
+                languages: boardLanguages(selected: "en"),
+                discogsPage: ShotScene.boardDiscogsPage
             )
     }
 
@@ -635,7 +646,8 @@ extension ShotScene {
                 SourceMenuModel.popUpEntries(
                     model,
                     offline: PersonField.bio.offline,
-                    none: PersonField.bio.none
+                    none: PersonField.bio.none,
+                    open: { _ in }
                 ),
                 selection: .wikipedia,
                 select: { _ in }

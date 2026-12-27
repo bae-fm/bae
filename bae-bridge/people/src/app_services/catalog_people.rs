@@ -38,7 +38,7 @@ impl PeopleServices {
                         async move { (catalog, session.search_artists(catalog, name).await) }
                     }))
                     .await;
-                sender.send_replace(CatalogPeopleState::of(answers));
+                sender.send_replace(CatalogPeopleState::of(&name, answers));
             },
             on_panic,
         )?;
@@ -52,13 +52,7 @@ impl PeopleServices {
             |state: &CatalogPeopleState| state.people().to_vec(),
         );
         Ok(AnswerWatch::new(states, stop, panics, unheld, |state, unheld: &Vec<CatalogPerson>| {
-            Some(match state {
-                CatalogPeopleState::Searching => CatalogPeopleState::Searching,
-                CatalogPeopleState::Answered { unreachable, .. } => CatalogPeopleState::Answered {
-                    people: unheld.clone(),
-                    unreachable: unreachable.clone(),
-                },
-            })
+            Some(state.showing(unheld.clone()))
         }))
     }
 }

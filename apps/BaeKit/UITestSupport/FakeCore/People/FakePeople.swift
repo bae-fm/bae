@@ -627,7 +627,8 @@
             let matches = state.catalogMatches[catalog] ?? []
             return .found(
                 matches: matches,
-                selectedRecordId: matches.first?.recordId
+                selectedRecordId: matches.first?.recordId,
+                discogsPage: nil
             )
         }
 

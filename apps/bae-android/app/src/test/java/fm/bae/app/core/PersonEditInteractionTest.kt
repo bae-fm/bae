@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.net.Uri
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -29,6 +30,8 @@ class PersonEditInteractionTest : PersonInteraction() {
     private companion object {
         const val OTHER_NAME = "H. K. Choir"
         const val RENAMED = "The Harbor Choir"
+        const val NOTICE = "Data provided by Discogs."
+        const val RECORD_PAGE = "https://www.discogs.com/artist/1"
     }
 
     @Before
@@ -77,6 +80,26 @@ class PersonEditInteractionTest : PersonInteraction() {
                 compose.onNodeWithText("Browse sources…").assertIsDisplayed()
             },
         )
+    }
+
+    @Test
+    fun aTapOnTheNoticeAfterTheFieldsOpensTheRecordPage() {
+        peoplePages.seedDiscogsRecord(personId(HARBOR_ARTIST), Uri.parse(RECORD_PAGE), nameFromDiscogs = true)
+        openEditor()
+        compose.onNodeWithText(NOTICE).performScrollTo()
+        compose.waitForIdle()
+        perform(
+            Interaction.OPEN_PERSON_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText(NOTICE).performClick() },
+            shows = { assertEquals(RECORD_PAGE, compose.openedAddress()) },
+        )
+    }
+
+    @Test
+    fun anEditorWithNothingFromDiscogsHasNoNotice() {
+        openEditor()
+        compose.onNodeWithText("Browse sources…").assertIsDisplayed()
+        compose.onNodeWithText(NOTICE).assertDoesNotExist()
     }
 
     @Test

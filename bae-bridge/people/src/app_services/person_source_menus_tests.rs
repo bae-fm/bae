@@ -59,6 +59,7 @@ fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
             }),
         ]),
         "sv",
+        None,
     );
 
     fn row<V>(source: PersonSource, state: MenuState<V>) -> MenuRow<V> {
@@ -111,6 +112,7 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
             SourceState::Unreachable,
         ]),
         "en",
+        None,
     );
 
     assert_eq!(
@@ -134,6 +136,7 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
             SourceState::Asking,
         ]),
         "en",
+        None,
     );
     assert!(asking.links.rows.iter().all(|row| row.state == MenuState::Asking));
     assert_eq!(asking.links.rows.len(), 3);
@@ -151,6 +154,7 @@ fn offline_a_menu_names_every_source_and_lists_none() {
             SourceState::Unreachable,
         ]),
         "en",
+        None,
     );
 
     assert!(offline.bio.rows.is_empty());
@@ -158,6 +162,29 @@ fn offline_a_menu_names_every_source_and_lists_none() {
         offline.bio.unreachable,
         Some(vec![PersonSource::MusicBrainz, PersonSource::Discogs, PersonSource::Wikipedia])
     );
+}
+
+#[test]
+fn a_menu_that_lists_a_discogs_value_names_the_discogs_page() {
+    let discogs_page = url::Url::parse("https://www.discogs.com/artist/510001").unwrap();
+    let discogs = SourceValues {
+        bios: [("en".to_string(), "Discogs bio.".to_string())].into(),
+        ..SourceValues::default()
+    };
+    let menus = SourceMenus::of(
+        &snapshot([
+            gives("Music Name"),
+            SourceState::Answered(discogs),
+            SourceState::Asking,
+            SourceState::Asking,
+        ]),
+        "en",
+        Some(&discogs_page),
+    );
+
+    assert_eq!(menus.bio.discogs_page, Some(discogs_page));
+    // Discogs gave no name and no links, so those menus show none of its data.
+    assert_eq!((menus.name.discogs_page, menus.links.discogs_page), (None, None));
 }
 
 /// The pictures screen has a section for Discogs and Wikimedia Commons only

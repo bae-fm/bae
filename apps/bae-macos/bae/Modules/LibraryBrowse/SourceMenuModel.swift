@@ -6,12 +6,15 @@ import SwiftUI
 extension SourceMenuModel {
     /// What the pop-up of a field lists: a row for each source with its value
     /// under its name, a source with nothing for the field or that needs a
-    /// key dimmed, one line that names the sources core could not reach, and
-    /// a spinner until core has answered (`model` is `nil`).
+    /// key dimmed, one line that names the sources core could not reach, last
+    /// Discogs' data notice as a link that `open` opens while a row shows a
+    /// value from Discogs, and a spinner until core has answered (`model` is
+    /// `nil`).
     static func popUpEntries(
         _ model: SourceMenuModel?,
         offline: (String) -> String,
-        none: String
+        none: String,
+        open: @escaping (URL) -> Void
     ) -> [MacPopUpEntry<BridgePersonSource?>] {
         guard let model else { return [.waiting] }
         var entries = model.rows.map { row in
@@ -27,6 +30,12 @@ extension SourceMenuModel {
         }
         if let unreachable = model.unreachable {
             entries.append(.note(offline(unreachable.named())))
+        }
+        if let page = model.discogsPage {
+            entries.append(.divider)
+            entries.append(
+                .command(.link(bridgeDiscogsDataNotice()) { open(page) })
+            )
         }
         return entries
     }

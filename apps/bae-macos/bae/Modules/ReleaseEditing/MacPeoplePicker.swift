@@ -149,6 +149,11 @@ struct MacPeoplePicker: View {
                 )
                 .keptRow(id: person.found.recordId)
             }
+            if let page = answer.discogsPage {
+                MacDiscogsDataNotice(page: page)
+                    .padding(ThemeSpace.related)
+                    .keptRow(id: page)
+            }
         }
         else {
             MacLibraryRowButton(loading: true, action: {})
@@ -157,17 +162,16 @@ struct MacPeoplePicker: View {
 
     /// The catalogs' answer for the typed name; nil while nothing is typed,
     /// until they answer, and once their read has failed.
-    private var catalogAnswer:
-        (
-            people: [BridgeCatalogPerson],
-            unreachable: [BridgeLookupCatalog]?
-        )?
-    {
+    private var catalogAnswer: CatalogAnswer? {
         guard !typedName.isEmpty, searches.catalogs.failure == nil,
-            case .answered(let people, let unreachable) = searches.catalogs
-                .value
+            case .answered(let people, let unreachable, let discogsPage) =
+                searches.catalogs.value
         else { return nil }
-        return (people, unreachable)
+        return CatalogAnswer(
+            people: people,
+            unreachable: unreachable,
+            discogsPage: discogsPage
+        )
     }
 
     /// Why a search failed, in the place of the people it would have found.
@@ -237,6 +241,13 @@ struct MacPeoplePicker: View {
         onChange(.add(credit: .typed(typedName)))
         onClose()
     }
+}
+
+/// What the catalogs answered for a typed name.
+private struct CatalogAnswer {
+    let people: [BridgeCatalogPerson]
+    let unreachable: [BridgeLookupCatalog]?
+    let discogsPage: URL?
 }
 
 /// The revision of the found people's rows: the library list's, and the record

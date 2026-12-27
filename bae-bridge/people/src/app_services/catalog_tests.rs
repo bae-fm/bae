@@ -155,12 +155,13 @@ async fn catalog_people_leave_out_the_records_the_library_holds() {
         state = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
     }
 
-    let CatalogPeopleState::Answered { people, unreachable } = state else {
+    let CatalogPeopleState::Answered { people, unreachable, discogs_page } = state else {
         panic!("the search answered");
     };
     let records: Vec<_> = people.iter().map(|person| person.found.record_id.as_str()).collect();
     assert_eq!(records, ["mb-2"]);
     assert!(unreachable.is_empty());
+    assert_eq!(discogs_page, None);
 }
 
 use bae_catalogs::catalog::LookupCatalog;

@@ -263,7 +263,7 @@ private struct EditTextsReader: View {
             .name,
             answer: answer,
             value: draft.name?.name ?? personName,
-            checked: draft.name?.source ?? text.nameSource
+            checked: draft.nameSource(text)
         ) { menus in
             SourceMenuModel(menus.name) { source, name in
                 draft.name = BridgeNameEdit(name: name, source: source)
@@ -276,7 +276,7 @@ private struct EditTextsReader: View {
             .bio,
             answer: answer,
             value: draft.bios[language]?.text ?? text.bio?.text ?? "",
-            checked: draft.bios[language]?.picked ?? text.bio?.source
+            checked: draft.bioSource(text)
         ) { menus in
             SourceMenuModel(menus.bio) { source, bio in
                 draft.bios[language] = BridgeBioEdit(text: bio, picked: source)
@@ -287,7 +287,7 @@ private struct EditTextsReader: View {
             answer: answer,
             value: draft.links[language]?.urls.commaLine
                 ?? text.links.map(\.site.name).commaLine,
-            checked: draft.links[language]?.source ?? text.linksSource
+            checked: draft.linksSource(text)
         ) { menus in
             SourceMenuModel(menus.links) { source, urls in
                 draft.links[language] = BridgeLinksEdit(
@@ -295,6 +295,15 @@ private struct EditTextsReader: View {
                     source: source
                 )
             }
+        }
+        discogsNotice(text)
+    }
+
+    /// Discogs' data notice after the fields, while one shows Discogs' data.
+    @ViewBuilder
+    private func discogsNotice(_ text: BridgePersonEditText) -> some View {
+        if let page = draft.discogsPage(beside: text) {
+            MacDiscogsDataNotice(page: page)
         }
     }
 

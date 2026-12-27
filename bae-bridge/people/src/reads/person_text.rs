@@ -83,10 +83,12 @@ coven::read!(
         links: Vec<crate::types::BridgeWebLink> = crate::reads::person_text::links(text_links)?,
         languages: Option<Vec<crate::types::BridgeEditLanguage>> =
             crate::reads::person_text::edit_languages(languages, language)?,
+        discogs_page: Option<url::Url> =
+            crate::reads::person_text::linked_discogs_page(discogs_artist_id)?,
     },
     r#"
     SELECT named.name_source, chosen.language_code AS language, shown.text_links_source,
-           shown.text_bio, shown.text_links,
+           shown.text_bio, shown.text_links, record.discogs_artist_id,
            (SELECT CASE WHEN COUNT(*) > 1
                         THEN json_group_array(listed.language_code
                                               ORDER BY listed.language_position) END
@@ -95,6 +97,8 @@ coven::read!(
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked
     JOIN @bae_records::records::person_edit::ShownPersonNameSource AS named
       ON named.name_asked_person = asked.person_id
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS record
+      ON record.person_id = asked.shown_person_id
     JOIN @bae_members::profiles::library_languages::LibraryLanguage AS chosen
       ON chosen.language_code = COALESCE(
           (SELECT picked.language_code
@@ -157,7 +161,14 @@ pub(crate) fn discogs_page_beside(
     shows_discogs: bool,
     discogs_artist_id: Option<String>,
 ) -> Result<Option<url::Url>, DbError> {
-    discogs_artist_id.filter(|_| shows_discogs).map(|id| discogs_record_page(&id)).transpose()
+    linked_discogs_page(discogs_artist_id.filter(|_| shows_discogs))
+}
+
+/// The page of the Discogs record a person links, none when they link none.
+pub(crate) fn linked_discogs_page(
+    discogs_artist_id: Option<String>,
+) -> Result<Option<url::Url>, DbError> {
+    discogs_artist_id.map(|id| discogs_record_page(&id)).transpose()
 }
 
 /// The address of the page of the Discogs artist `id`.

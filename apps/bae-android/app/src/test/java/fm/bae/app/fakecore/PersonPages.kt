@@ -5,6 +5,7 @@ import fm.bae.app.BAND_RECORD
 import fm.bae.app.BAND_SITE
 import fm.bae.app.CATALOG_BIO
 import fm.bae.app.CATALOG_NAME
+import fm.bae.app.DISCOGS_BIO
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.MATCH_NOTE
 import fm.bae.app.OTHER_MATCH
@@ -74,6 +75,9 @@ internal class PersonPageModel(
     val sections: MutableList<PersonSectionModel>,
 ) {
     var nameSource: BridgePersonSource? = null
+
+    /** The page of the Discogs record core gives with the editor's text and menus; none while they name none. */
+    var discogsRecordPage: Uri? = null
     val texts = mutableMapOf<String, PersonText>()
     val shownTextReads = mutableMapOf<String, Delivery<BridgePersonShownText>>()
     val sourcePictureReads = Delivery<BridgePersonSourcePictures>()
@@ -133,75 +137,6 @@ internal class PersonSectionReads {
     }
 }
 
-/** A call or a keyed read the person screens made. */
-internal sealed interface PersonCall {
-    data class Edit(
-        val id: String,
-        val edit: BridgePersonEdit,
-    ) : PersonCall
-
-    data class Link(
-        val id: String,
-        val catalog: BridgeLookupCatalog,
-        val record: String,
-    ) : PersonCall
-
-    data class CatalogSearch(
-        val catalog: BridgeLookupCatalog,
-        val name: String,
-    ) : PersonCall
-
-    data class SourceMenus(
-        val id: String,
-        val language: String?,
-    ) : PersonCall
-
-    data class SourcePictures(
-        val id: String,
-    ) : PersonCall
-
-    data class SourcePictureKept(
-        val id: String,
-        val url: String,
-    ) : PersonCall
-
-    data class SourcePictureBytes(
-        val url: String,
-    ) : PersonCall
-
-    data class KeepPicture(
-        val id: String,
-        val bytes: List<Byte>,
-        val origin: String?,
-    ) : PersonCall
-
-    data class KeepSource(
-        val id: String,
-        val url: String,
-    ) : PersonCall
-
-    data class MainPicture(
-        val id: String,
-        val picture: String,
-    ) : PersonCall
-
-    data class RemovePicture(
-        val id: String,
-        val picture: String,
-    ) : PersonCall
-
-    data class MergePreview(
-        val first: String,
-        val second: String,
-    ) : PersonCall
-
-    data class Merge(
-        val first: String,
-        val second: String,
-        val kept: BridgeKeptName,
-    ) : PersonCall
-}
-
 internal class PersonPages(
     private val line: AnswerLine,
     people: Map<String, PersonPageModel>,
@@ -236,6 +171,9 @@ internal class PersonPages(
     private var catalogRead: CatalogRead? = null
     var failNextPreview = false
     var offersSwedish = false
+
+    /** The Discogs search page a catalog's search answers with; none while it names none. */
+    var catalogSearchPage: Uri? = null
     private var nextPicture = 0
     private val sourceKeptReads = mutableMapOf<Pair<String, String>, Delivery<Boolean>>()
 
@@ -334,7 +272,15 @@ internal class PersonPages(
                 } else {
                     null
                 }
-            BridgePersonEditText(page.nameSource, text?.linksSource, language, text?.shown?.bio, text?.shown?.links.orEmpty(), languages)
+            BridgePersonEditText(
+                page.nameSource,
+                text?.linksSource,
+                language,
+                text?.shown?.bio,
+                text?.shown?.links.orEmpty(),
+                languages,
+                page.discogsRecordPage,
+            )
         }
 
     fun shownText(
@@ -465,6 +411,20 @@ internal class PersonPages(
 
     fun seedLink(id: String) = synchronized(this) { linkMusicBrainz(id, BAND_RECORD) }
 
+    /**
+     * Gives the person's editor the page of their Discogs record: their name came from Discogs when [nameFromDiscogs],
+     * and their bio's menu offers Discogs' bio.
+     */
+    fun seedDiscogsRecord(
+        id: String,
+        page: Uri,
+        nameFromDiscogs: Boolean,
+    ) = synchronized(this) {
+        val person = personForWrite(id)
+        person.discogsRecordPage = page
+        if (nameFromDiscogs) person.nameSource = BridgePersonSource.DISCOGS
+    }
+
     private fun linkMusicBrainz(
         id: String,
         record: String,
@@ -515,7 +475,7 @@ internal class PersonPages(
                     OTHER_SEARCH -> catalogMatch(OTHER_RECORD, OTHER_MATCH, "the other band")
                     else -> null
                 }
-            read.subscription.pulls.deliver(BridgeCatalogSearchState.Found(listOfNotNull(match), match?.recordId))
+            read.subscription.pulls.deliver(BridgeCatalogSearchState.Found(listOfNotNull(match), match?.recordId, catalogSearchPage))
         }
 
     fun sourceMenus(
@@ -527,11 +487,19 @@ internal class PersonPages(
             BridgeTextMenu(
                 listOf(textRow(BridgePersonSource.MUSIC_BRAINZ, CATALOG_NAME), textRow(BridgePersonSource.WIKIPEDIA, null)),
                 null,
+                discogsPage = null,
             )
+        val discogsPage = person(id).discogsRecordPage
+        val discogsRow = discogsPage?.let { textRow(BridgePersonSource.DISCOGS, DISCOGS_BIO) }
         val bio =
             BridgeTextMenu(
-                listOf(textRow(BridgePersonSource.MUSIC_BRAINZ, CATALOG_BIO), textRow(BridgePersonSource.WIKIPEDIA, WIKIPEDIA_BIO)),
+                listOfNotNull(
+                    textRow(BridgePersonSource.MUSIC_BRAINZ, CATALOG_BIO),
+                    discogsRow,
+                    textRow(BridgePersonSource.WIKIPEDIA, WIKIPEDIA_BIO),
+                ),
                 null,
+                discogsPage = discogsPage,
             )
         val links =
             BridgeLinksMenu(
@@ -540,6 +508,7 @@ internal class PersonPages(
                     BridgeLinksMenuRow(BridgePersonSource.WIKIPEDIA, BridgeLinksRowState.Gives(listOf(WIKIPEDIA_URL))),
                 ),
                 null,
+                discogsPage = null,
             )
         FakePersonSourceMenusSubscription(line).also { it.pulls.deliver(BridgePersonSourceMenus(name, bio, links)) }
     }

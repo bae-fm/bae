@@ -40,6 +40,10 @@ pub enum CatalogSearchState {
         /// The record a picker selects before the person picks one: the best
         /// match's, and none when the catalog lists no artist.
         selected_record_id: Option<String>,
+        /// The page of Discogs' search for the name, which the data notice
+        /// under the matches opens; none for another catalog and when no
+        /// artist is listed.
+        discogs_page: Option<url::Url>,
     },
     /// The catalog is Discogs, which cannot be searched without a stored key.
     NeedsKey,
@@ -48,12 +52,17 @@ pub enum CatalogSearchState {
 }
 
 impl CatalogSearchState {
-    /// The state a finished search leaves: its artists, the missing Discogs
-    /// key, or a catalog out of reach.
-    pub fn of(search: Result<Vec<CatalogArtistMatch>, CatalogError>) -> Self {
+    /// The state a finished search of `catalog` for `name` leaves: its
+    /// artists, the missing Discogs key, or a catalog out of reach.
+    pub fn of(
+        catalog: LookupCatalog,
+        name: &str,
+        search: Result<Vec<CatalogArtistMatch>, CatalogError>,
+    ) -> Self {
         match search {
             Ok(found) => Self::Found {
                 selected_record_id: found.first().map(|best| best.record_id.clone()),
+                discogs_page: catalog.discogs_search_page(name).filter(|_| !found.is_empty()),
                 matches: found,
             },
             Err(CatalogError::DiscogsNotConfigured) => Self::NeedsKey,
@@ -140,14 +149,18 @@ pub enum CatalogPeopleState {
     Answered {
         people: Vec<CatalogPerson>,
         unreachable: Vec<LookupCatalog>,
+        /// The page of Discogs' search for the name, which the data notice
+        /// under the people opens; none when Discogs found no person here.
+        discogs_page: Option<url::Url>,
     },
 }
 
 impl CatalogPeopleState {
-    /// The answer that each catalog's finished search leaves: its first
-    /// [`PICKER_MATCHES_PER_CATALOG`] people, or the catalog named as one
-    /// bae could not reach.
+    /// The answer that each catalog's finished search for `name` leaves: its
+    /// first [`PICKER_MATCHES_PER_CATALOG`] people, or the catalog named as
+    /// one bae could not reach.
     pub fn of(
+        name: &str,
         answers: impl IntoIterator<
             Item = (LookupCatalog, Result<Vec<CatalogArtistMatch>, CatalogError>),
         >,
@@ -170,7 +183,24 @@ impl CatalogPeopleState {
                 }
             }
         }
-        Self::Answered { people, unreachable }
+        let discogs_page = LookupCatalog::Discogs.discogs_search_page(name);
+        Self::Answered { people: Vec::new(), unreachable, discogs_page }.showing(people)
+    }
+
+    /// The answer with `shown`, some of the people it found, as its people:
+    /// it keeps Discogs' search page only while one of them is Discogs'. A
+    /// search still running stays as it is.
+    pub fn showing(&self, shown: Vec<CatalogPerson>) -> Self {
+        match self {
+            Self::Searching => Self::Searching,
+            Self::Answered { unreachable, discogs_page, .. } => Self::Answered {
+                discogs_page: discogs_page.clone().filter(|_| {
+                    shown.iter().any(|person| person.catalog == LookupCatalog::Discogs)
+                }),
+                people: shown,
+                unreachable: unreachable.clone(),
+            },
+        }
     }
 
     /// The people the catalogs found: none while they search.

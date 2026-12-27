@@ -34,20 +34,24 @@ enum PersonEditorFixture {
 
     /// Opens the artist's editor from their page, with the keys, and runs
     /// `body` with the test's window and the editor's sheet. `pictures` are
-    /// the pictures the artist keeps, and `menus` gives what the sources offer
-    /// for a language, which is nil until the person picks one.
+    /// the pictures the artist keeps, `menus` gives what the sources offer for
+    /// a language, which is nil until the person picks one, `text` is what the
+    /// fields show, and `searchPage` is the Discogs page the Link sheet's
+    /// search answers with.
     static func open(
         pictures: [BridgePersonPicture] = [mainPicture],
         menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus = {
             _ in sourceMenus(bio: [])
         },
+        text: FieldsText = FieldsText(),
+        searchPage: URL? = nil,
         _ body: (HarnessWindow, NSWindow) async throws -> Void
     ) async throws {
         try await PeopleWindow.open(
             .artists,
             listing: "Artist",
             artistPictures: pictures,
-            editor: editor(menus: menus),
+            editor: editor(menus: menus, text: text, searchPage: searchPage),
             change: giveHead
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
@@ -57,6 +61,13 @@ enum PersonEditorFixture {
         }
     }
 
+    /// Where the fields' name came from, and the page of the Discogs record
+    /// the artist links as core gives it with the text.
+    struct FieldsText: Sendable {
+        var nameSource: BridgePersonSource? = .discogs
+        var discogsPage: URL?
+    }
+
     private static func giveHead(_ state: inout FakePeopleState) {
         state.persons[0].head = head()
     }
@@ -64,10 +75,11 @@ enum PersonEditorFixture {
     /// Sources that offer the texts of `bio` as the artist's bio, and nothing
     /// for the name and the links.
     nonisolated static func sourceMenus(
-        bio: [(BridgePersonSource, String)]
+        bio: [(BridgePersonSource, String)],
+        discogsPage: URL? = nil
     ) -> BridgePersonSourceMenus {
         BridgePersonSourceMenus(
-            name: BridgeTextMenu(rows: [], unreachable: nil),
+            name: BridgeTextMenu(rows: [], unreachable: nil, discogsPage: nil),
             bio: BridgeTextMenu(
                 rows: bio.map { source, text in
                     BridgeTextMenuRow(
@@ -75,9 +87,10 @@ enum PersonEditorFixture {
                         state: .gives(value: text)
                     )
                 },
-                unreachable: nil
+                unreachable: nil,
+                discogsPage: discogsPage
             ),
-            links: BridgeLinksMenu(rows: [], unreachable: nil)
+            links: BridgeLinksMenu(rows: [], unreachable: nil, discogsPage: nil)
         )
     }
 
@@ -95,13 +108,15 @@ enum PersonEditorFixture {
     }
 
     private static func editor(
-        menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus
+        menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus,
+        text: FieldsText,
+        searchPage: URL?
     ) -> FakePersonEditor {
         FakePersonEditor(
-            text: { editText($0 ?? "en") },
+            text: { editText($0 ?? "en", text) },
             sourceMenus: menus,
             sourceImage: Data(),
-            catalog: ["Artist": foundArtists()],
+            catalog: ["Artist": foundArtists(discogsPage: searchPage)],
             editedHead: head(),
             linkedHead: head(unlinked: []),
             mergedHead: head()
@@ -109,10 +124,11 @@ enum PersonEditorFixture {
     }
 
     private nonisolated static func editText(
-        _ language: String
+        _ language: String,
+        _ text: FieldsText
     ) -> BridgePersonEditText {
         BridgePersonEditText(
-            nameSource: .discogs,
+            nameSource: text.nameSource,
             linksSource: nil,
             language: language,
             bio: BridgePersonBio(
@@ -131,13 +147,16 @@ enum PersonEditorFixture {
                     name: "Svenska",
                     selected: language == "sv"
                 ),
-            ]
+            ],
+            discogsPage: text.discogsPage
         )
     }
 
     /// MusicBrainz's answer to a search for the artist's name: two artists,
     /// of which the first is selected.
-    private static func foundArtists() -> BridgeCatalogSearchState {
+    private static func foundArtists(
+        discogsPage: URL?
+    ) -> BridgeCatalogSearchState {
         .found(
             matches: [
                 ("mb-1", "the test group"), ("mb-2", "the other one"),
@@ -155,7 +174,8 @@ enum PersonEditorFixture {
                     )
                 )
             },
-            selectedRecordId: "mb-1"
+            selectedRecordId: "mb-1",
+            discogsPage: discogsPage
         )
     }
 }

@@ -146,8 +146,8 @@ impl PeopleServices {
         self.watch_person_sources(
             person_id,
             text,
-            |snapshot, text: &Option<BridgePersonEditText>, _discogs_page| {
-                text.as_ref().map(|text| SourceMenus::of(snapshot, &text.language))
+            |snapshot, text: &Option<BridgePersonEditText>, discogs_page| {
+                text.as_ref().map(|text| SourceMenus::of(snapshot, &text.language, discogs_page))
             },
         )
         .await
@@ -203,9 +203,8 @@ impl PeopleServices {
                 })
                 .map(|record| record.record_id.clone())
         };
-        let discogs_page = record(LookupCatalog::Discogs)
-            .map(|id| crate::reads::person_text::discogs_record_page(&id))
-            .transpose()?;
+        let discogs_page =
+            crate::reads::person_text::linked_discogs_page(record(LookupCatalog::Discogs))?;
         let request = PersonSourcesRequest {
             musicbrainz: record(LookupCatalog::MusicBrainz),
             discogs: record(LookupCatalog::Discogs),
@@ -242,7 +241,7 @@ impl PeopleServices {
             stop.clone(),
             async move {
                 let found = session.search_artists(catalog, &name).await;
-                sender.send_replace(CatalogSearchState::of(found));
+                sender.send_replace(CatalogSearchState::of(catalog, &name, found));
             },
             |_| {},
         )?;

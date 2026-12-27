@@ -153,7 +153,11 @@ extension ShotScene {
             return .success(.searching)
         case .catalogsUnreachable:
             return .success(
-                .answered(people: [], unreachable: [.musicBrainz, .discogs])
+                .answered(
+                    people: [],
+                    unreachable: [.musicBrainz, .discogs],
+                    discogsPage: nil
+                )
             )
         case .catalogsFailed:
             return .failure(
@@ -188,7 +192,8 @@ extension ShotScene {
                         credit: catalogCredit("Mara Quinn", discogs: "4242")
                     ),
                 ],
-                unreachable: nil
+                unreachable: nil,
+                discogsPage: ShotScene.boardDiscogsPage
             )
             return .success(found)
         }
