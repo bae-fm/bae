@@ -120,11 +120,26 @@ extension QueueTableController {
         let asked = Array(
             Set(motion.indices + moves.leaving.map { Int($0.index) })
         )
-        let found = bridgeQueueRowsAfter(
-            before: before,
-            after: after,
-            rows: asked.map { UInt32($0) }
-        )
+        let found: [UInt32?]
+        do {
+            found = try bridgeQueueRowsAfter(
+                before: before,
+                after: after,
+                rows: asked.map { UInt32($0) }
+            )
+        }
+        catch {
+            // A row on its way is one that the table never had.
+            logger.reportBug(
+                operation: "move the queue's rows",
+                detail: AppBug(
+                    "the queue keeps a moving row that its table never had",
+                    error: error
+                ),
+                to: bugReporter
+            )
+            return .atOnce
+        }
         let now = Dictionary(
             uniqueKeysWithValues: zip(asked, found)
                 .compactMap { was, at in at.map { (was, Int($0)) } }

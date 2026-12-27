@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use bae_bridge_motion::BridgeSpring;
+use bae_bridge_shared::BridgeError;
 
 use super::BridgeQueueLane;
 
@@ -166,16 +167,25 @@ pub fn bridge_queue_motion(before: BridgeQueueTable, after: BridgeQueueTable) ->
 /// Where each row of `rows`, an index among the rows of `before`, is among the
 /// rows of `after`, none for a row that `after` has not. An app that keeps what
 /// some rows have yet to move asks for those alone, and so reads no list of a
-/// whole library's rows.
+/// whole library's rows. Fails when `before` has no row at an index of `rows`,
+/// which is the app's bug.
 #[uniffi::export]
 pub fn bridge_queue_rows_after(
     before: BridgeQueueTable,
     after: BridgeQueueTable,
     rows: Vec<u32>,
-) -> Vec<Option<u32>> {
+) -> Result<Vec<Option<u32>>, BridgeError> {
     let old = Rows::new(&before);
     let to = old.places_after(&old.matches(&Rows::new(&after)));
-    rows.into_iter().map(|row| to.get(row as usize).copied().flatten().map(index)).collect()
+    rows.into_iter()
+        .map(|row| match to.get(row as usize) {
+            Some(at) => Ok(at.map(index)),
+            None => Err(BridgeError::internal(format!(
+                "row {row} is past the end of the queue's table of {} rows",
+                to.len()
+            ))),
+        })
+        .collect()
 }
 
 /// The play of the upcoming part of `parts`, none with no such part.

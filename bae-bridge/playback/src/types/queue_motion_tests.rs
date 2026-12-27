@@ -212,7 +212,19 @@ fn the_rows_asked_for_are_found_after_a_change() {
     // The heading, `b`, which left, `c` and `a`.
     assert_eq!(
         bridge_queue_rows_after(before, after, vec![0, 2, 3, 1]),
-        [Some(0), None, Some(1), Some(2)],
+        Ok(vec![Some(0), None, Some(1), Some(2)]),
+    );
+}
+
+#[test]
+fn a_row_asked_for_past_the_tables_end_is_an_error() {
+    let before = at_top(up_next(&["a"]));
+    let after = at_top(up_next(&["a", "b"]));
+    // The table before the change has the heading and `a`, so no row 2.
+    let error = bridge_queue_rows_after(before, after, vec![2]).unwrap_err();
+    assert_eq!(
+        error,
+        BridgeError::internal("row 2 is past the end of the queue's table of 2 rows"),
     );
 }
 
