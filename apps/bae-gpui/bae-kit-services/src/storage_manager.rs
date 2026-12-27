@@ -661,29 +661,26 @@ impl StorageManagerStore {
     ) -> [ScreenSubscription; 3] {
         let mut reads: [ScreenSubscription; 3] = Default::default();
         queues.update(cx, |_, cx| {
-            open_queue(
-                &mut reads[0],
+            reads[0].start_value(
                 (self.reads.upload_queue)(),
                 &self.unanswered,
-                &self.on_error,
                 cx,
-                |queues| &mut queues.uploads,
+                |queues: &mut StorageQueues| &mut queues.uploads,
+                self.on_error.clone(),
             );
-            open_queue(
-                &mut reads[1],
+            reads[1].start_value(
                 (self.reads.download_queue)(),
                 &self.unanswered,
-                &self.on_error,
                 cx,
-                |queues| &mut queues.downloads,
+                |queues: &mut StorageQueues| &mut queues.downloads,
+                self.on_error.clone(),
             );
-            open_queue(
-                &mut reads[2],
+            reads[2].start_value(
                 (self.reads.output_queue)(),
                 &self.unanswered,
-                &self.on_error,
                 cx,
-                |queues| &mut queues.outputs,
+                |queues: &mut StorageQueues| &mut queues.outputs,
+                self.on_error.clone(),
             );
         });
         reads
@@ -779,36 +776,4 @@ fn open_selection(
         move |error| on_error(error),
     );
     query
-}
-
-fn open_queue<V: PartialEq + 'static>(
-    read: &mut ScreenSubscription,
-    values: Arc<PulledValues<Option<V>>>,
-    count: &UnansweredCount,
-    on_error: &Rc<dyn Fn(BridgeError)>,
-    cx: &Context<StorageQueues>,
-    queue: impl Fn(&mut StorageQueues) -> &mut Option<V> + 'static,
-) {
-    let on_cancel = on_error.clone();
-    let on_error = on_error.clone();
-    read.start_filtered(
-        values,
-        count,
-        cx,
-        move |queues, answer| match answer {
-            Ok(value) => {
-                let current = queue(queues);
-                if *current == value {
-                    return Delivery::Unchanged;
-                }
-                *current = value;
-                Delivery::Changed
-            }
-            Err(error) => {
-                on_error(error);
-                Delivery::Unchanged
-            }
-        },
-        move |error| on_cancel(error),
-    );
 }

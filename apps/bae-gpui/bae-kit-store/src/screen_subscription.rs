@@ -72,6 +72,39 @@ impl ScreenSubscription {
         self.start_with_end(source, unanswered, cx, apply, |_| {}, on_cancel_error);
     }
 
+    /// Follow `source` into the value that `kept` names: an equal answer changes nothing and
+    /// another takes its place. `on_error` hears a failure of the read, which leaves the value,
+    /// and of its cancellation.
+    pub fn start_value<S: PulledSubscription, T: 'static>(
+        &mut self,
+        source: Arc<S>,
+        unanswered: &UnansweredCount,
+        cx: &Context<T>,
+        kept: impl Fn(&mut T) -> &mut S::Value + 'static,
+        on_error: Rc<dyn Fn(BridgeError)>,
+    ) where
+        S::Value: PartialEq,
+    {
+        let on_cancel = on_error.clone();
+        self.start_filtered(
+            source,
+            unanswered,
+            cx,
+            move |owner, answer| match answer {
+                Ok(value) if *kept(owner) == value => Delivery::Unchanged,
+                Ok(value) => {
+                    *kept(owner) = value;
+                    Delivery::Changed
+                }
+                Err(error) => {
+                    on_error(error);
+                    Delivery::Unchanged
+                }
+            },
+            move |error| on_cancel(error),
+        );
+    }
+
     pub fn start_with_end<S: PulledSubscription, T: 'static>(
         &mut self,
         source: Arc<S>,

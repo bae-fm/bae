@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageSetupStream,
 };
 use bae_gpui_bae_kit_store::{
-    Delivery, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
+    FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
     UnansweredCount,
 };
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
@@ -47,7 +47,7 @@ impl StorageSetupFollowing {
         on_error: impl Fn(BridgeError) + 'static,
         cx: &Context<Self>,
     ) -> Self {
-        let on_error = Rc::new(on_error);
+        let on_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_error);
         let steps_error = on_error.clone();
         let (steps, feed) = LatestStream::storage_setup_progress(
             run.feed_steps(),
@@ -55,23 +55,12 @@ impl StorageSetupFollowing {
             cx,
         );
         let mut finishing_read = ScreenSubscription::default();
-        let on_cancel = on_error.clone();
-        finishing_read.start_filtered(
+        finishing_read.start_value(
             run.subscribe_finishing(),
             unanswered,
             cx,
-            move |following: &mut Self, answer| match answer {
-                Ok(value) if value == following.finishing => Delivery::Unchanged,
-                Ok(value) => {
-                    following.finishing = value;
-                    Delivery::Changed
-                }
-                Err(error) => {
-                    on_error(error);
-                    Delivery::Unchanged
-                }
-            },
-            move |error| on_cancel(error),
+            |following: &mut Self| &mut following.finishing,
+            on_error,
         );
         Self { steps, finishing: false, _steps_feed: feed, _finishing_read: finishing_read }
     }
