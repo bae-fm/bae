@@ -30,14 +30,6 @@ pub enum BridgeQueueLane {
     Context,
 }
 
-/// A row of the upcoming list: an entry of what's playing from, and the play
-/// that filled it. Another play has another number.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeUpcomingEntry {
-    pub play: i64,
-    pub entry: crate::BridgeQueueEntry,
-}
-
 /// Up Next: how many entries it has, and each of them in the order the queue
 /// plays them.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

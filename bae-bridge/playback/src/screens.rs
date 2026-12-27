@@ -14,13 +14,15 @@ use crate::upcoming_list::Rows;
 use crate::{
     BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValues, BridgePreviewState,
     BridgeQueueEntry, BridgeQueueStatus, BridgeTrackBuffered, BridgeTrackSpan, BridgeUpNext,
-    BridgeUpcomingEntry,
 };
 
 list_view_subscription! {
     UpcomingViewSubscription => BridgeUpcomingView,
-    rows: Rows => Vec<BridgeUpcomingEntry>,
-    converted by std::convert::identity
+    handle: bae_bridge_shared::lists::view::ListViewHandle<Rows>,
+    fields of window: Rows {
+        play: Option<i64> = window.rows.play,
+        rows: Vec<BridgeQueueEntry> = window.rows.entries,
+    }
 }
 
 pulled_read! {

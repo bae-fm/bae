@@ -37,8 +37,8 @@ pub enum BridgeQueuePart {
         read: Vec<BridgeQueueReadEntry>,
     },
     Upcoming {
-        /// The play that filled what's playing from, as its rows name it; none
-        /// while the app has read no upcoming row.
+        /// The play that filled what's playing from, as the upcoming list's
+        /// window names it; none until a window answers.
         play: Option<i64>,
         /// How many upcoming rows there are.
         count: u32,
@@ -106,7 +106,7 @@ pub enum BridgeQueueChange {
 /// What the change from `before` to `after` does, the table as it was laid out
 /// before the change and after it. The rows show at once when another play
 /// filled what's playing from, and when the table had no rows yet, as while it
-/// loads. A table with no upcoming row read names no play, so a change from or
+/// loads. A table that shows no upcoming row has no play, so a change from or
 /// to it moves the rows: the lane's last upcoming track playing, or Previous or
 /// a repeat bringing tracks back, keeps the play.
 ///
@@ -168,8 +168,7 @@ pub fn bridge_queue_motion(before: BridgeQueueTable, after: BridgeQueueTable) ->
     BridgeQueueChange::Moves { motion }
 }
 
-/// The play that the upcoming rows of `parts` name, none with no upcoming row
-/// read.
+/// The play of the upcoming part of `parts`, none with no such part.
 fn play(parts: &[BridgeQueuePart]) -> Option<i64> {
     parts.iter().find_map(|part| match part {
         BridgeQueuePart::Upcoming { play, .. } => *play,

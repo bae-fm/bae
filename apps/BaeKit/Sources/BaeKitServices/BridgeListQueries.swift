@@ -563,7 +563,7 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
                 )
             },
             setVisible: { $0.setVisible(rows: $1) },
-            rows: { $0.rows.map(\.entry) },
+            rows: { $0.rows },
             count: {
                 PulledValues(
                     playback.subscribeUpcomingCount(shuffled: shuffled),

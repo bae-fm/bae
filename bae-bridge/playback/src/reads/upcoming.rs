@@ -1,36 +1,32 @@
 //! The queue's window after the playing track, in lane order or shuffle order.
 
-use super::queue::ShownQueueEntry;
-use crate::types::BridgeUpcomingEntry;
+use super::queue::{BridgeQueueEntry, ShownQueueEntry};
 use bae_store::list_windows::{
     sql_bound, window_with_start, ListWindow, OrderKey, SortValue, WindowRead, WindowWithStart,
 };
-use bae_store::{statement_optional, DbError, Store};
+use bae_store::{at_most_one, statement_optional, DbError, Store};
 
 // Each window returns its ordering column first so coven can bound reruns at
-// the final row. The windows from the top have no lower key. Each row says
-// which play filled the lane, so a row and its play arrive in one answer.
+// the final row. The windows from the top have no lower key.
 coven::read!(
-    WindowTopOrdered(limit: i64) { position: i64, play: i64 },
+    WindowTopOrdered(limit: i64) { position: i64 },
     r#"
-    SELECT item.position, play.first_entry AS play, item.*
+    SELECT item.position, item.*
     FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingOrdered AS lane)) AS item
-    JOIN @bae_playback::tables::queue_reads::QueuePlay AS play ON 1
     ORDER BY item.position
     LIMIT :limit
 "#
 );
 
 coven::read!(
-    WindowFromOrdered(from: i64, limit: i64) { position: i64, play: i64 },
+    WindowFromOrdered(from: i64, limit: i64) { position: i64 },
     r#"
-    SELECT item.position, play.first_entry AS play, item.*
+    SELECT item.position, item.*
     FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingOrdered AS lane)) AS item
-    JOIN @bae_playback::tables::queue_reads::QueuePlay AS play ON 1
     WHERE item.position >= :from
     ORDER BY item.position
     LIMIT :limit
@@ -38,29 +34,38 @@ coven::read!(
 );
 
 coven::read!(
-    WindowTopShuffled(limit: i64) { position: i64, play: i64 },
+    WindowTopShuffled(limit: i64) { position: i64 },
     r#"
-    SELECT item.position, play.first_entry AS play, item.*
+    SELECT item.position, item.*
     FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingShuffled AS lane)) AS item
-    JOIN @bae_playback::tables::queue_reads::QueuePlay AS play ON 1
     ORDER BY item.position
     LIMIT :limit
 "#
 );
 
 coven::read!(
-    WindowFromShuffled(from: i64, limit: i64) { position: i64, play: i64 },
+    WindowFromShuffled(from: i64, limit: i64) { position: i64 },
     r#"
-    SELECT item.position, play.first_entry AS play, item.*
+    SELECT item.position, item.*
     FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingShuffled AS lane)) AS item
-    JOIN @bae_playback::tables::queue_reads::QueuePlay AS play ON 1
     WHERE item.position >= :from
     ORDER BY item.position
     LIMIT :limit
+"#
+);
+
+// The play that filled the context lane; no row while the lane is empty. A
+// window reads it beside its rows, on their snapshot, so that a window past the
+// end of a new play's rows names that play too.
+coven::read!(
+    LanePlay { first_entry: i64 },
+    r#"
+    SELECT play.first_entry
+    FROM @bae_playback::tables::queue_reads::QueuePlay AS play
 "#
 );
 
@@ -162,23 +167,38 @@ fn place_of(key: &OrderKey) -> Result<i64, DbError> {
     }
 }
 
-/// The order key, the play and the shown entry a window reads together.
-type UpcomingRow = (i64, i64, ShownQueueEntry);
+/// The order key and the shown entry a window reads together.
+type UpcomingRow = (i64, ShownQueueEntry);
 
-/// The read of the upcoming list's `window`: its rows, and how many upcoming
-/// tracks come before its key.
+/// What the upcoming list's window reads on one snapshot: its rows with the
+/// count of the tracks before them, and the play that filled the lane.
+type UpcomingWindowStatements =
+    coven::Both<WindowWithStart<coven::ReadAs<UpcomingRow>>, coven::ReadAs<i64>>;
+
+/// A window of the upcoming list as one read found it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct UpcomingWindow {
+    /// The play that filled the context lane, which another play changes; none
+    /// while the lane is empty.
+    pub(crate) play: Option<i64>,
+    pub(crate) read: WindowRead<BridgeQueueEntry>,
+}
+
+/// The read of the upcoming list's `window`: its rows, how many upcoming
+/// tracks come before its key, and the play that filled the lane.
 fn upcoming_window_read(
     shuffled: bool,
     window: &ListWindow,
-) -> Result<WindowWithStart<coven::ReadAs<UpcomingRow>>, DbError> {
+) -> Result<UpcomingWindowStatements, DbError> {
     let rows = upcoming_rows_read(shuffled, window)?;
-    window_with_start(window, rows, |key| {
+    let rows = window_with_start(window, rows, |key| {
         let place = place_of(key)?;
         Ok(match shuffled {
             true => coven::ReadAs::new(CountBeforeShuffledParams { place }, |row| row.count),
             false => coven::ReadAs::new(CountBeforeOrderedParams { place }, |row| row.count),
         })
-    })
+    })?;
+    Ok(coven::Both(rows, coven::ReadAs::new(LanePlayParams {}, |row| row.first_entry)))
 }
 
 /// The read of the upcoming list's rows in `window`.
@@ -190,7 +210,7 @@ fn upcoming_rows_read(
     let from = window.from.as_ref().map(place_of).transpose()?;
     macro_rules! rows {
         ($statement:expr) => {
-            coven::ReadAs::new($statement, |row| (row.position, row.play, row.item))
+            coven::ReadAs::new($statement, |row| (row.position, row.item))
         };
     }
     Ok(match (shuffled, from) {
@@ -206,14 +226,16 @@ pub(crate) fn subscribe_upcoming_window(
     store: &Store,
     shuffled: bool,
     initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeUpcomingEntry>, DbError> {
+) -> coven::ReconfigurableLiveQuery<ListWindow, UpcomingWindow, DbError> {
     store
         .subscribe_reconfigurable(initial, move |window| upcoming_window_read(shuffled, window))
-        .process(|window, read| {
-            WindowRead::of(window, read, |(place, play, item)| {
+        .process(|window, (rows, play)| {
+            let play = at_most_one::<LanePlayParams, _>(play)?;
+            let read = WindowRead::of(window, rows, |(place, item)| {
                 let key = key_of(item.entry, place);
-                Ok((BridgeUpcomingEntry { play, entry: item.record()? }, key))
-            })
+                Ok((item.record()?, key))
+            })?;
+            Ok(UpcomingWindow { play, read })
         })
 }
 

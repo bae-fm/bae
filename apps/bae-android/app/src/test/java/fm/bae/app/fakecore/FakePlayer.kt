@@ -14,7 +14,6 @@ import uniffi.bae_bridge_playback.BridgeQueueLane
 import uniffi.bae_bridge_playback.BridgeQueueStatus
 import uniffi.bae_bridge_playback.BridgeRemotePlayback
 import uniffi.bae_bridge_playback.BridgeRepeatMode
-import uniffi.bae_bridge_playback.BridgeUpcomingEntry
 import uniffi.bae_bridge_playback.BridgeUpcomingView
 import uniffi.bae_bridge_playback.UpcomingCountSubscription
 import uniffi.bae_bridge_playback.UpcomingViewSubscription
@@ -431,8 +430,7 @@ internal class FakeUpcomingViewSubscription(
         this.tail = tail
         val movedBy = onScreen.follow { id -> tail.indexOfFirst { it.entryId == id }.takeIf { it >= 0 } }
         val window = fakeWindow(onScreen.positions, tail.size)
-        val rows = window.of(tail).map { BridgeUpcomingEntry(1, it) }
-        owed.owe(BridgeUpcomingView(window.start.toULong(), rows, movedBy.toLong()))
+        owed.owe(BridgeUpcomingView(window.start.toULong(), 1, window.of(tail), movedBy.toLong()))
     }
 
     override fun setVisible(rows: BridgeRowsOnScreen) {

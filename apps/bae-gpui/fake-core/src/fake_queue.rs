@@ -4,13 +4,11 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bae_gpui_bae_kit::{
-    BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeTrackList, BridgeUpcomingEntry,
-};
+use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeTrackList};
 use bae_gpui_bae_kit_services::{LibraryListCount, Queue, UpcomingQueries};
 
 use crate::{
-    list_reads::{live_list_reads, Beside, Changes},
+    list_reads::{live_list_reads, Changes},
     OwedAnswers, RecordedCall,
 };
 
@@ -72,14 +70,14 @@ impl FakeUpcoming {
         let (given, line) = (self.clone(), line.clone());
         Box::new(move |shuffled| {
             let (latest, first) = (given.given.clone(), first.clone());
-            let rows = move || -> Result<Arc<[BridgeUpcomingEntry]>, BridgeError> {
-                let latest = latest.lock().unwrap();
-                let play = latest.play;
-                let mut entries = latest.entries.clone().map_or_else(|| first.clone(), Ok)?;
+            let played = latest.clone();
+            let rows = move || -> Result<Arc<[BridgeQueueEntry]>, BridgeError> {
+                let given = latest.lock().unwrap().entries.clone();
+                let mut rows = given.map_or_else(|| first.clone(), Ok)?;
                 if shuffled {
-                    entries.reverse();
+                    rows.reverse();
                 }
-                Ok(entries.into_iter().map(|entry| BridgeUpcomingEntry { play, entry }).collect())
+                Ok(rows.into())
             };
             // Only a new read answers after a failure, as the person's Retry
             // makes one.
@@ -91,7 +89,7 @@ impl FakeUpcoming {
                 "upcoming",
                 format!("upcoming {shuffled}"),
                 rows,
-                |_, _, _: &[()]| Beside::default(),
+                move |_, _, _: &[()]| (Vec::new(), Vec::new(), Some(played.lock().unwrap().play)),
                 move || {
                     let rows = counted()?.len();
                     Ok(LibraryListCount { rows, items: rows, extra: () })

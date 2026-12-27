@@ -8,9 +8,16 @@ use bae_store::live_query::LiveValues;
 use bae_store::ListWindow;
 
 use crate::reads::upcoming as reads;
-use crate::BridgeUpcomingEntry;
+use crate::BridgeQueueEntry;
 
-pub(crate) type Rows = Vec<BridgeUpcomingEntry>;
+/// What the upcoming list's window gives its view beside the rows' position.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Rows {
+    /// The play that filled what's playing from, as
+    /// [`reads::UpcomingWindow::play`].
+    pub(crate) play: Option<i64>,
+    pub(crate) entries: Vec<BridgeQueueEntry>,
+}
 
 /// The reads of the upcoming list, in the context lane's order, or in its
 /// shuffled order when `shuffled` is true.
@@ -36,7 +43,9 @@ fn upcoming_window(
     list_window(
         library.manager(),
         reads::subscribe_upcoming_window(library.store(), shuffled, window),
-        |read| values::ListWindowValue::of(read, std::convert::identity),
+        |reads::UpcomingWindow { play, read }| {
+            values::ListWindowValue::of(read, |entries| Rows { play, entries })
+        },
     )
 }
 

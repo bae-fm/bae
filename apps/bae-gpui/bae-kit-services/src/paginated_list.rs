@@ -630,6 +630,12 @@ where
         self.displayed_count.unwrap_or(0)
     }
 
+    /// The play the latest window names, as [`ListViewDelivery::play`]; none until a window
+    /// answers.
+    pub fn play(&self) -> Option<i64> {
+        self.window.as_ref()?.play
+    }
+
     /// Where the latest window's answer ends the section of a person's page that the list is,
     /// as [`ListViewDelivery::section_end`]; None until a window answers.
     pub fn section_end(&self) -> Option<PersonSectionEnd> {

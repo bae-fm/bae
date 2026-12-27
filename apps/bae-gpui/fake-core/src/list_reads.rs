@@ -16,8 +16,10 @@ use crate::{OwedAnswers, PullQueue};
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
 
 /// What a window says beside its rows: the index of the one that has each of
-/// the marks its view was given, and the artists' groups they are in.
-pub(super) type Beside<Mark> = (Vec<(Mark, Option<usize>)>, Vec<BridgeAlbumGridWindowGroup>);
+/// the marks its view was given, the artists' groups they are in, and the play
+/// that filled what's playing from.
+pub(super) type Beside<Mark> =
+    (Vec<(Mark, Option<usize>)>, Vec<BridgeAlbumGridWindowGroup>, Option<i64>);
 
 /// Whether two rows of a list are the same row.
 pub(super) type Same<Row> = fn(&Row, &Row) -> bool;
@@ -175,7 +177,7 @@ where
                         break (range, unread);
                     }
                 };
-                let (marked, groups) = beside(&rows, range.clone(), &asked.lock().unwrap());
+                let (marked, groups, play) = beside(&rows, range.clone(), &asked.lock().unwrap());
                 window.owe(Ok(ListViewDelivery {
                     start: range.start,
                     rows: rows[range].to_vec(),
@@ -183,6 +185,7 @@ where
                     section_end: None,
                     marked,
                     groups,
+                    play,
                 }));
                 if let Some(error) = unread {
                     window.owe(Err(error));

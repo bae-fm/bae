@@ -5013,6 +5013,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removal_draws_the_frames_that_change_a_pixel",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_removed_row_fades_out_in_its_place",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_second_removal_adds_to_the_first",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_shorter_list_shows_at_once_with_the_queue_scrolled_past_its_end",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_shuffle_moves_the_rows_on_the_spring",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_track_that_playback_takes_moves_the_rows_up",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::an_entry_that_arrives_as_its_placeholder_fades_in_goes_on_fading",

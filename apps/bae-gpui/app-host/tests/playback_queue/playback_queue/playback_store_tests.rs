@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext,
     BridgePlaybackPauseReason, BridgePlaybackSourceKind, BridgePlaybackValueState,
     BridgePlaybackValues, BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
-    BridgeSideHeading, BridgeSidePausePrompt, BridgeTrackBufferedChange, BridgeUpcomingEntry,
+    BridgeSideHeading, BridgeSidePausePrompt, BridgeTrackBufferedChange,
 };
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, NowPlaying,
@@ -241,9 +241,10 @@ fn queries(shuffled: bool, line: OwedAnswers, counts: Counts, windows: Windows) 
             let first = if shuffled { "shuffled-entry" } else { "ordered-entry" };
             read.owe(Ok(ListViewDelivery {
                 start: 0,
-                rows: vec![BridgeUpcomingEntry { play: 1, entry: fake_queue_entry(first) }],
+                rows: vec![fake_queue_entry(first)],
                 top_row_moved_by: 0,
                 section_end: None,
+                play: None,
                 marked: Vec::new(),
                 groups: Vec::new(),
             }));

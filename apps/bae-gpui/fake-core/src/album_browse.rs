@@ -251,7 +251,7 @@ impl FakeAlbumBrowse {
                 let marked = cards.iter().map(|card| (card.clone(), row_of(card))).collect();
                 let groups =
                     if grouping.by_artist { window_groups(&sections, &window) } else { Vec::new() };
-                (marked, groups)
+                (marked, groups, None)
             };
         self.grid_reads(list, listed, beside)
     }

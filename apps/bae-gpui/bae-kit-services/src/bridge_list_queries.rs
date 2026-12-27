@@ -30,13 +30,16 @@ pub struct ListViewDelivery<Row, Mark = ()> {
     /// The artists' groups `rows` are in, which only the window of the album
     /// grid grouped by artist names.
     pub groups: Vec<BridgeAlbumGridWindowGroup>,
+    /// The play that filled what's playing from, which only the window of the
+    /// upcoming list names.
+    pub play: Option<i64>,
 }
 
 impl<Row> ListViewDelivery<Row> {
     /// The delivery of a list whose reads mark no row and group none.
     pub(crate) fn unmarked(start: usize, rows: Vec<Row>, top_row_moved_by: i64) -> Self {
         let (marked, groups) = (Vec::new(), Vec::new());
-        Self { start, rows, top_row_moved_by, section_end: None, marked, groups }
+        Self { start, rows, top_row_moved_by, section_end: None, marked, groups, play: None }
     }
 }
 
@@ -85,7 +88,7 @@ use bae_bridge_albums::{
     BridgeAlbumsList, BridgeAlbumsListCount, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
     BridgeAlbumsListView, BridgeLibraryBrowseSection,
 };
-use bae_bridge_playback::{BridgePlayback, BridgeUpcomingEntry, BridgeUpcomingView};
+use bae_bridge_playback::{BridgePlayback, BridgeQueueEntry, BridgeUpcomingView};
 use bae_bridge_shared::BridgeSortCriterion;
 use bae_bridge_transfers::{
     BridgeTransfers, BridgeTransfersList, BridgeTransfersListCount, BridgeTransfersListCountExtra,
@@ -368,6 +371,7 @@ impl<Row: 'static, Extra: 'static>
                             section_end: None,
                             marked: marked_rows(&mut value),
                             groups: window_groups(&mut value),
+                            play: None,
                             rows: own_answer(rows(value.rows), operation, &reporter)?,
                         })
                     ),
@@ -467,15 +471,17 @@ impl BridgeListQueries<BridgeImportListItem, BridgeImportListCount> {
     }
 }
 
-impl BridgeListQueries<BridgeUpcomingEntry> {
+impl BridgeListQueries<BridgeQueueEntry> {
     pub fn upcoming(playback: Arc<BridgePlayback>, shuffled: bool) -> Self {
         let count_playback = playback.clone();
         Self {
             view: Box::new(move |on_screen| {
                 let window = list_window!(playback.subscribe_upcoming_view(shuffled, on_screen));
                 Ok(unmarked_query(window, |value: BridgeUpcomingView| {
-                    let start = value.start as usize;
-                    Ok(ListViewDelivery::unmarked(start, value.rows, value.top_row_moved_by))
+                    let BridgeUpcomingView { start, play, rows, top_row_moved_by } = value;
+                    let delivery =
+                        ListViewDelivery::unmarked(start as usize, rows, top_row_moved_by);
+                    Ok(ListViewDelivery { play, ..delivery })
                 }))
             }),
             count: Box::new(move || {

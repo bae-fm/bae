@@ -34,18 +34,18 @@ async fn a_queue_reorder_reruns_only_the_upcoming_window_it_changes() {
     let mut upper =
         subscribe_upcoming_window(store, false, ListWindow { from: Some(upper_start), limit: 4 });
     top.next_inline().await.unwrap().result.unwrap();
-    let upper_rows = upper.next_inline().await.unwrap().result.unwrap();
+    let upper_rows = upper.next_inline().await.unwrap().result.unwrap().read;
     let (last, _) = upper_rows.rows.last().unwrap();
-    assert_eq!(last.entry.track.track_id, track_ids[7]);
+    assert_eq!(last.track.track_id, track_ids[7]);
     // Above the window's first row.
-    let gap = QueueGap::Above(upper_rows.rows[0].0.entry.entry_id.parse().unwrap());
-    let moved = queue.reorder(last.entry.entry_id.parse().unwrap(), gap).await.unwrap();
+    let gap = QueueGap::Above(upper_rows.rows[0].0.entry_id.parse().unwrap());
+    let moved = queue.reorder(last.entry_id.parse().unwrap(), gap).await.unwrap();
     assert_eq!(moved, Some(6));
 
     assert!(upper.is_marked_for_rerun());
     assert!(!top.is_marked_for_rerun());
-    let moved = upper.next_inline().await.unwrap().result.unwrap();
-    assert_eq!(moved.rows[0].0.entry.track.track_id, track_ids[7]);
+    let moved = upper.next_inline().await.unwrap().result.unwrap().read;
+    assert_eq!(moved.rows[0].0.track.track_id, track_ids[7]);
 }
 
 #[tokio::test]
@@ -60,7 +60,7 @@ async fn the_upcoming_read_counts_places_and_follows_both_orders() {
             .unwrap()
             .result
             .unwrap();
-        first.rows.into_iter().map(|(row, _)| row.entry.track.track_id).collect::<Vec<_>>()
+        first.read.rows.into_iter().map(|(entry, _)| entry.track.track_id).collect::<Vec<_>>()
     };
     assert_eq!(read(false).await, tracks[1..]);
 
@@ -75,17 +75,17 @@ async fn the_upcoming_read_counts_places_and_follows_both_orders() {
     let last = upcoming_key_at(&store, true, 6).await.unwrap().unwrap();
     let mut window =
         subscribe_upcoming_window(&store, true, ListWindow { from: Some(last), limit: 2 });
-    let read = window.next_inline().await.unwrap().result.unwrap();
+    let read = window.next_inline().await.unwrap().result.unwrap().read;
     assert_eq!(read.before.row, 6);
     assert_eq!(read.rows.len(), 1);
-    assert_eq!(read.rows[0].0.entry.track.track_id, expected[6]);
+    assert_eq!(read.rows[0].0.track.track_id, expected[6]);
 }
 
 async fn assert_upcoming_keys(shuffled: bool) {
     let (store, _home, _tracks) = queue_tracks(8).await;
     let queue = open_lane(&store, shuffled).await;
     let mut window = subscribe_upcoming_window(&store, shuffled, ListWindow::top(12));
-    let rows = window.next_inline().await.unwrap().result.unwrap().rows;
+    let rows = window.next_inline().await.unwrap().result.unwrap().read.rows;
     let key_at = async |position| upcoming_key_at(&store, shuffled, position).await.unwrap();
     assert_eq!(key_at(2).await.as_ref(), Some(&rows[2].1));
     let last = rows.last().map(|(_, key)| key);
@@ -96,34 +96,41 @@ async fn assert_upcoming_keys(shuffled: bool) {
     assert_eq!(key_at(0).await, None);
 }
 
-async fn assert_upcoming_rows_name_their_play(shuffled: bool) {
+/// Each window names the play that filled the lane, also one that starts past
+/// the end of another play's rows and so has none.
+async fn assert_upcoming_windows_name_their_play(shuffled: bool) {
     let (store, _home, _tracks) = queue_tracks(4).await;
     let queue = open_lane(&store, shuffled).await;
-    let mut window = subscribe_upcoming_window(&store, shuffled, ListWindow::top(12));
-    let mut plays = async || {
-        let rows = window.next_inline().await.unwrap().result.unwrap().rows;
-        rows.into_iter().map(|(row, _)| row.play).collect::<Vec<_>>()
+    let mut top = subscribe_upcoming_window(&store, shuffled, ListWindow::top(12));
+    let first = top.next_inline().await.unwrap().result.unwrap().play.expect("a filled lane");
+    // A window from a place no lane of four tracks reaches.
+    let past = ListWindow { from: Some(key_of(0, 100)), limit: 2 };
+    let mut past = subscribe_upcoming_window(&store, shuffled, past);
+    let mut read_past = async || {
+        let window = past.next_inline().await.unwrap().result.unwrap();
+        assert_eq!(window.read.rows.len(), 0);
+        window.play
     };
-    let first = plays().await;
-    assert_eq!(first, [first[0]; 3]);
+    assert_eq!(read_past().await, Some(first));
 
     let fill =
         ContextFill::Release { release_id: RELEASE_A.to_string(), start: ReleaseStart::First };
     queue.fill(fill).await.unwrap();
 
-    let second = plays().await;
-    assert_eq!(second, [second[0]; 3]);
-    assert_ne!(second[0], first[0]);
+    let second = read_past().await;
+    assert!(second.is_some_and(|second| second != first), "another play: {second:?}");
+    queue.clear_context().await.unwrap();
+    assert_eq!(read_past().await, None);
 }
 
 #[tokio::test]
-async fn an_ordered_upcoming_row_says_which_play_filled_the_lane() {
-    assert_upcoming_rows_name_their_play(false).await;
+async fn an_ordered_upcoming_window_names_the_play_that_filled_the_lane() {
+    assert_upcoming_windows_name_their_play(false).await;
 }
 
 #[tokio::test]
-async fn a_shuffled_upcoming_row_says_which_play_filled_the_lane() {
-    assert_upcoming_rows_name_their_play(true).await;
+async fn a_shuffled_upcoming_window_names_the_play_that_filled_the_lane() {
+    assert_upcoming_windows_name_their_play(true).await;
 }
 
 #[tokio::test]

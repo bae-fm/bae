@@ -83,6 +83,7 @@ impl Probe {
             rows,
             top_row_moved_by: 0,
             section_end: None,
+            play: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -126,6 +127,7 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
         rows: vec!["target"],
         top_row_moved_by: 0,
         section_end: None,
+        play: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -172,6 +174,7 @@ fn a_move_past_the_start_stays_at_the_start(cx: &mut TestAppContext) {
         marked: Vec::new(),
         groups: Vec::new(),
         section_end: None,
+        play: None,
     }));
     test.settle(cx);
 
@@ -227,6 +230,7 @@ fn the_list_sums_how_far_core_moved_its_top_row(cx: &mut TestAppContext) {
             marked: Vec::new(),
             groups: Vec::new(),
             section_end: None,
+            play: None,
         }))
     };
     moves(3);
@@ -267,6 +271,7 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
             rows: vec!["new-1", "new-2", "new-3"],
             top_row_moved_by,
             section_end: None,
+            play: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }))
@@ -320,6 +325,7 @@ fn a_second_sync_before_the_stack_settles_keeps_the_top_row(cx: &mut TestAppCont
             rows,
             top_row_moved_by,
             section_end: None,
+            play: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -386,6 +392,7 @@ impl TestList {
             rows,
             top_row_moved_by: 0,
             section_end: None,
+            play: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -564,6 +571,7 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
         rows: vec!["new"],
         top_row_moved_by: 0,
         section_end: None,
+        play: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -605,6 +613,7 @@ fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
         rows: vec!["new"],
         top_row_moved_by: 0,
         section_end: None,
+        play: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));
@@ -630,6 +639,7 @@ fn replacement_outlasts_a_count_failure(cx: &mut TestAppContext) {
         rows: vec!["new"],
         top_row_moved_by: 0,
         section_end: None,
+        play: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));

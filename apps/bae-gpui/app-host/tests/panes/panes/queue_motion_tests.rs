@@ -11,7 +11,7 @@ use gpui::{
     point, px, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
 };
 
-use super::queue_window::{all_covered, renders, QueueWindow, FRAME};
+use super::queue_window::{all_covered, entry, renders, QueueWindow, FRAME};
 
 /// How tall an entry's row is.
 const ROW: f64 = 53.;
@@ -414,6 +414,24 @@ async fn another_list_shows_at_once(_cx: &mut TestAppContext) {
         assert_eq!(after.items[new], before.items[old]);
         assert!(!after.items.contains_key(old));
     }
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_shorter_list_shows_at_once_with_the_queue_scrolled_past_its_end(
+    _cx: &mut TestAppContext,
+) {
+    // More rows than `covered` has covers for.
+    let numbered = |numbers: std::ops::RangeInclusive<u32>| {
+        numbers.map(|number| entry(&number.to_string())).collect::<Vec<_>>()
+    };
+    let mut queue = QueueWindow::open(Vec::new(), Some(numbered(4..=60))).await;
+    queue.allow_motion();
+    scroll(&mut queue, 3, px(53.), 40);
+    queue.upcoming.give_another_play(numbered(70..=72));
+    queue.hand_on();
+    assert!(!queue.next_frame(), "a row moves");
+    assert_eq!(queue.titles(), ["Track 70", "Track 71", "Track 72"]);
     queue.finish();
 }
 
