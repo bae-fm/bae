@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["boto3"]
+# ///
 """Wipe this Mac's bae libraries and recreate the dev library from a profile.
 
 Confirms, quits the running app, empties the profile's S3 bucket, then
@@ -19,10 +23,14 @@ deletes ~/.bae, then creates the profile's library and sets its Discogs token,
 metadata preferences, and S3 storage. Only a dev build carries
 `--dev-reset`: every build but the notarized release, Debug or Release.
 
+uv runs the script, and gets boto3 for it on the first run
+(`brew install uv`).
+
 The profile (default ~/.config/bae-dev/profile.toml) holds credentials, so it
 must be mode 600; this script never prints them. Its fields:
 
     library_name = "dev"
+    creator_name = "..."        # the library's first member
     identify_automatically = false
     import_when_identified = false
 
@@ -44,6 +52,10 @@ import stat
 import subprocess
 import sys
 import tomllib
+
+import boto3
+import botocore.config
+import botocore.exceptions
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_PROFILE = pathlib.Path.home() / ".config" / "bae-dev" / "profile.toml"
@@ -113,14 +125,7 @@ S3_FIELDS = (
 def s3_client(s3: dict):
     """An S3 client for the profile's endpoint, region and keys, configured as
     coven's is: path-style addressing, and checksums only where a request
-    requires one. boto3 is imported here, so only a run that empties storage
-    needs it."""
-    try:
-        import boto3
-        import botocore.config
-        import botocore.exceptions
-    except ImportError:
-        fail("emptying the storage bucket needs boto3: pip install boto3")
+    requires one."""
     try:
         return boto3.client(
             "s3",
@@ -142,8 +147,6 @@ def s3_client(s3: dict):
 def empty_profile_bucket(client, s3: dict) -> None:
     """Empty the profile's storage bucket, printing what went; any failure
     fails the script."""
-    import botocore.exceptions
-
     bucket = s3["bucket"]
     print(f"Emptying bucket {bucket!r}...")
     try:

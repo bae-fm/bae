@@ -44,11 +44,11 @@ module folder. Use `baeAppTestsRoot` for a file directly in `baeAppTests`.
 `scripts/reset-bae.py` wipes this Mac's bae state and recreates one library from
 `~/.config/bae-dev/profile.toml` (mode 600, never committed; the script's
 docstring lists its fields). It shows the plan and, on confirmation, quits the
-running app and empties the profile's S3 bucket itself with boto3 (`pip
-install boto3`): it aborts every unfinished upload in the bucket and deletes
-every object in it, whatever wrote them, 1,000 keys per request, and prints
-how many of each went. Any failure there stops the script before the app
-launches. A versioned bucket keeps the deleted objects' earlier versions. It
+running app and empties the profile's S3 bucket itself with boto3, which uv
+gets for the script (`brew install uv`): it aborts every unfinished upload in
+the bucket and deletes every object in it, whatever wrote them, 1,000 keys per
+request, and prints how many of each went. Any failure there stops the script
+before the app launches. A versioned bucket keeps the deleted objects' earlier versions. It
 then launches the dev build that `builds-next bazel run //apps/bae-macos:install-local-release` installed (or the build the script's `--app` names) with
 `--dev-reset <profile>`. Before any library opens, the app removes every library
 the way Remove Library does, deletes their saved restore codes, deletes
