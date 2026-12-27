@@ -29,8 +29,9 @@ use bae_gpui_services::{
     ui_store::{SheetRequest, UiStore},
 };
 use bae_gpui_work_budgets::{
-    playlist_command, playlist_create, playlist_drag, playlist_drop, playlist_edit,
-    playlist_entry_play, playlist_open, playlist_remove, pressing_answer, WorkBudget,
+    playlist_command, playlist_create, playlist_drag, playlist_drag_step, playlist_drop,
+    playlist_edit, playlist_entry_play, playlist_open, playlist_remove, pressing_answer,
+    WorkBudget,
 };
 use gpui::{
     div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
@@ -868,6 +869,27 @@ async fn tracks_dropped_between_entries_are_added_there(_cx: &mut TestAppContext
     assert!(stage.marks_a_place());
     stage.window.counted(playlist_command("The write returns"), |_| line.release("insert_tracks"));
     assert!(!stage.marks_a_place());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_playlist_that_stops_being_yours_mid_drag_takes_no_tracks(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let below_the_first = stage.quarter(ENTRIES[0], 3.);
+    stage.drag("Drag tracks below the first entry", "tracks-elsewhere", below_the_first);
+    assert!(stage.marks_a_place());
+    stage.reads.answer_head("playlist-1", Some(page(card(1, BridgeSharing::Private), false).head));
+    stage.settle();
+    assert!(!stage.marks_a_place());
+    let below_the_second = stage.quarter(ENTRIES[1], 3.);
+    stage.window.counted(playlist_drag_step(), |window| {
+        let none = Modifiers::none();
+        window.visual.simulate_mouse_move(below_the_second, MouseButton::Left, none);
+    });
+    assert!(!stage.marks_a_place());
+    stage.release("Drop them", below_the_second, 0);
+    assert!(stage.calls("insert_tracks").is_empty());
+    assert!(stage.order(ENTRIES));
     stage.finish();
 }
 

@@ -6433,11 +6433,13 @@ adds them to its end; another person's playlist takes no drop. Dragging
 tracks or an album from the window onto the tracks of the person's own open
 playlist adds them just before or after the track where the person drops them,
 or at the start of an empty playlist. bae indicates the destination during the
-drag and keeps it visible until the write returns. bae adds the tracks in one
-write in the order the source list shows them. A release supplies its track
-order, and the album grid supplies its album and release order (§2.1). If the
-library lacks any track or the playlist no longer holds the track that defines
-the destination, bae adds none and says why.
+drag and keeps it visible until the write returns. When the open playlist stops
+being the person's own during the drag, bae stops indicating a destination and
+adds nothing. bae adds the tracks in one write in the order the source list
+shows them. A release supplies its track order, and the album grid supplies its
+album and release order (§2.1). If the library lacks any track or the playlist
+no longer holds the track that defines the destination, bae adds none and says
+why.
 A drag, or an add from the album grid, that names no track the library holds,
 such as albums deleted since the drag began, adds nothing to Up Next or a
 playlist and says why.

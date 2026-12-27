@@ -5031,7 +5031,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::aRowThatArrivesFirstShowsUnderTheHeadingAtTheTop",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::aSectionThatLeavesFromTheTopLeavesThePageThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests+TopRow.swift::theHeaderAtTheTopStaysAsARowArrives",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaylistAppTests/PlaylistDragTests.swift::aPlaylistThatStopsBeingYoursMidDragTakesNoTracks",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PaginatedListTests.swift::aListWithNoTopRowReportsTheRowsTheScreenHolds",

@@ -127,6 +127,11 @@ where
             return;
         }
         self.yours = self.read_page(cx).is_some_and(|(head, _)| head.summary.yours);
+        // A drag over a playlist that stops being the person's own has no place to drop into,
+        // and no pointer move may follow to say so.
+        if !self.yours {
+            self.over = None;
+        }
         let shown = self.shown_entries(cx);
         let ids: Vec<String> = shown.iter().map(|entry| entry.position_id.clone()).collect();
         let drawn: Vec<_> = shown
