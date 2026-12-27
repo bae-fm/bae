@@ -153,7 +153,14 @@ impl ImportServiceHandle {
     /// the open library's drop so the store-open lock is released before
     /// teardown returns. Each is sent `Shutdown` because `self` holds a live
     /// sender, so neither channel closes on its own.
+    ///
+    /// The import worker reads its `Shutdown` after each import sent before
+    /// it, so every import that has not begun writing its release is
+    /// cancelled first, as Cancel all does: the worker drops the one it runs,
+    /// ends each one waiting as it takes it up, and then stops. An import
+    /// that is writing its release finishes the write.
     pub fn stop_and_join(&self) {
+        self.services.import_cancels.cancel_for_stop();
         self.watcher.stop_and_join(|watcher_tx| {
             let (completion, receiver) = std::sync::mpsc::channel();
             if watcher_tx.send(WatcherCommand::Shutdown { completion }).is_ok()

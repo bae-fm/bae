@@ -75,7 +75,9 @@ pub(crate) enum ImportRunEnd<T> {
     Ran(Result<T, crate::ImportError>),
     /// It was cancelled while it waited; whoever cancelled it said so.
     CancelledWaiting,
-    /// It was cancelled while it ran, before it wrote anything.
+    /// It was cancelled while it ran, before it wrote anything, or a stop
+    /// cancelled it while it waited. Nobody has said it ended: the worker
+    /// does.
     CancelledRunning,
 }
 
@@ -90,6 +92,9 @@ pub(crate) enum ImportRunEnd<T> {
 #[derive(Clone)]
 pub(crate) struct ImportCancels {
     entries: Arc<Mutex<HashMap<crate::CandidateKey, RegisteredImport>>>,
+    /// Cancelled when the worker is told to stop, under the entries' lock, so
+    /// an import registered after that is cancelled from its start.
+    stopping: CancellationToken,
     /// Where a test holds every import that reaches a point of its run, until
     /// it lets them through.
     #[cfg(test)]
@@ -100,6 +105,7 @@ impl ImportCancels {
     pub(crate) fn new() -> Self {
         Self {
             entries: Arc::new(Mutex::new(HashMap::new())),
+            stopping: CancellationToken::new(),
             #[cfg(test)]
             holds: Arc::new(Mutex::new(HashMap::new())),
         }
@@ -108,13 +114,14 @@ impl ImportCancels {
     /// An import of `candidate_key` was claimed and is on its way to the
     /// worker.
     pub(crate) fn register(&self, candidate_key: &crate::CandidateKey, import_id: &str) {
-        self.entries.lock().expect("cancel entries lock poisoned").insert(
+        let mut entries = self.entries.lock().expect("cancel entries lock poisoned");
+        let token = CancellationToken::new();
+        if self.stopping.is_cancelled() {
+            token.cancel();
+        }
+        entries.insert(
             candidate_key.clone(),
-            RegisteredImport {
-                import_id: import_id.to_string(),
-                stage: Stage::Waiting,
-                token: CancellationToken::new(),
-            },
+            RegisteredImport { import_id: import_id.to_string(), stage: Stage::Waiting, token },
         );
     }
 
@@ -128,7 +135,9 @@ impl ImportCancels {
 
     /// Run the worker's `work` for the import `import_id` of `candidate_key`:
     /// skipped when it was cancelled while it waited, and dropped when it is
-    /// cancelled before it begins writing. Its entry ends with it.
+    /// cancelled before it begins writing. Its entry ends with it. An import
+    /// that a stop cancelled while it waited still has its entry, and the
+    /// worker ends it as one cancelled while it ran.
     pub(crate) async fn run<T>(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -138,7 +147,13 @@ impl ImportCancels {
         let token = {
             let mut entries = self.entries.lock().expect("cancel entries lock poisoned");
             match entries.get_mut(candidate_key) {
-                Some(entry) if entry.import_id == import_id && !entry.token.is_cancelled() => {
+                Some(entry) if entry.import_id == import_id && entry.token.is_cancelled() => {
+                    // Whoever cancels a waiting import takes its entry and
+                    // says it ended. A stop cancels it and leaves the entry.
+                    entries.remove(candidate_key);
+                    return ImportRunEnd::CancelledRunning;
+                }
+                Some(entry) if entry.import_id == import_id => {
                     entry.stage = Stage::Running;
                     entry.token.clone()
                 }
@@ -213,6 +228,18 @@ impl ImportCancels {
                 | CancelOutcome::Writing => None,
             })
             .collect()
+    }
+
+    /// Cancel every import that is not already writing, and each one
+    /// registered from now on, for a stop of the worker. The worker ends each
+    /// of them: the running one as it drops it, and each waiting one as it
+    /// takes its command from the queue.
+    pub(crate) fn cancel_for_stop(&self) {
+        let entries = self.entries.lock().expect("cancel entries lock poisoned");
+        self.stopping.cancel();
+        for entry in entries.values().filter(|entry| entry.stage != Stage::Writing) {
+            entry.token.cancel();
+        }
     }
 
     /// Hold every import that reaches `point` from now on, until the returned

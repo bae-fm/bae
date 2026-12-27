@@ -147,6 +147,29 @@ async fn cancelling_every_import_ends_the_running_and_the_waiting() {
     shut_down(handle).await;
 }
 
+/// A stop waits for no import to run to its end: it cancels the running one
+/// and each one waiting behind it, and the worker ends them before it exits.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_cancels_the_running_import_and_each_waiting_one() {
+    let (handle, _tmp, running, waiting) = two_importable().await;
+    let runs = handle.hold_imports(crate::import_cancel::HoldPoint::Run);
+    let mut events = handle.every_event();
+    let running_id = handle.start_import(&running).await.unwrap().expect_queued();
+    let waiting_id = handle.start_import(&waiting).await.unwrap().expect_queued();
+    runs.reached().await;
+
+    let stopping = handle.clone();
+    let stopped = bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join());
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop waits for no held import");
+    await_cancelled(&mut events, &[&running_id, &waiting_id]).await;
+
+    assert_eq!(album_count(&handle).await, 0, "no release was written");
+    for key in [&running, &waiting] {
+        assert_left_as_it_stood(&handle, key).await;
+    }
+    runs.release();
+}
+
 /// Cancelling what is not importing changes nothing and is not an error.
 #[tokio::test(flavor = "multi_thread")]
 async fn nothing_importing_is_nothing_to_cancel() {

@@ -115,6 +115,57 @@ fn cancelling_everything_spares_only_what_is_writing() {
     ));
 }
 
+/// A stop cancels a waiting import and takes no entry, so the worker, not the
+/// stop, ends it: its run is skipped and reports the import cancelled.
+#[tokio::test]
+async fn a_waiting_import_a_stop_cancelled_is_ended_by_the_worker() {
+    let cancels = ImportCancels::new();
+    cancels.register(&crate::CandidateKey::test("Album"), "import-1");
+
+    cancels.cancel_for_stop();
+    let end = cancels
+        .run(&crate::CandidateKey::test("Album"), "import-1", async {
+            panic!("an import that a stop cancelled never runs")
+        })
+        .await;
+
+    assert!(matches!(end, ImportRunEnd::<()>::CancelledRunning));
+    assert_eq!(cancels.cancel(&crate::CandidateKey::test("Album")), CancelOutcome::NotImporting);
+}
+
+/// An import asked for after the stop, and before the worker reads its stop
+/// message, is cancelled from its start.
+#[tokio::test]
+async fn an_import_registered_after_a_stop_never_runs() {
+    let cancels = ImportCancels::new();
+    cancels.cancel_for_stop();
+    cancels.register(&crate::CandidateKey::test("Album"), "import-1");
+
+    let end = cancels
+        .run(&crate::CandidateKey::test("Album"), "import-1", async {
+            panic!("an import registered after a stop never runs")
+        })
+        .await;
+
+    assert!(matches!(end, ImportRunEnd::<()>::CancelledRunning));
+}
+
+#[tokio::test]
+async fn a_stop_leaves_an_import_that_is_writing_its_release() {
+    let cancels = ImportCancels::new();
+    cancels.register(&crate::CandidateKey::test("Album"), "import-1");
+    let writing = cancels.clone();
+    let end = cancels
+        .run(&crate::CandidateKey::test("Album"), "import-1", async move {
+            writing.begin_writing(&crate::CandidateKey::test("Album"), "import-1")?;
+            writing.cancel_for_stop();
+            Ok("written")
+        })
+        .await;
+
+    assert!(matches!(end, ImportRunEnd::Ran(Ok("written"))));
+}
+
 /// A command cancelled while it waited finds the entry of the import that
 /// followed it and leaves it alone: it is skipped, and the import that
 /// holds the candidate now runs when the worker reaches it.
