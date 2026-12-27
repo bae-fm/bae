@@ -589,23 +589,43 @@ extension GridWindow {
         // That picture can still show the grid before its last pass, so the
         // wait reads each new one as it comes.
         var colours: GridMotionChecks.PanelColours?
-        try await Wait.until("a picture of the open detail's panel at rest") {
-            guard let pass = self.recording.passes().last,
-                let slot = pass.detail,
-                let frame = self.recording.frames().last
-            else { return false }
-            // A detail fades in as it grows, so while it fades its panel can
-            // already reach the view's end. Only the slot's own end, in
-            // view, shows a panel at rest.
-            try #require(
-                slot.maxY <= pass.visible.maxY,
-                "The panel's bottom at \(slot.maxY) is below the view, which ends at \(pass.visible.maxY)."
-            )
-            colours = GridMotionChecks.PanelColours(
-                atRestIn: try frame.pixels(),
-                slot: slot
-            )
-            return colours != nil
+        var seen = "the test read nothing"
+        do {
+            try await Wait.until(
+                "a picture of the open detail's panel at rest: \(seen)"
+            ) {
+                guard let pass = self.recording.passes().last,
+                    let slot = pass.detail,
+                    let frame = self.recording.frames().last
+                else {
+                    seen =
+                        "the grid's last pass has no detail, or the window has no picture"
+                    return false
+                }
+                // A detail fades in as it grows, so while it fades its panel
+                // can already reach the view's end. Only the slot's own end,
+                // in view, shows a panel at rest.
+                try #require(
+                    slot.maxY <= pass.visible.maxY,
+                    "The panel's bottom at \(slot.maxY) is below the view, which ends at \(pass.visible.maxY)."
+                )
+                do {
+                    colours = try GridMotionChecks.PanelColours(
+                        atRestIn: try frame.pixels(),
+                        slot: slot
+                    )
+                    return true
+                }
+                catch let missing as GridMotionChecks.NoPanel {
+                    seen =
+                        "\(missing). The slot is \(slot) in the view \(pass.visible). The picture is from \(frame.time), and the last pass from \(pass.time)."
+                    return false
+                }
+            }
+        }
+        catch let overdue as Wait.Overdue {
+            recording.frames().last?.attach(named: "no panel at rest")
+            throw overdue
         }
         return try #require(colours)
     }

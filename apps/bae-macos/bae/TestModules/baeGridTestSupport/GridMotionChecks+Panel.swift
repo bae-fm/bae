@@ -56,6 +56,11 @@ extension GridMotionChecks {
         }
     }
 
+    /// Why a picture shows no panel in the slot a check reads.
+    struct NoPanel: Error, CustomStringConvertible {
+        let description: String
+    }
+
     /// The panel opens and closes at a fixed top and width. Its fill
     /// changes colour as it fades. A cover in the row below can cross the
     /// probe row, but its colour does not extend up to the panel's top.
@@ -67,18 +72,33 @@ extension GridMotionChecks {
         /// its border and its contents.
         static func probeRow(of slot: CGRect) -> Int { Int(slot.minY) + 20 }
 
-        init?(in pixels: MotionRecording.Pixels, slot: CGRect) {
+        init(in pixels: MotionRecording.Pixels, slot: CGRect) throws(NoPanel) {
             let x = Int(slot.maxX) - 70
             let row = Self.probeRow(of: slot)
             guard row >= 0, row < pixels.height, x >= 0,
                 Int(slot.maxX) <= pixels.width
-            else { return nil }
+            else {
+                throw NoPanel(
+                    description:
+                        "the picture of \(pixels.width) by \(pixels.height) lacks the panel's fill at (\(x), \(row))"
+                )
+            }
             let fill = pixels.colour(x: x, y: row)
             let page = pixels.colour(x: 8, y: row)
             guard !MotionRecording.Pixels.similar(fill, page),
-                let run = pixels.run(x: x, containing: row, colour: fill),
-                abs(Double(run.lowerBound) - slot.minY) <= 3
-            else { return nil }
+                let run = pixels.run(x: x, containing: row, colour: fill)
+            else {
+                throw NoPanel(
+                    description:
+                        "the picture shows \(fill) at (\(x), \(row)), as the page beside it does, \(page)"
+                )
+            }
+            guard abs(Double(run.lowerBound) - slot.minY) <= 3 else {
+                throw NoPanel(
+                    description:
+                        "the picture shows \(fill) from row \(run.lowerBound) to \(run.upperBound), not from the slot's top at \(slot.minY)"
+                )
+            }
             bottom = run.upperBound
             colours = PanelColours(fill: fill, page: page)
         }
@@ -165,12 +185,18 @@ extension GridMotionChecks {
             self.page = page
         }
 
-        /// Nil unless the picture shows the panel at rest in `slot`: from
+        /// Throws unless the picture shows the panel at rest in `slot`: from
         /// the slot's top to its bottom.
-        init?(atRestIn pixels: MotionRecording.Pixels, slot: CGRect) {
-            guard let panel = Panel(in: pixels, slot: slot),
-                panel.ends(at: slot.maxY)
-            else { return nil }
+        init(atRestIn pixels: MotionRecording.Pixels, slot: CGRect)
+            throws(NoPanel)
+        {
+            let panel = try Panel(in: pixels, slot: slot)
+            guard panel.ends(at: slot.maxY) else {
+                throw NoPanel(
+                    description:
+                        "the picture shows the panel to row \(panel.end), not to the slot's bottom at \(slot.maxY)"
+                )
+            }
             self = panel.colours
         }
 
@@ -244,7 +270,9 @@ extension GridMotionChecks {
             may in
             let candidates = steps.samples[may]
             let time = String(format: "%.3f", frame.time)
-            guard let panel = Panel(in: pixels, slot: slot) else {
+            let panel: Panel
+            do { panel = try Panel(in: pixels, slot: slot) }
+            catch {
                 // Keep the earliest sample that explains the missing fill,
                 // so that the next picture may show any sample from there.
                 guard
@@ -306,9 +334,9 @@ extension GridMotionChecks {
         slot: CGRect
     ) throws -> [String] {
         let pixels = try frame.pixels()
-        guard let panel = Panel(in: pixels, slot: slot) else {
-            return ["the picture shows no panel at row \(Int(slot.minY))"]
-        }
+        let panel: Panel
+        do { panel = try Panel(in: pixels, slot: slot) }
+        catch { return [error.description] }
         guard panel.ends(at: drawn.maxY) else {
             return ["the panel ends at row \(panel.end), not at \(drawn.maxY)"]
         }
