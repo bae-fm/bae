@@ -1,7 +1,11 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_bridge_albums::BridgeAlbums;
-use bae_bridge_transfers::BridgeTransfers;
+use bae_bridge_albums::{
+    BridgeAlbums, BridgeReleaseFilesSnapshot, BridgeReleaseStorageBandSnapshot,
+};
+use bae_bridge_transfers::{
+    BridgeStorageFileSnapshot, BridgeStorageInspectorSnapshot, BridgeTransfers,
+};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseStorageBand,
     BridgeStorageInspector,
@@ -10,7 +14,8 @@ use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use gpui::{Context, Entity, Subscription};
 
 use crate::{
-    DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, StorageManagerStore,
+    bridge_list_queries::values, DetailReader, KeyedDetailDelivery, KeyedDetailQuery,
+    KeyedDetailReader, StorageManagerStore,
 };
 
 pub type ReleaseFilesReader = KeyedDetailReader<BridgeReleaseFilesRequest, Vec<BridgeFile>>;
@@ -27,25 +32,17 @@ macro_rules! detail_query {
     ($source:expr, $set:ident, $request:expr, $map:expr) => {{
         let source = $source;
         let target = source.clone();
-        let cancel = source.clone();
         KeyedDetailQuery {
             set_id: Box::new(move |id| target.$set(($request)(id))),
-            values: PulledValues::new(
-                move || {
-                    let pull = source.clone().next();
-                    async move { pull.await.map($map) }
-                },
-                move || cancel.clone().cancel(),
-            ),
+            values: values!(source, $map),
         }
     }};
 }
 
 macro_rules! detail {
-    ($source:expr) => {
-        detail_query!($source, set_id, std::convert::identity, |answer| KeyedDetailDelivery {
-            id: answer.id,
-            value: answer.value
+    ($source:expr, $snapshot:ty) => {
+        detail_query!($source, set_id, std::convert::identity, |answer: $snapshot| {
+            KeyedDetailDelivery { id: answer.id, value: answer.value }
         })
     };
 }
@@ -55,13 +52,24 @@ impl StorageReads {
         let inspector = transfers.clone();
         let band = albums.clone();
         Self {
-            inspector: Box::new(move || detail!(inspector.subscribe_storage_inspector())),
-            file: Box::new(move || detail!(transfers.subscribe_storage_file())),
-            release_band: Box::new(move || detail!(band.subscribe_release_storage_band())),
+            inspector: Box::new(move || {
+                detail!(inspector.subscribe_storage_inspector(), BridgeStorageInspectorSnapshot)
+            }),
+            file: Box::new(move || {
+                detail!(transfers.subscribe_storage_file(), BridgeStorageFileSnapshot)
+            }),
+            release_band: Box::new(move || {
+                detail!(band.subscribe_release_storage_band(), BridgeReleaseStorageBandSnapshot)
+            }),
             release_files: Box::new(move || {
-                detail_query!(albums.subscribe_release_files(), set_request, Some, |answer| {
-                    KeyedDetailDelivery { id: answer.request, value: answer.files }
-                })
+                detail_query!(
+                    albums.subscribe_release_files(),
+                    set_request,
+                    Some,
+                    |answer: BridgeReleaseFilesSnapshot| {
+                        KeyedDetailDelivery { id: answer.request, value: answer.files }
+                    }
+                )
             }),
         }
     }
