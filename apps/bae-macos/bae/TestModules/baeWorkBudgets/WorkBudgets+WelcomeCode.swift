@@ -22,6 +22,8 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
     case discardUnreadableInstallation
     /// OK on a resumed join that ended returns to the first screen.
     case leaveEndedResumedJoin
+    /// Join on a resumed join that failed starts it again.
+    case resumeFailedJoin
 }
 
 extension WorkBudgets {
@@ -39,7 +41,27 @@ extension WorkBudgets {
             "the sheet closes, the running restore takes the window, and the step core reports lays out"
     )
 
+    static let resumeFailedJoinTurns = TurnException(
+        interaction: .welcomeCode(.resumeFailedJoin),
+        turns: 3,
+        reason:
+            "the sheet closes, the running join takes the window, and the wait core reports lays out"
+    )
+
     static let welcomeCodeExceptions: [[Exception]] = [
+        exceptions(
+            of: .welcomeCode(.resumeFailedJoin),
+            [
+                (
+                    "the sheet closes and the join takes the window, then core's wait for approval shows the code to tell the inviter",
+                    [
+                        "MacStep": [.body: 3],
+                        "MacWelcomeAddCodeRunning": [.body: 3],
+                        "MacWelcomeJoinWaiting": [.body: 3],
+                    ]
+                )
+            ]
+        ),
         exceptions(
             of: .welcomeCode(.openScanner),
             [

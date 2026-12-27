@@ -37,7 +37,7 @@ import BaeKit
                     profile: nil
                 ),
                 oauthAccess: nil,
-                hasS3Credentials: true
+                s3Key: .held
             ),
             BridgeSavedRestoreCodeInfo(
                 name: "Home Library",
@@ -48,7 +48,7 @@ import BaeKit
                     folderLabel: nil
                 ),
                 oauthAccess: .dropbox(access: .appFolder),
-                hasS3Credentials: false
+                s3Key: .unused
             ),
             BridgeSavedRestoreCodeInfo(
                 name: "Shared Library",
@@ -59,7 +59,7 @@ import BaeKit
                     zone: "zone"
                 ),
                 oauthAccess: nil,
-                hasS3Credentials: false
+                s3Key: .unused
             ),
         ]
 

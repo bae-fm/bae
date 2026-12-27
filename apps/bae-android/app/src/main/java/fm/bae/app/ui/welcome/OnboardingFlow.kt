@@ -292,6 +292,7 @@ fun codeReadStep(
 
 /**
  * The core onboarding runs against: the [host] that restores and joins,
+ * [decodeCode], which reads what an entered code says,
  * [errorDisplay], which words a failed call as core says to show it,
  * [bugs], which reports a bug whose error onboarding shows itself, and
  * [newSetupStatus], which makes the setup each restore or join says where it
@@ -305,6 +306,7 @@ class OnboardingCore(
     val newSetupStatus: () -> LibrarySetupStatus,
     val restores: RestoreCore,
     val joins: JoinCore = JoinCore(),
+    val decodeCode: (String) -> BridgeCodeInfo = ::decodeCodeInfo,
 )
 
 /**
@@ -516,7 +518,7 @@ class OnboardingFlow(
         val code = text.trim()
         val info =
             try {
-                decodeCodeInfo(code)
+                core.decodeCode(code)
             } catch (e: BridgeException) {
                 logger.warning("the entered code can't be used", e)
                 // A code for a provider this build lacks says so; any other is no code at all.

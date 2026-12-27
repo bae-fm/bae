@@ -81,7 +81,7 @@ class OnboardingSavedRestoreTest {
 
     @Test
     fun anS3CodeWithItsKeySavedBesideItRestoresAtOnce() {
-        val info = s3Code(hasS3Credentials = true)
+        val info = s3Code(keySaved = true)
         val host = SavedCodesHost(listOf(info))
         val flow = newFlow(host)
 
@@ -93,7 +93,7 @@ class OnboardingSavedRestoreTest {
 
     @Test
     fun anS3CodeWithNoKeySavedAsksForTheKeyBeforeRestoring() {
-        val info = s3Code(hasS3Credentials = false)
+        val info = s3Code(keySaved = false)
         val host = SavedCodesHost(listOf(info))
         val flow = newFlow(host)
         val code = saved(info)

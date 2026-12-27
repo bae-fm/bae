@@ -10,13 +10,13 @@ import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 private val logger = BaeLogger("bae.SavedRestoreCodes")
 
@@ -31,7 +31,7 @@ class SavedRestoreCode(
 ) {
     /** Whether restoring needs the S3 access key typed in: an S3 library with no key saved beside the code. */
     val needsS3Key: Boolean
-        get() = info.location is BridgeStorageLocation.S3 && !info.hasS3Credentials
+        get() = info.s3Key == BridgeCodeS3Key.TYPED
 }
 
 /**

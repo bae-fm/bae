@@ -103,15 +103,16 @@ pub struct BridgeCodeMetadata {
 pub enum BridgeCodeS3Key {
     /// The library's provider takes no S3 key.
     Unused,
-    /// The code holds it, as every S3 invite and an S3 pairing's QR code do.
-    InCode,
+    /// bae has it: every S3 invite and an S3 pairing's QR code hold it, and a
+    /// saved restore code can have it saved beside it.
+    Held,
     /// The person types it.
     Typed,
 }
 bae_mirror::mirror_enum! {
     BridgeCodeS3Key = bae_app_base::sync::CodeS3Key,
-    from_core: fn,
-    variants: { Unused, InCode, Typed },
+    from_core: pub(crate) fn,
+    variants: { Unused, Held, Typed },
 }
 impl BridgeCodeMetadata {
     pub(crate) fn from_core(value: coven::CodeMetadata) -> Self {
@@ -161,8 +162,16 @@ impl BridgeInviteInfo {
 }
 #[uniffi::export]
 pub fn decode_code_info(code: String) -> Result<BridgeCodeInfo, BridgeError> {
-    let providers: Vec<_> =
-        available_cloud_providers().into_iter().map(BridgeCloudProvider::into_core).collect();
+    decode_code_info_for(code, &available_cloud_providers())
+}
+
+/// [`decode_code_info`] for a Rust app that can use `providers`, fewer than
+/// this build's: a code for another one is refused.
+pub fn decode_code_info_for(
+    code: String,
+    providers: &[BridgeCloudProvider],
+) -> Result<BridgeCodeInfo, BridgeError> {
+    let providers: Vec<_> = providers.iter().cloned().map(BridgeCloudProvider::into_core).collect();
     let info = bae_app_base::sync::decode_code_info(&code, &providers).map_err(|error| {
         BridgeError::categorized(error.category(), &bae_diagnostics::ByCause(&error))
     })?;

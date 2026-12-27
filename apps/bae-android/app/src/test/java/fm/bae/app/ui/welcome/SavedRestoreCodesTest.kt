@@ -59,7 +59,7 @@ class SavedRestoreCodesTest {
 
     @Test
     fun deletingACodeRemovesItFromThisPhoneAndReadsTheListAgain() {
-        val host = SavedCodesHost(listOf(dropboxCode, s3Code(hasS3Credentials = true)))
+        val host = SavedCodesHost(listOf(dropboxCode, s3Code(keySaved = true)))
         val codes = codesOn(host)
         val dropbox = (codes.list as SavedCodesList.Loaded).entries.first()
 

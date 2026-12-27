@@ -74,7 +74,7 @@ class OnboardingRestoreTextTest {
 
     @Test
     fun aSavedRestoreAsksForCredentialsForS3Storage() {
-        val info = s3Code(hasS3Credentials = false)
+        val info = s3Code(keySaved = false)
         val saved = SavedRestoreCode(FakeSavedRestoreCode(info), info)
         compose.mainClock.autoAdvance = false
         compose.setContent { TestTheme { SavedRestoreForm(OnboardingStep.RestoreSaved(saved), null, {}, onBack = {}) } }

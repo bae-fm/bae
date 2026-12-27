@@ -6989,10 +6989,9 @@ running restore takes the
 window in place of the sheet, with its step, a bar and **Cancel**, and a running
 join takes it with its wait for approval. A code that doesn't read, and a
 restore or join that fails, says so on the sheet, to try again; a join
-under way, whose code bae kept, offers **Join** there to resume it. A code for a
-storage provider that this build of bae cannot use doesn't read, and each app
-says that the provider is unavailable, with the translated storage failure
-(§5.6). On Android the
+under way, whose code bae kept, offers **Join** there to resume it. When a code
+names a storage provider that this build of bae cannot use, each app says so
+with the translated line of that failure (§9.6). On Android the
 code screen calls a restore code's action adding this device: the button is
 **Add**, and a typed restore code waits for it. On iOS, as on a Mac, **Enter
 code** opens a sheet over the first screen with one field, which VoiceOver on

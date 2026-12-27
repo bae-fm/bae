@@ -88,7 +88,7 @@ pub use bridge_list_queries::{
 pub use cast::{cast_toggle_action, Cast, CastToggleAction};
 pub use cast_start::CastStart;
 pub use cast_store::CastStore;
-pub use cloud_providers::app_cloud_providers;
+pub use cloud_providers::{app_cloud_providers, decode_app_code};
 pub use command_answer::{
     answer_command, answer_while_current, counted_find, report_command, send_command,
     CommandAnswer, SectionLoad,

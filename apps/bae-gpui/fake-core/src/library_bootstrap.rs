@@ -150,7 +150,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             .unwrap()
             .get(&code)
             .cloned()
-            .unwrap_or_else(|| bae_gpui_bae_kit::decode_code_info(code))
+            .unwrap_or_else(|| bae_gpui_bae_kit_services::decode_app_code(code))
     }
 
     fn join_info(join: &Self::Join) -> BridgeInviteInfo {

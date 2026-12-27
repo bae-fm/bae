@@ -33,11 +33,7 @@ pub fn decode_code_info(
     providers: &[coven::CloudProvider],
 ) -> Result<coven::CodeInfo, DecodeCodeError> {
     let info = coven::decode_code_info(&bae_members::membership::entered(text))?;
-    let provider = match &info {
-        coven::CodeInfo::Restore(metadata) => metadata.cloud_provider,
-        coven::CodeInfo::Pairing(pairing) => pairing.metadata.cloud_provider,
-        coven::CodeInfo::Invite(invite) => invite.metadata.cloud_provider,
-    };
+    let provider = info.metadata().cloud_provider;
     if !providers.contains(&provider) {
         return Err(DecodeCodeError::ProviderUnavailable(provider));
     }
@@ -49,16 +45,27 @@ pub fn decode_code_info(
 pub enum CodeS3Key {
     /// The library's provider takes no S3 key.
     Unused,
-    /// The code holds it, as every S3 invite and an S3 pairing's QR code do.
-    InCode,
+    /// bae has it: every S3 invite and an S3 pairing's QR code hold it, and a
+    /// saved restore code can have it saved beside it.
+    Held,
     /// The person types it.
     Typed,
 }
 
 impl CodeS3Key {
+    /// For a code the person scanned or typed.
     pub fn of(metadata: &coven::CodeMetadata) -> Self {
-        match metadata.cloud_provider {
-            coven::CloudProvider::S3 if metadata.carries_s3_key => Self::InCode,
+        Self::on(metadata.cloud_provider, metadata.carries_s3_key)
+    }
+
+    /// For a restore code saved in the person's keychain.
+    pub fn of_saved(saved: &coven::SavedRestoreCode) -> Self {
+        Self::on(saved.location.provider(), saved.has_s3_credentials)
+    }
+
+    fn on(provider: coven::CloudProvider, held: bool) -> Self {
+        match provider {
+            coven::CloudProvider::S3 if held => Self::Held,
             coven::CloudProvider::S3 => Self::Typed,
             coven::CloudProvider::Dropbox
             | coven::CloudProvider::OneDrive

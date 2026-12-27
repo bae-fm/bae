@@ -94,7 +94,7 @@ enum BoardWelcome {
                             folderLabel: nil
                         ),
                         oauthAccess: .dropbox(access: .appFolder),
-                        hasS3Credentials: false
+                        s3Key: .unused
                     )
                 )
             ),

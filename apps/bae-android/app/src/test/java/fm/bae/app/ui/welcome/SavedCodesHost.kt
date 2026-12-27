@@ -4,6 +4,7 @@ import fm.bae.app.fakecore.NoJoinsHost
 import fm.bae.app.fakecore.fakeSavedCodeListing
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.BridgeBootstrapResult
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
@@ -26,11 +27,11 @@ internal val dropboxCode =
         libraryId = "saved-dropbox",
         location = BridgeStorageLocation.Dropbox(BridgeDropboxLocation.AppFolder, accountLabel = "ana@example.com", folderLabel = null),
         oauthAccess = BridgeOAuthAccess.Dropbox(BridgeDropboxAccess.APP_FOLDER),
-        hasS3Credentials = false,
+        s3Key = BridgeCodeS3Key.UNUSED,
     )
 
 /** An S3 library's saved code, with its access key saved beside it or not. */
-internal fun s3Code(hasS3Credentials: Boolean) =
+internal fun s3Code(keySaved: Boolean) =
     BridgeSavedRestoreCodeInfo(
         name = "Home Library",
         libraryId = "saved-s3",
@@ -42,7 +43,7 @@ internal fun s3Code(hasS3Credentials: Boolean) =
                 profile = null,
             ),
         oauthAccess = null,
-        hasS3Credentials = hasS3Credentials,
+        s3Key = if (keySaved) BridgeCodeS3Key.HELD else BridgeCodeS3Key.TYPED,
     )
 
 /** An entry saved in a format bae can't read. */

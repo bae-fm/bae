@@ -193,7 +193,7 @@ impl LibraryBootstrapHost for BridgeHost {
     type JoinControl = BridgeJoinControl;
 
     fn decode(&self, code: String) -> Result<BridgeCodeInfo, BridgeError> {
-        bae_gpui_bae_kit::decode_code_info(code)
+        crate::decode_app_code(code)
     }
 
     fn join_info(join: &Self::Join) -> BridgeInviteInfo {

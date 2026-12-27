@@ -63,7 +63,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         else {
             panic!("the QR code Add device shows is a pairing code");
         };
-        assert_eq!(scanned.s3_key, crate::BridgeCodeS3Key::InCode);
+        assert_eq!(scanned.s3_key, crate::BridgeCodeS3Key::Held);
         let status = app.settings().follow_add_device(added.id.clone()).unwrap();
         assert!(matches!(
             status.clone().next().await.unwrap(),

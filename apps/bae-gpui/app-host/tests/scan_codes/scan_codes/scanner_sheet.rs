@@ -247,7 +247,7 @@ fn restore_code() -> BridgeCodeInfo {
                 profile: None,
             },
             oauth_access: None,
-            s3_key: BridgeCodeS3Key::InCode,
+            s3_key: BridgeCodeS3Key::Held,
         },
     }
 }
@@ -302,7 +302,7 @@ async fn a_refused_code_says_why_and_the_camera_reads_on(cx: &mut TestAppContext
         WorkBudget::discrete("Activate the accessibility tree")
             .allow_draws(1, "GPUI draws its active accessibility tree"),
     );
-    let why = bae_gpui_bae_kit::decode_code_info(NOT_A_CODE.into())
+    let why = bae_gpui_bae_kit_services::decode_app_code(NOT_A_CODE.into())
         .unwrap_err()
         .display_error(&english())
         .unwrap()

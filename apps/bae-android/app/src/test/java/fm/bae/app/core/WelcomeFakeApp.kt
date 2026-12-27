@@ -8,6 +8,7 @@ import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.FakeWelcomeHost
 import fm.bae.app.fakecore.RunLibrary
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
@@ -56,7 +57,7 @@ class SavedCodeFakeApp : WelcomeFakeApp() {
                     libraryId = CODE_LIBRARY_ID,
                     location = codeStorage,
                     oauthAccess = null,
-                    hasS3Credentials = true,
+                    s3Key = BridgeCodeS3Key.HELD,
                 ),
             )
 

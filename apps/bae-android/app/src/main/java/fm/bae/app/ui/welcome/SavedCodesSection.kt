@@ -30,6 +30,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.settings.storageLocationLabel
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
@@ -270,7 +271,7 @@ val sceneSavedEntries =
                             folderLabel = null,
                         ),
                     oauthAccess = BridgeOAuthAccess.Dropbox(BridgeDropboxAccess.APP_FOLDER),
-                    hasS3Credentials = false,
+                    s3Key = BridgeCodeS3Key.UNUSED,
                 ),
             ),
         ),

@@ -293,7 +293,9 @@ pub struct BridgeSavedRestoreCodeInfo {
     pub location: BridgeStorageLocation,
     /// The provider sign-in restoring needs first; none on S3 and iCloud.
     pub oauth_access: Option<bae_bridge_shared::BridgeOAuthAccess>,
-    pub has_s3_credentials: bool,
+    /// Where the library's S3 key comes from: the app asks for it when the
+    /// person types it.
+    pub s3_key: crate::BridgeCodeS3Key,
 }
 #[uniffi::export]
 impl BridgeSavedRestoreCode {
@@ -307,7 +309,9 @@ impl BridgeSavedRestoreCode {
                 .location
                 .oauth_access()
                 .map(bae_bridge_shared::BridgeOAuthAccess::from_core),
-            has_s3_credentials: self.saved.has_s3_credentials,
+            s3_key: crate::BridgeCodeS3Key::from_core(bae_app_base::sync::CodeS3Key::of_saved(
+                &self.saved,
+            )),
         }
     }
 }

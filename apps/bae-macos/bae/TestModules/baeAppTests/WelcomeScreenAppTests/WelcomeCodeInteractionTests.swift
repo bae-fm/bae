@@ -767,16 +767,25 @@ extension WelcomeCodeInteractionTests {
             }
             welcome.host.bootstrapError.change { $0 = nil }
             try await welcome.withKeyFocus {
-                try welcome.press("Join")
+                try await welcome.countPress(
+                    .welcomeCode(.resumeFailedJoin),
+                    "Join",
+                    closesSheet: true
+                ) {
+                    try welcome.words()
+                        .contains(
+                            "Tell \(Codes.inviter) this code"
+                        )
+                }
+            }
+            try await welcome.withKeyFocus {
                 try await welcome.settle {
                     welcome.host.line.handOnHeld(call: "resumeJoin")
                 }
                 try await welcome.settle { try welcome.control("OK") != nil }
             }
-            #expect(
-                welcome.calls("resumeJoin")
-                    == [Codes.libraryName, Codes.libraryName]
-            )
+            // Since Join: the join alone, resumed.
+            #expect(welcome.calls("resumeJoin") == [Codes.libraryName])
             #expect(try welcome.words().contains("This invite has ended"))
         }
     }

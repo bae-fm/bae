@@ -183,7 +183,7 @@ fn metadata(key_in_code: bool) -> BridgeCodeMetadata {
             profile: None,
         },
         oauth_access: None,
-        s3_key: if key_in_code { BridgeCodeS3Key::InCode } else { BridgeCodeS3Key::Typed },
+        s3_key: if key_in_code { BridgeCodeS3Key::Held } else { BridgeCodeS3Key::Typed },
     }
 }
 

@@ -29,10 +29,7 @@ public enum BootstrapAttempt {
     public var needsS3Key: Bool {
         switch self {
         case .restoreSaved(let saved):
-            if case .s3 = saved.info.location {
-                return !saved.info.hasS3Credentials
-            }
-            return false
+            return saved.info.s3Key == .typed
         case .restore(_, let metadata), .pair(_, let metadata):
             return metadata.s3Key == .typed
         case .join, .resume:

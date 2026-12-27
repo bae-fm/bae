@@ -94,7 +94,7 @@ fun RestoreForm(
         onBack = onBack,
         modifier = modifier.countsLayout("RestoreForm"),
     ) {
-        if (step.metadata.s3Key == BridgeCodeS3Key.IN_CODE) {
+        if (step.metadata.s3Key == BridgeCodeS3Key.HELD) {
             Text(
                 text = stringResource(R.string.onboarding_s3_key_scanned),
                 style = ThemeText.detail.style,

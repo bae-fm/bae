@@ -71,3 +71,31 @@ async fn a_code_for_a_provider_the_build_cannot_use_is_refused() {
     let coven::CodeInfo::Restore(metadata) = read else { panic!("a restore code") };
     assert_eq!(crate::sync::CodeS3Key::of(&metadata), crate::sync::CodeS3Key::Typed);
 }
+
+/// A saved restore code on S3 asks for the key only when none is saved beside it.
+#[test]
+fn a_saved_code_asks_for_an_s3_key_that_is_not_saved_beside_it() {
+    let key_of = |location, has_s3_credentials| {
+        crate::sync::CodeS3Key::of_saved(&coven::SavedRestoreCode {
+            name: "Household".into(),
+            store_id: coven::StoreId(coven::IdSource::new_id(&coven::UuidIds)),
+            location,
+            has_s3_credentials,
+        })
+    };
+    let s3 = || coven::StorageConfig::S3 {
+        bucket: "music-library".into(),
+        region: "us-east-1".into(),
+        endpoint: None,
+        profile: None,
+    };
+    let cloudkit = coven::StorageConfig::CloudKit {
+        container: "iCloud.fm.bae.desktop".into(),
+        owner: "owner".into(),
+        zone: "zone".into(),
+    };
+
+    assert_eq!(key_of(s3(), true), crate::sync::CodeS3Key::Held);
+    assert_eq!(key_of(s3(), false), crate::sync::CodeS3Key::Typed);
+    assert_eq!(key_of(cloudkit, false), crate::sync::CodeS3Key::Unused);
+}

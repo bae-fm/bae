@@ -45,6 +45,7 @@ import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStorageFailure
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** A scanned code goes straight into adding this device; a typed one shows what it read first. */
@@ -204,7 +205,10 @@ class OnboardingFlowTest {
      */
     private val said = mutableListOf<SaidStates>()
 
-    private fun newFlow(restoreOver: RestoreOver? = null): OnboardingFlow {
+    private fun newFlow(
+        restoreOver: RestoreOver? = null,
+        decodeCode: (String) -> BridgeCodeInfo = { error("the test decodes no code") },
+    ): OnboardingFlow {
         val flow =
             OnboardingFlow(
                 scope,
@@ -224,6 +228,7 @@ class OnboardingFlowTest {
                     RestoreCore(::FakeBridgeCancellation, ::unfakedOpenProgress),
                     // A join under way here is for the invite's library.
                     JoinCore { BridgeJoinControl(NoHandle) },
+                    decodeCode,
                 ),
                 null,
                 restoreOver,
@@ -249,6 +254,22 @@ class OnboardingFlowTest {
 
         assertEquals("lib-9", flow.unreadable.libraryId)
         assertNull(flow.error)
+        assertEquals(enterCode, flow.step)
+    }
+
+    /** A code for a provider that this build cannot use says so in core's words, on the code screen. */
+    @Test
+    fun aCodeForAProviderTheBuildCannotUseSaysSo() {
+        val refused =
+            BridgeException.Diagnostic(
+                BridgeErrorCategory.Storage(BridgeStorageFailure.ProviderUnavailable),
+                "this build cannot use the code's provider",
+            )
+        val flow = newFlow(decodeCode = { throw refused })
+
+        flow.enter(enterCode, CODE, CodeSource.TYPED)
+
+        assertEquals(NoErrorDisplays.display(refused), flow.error)
         assertEquals(enterCode, flow.step)
     }
 
@@ -309,7 +330,7 @@ class OnboardingFlowTest {
     /** A scanned pairing code, which holds the S3 key, asks the other device to add this one at once. */
     @Test
     fun aScannedPairingCodeAsksTheOtherDeviceAtOnce() {
-        val info = pairingCode(s3Key = BridgeCodeS3Key.IN_CODE)
+        val info = pairingCode(s3Key = BridgeCodeS3Key.HELD)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
@@ -330,7 +351,7 @@ class OnboardingFlowTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(OnboardingStep.Pair(CODE, keyless.metadata, CodeEntry.NewDevice), flow.step)
 
-        val keyed = pairingCode(s3Key = BridgeCodeS3Key.IN_CODE)
+        val keyed = pairingCode(s3Key = BridgeCodeS3Key.HELD)
         flow.advance(enterCode, CODE, keyed, CodeSource.TYPED)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(OnboardingStep.Pair(CODE, keyed.metadata, CodeEntry.NewDevice), flow.step)
@@ -349,7 +370,7 @@ class OnboardingFlowTest {
         host.pairAnswer = BridgeBootstrapResult.Declined
         val flow = newFlow()
 
-        flow.advance(enterCode, CODE, pairingCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, pairingCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         val ended = flow.step as OnboardingStep.PairingEnded
@@ -360,7 +381,7 @@ class OnboardingFlowTest {
 
     @Test
     fun aScannedRestoreCodeAddsThisDeviceAtOnce() {
-        val info = restoreCode(s3Key = BridgeCodeS3Key.IN_CODE)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.HELD)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
@@ -375,7 +396,7 @@ class OnboardingFlowTest {
     /** Where a running restore stands is each state core says, as it says it. */
     @Test
     fun aRunningRestoreShowsWhereCoreSaysItStands() {
-        val info = restoreCode(s3Key = BridgeCodeS3Key.IN_CODE)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.HELD)
         val flow = newFlow()
         flow.advance(enterCode, CODE, info, CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -403,7 +424,7 @@ class OnboardingFlowTest {
 
     @Test
     fun aTypedRestoreCodeShowsWhatItReadBeforeAdding() {
-        val info = restoreCode(s3Key = BridgeCodeS3Key.IN_CODE)
+        val info = restoreCode(s3Key = BridgeCodeS3Key.HELD)
         val flow = newFlow()
 
         flow.advance(enterCode, CODE, info, CodeSource.TYPED)
@@ -502,7 +523,7 @@ class OnboardingFlowTest {
         host.setupFound = BridgeUnfinishedSetup.Restore(restore)
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
 
-        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         val running = flow.step as OnboardingStep.Running
@@ -558,7 +579,7 @@ class OnboardingFlowTest {
         val flow = newFlow()
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
 
-        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertSomethingWentWrong(flow, scannedRestore())
@@ -571,7 +592,7 @@ class OnboardingFlowTest {
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
         host.joinsFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
 
-        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(scannedRestore(), flow.step)
@@ -585,7 +606,7 @@ class OnboardingFlowTest {
         host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
         host.joinsFailure = unreadableInstallation("lib-9")
 
-        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE), CodeSource.SCANNED)
+        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(scannedRestore(), flow.step)
@@ -593,7 +614,7 @@ class OnboardingFlowTest {
         assertEquals("lib-9", flow.unreadable.libraryId)
     }
 
-    private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(s3Key = BridgeCodeS3Key.IN_CODE).metadata, CodeEntry.NewDevice)
+    private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD).metadata, CodeEntry.NewDevice)
 
     private fun assertSomethingWentWrong(
         flow: OnboardingFlow,
