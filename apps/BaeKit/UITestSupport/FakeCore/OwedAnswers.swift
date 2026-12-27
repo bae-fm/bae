@@ -152,6 +152,7 @@
         private var arrivals = 0
         private var onTheirWayNow = 0
         private var handedOnByTurn = 0
+        private var lastHandedOn: [RecordedCall] = []
         private var owedNow = 0
         private var owedBeforePullNow = 0
         private var waitingNow = 0
@@ -236,6 +237,10 @@
         /// How many answers `handOnNext` has handed on.
         var answersHandedOn: Int { lock.withLock { handedOnByTurn } }
 
+        /// The last ten calls and reads that `handOnNext` answered, the
+        /// latest last.
+        var lastAnswered: [RecordedCall] { lock.withLock { lastHandedOn } }
+
         /// Whether the fake owes nothing and every answer it handed on has been
         /// taken.
         public var isSettled: Bool {
@@ -247,9 +252,9 @@
         @discardableResult
         public func handOnNext() -> Bool {
             let handed: (() -> Void)? = locking {
-                if let resume = takeOwedRead(where: { !held.contains($0) }) {
-                    handedOnByTurn += 1
-                    return resume
+                if let read = takeOwedRead(where: { !held.contains($0) }) {
+                    countTurn(of: read.answered)
+                    return read.resume
                 }
                 let waiting = parked.enumerated()
                     .filter { isOwed($0.element) }
@@ -261,8 +266,8 @@
                     })
                 else { return nil }
                 onTheirWayNow += 1
-                handedOnByTurn += 1
                 let call = parked.remove(at: next.offset)
+                countTurn(of: RecordedCall(call.name, call.arguments))
                 recount()
                 return {
                     call.command?.changeWaits(by: -1)
@@ -689,15 +694,23 @@
         /// `matches`, counts it on its way, and returns what hands it to its
         /// reader. Call under the lock.
         private func takeOwedRead(where matches: (String) -> Bool)
-            -> (() -> Void)?
+            -> (answered: RecordedCall, resume: () -> Void)?
         {
             for read in reads where matches(read.name) {
-                guard let resume = read.takeOwed() else { continue }
+                guard let open = read.openRead, let resume = read.takeOwed()
+                else { continue }
                 onTheirWayNow += 1
                 recount()
-                return resume
+                return (open.subscription, resume)
             }
             return nil
+        }
+
+        /// Counts a turn that `handOnNext` gave to `answered`. Call under the
+        /// lock.
+        private func countTurn(of answered: RecordedCall) {
+            handedOnByTurn += 1
+            lastHandedOn = lastHandedOn.suffix(9) + [answered]
         }
 
         /// Whether the line owes `call` its answer now: a call that waits for
@@ -782,7 +795,7 @@
         @discardableResult
         public func handOn(read name: String) -> Bool {
             let handed = locking {
-                takeOwedRead { $0 == name }
+                takeOwedRead { $0 == name }?.resume
             }
             handed?()
             return handed != nil

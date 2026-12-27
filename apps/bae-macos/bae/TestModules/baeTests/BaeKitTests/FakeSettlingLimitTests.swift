@@ -52,7 +52,11 @@ struct FakeSettlingLimitTests {
         }
 
         #expect(limit.current() < ContinuousClock.now)
-        #expect(limit.atTheEnd("busy").contains("more than 1 answers"))
+        let looping = try #require(line.openReads.first).subscription
+        #expect(
+            limit.atTheEnd("busy")
+                .hasSuffix("the last of them to \(looping), \(looping)")
+        )
         try await reader.value
         read.cancel()
     }

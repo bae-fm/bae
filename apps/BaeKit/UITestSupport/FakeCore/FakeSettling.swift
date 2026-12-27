@@ -59,14 +59,13 @@
 
             /// What the failure of a wait that ran out says the app was
             /// doing: `busy`, and, once the wait handed on more answers than
-            /// it takes, that too, with the calls and reads that wait in the
-            /// fake, to show what the app keeps asking for.
+            /// it takes, that too, with the last calls and reads answered,
+            /// which show what the app keeps asking for.
             public func atTheEnd(_ busy: String) -> String {
                 guard askedWithoutEnd else { return busy }
-                let waiting = (line.waitingCalls + line.waitingReads)
-                    .map(\.description)
+                let last = line.lastAnswered.map(\.description)
                 return
-                    "\(busy); the wait had handed on more than \(mostAnswers) answers, more than a wait takes, and these calls and reads waited in the fake: \(waiting.joined(separator: ", "))"
+                    "\(busy); the wait had handed on more than \(mostAnswers) answers, more than a wait takes, the last of them to \(last.joined(separator: ", "))"
             }
 
             private var askedWithoutEnd: Bool {
