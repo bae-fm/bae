@@ -120,6 +120,13 @@ impl Failures {
         }
     }
 
+    /// Shows that an action ran on no release: each stopped offering it before core's write.
+    fn show_nothing_changed(&self, cx: &mut App) {
+        let strings = self.strings.read(cx);
+        let line = text!(strings, Core, "ui.storage.nothing_changed").into_owned();
+        self.report(DisplayError { offers_retry: false, ..DisplayError::new(line) }, cx);
+    }
+
     fn report(&self, error: DisplayError, cx: &mut App) {
         self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, self.title.clone(), cx));
     }
@@ -211,11 +218,9 @@ where
             let Some(folder) = runner.chosen(chosen, window, cx) else { return };
             runner.remember_folder(&folder, window, cx);
             let failures = runner.export_failures(window, cx);
-            asked.accept(cx, move |release_ids, cx| {
-                let outputs = runner.services.outputs.clone();
-                runner.queue(release_ids, failures, cx, move |release, cx| {
-                    outputs.read(cx).enqueue_export(release, &folder)
-                });
+            let outputs = runner.services.outputs.clone();
+            runner.queue(asked.into_release_ids(), failures, cx, move |release, cx| {
+                outputs.read(cx).enqueue_export(release, &folder)
             });
         });
         self.ask_for_folder(FilePanel::output_directory(folder), answer, window, cx);
@@ -342,19 +347,16 @@ where
         let runner = self.clone();
         let failures = self.transfer_failures(window, cx);
         let confirm: WindowAction = Rc::new(move |_, cx| {
-            let runner = runner.clone();
-            let failures = failures.clone();
-            asked.clone().accept(cx, move |release_ids, cx| {
-                let moving =
-                    runner.services.release_editor.clone().move_releases_to_cloud(release_ids);
-                let take = |outcome, failures: &Failures, cx: &mut App| match outcome {
-                    BridgeUploadReleasesOutcome::Complete { .. } => {}
-                    BridgeUploadReleasesOutcome::Partial { refusals, .. } => {
-                        failures.show_refusals(&refusals, cx)
-                    }
-                };
-                runner.call_then(moving, failures, take, cx);
-            });
+            let release_ids = asked.clone().into_release_ids();
+            let moving = runner.services.release_editor.clone().move_releases_to_cloud(release_ids);
+            let take = |outcome: BridgeUploadReleasesOutcome, failures: &Failures, cx: &mut App| {
+                if outcome.release_ids.is_empty() && outcome.refusals.is_empty() {
+                    failures.show_nothing_changed(cx);
+                } else {
+                    failures.show_refusals(&outcome.refusals, cx);
+                }
+            };
+            runner.call_then(moving, failures.clone(), take, cx);
         });
         let alert = move_to_cloud_confirmation(self.services.strings.read(cx), confirm);
         self.services.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
@@ -369,11 +371,7 @@ where
             if steps.is_empty() {
                 return;
             }
-            let runner = runner.clone();
-            let failures = failures.clone();
-            asked.clone().accept(cx, move |release_ids, cx| {
-                runner.unpin(release_ids, steps, failures, cx);
-            });
+            runner.unpin(asked.clone().into_release_ids(), steps, failures.clone(), cx);
         });
         let alert = unpin_confirmation(&pending, &self.services.strings, answered, cx);
         self.services.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
@@ -398,7 +396,12 @@ where
             )
             .await
         };
-        self.call(unpinning, failures, cx);
+        let take = |unpinned: Option<Vec<String>>, failures: &Failures, cx: &mut App| {
+            if unpinned.is_some_and(|unpinned| unpinned.is_empty()) {
+                failures.show_nothing_changed(cx);
+            }
+        };
+        self.call_then(unpinning, failures, take, cx);
     }
 
     fn move_to_this_device(&self, asked: Asked, window: &mut Window, cx: &mut App) {
@@ -406,11 +409,14 @@ where
         let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             let Some(folder) = runner.chosen(chosen, window, cx) else { return };
             let failures = runner.transfer_failures(window, cx);
-            asked.accept(cx, move |release_ids, cx| {
-                let editor = runner.services.release_editor.clone();
-                let moving = editor.move_releases_to_this_device(release_ids, folder);
-                runner.call(moving, failures, cx);
-            });
+            let editor = runner.services.release_editor.clone();
+            let moving = editor.move_releases_to_this_device(asked.into_release_ids(), folder);
+            let take = |queued: Vec<String>, failures: &Failures, cx: &mut App| {
+                if queued.is_empty() {
+                    failures.show_nothing_changed(cx);
+                }
+            };
+            runner.call_then(moving, failures, take, cx);
         });
         self.ask_for_folder(FilePanel::directory(None), answer, window, cx);
     }

@@ -5354,10 +5354,9 @@ of releases to storage records one move of all the files of each release,
 each release in its own write, reading none of the files
 ([coven §17.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#173-staging-a-file)).
 The app names each release that can't move by its album's title, with why it
-can't, and the rest move; of a release the library no longer has, the app says
-only why. When coven refuses a release's move, the app shows coven's reason. No
-row of bae's changes, so no release shows a transition on the way. coven
-uploads each file, checking every chunk it
+can't, and the rest move. When coven refuses a release's move, the app shows
+coven's reason. No row of bae's changes, so no release shows a transition on
+the way. coven uploads each file, checking every chunk it
 sends against the hashes the import's read recorded, and once the last is
 stored one write of coven's switches them all to storage. So other devices
 see the release local until its last file lands, and never half uploaded.
@@ -5528,10 +5527,14 @@ queues a move with no storage rather than refusing it. The Storage Manager's
 selection offers an action when every selected release does, and only
 cancelling when a selected release is moving or its move failed. The desktop menu waits for the current selection's actions before offering them. When
 the selection holds exactly one release the list shows, the inspector shows it
-and the Unpin alert names its album's title. An action on the selection acts on
-each release the person picked, refusing one it can't act on (a release that
-someone deleted meanwhile, or one in the wrong state for the action), and the
-person sees each refusal. A release in a download is the download queue's
+and the Unpin alert names its album's title. The write that moves releases to
+storage, unpins them or queues them to move to this device runs on each release
+the person picked that still offers the action, and passes over the rest: a
+release that someone deleted meanwhile, one that is moving or whose move
+failed, one whose place no longer allows the action, and for a move to storage
+each release once no storage is connected. When the write runs on no release,
+the app says "Nothing changed. This action no longer applies to what you
+chose." A release in a download is the download queue's
 entry for it (§4.3, §4.4), a pin or a move-to-this-device, ended in the write
 that changes its files, so the entry and coven's change commit together and the
 release never shows a download its files have finished.
@@ -5763,9 +5766,7 @@ arrives and never go back as a file lands; a download that failed, was held or
 was dropped counts none of its file. Its rate is what it has moved since it
 began over the time since. Unpinning removes the release's files from this device in the same write, with room in the cache or not: the pinned whole copy, any cached chunks and the partial download a pin left go once the write has committed, nothing else is evicted, and playing the release again reads from storage. It also ends any request coven still holds to
 keep them here ([coven §17.8](https://github.com/bae-fm/coven/blob/main/spec/coven.md#178-cache-and-pinning)); unpinning a selection is one write for
-all its releases, and one that is gone or holds no files is named while the
-rest unpin. coven has nothing to remove for a file only this device holds, so
-unpinning a local release leaves its files here and refuses nothing.
+the releases that still offer Unpin (§4.2).
 
 Unpin asks first while the device's `ask_before_unpinning` setting is on, in
 both apps and everywhere Unpin is offered: the desktop apps' Storage sheet
@@ -5803,12 +5804,11 @@ the selection. Cancel closes the folder picker and leaves the queue as it was.
 Each release she selects goes in a folder of its own below it, named for the
 release's source folder, so two releases that both hold `01.flac` do not
 collide; a release with no source folder name fails its entry. One request
-queues the whole selection in the download queue (§4.3), in one write: a
-release already waiting or downloading needs nothing, a failed pin's entry
-becomes this move-to-this-device in its place, and the write refuses a release
-someone deleted meanwhile, while the rest queue and the person sees the
-refusal. A local release queues too: coven refuses its move when the move runs,
-and the entry fails with coven's reason. The
+queues in the download queue (§4.3), in one write, the releases of the
+selection that still offer the move (§4.2): a release already waiting or
+downloading needs nothing, and a failed pin's entry becomes this
+move-to-this-device in its place. When coven refuses a release's move as it
+runs, the entry fails with coven's reason. The
 queue makes them local one release at a time, in the order asked, and its
 pause, cancel, retry and restarts are the pins': pausing stops the download
 that is running at once and its entry stays queued; resuming starts it again
@@ -10157,13 +10157,12 @@ opens the inspector, and another one closes it. The inspector shows, and the
 storage actions act on, a selected release only while the list holds it: a
 release that finishes uploading out of the Local list, no longer matches the
 filter, or is deleted leaves the inspector and the actions' targets as it
-leaves the list, including while an action's confirmation or folder prompt is
-open. On Windows and Linux, bae reads the list's selection again when the
-person accepts a prompt. Another filter, search or selection ends the pending
-action. Otherwise bae acts on the confirmed releases that the list still
-shows, while their current selection permits the action. A new sort lists the
-same releases, so it ends no pending action, and a Select All that bae still
-reads goes on. A new sort drops a Shift range or an arrow key's move that bae
+leaves the list. An action that asks first, or that opens a folder or save
+prompt, runs on the releases that the actions' targets named when it asked. For
+Move to cloud, Unpin and Move to This Mac or This computer, core passes over
+the ones that no longer offer the action (§4.2). A new sort lists the same
+releases, so a Select All that bae still reads goes on. A new sort drops a
+Shift range or an arrow key's move that bae
 still reads, since the answer depends on the order.
 
 **The Storage manager's inspector** shows the release's files and its entries

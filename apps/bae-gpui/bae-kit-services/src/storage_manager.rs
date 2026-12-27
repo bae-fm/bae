@@ -28,7 +28,6 @@ type ExtendBeside =
 type Position = Answer<Option<u64>>;
 type OpenQueue<T> = Box<dyn Fn() -> Arc<PulledValues<Option<T>>>>;
 type SelectIds = Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>;
-type ValidatedAction = Box<dyn FnOnce(Vec<String>)>;
 
 #[derive(Clone, Debug)]
 pub struct StorageListRequest {
@@ -170,15 +169,6 @@ pub struct StorageQueues {
     pub outputs: Option<BridgeReleaseQueueRun>,
 }
 
-/// The targets the person saw when a confirmation or folder prompt opened.
-#[derive(Clone)]
-pub struct PendingStorageAction {
-    selection: Rc<()>,
-    /// None for an export or a release's save, which every release allows.
-    action: Option<BridgeReleaseStorageAction>,
-    targets: Vec<String>,
-}
-
 /// The request whose rows the list shows, and the one asked for since.
 struct ListRequests {
     /// The request of the rows on screen, which each read about the list's releases passes to
@@ -256,10 +246,8 @@ pub struct StorageManagerStore {
     request_identity: Rc<()>,
     selected: BTreeSet<String>,
     picked: Option<Picked>,
-    selection_identity: Rc<()>,
     answer: SelectionAnswer,
     ids_read: Option<IdsRead>,
-    confirming: Option<(PendingStorageAction, ValidatedAction)>,
 }
 
 impl StorageManagerStore {
@@ -276,10 +264,8 @@ impl StorageManagerStore {
             request_identity: Rc::new(()),
             selected: BTreeSet::new(),
             picked: None,
-            selection_identity: Rc::new(()),
             answer: SelectionAnswer::Unanswered { sole: None },
             ids_read: None,
-            confirming: None,
         }
     }
 
@@ -656,41 +642,6 @@ impl StorageManagerStore {
         }
     }
 
-    pub fn begin_action(&self, action: BridgeReleaseStorageAction) -> Option<PendingStorageAction> {
-        self.held_selection()?.actions.contains(&action).then(|| self.pending(Some(action)))?
-    }
-
-    /// The selection an export or a release's save is about to write.
-    pub fn begin_output(&self) -> Option<PendingStorageAction> {
-        self.pending(None)
-    }
-
-    fn pending(&self, action: Option<BridgeReleaseStorageAction>) -> Option<PendingStorageAction> {
-        Some(PendingStorageAction {
-            selection: self.selection_identity.clone(),
-            action,
-            targets: self.held_selection()?.release_ids.clone(),
-        })
-    }
-
-    /// Ask core again after returning from a prompt. Apply the action only
-    /// to targets the person confirmed that still allow it.
-    pub fn confirm_action(
-        &mut self,
-        pending: PendingStorageAction,
-        on_valid: impl FnOnce(Vec<String>) + 'static,
-        cx: &Context<Self>,
-    ) {
-        if !Rc::ptr_eq(&pending.selection, &self.selection_identity) {
-            return;
-        }
-        if self.open.is_none() {
-            return;
-        }
-        self.confirming = Some((pending, Box::new(on_valid)));
-        self.reopen_selection(cx);
-    }
-
     pub fn suspend(&mut self, cx: &mut Context<Self>) {
         self.invalidate_selection();
         // No read follows the selection now, so no release is known to be in a list.
@@ -739,26 +690,19 @@ impl StorageManagerStore {
         reads
     }
 
-    /// End what waits on the list or the selection as they are: a read of the releases to
-    /// select, and an action whose confirmation or folder prompt is open.
-    fn end_pending_actions(&mut self) {
-        self.ids_read = None;
-        self.confirming = None;
-        self.selection_identity = Rc::new(());
-    }
-
     /// End what waits on the list as it was, for a request for another list. A list of the same
     /// releases in another order ends only the read of a Shift range, which follows that order.
     fn end_what_another_list_ends(&mut self, same_releases: bool) {
         if !same_releases {
-            self.end_pending_actions();
+            self.ids_read = None;
         } else if matches!(self.ids_read, Some(IdsRead::Range { .. })) {
             self.ids_read = None;
         }
     }
 
+    /// End the read of the releases to select, and wait for core's answer about the selection.
     fn invalidate_selection(&mut self) {
-        self.end_pending_actions();
+        self.ids_read = None;
         self.await_answer();
     }
 
@@ -789,7 +733,6 @@ impl StorageManagerStore {
             Err(error) => {
                 drop(open.selection_read.stop());
                 self.answer = SelectionAnswer::Unanswered { sole: None };
-                self.confirming = None;
                 (self.on_error)(error);
             }
         }
@@ -805,26 +748,11 @@ impl StorageManagerStore {
                     &self.answer,
                     SelectionAnswer::Answered(last) if *last == answer
                 );
-                if let Some((pending, apply)) = self.confirming.take() {
-                    if let Some(held) = answer.held.as_ref().filter(|held| {
-                        pending.action.is_none_or(|action| held.actions.contains(&action))
-                    }) {
-                        let targets: Vec<_> = pending
-                            .targets
-                            .into_iter()
-                            .filter(|id| held.release_ids.contains(id))
-                            .collect();
-                        if !targets.is_empty() {
-                            apply(targets);
-                        }
-                    }
-                }
                 self.answer = SelectionAnswer::Answered(answer);
                 return if changed { Delivery::Changed } else { Delivery::Unchanged };
             }
             Ok(_) => return Delivery::Stale,
             Err(error) => {
-                self.confirming = None;
                 self.answer = SelectionAnswer::Unanswered { sole: None };
                 (self.on_error)(error);
             }

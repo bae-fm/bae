@@ -7,13 +7,15 @@ use crate::BridgeTransfers;
 use bae_bridge_shared::BridgeError;
 
 forward! { BridgeTransfers: save this => {
-    /// Unpin the releases, every one in one write.
-    fn unpin_releases(release_ids: Vec<String>) -> () {
+    /// Unpin the releases that still offer Unpin, every one in one write, and
+    /// return them.
+    fn unpin_releases(release_ids: Vec<String>) -> Vec<String> {
         Ok(this.library.transfers().unpin_releases(&release_ids).await?)
     }
 
-    /// Move the releases to the cloud, each release in its own write. The
-    /// outcome names each release that did not move, with why.
+    /// Move the releases that still offer Upload to the cloud, each release in
+    /// its own write. The outcome names the releases that move, and each one
+    /// that could not, with why.
     fn upload_releases(release_ids: Vec<String>) -> BridgeUploadReleasesOutcome {
         this.library
             .transfers()
@@ -98,12 +100,12 @@ forward! { BridgeTransfers: read this => {
 
 #[cfg(desktop)]
 forward! { BridgeTransfers: save this => {
-    /// Queue the uploaded releases of a selection to be moved to this device into
-    /// the folder at `folder`, each in a folder of its own below it named
-    /// for the release: coven downloads each release's files there, one
-    /// release at a time, then one write switches the release to this
-    /// device only.
-    fn move_releases_to_this_device(release_ids: Vec<String>, folder: Vec<u8>) -> () {
+    /// Queue the releases of a selection that still offer Move to This Device
+    /// to be moved into the folder at `folder`, each in a folder of its own
+    /// below it named for the release, and return them: coven downloads each
+    /// release's files there, one release at a time, then one write switches
+    /// the release to this device only.
+    fn move_releases_to_this_device(release_ids: Vec<String>, folder: Vec<u8>) -> Vec<String> {
         let folder = bae_bridge_shared::from_app::path(folder)?;
         Ok(this.library.transfers().move_releases_to_this_device(release_ids, &folder).await?)
     }

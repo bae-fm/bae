@@ -261,21 +261,18 @@ coven::write!(
 "#
 );
 
-// Queue to move to this device into `target_dir`, in the order of the JSON
-// array `releases`, each release the library holds, turning a failed entry
-// into this move in its place.
+// Queue the release `release` to move to this device into `target_dir`,
+// turning a failed entry into this move in its place.
 #[cfg(desktop)]
 coven::write!(
-    QueueMovesToThisDevice(created_at: i64, releases: &'p str, target_dir: Vec<u8>),
+    QueueMoveToThisDevice(created_at: i64, release: &'p str, target_dir: Vec<u8>),
     r#"
     INSERT INTO download_queue
         (release_id, created_at, file_count, total_size, state, kind, target_dir)
-    SELECT requested.value, :created_at, storage.file_count, storage.total_size,
+    SELECT storage.release_id, :created_at, storage.file_count, storage.total_size,
            'queued', 'move_to_this_device', :target_dir
-    FROM json_each(:releases) AS requested
-    JOIN @bae_records::release_storage::ReleaseStorage AS storage
-      ON storage.release_id = requested.value
-    ORDER BY requested.key
+    FROM @bae_records::release_storage::ReleaseStorage AS storage
+    WHERE storage.release_id = :release
     ON CONFLICT (release_id) DO UPDATE SET state = 'queued', category = NULL, error = NULL,
         file_count = excluded.file_count, total_size = excluded.total_size,
         kind = 'move_to_this_device', target_dir = excluded.target_dir

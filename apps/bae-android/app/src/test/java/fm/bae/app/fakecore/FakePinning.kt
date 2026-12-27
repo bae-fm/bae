@@ -147,11 +147,13 @@ internal class FakePinning(
             run()
         }
 
-    fun unpin(releaseIds: List<String>) =
+    fun unpin(releaseIds: List<String>): List<String> {
         change(PinCall.UnpinReleases(releaseIds)) {
             releaseIds.forEach(::checkOffered)
             releaseIds.forEach { pinned[it] = false }
         }
+        return releaseIds
+    }
 
     private fun checkOffered(releaseId: String) = check(releaseId in titles) { "$releaseId is not offered to pin" }
 

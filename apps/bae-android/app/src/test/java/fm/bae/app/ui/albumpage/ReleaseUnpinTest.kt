@@ -30,6 +30,10 @@ import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class ReleaseUnpinTest {
+    private companion object {
+        val NOTHING_CHANGED = DisplayError("nothing changed")
+    }
+
     @Test
     fun aSettingThatCantBeSavedLeavesTheReleasePinned() {
         val handle = RecordingHandle(settingFailure = BridgeException.Diagnostic(BridgeErrorCategory.Internal, "disk full"))
@@ -43,11 +47,24 @@ class ReleaseUnpinTest {
         assertEquals(DisplayError("couldn't unpin", "disk full"), unpin.error)
     }
 
+    @Test
+    fun anUnpinThatRanOnNoReleaseSaysSo() {
+        val handle = RecordingHandle(unpinned = emptyList())
+        val unpin = unpin(handle)
+
+        unpin.unpin("rel-1", stopAsking = false)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf("unpin rel-1"), handle.calls)
+        assertEquals(NOTHING_CHANGED, unpin.error)
+    }
+
     private fun unpin(handle: RecordingHandle) =
         ReleaseUnpin(
             appHandle = handle,
             errors = TestErrorDisplays,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            nothingChanged = NOTHING_CHANGED,
         )
 
     private data object TestErrorDisplays : ErrorDisplays {
@@ -61,13 +78,16 @@ class ReleaseUnpinTest {
     }
 
     private class RecordingHandle(
-        settingFailure: BridgeException,
+        settingFailure: BridgeException? = null,
+        /** What an unpin answers in place of the releases it was asked about, when a test sets it. */
+        unpinned: List<String>? = null,
         val calls: MutableList<String> = mutableListOf(),
     ) : FakeAppHandle(settings = RecordingSettings(calls, settingFailure)) {
         private val area =
             object : FakeTransfers() {
-                override suspend fun unpinReleases(releaseIds: List<String>) {
+                override suspend fun unpinReleases(releaseIds: List<String>): List<String> {
                     calls.add("unpin ${releaseIds.joinToString()}")
+                    return unpinned ?: releaseIds
                 }
             }
 
@@ -76,11 +96,11 @@ class ReleaseUnpinTest {
 
     private class RecordingSettings(
         private val calls: MutableList<String>,
-        private val settingFailure: BridgeException,
+        private val settingFailure: BridgeException?,
     ) : FakeSettings() {
         override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
             calls.add("ask $enabled")
-            throw settingFailure
+            settingFailure?.let { throw it }
         }
     }
 }

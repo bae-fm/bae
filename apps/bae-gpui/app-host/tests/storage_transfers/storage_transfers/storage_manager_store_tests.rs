@@ -1,23 +1,21 @@
-use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection,
     BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
 };
-use bae_gpui_bae_kit_services::{
-    ReleaseEditor, StorageInspector, StorageListRequest, StorageManagerStore,
-};
+use bae_gpui_bae_kit_services::{StorageInspector, StorageListRequest, StorageManagerStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeReleaseEditor, FakeStorage, OwedAnswers};
+use bae_gpui_fake_core::{FakeStorage, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, ForegroundExecutor, TestAppContext};
+use gpui::{AppContext, TestAppContext};
 
 use crate::storage_fixtures::{request, selection, storage_row};
 
 #[gpui::test]
-fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContext) {
+fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let storage = FakeStorage::new(line.clone());
     let count = UnansweredCount::default();
@@ -41,8 +39,6 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
     });
     storage.selection_read().owe(Ok(selection(&["rel-1"], &["rel-1"])));
     settling.wait(cx, |_| 0).unwrap();
-    let prompt = manager
-        .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
     let old_inspector = storage.inspector_read();
     line.hold("storage_ids");
     manager.update(cx, |store, cx| store.select_all(cx));
@@ -66,9 +62,6 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
     }));
     line.release("storage_ids");
     settling.wait(cx, |_| count.value()).unwrap();
-    let upload = enqueue_upload(line.clone(), cx.update(|cx| cx.foreground_executor().clone()));
-    manager.update(cx, |store, cx| store.confirm_action(prompt, upload, cx));
-    settling.wait(cx, |_| count.value()).unwrap();
     assert!(inspector.read_with(cx, |store, _| store.release().is_none()));
     let active = line.snapshot();
     assert_eq!(
@@ -80,9 +73,8 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
         1
     );
     assert_eq!(line.calls().iter().filter(|call| call.name.ends_with("_queue")).count(), 3);
-    assert!(line.call_count("upload_releases") == 0);
 
-    WorkBudget::discrete("Change the storage filter with a prompt open")
+    WorkBudget::discrete("Change the storage filter as its releases are read")
         .allow_draws(0, "The model opens no window")
         .check(&work.take())
         .unwrap();
@@ -390,7 +382,7 @@ fn sole_release_stays_through_a_sort_and_a_search(cx: &mut TestAppContext) {
 
     test.manager.read_with(cx, |store, _| {
         assert_eq!(store.sole_release(), Some("rel-1"));
-        assert!(store.begin_action(BridgeReleaseStorageAction::Upload).is_some());
+        assert!(store.held_selection().is_some());
     });
     assert_eq!(test.calls("subscribe_storage_selection"), selection_reads);
 
@@ -399,7 +391,7 @@ fn sole_release_stays_through_a_sort_and_a_search(cx: &mut TestAppContext) {
 
     test.manager.read_with(cx, |store, _| {
         assert_eq!(store.sole_release(), Some("rel-1"));
-        assert!(store.begin_action(BridgeReleaseStorageAction::Upload).is_none());
+        assert!(store.held_selection().is_none());
     });
     assert_eq!(test.calls("subscribe_storage_selection").len(), selection_reads.len() + 1);
     test.answer(cx, &["rel-1"], &[]);
@@ -429,10 +421,10 @@ fn a_failed_selection_read_drops_the_sole_release(cx: &mut TestAppContext) {
     test.check("Drop the storage inspector's release when its read fails");
 }
 
-/// Another sort lists the same releases, so Select All and an accepted prompt still apply. A Shift
-/// range follows the list's order, so the sort ends its read.
+/// Another sort lists the same releases, so Select All still applies. A Shift range follows the
+/// list's order, so the sort ends its read.
 #[gpui::test]
-fn another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt(cx: &mut TestAppContext) {
+fn another_sort_ends_a_range_and_keeps_select_all(cx: &mut TestAppContext) {
     let test = ManagerTest::listing(cx);
     test.select(cx, &["rel-1"]);
     test.answer(cx, &["rel-1"], &["rel-1"]);
@@ -446,18 +438,6 @@ fn another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt(cx: &mu
     test.manager.read_with(cx, |store, _| {
         assert_eq!(store.selected(), &BTreeSet::from(["rel-1".into()]));
     });
-    let prompt = test
-        .manager
-        .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
-    let accepted: Rc<RefCell<Vec<String>>> = Rc::default();
-    let acted = accepted.clone();
-    test.manager.update(cx, |store, cx| {
-        store.confirm_action(prompt, move |ids| acted.borrow_mut().extend(ids), cx);
-    });
-    test.open(cx, by_size(BridgeStorageFilter::All, ""));
-    test.answer(cx, &["rel-1"], &["rel-1"]);
-    assert_eq!(*accepted.borrow(), ["rel-1"]);
-
     test.line.hold("storage_ids");
     test.manager.update(cx, |store, cx| store.select_all(cx));
     test.open(cx, request(BridgeStorageFilter::All));
@@ -466,15 +446,4 @@ fn another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt(cx: &mu
     test.manager.read_with(cx, |store, _| assert_eq!(store.selected().len(), 3));
     test.answer(cx, &["rel-1", "rel-2", "rel-3"], &["rel-1", "rel-2", "rel-3"]);
     test.check("Sort the storage list while the selection waits");
-}
-
-fn enqueue_upload(line: OwedAnswers, foreground: ForegroundExecutor) -> impl FnOnce(Vec<String>) {
-    let editor = Arc::new(FakeReleaseEditor::new(line));
-    move |ids| {
-        foreground
-            .spawn(async move {
-                editor.move_releases_to_cloud(ids).await.unwrap();
-            })
-            .detach()
-    }
 }

@@ -17,7 +17,7 @@ pub trait Downloads: Send + Sync + 'static {
     fn unpin_releases(
         self: Arc<Self>,
         release_ids: Vec<String>,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + Send + 'static;
     /// Pause or resume the download queue. Pausing stops the running download at once and leaves
     /// it queued; resuming continues a pin from the bytes it kept, and starts a move to this
     /// device again from its start.
@@ -66,7 +66,10 @@ impl Downloads for AppHandleDownloads {
         self.transfers.clone().queue_pin_releases(release_ids).await
     }
 
-    async fn unpin_releases(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
+    async fn unpin_releases(
+        self: Arc<Self>,
+        release_ids: Vec<String>,
+    ) -> Result<Vec<String>, BridgeError> {
         self.transfers.clone().unpin_releases(release_ids).await
     }
 

@@ -78,6 +78,10 @@
         /// The releases core refuses to move to the cloud, and why, when a
         /// test sets it; the others move.
         public let uploadRefusals = Recorded<[BridgeRefusedUpload]>([])
+        /// Whether each release a command names stopped offering its action
+        /// before core's write, so the command runs on none, when a test sets
+        /// it.
+        public let storageActionsRunOnNothing = Recorded(false)
         /// The streams the app last opened of the values of each file it
         /// uploads or downloads to keep, and of what moves to this device,
         /// which a test feeds.
@@ -443,27 +447,33 @@
                 "uploadReleases",
                 String(reflecting: releaseIds)
             ) {
+                if storageActionsRunOnNothing.value {
+                    return BridgeUploadReleasesOutcome(
+                        releaseIds: [],
+                        refusals: []
+                    )
+                }
                 let refusals = uploadRefusals.value
                 let refused = Set(refusals.map(\.releaseId))
                 let moved = releaseIds.filter { !refused.contains($0) }
                 for id in moved { storageChanged(id) }
-                let receipt = BridgeUploadReceipt(releaseIds: moved)
-                guard !refusals.isEmpty else {
-                    return .complete(receipt: receipt)
-                }
-                return .partial(
-                    receipt: moved.isEmpty ? nil : receipt,
+                return BridgeUploadReleasesOutcome(
+                    releaseIds: moved,
                     refusals: refusals
                 )
             }
         }
 
-        public override func unpinReleases(releaseIds: [String]) async throws {
+        public override func unpinReleases(releaseIds: [String]) async throws
+            -> [String]
+        {
             try await line.cancellableWrite(
                 "unpinReleases",
                 String(reflecting: releaseIds)
             ) {
+                if storageActionsRunOnNothing.value { return [] }
                 for id in releaseIds { storageChanged(id) }
+                return releaseIds
             }
         }
 
@@ -519,16 +529,18 @@
             public override func moveReleasesToThisDevice(
                 releaseIds: [String],
                 folder: Data
-            ) async throws {
+            ) async throws -> [String] {
                 let destination = URL(
                     filePathBytes: folder,
                     isDirectory: false
                 )
-                try await line.cancellableWrite(
+                return try await line.cancellableWrite(
                     "moveReleasesToThisDevice",
                     "\(releaseIds), \(destination.path)"
                 ) {
+                    if storageActionsRunOnNothing.value { return [] }
                     for id in releaseIds { storageChanged(id) }
+                    return releaseIds
                 }
             }
 

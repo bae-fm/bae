@@ -137,12 +137,12 @@ async fn test_multiple_releases_independent_completion() {
 }
 
 // ---------------------------------------------------------------------------
-// With no storage set up, coven accepts the move and holds it until storage
-// is connected. Only the apps' Upload action waits for storage.
+// With no storage set up, no release offers Upload, so the command moves
+// nothing.
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn test_move_to_cloud_without_storage_is_accepted_and_waits() {
+async fn test_move_to_cloud_without_storage_moves_nothing() {
     let tmp = TestFolder::new();
     // No storage connected, so the sync loop is NOT running.
     let (mgr, _cloud) = setup_manager(&tmp).await;
@@ -166,11 +166,7 @@ async fn test_move_to_cloud_without_storage_is_accepted_and_waits() {
         .upload_releases(std::slice::from_ref(&release_id))
         .await
         .expect("the batch reports its outcome");
-    let bae_transfers::UploadReleasesOutcome::Complete { receipt } = result else {
-        panic!("coven accepts the move with no storage set up");
-    };
-    assert_eq!(receipt.release_ids, vec![release_id.clone()]);
-    // Nothing is stored until storage is connected, so the release stays on one device.
+    assert!(result.release_ids.is_empty() && result.refusals.is_empty(), "{result:?}");
     assert_eq!(crate::release_storage(&db, &release_id).await, ReleaseStorageState::OnOneDevice);
 }
 

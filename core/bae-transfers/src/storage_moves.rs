@@ -3,20 +3,14 @@
 //! write.
 
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+use bae_store::statement_rows;
 use bae_store::DbError;
 use bae_store::Store;
 use bae_store::WriteContext;
 use bae_store::WriteError;
-use bae_store::{statement_row, statement_rows};
+use bae_types::release_storage::ReleaseStorageAction;
 
-// Whether the library holds the release `release`.
-coven::read!(
-    ReleaseHeld(release: String) { held: bool },
-    r#"
-    SELECT EXISTS (SELECT 1 FROM @bae_records::records::fragments::ReleaseAlbum AS release
-                   WHERE release.release_id = :release) AS held
-"#
-);
+use crate::storage_actions::offering_on;
 
 // The coven files of a release's files, in their ids' order.
 coven::read!(
@@ -29,18 +23,10 @@ coven::read!(
 "#
 );
 
-/// Whether the library holds `release_id`, read in `sql`.
-fn release_held_on(sql: &WriteContext<'_>, release_id: &str) -> Result<bool, DbError> {
-    Ok(statement_row(sql, &ReleaseHeldParams { release: release_id.to_string() })?.held)
-}
-
 /// Why [`move_release_to_cloud`] or coven refused the write that moves a
 /// release's files to the cloud. The refused write changes nothing.
 #[derive(Debug, thiserror::Error)]
 pub enum StorageMoveRefusal {
-    /// No such release is in the library.
-    #[error("the release is not in the library")]
-    Missing,
     /// The release holds no files.
     #[error("the release has no files")]
     NoFiles,
@@ -54,10 +40,10 @@ pub enum StorageMoveRefusal {
 
 impl TypedError for StorageMoveRefusal {
     fn record(&self, fields: &mut ErrorFields) {
-        fields.kind(error_kind!(self, StorageMoveRefusal { Missing, NoFiles, Coven }));
+        fields.kind(error_kind!(self, StorageMoveRefusal { NoFiles, Coven }));
         match self {
             Self::Coven(error) => error.record(fields),
-            Self::Missing | Self::NoFiles => {}
+            Self::NoFiles => {}
         }
     }
 }
@@ -65,60 +51,59 @@ impl TypedError for StorageMoveRefusal {
 /// Why a write that moves a release's files to the cloud did not commit.
 pub type StorageMoveError = WriteError<StorageMoveRefusal>;
 
-/// Move every file of `release_id` to the cloud, in one write, as one move,
-/// and return how many files it moved. coven reads no original now, since
-/// each upload checks the bytes it sends against the hashes the import's read
-/// recorded, and switches the release's files to the cloud together once all
-/// are stored, changing no row. coven refuses the move when any file can't
-/// move, and the write then changes nothing. With no storage set up, coven
-/// accepts the move and uploads once storage is connected.
-pub async fn move_release_to_cloud(
+/// [`move_release_on`] in one write, for a release the person confirmed:
+/// `None` when the release no longer offers Upload, and the write then changes
+/// nothing.
+pub(crate) async fn move_offered_release_to_cloud(
     store: &Store,
     release_id: String,
-) -> Result<u32, StorageMoveError> {
+) -> Result<Option<u32>, StorageMoveError> {
     store
         .write(move |sql| {
-            if !release_held_on(&sql, &release_id)? {
-                return Err(WriteError::Refused(StorageMoveRefusal::Missing));
+            let asked = std::slice::from_ref(&release_id);
+            if offering_on(&sql, asked, ReleaseStorageAction::Upload)?.is_empty() {
+                return Ok(None);
             }
-            let files = release_files_on(&sql, &release_id)?;
-            if files.is_empty() {
-                return Err(WriteError::Refused(StorageMoveRefusal::NoFiles));
-            }
-            let count = u32::try_from(files.len()).expect("a release's files fit a u32");
-            sql.move_to_cloud(files.into_iter().map(coven::MoveFile::User).collect()).map_err(
-                |error| match error {
-                    coven::DbError::FileAbsent { .. }
-                    | coven::DbError::NotThisDevice { .. }
-                    | coven::DbError::NotDeviceOnlyHere { .. }
-                    | coven::DbError::FileInMove { .. } => {
-                        WriteError::Refused(StorageMoveRefusal::Coven(Box::new(error)))
-                    }
-                    error => error.into(),
-                },
-            )?;
-            Ok(count)
+            move_release_on(&sql, &release_id).map(Some)
         })
         .await
 }
 
-/// Why a release of a selection did not unpin.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UnpinRefusal {
-    /// No such release is in the library.
-    Missing,
-    /// The release holds no files.
-    NoFiles,
+/// [`move_release_on`] in one write, whether or not the release offers Upload,
+/// for a test that queues uploads: with no storage set up they wait, as they do
+/// after the person disconnects storage.
+#[cfg(any(test, feature = "test-utils"))]
+pub async fn move_release_to_cloud(
+    store: &Store,
+    release_id: String,
+) -> Result<u32, StorageMoveError> {
+    store.write(move |sql| move_release_on(&sql, &release_id)).await
 }
 
-/// What one write unpinning a selection did.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Unpinned {
-    /// Each release whose pins were released, in the selection's order, with
-    /// how many files it holds.
-    pub unpinned: Vec<(String, u32)>,
-    /// Each release that could not unpin, with why. It changed nothing.
-    pub refused: Vec<(String, UnpinRefusal)>,
+/// Move every file of `release_id` to the cloud, as one move, and return how
+/// many files it moved. coven reads no original now, since each upload checks
+/// the bytes it sends against the hashes the import's read recorded, and
+/// switches the release's files to the cloud together once all are stored,
+/// changing no row. coven refuses the move when any file can't move, and the
+/// write then changes nothing.
+fn move_release_on(sql: &WriteContext<'_>, release_id: &str) -> Result<u32, StorageMoveError> {
+    let files = release_files_on(sql, release_id)?;
+    if files.is_empty() {
+        return Err(WriteError::Refused(StorageMoveRefusal::NoFiles));
+    }
+    let count = u32::try_from(files.len()).expect("a release's files fit a u32");
+    sql.move_to_cloud(files.into_iter().map(coven::MoveFile::User).collect()).map_err(|error| {
+        match error {
+            coven::DbError::FileAbsent { .. }
+            | coven::DbError::NotThisDevice { .. }
+            | coven::DbError::NotDeviceOnlyHere { .. }
+            | coven::DbError::FileInMove { .. } => {
+                WriteError::Refused(StorageMoveRefusal::Coven(Box::new(error)))
+            }
+            error => error.into(),
+        }
+    })?;
+    Ok(count)
 }
 
 /// Unpin every file of `release_id`, as [`unpin_releases`] does for a
@@ -137,32 +122,27 @@ fn release_files_on(
     Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.file).collect())
 }
 
-/// Unpin the files of every release of `release_ids`, in one write: coven
-/// removes each file's copies from this device in that write, the pinned
-/// whole copy and any cached chunks alike, and the partial download a pin
-/// left. Nothing else is evicted, whatever room the budget has, and coven has
-/// nothing to remove for a file on one device only. No transition is shown
-/// on the way. A release that is gone or holds no files is named with why and
-/// changes nothing; the rest unpin.
-pub async fn unpin_releases(store: &Store, release_ids: Vec<String>) -> Result<Unpinned, DbError> {
+/// Unpin the files of each release of `release_ids` that still offers Unpin,
+/// in one write, and return each with how many files it holds, in the
+/// selection's order: coven removes each file's copies from this device in
+/// that write, the pinned whole copy and any cached chunks alike, and the
+/// partial download a pin left. Nothing else is evicted, whatever room the
+/// budget has, and coven has nothing to remove for a file on one device only.
+/// No transition is shown on the way.
+pub async fn unpin_releases(
+    store: &Store,
+    release_ids: Vec<String>,
+) -> Result<Vec<(String, u32)>, DbError> {
     store
         .write(move |sql| {
-            let mut outcome = Unpinned { unpinned: Vec::new(), refused: Vec::new() };
-            for release_id in release_ids {
-                if !release_held_on(&sql, &release_id)? {
-                    outcome.refused.push((release_id, UnpinRefusal::Missing));
-                    continue;
-                }
+            let mut unpinned = Vec::new();
+            for release_id in offering_on(&sql, &release_ids, ReleaseStorageAction::Unpin)? {
                 let files = release_files_on(&sql, &release_id)?;
-                if files.is_empty() {
-                    outcome.refused.push((release_id, UnpinRefusal::NoFiles));
-                    continue;
-                }
                 let count = u32::try_from(files.len()).expect("a release's files fit a u32");
                 sql.unpin(&files)?;
-                outcome.unpinned.push((release_id, count));
+                unpinned.push((release_id, count));
             }
-            Ok(outcome)
+            Ok(unpinned)
         })
         .await
 }

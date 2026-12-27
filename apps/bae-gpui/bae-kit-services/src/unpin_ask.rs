@@ -29,21 +29,22 @@ impl UnpinAsk {
         }
     }
 
-    pub async fn run<Save, Unpin>(
+    pub async fn run<Save, Unpin, Unpinned>(
         steps: &[UnpinStep],
         mut stop_asking: impl FnMut() -> Save,
         mut unpin: impl FnMut() -> Unpin,
-    ) -> Result<(), BridgeError>
+    ) -> Result<Option<Unpinned>, BridgeError>
     where
         Save: Future<Output = Result<(), BridgeError>>,
-        Unpin: Future<Output = Result<(), BridgeError>>,
+        Unpin: Future<Output = Result<Unpinned, BridgeError>>,
     {
+        let mut unpinned = None;
         for step in steps {
             match step {
                 UnpinStep::StopAsking => stop_asking().await?,
-                UnpinStep::Unpin => unpin().await?,
+                UnpinStep::Unpin => unpinned = Some(unpin().await?),
             }
         }
-        Ok(())
+        Ok(unpinned)
     }
 }

@@ -415,26 +415,36 @@ pub(crate) fn cancel_queued_release_on<P: QueuedPayload>(
 }
 
 /// Queue to move to this device into `target_dir`, in the order given, each of
-/// `release_ids`, in one write that decides which. The write skips one waiting
-/// or downloading and turns one whose download failed into this
-/// move-to-this-device in its place. The write names each one the library no
-/// longer holds. Whether coven moves a release's files is coven's to say when
-/// the move runs: it refuses a file not in the cloud, and the entry fails
-/// with its reason.
+/// `release_ids` that still offers Move to This Device, in one write that
+/// decides which, and return the releases it queued. The write skips one that
+/// already waits in the download queue and turns one whose download failed
+/// into this move-to-this-device in its place. Whether coven moves a release's
+/// files is coven's to say when the move runs: it refuses a file not in the
+/// cloud, and the entry fails with its reason.
 #[cfg(desktop)]
 pub(crate) fn enqueue_moves_to_this_device_on(
     sql: &WriteContext<'_>,
     release_ids: &[String],
     target_dir: &std::path::Path,
     created_at: i64,
-) -> Result<ReleasesQueued, DbError> {
-    let release_ids = serde_json::Value::from(release_ids.to_vec()).to_string();
-    let added = sql.run(&writes::QueueMovesToThisDeviceParams {
-        created_at,
-        releases: &release_ids,
-        target_dir: coven::path_bytes(target_dir),
-    })? > 0;
-    Ok(ReleasesQueued { added, missing: missing_releases_on(sql, &release_ids)? })
+) -> Result<Vec<String>, DbError> {
+    let offered = crate::storage_actions::offering_on(
+        sql,
+        release_ids,
+        bae_types::release_storage::ReleaseStorageAction::MoveToThisDevice,
+    )?;
+    let mut queued = Vec::with_capacity(offered.len());
+    for release_id in offered {
+        let rows = sql.run(&writes::QueueMoveToThisDeviceParams {
+            created_at,
+            release: &release_id,
+            target_dir: coven::path_bytes(target_dir),
+        })?;
+        if rows > 0 {
+            queued.push(release_id);
+        }
+    }
+    Ok(queued)
 }
 
 /// Empty the export and save queue and let it run: what the library opens

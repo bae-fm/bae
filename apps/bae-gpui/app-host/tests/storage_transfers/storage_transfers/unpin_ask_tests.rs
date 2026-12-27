@@ -38,7 +38,7 @@ async fn ticked_box_turns_the_setting_off_and_then_unpins(_cx: &mut TestAppConte
     let selected = actions.selected(&["a", "b"], BridgeReleaseStorageAction::Unpin);
     actions.run_on(BridgeReleaseStorageAction::Unpin, selected.targets());
     actions.stage.input("Tick the box", |window| window.click("alert-suppression"));
-    actions.accept_prompt("Unpin", "alert-answer-0", &selected);
+    actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
     assert_eq!(
         actions.calls(UNPINNING),
         [RecordedCall::new("set_ask_before_unpinning", "false"), unpinned(r#"["a", "b"]"#)]

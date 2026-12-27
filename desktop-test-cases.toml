@@ -1327,13 +1327,6 @@ reason = "A Mac app takes its language as it starts, and the Windows and Linux a
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::accepted_prompt_acts_on_the_releases_the_list_still_has",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::filter_change_invalidates_pending_action_and_inspector",
-]
-reason = "The Windows and Linux app reads the list's selection again when the person accepts a prompt, and the Mac app sends core the releases that the prompt named."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::folder_that_cannot_be_saved_shows_why_and_still_exports",
 ]
 reason = "The Mac keeps the last export folder in UserDefaults, which reports no failed write, and the Windows and Linux app writes the folder to a file."
@@ -4442,7 +4435,7 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::anotherSortEndsARangeAndKeepsSelectAll",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_ends_a_range_and_keeps_select_all",
 ]
 reason = "The Mac's store keeps no action, so its tests check a Shift range and Select All, in the store and in the window."
 
@@ -5105,6 +5098,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::filter_change_drops_the_inspectors_release",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_text_that_another_write_replaced_shows_the_stored_value",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_once_the_sent_text_is_answered",
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",

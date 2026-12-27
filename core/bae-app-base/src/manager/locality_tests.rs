@@ -398,7 +398,8 @@ async fn unpinning_a_selection_releases_every_pin() {
     }
 
     let ids: Vec<String> = pinned.iter().map(|(release, _)| release.clone()).collect();
-    transfers.unpin_releases(&ids).await.unwrap();
+    assert_eq!(transfers.unpin_releases(&ids).await.unwrap(), ids);
+    assert!(transfers.unpin_releases(&ids).await.unwrap().is_empty(), "none offers Unpin now");
 
     for (release, file) in &pinned {
         assert!(
@@ -408,8 +409,8 @@ async fn unpinning_a_selection_releases_every_pin() {
     }
 }
 
-/// Unpinning a release whose files are on this device only refuses nothing:
-/// coven has nothing to remove for such a file, and its original stays.
+/// A release whose files are on this device only offers no Unpin, so unpinning
+/// it changes nothing, and its original stays.
 #[tokio::test]
 async fn unpinning_a_local_release_leaves_its_files_here() {
     let (test, temp_dir) = setup_test_manager().await;
@@ -424,8 +425,9 @@ async fn unpinning_a_local_release_leaves_its_files_here() {
     )
     .await;
 
-    transfers.unpin_releases(std::slice::from_ref(&release.id)).await.unwrap();
+    let ran = transfers.unpin_releases(std::slice::from_ref(&release.id)).await.unwrap();
 
+    assert!(ran.is_empty());
     let file = release_files(manager, &release.id).await.remove(0);
     assert!(!file.stored);
     assert_eq!(
@@ -740,11 +742,10 @@ async fn a_move_to_this_device_passes_over_a_release_already_queued() {
     assert_eq!(rows[0].op.payload, bae_transfers::DownloadRequest::Pin, "the pin is still queued");
 }
 
-/// A move to this device of a local release queues like any other: coven
-/// refuses a file not in the cloud when the move runs, the entry fails with
-/// coven's reason, and the release's original stays where it was.
+/// A local release offers no Move to This Device, so a move asked of one is
+/// passed over: nothing is queued, and its original stays where it was.
 #[tokio::test]
-async fn a_move_to_this_device_of_a_local_release_fails_with_covens_refusal() {
+async fn a_move_to_this_device_of_a_local_release_is_passed_over() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let release = insert_local_release_with_files(
@@ -757,15 +758,14 @@ async fn a_move_to_this_device_of_a_local_release_fails_with_covens_refusal() {
     .await;
     let folder = temp_dir.create_folder("local");
 
-    let error = move_to_this_device_and_wait(
-        &manager.transfers,
-        std::slice::from_ref(&release.id),
-        &folder,
-    )
-    .await
-    .expect_err("coven refuses a file not in the cloud");
+    let queued = manager
+        .transfers
+        .move_releases_to_this_device(vec![release.id.clone()], &folder)
+        .await
+        .unwrap();
 
-    assert!(error.contains("is not in the cloud"), "coven's refusal says why: {error}");
+    assert!(queued.is_empty());
+    assert!(download_queue_now(manager).await.rows.is_empty());
     let file = release_files(manager, &release.id).await.remove(0);
     assert_eq!(
         manager.records.read_release_file(file.file, &bae_util::test_files::lease()).await.unwrap(),

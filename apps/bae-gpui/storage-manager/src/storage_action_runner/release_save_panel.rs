@@ -106,9 +106,7 @@ where
         let preset = self.picker.read(cx).chosen().id.clone();
         let runner = self.runner.clone();
         let failures = runner.export_failures(window, cx);
-        self.asked.clone().accept(cx, move |release_ids, cx| {
-            runner.queue_saves(release_ids, folder, preset, failures, cx);
-        });
+        runner.queue_saves(self.asked.clone().into_release_ids(), folder, preset, failures, cx);
         self.close(window, cx);
     }
 

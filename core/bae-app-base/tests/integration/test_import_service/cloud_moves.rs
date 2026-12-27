@@ -64,10 +64,7 @@ async fn assert_on_this_device(f: &ImportFixture, release_id: &str, folder: &Pat
 /// which checks it may move first.
 async fn move_to_cloud(f: &ImportFixture, release_id: &str) {
     let outcome = f.library.transfers().upload_releases(&[release_id.to_string()]).await.unwrap();
-    assert!(
-        matches!(outcome, bae_transfers::UploadReleasesOutcome::Complete { .. }),
-        "the release moves: {outcome:?}"
-    );
+    assert_eq!(outcome.release_ids, [release_id], "the release moves: {outcome:?}");
 }
 
 /// Drain the release's move and find every file stored, each row still on

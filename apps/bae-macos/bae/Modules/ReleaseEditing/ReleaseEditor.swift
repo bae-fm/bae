@@ -152,11 +152,12 @@ public final class ReleaseEditor: Observable {
                 try await handle.transfers().uploadReleases(releaseIds: $0)
             },
             moveReleasesToThisDevice: {
-                try await handle.transfers()
+                let queued = try await handle.transfers()
                     .moveReleasesToThisDevice(
                         releaseIds: $0,
                         folder: $1.pathBytes
                     )
+                if queued.isEmpty { throw StorageActionDidNothing() }
             },
             deleteRelease: {
                 try await handle.albums().deleteRelease(releaseId: $0)
@@ -283,22 +284,20 @@ public final class ReleaseEditor: Observable {
     /// Move Local releases to Cloud. While core admits each, its row reads
     /// the transfer running; once admitted, its files waiting in the queue.
     /// When core refuses releases, throws `RefusedUploads`, whose alert names
-    /// each by its album and says why.
+    /// each by its album and says why. When no release offered the move any
+    /// longer, throws `StorageActionDidNothing`.
     public func moveReleasesToCloud(_ releaseIds: [String]) async throws {
-        switch try await moveReleasesToCloudAction(releaseIds) {
-        case .complete:
-            return
-        case .partial(_, let refusals):
-            let shown = refusals.compactMap { refusal -> DisplayError? in
-                guard let error = DisplayError(refusal.error) else {
-                    return nil
-                }
-                guard let title = refusal.albumTitle else { return error }
-                return error.addingContext(title)
-            }
-            if let joined = DisplayError.joining(shown) {
-                throw RefusedUploads(shown: joined)
-            }
+        let outcome = try await moveReleasesToCloudAction(releaseIds)
+        if outcome.releaseIds.isEmpty && outcome.refusals.isEmpty {
+            throw StorageActionDidNothing()
+        }
+        let shown = outcome.refusals.compactMap { refusal -> DisplayError? in
+            guard let error = DisplayError(refusal.error) else { return nil }
+            guard let title = refusal.albumTitle else { return error }
+            return error.addingContext(title)
+        }
+        if let joined = DisplayError.joining(shown) {
+            throw RefusedUploads(shown: joined)
         }
     }
 

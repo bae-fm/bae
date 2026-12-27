@@ -233,6 +233,10 @@ struct StorageManagerActionTests {
 /// The alerts, questions and panels of the row menu's actions, and the
 /// actions on several releases.
 extension StorageManagerActionTests {
+    /// What the alert says when core ran a confirmed action on no release.
+    private static let nothingChanged =
+        "Nothing changed. This action no longer applies to what you chose."
+
     @Test("An action that core refuses opens an alert over the window")
     func errorReportedToThisWindowOpensItsAlertHere() async throws {
         try await StorageManagerFixture.open { run, table in
@@ -257,6 +261,69 @@ extension StorageManagerActionTests {
                     words.contains { $0.contains("Test pin refusal") },
                     "\(words)"
                 )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Unpin that runs on no release says so")
+    func anActionThatRanOnNoReleaseSaysSo() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                run.handle.fakeTransfers.storageActionsRunOnNothing.change {
+                    $0 = true
+                }
+                try await Self.openMenu(ofRow: 2, run, table)
+                try await run.chooseInMenu("Unpin")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let unpin = try run.button("Unpin", of: panel)
+                let over = try await run.overBudget(
+                    .storageManager(.refuseUnpin),
+                    settling: "the alert to show",
+                    until: {
+                        // The question's sheet gives way to the alert's.
+                        run.window.attachedSheet.map { $0 !== panel } == true
+                    }
+                ) {
+                    HostedInput.press(unpin)
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains(Self.nothingChanged), "\(words)")
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Move to cloud that runs on no release says so")
+    func aMoveToCloudThatRanOnNoReleaseSaysSo() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                run.handle.fakeTransfers.storageActionsRunOnNothing.change {
+                    $0 = true
+                }
+                try await Self.openMenu(ofRow: 0, run, table)
+                try await run.chooseInMenu("Move to cloud")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let move = try run.button("Move to cloud", of: panel)
+                let over = try await run.overBudget(
+                    .storageManager(.refuseMoveToCloud),
+                    settling: "the alert to show",
+                    until: {
+                        run.window.attachedSheet.map { $0 !== panel } == true
+                    }
+                ) {
+                    HostedInput.press(move)
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains(Self.nothingChanged), "\(words)")
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

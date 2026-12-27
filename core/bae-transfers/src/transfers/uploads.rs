@@ -5,11 +5,6 @@ use super::*;
 use bae_diagnostics::{LocalId, TelemetryEvent};
 use tracing::{error, info};
 
-#[derive(Debug)]
-pub struct UploadReceipt {
-    pub release_ids: Vec<String>,
-}
-
 /// A release one upload command refused to move, and why.
 #[derive(Debug)]
 pub struct RefusedUpload {
@@ -20,25 +15,23 @@ pub struct RefusedUpload {
     pub error: bae_diagnostics::UiError,
 }
 
+/// What one upload command did with a selection. A release of it that no
+/// longer offers Upload is in neither list, and both are empty when none did.
 #[derive(Debug)]
-pub enum UploadReleasesOutcome {
-    Complete {
-        receipt: UploadReceipt,
-    },
-    /// `refusals` are in the selection's order.
-    Partial {
-        receipt: Option<UploadReceipt>,
-        refusals: Vec<RefusedUpload>,
-    },
+pub struct UploadReleasesOutcome {
+    /// The releases whose files now move, in the selection's order.
+    pub release_ids: Vec<String>,
+    /// The releases that could not move, in the selection's order.
+    pub refusals: Vec<RefusedUpload>,
 }
 
 impl Transfers {
-    /// Move Local releases to Cloud, each release of the selection in a write
-    /// of its own, as one move of its own: no release shows a transition on
-    /// the way. Empty and duplicate selections are invalid commands. A
-    /// release that cannot move changes nothing, and the method returns it
-    /// with its album's title and the reason, beside the durable receipt for
-    /// the releases that moved. When coven refused the move, the reason is
+    /// Move the releases of the selection that still offer Upload to the cloud,
+    /// each in a write of its own, as one move of its own: no release shows a
+    /// transition on the way. Empty and duplicate selections are invalid
+    /// commands. A release that cannot move changes nothing, and the method
+    /// returns it with its album's title and the reason, beside the releases
+    /// that moved. When coven refused the move, the reason is
     /// coven's. Once a move finishes, coven no longer reads the user's
     /// original; the source file itself remains untouched.
     pub async fn upload_releases(
@@ -62,7 +55,8 @@ impl Transfers {
         let mut admitted_release_ids = Vec::with_capacity(release_ids.len());
         for (release_id, moved) in self.move_releases(release_ids).await? {
             match moved {
-                Ok(file_count) => {
+                Ok(None) => info!(%release_id, "release no longer offers a move to the cloud"),
+                Ok(Some(file_count)) => {
                     info!(%release_id, "release move to the cloud queued");
                     self.record_telemetry(TelemetryEvent::StorageTransferCompleted {
                         action: ReleaseStorageAction::Upload,
@@ -82,11 +76,10 @@ impl Transfers {
             }
         }
 
-        let receipt = (!admitted_release_ids.is_empty())
-            .then_some(UploadReceipt { release_ids: admitted_release_ids });
         if failures.is_empty() {
-            return Ok(UploadReleasesOutcome::Complete {
-                receipt: receipt.expect("a non-empty successful command has a receipt"),
+            return Ok(UploadReleasesOutcome {
+                release_ids: admitted_release_ids,
+                refusals: Vec::new(),
             });
         }
         let refused_ids: Vec<&str> =
@@ -100,19 +93,19 @@ impl Transfers {
                 error: bae_diagnostics::UiError::of(error.category(), &error),
             })
             .collect();
-        Ok(UploadReleasesOutcome::Partial { receipt, refusals })
+        Ok(UploadReleasesOutcome { release_ids: admitted_release_ids, refusals })
     }
 
     /// Move each release of `release_ids` to the cloud in a write of its own,
     /// in the selection's order, and return each release with how many files
-    /// it moved or why it did not move. The writes run to their end on a task
+    /// it moved, none when it no longer offers Upload, or why it did not move. The writes run to their end on a task
     /// of their own, so a dismissed view leaves no release of the selection
     /// unmoved. Once the library starts closing, the releases not yet moved
     /// fail as closed.
     async fn move_releases(
         &self,
         release_ids: &[String],
-    ) -> Result<Vec<(String, Result<u32, TransferError>)>, TransferError> {
+    ) -> Result<Vec<(String, Result<Option<u32>, TransferError>)>, TransferError> {
         const OPERATION: &str = "move releases to the cloud";
         let store = self.store.clone();
         let release_ids = release_ids.to_vec();
@@ -125,9 +118,12 @@ impl Transfers {
                         let moved = if closing.is_cancelled() {
                             Err(bae_diagnostics::TasksClosed(OPERATION).into())
                         } else {
-                            crate::storage_moves::move_release_to_cloud(&store, release_id.clone())
-                                .await
-                                .map_err(TransferError::from)
+                            crate::storage_moves::move_offered_release_to_cloud(
+                                &store,
+                                release_id.clone(),
+                            )
+                            .await
+                            .map_err(TransferError::from)
                         };
                         moves.push((release_id, moved));
                     }
@@ -138,12 +134,12 @@ impl Transfers {
             .await?
     }
 
-    /// Move one release's files to the cloud, as a selection of one, for a
-    /// test that sets one up.
+    /// Move one release's files to the cloud for a test that sets one up, with
+    /// storage connected or not.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn upload_release(&self, release_id: &str) -> Result<(), TransferError> {
-        let moves = self.move_releases(std::slice::from_ref(&release_id.to_string())).await?;
-        moves.into_iter().try_for_each(|(_, moved)| moved.map(|_| ()))
+        crate::storage_moves::move_release_to_cloud(&self.store, release_id.to_string()).await?;
+        Ok(())
     }
 
     /// Test-only observability: how many upload entries a release's files still have

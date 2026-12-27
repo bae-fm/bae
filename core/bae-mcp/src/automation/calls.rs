@@ -343,18 +343,12 @@ impl Automation {
                     AutomationReleaseStorageAction::Upload,
                     "upload",
                 )?;
-                let outcome =
+                let mut outcome =
                     self.transfers.upload_releases(std::slice::from_ref(&release_id)).await?;
-                match outcome {
-                    bae_transfers::UploadReleasesOutcome::Complete { .. } => {}
-                    bae_transfers::UploadReleasesOutcome::Partial {
-                        receipt: None,
-                        mut refusals,
-                    } => return Err(refusals.remove(0).error.into()),
-                    bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(_), .. } => {
-                        unreachable!("one release cannot be both admitted and refused")
-                    }
+                if let Some(refusal) = outcome.refusals.pop() {
+                    return Err(refusal.error.into());
                 }
+                require_run(&release_id, &outcome.release_ids, "upload")?;
                 Ok(AutomationStorageActionOutcome::UploadQueued { release_id })
             }
             AutomationStorageAction::Pin => {
@@ -372,7 +366,9 @@ impl Automation {
                     AutomationReleaseStorageAction::Unpin,
                     "unpin",
                 )?;
-                self.transfers.unpin_releases(std::slice::from_ref(&release_id)).await?;
+                let unpinned =
+                    self.transfers.unpin_releases(std::slice::from_ref(&release_id)).await?;
+                require_run(&release_id, &unpinned, "unpin")?;
                 Ok(AutomationStorageActionOutcome::Unpinned { release_id })
             }
             AutomationStorageAction::MoveToThisDevice { destination_dir } => {
@@ -384,12 +380,14 @@ impl Automation {
                 )?;
                 // The move-to-this-device joins the download queue rather than running
                 // inline, as the Storage Manager's Move to this device does.
-                self.transfers
+                let queued = self
+                    .transfers
                     .move_releases_to_this_device(
                         vec![release_id.clone()],
                         std::path::Path::new(&destination_dir),
                     )
                     .await?;
+                require_run(&release_id, &queued, "detach audio")?;
                 Ok(AutomationStorageActionOutcome::MoveToThisDeviceQueued { release_id })
             }
             AutomationStorageAction::Cancel => {

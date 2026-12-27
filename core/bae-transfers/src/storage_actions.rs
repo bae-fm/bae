@@ -1,6 +1,7 @@
 //! What a release's storage offers its person, decided in SQL from where its
 //! files are: a fragment every read of a release's storage state spreads.
 
+use bae_store::{statement_rows, DbError, WriteContext};
 use bae_types::release_storage::ReleaseStorageAction;
 
 /// The storage actions a release, or every release of a selection, offers,
@@ -98,4 +99,40 @@ impl ReleaseStorageActions {
             transitioning: self.transitioning,
         }
     }
+}
+
+// The releases of `releases`, a JSON array of ids, that offer the action
+// `action` names, in the array's order. A release whose only action is Cancel
+// offers none.
+coven::read!(
+    ReleasesOffering(releases: String, action: String) { release: String },
+    r#"
+    SELECT actions.actions_release_id AS release
+    FROM json_each(:releases) AS asked
+    JOIN @crate::storage_actions::ReleaseStorageActions AS actions
+      ON actions.actions_release_id = asked.value
+    WHERE NOT actions.cancel_only
+      AND CASE :action
+              WHEN 'upload' THEN actions.can_upload
+              WHEN 'pin' THEN actions.can_pin
+              WHEN 'unpin' THEN actions.can_unpin
+              WHEN 'move_to_this_device' THEN actions.can_move_to_this_device
+          END
+    ORDER BY asked.key
+    "#
+);
+
+/// The releases of `release_ids` that still offer `action`, in their order,
+/// read in the write that runs it: a release the person confirmed can stop
+/// offering the action before that write.
+pub(crate) fn offering_on(
+    sql: &WriteContext<'_>,
+    release_ids: &[String],
+    action: ReleaseStorageAction,
+) -> Result<Vec<String>, DbError> {
+    let statement = ReleasesOfferingParams {
+        releases: serde_json::Value::from(release_ids.to_vec()).to_string(),
+        action: action.key().to_string(),
+    };
+    Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.release).collect())
 }

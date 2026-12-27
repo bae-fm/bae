@@ -9,12 +9,13 @@ pub trait ReleaseEditor: Send + Sync + 'static {
         self: Arc<Self>,
         release_ids: Vec<String>,
     ) -> impl Future<Output = Result<BridgeUploadReleasesOutcome, BridgeError>> + Send + 'static;
-    /// Queue the releases to move to this device into a folder of their own each below `folder`.
+    /// Queue the releases to move to this device into a folder of their own each below
+    /// `folder`, and answer with the ones queued.
     fn move_releases_to_this_device(
         self: Arc<Self>,
         release_ids: Vec<String>,
         folder: PathBuf,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + Send + 'static;
 }
 
 impl ReleaseEditor for BridgeTransfers {
@@ -29,7 +30,7 @@ impl ReleaseEditor for BridgeTransfers {
         self: Arc<Self>,
         release_ids: Vec<String>,
         folder: PathBuf,
-    ) -> Result<(), BridgeError> {
+    ) -> Result<Vec<String>, BridgeError> {
         BridgeTransfers::move_releases_to_this_device(self, release_ids, path_bytes(&folder)).await
     }
 }

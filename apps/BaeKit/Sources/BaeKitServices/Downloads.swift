@@ -79,7 +79,9 @@ public final class Downloads: Sendable, Observable {
                 try await handle.transfers().queuePinReleases(releaseIds: $0)
             },
             unpinReleases: {
-                try await handle.transfers().unpinReleases(releaseIds: $0)
+                let unpinned = try await handle.transfers()
+                    .unpinReleases(releaseIds: $0)
+                if unpinned.isEmpty { throw StorageActionDidNothing() }
             },
             setDownloadsPaused: {
                 try await handle.transfers().setDownloadsPaused(paused: $0)

@@ -58,9 +58,7 @@ pub use storage_moves::StorageMoveError;
 pub use transfers::pin_transfer::{TransferProgress, TransferProgressFeed};
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub use transfers::saved_credits;
-pub use transfers::{
-    RefusedUpload, SaveIoError, TransferError, Transfers, UploadReceipt, UploadReleasesOutcome,
-};
+pub use transfers::{RefusedUpload, SaveIoError, TransferError, Transfers, UploadReleasesOutcome};
 pub use upload_progress::UploadBar;
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

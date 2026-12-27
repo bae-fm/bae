@@ -174,8 +174,8 @@ pub use storage_folder_browser::{
     StorageFolderProvider, StorageFolderWork,
 };
 pub use storage_manager::{
-    PendingStorageAction, StorageListRequest, StorageManagerReads, StorageManagerStore,
-    StorageQueues, StorageSelectionQuery,
+    StorageListRequest, StorageManagerReads, StorageManagerStore, StorageQueues,
+    StorageSelectionQuery,
 };
 pub use storage_reads::{ReleaseFilesReader, SelectedFile, StorageInspector, StorageReads};
 pub use storage_setup::{

@@ -38,8 +38,8 @@ async fn refused_release_of_a_batch_shows_its_reason(_cx: &mut TestAppContext) {
         error: BridgeError::diagnostic(category, detail),
     };
     let mut actions = Actions::open(|_, editor| {
-        editor.upload = Some(Ok(BridgeUploadReleasesOutcome::Partial {
-            receipt: None,
+        editor.upload = Some(Ok(BridgeUploadReleasesOutcome {
+            release_ids: Vec::new(),
             refusals: vec![
                 refused(
                     "a",
@@ -60,7 +60,7 @@ async fn refused_release_of_a_batch_shows_its_reason(_cx: &mut TestAppContext) {
     let selected = actions.selected(&["a", "b"], BridgeReleaseStorageAction::Upload);
     actions.run_on(BridgeReleaseStorageAction::Upload, selected.targets());
     assert!(actions.calls(&["upload_releases"]).is_empty());
-    actions.accept_prompt("Confirm the move", "alert-answer-0", &selected);
+    actions.stage.input("Confirm the move", |window| window.click("alert-answer-0"));
     // One call moves the releases core can, and names the ones it refused.
     assert_eq!(
         actions.calls(&["upload_releases"]),
@@ -112,7 +112,7 @@ async fn move_to_this_computer_asks_for_one_folder(_cx: &mut TestAppContext) {
     assert!(actions.calls(&["move_releases_to_this_device"]).is_empty());
 
     actions.run_on(BridgeReleaseStorageAction::MoveToThisDevice, selected.targets());
-    actions.answer_panel_for("/music", &selected);
+    actions.answer_panel(Some("/music".into()));
     let folder = path_bytes(Path::new("/music"));
     assert_eq!(
         actions.calls(&["move_releases_to_this_device"]),
@@ -158,7 +158,7 @@ async fn second_export_starts_in_the_first_ones_folder(_cx: &mut TestAppContext)
     let targets = selected.targets();
     actions.stage.update("Export", move |_, window, cx| runner.export(targets, window, cx));
     assert_eq!(actions.panel(), panel_from(None));
-    actions.answer_panel_for("/exports", &selected);
+    actions.answer_panel(Some("/exports".into()));
     assert_eq!(
         actions.calls(OUTPUTS),
         [
@@ -205,7 +205,7 @@ async fn release_save_chooses_a_format_then_a_folder(_cx: &mut TestAppContext) {
     // The sheet stays, and saves nothing.
     assert!(actions.calls(OUTPUTS).is_empty());
     actions.stage.input("Continue again", |window| window.click("release-save-continue"));
-    actions.answer_panel_for("/saves", &selected);
+    actions.answer_panel(Some("/saves".into()));
     assert_eq!(
         actions.calls(OUTPUTS),
         [
@@ -241,22 +241,39 @@ async fn cancels_each_releases_transition(_cx: &mut TestAppContext) {
     actions.finish();
 }
 
+/// The line a confirmed action that core ran on no release shows.
+const RAN_ON_NOTHING: Option<&str> =
+    Some("Nothing changed. This action no longer applies to what you chose.");
+
+/// A storage runner whose core finds that each release stopped offering its action.
+async fn open_actions_that_run_on_nothing() -> Actions {
+    Actions::open(|library, editor| {
+        library.unpin_runs_on_nothing = true;
+        editor.runs_on_nothing = true;
+    })
+    .await
+}
+
 #[gpui::test]
-async fn accepted_prompt_acts_on_the_releases_the_list_still_has(_cx: &mut TestAppContext) {
-    let mut actions = Actions::open(|_, _| {}).await;
-    let selected = actions.selected(&["rel-1", "rel-2"], BridgeReleaseStorageAction::Upload);
-    actions.run_on(BridgeReleaseStorageAction::Upload, selected.targets());
-    let line = actions.stage.app.host.line.clone();
-    actions.stage.input("Confirm the move", |window| {
-        window.click("alert-answer-0");
-        // Core reads the selection again before the move, and one release has left the list.
-        assert!(line.call_count("upload_releases") == 0);
-        selected.answer_holding(&["rel-2"]);
-    });
-    assert_eq!(
-        actions.calls(&["upload_releases"]),
-        [RecordedCall::new("upload_releases", r#"["rel-2"]"#)]
-    );
-    drop(selected);
+async fn a_move_to_cloud_that_ran_on_no_release_says_so(_cx: &mut TestAppContext) {
+    let mut actions = open_actions_that_run_on_nothing().await;
+    actions.run(BridgeReleaseStorageAction::Upload, "a", "Low Tide Hours");
+    actions.stage.input("Confirm the move", |window| window.click("alert-answer-0"));
+    assert_eq!(actions.error().as_deref(), RAN_ON_NOTHING);
+    actions.finish();
+}
+
+#[gpui::test]
+async fn an_action_that_ran_on_no_release_says_so(_cx: &mut TestAppContext) {
+    let mut actions = open_actions_that_run_on_nothing().await;
+    actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
+    actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
+    assert_eq!(actions.error().as_deref(), RAN_ON_NOTHING);
+    actions.finish();
+
+    let mut actions = open_actions_that_run_on_nothing().await;
+    actions.run(BridgeReleaseStorageAction::MoveToThisDevice, "a", "Low Tide Hours");
+    actions.answer_panel(Some("/music".into()));
+    assert_eq!(actions.error().as_deref(), RAN_ON_NOTHING);
     actions.finish();
 }

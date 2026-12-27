@@ -5,12 +5,6 @@ use crate::screens::TransfersFastValueStream;
 use bae_bridge_shared::BridgeCountLabel;
 use bae_bridge_shared::BridgeError;
 
-/// The releases one upload command queued.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeUploadReceipt {
-    pub release_ids: Vec<String>,
-}
-
 /// A release one upload command refused to move, and why. Mirrors
 /// `RefusedUpload`.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -22,17 +16,15 @@ pub struct BridgeRefusedUpload {
     pub error: BridgeError,
 }
 
-/// Per-release admission outcome for one upload command.
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeUploadReleasesOutcome {
-    Complete { receipt: BridgeUploadReceipt },
-    Partial { receipt: Option<BridgeUploadReceipt>, refusals: Vec<BridgeRefusedUpload> },
-}
-
-mirror_struct! {
-    BridgeUploadReceipt = bae_transfers::UploadReceipt,
-    from_core: fn,
-    fields: { release_ids },
+/// What one upload command did with a selection. A release of it that no
+/// longer offers Upload is in neither list, and both are empty when none did.
+/// Mirrors `UploadReleasesOutcome`.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeUploadReleasesOutcome {
+    /// The releases whose files now move.
+    pub release_ids: Vec<String>,
+    /// The releases that could not move, with why.
+    pub refusals: Vec<BridgeRefusedUpload>,
 }
 
 mirror_struct! {
@@ -41,16 +33,10 @@ mirror_struct! {
     fields: { release_id, album_title, error: (BridgeError) },
 }
 
-mirror_enum! {
+mirror_struct! {
     BridgeUploadReleasesOutcome = bae_transfers::UploadReleasesOutcome,
     from_core: pub(crate) fn,
-    variants: {
-        Complete { receipt: (BridgeUploadReceipt) },
-        Partial {
-            receipt: (opt BridgeUploadReceipt),
-            refusals: (each BridgeRefusedUpload),
-        },
-    },
+    fields: { release_ids, refusals: (each BridgeRefusedUpload) },
 }
 
 /// How far uploading files have got: their bytes done of their bytes in

@@ -342,9 +342,7 @@ pub use bae_bridge_transfers::{
     BridgeQueuedRelease, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
     BridgeUploadFileState,
 };
-pub use bae_bridge_transfers::{
-    BridgeRefusedUpload, BridgeUploadReceipt, BridgeUploadReleasesOutcome,
-};
+pub use bae_bridge_transfers::{BridgeRefusedUpload, BridgeUploadReleasesOutcome};
 pub use storage_usage::{StorageSegment, StorageUsage};
 
 pub use bae_bridge_shared::{

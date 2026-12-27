@@ -299,6 +299,9 @@ pub struct FakeLibrary {
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// The error with which core refuses to queue a pin.
     pub pin_refusal: Option<BridgeError>,
+    /// Whether each release an unpin names stopped offering it before core's write, so the
+    /// unpin runs on none.
+    pub unpin_runs_on_nothing: bool,
     /// What the Up Next read answers first.
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
     /// The repeat mode the queue is in as the library opens.
@@ -432,6 +435,7 @@ impl FakeLibrary {
             upcoming_given: FakeUpcoming::default(),
             playlist_write: None,
             pin_refusal: None,
+            unpin_runs_on_nothing: false,
             up_next: Ok(Vec::new()),
             repeat_mode: BridgeRepeatMode::Off,
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),

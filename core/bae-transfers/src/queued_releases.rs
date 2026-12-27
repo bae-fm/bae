@@ -597,14 +597,14 @@ where
         release_ids: Vec<String>,
         target_dir: std::path::PathBuf,
         created_at: i64,
-    ) -> Result<tables::ReleasesQueued, DbError> {
+    ) -> Result<Vec<String>, DbError> {
         let queued = self
             .store
             .call(move |sql| {
                 tables::enqueue_moves_to_this_device_on(sql, &release_ids, &target_dir, created_at)
             })
             .await?;
-        if queued.added {
+        if !queued.is_empty() {
             self.wake();
         }
         Ok(queued)

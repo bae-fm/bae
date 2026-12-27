@@ -237,24 +237,6 @@ impl Actions {
         selected
     }
 
-    /// Click `id`, which accepts a prompt about `selected`, and hand on core's next read of the
-    /// selection.
-    pub fn accept_prompt(&mut self, label: &'static str, id: &'static str, selected: &Selected) {
-        self.stage.input(label, |window| {
-            window.click(id);
-            selected.answer();
-        });
-    }
-
-    /// Answer the folder panel with `folder`, and hand on core's next read of `selected`.
-    pub fn answer_panel_for(&mut self, folder: &str, selected: &Selected) {
-        let (_, answer) = self.panels.borrow_mut().remove(0);
-        self.stage.update("Answer the folder panel", |_, window, cx| {
-            answer(Ok(Some(folder.into())), window, cx);
-            selected.answer();
-        });
-    }
-
     pub fn run_on(&mut self, action: BridgeReleaseStorageAction, targets: StorageActionTargets) {
         let runner = self.runner.clone();
         self.stage.update("Run a storage action", move |_, window, cx| {
@@ -340,13 +322,8 @@ impl Selected {
 
     /// Hand on core's answer to the selection's latest read, in which the list still has each
     /// selected release.
-    pub fn answer(&self) {
-        self.answer_holding(self.releases);
-    }
-
-    /// Hand on core's answer to the selection's latest read, in which the list has `held`.
-    pub fn answer_holding(&self, held: &[&str]) {
-        let mut answer = selection(self.releases, held);
+    fn answer(&self) {
+        let mut answer = selection(self.releases, self.releases);
         if let Some(held) = &mut answer.held {
             held.actions = vec![self.action];
         }

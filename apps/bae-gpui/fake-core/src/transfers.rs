@@ -2,7 +2,7 @@ use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
     path_bytes, BridgeDownloadCounts, BridgeError, BridgeQueueWait, BridgeTransfersFastValueChange,
-    BridgeUploadReceipt, BridgeUploadReleasesOutcome,
+    BridgeUploadReleasesOutcome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor};
 use bae_gpui_bae_kit_store::PulledValues;
@@ -49,11 +49,23 @@ impl FakeOutbox {
 pub struct FakeReleaseEditor {
     line: OwedAnswers,
     pub upload: Option<Result<BridgeUploadReleasesOutcome, BridgeError>>,
+    /// Whether each release a command names stopped offering its action before core's write,
+    /// so the command runs on none.
+    pub runs_on_nothing: bool,
 }
 
 impl FakeReleaseEditor {
     pub fn new(line: OwedAnswers) -> Self {
-        Self { line, upload: None }
+        Self { line, upload: None, runs_on_nothing: false }
+    }
+
+    /// The releases of `release_ids` that a command runs on.
+    fn ran_on(&self, release_ids: Vec<String>) -> Vec<String> {
+        if self.runs_on_nothing {
+            Vec::new()
+        } else {
+            release_ids
+        }
     }
 }
 
@@ -62,12 +74,12 @@ impl ReleaseEditor for FakeReleaseEditor {
         self: Arc<Self>,
         release_ids: Vec<String>,
     ) -> Result<BridgeUploadReleasesOutcome, BridgeError> {
+        let asked = format!("{release_ids:?}");
+        let release_ids = self.ran_on(release_ids);
         self.line
-            .write("upload_releases", &format!("{release_ids:?}"), || match &self.upload {
+            .write("upload_releases", &asked, || match &self.upload {
                 Some(answer) => answer.clone(),
-                None => Ok(BridgeUploadReleasesOutcome::Complete {
-                    receipt: BridgeUploadReceipt { release_ids },
-                }),
+                None => Ok(BridgeUploadReleasesOutcome { release_ids, refusals: Vec::new() }),
             })
             .await
     }
@@ -76,13 +88,11 @@ impl ReleaseEditor for FakeReleaseEditor {
         self: Arc<Self>,
         release_ids: Vec<String>,
         folder: PathBuf,
-    ) -> Result<(), BridgeError> {
+    ) -> Result<Vec<String>, BridgeError> {
         let folder = path_bytes(&folder);
-        self.line
-            .write("move_releases_to_this_device", &format!("{release_ids:?}, {folder:?}"), || {
-                Ok(())
-            })
-            .await
+        let asked = format!("{release_ids:?}, {folder:?}");
+        let ran_on = self.ran_on(release_ids);
+        self.line.write("move_releases_to_this_device", &asked, || Ok(ran_on)).await
     }
 }
 
@@ -109,8 +119,14 @@ impl Downloads for FakeAppHandleDownloads {
             .await
     }
 
-    async fn unpin_releases(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
-        self.settings.line.write("unpin_releases", &format!("{release_ids:?}"), || Ok(())).await
+    async fn unpin_releases(
+        self: Arc<Self>,
+        release_ids: Vec<String>,
+    ) -> Result<Vec<String>, BridgeError> {
+        let asked = format!("{release_ids:?}");
+        let nothing = self.settings.library.unpin_runs_on_nothing;
+        let unpinned = if nothing { Vec::new() } else { release_ids };
+        self.settings.line.write("unpin_releases", &asked, || Ok(unpinned)).await
     }
 
     async fn set_downloads_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {

@@ -162,6 +162,21 @@ pub(super) fn require_action(
     )))
 }
 
+/// Refuse a transition that ran on no release: the release stopped offering it
+/// between [`require_action`]'s read and the write.
+pub(super) fn require_run(
+    release_id: &str,
+    ran: &[String],
+    requested: &str,
+) -> Result<(), AutomationError> {
+    if !ran.is_empty() {
+        return Ok(());
+    }
+    Err(AutomationError::validation(format!(
+        "release '{release_id}' can no longer {requested}; nothing changed"
+    )))
+}
+
 /// The request name a caller uses for a transition.
 fn storage_action_name(action: &AutomationReleaseStorageAction) -> &'static str {
     action.into_core().key()

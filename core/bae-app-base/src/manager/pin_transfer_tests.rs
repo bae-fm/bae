@@ -137,19 +137,26 @@ async fn a_failed_upload_batch_ships_storage_transfer_failed() {
         .await
         .unwrap();
 
+    let folder = TestFolder::new();
+    let empty = crate::test_libraries::insert_local_release_with_files(
+        &manager.records,
+        &folder,
+        "empty",
+        "Empty Album",
+        &[],
+    )
+    .await;
+
     let outcome = manager
         .transfers
-        .upload_releases(&["missing-release".to_string()])
+        .upload_releases(std::slice::from_ref(&empty.id))
         .await
         .expect("a per-release refusal is returned as a batch outcome");
-    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, refusals } = outcome else {
-        panic!("the missing release must be refused without a receipt");
+    assert!(outcome.release_ids.is_empty(), "{outcome:?}");
+    let [refusal] = outcome.refusals.as_slice() else {
+        panic!("one release is refused: {outcome:?}");
     };
-    let [refusal] = refusals.as_slice() else {
-        panic!("one release is refused: {refusals:?}");
-    };
-    assert_eq!(refusal.release_id, "missing-release");
-    assert_eq!(refusal.album_title, None);
+    assert_eq!(refusal.release_id, empty.id);
 
     let events = shipped_events(&diagnostics, &transport);
     let failed = events
@@ -157,5 +164,5 @@ async fn a_failed_upload_batch_ships_storage_transfer_failed() {
         .find(|event| event.name == "storage_transfer_failed")
         .expect("a failed batch ships storage_transfer_failed");
     assert_eq!(failed.fields["action"], serde_json::json!("upload"));
-    assert_eq!(failed.fields["release_id"], serde_json::json!("missing-release"));
+    assert_eq!(failed.fields["release_id"], serde_json::json!(empty.id));
 }

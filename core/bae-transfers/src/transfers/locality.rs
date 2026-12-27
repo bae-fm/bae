@@ -2,16 +2,14 @@
 //! download queue, unpinning, and cancelling whichever transition runs.
 
 use super::*;
-use crate::storage_moves::UnpinRefusal;
 use bae_diagnostics::{LocalId, TelemetryEvent};
 
 impl Transfers {
-    /// Queue the uploaded releases of a selection to be moved to this device into
-    /// `folder`, a folder the person picked, each in a folder of its own
-    /// below it named for the release, in one write. The write skips a
-    /// release already waiting or downloading. The write passes over a
-    /// release the library does not hold and queues the rest, and the call
-    /// returns the error for the first such release. Coven refuses a release
+    /// Queue the releases of a selection that still offer Move to This Device
+    /// to be moved into `folder`, a folder the person picked, each in a folder
+    /// of its own below it named for the release, in one write, and return the
+    /// releases it queued. The write skips a release already waiting or
+    /// downloading. Coven refuses a release
     /// whose files are not in the cloud when its move runs, and the entry
     /// fails with coven's reason. Coven
     /// downloads each release's files there, then one write switches them to
@@ -25,23 +23,17 @@ impl Transfers {
         &self,
         release_ids: Vec<String>,
         folder: &std::path::Path,
-    ) -> Result<(), TransferError> {
+    ) -> Result<Vec<String>, TransferError> {
         use bae_util::timestamp::StoredTimestamp as _;
 
         let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
-        let queued = match self
-            .downloads
+        self.downloads
             .enqueue_moves_to_this_device(release_ids, folder.to_path_buf(), enqueued_at)
             .await
-        {
-            Ok(queued) => queued,
-            Err(error) => {
+            .map_err(|error| {
                 self.diagnostics.report_failure("queue releases to move to this device", &error);
-                return Err(error.into());
-            }
-        };
-        super::downloads::missing_releases_error("move to this device", queued.missing)
-            .map_or(Ok(()), Err)
+                error.into()
+            })
     }
 
     /// Start the move-to-this-device the download queue took up: list the copies it
@@ -157,12 +149,14 @@ impl Transfers {
             .await?)
     }
 
-    /// Unpin the releases of a selection, every one in one write: their files
-    /// leave this device in that write, and play from the cloud again. No
-    /// release shows a transition on the way. A release that cannot unpin
-    /// changes nothing and the rest unpin; the first such release is then the
-    /// error returned.
-    pub async fn unpin_releases(&self, release_ids: &[String]) -> Result<(), TransferError> {
+    /// Unpin the releases of a selection that still offer Unpin, every one in
+    /// one write, and return them: their files leave this device in that
+    /// write, and play from the cloud again. No release shows a transition on
+    /// the way.
+    pub async fn unpin_releases(
+        &self,
+        release_ids: &[String],
+    ) -> Result<Vec<String>, TransferError> {
         let store = self.store.clone();
         let selection = release_ids.to_vec();
         let unpinned = self
@@ -175,30 +169,17 @@ impl Transfers {
                 file_operation_end("unpin releases"),
             )
             .await??;
-        for (release_id, file_count) in unpinned.unpinned {
+        let mut ran = Vec::with_capacity(unpinned.len());
+        for (release_id, file_count) in unpinned {
             tracing::info!(%release_id, "release unpinned");
             self.record_telemetry(TelemetryEvent::StorageTransferCompleted {
                 action: ReleaseStorageAction::Unpin,
-                release_id: LocalId(release_id),
+                release_id: LocalId(release_id.clone()),
                 file_count,
             });
+            ran.push(release_id);
         }
-        let mut first = None;
-        for (release_id, refusal) in unpinned.refused {
-            let error = match refusal {
-                UnpinRefusal::Missing => {
-                    TransferError::release_missing(&release_id, TransferWork::Transfer)
-                }
-                UnpinRefusal::NoFiles => TransferError::Storage("Release has no files".to_string()),
-            };
-            tracing::error!(%release_id, failure = %error, "release unpin refused");
-            self.record_telemetry(TelemetryEvent::StorageTransferFailed {
-                action: ReleaseStorageAction::Unpin,
-                release_id: LocalId(release_id),
-            });
-            first.get_or_insert(error);
-        }
-        first.map_or(Ok(()), Err)
+        Ok(ran)
     }
 
     /// Cancel the in-progress transition for a release, whatever it is. The

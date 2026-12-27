@@ -148,6 +148,7 @@ baekit_swift_library(
         "SourceNamed.swift",
         "StatusTone.swift",
         "StillLayer.swift",
+        "StorageActionDidNothing.swift",
         "StorageUsage.swift",
         "Theme.swift",
         "ThemeAccent.swift",
