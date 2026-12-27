@@ -63,12 +63,12 @@ impl BridgeHost {
                 &crate::screens::ClosingFeed::new(None).steps(),
             )
             .await
-            .map_err(|error| BridgeError::Diagnostic {
-                category: bae_bridge_shared::BridgeErrorCategory::from_core(error.category()),
-                detail: format!("dev reset: removing library {store} didn't finish: {error}"),
-                fields: bae_bridge_shared::BridgeErrorField::all_from_core(
-                    &bae_diagnostics::ErrorFields::of(&error),
-                ),
+            .map_err(|error| {
+                BridgeError::from_core(bae_diagnostics::UiError::Diagnostic {
+                    category: error.category(),
+                    detail: format!("dev reset: removing library {store} didn't finish: {error}"),
+                    fields: bae_diagnostics::ErrorFields::of(&error),
+                })
             })?;
             removed.insert(store);
         }

@@ -122,12 +122,12 @@ impl BridgeError {
         category: bae_diagnostics::UiErrorCategory,
         error: impl DatabaseFault + TypedError,
     ) -> Self {
-        let fields = BridgeErrorField::all_from_core(&ErrorFields::of(&error));
-        BridgeError::Diagnostic {
-            category: BridgeErrorCategory::from_core(category),
+        let fields = ErrorFields::of(&error);
+        Self::from_core(bae_diagnostics::UiError::Diagnostic {
+            category,
             detail: error.database_fault(),
             fields,
-        }
+        })
     }
     /// A failed database read or write, carrying the fault alone.
     ///
