@@ -1,6 +1,6 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
+use bae_gpui_bae_kit::{diagnostics, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
     BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
@@ -125,8 +125,14 @@ impl ViewChange {
                     (list.first_identifying_candidate)(request.view.order).await?
                 }
             };
-            let Some(key) = key else { return Ok(None) };
+            let Some(key) = key else {
+                diagnostics::debug_nothing_to_reveal();
+                return Ok(None);
+            };
             let Some(answer) = (list.reveal_candidate)(request, key.clone()).await? else {
+                // The release left the list after it was asked for, so there is no row to
+                // scroll to.
+                diagnostics::warn_reveal_missing(&key);
                 return Ok(None);
             };
             request = answer.request;

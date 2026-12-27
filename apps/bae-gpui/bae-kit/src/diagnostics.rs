@@ -187,6 +187,17 @@ pub fn warn_person_gone() {
     tracing::warn!("The person disappeared before the action on them");
 }
 
+/// A reveal of a release that no tab of the import list has.
+pub fn warn_reveal_missing(candidate_key: &[u8]) {
+    let release = String::from_utf8_lossy(candidate_key);
+    tracing::warn!(%release, "The import list has no such release to reveal");
+}
+
+/// A request to reveal the first release still being identified, when none is.
+pub fn debug_nothing_to_reveal() {
+    tracing::debug!("No release is being identified, so there is none to reveal");
+}
+
 /// A request to open something over a window that the window cannot show.
 pub fn warn_presentation(detail: &str) {
     tracing::warn!(detail, "Presentation");
