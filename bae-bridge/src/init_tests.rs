@@ -1,4 +1,5 @@
 use super::*;
+use bae_diagnostics::FULL_DISK_SYSTEM_ERROR;
 
 #[test]
 fn missing_diagnostics_config_disables_sending() {
@@ -95,7 +96,7 @@ impl BridgeBugReporter for HeardFields {
 #[test]
 fn a_bugs_fields_reach_the_platforms_reporter() {
     let heard = HeardFields::default();
-    let error = std::io::Error::from_raw_os_error(28);
+    let error = std::io::Error::from_raw_os_error(FULL_DISK_SYSTEM_ERROR);
 
     PlatformBugReporter(Box::new(heard.clone())).report_private(
         "read the upload queue",
@@ -109,7 +110,10 @@ fn a_bugs_fields_reach_the_platforms_reporter() {
     };
     assert_eq!(
         *heard.0.lock().expect("fields mutex poisoned"),
-        [vec![field("kind", "std::io::ErrorKind::StorageFull"), field("system_error", "28")]]
+        [vec![
+            field("kind", "std::io::ErrorKind::StorageFull"),
+            field("system_error", &FULL_DISK_SYSTEM_ERROR.to_string()),
+        ]]
     );
 }
 

@@ -129,6 +129,11 @@ impl ErrorFields {
     }
 }
 
+/// The system error number that says a disk is full: ERROR_DISK_FULL on
+/// Windows and ENOSPC elsewhere, for a test that makes such an error.
+#[cfg(any(test, feature = "test-utils"))]
+pub const FULL_DISK_SYSTEM_ERROR: i32 = if cfg!(windows) { 112 } else { 28 };
+
 /// Text that stays on the device, such as bae's own account of what broke: a
 /// report of it has no field.
 pub struct LocalDetail<T>(pub T);

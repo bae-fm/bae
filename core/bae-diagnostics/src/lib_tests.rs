@@ -696,7 +696,7 @@ fn a_report_names_the_error_and_its_causes() {
 fn a_boxed_cause_gives_its_code() {
     let error = coven::StorageError::Caused {
         failure: coven::StorageFailure::File,
-        source: Box::new(std::io::Error::from_raw_os_error(28)),
+        source: Box::new(std::io::Error::from_raw_os_error(FULL_DISK_SYSTEM_ERROR)),
     };
 
     assert_eq!(
@@ -708,7 +708,7 @@ fn a_boxed_cause_gives_its_code() {
                  std::io::ErrorKind::StorageFull"
                     .to_string()
             ),
-            ("system_error", "28".to_string())
+            ("system_error", FULL_DISK_SYSTEM_ERROR.to_string())
         ]
     );
 }
