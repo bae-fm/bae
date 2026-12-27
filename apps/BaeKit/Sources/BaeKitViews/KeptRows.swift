@@ -153,14 +153,12 @@ final class KeptRows {
     private var sections: Set<AnyHashable> = []
 
     init() {
-        built.onJoin = { [weak self] in
+        built.onJoin = { [weak self] scrollView in
             guard let self else { return }
             let beforeCommit = beforeCommit ?? BeforeCommit()
             self.beforeCommit = beforeCommit
             #if !canImport(AppKit)
-                if let scrollView = built.scrollView {
-                    beforeCommit.join(scrollView)
-                }
+                beforeCommit.join(scrollView)
             #endif
         }
     }

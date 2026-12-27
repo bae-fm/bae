@@ -88,8 +88,8 @@ public final class BuiltRows<Mark: Equatable> {
 
     public private(set) weak var scrollView: PlatformScrollView?
     private var watch: ScrollWatch?
-    /// Hears that a row is in a scroll view.
-    var onJoin: () -> Void = {}
+    /// Hears which scroll view the rows are in, as the first is added to it.
+    var onJoin: (PlatformScrollView) -> Void = { _ in }
 
     /// Advances when a row may have come to stand elsewhere in the content: a
     /// row's view was added or took another row's mark, or the content
@@ -138,7 +138,7 @@ public final class BuiltRows<Mark: Equatable> {
                 )
             #endif
             scrollView = scroll
-            onJoin()
+            onJoin(scroll)
         }
         views.add(view)
         layoutChanged()
