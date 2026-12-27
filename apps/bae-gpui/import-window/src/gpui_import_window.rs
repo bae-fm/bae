@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, PopUpChoose, PresentationId,
     Presentations, WindowAction,
 };
-use bae_gpui_components::{EditingCommitCommands, OpenRecord};
+use bae_gpui_components::{EditingCommitCommands, OpenWebPage};
 use bae_gpui_import_confirmation::{CoverServices, ViewInLibrary};
 use bae_gpui_release_editing::{
     AlbumSearchServices, FindOnlineBrowserParts, GpuiImportFolder, GpuiImportFolderImported,
@@ -67,7 +67,7 @@ pub struct ImportWindowHost {
     pub reveal: RevealFolder,
     pub report_file_manager: ReportFileManagerError,
     pub view_in_library: ViewInLibrary,
-    pub open_record: OpenRecord,
+    pub open_web_page: OpenWebPage,
     pub open_settings: WindowAction,
     pub report_bug: ReportBug,
 }
@@ -269,7 +269,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             reveal,
             report_file_manager,
             view_in_library,
-            open_record,
+            open_web_page,
             open_settings,
             report_bug,
         } = host;
@@ -325,7 +325,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
         let host = ImportFolderHost {
             places: places.clone(),
             view_in_library: view_in_library.clone(),
-            open_record,
+            open_web_page,
             select_destination: select_destination.clone(),
             import: {
                 let commands = commands.clone();

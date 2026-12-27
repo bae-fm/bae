@@ -370,7 +370,7 @@ impl SectionStage {
                 view_in_library: Rc::new(move |album, _, _| {
                     viewed.borrow_mut().push(format!("view {album}"));
                 }),
-                open_record: Rc::new(|_, _, _| panic!("no record opens")),
+                open_web_page: Rc::new(|url, _, _| panic!("nothing opens {url}")),
                 open_settings: Rc::new(|_, _| panic!("Settings does not open")),
                 report_bug: Rc::new(|bug| panic!("The section found a bug: {bug}")),
             };

@@ -425,7 +425,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             move |window, cx| unlink(window, cx),
             cx,
         );
-        let links = GpuiRecordLinks { records, theme, open: self.commands.open_record.clone() };
+        let links = GpuiRecordLinks { records, theme, open: self.commands.open_web_page.clone() };
         let row = div()
             .flex()
             .w_full()

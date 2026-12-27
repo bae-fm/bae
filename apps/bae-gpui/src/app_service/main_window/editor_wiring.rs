@@ -153,7 +153,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
                     ui.update(cx, |ui, cx| ui.navigate_to_album(album, None, None, cx));
                 })
             },
-            open_record: self.open_record.clone(),
+            open_web_page: self.open_web_page.clone(),
             open_settings: open_settings.clone(),
             report_bug: {
                 let reporter = self.reporter.clone();
@@ -291,7 +291,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             gallery,
             self.cover_writes.clone(),
             read_document,
-            self.open_record.clone(),
+            self.open_web_page.clone(),
             play_track,
         )
     }

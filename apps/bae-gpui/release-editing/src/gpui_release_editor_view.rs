@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, FailureNotice, NoticeLook, Presentations, WindowAction,
 };
-use bae_gpui_components::OpenRecord;
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_import_confirmation::{
     CoverServices, CoverSheetParts, FindRelease, GpuiAlbumChangeCover,
 };
@@ -99,7 +99,7 @@ impl<I: Importer, S, H: ImageCore> Clone for ViewParts<I, S, H> {
             gallery: self.gallery.clone(),
             cover_writes: self.cover_writes.clone(),
             read_document: self.read_document.clone(),
-            open_record: self.open_record.clone(),
+            open_web_page: self.open_web_page.clone(),
             play_track: self.play_track.clone(),
         }
     }
@@ -119,7 +119,7 @@ struct ViewParts<I: Importer, S, H: ImageCore> {
     cover_writes: ReleaseCoverWrites,
     /// Reads a document of the release: the release, then the file.
     read_document: ReadDocument,
-    open_record: OpenRecord,
+    open_web_page: OpenWebPage,
     play_track: PlayFromTrack,
 }
 
@@ -140,7 +140,7 @@ impl<E, I: Importer, S, H: ImageCore> SavedReleaseEditorParts<E, I, S, H> {
         gallery: ReleaseGalleryOpen,
         cover_writes: ReleaseCoverWrites,
         read_document: ReadDocument,
-        open_record: OpenRecord,
+        open_web_page: OpenWebPage,
         play_track: PlayFromTrack,
     ) -> Self {
         let view = ViewParts {
@@ -154,7 +154,7 @@ impl<E, I: Importer, S, H: ImageCore> SavedReleaseEditorParts<E, I, S, H> {
             gallery,
             cover_writes,
             read_document,
-            open_record,
+            open_web_page,
             play_track,
         };
         Self { editing, services, view }
@@ -530,7 +530,7 @@ where
             metadata,
             unlink,
             pick_album,
-            open_record: self.parts.open_record.clone(),
+            open_web_page: self.parts.open_web_page.clone(),
             tracks: Rc::new(self.table_actions(cx)),
         }
     }

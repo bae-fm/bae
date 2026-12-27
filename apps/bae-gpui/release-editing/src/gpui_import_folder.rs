@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, PopUpChoose, Presentations, WindowAction,
 };
-use bae_gpui_components::{EditingCommitCommands, OpenRecord};
+use bae_gpui_components::{EditingCommitCommands, OpenWebPage};
 use bae_gpui_import_confirmation::{
     CoverServices, CoverSheetParts, FindRelease, GpuiAlbumChangeCover, ImportBannersFocus,
     ImportConfirmationBanners, ViewInLibrary,
@@ -48,7 +48,7 @@ use crate::{
 pub struct ImportFolderHost {
     pub places: ImportFolderPlaces,
     pub view_in_library: ViewInLibrary,
-    pub open_record: OpenRecord,
+    pub open_web_page: OpenWebPage,
     /// Stores where imports go.
     pub select_destination: PopUpChoose<BridgeImportDestination>,
     /// Starts the import of the candidate with this key, once its focused field is stored.
@@ -357,7 +357,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             pick_album: Rc::new(move |pick, window, cx| {
                 drop(writer.send(move |_| ReleaseFormChange::Album(pick), window, cx));
             }),
-            open_record: self.parts.host.open_record.clone(),
+            open_web_page: self.parts.host.open_web_page.clone(),
             tracks: shown.actions.tracks.clone(),
         }
     }

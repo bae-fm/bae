@@ -405,7 +405,7 @@ fn commands() -> ReleaseEditorCommands {
         metadata: Rc::new(|_, _, _| {}),
         unlink: Rc::new(|_, _| {}),
         pick_album: Rc::new(|_, _, _| {}),
-        open_record: Rc::new(|_, _, _| {}),
+        open_web_page: Rc::new(|_, _, _| {}),
         tracks: Rc::new(ReleaseTrackTableActions {
             sheet_caption,
             audition: AuditionActions {

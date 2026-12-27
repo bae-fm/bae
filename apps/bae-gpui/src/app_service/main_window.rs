@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, Library, LibraryCalls};
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
-use bae_gpui_components::{OpenRecord, OpenWebPage};
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_import_preview::GpuiPreviewOverlay;
 use bae_gpui_library_kit::{Commands, ListedTrackActions, ListedTrackRow, QueueActions};
@@ -70,7 +70,6 @@ struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {
     config: Entity<BridgeConfig>,
     navigation: Entity<SettingsNavigation>,
     open_web_page: OpenWebPage,
-    open_record: OpenRecord,
     cover_writes: ReleaseCoverWrites,
     cancel_failed: Rc<dyn Fn(BridgeError)>,
     stack: Entity<Presentations>,
@@ -204,10 +203,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             let (ui, strings) = (ui.clone(), strings.clone());
             Rc::new(move |url, window, cx| open_link(&open_page, url, &ui, &strings, window, cx))
         };
-        let open_record: OpenRecord = {
-            let open = open_web_page.clone();
-            Rc::new(move |record, window, cx| open(record.url.clone(), window, cx))
-        };
         let covers = CoverServices::new(
             images.clone(),
             ui.clone(),
@@ -237,7 +232,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             config: config.clone(),
             navigation: navigation.clone(),
             open_web_page: open_web_page.clone(),
-            open_record: open_record.clone(),
             stack: stack.clone(),
             cover_writes: {
                 let handle = handle.clone();

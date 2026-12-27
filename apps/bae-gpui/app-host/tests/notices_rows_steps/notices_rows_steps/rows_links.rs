@@ -68,12 +68,15 @@ async fn record_links_wrap_onto_a_second_line(_cx: &mut TestAppContext) {
         let opened = Rc::new(RefCell::new(Vec::new()));
         let seen = opened.clone();
         let mut window = stage(&app, move |_, _| {
-            let records = [BridgeCatalog::MusicBrainz, BridgeCatalog::Discogs]
-                .map(|catalog| BridgeReleaseRecord {
-                    catalog,
-                    url: "https://example.com/release".parse().expect("a valid address"),
-                })
-                .into();
+            let records = [
+                (BridgeCatalog::MusicBrainz, "https://example.com/musicbrainz"),
+                (BridgeCatalog::Discogs, "https://example.com/discogs"),
+            ]
+            .map(|(catalog, url)| BridgeReleaseRecord {
+                catalog,
+                url: url.parse().expect("a valid address"),
+            })
+            .into();
             let seen = seen.clone();
             div()
                 .debug_selector(|| "frame".into())
@@ -81,7 +84,7 @@ async fn record_links_wrap_onto_a_second_line(_cx: &mut TestAppContext) {
                 .child(GpuiRecordLinks {
                     records,
                     theme: theme(),
-                    open: Rc::new(move |record, _, _| seen.borrow_mut().push(record.catalog)),
+                    open: Rc::new(move |url, _, _| seen.borrow_mut().push(url.to_string())),
                 })
                 .into_any_element()
         })
@@ -102,7 +105,7 @@ async fn record_links_wrap_onto_a_second_line(_cx: &mut TestAppContext) {
         window.click("release-record-Discogs");
         app.cx.run_until_parked();
         WorkBudget::discrete("Open a catalog link").check(&counter.take()).unwrap();
-        assert_eq!(*opened.borrow(), [BridgeCatalog::Discogs]);
+        assert_eq!(*opened.borrow(), ["https://example.com/discogs"]);
         window.activate_accessibility();
         app.cx.run_until_parked();
         let tree = window.tree();

@@ -186,7 +186,7 @@ impl FolderStage {
                     report: Rc::new(|error, _, _| panic!("{error:?}")),
                 },
                 view_in_library: Rc::new(|_, _, _| panic!("nothing shows the library")),
-                open_record: Rc::new(|_, _, _| panic!("nothing opens a record")),
+                open_web_page: Rc::new(|url, _, _| panic!("nothing opens {url}")),
                 select_destination: Rc::new(|_, _, _| panic!("nothing picks a destination")),
                 import: Rc::new(move |key, _, _| started.borrow_mut().push(key)),
             };

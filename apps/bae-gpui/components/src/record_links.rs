@@ -11,14 +11,11 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::link_text::LinkControl;
+use crate::link_text::{LinkControl, OpenWebPage};
 
 /// The arrow after a link's name: the Mac's 8.3 points at the desktop's symbol
 /// scale.
 const ARROW: GpuiThemeIcon = GpuiThemeIcon { size: px(8.3), weight: FontWeight::NORMAL };
-
-/// Opens a catalog record's page.
-pub type OpenRecord = Rc<dyn Fn(&BridgeReleaseRecord, &mut Window, &mut App)>;
 
 /// Every catalog that describes a release, as a wrapped row of links to each
 /// catalog's page, in the order core lists them.
@@ -26,7 +23,7 @@ pub type OpenRecord = Rc<dyn Fn(&BridgeReleaseRecord, &mut Window, &mut App)>;
 pub struct GpuiRecordLinks {
     pub records: Vec<BridgeReleaseRecord>,
     pub theme: GpuiTheme,
-    pub open: OpenRecord,
+    pub open: OpenWebPage,
 }
 
 impl RenderOnce for GpuiRecordLinks {
@@ -56,7 +53,7 @@ impl RenderOnce for GpuiRecordLinks {
                     help: None,
                     view,
                     theme,
-                    open: Rc::new(move |window, cx| open(&record, window, cx)),
+                    open: Rc::new(move |window, cx| open(record.url.clone(), window, cx)),
                 };
                 link.element(window, cx)
             })

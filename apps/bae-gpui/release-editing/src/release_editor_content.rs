@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_views::{PopUpChoose, WindowAction};
-use bae_gpui_components::OpenRecord;
+use bae_gpui_components::OpenWebPage;
 use gpui::SharedString;
 
 use crate::{
@@ -29,7 +29,7 @@ pub struct ReleaseEditorCommands {
     pub unlink: WindowAction,
     pub pick_album: AlbumPickAction,
     /// Opens a catalog record's page.
-    pub open_record: OpenRecord,
+    pub open_web_page: OpenWebPage,
     /// What the track table's and the files' controls do.
     pub tracks: Rc<ReleaseTrackTableActions>,
 }

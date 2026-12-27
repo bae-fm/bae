@@ -293,7 +293,7 @@ pub fn saved_release_parts(
         gallery,
         cover_writes,
         read_document,
-        Rc::new(|_, _, _| panic!("no record opens")),
+        Rc::new(|url, _, _| panic!("nothing opens {url}")),
         Rc::new(|_, _, _| panic!("nothing plays")),
     )
 }
