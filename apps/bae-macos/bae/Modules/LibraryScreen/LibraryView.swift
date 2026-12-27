@@ -7,6 +7,7 @@ import BaeKitStore
 import BaeKitViews
 import LibraryBrowse
 import LibraryKit
+import MacComponents
 import MacServices
 import PageHeading
 import SwiftUI
@@ -227,12 +228,9 @@ extension LibraryView {
         Group {
             if let composerList = session.composers.list {
                 if let error = composerList.initialLoadError {
-                    MacNotice(
-                        title: String(localized: "Could not read your library"),
-                        advice: nil,
+                    MacLibraryReadFailure(
                         error: error,
-                        look: .centered,
-                        action: error.retryAction {
+                        retry: error.retryAction {
                             UnansweredCommand.task(
                                 counting: commandCount
                             ) { await composerList.loadInitial() }
@@ -270,12 +268,9 @@ extension LibraryView {
         Group {
             if let artistList = session.artists.list {
                 if let error = artistList.initialLoadError {
-                    MacNotice(
-                        title: String(localized: "Could not read your library"),
-                        advice: nil,
+                    MacLibraryReadFailure(
                         error: error,
-                        look: .centered,
-                        action: error.retryAction {
+                        retry: error.retryAction {
                             UnansweredCommand.task(
                                 counting: commandCount
                             ) { await artistList.loadInitial() }

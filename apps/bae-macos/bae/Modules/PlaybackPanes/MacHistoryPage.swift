@@ -54,12 +54,9 @@ struct MacHistoryPage: View {
     @ViewBuilder
     private func content(_ shown: HistoryStore.Shown) -> some View {
         if let error = store.initialLoadError {
-            MacNotice(
-                title: String(localized: "Could not read your library"),
-                advice: nil,
+            MacLibraryReadFailure(
                 error: error,
-                look: .centered,
-                action: error.retryAction {
+                retry: error.retryAction {
                     nextRead.replace(counting: commandCount) {
                         await store.retry(shown.epoch)
                     }

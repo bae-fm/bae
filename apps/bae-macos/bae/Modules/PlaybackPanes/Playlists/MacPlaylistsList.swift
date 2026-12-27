@@ -32,7 +32,7 @@ public struct MacPlaylistsList: View {
             else if let error = libraryProjections.playlists.error
                 ?? libraryProjections.playlistsEmpty.error
             {
-                PlaylistsReadFailure(error: error)
+                MacLibraryReadFailure(error: error, retry: nil)
             }
             else if let list = libraryProjections.playlists.value,
                 let isEmpty = libraryProjections.playlistsEmpty.value
@@ -105,7 +105,7 @@ struct PlaylistList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         else if let error = libraryProjections.canCreatePlaylist.error {
-            PlaylistsReadFailure(error: error)
+            MacLibraryReadFailure(error: error, retry: nil)
         }
     }
 }

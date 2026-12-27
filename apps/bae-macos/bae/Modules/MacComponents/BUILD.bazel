@@ -58,6 +58,7 @@ bae_swift_library(
         "MacHelpTag.swift",
         "MacIconButton.swift",
         "MacInlineMenu.swift",
+        "MacLibraryReadFailure.swift",
         "MacLightbox.swift",
         "MacLightboxCaption.swift",
         "MacLightboxStageImage.swift",

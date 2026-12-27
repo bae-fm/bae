@@ -5,6 +5,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import LibraryKit
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -89,12 +90,9 @@ extension MacLibraryAlbums {
         case .reading:
             Color.clear
         case .failed(let albumList, let error):
-            MacNotice(
-                title: String(localized: "Could not read your library"),
-                advice: nil,
+            MacLibraryReadFailure(
                 error: error,
-                look: .centered,
-                action: error.retryAction {
+                retry: error.retryAction {
                     retryRead.replace(counting: commandCount) {
                         await albumList.loadInitial()
                     }

@@ -15,7 +15,6 @@ bae_swift_library(
         "PlaylistReorderDrag.swift",
         "PlaylistSheetsPresenter.swift",
         "PlaylistsPaneLead.swift",
-        "PlaylistsReadFailure.swift",
     ],
     module_name = "Playlists",
     visibility = ["//visibility:public"],

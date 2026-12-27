@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import LibraryKit
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -85,7 +86,7 @@ struct MacPlaylistPage: View {
                         empty: head.empty
                     )
                 case .failed(let error):
-                    PlaylistsReadFailure(error: error)
+                    MacLibraryReadFailure(error: error, retry: nil)
                 case nil:
                     // The read is local: until it answers or fails, nothing
                     // shows.
@@ -160,7 +161,7 @@ private struct PlaylistEntriesSection: View {
     var body: some View {
         Group {
             if let error = libraryProjections.playlistEntries.error {
-                PlaylistsReadFailure(error: error)
+                MacLibraryReadFailure(error: error, retry: nil)
             }
             else if let entries = libraryProjections.playlistEntries.value {
                 PlaylistEntryList(

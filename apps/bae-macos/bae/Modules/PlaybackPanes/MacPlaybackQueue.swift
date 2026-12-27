@@ -139,14 +139,8 @@ struct MacPlaybackQueue: View {
             }
 
             if let failure = statusReadFailure() {
-                MacNotice(
-                    title: String(localized: "Could not read your library"),
-                    advice: nil,
-                    error: failure,
-                    look: .centered,
-                    action: nil
-                )
-                .frame(maxHeight: .infinity)
+                MacLibraryReadFailure(error: failure, retry: nil)
+                    .frame(maxHeight: .infinity)
             }
             else if let isEmpty {
                 if isEmpty {
