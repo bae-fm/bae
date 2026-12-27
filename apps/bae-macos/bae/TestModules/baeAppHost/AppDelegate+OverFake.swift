@@ -17,7 +17,9 @@ extension AppDelegate {
         scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping FakeWelcomeApp.OpenHandle,
         pasteboard: NSPasteboard = .general,
-        makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow
+        makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow,
+        startCrashReporting: () -> Void = {},
+        willBuildServices: @escaping () -> Void = {}
     ) -> AppDelegate {
         let restorePreferences = ScratchDefaults()
         restorePreferences.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
@@ -27,8 +29,10 @@ extension AppDelegate {
             coreReporter: RecordingBugReporter(),
             restorePreferences: restorePreferences,
             pasteboard: pasteboard,
+            startCrashReporting: startCrashReporting,
             makeApplicationServices: { _, bugReports in
-                ApplicationServices(
+                willBuildServices()
+                return ApplicationServices(
                     host: host,
                     wiring: wiring,
                     diagnostics: FakeBridgeDiagnostics(line: host.line),

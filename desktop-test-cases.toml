@@ -1896,6 +1896,12 @@ reason = "The Mac's line of linked names is one TextKit view, which keeps its co
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateLaunchTests.swift::crashReportingStartsBeforeServices",
+]
+reason = "The Mac app's delegate starts the Sentry SDK and then builds its services, and the Windows and Linux app starts its crash capture in `main`, before any code that a test runs."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::alreadyRegularApplicationKeepsPolicy",
     "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::applicationAdoptsRegularPolicy",
     "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::hiddenApplicationAdoptsRegularPolicy",

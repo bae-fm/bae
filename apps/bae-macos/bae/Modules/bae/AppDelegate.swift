@@ -170,6 +170,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coreReporter: any BridgeBugReporter = CoreBugReporter(),
         restorePreferences: UserDefaults = .standard,
         pasteboard: NSPasteboard = .general,
+        startCrashReporting: () -> Void = {
+            BaeCrashReporting.configure(edition: baeAppEdition)
+        },
         makeApplicationServices: (any BridgeBugReporter, BugReports)
             -> ApplicationServices = {
                 ApplicationServices(coreReporter: $0, bugReports: $1)
@@ -184,10 +187,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.bugReports = bugReports
         self.makeMainWindow = makeMainWindow
         modalWindows = ModalWindows(bugReporter: bugReports)
-        applicationServices =
-            runtime.startsApplicationServices
-            ? makeApplicationServices(coreReporter, bugReports)
-            : nil
+        if runtime.startsApplicationServices {
+            // First, because building the services can stop the process, and
+            // the crash reporter records only a stop that follows its start.
+            startCrashReporting()
+            applicationServices = makeApplicationServices(
+                coreReporter,
+                bugReports
+            )
+        }
+        else {
+            applicationServices = nil
+        }
         super.init()
     }
 }

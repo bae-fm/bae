@@ -76,10 +76,9 @@ extension AppDelegate {
         adoptLaunchedActivationPolicy(application)
         guard runtime.startsApplicationServices else { return }
         var signInSettings: DisplayError?
-        // Telemetry is already up (built at delegate construction, from
-        // compiled-in values only), so every step from here on has a sink
+        // Crash reporting and telemetry started as the delegate was built,
+        // from compiled-in values only, so every step from here on has a sink
         // for any failure it reports.
-        BaeCrashReporting.configure(edition: baeAppEdition)
         baeAppLogger.info("application launched")
         #if BAE_OAUTH_PROVIDERS
             // The build's provider applications, before anything can restore,

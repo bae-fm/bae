@@ -10857,10 +10857,10 @@ the editor shows the read's error.
   type of its own. On the Mac, iPhone and Android, the event of a bug has a
   stack: that of the error that the Android app's own code reports, and
   otherwise that of the thread that reported the bug. It also names the
-  app's release, edition and commit. When the Mac or iPhone app stops itself
-  because it could not start its library host or create bae's folder, the
-  crash event also has the fields of that error. The device's log keeps the
-  full text, and a panic's stack as text. When the Mac, iPhone or Android
+  app's release, edition and commit. When the Mac app stops itself because
+  it could not start its library host or create bae's folder, the crash event
+  also has the fields of that error. The device's log keeps the full text,
+  and a panic's stack as text. When the Mac, iPhone or Android
   app crashes, the crash event has the type of the exception or signal, the
   numbers of a signal and the stack. On Android the event also has the types
   of the exception's causes, and the system's error number when the
