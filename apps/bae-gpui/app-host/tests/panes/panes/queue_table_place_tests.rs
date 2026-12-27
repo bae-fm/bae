@@ -83,7 +83,7 @@ async fn a_row_dropped_at_the_top_of_a_scrolled_queue_shows_there(_cx: &mut Test
 async fn a_row_dragged_from_just_above_the_screen_keeps_the_rows_on_screen(
     _cx: &mut TestAppContext,
 ) {
-    let mut queue = on_track_40(Some(43)).await;
+    let mut queue = on_track_40(Some(40)).await;
     queue.window.app.host.line.hold("reorder_entry");
     // The drag starts on Track 40, which the list then scrolls just off.
     let start = queue.drag(41, 42);
