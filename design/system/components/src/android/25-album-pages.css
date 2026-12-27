@@ -5,6 +5,9 @@
 .bae-a-plhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
 .bae-a-pinsum { padding: var(--space-related) var(--space-edge); display: flex; flex-direction: column; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-a-gallery-caption { padding: var(--space-related) var(--space-edge) var(--space-compact); text-align: center; background: var(--backdrop); color: var(--on-fill); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+/* The Discogs data notice under the name, centred, with its own inset in place of the caption's. */
+.bae-a-gallery-caption .bae-pd-notice { margin: 0 calc(-1 * var(--space-edge)); }
+.bae-a-gallery-caption .bae-pd-discogs { margin-inline: auto; }
 .bae-a-lightbox { width: 412px; height: 916px; background: var(--backdrop); color: var(--on-fill); position: relative; display: flex; align-items: center; justify-content: center; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-a-lightbox-close { position: absolute; top: 4px; right: 4px; }
 .bae-a-lightbox-wait { display: flex; flex-direction: column; align-items: center; gap: var(--space-group); }

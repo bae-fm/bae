@@ -99,8 +99,10 @@ public struct GalleryContent: Equatable {
                 current: $0.picture,
                 neighbors: $0.neighbors,
                 showsStrip: showsStrip,
-                discogsLine: groups.contains { $0.discogsPage != nil }
-                    ? LightboxDiscogsLine(page: $0.discogsPage) : nil
+                discogsLine: .of(
+                    sourcePages: groups.map(\.discogsPage),
+                    page: $0.discogsPage
+                )
             )
         }
     }

@@ -6,8 +6,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosLightbox`, opened as the album's cover opens it: on a release
     /// file, a booklet spread, an embedded picture, while its picture loads,
-    /// when it does not load, with Details for core's error behind that, and
-    /// with one picture and no strip.
+    /// when it does not load, with Details for core's error behind that, with
+    /// one picture and no strip, and on a saved cover from Discogs.
     static let iosLightboxScenes: [ShotScene] = {
         [
             lightbox("ios.component.lightbox.release-file-cover"),
@@ -20,6 +20,10 @@ extension ShotScene {
             lightbox("ios.component.lightbox.failed", fullSize: .undecodable),
             lightbox("ios.component.lightbox.failed-details", fullSize: .failsToRead),
             lightbox("ios.component.lightbox.one-image", groups: "Your files:front.jpg"),
+            lightbox(
+                "ios.component.lightbox.discogs-cover",
+                groups: "Cover:Cover;Your files:back.jpg,booklet.jpg"
+            ),
         ]
     }()
 

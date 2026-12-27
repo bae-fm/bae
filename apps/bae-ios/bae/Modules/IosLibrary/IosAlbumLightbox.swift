@@ -97,6 +97,10 @@ private struct GalleryPager: View {
         let name = GalleryPicture(shown.picture).name
         IosLightbox(
             label: name,
+            discogsLine: .of(
+                sourcePages: gallery.groups.map(\.discogsPage),
+                page: shown.discogsPage
+            ),
             onClose: onClose,
             content: {
                 TabView(selection: Binding(get: { page }, set: { chosen = $0 })) {

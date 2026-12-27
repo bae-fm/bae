@@ -808,6 +808,9 @@ enum class Interaction(
     /** A double tap zooms the gallery's picture. */
     ZOOM_GALLERY_PICTURE,
 
+    /** A tap on the gallery's Discogs data notice. */
+    OPEN_GALLERY_DISCOGS_NOTICE,
+
     /** A tap on a composer's row in the composers list opens the composer's page. */
     OPEN_COMPOSER,
 

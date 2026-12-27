@@ -13,6 +13,7 @@ enum BoardGallery {
     static let sample =
         "Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back"
 
+    private static let saved = "Cover"
     private static let files = "Your files"
     private static let embedded = "Embedded"
 
@@ -47,7 +48,8 @@ enum BoardGallery {
 
     /// The gallery of `groups` as core hands it over: a source with pictures
     /// is a group. `cover` names the picture that is the release's cover as
-    /// `Source:name`, the first by default.
+    /// `Source:name`, the first by default. The source `Cover` is a saved
+    /// cover that is a Discogs image.
     static func gallery(
         _ groups: String = sample,
         cover: String? = nil
@@ -67,6 +69,7 @@ enum BoardGallery {
         }
         func kind(_ source: String) -> BridgeGalleryGroupKind {
             switch source {
+            case saved: .cover
             case files: .releaseFiles
             case embedded: .embedded
             default:
@@ -80,7 +83,7 @@ enum BoardGallery {
                 BridgeReleasePictureGroup(
                     kind: kind(source.name),
                     count: UInt32(source.pictures.count),
-                    discogsPage: nil,
+                    discogsPage: source.name == saved ? BoardDetails.discogsPage : nil,
                     pictures: pictures(source)
                 )
             }
@@ -106,6 +109,14 @@ enum BoardGallery {
             .releaseImage(releaseId: release, source: $0)
         }
         switch source {
+        case saved:
+            return BridgeReleasePicture(
+                key: .file(fileId: id),
+                image: image(.releaseFile(fileId: id)),
+                name: .cover,
+                choice: isCover
+                    ? .cover : .offered(selection: .releaseImage(fileId: id))
+            )
         case files:
             return BridgeReleasePicture(
                 key: .file(fileId: id),

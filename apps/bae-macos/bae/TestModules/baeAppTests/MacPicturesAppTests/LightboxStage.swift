@@ -270,8 +270,10 @@ final class ShownPictures {
                 )
                 : nil,
             showsStrip: count > 1,
-            discogsLine: discogsPages.isEmpty
-                ? nil : LightboxDiscogsLine(page: discogsPages[current])
+            discogsLine: .of(
+                sourcePages: Array(discogsPages.values),
+                page: discogsPages[current]
+            )
         )
     }
 

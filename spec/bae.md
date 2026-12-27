@@ -2424,13 +2424,16 @@ picture in the place where it names another picture's source. The lightbox shows
 the notice under its caption while the shown picture is from Discogs, in the
 secondary colour of its dark ground, and a gallery with a Discogs picture keeps
 that line's height for each of its pictures, so that the picture keeps its size
-and place as the person moves between them. A click on the notice opens the page
-and leaves the lightbox open. A release's picture notices open the page of its
-Discogs record, which is the release whose pictures Discogs offered, else the
-page its values came from. A Discogs picture of a release with neither has no
-page to open and shows no notice. In the import's picker, each Discogs picture's
-notice opens the page of the Discogs release or master whose document lists the
-picture, and the Discogs section's notice opens its first picture's page.
+and place as the person moves between them. A click or tap on the notice opens
+the page and leaves the lightbox open. A phone downloads no catalog's picture, so
+on Android and iOS the lightbox shows the notice for one picture: a saved cover
+that is a Discogs image, in the *Cover* group. A release's picture notices open
+the page of its Discogs record, which is the release whose pictures Discogs
+offered, else the page its values came from. A Discogs picture of a release with
+neither has no page to open and shows no notice. In the import's picker, each
+Discogs picture's notice opens the page of the Discogs release or master whose
+document lists the picture, and the Discogs section's notice opens its first
+picture's page.
 
 A record's page address is its catalog's address with the record's key
 appended. Every catalog but Bandcamp fixes the host of its address, so any key

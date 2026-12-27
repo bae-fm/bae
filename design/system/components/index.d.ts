@@ -584,7 +584,7 @@ export interface AndroidPinsAtOnceProps { selected?: number | string; limit?: nu
 export declare function AndroidPinsAtOnce(props: AndroidPinsAtOnceProps): React.ReactElement;
 export interface AndroidLightboxProps { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string; state?: 'loading' | 'failed'; details?: boolean; /** A failure that trying again does not mend: no Retry. */ final?: boolean }
 export declare function AndroidLightbox(props: AndroidLightboxProps): React.ReactElement;
-export interface AndroidLightboxCaptionProps { label?: string }
+export interface AndroidLightboxCaptionProps { label?: string; /** The line for Discogs' data notice in a gallery with a Discogs picture: the notice, or its height kept empty. */ discogs?: 'shown' | 'kept' }
 export declare function AndroidLightboxCaption(props: AndroidLightboxCaptionProps): React.ReactElement;
 export declare function AndroidThumbnailStrip(props: { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string }): React.ReactElement;
 export interface AndroidSidePauseProps { kind?: 'side' | 'disc'; label?: string; countdown?: number | string; unchecked?: boolean }
@@ -613,8 +613,8 @@ export interface PhoneReleaseDetailsProps { /** "label|value" entries separated 
 export declare function AndroidReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;
 export declare function IosReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;
 /** The notice "Data provided by Discogs." next to data from Discogs: one link to the page that has the data, wrapping where its width is short. */
-export declare function IosDiscogsDataNotice(): React.ReactElement;
-export declare function AndroidDiscogsDataNotice(): React.ReactElement;
+export declare function IosDiscogsDataNotice(props: { /** On the lightbox's dark ground. */ stage?: boolean }): React.ReactElement;
+export declare function AndroidDiscogsDataNotice(props: { /** On the lightbox's dark ground. */ stage?: boolean }): React.ReactElement;
 /** A track's credits: its title and number, its work, and the Musicians and Production credits that cover it. */
 export interface TrackCreditsProps { title: string; position: number | string; works?: string; musicians?: string; production?: string; plain?: string }
 export declare function MacTrackCredits(props: TrackCreditsProps & { top?: number; bottom?: number; right?: number; arrow?: number }): React.ReactElement;

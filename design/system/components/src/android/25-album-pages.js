@@ -1,8 +1,8 @@
   // ---- Android pieces: the album, artist and playlist pages, the gallery, the side pause, and the lines they share ----
 
   // The notice about data from Discogs, as `phoneDiscogsDataNotice` draws it.
-  function AndroidDiscogsDataNotice() {
-    return phoneDiscogsDataNotice('android');
+  function AndroidDiscogsDataNotice(props) {
+    return phoneDiscogsDataNotice('android', props.stage);
   }
 
   // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on Android: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `AndroidSearchSection`s, the musicians as `AndroidLibraryRow`s, then the release's links (`catalogs`), and last `AndroidDiscogsDataNotice` when the release has one (`discogsNotice`). The block spans the screen, every row 16dp in from its edges, so the lines, headings and pictures start where the page's track numbers start, and the tracks of a credit end where the track lengths end.
@@ -43,7 +43,7 @@
 
   // The gallery's caption, centred on the backdrop: the shown picture's name (`label`) on one line. The strip under it names the picture's source.
   function AndroidLightboxCaption(props) {
-    return h('div', { className: 'bae-a-gallery-caption' }, props.label);
+    return h('div', { className: 'bae-a-gallery-caption' }, props.label, props.discogs ? phoneDiscogsDataNotice('android', true, props.discogs === 'kept') : null);
   }
   // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover` and `album` as AndroidLightbox takes them). Each thumbnail is a button, 44px tall in its picture's own shape.
   function AndroidThumbnailStrip(props) {
@@ -62,7 +62,7 @@
       props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidSpinner, { onfill: true }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))
         : props.state === 'failed' ? h(AndroidNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
         : h('div', { style: { width: 412, height: 412 / shown.ratio } }, h(Artwork, { title: shown.image, label: shown.name, className: 'bae-gs-fill', radius: 0 })),
-      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidLightboxCaption, { label: shown.name }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44 })));
+      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidLightboxCaption, { label: shown.name, discogs: props.discogs }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44 })));
   }
 
   // The dialog when playback pauses at the end of a side or disc, as MacSidePause: `kind` side or disc, `label` its name; `countdown`, the seconds until the next one starts; `unchecked` draws the box cleared, with where to turn the pause back on.

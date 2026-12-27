@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import android.net.Uri
 import fm.bae.app.ui.albumpage.AlbumPage
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumHead
@@ -42,6 +43,9 @@ internal class AlbumPageModel(
     private val releases: List<ModelRelease>,
     rating: BridgeAlbumRating = BridgeAlbumRating.Stars(mine = null, raters = null),
 ) {
+    /** The page on Discogs of the releases' saved covers, when a test says they are Discogs images. */
+    @Volatile var discogsCover: Uri? = null
+
     private val lock = Any()
     private var primaryId = album.primaryReleaseId
     private var rating = rating
@@ -145,5 +149,5 @@ internal class AlbumPageModel(
         releases
             .firstOrNull {
                 it.release.id == releaseId
-            }?.let { ReleaseGalleryPictures.gallery(releaseId, it.pictures, focus) }
+            }?.let { ReleaseGalleryPictures.gallery(releaseId, it.pictures, focus, discogsCover) }
 }

@@ -9,7 +9,8 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('One line', h('div', { style: { width: 300 } }, h(B.AndroidDiscogsDataNotice))),
-    N('Wrapped', h('div', { style: { width: 100 } }, h(B.AndroidDiscogsDataNotice)))));
+    N('Wrapped', h('div', { style: { width: 100 } }, h(B.AndroidDiscogsDataNotice))),
+    N('On the dark ground', h('div', { style: { width: 300, background: 'var(--backdrop)' } }, h(B.AndroidDiscogsDataNotice, { stage: true })))));
 </script>
 </body>
 </html>

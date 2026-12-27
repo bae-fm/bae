@@ -20,9 +20,8 @@ enum AlbumGalleryFixture {
     )
 
     static func answer(_ request: BridgeReleaseGalleryRequest) -> BridgeReleaseGallery {
-        precondition(request.releaseId == releaseId)
-        return BridgeReleaseGallery(
-            groups: [
+        gallery(
+            [
                 BridgeReleasePictureGroup(
                     kind: .releaseFiles,
                     count: 2,
@@ -30,6 +29,43 @@ enum AlbumGalleryFixture {
                     pictures: [sleeve, insert]
                 )
             ],
+            for: request
+        )
+    }
+
+    /// The gallery whose sleeve is a saved cover from Discogs, its notice
+    /// opening `page`, before the release's insert.
+    static func discogsAnswer(
+        page: URL
+    ) -> @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery {
+        { request in
+            gallery(
+                [
+                    BridgeReleasePictureGroup(
+                        kind: .cover,
+                        count: 1,
+                        discogsPage: page,
+                        pictures: [sleeve]
+                    ),
+                    BridgeReleasePictureGroup(
+                        kind: .releaseFiles,
+                        count: 1,
+                        discogsPage: nil,
+                        pictures: [insert]
+                    ),
+                ],
+                for: request
+            )
+        }
+    }
+
+    private static func gallery(
+        _ groups: [BridgeReleasePictureGroup],
+        for request: BridgeReleaseGalleryRequest
+    ) -> BridgeReleaseGallery {
+        precondition(request.releaseId == releaseId)
+        return BridgeReleaseGallery(
+            groups: groups,
             cover: sleeve.key,
             showsStrip: true,
             shown: nil

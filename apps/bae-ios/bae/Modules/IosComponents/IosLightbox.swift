@@ -4,27 +4,32 @@ import SwiftUI
 
 /// A release's pictures, full screen on the image viewer's black: Close at
 /// the top end, the pictures (`content`, which pages between them) in the
-/// middle, and at the foot the shown picture's name (`label`) over the strip
-/// of every picture (`strip`), which a lone picture goes without. Before
+/// middle, and at the foot the shown picture's name (`label`), with the line
+/// for Discogs' data notice (`discogsLine`) when the gallery has one, over the
+/// strip of every picture (`strip`), which a lone picture goes without. Before
 /// core has read the pictures, or when it could not, no picture is shown
 /// and `label` is nil: the foot has no caption and the dialog no name. A tap
-/// anywhere that is not a picture, a thumbnail or Close closes it.
+/// anywhere that is not a picture, a thumbnail, the notice or Close closes
+/// it.
 public struct IosLightbox<Content: View, Strip: View>: View {
     @CountsBody(IosLightbox.self)
     private var countsBody
 
     private let label: String?
+    private let discogsLine: LightboxDiscogsLine?
     private let onClose: () -> Void
     private let content: Content
     private let strip: Strip?
 
     public init(
         label: String?,
+        discogsLine: LightboxDiscogsLine?,
         onClose: @escaping () -> Void,
         @ViewBuilder content: () -> Content,
         strip: () -> Strip?
     ) {
         self.label = label
+        self.discogsLine = discogsLine
         self.onClose = onClose
         self.content = content()
         self.strip = strip()
@@ -76,14 +81,19 @@ public struct IosLightbox<Content: View, Strip: View>: View {
     private var foot: some View {
         VStack(spacing: 0) {
             if let label {
-                Text(verbatim: label)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.onFill)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, ThemeSpace.group)
-                    .padding(.horizontal, ThemeSpace.edge)
-                    .padding(.bottom, ThemeSpace.compact)
+                VStack(spacing: 0) {
+                    Text(verbatim: label)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.onFill)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, ThemeSpace.group)
+                        .padding(.horizontal, ThemeSpace.edge)
+                    if let discogsLine {
+                        IosDiscogsDataNotice(page: discogsLine.page, onStage: true)
+                    }
+                }
+                .padding(.bottom, ThemeSpace.compact)
             }
             if let strip {
                 strip
@@ -105,7 +115,13 @@ extension IosLightbox where Strip == EmptyView {
         onClose: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(label: label, onClose: onClose, content: content, strip: { nil })
+        self.init(
+            label: label,
+            discogsLine: nil,
+            onClose: onClose,
+            content: content,
+            strip: { nil }
+        )
     }
 }
 

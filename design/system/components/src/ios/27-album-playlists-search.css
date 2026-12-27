@@ -15,6 +15,9 @@
 .bae-i-lightbox-secondary { color: var(--on-fill-secondary); }
 .bae-i-lightbox-foot { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: calc(var(--space-section) + var(--space-field-inset)); }
 .bae-i-lightbox-caption { padding: var(--space-group) var(--space-edge) var(--space-compact); text-align: center; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+/* The Discogs data notice under the name, centred, with its own inset in place of the caption's. */
+.bae-i-lightbox-caption .bae-pd-notice { margin: 0 calc(-1 * var(--space-edge)); }
+.bae-i-lightbox-caption .bae-pd-discogs { margin-inline: auto; }
 
 /* The playlist's head, stacked and centred as the album page's: the picture, the name, the owner (their picture beside their name, in secondary text), the facts with the sharing glyph after them, and Play across the page. */
 .bae-i-plhead { display: flex; flex-direction: column; align-items: center; gap: var(--space-inline); padding: var(--space-related) var(--space-edge) var(--space-section); text-align: center; }

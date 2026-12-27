@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -90,6 +91,20 @@ class AlbumGalleryInteractionTest : InteractionOnFake() {
                 compose.onNodeWithText("Your files").assertIsDisplayed()
             },
         )
+
+    @Test
+    fun aTapOnTheDiscogsNoticeOpensItsPageAndLeavesTheGalleryOpen() {
+        handle.albums().model(RunLibrary.ALBUM_ID).discogsCover = Uri.parse("https://example.com/discogs")
+        openTheGallery()
+        perform(
+            Interaction.OPEN_GALLERY_DISCOGS_NOTICE,
+            action = { compose.onNodeWithText("Data provided by Discogs.").performClick() },
+            shows = {
+                assertEquals("https://example.com/discogs", compose.openedAddress())
+                showsPicture(FIRST_PICTURE)
+            },
+        )
+    }
 
     @Test
     fun closeClosesTheGallery() {

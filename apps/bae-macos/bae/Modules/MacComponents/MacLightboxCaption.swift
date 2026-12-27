@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitViews
-import MacServices
 import SwiftUI
 
 /// The shown picture's name on one line at the lightbox's foot; the strip's

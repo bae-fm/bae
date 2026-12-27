@@ -83,6 +83,7 @@ import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgePictureFit
 import uniffi.bae_bridge_shared.BridgePictureTurn
+import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 private const val DISMISS_THRESHOLD_DP = 150f
 private const val DRAG_FADE_DISTANCE_MULTIPLIER = 2f
@@ -272,10 +273,13 @@ private fun BoxScope.GalleryPager(
             }
         }
     }
+    val discogs =
+        if (pictures.hasDiscogsPicture) LightboxDiscogsLine(bridgeDiscogsDataNotice(), shown.discogsPage) else null
     GalleryFoot(
         pictures = pictures,
         shown = shown.picture.key,
         caption = shownName,
+        discogs = discogs,
         showsStrip = showsStrip,
         onShow = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
     )
@@ -332,14 +336,15 @@ private fun BoxScope.GalleryCloseButton(onDismiss: () -> Unit) {
 }
 
 /**
- * The gallery's foot at the bottom centre: the shown picture's [caption] over the strip of every picture, when core
- * says the gallery shows its strip.
+ * The gallery's foot at the bottom centre: the shown picture's [caption], with the [discogs] line, over the strip of
+ * every picture, when core says the gallery shows its strip.
  */
 @Composable
 private fun BoxScope.GalleryFoot(
     pictures: GalleryPictures,
     shown: BridgeCoverKey,
     caption: String,
+    discogs: LightboxDiscogsLine?,
     showsStrip: Boolean,
     onShow: (Int) -> Unit,
 ) {
@@ -353,7 +358,7 @@ private fun BoxScope.GalleryFoot(
                 .countsLayout("GalleryFoot"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AndroidLightboxCaption(label = caption)
+        AndroidLightboxCaption(label = caption, discogs = discogs)
         if (showsStrip) {
             AndroidThumbnailStrip(
                 groups = pictures.groups,

@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import android.graphics.BitmapFactory
+import android.net.Uri
 import fm.bae.app.FIRST_PICTURE
 import uniffi.bae_bridge.BridgePictureTiles
 import uniffi.bae_bridge.BridgeTileLevel
@@ -27,12 +28,14 @@ internal object ReleaseGalleryPictures {
 
     /**
      * The gallery of [releaseId] over the image files [names], shown on the picture [focus] names, or on the first for
-     * none. The first picture is the release's saved cover.
+     * none. The first picture is the release's saved cover, which with [discogsCover] is a Discogs image in the *Cover*
+     * group, its notice opening that page.
      */
     fun gallery(
         releaseId: String,
         names: List<String>,
         focus: BridgeCoverKey?,
+        discogsCover: Uri?,
     ): BridgeReleaseGallery? {
         if (names.isEmpty()) return null
         val pictures =
@@ -49,9 +52,16 @@ internal object ReleaseGalleryPictures {
                         },
                 )
             }
+        val saved = if (discogsCover == null) emptyList() else pictures.take(1)
+        val files = pictures.drop(saved.size)
+        val groups =
+            listOf(
+                BridgeReleasePictureGroup(BridgeGalleryGroupKind.COVER, saved.size.toUInt(), discogsCover, saved),
+                BridgeReleasePictureGroup(BridgeGalleryGroupKind.RELEASE_FILES, files.size.toUInt(), null, files),
+            ).filter { it.pictures.isNotEmpty() }
         val gallery =
             BridgeReleaseGallery(
-                groups = listOf(BridgeReleasePictureGroup(BridgeGalleryGroupKind.RELEASE_FILES, pictures.size.toUInt(), null, pictures)),
+                groups = groups,
                 cover = pictures.first().key,
                 showsStrip = pictures.size > 1,
                 shown = null,

@@ -17,8 +17,8 @@
   }
 
   // The notice about data from Discogs, as `phoneDiscogsDataNotice` draws it.
-  function IosDiscogsDataNotice() {
-    return phoneDiscogsDataNotice('ios');
+  function IosDiscogsDataNotice(props) {
+    return phoneDiscogsDataNotice('ios', props.stage);
   }
 
   // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on iOS: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `IosListHeading`s, the musicians as `IosLibraryRow`s, then the release's links (`catalogs`), and last `IosDiscogsDataNotice` when the release has one (`discogsNotice`). Every block is 16 points in from the screen's edges, so the lines, headings and pictures start where the track numbers start, and the tracks of a credit end where the track lengths end.
@@ -50,7 +50,7 @@
       props.statusBar ? iosStatusBar() : null,
       h('button', { type: 'button', className: 'bae-i-lightbox-close', 'aria-label': 'Close' }, iosGlyph('close', 'icon-medium')),
       props.statusBar ? h('div', { className: 'bae-i-lightbox-stage' }, body) : body,
-      h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44 })));
+      h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name, props.discogs ? phoneDiscogsDataNotice('ios', true, props.discogs === 'kept') : null), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44 })));
   }
 
   // A playlist page's head, stacked and centred as the album page's: the 240-point picture (`covers`), the name, the owner on a line of their own (`owner`), the facts line (`count` and `length`), and Play across the page. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing. The playlist's options are in the bar's More menu.

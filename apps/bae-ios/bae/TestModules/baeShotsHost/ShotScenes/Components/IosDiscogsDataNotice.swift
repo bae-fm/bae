@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 @testable import IosComponents
@@ -6,7 +7,8 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosDiscogsDataNotice`, one shot for each row of its preview: on one
-    /// line, and wrapped where the width is short.
+    /// line, wrapped where the width is short, and on the lightbox's dark
+    /// ground.
     static let iosDiscogsDataNoticeScenes: [ShotScene] = [
         component("ios.component.discogs-data-notice.one-line") {
             IosDiscogsDataNotice(page: BoardDetails.discogsPage)
@@ -15,6 +17,11 @@ extension ShotScene {
         component("ios.component.discogs-data-notice.wrapped") {
             IosDiscogsDataNotice(page: BoardDetails.discogsPage)
                 .frame(width: 100, alignment: .leading)
+        },
+        component("ios.component.discogs-data-notice.on-the-dark-ground") {
+            IosDiscogsDataNotice(page: BoardDetails.discogsPage, onStage: true)
+                .frame(width: 300, alignment: .leading)
+                .background(Theme.imageViewer)
         },
     ]
 }

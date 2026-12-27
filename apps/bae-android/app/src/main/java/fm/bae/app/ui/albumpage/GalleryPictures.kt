@@ -27,9 +27,13 @@ class GalleryGroup(
     val pictures: List<GalleryPicture>,
 )
 
-/** The gallery's groups, worded for this app, and their pictures in the order the person swipes through them. */
+/**
+ * The gallery's groups, worded for this app, and their pictures in the order the person swipes through them.
+ * [hasDiscogsPicture] says that one of its groups has Discogs' data notice.
+ */
 class GalleryPictures(
     val groups: List<GalleryGroup>,
+    val hasDiscogsPicture: Boolean,
 ) {
     val pictures: List<GalleryPicture> = groups.flatMap { it.pictures }
 }
@@ -49,7 +53,7 @@ fun Context.galleryPictures(
                 pictures = group.pictures.map { picture(it, bugs) },
             )
         }
-    return GalleryPictures(groups)
+    return GalleryPictures(groups, hasDiscogsPicture = gallery.groups.any { it.discogsPage != null })
 }
 
 private fun Context.picture(

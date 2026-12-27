@@ -379,6 +379,9 @@ enum Interaction: Hashable {
     case openDiscogsPageFromAlbumDetails
     /// Tapping the cover opens the release’s pictures.
     case openAlbumGallery
+    /// Tapping the Discogs data notice of the release’s pictures opens its
+    /// page.
+    case openDiscogsPageFromAlbumGallery
     /// Tapping a thumbnail shows that picture.
     case pickAlbumPicture
     /// A change that moves the shown thumbnail along the gallery’s strip.

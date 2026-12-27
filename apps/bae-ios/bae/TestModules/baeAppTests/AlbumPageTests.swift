@@ -441,6 +441,22 @@ extension AlbumPageTests {
     }
 
     @objc
+    func testATapOnTheGalleryDiscogsNoticeOpensItsPage() async throws {
+        let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
+        var opened: [URL] = []
+        let (_, screen) = try await galleryAlbum(
+            gallery: AlbumGalleryFixture.discogsAnswer(page: page),
+            openURL: { opened.append($0) }
+        )
+        try await openGallery(on: screen)
+        try await screen.checkWork(.openDiscogsPageFromAlbumGallery) {
+            try await screen.tap(.any(starting: "Data provided by Discogs."))
+        }
+        XCTAssertEqual(opened, [page])
+        XCTAssertNotNil(screen.find(.image("Sleeve scan")), "the gallery stays open")
+    }
+
+    @objc
     func testCloseGalleryReturnsToTheAlbum() async throws {
         let (_, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
@@ -454,13 +470,15 @@ extension AlbumPageTests {
     private func galleryAlbum(
         gallery: @escaping @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery =
             AlbumGalleryFixture.answer,
-        pictureBytes: Data = AlbumGalleryFixture.bytes
+        pictureBytes: Data = AlbumGalleryFixture.bytes,
+        openURL: (@MainActor (URL) -> Void)? = nil
     ) async throws -> (FakeLibrary, HostedScreen) {
         try await albumScreen(
             pages: [AlbumPageFixture.page(cover: AlbumGalleryFixture.cover)],
             gallery: gallery,
             pictureBytes: pictureBytes,
-            tileLevels: AlbumGalleryFixture.levels
+            tileLevels: AlbumGalleryFixture.levels,
+            openURL: openURL
         )
     }
 
