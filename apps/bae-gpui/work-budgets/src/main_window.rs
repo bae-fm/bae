@@ -462,6 +462,13 @@ pub fn open_library_folder() -> WorkBudget {
     WorkBudget::discrete("open_library_folder")
 }
 
+/// *Open library folder* when the file manager does not show the folder, which opens the alert
+/// that says why.
+pub fn open_library_folder_refused() -> WorkBudget {
+    WorkBudget::discrete("open_library_folder_refused")
+        .allow_draws(4, "the press, the release and the alert opening")
+}
+
 /// *About bae* in the Help menu, which opens Settings on its About page.
 pub fn about_from_help_menu() -> WorkBudget {
     WorkBudget::discrete("about_from_help_menu")

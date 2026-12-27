@@ -619,21 +619,40 @@ async fn open_folder_opens_the_library_folder(_cx: &mut TestAppContext) {
     pane.finish();
 }
 
-#[gpui::test]
-async fn a_folder_that_does_not_open_shows_why(_cx: &mut TestAppContext) {
-    let mut pane = PaneWindow::open(library(), Err(FileManagerError::Failed)).await;
+/// Presses *Open folder* on a pane whose file manager answers `failure`: the pane asks for the
+/// library's folder and says `line`.
+async fn expect_open_folder_to_say(failure: FileManagerError, line: &str, budget: &'static str) {
+    let mut pane = PaneWindow::open(library(), Err(failure)).await;
     pane.window.activate_accessibility();
     pane.app.settle().expect("the window settles");
 
-    let budget = WorkBudget::discrete("a_folder_that_does_not_open_shows_why")
-        .allow_draws(4, "the press, the release and the alert opening");
+    let budget =
+        WorkBudget::discrete(budget).allow_draws(4, "the press, the release and the alert opening");
     pane.interaction(budget, |window| window.click("library-open-folder"));
 
-    assert_eq!(
-        pane.window.alert_message().as_deref(),
-        Some("Could not show the folder in the file manager.")
-    );
+    assert_eq!(*pane.asked.borrow(), ["open /libraries/library-1"]);
+    assert_eq!(pane.window.alert_message().as_deref(), Some(line));
     pane.finish();
+}
+
+#[gpui::test]
+async fn a_folder_that_does_not_open_shows_why(_cx: &mut TestAppContext) {
+    expect_open_folder_to_say(
+        FileManagerError::Failed,
+        "Could not show the folder in the file manager.",
+        "a_folder_that_does_not_open_shows_why",
+    )
+    .await;
+}
+
+#[gpui::test]
+async fn a_folder_that_is_gone_shows_why(_cx: &mut TestAppContext) {
+    expect_open_folder_to_say(
+        FileManagerError::Missing,
+        "The folder is no longer there.",
+        "a_folder_that_is_gone_shows_why",
+    )
+    .await;
 }
 
 #[gpui::test]

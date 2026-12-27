@@ -1,4 +1,11 @@
-use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc, sync::Arc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    path::PathBuf,
+    rc::Rc,
+    sync::Arc,
+    time::Duration,
+};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
@@ -19,7 +26,8 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::{
-    settings_navigation::SettingsPage, user_defaults_codable::BrowseSortPreferences,
+    file_manager::FileManagerError, settings_navigation::SettingsPage,
+    user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{BuildStamp, ChoosePicture, GpuiSettingsWindow};
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
@@ -124,6 +132,8 @@ pub struct FakeApp {
     pub camera: FakeScannerCamera,
     /// The folders the app asked the file manager to open, in order.
     pub folders: Rc<RefCell<Vec<PathBuf>>>,
+    /// What the file manager answers when the app asks it to open a folder.
+    pub folder_answer: Rc<Cell<Result<(), FileManagerError>>>,
     settling: Settling,
     counter: ViewWorkCounter,
     _settings: tempfile::TempDir,
@@ -218,10 +228,11 @@ impl FakeApp {
         let camera = FakeScannerCamera::default();
         let folders = Rc::new(RefCell::new(Vec::new()));
         let mut computer = camera.computer();
-        let opened = folders.clone();
+        let folder_answer = Rc::new(Cell::new(Ok(())));
+        let (opened, answer) = (folders.clone(), folder_answer.clone());
         computer.open_folder = Rc::new(move |folder, _, _| {
             opened.borrow_mut().push(folder);
-            Task::ready(Ok(()))
+            Task::ready(answer.get())
         });
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
@@ -265,6 +276,7 @@ impl FakeApp {
             screens,
             camera,
             folders,
+            folder_answer,
             settling,
             counter,
             _settings: settings,

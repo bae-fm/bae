@@ -5,6 +5,7 @@ use std::{path::PathBuf, sync::Arc};
 use bae_gpui_app_test_support::{HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_services::file_manager::FileManagerError;
 use bae_gpui_work_budgets as budgets;
 use gpui::{Modifiers, TestAppContext, WindowAppearance};
 
@@ -48,6 +49,27 @@ async fn open_library_folder_opens_the_librarys_folder(_cx: &mut TestAppContext)
     app.counted(budgets::open_library_folder(), |app| press(app, "Open library folder"));
 
     assert_eq!(*app.folders.borrow(), [folder]);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_library_folder_that_does_not_open_from_the_file_menu_shows_why(
+    _cx: &mut TestAppContext,
+) {
+    let mut app = with_menu_open("File").await;
+    app.folder_answer.set(Err(FileManagerError::Failed));
+    app.window.activate_accessibility();
+    app.settle().expect("the window settles");
+    let config = app.host.libraries[0].config.as_ref().expect("the library has its settings");
+    let folder = PathBuf::from(&config.library_path);
+
+    app.counted(budgets::open_library_folder_refused(), |app| press(app, "Open library folder"));
+
+    assert_eq!(*app.folders.borrow(), [folder]);
+    assert_eq!(
+        app.window.alert_message().as_deref(),
+        Some("Could not show the folder in the file manager.")
+    );
     app.finish();
 }
 
