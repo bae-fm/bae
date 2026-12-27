@@ -25,7 +25,7 @@ class AndroidLightboxCaptionShots : BaeBoardShot() {
         component("android.component.lightbox-caption.name-and-discogs-notice") {
             Box(modifier = Modifier.fillMaxWidth().background(BaeTheme.colors.backdrop)) {
                 AndroidLightboxCaption(
-                    "Cover",
+                    "front.jpg",
                     discogs = LightboxDiscogsLine(shotWording.discogsDataNotice(), Uri.parse("https://example.com/discogs")),
                 )
             }

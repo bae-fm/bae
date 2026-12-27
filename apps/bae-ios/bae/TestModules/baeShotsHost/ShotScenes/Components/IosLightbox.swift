@@ -22,7 +22,7 @@ extension ShotScene {
             lightbox("ios.component.lightbox.one-image", groups: "Your files:front.jpg"),
             lightbox(
                 "ios.component.lightbox.discogs-cover",
-                groups: "Cover:Cover;Your files:back.jpg,booklet.jpg"
+                groups: "Cover:Cover;\(BoardGallery.sample)"
             ),
         ]
     }()

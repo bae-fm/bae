@@ -25,7 +25,7 @@ extension ShotScene {
                 height: 49
             ) {
                 MacLightboxCaption(
-                    label: "Front",
+                    label: "front.jpg",
                     discogsLine: LightboxDiscogsLine(
                         page: PreviewData.record(.discogs, "1").url
                     )

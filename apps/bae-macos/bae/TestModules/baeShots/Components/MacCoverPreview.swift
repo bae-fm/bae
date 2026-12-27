@@ -35,19 +35,11 @@ extension ShotScene {
                 // least the message takes.
                 stagedPreview(picture: nil, position: 0, count: 0, height: 240)
             },
-            component(
+            coverPreviewScene(
                 "mac.component.cover-preview.from-discogs",
-                width: 440,
-                height: 560,
-                images: coverImages()
-            ) {
-                stagedPreview(
-                    picture: coverPicture("Front"),
-                    position: 1,
-                    count: 6,
-                    discogsPage: PreviewData.record(.discogs, "1").url
-                )
-            },
+                position: 1,
+                discogsPage: PreviewData.record(.discogs, "1").url
+            ),
         ]
     }
 
@@ -59,7 +51,8 @@ extension ShotScene {
         position: Int,
         count: Int = 6,
         isCover: Bool = false,
-        spread: Bool = false
+        spread: Bool = false,
+        discogsPage: URL? = nil
     ) -> ShotScene {
         component(
             id,
@@ -74,7 +67,8 @@ extension ShotScene {
                     spread: spread
                 ),
                 position: position - 1,
-                count: count
+                count: count,
+                discogsPage: discogsPage
             )
         }
     }
