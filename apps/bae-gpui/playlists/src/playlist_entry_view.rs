@@ -127,6 +127,11 @@ where
         }
     }
 
+    /// Whether the row is being dragged.
+    pub(crate) fn lifted(&self) -> bool {
+        self.lifted
+    }
+
     /// Play the playlist from this entry.
     fn play(&self) -> WindowAction {
         let library = self.parts.library.clone();

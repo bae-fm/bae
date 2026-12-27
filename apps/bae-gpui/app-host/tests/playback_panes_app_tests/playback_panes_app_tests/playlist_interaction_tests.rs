@@ -33,8 +33,8 @@ use bae_gpui_work_budgets::{
     playlist_entry_play, playlist_open, playlist_remove, pressing_answer, WorkBudget,
 };
 use gpui::{
-    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
+    div, point, px, AppContext, Background, Bounds, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
     StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance, WindowId,
 };
 
@@ -418,6 +418,21 @@ impl Stage {
 
     fn marks_a_place(&mut self) -> bool {
         self.shows("playlist-insert-line")
+    }
+
+    /// Whether the page draws a row as lifted: a veil of the pane's surface over it.
+    fn lifts_a_row(&mut self) -> bool {
+        let surfaces = GpuiTheme::resolve(Default::default(), WindowAppearance::Light).surfaces();
+        let veil = Background::from(surfaces.surface.opacity(0.55));
+        self.window
+            .input
+            .visual
+            .update(|window, _| window.painted_quads().iter().any(|quad| quad.background == veil))
+    }
+
+    /// How many times the window paints `word`.
+    fn times(&mut self, word: &str) -> usize {
+        self.words().iter().filter(|painted| *painted == word).count()
     }
 
     fn shown_error(&self) -> Option<String> {

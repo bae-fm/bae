@@ -88,8 +88,9 @@ where
         cx: &mut Context<Self>,
     ) -> Self {
         clear_picks_while_shown(&parts.ui, cx);
-        cx.observe(&parts.projections, |this, _, cx| {
+        cx.observe_in(&parts.projections, window, |this, _, window, cx| {
             this.follow_page(cx);
+            this.end_entry_drag_unless_yours(window, cx);
             cx.notify();
         })
         .detach();
@@ -146,6 +147,15 @@ where
         }
         for (row, entry) in drawn {
             row.update(cx, |row, cx| row.show(&entry, editing, cx));
+        }
+    }
+
+    /// A drag of an entry ends as soon as the playlist stops being the person's own, with no
+    /// pointer move or release to say so. GPUI lets go of the dragged copy, which puts the row
+    /// back.
+    fn end_entry_drag_unless_yours(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.yours && self.rows.values().any(|row| row.read(cx).lifted()) {
+            cx.stop_active_drag(window);
         }
     }
 
