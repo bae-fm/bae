@@ -25,4 +25,6 @@ enum CoverSheetInteraction: Hashable, Sendable {
     case closeReturnedLightbox
     /// A double click on a tile that is off while a cover saves does nothing.
     case doubleClickTileThatIsOff
+    /// A click on the Discogs data notice opens the page with the pictures.
+    case clickDiscogsNotice
 }

@@ -115,6 +115,7 @@ coven::fragment!(
             url: String,
             label: String,
             source: String,
+            discogs_page: Option<String>,
             standing: String,
             copies: Vec<bae_catalogs::remote_image::DownscaledCopy>
         }
@@ -122,8 +123,8 @@ coven::fragment!(
     },
     r#"
     SELECT json_group_array(json_object('scope', cover.scope, 'url', cover.url,
-               'label', cover.label, 'source', cover.source, 'standing', cover.standing,
-               'copies', json((
+               'label', cover.label, 'source', cover.source, 'discogs_page', cover.discogs_page,
+               'standing', cover.standing, 'copies', json((
                    SELECT json_group_array(json_object('url', copy.url,
                               'max_edge', copy.max_edge) ORDER BY copy.max_edge)
                    FROM source_release_cover_copy AS copy

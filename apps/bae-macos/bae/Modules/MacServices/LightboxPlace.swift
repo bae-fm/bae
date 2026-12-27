@@ -33,6 +33,15 @@ public struct LightboxGroup<Item: LightboxImage>: Equatable, Identifiable {
     public var id: String { title }
 }
 
+/// The line for Discogs' data notice under the caption of a lightbox whose
+/// images include a Discogs picture, which the lightbox keeps for each of them,
+/// so that the image keeps its size and place as the person moves between them.
+public struct LightboxDiscogsLine: Equatable {
+    /// The page the notice opens while the shown image is from Discogs; nil
+    /// while it is not, where the line is empty.
+    public let page: URL?
+}
+
 /// Where a lightbox stands among its images: the sources its strip lists, the
 /// one image it shows, and the ones before and after it, which a lone image
 /// lacks. Whoever shows the lightbox works out the place and passes it in.
@@ -50,7 +59,8 @@ public struct LightboxPlace<Item: LightboxImage>: Equatable {
             ],
             current: current,
             neighbors: neighbors,
-            showsStrip: neighbors != nil
+            showsStrip: neighbors != nil,
+            discogsLine: nil
         )
     }
 
@@ -58,12 +68,14 @@ public struct LightboxPlace<Item: LightboxImage>: Equatable {
         groups: [LightboxGroup<Item>],
         current: Item,
         neighbors: LightboxNeighbors<Item.ID>?,
-        showsStrip: Bool
+        showsStrip: Bool,
+        discogsLine: LightboxDiscogsLine?
     ) {
         self.groups = groups
         self.current = current
         self.neighbors = neighbors
         self.showsStrip = showsStrip
+        self.discogsLine = discogsLine
     }
 
     /// Whether the lightbox moves between images.
@@ -71,4 +83,7 @@ public struct LightboxPlace<Item: LightboxImage>: Equatable {
 
     /// Whether the lightbox shows its strip.
     public let showsStrip: Bool
+
+    /// The notice's line; nil when no image is from Discogs.
+    public let discogsLine: LightboxDiscogsLine?
 }

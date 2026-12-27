@@ -20,6 +20,9 @@ struct CoverGalleryFixture: View {
     var files: [BridgeGalleryCover] = []
     var lightbox = LightboxImageLoad()
     var opensOnLightbox = false
+    /// The page on Discogs of the catalog's covers, which their notice opens;
+    /// nil where the picker shows none.
+    var discogsPage: URL?
     var onSelect: (BridgeCoverSelection) -> Void = { _ in }
     var onDone: () -> Void = {}
 
@@ -49,18 +52,22 @@ struct CoverGalleryFixture: View {
     )
 
     private var content: GalleryContent {
-        GalleryContent(Self.coverGallery(files: files).shown(focus: focused))
+        GalleryContent(
+            Self.coverGallery(files: files, discogsPage: discogsPage)
+                .shown(focus: focused)
+        )
     }
 
     /// The picker over the covers Front, which is saved, and Booklet, which a
     /// catalog offers, and `files`, as core reads it.
-    static func coverGallery(files: [BridgeGalleryCover] = [])
-        -> BridgeCoverGallery
-    {
+    static func coverGallery(
+        files: [BridgeGalleryCover] = [],
+        discogsPage: URL? = nil
+    ) -> BridgeCoverGallery {
         gallery(
             remote: [
-                remoteCover("Front", isCover: true),
-                remoteCover("Booklet"),
+                remoteCover("Front", isCover: true, discogsPage: discogsPage),
+                remoteCover("Booklet", discogsPage: discogsPage),
             ],
             files: files
         )
@@ -78,11 +85,13 @@ struct CoverGalleryFixture: View {
                 BridgeCoverGroup(
                     kind: .catalog(sourceName: "Discogs"),
                     count: UInt32(remote.count),
+                    discogsPage: remote.first?.discogsPage,
                     pictures: remote
                 ),
                 BridgeCoverGroup(
                     kind: .releaseFiles,
                     count: UInt32(files.count),
+                    discogsPage: nil,
                     pictures: files
                 ),
             ]
@@ -119,7 +128,8 @@ struct CoverGalleryFixture: View {
 
     private static func remoteCover(
         _ name: String,
-        isCover: Bool = false
+        isCover: Bool = false,
+        discogsPage: URL? = nil
     ) -> BridgeGalleryCover {
         let image = remoteImage(name)
         return BridgeGalleryCover(
@@ -136,7 +146,8 @@ struct CoverGalleryFixture: View {
                         image,
                         source: .discogs
                     )
-                )
+                ),
+            discogsPage: discogsPage
         )
     }
 }

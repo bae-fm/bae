@@ -2,15 +2,16 @@
 
 use super::*;
 use crate::test_fixtures::live_query::{live_db, RELEASE_ID};
-use bae_catalogs::catalog::Catalog;
-use bae_catalogs::remote_image::{CoverLabel, CoverStanding, RemoteImageSet};
+use bae_catalogs::remote_image::{CoverLabel, CoverService, CoverStanding, RemoteImageSet};
 use bae_store::Store;
 
 fn offered(url: &str) -> RemoteCover {
     RemoteCover {
         image: RemoteImageSet::original(url.to_string()),
         label: CoverLabel::Lead { release_group: false },
-        source: Catalog::Discogs,
+        source: CoverService::Discogs {
+            page: url::Url::parse("https://www.discogs.com/release/1").unwrap(),
+        },
         standing: CoverStanding::Stated,
     }
 }

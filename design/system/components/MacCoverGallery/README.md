@@ -4,6 +4,8 @@ The cover gallery shows Change cover and Done over a list of sections, one for e
 
 A tile names only what its picture shows. The saved cover's own tile carries the Cover chip (`cover`, as `Section:name`, the first release file unless given). `cover: 'orphan'` draws a saved cover that no listed picture matches as a tile of its own, first, in a section named Cover. The preview shows the selected tile (`selected`, the saved cover unless given) with its section as its source (Library for the Cover section), and Use as cover under it.
 
+The Discogs section ends with Discogs' data notice after its last picture, and the preview of a Discogs picture shows the notice in the place of its source.
+
 `remote` replaces the catalog sections: `unlinked` shows No linked release, `fetching` shows a spinner, and `failed` shows a notice with Retry at its right, which says why when `failure` gives the app's words, with Details behind them.
 
 Each tile is a `MacCoverTile`, and the preview is a `MacCoverPreview`.

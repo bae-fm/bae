@@ -31,7 +31,8 @@ coven::fragment!(
                 'named_note', @parent.named_note, 'discogs_details',
                 json(@parent.discogs_details), 'cover', CASE WHEN @parent.cover_url IS NOT NULL
                 THEN json_object('url', @parent.cover_url, 'label', @parent.cover_label,
-                'source', @parent.cover_source, 'standing', @parent.cover_standing) END,
+                'source', @parent.cover_source, 'discogs_page', @parent.cover_discogs_page,
+                'standing', @parent.cover_standing) END,
                 'source_tracks', CASE WHEN @parent.source_tracks_kind = 'listed' THEN
                 json_object('kind', 'listed', 'count', @parent.source_tracks_count) WHEN
                 @parent.source_tracks_kind IS NOT NULL THEN json_object('kind',
@@ -83,14 +84,15 @@ struct StoredMatchMedium {
     quantity: u32,
 }
 
-/// A match's cover as [`match_record_sql`] holds it: the four columns the
-/// table sets and clears together. Its copies are rows of their own, which
+/// A match's cover as [`match_record_sql`] holds it: the columns the table
+/// sets and clears together, and the page of a Discogs cover. Its copies are rows of their own, which
 /// [`match_of`] adds.
 #[derive(serde::Deserialize)]
 struct StoredCover {
     url: String,
     label: String,
     source: String,
+    discogs_page: Option<String>,
     standing: String,
 }
 
@@ -181,7 +183,10 @@ impl StoredRecord {
                 Ok::<_, DbError>(RemoteCover {
                     image: RemoteImageSet::original(cover.url),
                     label: cover_labels::label_of(&cover.label)?,
-                    source: catalog_of(&cover.source)?,
+                    source: crate::source_releases::cover_service(
+                        catalog_of(&cover.source)?,
+                        cover.discogs_page.as_deref(),
+                    )?,
                     standing: standing_of(&cover.standing)?,
                 })
             })

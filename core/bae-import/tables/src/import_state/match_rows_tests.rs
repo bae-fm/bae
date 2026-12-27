@@ -121,15 +121,13 @@ async fn round_trip_preserves_the_evidence_the_rows_are_paired_by() {
     discogs.cover_art = bae_catalogs::discogs::remote_cover_from_urls(
         Some("https://images.example/front.jpg"),
         Some("https://images.example/front-150.jpg"),
-        "release",
-        42,
+        url::Url::parse("https://www.discogs.com/release/42").unwrap(),
     );
     let mut undescribed = sample_match();
     undescribed.cover_art = bae_catalogs::discogs::remote_cover_from_urls(
         Some("https://images.example/only.jpg"),
         None,
-        "release",
-        2,
+        url::Url::parse("https://www.discogs.com/release/2").unwrap(),
     );
     undescribed.release_id = "rel-2".to_string();
     undescribed.year = Some(2001);

@@ -224,6 +224,7 @@ extension LibraryArtworkBrowserTests {
                         kind: .cover,
                         count: 1,
                         waiting: false,
+                        discogsPage: nil,
                         pictures: [savedPicture(version: version)]
                     )
                 ],
@@ -267,12 +268,14 @@ extension LibraryArtworkBrowserTests {
                     kind: .cover,
                     count: 1,
                     waiting: false,
+                    discogsPage: nil,
                     pictures: [savedPicture()]
                 ),
                 BridgeReleasePictureGroup(
                     kind: .catalog(sourceName: "Discogs"),
                     count: UInt32(covers.count),
                     waiting: false,
+                    discogsPage: nil,
                     pictures: covers
                 ),
             ],

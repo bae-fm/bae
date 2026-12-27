@@ -44,7 +44,10 @@ extension ShotScene {
                 ),
             ],
             current: archiveFront,
-            loading: true
+            loading: true,
+            // The Discogs group has pictures, so the caption keeps the
+            // notice's line under the shown picture's name.
+            discogsLine: LightboxDiscogsLine(page: nil)
         ),
         sourcesLightbox(
             "mac.component.lightbox.embedded-cover-no-stored-list",
@@ -117,7 +120,8 @@ extension ShotScene {
         _ id: String,
         groups: [LightboxGroup<GalleryPicture>],
         current: GalleryPicture,
-        loading: Bool = false
+        loading: Bool = false,
+        discogsLine: LightboxDiscogsLine? = nil
     ) -> ShotScene {
         ShotScene(
             id: id,
@@ -142,7 +146,8 @@ extension ShotScene {
                         previous: all[(index + all.count - 1) % all.count].id,
                         next: all[(index + 1) % all.count].id
                     ),
-                    showsStrip: true
+                    showsStrip: true,
+                    discogsLine: discogsLine
                 ),
                 load: load,
                 onSelect: { _ in },
@@ -235,7 +240,8 @@ extension ShotScene {
                             previous: items[3].id,
                             next: items[1].id
                         ),
-                    showsStrip: !single
+                    showsStrip: !single,
+                    discogsLine: nil
                 ),
                 load: load,
                 onSelect: { _ in },

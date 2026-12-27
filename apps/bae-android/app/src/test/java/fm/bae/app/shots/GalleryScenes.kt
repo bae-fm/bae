@@ -104,7 +104,7 @@ internal fun boardGallery(
                     error("a phone's gallery has release files and embedded pictures only, not $source")
                 }
             }
-        drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), pictures)
+        drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), null, pictures)
     }
     val flat = drawn.flatMap { it.pictures }
     val gallery =

@@ -55,7 +55,7 @@ impl BridgeRemoteCover {
         } = c;
         BridgeRemoteCover {
             image: BridgeRemoteImageSet::from_core(image),
-            source_name: source.cover_source_name().to_string(),
+            source_name: source.catalog().cover_source_name().to_string(),
             label: BridgeCoverLabel::from_core(label),
         }
     }

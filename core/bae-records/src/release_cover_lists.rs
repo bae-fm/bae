@@ -166,7 +166,7 @@ impl ReleaseCoverLists {
                     sql.run(&InsertReleaseCoverEntryParams {
                         release: &release_id,
                         position: position as i64,
-                        source: cover.source.as_str(),
+                        source: cover.source.catalog().as_str(),
                         cover: &serde_json::to_string(cover)
                             .map_err(|error| DbError::encode("a gallery cover", error))?,
                     })?;

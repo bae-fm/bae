@@ -48,6 +48,9 @@ use bae_types::gallery_shown::GalleryShown;
 // - `waiting`: whether this device waits for any catalog's list.
 // - `total`: how many pictures the gallery has.
 // - `catalog_linked`: whether a catalog links the release.
+// - `cover_from_discogs`: whether the saved cover is a Discogs image.
+// - `discogs_record` and `discogs_values_page`: what names the page that has
+//   the release's Discogs pictures.
 //
 // A device that does not download catalog pictures (`:catalogs` false) has no
 // catalog entry, no catalog group and no awaited list.
@@ -65,6 +68,9 @@ coven::read!(
         waiting: bool,
         total: i64,
         catalog_linked: bool,
+        cover_from_discogs: bool,
+        discogs_record: Option<String>,
+        discogs_values_page: Option<String>,
     },
     r#"
     WITH
@@ -176,8 +182,13 @@ coven::read!(
         (SELECT COUNT(*) FROM cover_item) + (SELECT COUNT(*) FROM file_items)
             + (SELECT COUNT(*) FROM embedded_items) + (SELECT COUNT(*) FROM pictures) AS total,
         COALESCE((SELECT stored.linked FROM stored),
-                 EXISTS (SELECT 1 FROM groups WHERE NOT groups.listed)) AS catalog_linked
+                 EXISTS (SELECT 1 FROM groups WHERE NOT groups.listed)) AS catalog_linked,
+        EXISTS (SELECT 1 FROM made WHERE made.original_catalog = 'discogs') AS cover_from_discogs,
+        pages.discogs_record AS discogs_record,
+        pages.discogs_values_page AS discogs_values_page
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
+    JOIN @bae_records::records::release_detail::DiscogsReleasePages AS pages
+      ON pages.discogs_pages_release_id = held.release_id
     WHERE held.release_id = :release
 "#
 );
@@ -269,7 +280,7 @@ impl PictureJson {
                     BridgeCoverSelection::RemoteCover {
                         selection: BridgeRemoteCoverSelection {
                             image: BridgeRemoteImageSet::from_core(cover.image),
-                            source: BridgeCatalog::from_core(cover.source),
+                            source: BridgeCatalog::from_core(cover.source.catalog()),
                         },
                     },
                 ),
@@ -293,13 +304,10 @@ fn parsed<T: serde::de::DeserializeOwned>(what: &str, json: &str) -> Result<T, D
     serde_json::from_str(json).map_err(|error| DbError::unreadable_json(what, json, error))
 }
 
-/// The source name of the catalog the stored `catalog` value names.
+/// The catalog the stored `catalog` value names.
 #[cfg(desktop)]
-fn source_name(catalog: &str) -> Result<String, DbError> {
-    catalog
-        .parse::<Catalog>()
-        .map(|catalog| catalog.cover_source_name().to_string())
-        .map_err(|reason| DbError::unreadable("a gallery's catalog", reason))
+fn catalog_named(catalog: &str) -> Result<Catalog, DbError> {
+    catalog.parse().map_err(|reason| DbError::unreadable("a gallery's catalog", reason))
 }
 
 /// The key of the picture of `groups` that is the release's saved cover.
@@ -320,20 +328,26 @@ impl BridgeReleaseShown {
         total: u32,
         focus: Option<&BridgeCoverKey>,
     ) -> Option<Self> {
-        let listed: Vec<(&BridgeGalleryGroupKind, &BridgeReleasePicture)> = groups
-            .iter()
-            .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
-            .collect();
+        // What the shown picture takes from its group.
+        let heads: Vec<(BridgeGalleryGroupKind, Option<url::Url>)> =
+            groups.iter().map(|group| (group.kind.clone(), group.discogs_page.clone())).collect();
+        let listed: Vec<(&(BridgeGalleryGroupKind, Option<url::Url>), &BridgeReleasePicture)> =
+            groups
+                .iter()
+                .zip(&heads)
+                .flat_map(|(group, head)| group.pictures.iter().map(move |picture| (head, picture)))
+                .collect();
         let cover = cover_key(groups);
         GalleryShown::of(&listed, total, |picture| picture.key.clone(), focus, cover.as_ref()).map(
             |shown| Self {
                 picture: shown.picture,
-                group: shown.group,
+                group: shown.group.0,
                 position: shown.position,
                 total: shown.total,
                 neighbours: shown
                     .neighbours
                     .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
+                discogs_page: shown.group.1,
             },
         )
     }
@@ -359,6 +373,10 @@ fn gallery_of(
     focus: Option<&BridgeCoverKey>,
     #[cfg(not(desktop))] bugs: &dyn coven::task::BugSink,
 ) -> Result<BridgeReleaseGallery, DbError> {
+    let discogs_page = bae_records::records::release_detail::discogs_pictures_page(
+        row.discogs_record.as_deref(),
+        row.discogs_values_page.as_deref(),
+    )?;
     let mut groups = Vec::<BridgeReleasePictureGroup>::new();
     if let Some(json) = row.cover {
         let cover = parsed::<PictureJson>("a gallery's saved cover", &json)?;
@@ -367,6 +385,7 @@ fn gallery_of(
             count: 1,
             #[cfg(desktop)]
             waiting: false,
+            discogs_page: discogs_page.clone().filter(|_| row.cover_from_discogs),
             pictures: vec![cover.picture(release_id)?],
         });
     }
@@ -388,16 +407,21 @@ fn gallery_of(
                 count: bae_store::query::to_u32(counted.1, counted.0)?,
                 #[cfg(desktop)]
                 waiting: false,
+                discogs_page: None,
                 pictures: pictures(parsed("a gallery's pictures", &json)?, release_id)?,
             });
         }
     }
     #[cfg(desktop)]
     for group in parsed::<Vec<CatalogJson>>("a gallery's catalogs", &row.catalogs)? {
+        let catalog = catalog_named(&group.catalog)?;
         groups.push(BridgeReleasePictureGroup {
-            kind: BridgeGalleryGroupKind::Catalog { source_name: source_name(&group.catalog)? },
+            kind: BridgeGalleryGroupKind::Catalog {
+                source_name: catalog.cover_source_name().to_string(),
+            },
             count: group.count,
             waiting: !group.listed,
+            discogs_page: discogs_page.clone().filter(|_| catalog == Catalog::Discogs),
             pictures: pictures(group.pictures, release_id)?,
         });
     }
@@ -414,8 +438,8 @@ fn gallery_of(
     #[cfg(desktop)]
     let pending = parsed::<Vec<String>>("a gallery's pending catalogs", &row.pending)?
         .iter()
-        .map(|catalog| source_name(catalog))
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|catalog| Ok(catalog_named(catalog)?.cover_source_name().to_string()))
+        .collect::<Result<Vec<_>, DbError>>()?;
     // A phone's gallery says nothing about catalogs, so it leaves these two
     // columns of the row out.
     #[cfg(not(desktop))]

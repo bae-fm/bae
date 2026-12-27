@@ -169,7 +169,8 @@ pub(super) fn replace_source_release_on(
                 position: position as i64,
                 url: &cover.image.url,
                 label: &crate::cover_labels::label_json(&cover.label)?,
-                source: cover.source.as_str(),
+                source: cover.source.catalog().as_str(),
+                discogs_page: cover.source.discogs_page().map(url::Url::as_str),
                 standing: cover.standing.as_str(),
             })?;
             for copy in &cover.image.downscaled {
@@ -483,13 +484,14 @@ coven::write!(
         url: &'p str,
         label: &'p str,
         source: &'static str,
+        discogs_page: Option<&'p str>,
         standing: &'static str,
     ),
     r#"
     INSERT INTO source_release_cover (
-        catalog, release_id, scope, position, url, label, source, standing)
+        catalog, release_id, scope, position, url, label, source, discogs_page, standing)
     VALUES (
-        :catalog, :key, :scope, :position, :url, :label, :source, :standing)
+        :catalog, :key, :scope, :position, :url, :label, :source, :discogs_page, :standing)
 "#
 );
 

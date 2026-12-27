@@ -44,6 +44,9 @@ pub struct BridgeReleasePictureGroup {
     pub count: u32,
     #[cfg(desktop)]
     pub waiting: bool,
+    /// The page on Discogs that the group's Discogs data notice opens; `None`
+    /// shows no notice.
+    pub discogs_page: Option<url::Url>,
     pub pictures: Vec<BridgeReleasePicture>,
 }
 
@@ -57,6 +60,9 @@ pub struct BridgeReleaseShown {
     pub position: u32,
     pub total: u32,
     pub neighbours: Option<BridgeGalleryNeighbours>,
+    /// The page on Discogs that the notice beside the picture opens; `None`
+    /// shows no notice.
+    pub discogs_page: Option<url::Url>,
 }
 
 /// A release's pictures in the groups to draw, the sheet's order: the saved

@@ -1,7 +1,9 @@
 import BaeKit
 import SwiftUI
 
+@testable import Fixtures
 @testable import MacComponents
+@testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
 
@@ -14,9 +16,22 @@ extension ShotScene {
                 width: 560,
                 height: 32
             ) {
-                MacLightboxCaption(label: "front.jpg")
+                MacLightboxCaption(label: "front.jpg", discogsLine: nil)
                     .background(Theme.backdrop)
-            }
+            },
+            component(
+                "mac.component.lightbox-caption.name-and-discogs-notice",
+                width: 560,
+                height: 49
+            ) {
+                MacLightboxCaption(
+                    label: "Front",
+                    discogsLine: LightboxDiscogsLine(
+                        page: PreviewData.record(.discogs, "1").url
+                    )
+                )
+                .background(Theme.backdrop)
+            },
         ]
     }
 }

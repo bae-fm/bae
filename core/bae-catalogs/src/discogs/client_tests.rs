@@ -78,7 +78,7 @@ fn search_result_remote_cover_uses_thumb_as_cover_when_cover_image_is_absent() {
         RemoteImageSet::original("https://discogs.example/thumb.jpg".to_string())
     );
     assert_eq!(cover.label, CoverLabel::Lead { release_group: false });
-    assert_eq!(cover.source, Catalog::Discogs);
+    assert_eq!(cover.source.catalog(), Catalog::Discogs);
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn search_result_remote_cover_reads_the_cover_everywhere_when_thumb_is_absent() 
         RemoteImageSet::original("https://discogs.example/full.jpg".to_string())
     );
     assert_eq!(cover.label, CoverLabel::Lead { release_group: false });
-    assert_eq!(cover.source, Catalog::Discogs);
+    assert_eq!(cover.source.catalog(), Catalog::Discogs);
 }
 
 #[test]

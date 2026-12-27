@@ -80,6 +80,7 @@ enum BoardGallery {
                 BridgeReleasePictureGroup(
                     kind: kind(source.name),
                     count: UInt32(source.pictures.count),
+                    discogsPage: nil,
                     pictures: pictures(source)
                 )
             }

@@ -682,7 +682,7 @@ async fn a_candidate_offers_the_covers_the_linked_release_states() {
         vec![(
             image,
             bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-            Catalog::MusicBrainz,
+            bae_catalogs::remote_image::CoverService::MusicBrainz,
         )]
     );
 }

@@ -138,6 +138,7 @@
 /* The notice about data from Discogs: a link in the detail style, underlined under the pointer. */
 .bae-m-discogsnotice { display: block; width: fit-content; max-width: 100%; text-align: start; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); cursor: pointer; }
 .bae-m-discogsnotice:hover, .bae-m-discogsnotice-hover { text-decoration: underline; }
+.bae-m-discogsnotice-stage { color: var(--on-fill-secondary); }
 .bae-m-trackcols { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-page); }
 /* A side's heading: 16pt above it, except over the first side, and 6pt under it. */
 .bae-m-trackcols-heading { padding: var(--space-edge) 0 var(--space-compact); }

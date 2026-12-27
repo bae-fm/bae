@@ -33,18 +33,6 @@ extension ShotScene {
             )
         }
         let catalog = remoteCovers.map { boardPicture($0, cover: cover) }
-        func group(
-            _ kind: BridgeGalleryGroupKind,
-            _ pictures: [BridgeReleasePicture],
-            waiting: Bool = false
-        ) -> BridgeReleasePictureGroup {
-            BridgeReleasePictureGroup(
-                kind: kind,
-                count: UInt32(pictures.count),
-                waiting: waiting,
-                pictures: pictures
-            )
-        }
         return BridgeReleaseGallery(
             groups: [group(.releaseFiles, files)]
                 + (catalog.isEmpty

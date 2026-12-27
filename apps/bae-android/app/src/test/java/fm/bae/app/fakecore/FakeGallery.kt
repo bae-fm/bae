@@ -51,7 +51,7 @@ internal object ReleaseGalleryPictures {
             }
         val gallery =
             BridgeReleaseGallery(
-                groups = listOf(BridgeReleasePictureGroup(BridgeGalleryGroupKind.RELEASE_FILES, pictures.size.toUInt(), pictures)),
+                groups = listOf(BridgeReleasePictureGroup(BridgeGalleryGroupKind.RELEASE_FILES, pictures.size.toUInt(), null, pictures)),
                 cover = pictures.first().key,
                 showsStrip = pictures.size > 1,
                 shown = null,

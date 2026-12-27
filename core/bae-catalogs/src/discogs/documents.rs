@@ -3,10 +3,12 @@
 //! every archived document go through.
 
 use super::client::DiscogsError;
+use crate::catalog::LookupCatalog;
 use crate::discogs::models::{
     DiscogsArtist, DiscogsMaster, DiscogsRelease, DiscogsRoleArtist, DiscogsTrack,
 };
 use crate::discogs::remote_cover_from_urls;
+use crate::records::MetadataRef;
 use crate::remote_image::{CoverLabel, RemoteCover};
 use serde::Deserialize;
 use tracing::warn;
@@ -105,13 +107,14 @@ struct Image {
 
 /// Discogs uses the same image array on releases and masters. Keep every
 /// usable image, with the primary image first and provider order otherwise.
-fn image_covers(images: Option<Vec<Image>>, entity: &str, id: u64) -> Vec<RemoteCover> {
+/// `page` is the page of the release or master whose document lists them.
+fn image_covers(images: Option<Vec<Image>>, page: url::Url) -> Vec<RemoteCover> {
     let mut images: Vec<Image> = images.into_iter().flatten().collect();
     images.sort_by_key(|image| image.image_type != "primary");
     let mut covers = Vec::new();
     for image in images {
         if let Some(mut cover) =
-            remote_cover_from_urls(image.uri.as_deref(), image.uri150.as_deref(), entity, id)
+            remote_cover_from_urls(image.uri.as_deref(), image.uri150.as_deref(), page.clone())
         {
             cover.label = CoverLabel::Gallery { types: Vec::new(), comment: String::new() };
             crate::remote_image::push_unique_cover(&mut covers, cover);
@@ -231,7 +234,8 @@ pub fn parse_discogs_release_json(raw_json: &str) -> Result<DiscogsRelease, Disc
     let extraartists = release
         .extraartists
         .map(|extraartists| extraartists.into_iter().filter_map(extra_artist_to_model).collect());
-    let covers = image_covers(release.images, "r", release.id);
+    let page = MetadataRef::of_lookup(LookupCatalog::Discogs, release.id.to_string());
+    let covers = image_covers(release.images, page.release_page());
     let master_id = release.master_id.map(|id| id.to_string());
     let labels = bae_types::pressing::ReleaseLabel::each_once(
         release.labels.into_iter().flatten().filter_map(|label| {
@@ -282,6 +286,9 @@ pub fn parse_discogs_master_json(raw_json: &str) -> Result<DiscogsMaster, Discog
         title: master.title,
         year: master.year.filter(|year| *year != 0),
         artists: master.artists.into_iter().flatten().map(ArtistCredit::into_model).collect(),
-        covers: image_covers(master.images, "m", master.id),
+        covers: image_covers(
+            master.images,
+            MetadataRef::of_lookup(LookupCatalog::Discogs, master.id.to_string()).album_page(),
+        ),
     })
 }

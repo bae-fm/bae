@@ -26,6 +26,7 @@ enum AlbumGalleryFixture {
                 BridgeReleasePictureGroup(
                     kind: .releaseFiles,
                     count: 2,
+                    discogsPage: nil,
                     pictures: [sleeve, insert]
                 )
             ],

@@ -194,6 +194,7 @@ pub fn release_gallery(
             kind,
             count: pictures.len() as u32,
             waiting: false,
+            discogs_page: None,
             pictures: pictures.into_iter().map(|(picture, _)| picture).collect(),
         })
         .collect();
@@ -202,6 +203,7 @@ pub fn release_gallery(
             kind: BridgeGalleryGroupKind::Catalog { source_name: "Discogs".into() },
             count: 0,
             waiting: true,
+            discogs_page: None,
             pictures: Vec::new(),
         });
     }

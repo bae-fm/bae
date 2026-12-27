@@ -45,6 +45,9 @@ public struct GalleryShown: Equatable {
     public let position: Int
     public let total: Int
     public let neighbors: LightboxNeighbors<BridgeCoverKey>?
+    /// The page on Discogs that the notice beside the picture opens; nil shows
+    /// no notice.
+    public let discogsPage: URL?
 }
 
 /// One section of the Change cover sheet: the pictures of one source under its
@@ -56,6 +59,9 @@ public struct GallerySection: Equatable, Identifiable {
     public let items: [GalleryPicture]
     public let count: Int
     var waiting = false
+    /// The page on Discogs that the notice after the section's pictures opens;
+    /// nil shows no notice.
+    public let discogsPage: URL?
 
     public var id: String { title }
 }
@@ -92,7 +98,9 @@ public struct GalleryContent: Equatable {
                     },
                 current: $0.picture,
                 neighbors: $0.neighbors,
-                showsStrip: showsStrip
+                showsStrip: showsStrip,
+                discogsLine: groups.contains { $0.discogsPage != nil }
+                    ? LightboxDiscogsLine(page: $0.discogsPage) : nil
             )
         }
     }
@@ -135,7 +143,8 @@ extension GalleryContent {
                         Self.picture($0, in: sourceLabel(group.kind))
                     },
                     count: Int(group.count),
-                    waiting: group.waiting
+                    waiting: group.waiting,
+                    discogsPage: group.discogsPage
                 )
             },
             pending: gallery.pending,
@@ -150,7 +159,8 @@ extension GalleryContent {
                     ),
                     position: Int(shown.position),
                     total: Int(shown.total),
-                    neighbors: neighbors(shown.neighbours)
+                    neighbors: neighbors(shown.neighbours),
+                    discogsPage: shown.discogsPage
                 )
             }
         )
@@ -191,7 +201,8 @@ extension GalleryContent {
                 return GallerySection(
                     title: title,
                     items: group.pictures.map { Self.picture($0, in: title) },
-                    count: Int(group.count)
+                    count: Int(group.count),
+                    discogsPage: group.discogsPage
                 )
             },
             catalogLinked: gallery.fetch != .unlinked,
@@ -205,7 +216,8 @@ extension GalleryContent {
                     ),
                     position: Int(shown.position),
                     total: Int(shown.total),
-                    neighbors: neighbors(shown.neighbours)
+                    neighbors: neighbors(shown.neighbours),
+                    discogsPage: shown.picture.discogsPage
                 )
             }
         )

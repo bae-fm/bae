@@ -106,9 +106,12 @@ public struct MacLightbox<Item: LightboxImage>: View {
                         )
                     }
 
-                MacLightboxCaption(label: place.current.label)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onDismiss() }
+                MacLightboxCaption(
+                    label: place.current.label,
+                    discogsLine: place.discogsLine
+                )
+                .contentShape(Rectangle())
+                .onTapGesture { onDismiss() }
 
                 if place.showsStrip {
                     MacThumbnailStrip(

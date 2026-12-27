@@ -5,16 +5,22 @@
 use super::*;
 use bae_bridge_shared::BridgeCoverImageType;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
-use bae_catalogs::remote_image::{CoverLabel, CoverStanding, RemoteImageSet};
+use bae_catalogs::remote_image::{CoverLabel, CoverService, CoverStanding, RemoteImageSet};
+use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::{live_db, RELEASE_ID};
+use bae_store::test_fixtures::temp_db;
 use bae_store::Store;
 use bae_util::content_type::ContentType;
 
-fn offered(url: &str, source: Catalog) -> RemoteCover {
+/// A cover `catalog`'s service offers at `url`, a Discogs one listed on the
+/// page of release 1.
+fn offered(url: &str, catalog: Catalog) -> RemoteCover {
+    let page = (catalog == Catalog::Discogs)
+        .then(|| MetadataRef::stored(Catalog::Discogs, "1").release_page());
     RemoteCover {
         image: RemoteImageSet::original(url.to_string()),
         label: CoverLabel::Lead { release_group: false },
-        source,
+        source: CoverService::from_columns(catalog, page).expect("a catalog that serves covers"),
         standing: CoverStanding::Stated,
     }
 }
@@ -610,6 +616,146 @@ async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
     ));
 }
 
+/// The page of the Discogs release `7`, the record that `discogs_record` gives
+/// the release.
+const RECORD_PAGE: &str = "https://www.discogs.com/release/7";
+
+/// The page the release's values came from.
+const VALUES_PAGE: &str = "https://www.discogs.com/release/99";
+
+async fn discogs_record(db: &Store) {
+    records(db)
+        .insert_release_records(RELEASE_ID, &[pressing(Catalog::Discogs, "7")])
+        .await
+        .unwrap();
+}
+
+/// A release whose values came from [`VALUES_PAGE`], with no record, and one
+/// Discogs picture in its stored list.
+async fn release_with_a_values_page() -> (Store, bae_util::test_files::TestFolder) {
+    let (db, temp) = temp_db(bae_app_base::SCHEMA).await;
+    RecordsFixture::new()
+        .album("album", "Album Title", None, &[])
+        .release("album", RELEASE_ID)
+        .edit(|rows| rows.releases[0].discogs_page = Some(url::Url::parse(VALUES_PAGE).unwrap()))
+        .write(&records(&db))
+        .await;
+    fetched(&db, Some(vec![offered("https://discogs.example/1", Catalog::Discogs)])).await;
+    (db, temp)
+}
+
+/// The page the notice of the group of `kind` opens.
+fn group_page(gallery: &BridgeReleaseGallery, kind: &BridgeGalleryGroupKind) -> Option<String> {
+    let group = gallery.groups.iter().find(|group| &group.kind == kind).expect("the group");
+    group.discogs_page.clone().map(String::from)
+}
+
+fn discogs_group() -> BridgeGalleryGroupKind {
+    BridgeGalleryGroupKind::Catalog { source_name: "Discogs".to_string() }
+}
+
+/// The page the notice beside the shown picture opens, for a gallery focused
+/// on `focus`.
+async fn shown_page(db: &Store, focus: BridgeCoverKey) -> Option<String> {
+    let request = BridgeReleaseGalleryRequest { focus: Some(focus), ..request(RELEASE_ID) };
+    let mut gallery = subscribe(db, request);
+    let gallery = gallery_until(&mut gallery, RELEASE_ID, |_| true).await.unwrap();
+    gallery.shown.expect("a picture is shown").discogs_page.map(String::from)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_discogs_group_opens_the_page_of_the_releases_discogs_record() {
+    let (db, _temp, _files) = seeded().await;
+    discogs_record(&db).await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(group_page(&gallery, &discogs_group()).as_deref(), Some(RECORD_PAGE));
+    let other_pages: Vec<_> = gallery
+        .groups
+        .iter()
+        .filter(|group| group.kind != discogs_group())
+        .filter_map(|group| group.discogs_page.clone())
+        .collect();
+    assert_eq!(other_pages, vec![]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shown_discogs_picture_has_the_notices_page() {
+    let (db, _temp, _files) = seeded().await;
+    discogs_record(&db).await;
+
+    let url = "https://discogs.example/2".to_string();
+    let shown = shown_page(&db, BridgeCoverKey::Remote { url }).await;
+
+    assert_eq!(shown.as_deref(), Some(RECORD_PAGE));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shown_picture_from_elsewhere_has_no_notice() {
+    let (db, _temp, _files) = seeded().await;
+    discogs_record(&db).await;
+
+    let file_id = bae_util::test_ids::test_uuid("Back 2.png");
+    let shown = shown_page(&db, BridgeCoverKey::File { file_id }).await;
+
+    assert_eq!(shown, None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn with_no_discogs_record_the_notice_opens_the_page_the_values_came_from() {
+    let (db, _temp) = release_with_a_values_page().await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(group_page(&gallery, &discogs_group()).as_deref(), Some(VALUES_PAGE));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_discogs_picture_with_no_page_to_open_has_no_notice() {
+    let (db, _temp, _files) = seeded().await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(group_page(&gallery, &discogs_group()), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_cover_from_discogs_has_the_page_in_its_own_group() {
+    let (db, _temp, _files) = seeded().await;
+    discogs_record(&db).await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/gone").await;
+
+    let gallery = read(&db).await;
+
+    let page = group_page(&gallery, &BridgeGalleryGroupKind::Cover);
+    assert_eq!(page.as_deref(), Some(RECORD_PAGE));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_cover_from_another_source_has_no_notice() {
+    let (db, _temp, _files) = seeded().await;
+    discogs_record(&db).await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(group_page(&gallery, &BridgeGalleryGroupKind::Cover), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phones_saved_cover_from_discogs_has_the_page() {
+    let (db, _temp, _files) = seeded().await;
+    discogs_record(&db).await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/2").await;
+    let mut read = subscribe_release_gallery(&db, false);
+    read.requests().set(Some(request(RELEASE_ID))).unwrap();
+
+    let gallery = gallery_until(&mut read, RELEASE_ID, |_| true).await.unwrap();
+
+    let page = group_page(&gallery, &BridgeGalleryGroupKind::Cover);
+    assert_eq!(page.as_deref(), Some(RECORD_PAGE));
+}
+
 /// A release's image file as the gallery lists it, its cover or not.
 fn listed_file(file_id: &str, is_cover: bool) -> BridgeReleasePicture {
     BridgeReleasePicture {
@@ -632,6 +778,7 @@ fn file_group(pictures: Vec<BridgeReleasePicture>) -> BridgeReleasePictureGroup 
         count: pictures.len() as u32,
         #[cfg(desktop)]
         waiting: false,
+        discogs_page: None,
         pictures,
     }
 }

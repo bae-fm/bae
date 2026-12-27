@@ -2,10 +2,9 @@
 
 use super::fetch::send_artwork_request;
 use super::{
-    push_unique_cover, CoverImageType, CoverLabel, CoverStanding, DownscaledCopy, RemoteCover,
-    RemoteImageError, RemoteImageFailure, RemoteImageSet, ARCHIVE,
+    push_unique_cover, CoverImageType, CoverLabel, CoverService, CoverStanding, DownscaledCopy,
+    RemoteCover, RemoteImageError, RemoteImageFailure, RemoteImageSet, ARCHIVE,
 };
-use crate::catalog::Catalog;
 use crate::CatalogError;
 use bae_util::http::Http;
 use serde::Deserialize;
@@ -83,7 +82,7 @@ fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageFailure> {
             RemoteCover {
                 image: RemoteImageSet::with_copies(image.image, copies),
                 label: CoverLabel::Gallery { types: image.types, comment: image.comment },
-                source: Catalog::MusicBrainz,
+                source: CoverService::MusicBrainz,
                 // The archive's own listing of what it holds.
                 standing: CoverStanding::Stated,
             },

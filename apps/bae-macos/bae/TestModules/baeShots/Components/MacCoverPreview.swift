@@ -1,6 +1,7 @@
 import BaeKit
 import SwiftUI
 
+@testable import Fixtures
 @testable import ImportConfirmation
 @testable import MacServices
 @testable import ShotStaging
@@ -33,6 +34,19 @@ extension ShotScene {
                 // The pane the gallery gives the message: 240 points high, the
                 // least the message takes.
                 stagedPreview(picture: nil, position: 0, count: 0, height: 240)
+            },
+            component(
+                "mac.component.cover-preview.from-discogs",
+                width: 440,
+                height: 560,
+                images: coverImages()
+            ) {
+                stagedPreview(
+                    picture: coverPicture("Front"),
+                    position: 1,
+                    count: 6,
+                    discogsPage: PreviewData.record(.discogs, "1").url
+                )
             },
         ]
     }
@@ -70,12 +84,18 @@ extension ShotScene {
         picture: GalleryPicture?,
         position: Int,
         count: Int,
-        height: CGFloat? = nil
+        height: CGFloat? = nil,
+        discogsPage: URL? = nil
     ) -> some View {
-        CoverPreviewStage(picture: picture, position: position, count: count)
-            .frame(width: 400 - 2 * ThemeSpace.section, height: height)
-            .padding(ThemeSpace.section)
-            .background(Theme.well)
+        CoverPreviewStage(
+            picture: picture,
+            position: position,
+            count: count,
+            discogsPage: discogsPage
+        )
+        .frame(width: 400 - 2 * ThemeSpace.section, height: height)
+        .padding(ThemeSpace.section)
+        .background(Theme.well)
     }
 }
 
@@ -85,6 +105,7 @@ private struct CoverPreviewStage: View {
     let picture: GalleryPicture?
     let position: Int
     let count: Int
+    let discogsPage: URL?
 
     @FocusState
     private var focused: Bool
@@ -99,6 +120,7 @@ private struct CoverPreviewStage: View {
                     previous: .file(fileId: "disc.jpg"),
                     next: .file(fileId: "back.jpg")
                 ) : nil,
+            discogsPage: discogsPage,
             canUse: picture?.selection != nil,
             isSaving: false,
             previewFocused: $focused,

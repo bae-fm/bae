@@ -2,7 +2,7 @@
 
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::MetadataRef;
-use bae_catalogs::remote_image::RemoteCover;
+use bae_catalogs::remote_image::{CoverService, RemoteCover};
 use bae_catalogs::search::MetadataResult;
 use bae_catalogs::SearchQuery;
 use bae_identify::release_group::ReleaseGroup;

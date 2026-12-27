@@ -26,7 +26,7 @@ fn cover_art_archive_addresses_are_derived_from_the_entity_id() {
     assert_eq!(release.image.downscaled, copies(&front));
     assert_eq!(release.image.url, front);
     assert_eq!(release.label, CoverLabel::Lead { release_group: false });
-    assert_eq!(release.source, Catalog::MusicBrainz);
+    assert_eq!(release.source, CoverService::MusicBrainz);
 
     let group = RemoteCover::musicbrainz_release_group("rg-1");
     let front = format!("{base}/release-group/rg-1/front");
@@ -71,7 +71,7 @@ fn push_unique_cover_dedupes_by_url() {
             vec![DownscaledCopy { url: thumbnail.to_string(), max_edge: 250 }],
         ),
         label: CoverLabel::Lead { release_group },
-        source: Catalog::MusicBrainz,
+        source: CoverService::MusicBrainz,
         standing: CoverStanding::Stated,
     };
     let mut covers = vec![cover("https://caa.example/thumb-a.jpg", false)];

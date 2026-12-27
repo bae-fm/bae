@@ -34,7 +34,8 @@ struct CoverGalleryTests {
                     label: .file(name: Self.name(place)),
                     choice: .offered(
                         selection: .releaseImage(fileId: "scan-\(place)")
-                    )
+                    ),
+                    discogsPage: nil
                 )
             }
         let images = CoverGalleryFixture.imageStore(line: answers)

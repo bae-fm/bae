@@ -74,6 +74,46 @@ struct CoverLightboxTests {
         }
     }
 
+    @Test(
+        "A candidate's Discogs pictures have Discogs' data notice in the picker and its lightbox",
+        AppHost.foreground
+    )
+    func aCandidatesDiscogsPicturesHaveTheNotice() async throws {
+        let scan = releaseFile(CoverGalleryFixture.localFile)
+        let lightbox = LightboxImageLoad()
+        let gallery = CoverGalleryFixture(
+            files: [scan],
+            lightbox: lightbox,
+            discogsPage: URL(string: "https://www.discogs.com/release/1")
+        )
+        func notices(_ window: NSWindow) throws -> Int {
+            try AccessibilityTree.read(of: window, subject: "the gallery")
+                .nodes
+                .filter { $0.names.contains(bridgeDiscogsDataNotice()) }
+                .count
+        }
+        try await withGallery(gallery) { window, host in
+            // After the catalog's section, and under the preview.
+            #expect(try notices(window) == 2)
+            try open(.preview, window: window, host: host)
+            let panel = try await LayerPanels.top(modals)
+            try await show(
+                CoverGalleryFixture.front,
+                with: lightbox,
+                in: window
+            )
+            #expect(try notices(panel) == 1)
+            // The folder's image is before the catalog's cover.
+            try HostedInput.keyDown(.leftArrow, in: panel)
+            try await show(
+                CoverGalleryFixture.filePicture(scan),
+                with: lightbox,
+                in: window
+            )
+            #expect(try notices(panel) == 0)
+        }
+    }
+
     /// Hand on each image response and check that the lightbox decoded
     /// the selected picture before inspecting its controls or tile requests.
     func show(
@@ -234,7 +274,8 @@ struct CoverLightboxTests {
             key: .file(fileId: "scan-file"),
             image: .local(file: file),
             label: .file(name: "scans/booklet.png"),
-            choice: .offered(selection: .releaseImage(fileId: "scan-file"))
+            choice: .offered(selection: .releaseImage(fileId: "scan-file")),
+            discogsPage: nil
         )
     }
 }

@@ -111,6 +111,8 @@ extension ShotScene {
         )
     }
 
+    /// A group of the board's release; the Discogs group's notice opens the
+    /// release's Discogs page.
     static func group(
         _ kind: BridgeGalleryGroupKind,
         _ pictures: [BridgeReleasePicture],
@@ -120,6 +122,8 @@ extension ShotScene {
             kind: kind,
             count: UInt32(pictures.count),
             waiting: waiting,
+            discogsPage: kind == .catalog(sourceName: "Discogs")
+                ? PreviewData.record(.discogs, "1").url : nil,
             pictures: pictures
         )
     }

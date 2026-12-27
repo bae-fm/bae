@@ -5043,8 +5043,13 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/ReleaseDetailsTests.swift::theDiscogsNoticeOpensThePageWithTheData",
+    "apps/bae-macos/bae/TestModules/baeAppTests/CoverAppTests/CoverGalleryTests+Discogs.swift::theDiscogsNoticeOpensThePageWithThePictures",
+    "apps/bae-macos/bae/TestModules/baeAppTests/CoverAppTests/CoverGalleryTests+Discogs.swift::theLightboxOfADiscogsPictureHasTheNotice",
+    "apps/bae-macos/bae/TestModules/baeAppTests/CoverAppTests/CoverLightboxTests.swift::aCandidatesDiscogsPicturesHaveTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests/FindOnlineCommandTests+DiscogsNotice.swift::aSetAsideDiscogsReleaseBringsTheNotice",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests/FindOnlineCommandTests+DiscogsNotice.swift::eachAlbumsNoticeOpensItsPage",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::theDiscogsNoticeOpensThePageWithThePicture",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::theNoticeFollowsTheShownPicture",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+DiscogsNotice.swift::theDiscogsNoticeOpensThePageWithTheData",
 ]

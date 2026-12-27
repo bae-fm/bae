@@ -71,6 +71,7 @@ pub fn gallery(samples: &[Sample], focus: &BridgeCoverKey) -> BridgeReleaseGalle
                 kind: sample.group.clone(),
                 count: 1,
                 waiting: false,
+                discogs_page: None,
                 pictures: vec![sample.picture.clone()],
             }),
         }

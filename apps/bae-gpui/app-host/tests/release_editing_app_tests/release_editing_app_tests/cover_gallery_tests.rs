@@ -424,11 +424,13 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
             image: sample.image,
             label: BridgeCoverItemLabel::File { name: format!("{id}.png") },
             choice: sample.choice,
+            discogs_page: None,
         }
     });
     let groups = vec![BridgeCoverGroup {
         kind: BridgeGalleryGroupKind::ReleaseFiles,
         count: 2,
+        discogs_page: None,
         pictures: pictures.to_vec(),
     }];
     let shown = BridgeCoverShown::of(&groups, 2, None);

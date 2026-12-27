@@ -397,7 +397,7 @@ async fn the_scan_stores_the_folders_own_cover() {
             "https://example.invalid/full.jpg".to_string(),
         ),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: Catalog::MusicBrainz,
+        source: bae_catalogs::remote_image::CoverService::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     });
     store_verdict(&db, &candidate, with_cover).await;

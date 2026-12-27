@@ -301,7 +301,8 @@ extension ImportPaneLookupTests {
                 key: .file(fileId: stem),
                 image: image,
                 label: .file(name: name),
-                choice: .offered(selection: selection)
+                choice: .offered(selection: selection),
+                discogsPage: nil
             ),
             selection: selection
         )
@@ -329,6 +330,7 @@ extension ImportPaneLookupTests {
                 BridgeCoverGroup(
                     kind: .releaseFiles,
                     count: UInt32(covers.count),
+                    discogsPage: nil,
                     pictures: covers
                 )
             ],

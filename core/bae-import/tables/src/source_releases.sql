@@ -185,12 +185,16 @@ CREATE TABLE IF NOT EXISTS source_release_cover (
     -- The cover's label as JSON (a `CoverLabel`).
     label         TEXT NOT NULL,
     source        TEXT NOT NULL CHECK (source IN ('musicbrainz', 'discogs')),
+    -- The page of the Discogs release or master whose document lists a
+    -- Discogs image; NULL for a MusicBrainz one.
+    discogs_page  TEXT CHECK (discogs_page <> ''),
     -- Whether a catalog says the image exists, or it is an address nothing
     -- said anything about.
     standing      TEXT NOT NULL CHECK (standing IN ('stated', 'unstated')),
     PRIMARY KEY (catalog, release_id, scope, position),
     FOREIGN KEY (catalog, release_id)
-        REFERENCES source_release (catalog, release_id) ON DELETE CASCADE
+        REFERENCES source_release (catalog, release_id) ON DELETE CASCADE,
+    CHECK ((source = 'discogs') = (discogs_page IS NOT NULL))
 ) STRICT;
 
 -- The downscaled copies the catalog serves of one offered image, one per size

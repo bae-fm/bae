@@ -199,7 +199,13 @@ fn picture(
 }
 
 fn group(kind: BridgeGalleryGroupKind, picture: BridgeReleasePicture) -> BridgeReleasePictureGroup {
-    BridgeReleasePictureGroup { kind, count: 1, waiting: false, pictures: vec![picture] }
+    BridgeReleasePictureGroup {
+        kind,
+        count: 1,
+        waiting: false,
+        discogs_page: None,
+        pictures: vec![picture],
+    }
 }
 
 /// What the editor opens on: the values the boards fill in, changed and not yet saved.

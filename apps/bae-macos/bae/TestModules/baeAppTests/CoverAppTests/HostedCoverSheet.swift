@@ -32,26 +32,45 @@ struct HostedCoverSheet {
     let uiStore: UiStore
     /// The release's pictures, as the core has them.
     private let gallery: Recorded<BridgeReleaseGallery>
+    /// The addresses the sheet and its lightbox opened.
+    let openedLinks: OpenedLinks
 
     var answers: OwedAnswers { component.answers }
     var window: NSWindow { component.window }
     var host: NSView { component.host }
 
+    /// The release's gallery as the core has it: `pictures` as the release's
+    /// files, or with `discogsPage` as Discogs' pictures.
+    private static func recordedGallery(
+        of pictures: [BridgeReleasePicture],
+        discogsPage: URL?
+    ) -> Recorded<BridgeReleaseGallery> {
+        Recorded(
+            BridgeReleaseGallery.oneGroup(
+                discogsPage == nil
+                    ? .releaseFiles : .catalog(sourceName: "Discogs"),
+                pictures,
+                discogsPage: discogsPage
+            )
+        )
+    }
+
     /// Hosts the sheet over `pictures`, opened on the lightbox at the picture
     /// `focus` names when there is one, and runs `body` once it has settled.
-    /// The answers of the calls and reads named `holding` wait for the test to
-    /// hand them on.
+    /// With `discogsPage`, the pictures are Discogs', and their notice opens
+    /// that page. The answers of the calls and reads named `holding` wait for
+    /// the test to hand them on.
     static func open(
         _ pictures: [BridgeReleasePicture],
         opensOn focus: BridgeCoverKey? = nil,
+        discogsPage: URL? = nil,
         holding: [String] = [],
         _ body: (HostedCoverSheet) async throws -> Void
     ) async throws {
         let answers = OwedAnswers()
         for name in holding { answers.hold(call: name) }
-        let gallery = Recorded(
-            BridgeReleaseGallery.oneGroup(.releaseFiles, pictures)
-        )
+        let gallery = recordedGallery(of: pictures, discogsPage: discogsPage)
+        let openedLinks = OpenedLinks()
         let core = try fakeCore(answers, gallery: gallery)
 
         let editor = ReleaseEditor(
@@ -91,6 +110,7 @@ struct HostedCoverSheet {
             .environment(uiStore)
             .lightboxLayerEnvironment(images)
             .modalWindows(modals)
+            .recordingOpenedLinks(in: openedLinks)
             .frame(width: size.width, height: size.height),
             size: size,
             answers: answers
@@ -101,7 +121,8 @@ struct HostedCoverSheet {
                     core: core,
                     modals: modals,
                     uiStore: uiStore,
-                    gallery: gallery
+                    gallery: gallery,
+                    openedLinks: openedLinks
                 )
             )
         }

@@ -68,6 +68,25 @@ pub async fn scanned_tagged_candidate_choosing_its_back_picture(
 /// Link the candidate `content_hash` to a MusicBrainz release and store that a
 /// fetch of its covers offered the images at `urls`, in order.
 pub async fn store_fetched_covers(db: &Store, content_hash: &str, urls: &[&str]) {
+    let covers = urls
+        .iter()
+        .map(|url| bae_catalogs::remote_image::RemoteCover {
+            image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_string()),
+            label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
+            source: bae_catalogs::remote_image::CoverService::MusicBrainz,
+            standing: bae_catalogs::remote_image::CoverStanding::Stated,
+        })
+        .collect();
+    store_fetched_cover_list(db, content_hash, covers).await;
+}
+
+/// Link the candidate `content_hash` to a MusicBrainz release and store that a
+/// fetch of its covers offered `covers`, in order.
+pub async fn store_fetched_cover_list(
+    db: &Store,
+    content_hash: &str,
+    covers: Vec<bae_catalogs::remote_image::RemoteCover>,
+) {
     let tables = ImportTables::new(db.clone());
     let record = bae_catalogs::records::LookupRef::new(
         bae_catalogs::catalog::LookupCatalog::MusicBrainz,
@@ -96,14 +115,5 @@ pub async fn store_fetched_covers(db: &Store, content_hash: &str, urls: &[&str])
         .await
         .unwrap()
         .expect("the candidate was just linked");
-    let covers = urls
-        .iter()
-        .map(|url| bae_catalogs::remote_image::RemoteCover {
-            image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_string()),
-            label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-            source: bae_catalogs::catalog::Catalog::MusicBrainz,
-            standing: bae_catalogs::remote_image::CoverStanding::Stated,
-        })
-        .collect();
     tables.replace_candidate_covers(content_hash, Some((link, covers))).await.unwrap();
 }

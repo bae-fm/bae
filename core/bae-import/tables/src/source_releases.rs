@@ -18,7 +18,7 @@ use bae_catalogs::album_links::GroupAlbum;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_catalogs::release_metadata::{AlbumMetadata, ReleaseMetadata};
-use bae_catalogs::remote_image::{CoverStanding, RemoteCover, RemoteImageSet};
+use bae_catalogs::remote_image::{CoverService, CoverStanding, RemoteCover, RemoteImageSet};
 use bae_catalogs::source_release::{
     ArchiveRelease, CatalogFacts, DisplayCredit, EntryKind, PartDirection, PerformedWork,
     PreparedRelease, ReleaseCovers, RoleCredit, SourceMedium, SourceRelease, SourceWork,
@@ -43,6 +43,16 @@ pub mod writes;
 fn catalog_column(value: &str) -> Result<Catalog, DbError> {
     Catalog::from_str(value)
         .map_err(|_| DbError::unreadable("a source release's stored catalog", value))
+}
+
+/// The service of a stored cover, from its catalog and Discogs page columns.
+pub(crate) fn cover_service(
+    catalog: Catalog,
+    discogs_page: Option<&str>,
+) -> Result<CoverService, DbError> {
+    let page = bae_store::url_column::decode("a stored cover's Discogs page", discogs_page)?;
+    CoverService::from_columns(catalog, page)
+        .ok_or_else(|| DbError::unreadable("a stored cover's service", catalog.as_str()))
 }
 
 /// The album year a stored release reads back with: its album's first year,
@@ -193,7 +203,10 @@ fn stored_release_of(
         let cover = RemoteCover {
             image: RemoteImageSet::stored(stored_cover.url, stored_cover.copies),
             label: super::cover_labels::label_of(&stored_cover.label)?,
-            source: catalog_column(&stored_cover.source)?,
+            source: cover_service(
+                catalog_column(&stored_cover.source)?,
+                stored_cover.discogs_page.as_deref(),
+            )?,
             standing: CoverStanding::from_column(&stored_cover.standing).ok_or_else(|| {
                 DbError::unreadable("source_release_cover.standing", &stored_cover.standing)
             })?,

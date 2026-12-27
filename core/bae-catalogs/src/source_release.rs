@@ -431,7 +431,7 @@ impl SourceRelease {
         http: &bae_util::http::Http,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
         let mut covers = self.covers();
-        covers.retain(|cover| cover.source != Catalog::MusicBrainz);
+        covers.retain(|cover| cover.source.catalog() != Catalog::MusicBrainz);
         if let Some(archive) = &self.archive_release {
             let mut gallery = crate::remote_image::musicbrainz_gallery(
                 http,

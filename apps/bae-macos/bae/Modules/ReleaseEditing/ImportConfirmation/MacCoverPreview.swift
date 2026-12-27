@@ -5,7 +5,8 @@ import MacServices
 import SwiftUI
 
 /// The cover gallery's large preview: the focused picture as large as the
-/// stage holds, in its own shape, with its name and source, the buttons to
+/// stage holds, in its own shape, with its name and source (Discogs' data
+/// notice for a Discogs picture), the buttons to
 /// step to the picture before or after it with its place among them all, and
 /// Use as cover, which is off while the preview shows the saved cover; an empty
 /// notice over Use as cover, off, where no picture is focused. A click on the
@@ -20,6 +21,9 @@ struct MacCoverPreview: View {
     let position: Int
     let count: Int
     let neighbors: LightboxNeighbors<BridgeCoverKey>?
+    /// The page on Discogs that the notice in the place of the picture's source
+    /// opens; nil shows the source.
+    let discogsPage: URL?
     /// Whether Use as cover can save the picture.
     let canUse: Bool
     let isSaving: Bool
@@ -73,9 +77,14 @@ struct MacCoverPreview: View {
                             .multilineTextAlignment(.center)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(verbatim: picture.sourceLabel)
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
+                        if let discogsPage {
+                            MacDiscogsDataNotice(page: discogsPage)
+                        }
+                        else {
+                            Text(verbatim: picture.sourceLabel)
+                                .themeText(.detail)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                     }
                     HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
                         stepButton(

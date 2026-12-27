@@ -205,7 +205,9 @@ fn discogs_image(url: &str, standing: CoverStanding) -> RemoteCover {
     RemoteCover {
         image: RemoteImageSet::with_copies(url.to_owned(), Vec::new()),
         label: CoverLabel::Lead { release_group: false },
-        source: Catalog::Discogs,
+        source: bae_catalogs::remote_image::CoverService::Discogs {
+            page: url::Url::parse("https://www.discogs.com/release/1").unwrap(),
+        },
         standing,
     }
 }

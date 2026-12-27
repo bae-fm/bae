@@ -16,15 +16,20 @@
       var edges = box.split(',').map(function (n) { return n + '%'; });
       return h('textarea', { className: 'bae-m-lb-text', 'aria-hidden': true, disabled: true, defaultValue: text.split('|').join('\n'), style: { left: edges[0], top: edges[1], width: edges[2], height: edges[3] } });
     }
-    // The lightbox's caption: the shown picture's name (`label`) on one line, centred at the foot over the strip.
+    // The lightbox's caption: the shown picture's name (`label`) on one line, centred at the foot over the strip, and under it the line for Discogs' data notice when a picture of the gallery is from Discogs (`discogs`): `shown` draws the notice, and `kept` keeps its height while the shown picture is from elsewhere.
     function LightboxCaption(props) {
-      return h('div', { className: 'bae-m-lb-cap' }, props.label);
+      var kept = props.discogs === 'kept';
+      return h('div', { className: 'bae-m-lb-cap' }, props.label,
+        props.discogs ? h('div', { className: cx('bae-m-lb-notice', kept && 'bae-m-lb-notice-kept'), 'aria-hidden': kept ? true : null }, h(P.DiscogsDataNotice, { stage: true })) : null);
     }
+    // Whether the group `g` of a gallery has pictures from Discogs.
+    function fromDiscogs(g) { return g.name === 'Discogs' && g.pictures.length > 0; }
     // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons (Previous and Next on Windows and Linux), then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox. On Windows and Linux a screen reader reads the picture by its name.
     // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words recognized in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
     function Lightbox(props) {
       var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
       var ratio = model.shown.ratio, alone = model.count < 2;
+      var discogs = P.noticesDiscogsPictures && model.groups.some(fromDiscogs) ? (fromDiscogs(model.shown.group) ? 'shown' : 'kept') : null;
       // macOS draws the Close glyph at 1.1 points, thinner than its xmark symbol.
       var close = P.glyphs === 'gpui'
         ? h(Glyph, { set: P.glyphs, name: 'close', size: 'small' })
@@ -46,7 +51,7 @@
         h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
         h('div', { className: 'bae-m-lb-stage' }, arrow(P.glyphs === 'gpui' ? 'Previous' : 'Back', 'backward'), picture, arrow(P.glyphs === 'gpui' ? 'Next' : 'Forward', 'forward')),
         h('div', { className: 'bae-m-lb-foot' },
-          h(LightboxCaption, { label: model.shown.name }),
+          h(LightboxCaption, { label: model.shown.name, discogs: discogs }),
           alone ? null : thumbnailStrip(model)));
     }
     // One picture in the cover gallery: the picture keeps its own shape at a fixed height (`ratio`, its width over its height, 1 unless given; a 2:1 booklet spread is twice as wide as tall), with no frame, over its name and an optional second line (`detail`, secondary text). The section names the source, so the name says only what the picture shows. `cover` puts the Cover chip after the name, on the tile of the saved cover. `image` stands for the picture (the board draws it as artwork seeded by it, the name unless given); `selected` rings the one the preview shows.
@@ -67,7 +72,7 @@
         h('div', { className: 'bae-m-cpreview-stage' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-cpreview-pic', 'aria-label': 'View in lightbox', title: 'View in lightbox', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: props.image || props.name, className: 'bae-m-ctile-fill', radius: 'radius-artwork' }))),
         h('div', { className: 'bae-m-cpreview-cap' },
           h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, props.name),
-          h('div', { className: 'bae-muted bae-m-detail' }, props.source)),
+          P.noticesDiscogsPictures && props.source === 'Discogs' ? h(P.DiscogsDataNotice) : h('div', { className: 'bae-muted bae-m-detail' }, props.source)),
         h('div', { style: { display: 'flex', gap: 'calc(var(--space-related) + var(--space-line))', alignItems: 'center' } }, h(Glyph, { set: P.glyphs, name: 'down', point: 'backward', size: 13, weight: 'regular', frame: [12, 16], button: 'Previous image', off: lone }), h('span', { className: 'bae-muted bae-num' }, (props.position || 1) + ' of ' + props.count), h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 13, weight: 'regular', frame: [12, 16], button: 'Next image', off: lone })),
         h(P.Button, { kind: 'primary', off: !!props.saved }, 'Use as cover'));
     }
@@ -107,7 +112,8 @@
             sections.map(function (sec) {
               return h('div', { key: sec.title, className: 'bae-m-cgal-sec', 'data-section': sec.title },
                 heading(sec, props.scrolled === sec.title),
-                h('div', { className: 'bae-m-cgal-row' }, sec.tiles.map(function (t, i) { return h(P.CoverTile, { key: i, name: t.name, detail: t.detail, image: t.image, ratio: t.ratio, cover: t.isCover, selected: t === sel }); })));
+                h('div', { className: 'bae-m-cgal-row' }, sec.tiles.map(function (t, i) { return h(P.CoverTile, { key: i, name: t.name, detail: t.detail, image: t.image, ratio: t.ratio, cover: t.isCover, selected: t === sel }); })),
+                P.noticesDiscogsPictures && sec.title === 'Discogs' && sec.tiles.length ? h('div', { className: 'bae-m-cgal-notice' }, h(P.DiscogsDataNotice)) : null);
             }),
             note ? h('div', { className: 'bae-m-cgal-sec bae-m-cgal-note' }, note) : null)),
           h('div', { className: 'bae-m-cgal-right' }, h(P.CoverPreview, { name: sel.name, image: sel.image, ratio: sel.ratio, source: sel.section === 'Cover' ? 'Library' : sel.section, position: all.indexOf(sel) + 1, count: all.length, saved: sel.isCover }))));

@@ -49,6 +49,7 @@ fn gallery() -> BridgeReleaseGallery {
             kind: BridgeGalleryGroupKind::Cover,
             count: 1,
             waiting: false,
+            discogs_page: None,
             pictures: vec![picture.clone()],
         }],
         pending: Vec::new(),
@@ -62,6 +63,7 @@ fn gallery() -> BridgeReleaseGallery {
             position: 0,
             total: 1,
             neighbours: None,
+            discogs_page: None,
         }),
     }
 }

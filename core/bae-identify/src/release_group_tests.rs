@@ -815,7 +815,7 @@ fn cover() -> RemoteCover {
             }],
         ),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: Catalog::MusicBrainz,
+        source: bae_catalogs::remote_image::CoverService::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     }
 }
@@ -845,7 +845,9 @@ fn a_merged_card_prefers_the_musicbrainz_cover() {
             }],
         ),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: Catalog::Discogs,
+        source: bae_catalogs::remote_image::CoverService::Discogs {
+            page: url::Url::parse("https://www.discogs.com/release/1").unwrap(),
+        },
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     });
     let mut mb_covered = linked(mb("mb-1", Some("group-x"), Some(1992)), "master-7");
@@ -865,8 +867,7 @@ fn a_card_heading_prefers_a_stated_cover_to_an_unstated_address() {
         bae_catalogs::discogs::remote_cover_from_urls(
             Some(&format!("https://discogs.example/{id}.jpg")),
             Some(&format!("https://discogs.example/{id}-150.jpg")),
-            "release",
-            1,
+            url::Url::parse("https://www.discogs.com/release/1").unwrap(),
         )
     };
     let cd = |mut release: MetadataResult, format: &str| {

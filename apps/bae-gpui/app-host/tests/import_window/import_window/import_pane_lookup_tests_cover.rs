@@ -31,6 +31,7 @@ fn cover(stem: &str, picture: &[u8]) -> BridgeGalleryCover {
         choice: BridgeCoverChoice::Offered {
             selection: BridgeCoverSelection::ReleaseImage { file_id: stem.into() },
         },
+        discogs_page: None,
     }
 }
 
@@ -39,6 +40,7 @@ fn gallery(focus: Option<&str>) -> BridgeCoverGallery {
     let groups = vec![BridgeCoverGroup {
         kind: BridgeGalleryGroupKind::ReleaseFiles,
         count: 2,
+        discogs_page: None,
         pictures: vec![cover("front", FIRST), cover("back", SECOND)],
     }];
     let shown = BridgeCoverShown::of(&groups, 2, focus.map(file_key).as_ref());

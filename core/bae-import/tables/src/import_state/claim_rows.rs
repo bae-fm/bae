@@ -110,7 +110,7 @@ pub(super) fn store_claims_on(sql: &WriteContext<'_>, content_hash: &str) -> Res
         sql.run(&InsertOfferedCoverParams {
             content_hash,
             position: to_i64(position, "an offered cover's position")?,
-            source: cover.source.as_str(),
+            source: cover.source.catalog().as_str(),
             cover: serde_json::to_string(cover)
                 .map_err(|error| DbError::encode("an offered cover", error))?,
         })?;

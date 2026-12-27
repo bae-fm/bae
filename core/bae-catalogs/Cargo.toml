@@ -31,7 +31,7 @@ coven = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 thiserror = { workspace = true }
 # A catalog page address, parsed where its key enters bae.
-url = { workspace = true }
+url = { workspace = true, features = ["serde"] }
 tracing = { workspace = true }
 # The person fetcher's source of pictures, which its caller implements.
 async-trait = { workspace = true }

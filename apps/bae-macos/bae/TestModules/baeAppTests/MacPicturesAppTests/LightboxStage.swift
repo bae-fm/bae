@@ -23,16 +23,21 @@ struct LightboxStage {
     let component: HostedComponent
     let handle: FakeAppHandle
     let shown: ShownPictures
+    /// The addresses the lightbox opened.
+    let openedLinks: OpenedLinks
 
     var window: NSWindow { component.window }
     var line: OwedAnswers { handle.line }
 
     /// Opens the lightbox on the first of the pictures `names` names, each of
     /// `pixels`, whose tiles come at `levels`, once the screen has settled.
+    /// The pictures `discogsPages` names are Discogs', and each has the page
+    /// its data notice opens.
     /// A read of a picture throws `pictureFailure`, and a read of a tile
     /// `tileFailure`, when given.
     static func open(
         _ names: [String] = ["front.jpg"],
+        discogsPages: [String: URL] = [:],
         pixels: CGSize = CGSize(width: 64, height: 64),
         levels: BridgePictureTiles = oneTile(width: 256, height: 256),
         load: LightboxImageLoad = .withoutLiveText(),
@@ -51,7 +56,8 @@ struct LightboxStage {
         )
         handle.seedReleaseImageFailure(pictureFailure)
         handle.seedPictureTileFailure(tileFailure)
-        let shown = ShownPictures(names)
+        let shown = ShownPictures(names, discogsPages: discogsPages)
+        let openedLinks = OpenedLinks()
         try await HostedComponent.hosting(
             ShownLightbox(shown: shown, load: load)
                 .environment(
@@ -60,7 +66,8 @@ struct LightboxStage {
                         unanswered: handle.line.unanswered
                     )
                 )
-                .environment(\.debounceClock, DebounceClock(clock)),
+                .environment(\.debounceClock, DebounceClock(clock))
+                .recordingOpenedLinks(in: openedLinks),
             size: size,
             answers: handle.line
         ) { component in
@@ -68,7 +75,8 @@ struct LightboxStage {
                 LightboxStage(
                     component: component,
                     handle: handle,
-                    shown: shown
+                    shown: shown,
+                    openedLinks: openedLinks
                 )
             )
         }
@@ -227,11 +235,13 @@ struct LightboxStage {
 @Observable
 final class ShownPictures {
     private let items: [LightboxItem]
+    private let discogsPages: [String: URL]
     private(set) var current: String
     /// How many times the lightbox asked to be closed.
     private(set) var dismissals = 0
 
-    init(_ names: [String]) {
+    init(_ names: [String], discogsPages: [String: URL]) {
+        self.discogsPages = discogsPages
         items = names.map { name in
             LightboxItem(
                 id: name,
@@ -251,14 +261,17 @@ final class ShownPictures {
         }
         let count = items.count
         return LightboxPlace(
-            items: items,
+            groups: [LightboxGroup(title: "Images", items: items)],
             current: items[at],
             neighbors: count > 1
                 ? LightboxNeighbors(
                     previous: items[(at + count - 1) % count].id,
                     next: items[(at + 1) % count].id
                 )
-                : nil
+                : nil,
+            showsStrip: count > 1,
+            discogsLine: discogsPages.isEmpty
+                ? nil : LightboxDiscogsLine(page: discogsPages[current])
         )
     }
 

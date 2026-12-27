@@ -2,6 +2,9 @@
 enum LightboxInteraction: Hashable, Sendable {
     /// A click on the picture leaves the lightbox open.
     case clickPicture
+    /// A click on the Discogs data notice opens the page with the picture and
+    /// leaves the lightbox open.
+    case clickDiscogsNotice
     /// A click on the stage beside the picture closes the lightbox.
     case clickBesidePicture
     /// A click beside the thumbnails closes the lightbox.

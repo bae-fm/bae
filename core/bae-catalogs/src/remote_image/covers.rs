@@ -28,7 +28,7 @@ pub fn service_of(url: &str) -> String {
 }
 
 /// A remote cover art option from an external source: where the image and its
-/// downscaled copies live, and which service is offering them.
+/// downscaled copies live, and which service is offering them ([`CoverService`]).
 ///
 /// Its `standing` says whether a catalog stated the image is there. For the
 /// Cover Art Archive the address is derived from the entity id, so it exists
@@ -48,8 +48,52 @@ pub fn service_of(url: &str) -> String {
 pub struct RemoteCover {
     pub image: RemoteImageSet,
     pub label: CoverLabel,
-    pub source: Catalog,
+    pub source: CoverService,
     pub standing: CoverStanding,
+}
+
+/// The service that offers a cover, with, for a Discogs image, the page that
+/// lists it: Discogs' terms ask for a link to that page beside the image.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "catalog")]
+pub enum CoverService {
+    /// The Cover Art Archive, MusicBrainz's images.
+    MusicBrainz,
+    Discogs {
+        /// The page of the Discogs release or master whose document lists the
+        /// image.
+        page: url::Url,
+    },
+}
+
+impl CoverService {
+    /// The catalog whose service this is.
+    pub fn catalog(&self) -> Catalog {
+        match self {
+            Self::MusicBrainz => Catalog::MusicBrainz,
+            Self::Discogs { .. } => Catalog::Discogs,
+        }
+    }
+
+    /// The page that lists a Discogs image; `None` for another service's.
+    pub fn discogs_page(&self) -> Option<&url::Url> {
+        match self {
+            Self::MusicBrainz => None,
+            Self::Discogs { page } => Some(page),
+        }
+    }
+
+    /// The service of the columns that store one: its catalog, and the page of
+    /// a Discogs image. `None` for a pair that names no service: a Discogs
+    /// image with no page, a page on another service's image, or a catalog
+    /// that serves no covers.
+    pub fn from_columns(catalog: Catalog, discogs_page: Option<url::Url>) -> Option<Self> {
+        match (catalog, discogs_page) {
+            (Catalog::MusicBrainz, None) => Some(Self::MusicBrainz),
+            (Catalog::Discogs, Some(page)) => Some(Self::Discogs { page }),
+            _ => None,
+        }
+    }
 }
 
 /// What a catalog offers a cover as, left for each surface to word in its
@@ -280,7 +324,7 @@ impl RemoteCover {
         Self {
             image: RemoteImageSet::with_copies(front, downscaled),
             label,
-            source: Catalog::MusicBrainz,
+            source: CoverService::MusicBrainz,
             standing: CoverStanding::Unstated,
         }
     }

@@ -183,18 +183,19 @@ impl ImportServiceHandle {
         else {
             return Ok(None);
         };
+        let source = remote.source.catalog();
         let fetch = async {
             self.services
                 .remote_images
                 .fetch(&remote.image.url)
                 .await
-                .map_err(|error| CoverFetchFailure::Fetch { source: remote.source, error })
+                .map_err(|error| CoverFetchFailure::Fetch { source, error })
         };
-        let step = crate::CatalogApplyStep::FetchingCover(remote.source);
+        let step = crate::CatalogApplyStep::FetchingCover(source);
         let image = self.release_reads.during(steps, step, fetch).await?;
         Ok(image.map(|fetched| crate::cover_art::PreparedCover::Remote {
             image: remote.image,
-            source: remote.source,
+            source,
             fetched,
         }))
     }

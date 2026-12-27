@@ -1,9 +1,11 @@
+use crate::catalog::LookupCatalog;
 use crate::discogs::documents::{
     names_without_suffix, optional_master_id, parse_discogs_master_json, parse_discogs_release_json,
 };
 use crate::discogs::models::{DiscogsMaster, DiscogsRelease};
 use crate::discogs::remote_cover_from_urls;
 use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, WindowCount};
+use crate::records::MetadataRef;
 use crate::remote_image::RemoteCover;
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http};
@@ -342,8 +344,7 @@ impl DiscogsSearchResult {
         remote_cover_from_urls(
             self.cover_image.as_deref(),
             self.thumb.as_deref(),
-            "search result",
-            self.id,
+            MetadataRef::of_lookup(LookupCatalog::Discogs, self.id.to_string()).release_page(),
         )
     }
 }

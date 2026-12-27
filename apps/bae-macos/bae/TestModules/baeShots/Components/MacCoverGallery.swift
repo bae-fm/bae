@@ -198,6 +198,7 @@ extension ShotScene {
                 kind: .catalog(sourceName: "Discogs"),
                 count: 0,
                 waiting: true,
+                discogsPage: nil,
                 pictures: []
             )
         )

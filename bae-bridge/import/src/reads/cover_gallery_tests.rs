@@ -16,7 +16,8 @@ use bae_import::folder_scanner::{
 };
 use bae_import::tables::ImportTables;
 use bae_import::test_fixtures::tagged::{
-    scanned_tagged_candidate_choosing_its_back_picture, store_fetched_covers, TaggedCandidate,
+    scanned_tagged_candidate_choosing_its_back_picture, store_fetched_cover_list,
+    store_fetched_covers, TaggedCandidate,
 };
 use bae_import::{FolderCandidate, RelativeFolder, ReleaseFileScope};
 use bae_util::test_channels::HANG_GUARD;
@@ -209,6 +210,34 @@ async fn a_picker_lists_the_fetched_covers_first_and_shows_the_chosen_one() {
     assert_eq!(shown.total, 4);
 }
 
+/// A candidate's Discogs group opens the page of its first picture, and each
+/// picture the page of the release or master whose document lists it.
+#[tokio::test]
+async fn a_picker_s_discogs_pictures_name_the_page_that_lists_them() {
+    let (store, temp) = library().await;
+    let root = temp.path().join("watched");
+    let tagged = scanned_tagged_candidate_choosing_its_back_picture(&store, &root).await;
+    let release = url::Url::parse("https://www.discogs.com/release/101").unwrap();
+    let master = url::Url::parse("https://www.discogs.com/master/202").unwrap();
+    let fetched = [("release", &release), ("master", &master)]
+        .map(|(name, page)| {
+            let url = format!("https://images.example/{name}.jpg");
+            bae_catalogs::discogs::remote_cover_from_urls(Some(&url), None, page.clone()).unwrap()
+        })
+        .to_vec();
+    store_fetched_cover_list(&store, &tagged.content_hash, fetched).await;
+
+    let gallery = read(&store, &tagged.key, None).await;
+
+    let discogs = &gallery.groups[0];
+    assert_eq!(discogs.discogs_page, Some(release.clone()));
+    assert_eq!(
+        discogs.pictures.iter().map(|cover| cover.discogs_page.clone()).collect::<Vec<_>>(),
+        [Some(release), Some(master)]
+    );
+    assert_eq!(gallery.groups[1].discogs_page, None, "the embedded pictures are no catalog's");
+}
+
 /// The picker reads only its candidate's rows, so coven reruns its query for
 /// a fetch of that candidate's covers and for no write of another folder.
 #[tokio::test]
@@ -245,6 +274,7 @@ fn listed_file(file_id: &str, is_cover: bool) -> BridgeGalleryCover {
             is_cover,
             BridgeCoverSelection::ReleaseImage { file_id: file_id.to_string() },
         ),
+        discogs_page: None,
     }
 }
 
@@ -252,6 +282,7 @@ fn file_group(pictures: Vec<BridgeGalleryCover>) -> BridgeCoverGroup {
     BridgeCoverGroup {
         kind: BridgeGalleryGroupKind::ReleaseFiles,
         count: pictures.len() as u32,
+        discogs_page: None,
         pictures,
     }
 }

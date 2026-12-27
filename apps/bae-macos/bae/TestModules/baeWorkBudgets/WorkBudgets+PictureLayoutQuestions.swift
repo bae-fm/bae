@@ -17,6 +17,7 @@ extension WorkBudgets {
         .lightbox(.retryLoad): 12,
         .lightbox(.showNextAfterZoom): 12,
         .lightbox(.clickPicture): 0,
+        .lightbox(.clickDiscogsNotice): 0,
         .lightbox(.clickBesidePicture): 0,
         .lightbox(.clickBesideThumbnails): 0,
         .lightbox(.pressEscape): 0,
@@ -45,6 +46,7 @@ extension WorkBudgets {
         .coverSheet(.closeEmptiedLightbox): 0,
         .coverSheet(.closeReturnedLightbox): 0,
         .coverSheet(.doubleClickTileThatIsOff): 0,
+        .coverSheet(.clickDiscogsNotice): 0,
         .browseImages: 28,
     ]
 }

@@ -214,7 +214,7 @@ impl ImportTables {
                     sql.run(&InsertCandidateCoverEntryParams {
                         content_hash: &content_hash,
                         position: position as i64,
-                        source: cover.source.as_str(),
+                        source: cover.source.catalog().as_str(),
                         cover: &serde_json::to_string(&cover)
                             .map_err(|error| DbError::encode("a gallery cover", error))?,
                     })?;

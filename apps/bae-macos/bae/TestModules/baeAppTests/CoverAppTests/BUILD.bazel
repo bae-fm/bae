@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "CoverAppTests",
     srcs = [
         "CoverGalleryTests.swift",
+        "CoverGalleryTests+Discogs.swift",
         "CoverLightboxTests.swift",
         "CoverLightboxTests+Keyboard.swift",
         "CoverLightboxTests+ReadFailure.swift",

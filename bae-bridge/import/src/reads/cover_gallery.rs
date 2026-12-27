@@ -45,11 +45,11 @@ coven::fragment!(
                         json(CASE WHEN i.preferred THEN 'true' ELSE 'false' END)) AS item
         FROM items AS i),
     catalogs AS (
-        SELECT json_extract(i.item, '$.cover.source') AS catalog, MIN(i.pos) AS first,
+        SELECT json_extract(i.item, '$.cover.source.catalog') AS catalog, MIN(i.pos) AS first,
                COUNT(*) AS n, json_group_array(json(i.item) ORDER BY i.pos) AS covers
         FROM pictures AS i
         WHERE i.rank = 1
-        GROUP BY json_extract(i.item, '$.cover.source'))
+        GROUP BY json_extract(i.item, '$.cover.source.catalog'))
     SELECT (SELECT json_group_array(json_object('catalog', catalogs.catalog, 'count', catalogs.n,
                                                 'covers', json(catalogs.covers))
                                     ORDER BY catalogs.first)
@@ -154,15 +154,16 @@ impl PictureJson {
     /// The cover this is in the picker of the candidate at `candidate`.
     fn cover(self, candidate: &[u8]) -> Result<BridgeGalleryCover, DbError> {
         let Self { is_cover, item } = self;
-        let (key, image, label, selection) = match item {
+        let (key, image, label, selection, discogs_page) = match item {
             ItemJson::Remote { cover } => (
                 BridgeCoverKey::Remote { url: cover.image.url.clone() },
                 CoverImageSource::Remote { image: cover.image.clone() },
                 BridgeCoverItemLabel::Remote {
-                    source_name: cover.source.cover_source_name().to_string(),
+                    source_name: cover.source.catalog().cover_source_name().to_string(),
                     label: BridgeCoverLabel::from_core(cover.label),
                 },
-                CoverSelection::Remote(cover.image, cover.source),
+                CoverSelection::Remote(cover.image, cover.source.catalog()),
+                cover.source.discogs_page().cloned(),
             ),
             ItemJson::CandidateEmbedded { hash, picture_type, file_count } => {
                 let picture_type = CoverImageType::from_key(&picture_type).ok_or_else(|| {
@@ -179,6 +180,7 @@ impl PictureJson {
                         file_count,
                     },
                     CoverSelection::Embedded(hash),
+                    None,
                 )
             }
             ItemJson::FolderFile { id, path, size, modified_at_ns } => (
@@ -188,11 +190,12 @@ impl PictureJson {
                 }),
                 BridgeCoverItemLabel::File { name: id.clone() },
                 CoverSelection::Local(id),
+                None,
             ),
         };
         let image = BridgeCoverImageSource::from_core(image);
         let choice = BridgeCoverChoice::of(is_cover, BridgeCoverSelection::from_core(selection));
-        Ok(BridgeGalleryCover { key, image, label, choice })
+        Ok(BridgeGalleryCover { key, image, label, choice, discogs_page })
     }
 }
 
@@ -276,12 +279,14 @@ fn gallery_of(
     let CandidateGalleryRow { fetched, walk } = row;
     let mut groups = Vec::<BridgeCoverGroup>::new();
     for group in parsed::<Vec<CatalogJson>>("a picker's catalogs", &walk.remote)? {
+        let pictures = covers(group.covers, candidate)?;
         groups.push(BridgeCoverGroup {
             kind: BridgeGalleryGroupKind::Catalog {
                 source_name: group.catalog.cover_source_name().to_string(),
             },
             count: group.count,
-            pictures: covers(group.covers, candidate)?,
+            discogs_page: pictures.first().and_then(|picture| picture.discogs_page.clone()),
+            pictures,
         });
     }
     for (kind, json, counted) in [
@@ -300,6 +305,7 @@ fn gallery_of(
             groups.push(BridgeCoverGroup {
                 kind,
                 count: bae_store::query::to_u32(counted.1, counted.0)?,
+                discogs_page: None,
                 pictures: covers(parsed("a picker's covers", &json)?, candidate)?,
             });
         }

@@ -87,7 +87,24 @@ fn cover_choices_include_cross_references_and_deduplicate_master_images() {
         assert!(covers
             .iter()
             .all(|cover| cover.standing == crate::remote_image::CoverStanding::Stated));
-        assert_eq!(covers.iter().filter(|cover| cover.source == Catalog::Discogs).count(), 2);
+        assert_eq!(
+            covers.iter().filter(|cover| cover.source.catalog() == Catalog::Discogs).count(),
+            2
+        );
+        // Each Discogs image names the page of the document that lists it
+        // first: the release's for the front, the master's for the booklet.
+        let listed_on = |url: &str| {
+            let cover = covers.iter().find(|cover| cover.image.url == url).unwrap();
+            cover.source.discogs_page().map(url::Url::as_str)
+        };
+        assert_eq!(
+            listed_on("https://images.example/front.jpg"),
+            Some("https://www.discogs.com/release/123")
+        );
+        assert_eq!(
+            listed_on("https://images.example/booklet.jpg"),
+            Some("https://www.discogs.com/master/456")
+        );
         assert_eq!(
             covers
                 .iter()
@@ -143,7 +160,7 @@ fn a_picks_covers_are_the_images_its_documents_state() {
     );
     assert_eq!(covers.len(), 1, "{covers:?}");
     assert_eq!(covers[0].image.url, "https://images.example/front.jpg");
-    assert_eq!(covers[0].source, Catalog::Discogs);
+    assert_eq!(covers[0].source.catalog(), Catalog::Discogs);
     let alone = primary.extract().expect("the primary's own artwork parses").covers();
     assert_eq!(alone.len(), 1, "{alone:?}");
     assert!(

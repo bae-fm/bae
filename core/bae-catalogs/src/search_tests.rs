@@ -281,7 +281,9 @@ fn discogs_search_result_carries_remote_cover_pair() {
                 }],
             ),
             label: crate::remote_image::CoverLabel::Lead { release_group: false },
-            source: Catalog::Discogs,
+            source: crate::remote_image::CoverService::Discogs {
+                page: url::Url::parse("https://www.discogs.com/release/1").unwrap(),
+            },
             standing: crate::remote_image::CoverStanding::Stated,
         })
     );

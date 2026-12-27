@@ -13,10 +13,10 @@ pub const API_NOTICE: &str = "This application uses Discogs’ API but is not af
 /// with a link to the page that has the data, in the words the terms give.
 /// Each app shows it in English.
 pub const DATA_NOTICE: &str = "Data provided by Discogs.";
-use crate::catalog::Catalog;
-use crate::remote_image::{CoverLabel, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet};
+use crate::remote_image::{
+    CoverLabel, CoverService, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet,
+};
 pub use models::*;
-use std::fmt::Display;
 use tracing::debug;
 
 /// Discogs packs the artist and album into one title field, separated by " - ".
@@ -35,15 +35,12 @@ const DISCOGS_THUMBNAIL_EDGE: u32 = 150;
 /// A Discogs cover from the two addresses Discogs gives an image: the image
 /// (`uri`, or a search result's `cover_image`) and its thumbnail (`uri150`, or
 /// `thumb`). A cover with only a thumbnail is that thumbnail at its one size.
-pub fn remote_cover_from_urls<I>(
+/// `page` is the page of the release or master whose document lists the image.
+pub fn remote_cover_from_urls(
     cover_image: Option<&str>,
     thumb: Option<&str>,
-    entity: &str,
-    id: I,
-) -> Option<RemoteCover>
-where
-    I: Display + Copy,
-{
+    page: url::Url,
+) -> Option<RemoteCover> {
     let image = match (cover_image, thumb) {
         (Some(url), Some(thumb)) => RemoteImageSet::with_copies(
             url.to_string(),
@@ -51,24 +48,21 @@ where
         ),
         (Some(url), None) => {
             debug!(
-                discogs_entity = entity,
-                discogs_id = %id,
+                discogs_page = %page,
                 "Discogs cover has no thumbnail URL; every slot reads the image"
             );
             RemoteImageSet::original(url.to_string())
         }
         (None, Some(thumb)) => {
             debug!(
-                discogs_entity = entity,
-                discogs_id = %id,
+                discogs_page = %page,
                 "Discogs cover has no cover image URL; using thumbnail URL"
             );
             RemoteImageSet::original(thumb.to_string())
         }
         (None, None) => {
             debug!(
-                discogs_entity = entity,
-                discogs_id = %id,
+                discogs_page = %page,
                 "Discogs cover has no cover image or thumbnail URL; skipping remote cover"
             );
             return None;
@@ -78,7 +72,7 @@ where
     Some(RemoteCover {
         image,
         label: CoverLabel::Lead { release_group: false },
-        source: Catalog::Discogs,
+        source: CoverService::Discogs { page },
         // Discogs lists the images a record has; one it lists is there.
         standing: CoverStanding::Stated,
     })

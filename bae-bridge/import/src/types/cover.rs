@@ -35,6 +35,9 @@ pub struct BridgeGalleryCover {
     pub image: super::BridgeCoverImageSource,
     pub label: BridgeCoverItemLabel,
     pub choice: super::BridgeCoverChoice,
+    /// The page on Discogs that the notice beside the picture opens; `None`
+    /// shows no notice.
+    pub discogs_page: Option<url::Url>,
 }
 
 /// The covers of one source of a candidate's picker: its kind, and how many
@@ -43,6 +46,9 @@ pub struct BridgeGalleryCover {
 pub struct BridgeCoverGroup {
     pub kind: super::BridgeGalleryGroupKind,
     pub count: u32,
+    /// The page on Discogs that the group's Discogs data notice opens, which
+    /// is its first picture's; `None` shows no notice.
+    pub discogs_page: Option<url::Url>,
     pub pictures: Vec<BridgeGalleryCover>,
 }
 

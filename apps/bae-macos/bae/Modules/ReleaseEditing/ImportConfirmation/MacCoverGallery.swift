@@ -90,17 +90,27 @@ struct MacCoverGallery: View {
                 // picture is no group: the fetching line stands in its place.
                 ForEach(content?.groups ?? []) { group in
                     Section {
-                        CoverSectionFlow(
-                            spacing: ThemeSpace.edge,
-                            rowSpacing: ThemeSpace.section
-                        ) {
-                            ForEach(group.items) { picture in
-                                tile(for: picture)
-                                    .keptPicture(picture.id)
+                        // One child of the lazy stack for a section: it
+                        // estimates the height of the children it has not
+                        // built from those it has.
+                        VStack(alignment: .leading, spacing: 0) {
+                            CoverSectionFlow(
+                                spacing: ThemeSpace.edge,
+                                rowSpacing: ThemeSpace.section
+                            ) {
+                                ForEach(group.items) { picture in
+                                    tile(for: picture)
+                                        .keptPicture(picture.id)
+                                }
+                            }
+                            .padding(.horizontal, ThemeSpace.section)
+                            .padding(.top, ThemeSpace.inline)
+                            if let page = group.discogsPage {
+                                MacDiscogsDataNotice(page: page)
+                                    .padding(.horizontal, ThemeSpace.section)
+                                    .padding(.top, ThemeSpace.related)
                             }
                         }
-                        .padding(.horizontal, ThemeSpace.section)
-                        .padding(.top, ThemeSpace.inline)
                     } header: {
                         MacCoverSectionHeading(
                             title: group.title,
@@ -135,6 +145,7 @@ struct MacCoverGallery: View {
                     position: Int(content.shown?.position ?? 0),
                     count: Int(content.shown?.total ?? 0),
                     neighbors: content.shown?.neighbors,
+                    discogsPage: content.shown?.discogsPage,
                     canUse: shown?.selection != nil,
                     isSaving: isSaving,
                     previewFocused: $previewFocused,

@@ -312,6 +312,12 @@ impl From<AutomationCatalog> for Catalog {
     }
 }
 
+impl From<CoverService> for AutomationCatalog {
+    fn from(service: CoverService) -> Self {
+        service.catalog().into()
+    }
+}
+
 impl From<Catalog> for AutomationCatalog {
     fn from(value: Catalog) -> Self {
         match value {

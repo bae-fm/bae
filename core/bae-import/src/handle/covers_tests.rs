@@ -170,7 +170,7 @@ async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
             "https://images.example/fetched.jpg".to_string(),
         ),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: bae_catalogs::catalog::Catalog::MusicBrainz,
+        source: bae_catalogs::remote_image::CoverService::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     };
     tables.replace_candidate_covers(&hash, Some((link, vec![fetched]))).await.unwrap();

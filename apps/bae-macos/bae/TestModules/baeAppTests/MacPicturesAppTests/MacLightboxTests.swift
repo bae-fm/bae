@@ -17,10 +17,55 @@ import Testing
 @Suite("Lightbox")
 struct MacLightboxTests {
     private static let pair = ["front.jpg", "back.jpg"]
+    private static let discogsPage = URL(
+        string: "https://www.discogs.com/release/1"
+    )
     private static let busy = BridgeError.Diagnostic(
         category: .databaseBusy,
         detail: "busy"
     )
+
+    @Test(
+        "Discogs' data notice opens the page with the picture and leaves the lightbox open"
+    )
+    func theDiscogsNoticeOpensThePageWithThePicture() async throws {
+        let page = try #require(Self.discogsPage)
+        try await LightboxStage.open(
+            Self.pair,
+            discogsPages: ["front.jpg": page]
+        ) { stage in
+            let notice = try stage.component.element(bridgeDiscogsDataNotice())
+
+            try await stage.component.interact(.lightbox(.clickDiscogsNotice)) {
+                try stage.click(at: notice.center(in: stage.window))
+            }
+            #expect(stage.openedLinks.addresses == [page])
+            #expect(stage.shown.dismissals == 0)
+        }
+    }
+
+    @Test(
+        "The notice goes with its picture, and the next picture keeps the same size and place"
+    )
+    func theNoticeFollowsTheShownPicture() async throws {
+        try await LightboxStage.open(
+            Self.pair,
+            discogsPages: ["front.jpg": try #require(Self.discogsPage)]
+        ) { stage in
+            let picture = try stage.picture
+            try #expect(stage.says(bridgeDiscogsDataNotice()))
+            let forward = try #require(stage.arrows().last)
+
+            try await stage.component.interact(
+                .lightbox(.clickForwardArrow),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                try stage.click(at: forward)
+            }
+            try #expect(!stage.says(bridgeDiscogsDataNotice()))
+            try #expect(stage.picture == picture)
+        }
+    }
 
     @Test("A click beside the picture closes the lightbox")
     func aClickBesideThePictureClosesTheLightbox() async throws {

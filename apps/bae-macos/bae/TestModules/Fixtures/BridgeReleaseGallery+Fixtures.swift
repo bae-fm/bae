@@ -1,4 +1,5 @@
 import BaeKit
+import Foundation
 
 extension BridgeReleasePicture {
     /// The picture core reads for the image file `fileId`, named `name`, in the
@@ -24,11 +25,13 @@ extension BridgeReleasePicture {
 }
 
 extension BridgeReleaseGallery {
-    /// The pictures core reads for a release whose catalogs add none:
-    /// `pictures`, one group of `kind`, or no group when there is none.
+    /// The pictures core reads for a release with one group: `pictures`, of
+    /// `kind`, or no group when there is none. `discogsPage` is the page the
+    /// group's Discogs data notice opens.
     static func oneGroup(
         _ kind: BridgeGalleryGroupKind,
-        _ pictures: [BridgeReleasePicture]
+        _ pictures: [BridgeReleasePicture],
+        discogsPage: URL? = nil
     ) -> BridgeReleaseGallery {
         BridgeReleaseGallery(
             groups: pictures.isEmpty
@@ -38,6 +41,7 @@ extension BridgeReleaseGallery {
                         kind: kind,
                         count: UInt32(pictures.count),
                         waiting: false,
+                        discogsPage: discogsPage,
                         pictures: pictures
                     )
                 ],
