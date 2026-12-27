@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
 
 use super::{MediaCommand, MediaControlService, MediaOccurrences, MediaPlayback};
-use crate::{ImageCore, ImageFailure, ImageStore, Playback, PlaybackStore, PreviewAudio};
+use crate::{ImageCore, ImageStore, Playback, PlaybackStore, PreviewAudio};
 
 pub type MediaError = Box<dyn Error + Send + Sync>;
 
@@ -192,16 +192,11 @@ impl MediaSession {
                 if session.cover.as_ref() != Some(&cover) {
                     return;
                 }
-                match result {
-                    Ok(Some(image)) => {
-                        session.artwork = Some(image);
-                        session.publish(false, cx);
-                    }
-                    Ok(None) => {}
-                    Err(ImageFailure::Read(error)) => (session.report)(Box::new(error), cx),
-                    Err(ImageFailure::Decode(detail)) => {
-                        (session.report)(std::io::Error::other(detail).into(), cx);
-                    }
+                // A cover that can't be loaded is no error of the system's session, which
+                // shows the track with no picture. The image store logs the failure.
+                if let Ok(Some(image)) = result {
+                    session.artwork = Some(image);
+                    session.publish(false, cx);
                 }
             }));
         }

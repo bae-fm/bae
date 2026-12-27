@@ -10303,7 +10303,8 @@ its Windows window closes and another remains, bae attaches the session to
 the surviving window. Closing the library releases the system session, its
 command handlers and its cover. If the system reports a media session error,
 bae keeps playing and shows an alert that directs the person to bae's playback
-controls.
+controls. A cover that cannot be loaded is no such error: the session shows the
+track with no picture and bae shows no alert.
 
 bae's seek bars, the side pane's strip and their clocks, the operating
 system's media controls and Media3 all move the position on themselves, from a

@@ -5,7 +5,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    playback_line::PlaybackLine, BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType,
+    playback_line::PlaybackLine, BridgeCoverImageSource, BridgeError, BridgeImageRef, BridgeLibraryImageType,
     BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgePictureFit,
     BridgePlaybackPauseReason, BridgePlaybackTimeline, BridgePlaybackValueState,
     BridgePreviewTarget, BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode,
@@ -430,6 +430,34 @@ fn artwork_comes_from_the_image_store(cx: &mut TestAppContext) {
     let reused = published.borrow().last().unwrap().artwork.clone().unwrap();
     assert!(Arc::ptr_eq(&reused, &picture));
     assert_eq!(fixture.line.call_count("fetch_library_image_bytes"), 1,);
+}
+
+/// The system's media controls show the track with no picture. No media session error happened,
+/// so none is reported.
+#[gpui::test]
+fn a_cover_that_cannot_be_read_is_no_media_session_error(cx: &mut TestAppContext) {
+    let fixture = LiveCase::new(cx);
+    let art = BridgeImageRef {
+        id: "release-1".into(),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    };
+    fixture.images.answer_picture(
+        BridgeCoverImageSource::Library { image: art.clone() },
+        512,
+        BridgePictureFit::Contain,
+        Err(BridgeError::internal("The cover could not be read")),
+    );
+    let published = Rc::new(RefCell::new(Vec::new()));
+    let (_events, receive) = async_channel::unbounded();
+    let _session = fixture.connect(cx, published.clone(), receive);
+    fixture.read.owe(Ok(covered_track(art)));
+    fixture.settle(cx);
+
+    let published = published.borrow();
+    let last = published.last().unwrap();
+    assert!(last.playback.is_some());
+    assert!(last.artwork.is_none());
 }
 
 #[gpui::test]
