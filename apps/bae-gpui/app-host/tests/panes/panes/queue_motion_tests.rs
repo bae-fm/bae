@@ -432,11 +432,7 @@ async fn another_list_shows_at_once(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=1, Some(4..=8)).await;
     let before = queue.frame();
     queue.upcoming.give(all_covered(10..=14));
-    let line = queue.window.app.host.line.clone();
-    queue.window.app.cx.run_until_parked();
-    while line.hand_on_next() {
-        queue.window.app.cx.run_until_parked();
-    }
+    queue.hand_on();
     let after = queue.frame();
     assert!(!queue.next_frame(), "a row moves");
     for (old, new) in [("4", "10"), ("5", "11"), ("6", "12")] {
