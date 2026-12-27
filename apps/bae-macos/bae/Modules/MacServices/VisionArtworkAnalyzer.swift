@@ -1,5 +1,6 @@
 import BaeKit
 import CoreImage
+import CoreML
 import CoreText
 import ImageIO
 import UniformTypeIdentifiers
@@ -30,6 +31,26 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
     /// 2 read no more.
     static let unsharpRadius: Double = 1.0
     static let unsharpIntensity: Double = 0.8
+
+    /// How closely Vision reads text. A virtual machine on Apple silicon has
+    /// no Neural Engine, and Vision's accurate reading fails there on each
+    /// processor that Vision lists, while its fast one reads. An Intel Mac
+    /// has no Neural Engine either, and reads accurately on its others.
+    private static let textLevel: VNRequestTextRecognitionLevel = {
+        #if arch(arm64)
+            let hasNeuralEngine = MLComputeDevice.allComputeDevices.contains {
+                if case .neuralEngine = $0 {
+                    true
+                }
+                else {
+                    false
+                }
+            }
+            return hasNeuralEngine ? .accurate : .fast
+        #else
+            return .accurate
+        #endif
+    }()
 
     /// Renders the prepared image. Core Image converts to the context's
     /// sRGB output, so a grayscale or wide-gamut scan reaches Vision as sRGB
@@ -73,7 +94,7 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
                 observations.compactMap { $0.topCandidates(1).first?.string }
             )
         }
-        textRequest.recognitionLevel = .accurate
+        textRequest.recognitionLevel = Self.textLevel
         textRequest.automaticallyDetectsLanguage = true
         // No language correction: the codes this pass is for — catalog
         // numbers, the digits under a barcode — are not words, and correction

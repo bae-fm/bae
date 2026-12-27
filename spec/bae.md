@@ -3428,6 +3428,8 @@ image for recognition and sends no image to a recognition service.
 On macOS, bae prepares Vision's text reading in the background each time it
 starts, because macOS compiles Vision's models on an app's first read of text,
 which can take more than a minute.
+Vision's accurate text reading fails in a virtual machine on Apple silicon, which
+has no Neural Engine, so bae reads text there with Vision's fast one.
 bae reads each picture upright, as its EXIF orientation says, and enlarges a
 picture whose long side is under 800 pixels to 800 before it reads the picture.
 From each picture bae keeps each barcode once, with all its digits, a leading
