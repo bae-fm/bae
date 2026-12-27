@@ -294,7 +294,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let look = |key: &RowKey| {
             last.looks.iter().find(|(of, _)| of == key).map(|(_, look)| look.clone())
         };
-        springs.change(&motion, &before, &now, look, lifted);
+        springs.change(&motion, &before, &now, look, lifted, &*self.report_bug);
         let moving = !springs.is_empty();
         drop(springs);
         self.motion.changed = true;
@@ -458,5 +458,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     #[cfg(feature = "test-utils")]
     pub fn laid_out_table(&self) -> Option<&BridgeQueueTable> {
         self.motion.last.as_ref().map(|last| &last.table)
+    }
+
+    /// Forget how the last layout pass's rows on screen looked, for a test of a
+    /// row that leaves the screen with no look kept.
+    #[cfg(feature = "test-utils")]
+    pub fn forget_looks(&mut self) {
+        self.motion.last.as_mut().expect("the table has laid out").looks.clear();
     }
 }

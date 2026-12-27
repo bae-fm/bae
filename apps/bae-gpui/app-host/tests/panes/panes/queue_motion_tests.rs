@@ -447,6 +447,18 @@ async fn another_list_shows_at_once(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_row_that_leaves_with_no_look_kept_is_reported(_cx: &mut TestAppContext) {
+    let mut queue = open(1..=3).await;
+    let reporter = queue.record_bugs();
+    queue.forget_looks();
+    queue.give_up_next(all_covered([1, 3]));
+    queue.frames();
+    let details: Vec<_> = reporter.reports().into_iter().map(|(_, detail)| detail).collect();
+    assert_eq!(details, ["A queue row that leaves the screen has no look kept"]);
+    queue.finish();
+}
+
+#[gpui::test]
 async fn reduced_motion_shows_the_end_at_once(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(all_covered(1..=3), None).await;
     queue.decode_covers();

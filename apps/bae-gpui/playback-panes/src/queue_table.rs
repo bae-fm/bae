@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_queue_drop, bridge_queue_move_gap,
     bridge_words::{LocalizedFailure, StatusTone},
+    diagnostics::AppBug,
     strings::Strings,
     text,
     theme::ThemeSpace,
@@ -87,6 +88,8 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     /// nothing.
     removing: BTreeSet<String>,
     motion: QueueMotion<Entity<QueueEntryRow<H, C, E, I>>>,
+    /// Takes a bug in how the table's rows move.
+    report_bug: Rc<dyn Fn(AppBug)>,
     /// The item under the pointer, whose row keeps the hover as another entry
     /// takes its place.
     hovered: Option<usize>,
@@ -113,6 +116,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         actions: ListedTrackActions<H, C, E>,
         queue: Rc<QueueActions<H>>,
         images: ImageStore<I>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(store, |table, _, cx| {
@@ -161,6 +165,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             held: Vec::new(),
             removing: BTreeSet::new(),
             motion: QueueMotion::default(),
+            report_bug,
             hovered: None,
             line: None,
             opened: (false, false),

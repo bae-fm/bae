@@ -4,7 +4,8 @@
 use std::time::Instant;
 
 use bae_gpui_bae_kit::{
-    BridgeQueueLane, BridgeQueueMotion, BridgeQueueRow, BridgeQueueTable, BridgeSpring,
+    diagnostics::AppBug, BridgeQueueLane, BridgeQueueMotion, BridgeQueueRow, BridgeQueueTable,
+    BridgeSpring,
 };
 use bae_gpui_components::{spring_config, spring_rests, OPACITY_REST, POINTS_REST};
 use gpui::{px, Pixels, SpringState, Window};
@@ -140,8 +141,8 @@ impl<L: Clone> RowSprings<L> {
 
     /// Start the rows of a change from `before` to `after`, as `motion` says,
     /// on top of what each has yet to go. `look` says how a row of `before`
-    /// looked, and `lifted` names the dropped entry, which is drawn over the
-    /// list.
+    /// looked, `lifted` names the dropped entry, which is drawn over the list,
+    /// and `report_bug` takes a row that leaves the screen with no look.
     pub(super) fn change(
         &mut self,
         motion: &BridgeQueueMotion,
@@ -149,6 +150,7 @@ impl<L: Clone> RowSprings<L> {
         after: &DrawnRows,
         look: impl Fn(&RowKey) -> Option<L>,
         lifted: Option<&str>,
+        report_bug: &dyn Fn(AppBug),
     ) {
         // A row that comes back while it fades out goes on from where it shows.
         for row in &mut self.rows {
@@ -165,7 +167,10 @@ impl<L: Clone> RowSprings<L> {
         for leaving in &motion.leaving {
             let key = &before.rows[leaving.index as usize].key;
             let Some(look) = look(key) else {
-                tracing::error!(?key, "A queue row that leaves the screen has no look kept");
+                report_bug(AppBug::with_local_detail(
+                    "A queue row that leaves the screen has no look kept",
+                    format_args!("{key:?}"),
+                ));
                 continue;
             };
             let row = self.moving(key, motion.spring);

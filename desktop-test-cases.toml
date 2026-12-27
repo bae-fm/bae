@@ -805,6 +805,12 @@ reason = "SwiftUI draws a hairline over a view's edge, where it takes no room, a
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_row_that_leaves_with_no_look_kept_is_reported",
+]
+reason = "The Windows and Linux queue draws a row that leaves the screen from the look it kept of it, and AppKit's table moves the Mac queue's own row views."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::rows_at_rest_stand_where_the_model_has_them",
 ]
 reason = "The Windows and Linux queue works out its rows' tops from their heights for the shared model, and AppKit's table gives the Mac queue its rows' tops."

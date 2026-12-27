@@ -83,7 +83,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let failure = store.read(cx).queue_status_read_failure().clone();
         cx.observe(&failure, |queue, _, cx| queue.follow_status(cx)).detach();
         let table = cx.new(|cx| {
-            GpuiQueueTable::new(store, actions.clone(), queue.clone(), images.clone(), cx)
+            GpuiQueueTable::new(
+                store,
+                actions.clone(),
+                queue.clone(),
+                images.clone(),
+                report_bug.clone(),
+                cx,
+            )
         });
         let card = cx.new(|cx| {
             GpuiQueueNowPlayingCard::new(

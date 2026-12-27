@@ -12,12 +12,13 @@ use bae_gpui_album_tracks::GpuiTrackRow;
 use bae_gpui_app_host::pictures::{answer_numbered_cover, decode_covers, numbered_cover};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
+    diagnostics::{AppBug, BugReports},
     line_clock::LineNow,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCoverImageSource, BridgeError, BridgeErrorCategory, BridgeFrame, BridgeFrameItem,
     BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackPauseReason,
     BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus,
-    BridgeQueueTable, BridgeRect, BridgeRepeatMode, BridgeTrackList,
+    BridgeQueueTable, BridgeRect, BridgeRepeatMode, BridgeTrackList, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
@@ -31,7 +32,7 @@ use bae_gpui_fake_core::{
     FakeLibrary, FakeOutputs, FakeUpcoming, FakeUpcomingAnswer,
 };
 use bae_gpui_library_kit::{QueueActions, TrackDrag};
-use bae_gpui_playback_panes::GpuiPlaybackQueue;
+use bae_gpui_playback_panes::{GpuiPlaybackQueue, GpuiQueueTable};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, drag_payload::TrackDragPayload, ui_store::UiStore,
 };
@@ -68,6 +69,7 @@ pub(super) fn all_covered(numbers: impl IntoIterator<Item = u32>) -> Vec<BridgeQ
 }
 
 type Queue = GpuiPlaybackQueue<FakeAppHandle, FakeOutputs, FakeAlbumCommands, FakeImages>;
+type Table = GpuiQueueTable<FakeAppHandle, FakeOutputs, FakeAlbumCommands, FakeImages>;
 
 /// The window's root: the queue under the window's stack of menus, and two
 /// tracks to drag into the queue from elsewhere.
@@ -117,6 +119,9 @@ pub(super) struct QueueWindow {
     /// What a test gives the context's upcoming entries through.
     pub upcoming: FakeUpcoming,
     images: ImageStore<FakeImages>,
+    /// Where the queue's bugs go once a test records them; one fails the test
+    /// until then.
+    bugs: Rc<RefCell<Option<BugReports>>>,
 }
 
 /// The playing state of a track titled `title`.
@@ -249,6 +254,8 @@ impl QueueWindow {
         let made_images = images_shown.clone();
         let went = Rc::new(Cell::new(0));
         let going = went.clone();
+        let bugs: Rc<RefCell<Option<BugReports>>> = Rc::default();
+        let recorded = bugs.clone();
         window
             .app
             .cx
@@ -280,7 +287,10 @@ impl QueueWindow {
                     let images = ImageStore::new(images, cx.background_executor().clone());
                     *made_images.borrow_mut() = Some(images.clone());
                     let now: LineNow = Rc::new(|| 0);
-                    let report = Rc::new(|bug| panic!("{bug}"));
+                    let report = Rc::new(move |bug: AppBug| match &*recorded.borrow() {
+                        Some(reports) => reports.report("Main window", bug),
+                        None => panic!("{bug}"),
+                    });
                     let queue = cx.new(|cx| {
                         GpuiPlaybackQueue::new(
                             &store,
@@ -310,7 +320,7 @@ impl QueueWindow {
         // A cover decodes off the app's thread, which a settle waits for.
         let decoding = images.clone();
         window.app.also_await(move |_| decoding.unanswered_images());
-        let mut queue = Self { window, store, ui, went, alert, upcoming, images };
+        let mut queue = Self { window, store, ui, went, alert, upcoming, images, bugs };
         queue.settle();
         queue
     }
@@ -333,6 +343,23 @@ impl QueueWindow {
 
     /// The table as the last layout pass laid it out.
     pub(super) fn laid_out(&mut self) -> BridgeQueueTable {
+        self.table(|table| table.laid_out_table().expect("the table has laid out").clone())
+    }
+
+    /// Forget how the rows on screen looked at the last layout pass.
+    pub(super) fn forget_looks(&mut self) {
+        self.table(Table::forget_looks);
+    }
+
+    /// Record the bugs that the queue reports from now on.
+    pub(super) fn record_bugs(&mut self) -> Arc<RecordingBugReporter> {
+        let reporter = Arc::new(RecordingBugReporter::default());
+        *self.bugs.borrow_mut() = Some(BugReports::new(reporter.clone()));
+        reporter
+    }
+
+    /// What `take` gives of the queue's table.
+    fn table<R>(&mut self, take: impl FnOnce(&mut Table) -> R) -> R {
         let view = self.window.window;
         self.window
             .app
@@ -340,8 +367,8 @@ impl QueueWindow {
             .update(|cx| {
                 view.update(cx, |pane, _, cx| {
                     let queue = &pane.opened.as_ref().expect("the queue shows").queue;
-                    let table = queue.read(cx).table().read(cx);
-                    table.laid_out_table().expect("the table has laid out").clone()
+                    let table = queue.read(cx).table().clone();
+                    table.update(cx, |table, _| take(table))
                 })
             })
             .unwrap()
