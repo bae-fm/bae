@@ -13106,13 +13106,13 @@ A Mac menu opens on the display that shows the control or point it opens
 from, whatever display the pointer is on.
 A Mac menu taller than the screen fits the screen and scrolls, and moving the
 highlight scrolls the highlighted item into view.
-Clicking outside a menu closes it. A Mac menu also closes when bae stops
-being the active app, when its window minimizes, moves, changes size or
-closes, when another of bae's windows takes the keyboard, or when the button
-that opened it leaves the window. The menu stays
-open while its own window gives up the keyboard and takes it back. A Windows
-or Linux menu closes when its window gives up the keyboard, moves or changes
-size, and stays open as its window takes the keyboard.
+Clicking outside a menu closes it, and a menu closes when the button that
+opened it leaves the window. A Mac menu also closes when bae stops being the
+active app, when its window minimizes, moves, changes size or closes, or when
+another of bae's windows takes the keyboard. The menu stays open while its own
+window gives up the keyboard and takes it back. A Windows or Linux menu closes
+when its window gives up the keyboard, moves or changes size, and stays open as
+its window takes the keyboard.
 A context click opens the menu for
 the item clicked. On the Mac, VoiceOver's command for a menu opens the same
 menu under the item it reads. VoiceOver identifies menus and reads a control that
