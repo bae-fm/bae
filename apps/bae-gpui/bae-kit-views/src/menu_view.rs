@@ -115,7 +115,9 @@ impl Level {
     /// Move to the next line that can be chosen, wrapping at either end.
     fn step(&mut self, forward: bool) {
         let count = self.entries.len();
-        let mut row = self.highlighted.unwrap_or(if forward { count - 1 } else { 0 });
+        // The lines of an open menu can all go, as when its sources answer with none.
+        let Some(last) = count.checked_sub(1) else { return };
+        let mut row = self.highlighted.unwrap_or(if forward { last } else { 0 });
         for _ in 0..count {
             row = if forward { (row + 1) % count } else { (row + count - 1) % count };
             if self.entries[row].is_choosable() {

@@ -227,6 +227,25 @@ fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext)
     stage.close();
 }
 
+/// A person who links no record has no source rows, and the arrow keys move over none.
+#[gpui::test]
+fn the_arrow_keys_pass_over_a_source_menu_with_no_rows(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let mut menus = bio_menus(BridgePersonSource::Wikipedia, "A bio.");
+    menus.bio.rows.clear();
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    stage.press(Role::Text, "Wikipedia", cx);
+
+    stage.window.shortcut("down");
+    stage.window.shortcut("up");
+    stage.settle(cx);
+
+    assert!(editing(&mut stage));
+    stage.close();
+}
+
 #[gpui::test]
 fn browse_sources_opens_the_pictures(cx: &mut TestAppContext) {
     // Discogs has answered that it needs a key, and Wikimedia Commons is still asked.
