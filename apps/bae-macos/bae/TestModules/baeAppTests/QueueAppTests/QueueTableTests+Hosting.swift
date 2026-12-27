@@ -61,8 +61,7 @@ extension QueueTableTests {
         context: QueueLane? = nil,
         calls: Calls,
         recorder: MotionRecorder,
-        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in },
-        reducesMotion: Bool = true
+        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in }
     ) -> some View {
         QueueTable(
             content: QueueTableContent(
@@ -92,7 +91,7 @@ extension QueueTableTests {
         .motionRecorder(recorder)
         .environment(\.commandCount, calls.commands)
         // A test of the table at rest would otherwise wait out each spring.
-        .reducingMotion(reducesMotion)
+        .reducingMotion(true)
     }
 
     /// The lane `id` with every entry of `items` read.
@@ -137,8 +136,6 @@ extension QueueTableTests {
         /// How far down the list core has moved the track the table keeps, as
         /// its sum says it.
         var moved = 0
-        /// The play that filled the lane, as its list says it.
-        var play: Int64 = 1
         /// The places whose entries the lane's list has not read.
         var unread: Set<Int> = []
         init(_ items: [BridgeQueueEntry]) { self.items = items }
@@ -165,7 +162,7 @@ extension QueueTableTests {
                 epoch: nil,
                 holdRow: { await holds?.hold($0) },
                 topRowMovedBy: { lane.moved },
-                play: { lane.play }
+                play: { 1 }
             ),
             onClear: {},
             onSetShuffle: nil
@@ -180,7 +177,6 @@ extension QueueTableTests {
         let calls: Calls
         let recorder: MotionRecorder
         var keep: @MainActor (QueueTopTrack) -> Void = { _ in }
-        var reducesMotion = true
 
         var body: some View {
             QueueTableTests.table(
@@ -190,8 +186,7 @@ extension QueueTableTests {
                 },
                 calls: calls,
                 recorder: recorder,
-                keep: keep,
-                reducesMotion: reducesMotion
+                keep: keep
             )
         }
     }
