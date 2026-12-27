@@ -250,8 +250,8 @@ THIRD_PARTY_TEXT_SOURCES = {
         _GITHUB_FILES + "google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ufl/ubuntu/UFL.txt",
         "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002",
     ),
-    "third_party_texts/uniffi-af18e4eb.txt": (
-        _GITHUB_FILES + "bae-fm/uniffi-rs/af18e4eb66b864e5069ba90363ecdc3764bb7c7a/LICENSE",
+    "third_party_texts/uniffi-6b785f1e.txt": (
+        _GITHUB_FILES + "bae-fm/uniffi-rs/6b785f1e07cf1492f0fe99db0bba89f51d8fed56/LICENSE",
         "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
     ),
     "third_party_texts/velopack-1.2.161.txt": (

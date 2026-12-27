@@ -1964,11 +1964,11 @@ zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default
 [patch.crates-io]
 rustls-platform-verifier = { git = "https://github.com/bae-fm/rustls-platform-verifier", rev = "47a4336458b70db9c92a40ba8e0e30ca5fef0b29" }
 sqlite3-parser = { git = "https://github.com/bae-fm/lemon-rs", rev = "c0fc0b12a08a8bab5cdd93182e99344dca796cd3" }
-uniffi = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_bindgen = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_core = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_internal_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_meta = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_pipeline = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
-uniffi_udl = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_bindgen = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_core = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_internal_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_meta = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_pipeline = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }
+uniffi_udl = { git = "https://github.com/bae-fm/uniffi-rs", rev = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56" }

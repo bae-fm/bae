@@ -73,11 +73,11 @@ def is_licence_file(path):
 _OBJC2 = {"texts": ["objc2-ee9a7ada.txt"]}
 _ACCESSKIT = {"apache": True, "texts": ["accesskit-chromium-c88605b9.txt"]}
 _TRACELOGGING = {"versions": ["1.2.4"], "texts": ["tracelogging-bdd914bd.txt"]}
-_UNIFFI_REVISION = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+_UNIFFI_REVISION = "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
 _UNIFFI = {
     "versions": ["0.32.2"],
     "revision": _UNIFFI_REVISION,
-    "texts": ["uniffi-af18e4eb.txt"],
+    "texts": ["uniffi-6b785f1e.txt"],
 }
 _XIM = {"versions": ["0.3.0"], "texts": ["xim-79288e8e.txt"]}
 

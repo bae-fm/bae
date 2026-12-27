@@ -1,5 +1,5 @@
 {
-  "checksum": "86e44cde3370ddf2ef1c660aa52e3ef56d6b08d827e5284e371dbf4cced4513e",
+  "checksum": "64b2b7d34f810ea3e4d85575d025dc0cf2c37ca5b17648ea6fed387bd450473a",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -69018,7 +69018,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi"
@@ -69124,7 +69124,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_bindgen"
@@ -69186,7 +69186,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_core"
@@ -69244,7 +69244,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_internal_macros"
@@ -69318,7 +69318,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_macros"
@@ -69368,7 +69368,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_meta"
@@ -69444,7 +69444,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_parse_rs"
@@ -69498,7 +69498,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_pipeline"
@@ -69546,7 +69546,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "uniffi_udl"
@@ -71855,7 +71855,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
+            "Rev": "6b785f1e07cf1492f0fe99db0bba89f51d8fed56"
           },
           "remote": "https://github.com/bae-fm/uniffi-rs",
           "strip_prefix": "weedle2"
