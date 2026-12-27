@@ -7,7 +7,7 @@
 //! token. The caller passes them by name.
 
 use crate::{CancellationToken, LibraryError, LibraryManager, OpenLibrary};
-use bae_diagnostics::Diagnostics;
+use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_store::{DbError, Store};
 use bae_sync_status::SyncStatus;
 use coven::{ClockRef, IdSourceRef};
@@ -342,6 +342,26 @@ pub enum ServicesStartError {
     #[cfg(desktop)]
     #[error(transparent)]
     Import(#[from] bae_import::ImportError),
+}
+
+impl TypedError for ServicesStartError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            ServicesStartError {
+                Library,
+                Database,
+                #[cfg(desktop)]
+                Import,
+            }
+        ));
+        match self {
+            Self::Library(error) => error.record(fields),
+            Self::Database(error) => error.record(fields),
+            #[cfg(desktop)]
+            Self::Import(error) => error.record(fields),
+        }
+    }
 }
 
 impl ServicesStartError {

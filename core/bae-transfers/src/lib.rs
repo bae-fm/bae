@@ -59,7 +59,7 @@ pub use transfers::pin_transfer::{TransferProgress, TransferProgressFeed};
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub use transfers::saved_credits;
 pub use transfers::{
-    RefusedUpload, TransferError, Transfers, UploadReceipt, UploadReleasesOutcome,
+    RefusedUpload, SaveIoError, TransferError, Transfers, UploadReceipt, UploadReleasesOutcome,
 };
 pub use upload_progress::UploadBar;
 

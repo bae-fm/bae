@@ -155,7 +155,7 @@ impl PlaybackService {
         self.diagnostics.report_bug("keep the audio output playing", &fault);
         self.fail_playback(
             PlaybackOperation::OutputStopped,
-            crate::PlaybackErrorReason::internal(fault),
+            crate::PlaybackErrorReason::of_error(&fault, &fault),
         );
         self.stop().await;
     }

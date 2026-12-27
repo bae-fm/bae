@@ -32,7 +32,8 @@ impl ErrorFields {
                 coven::StorageError,
                 coven::StoreCreationError,
                 coven::StoreLockError,
-                coven::DeviceOnlyError
+                coven::DeviceOnlyError,
+                bae_store::DbError
             );
             next = error.source();
         }

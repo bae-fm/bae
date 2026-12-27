@@ -25,10 +25,12 @@ pub enum BridgePlaybackErrorReason {
     Diagnostic { failure: BridgePlaybackDiagnostic, detail: String },
 }
 
-/// Whose failure a diagnostic playback failure is. Mirrors
-/// `bae_playback::PlaybackDiagnostic`.
+/// What failed, of the failures that the person reads a category's line for.
+/// Mirrors `bae_playback::PlaybackDiagnostic`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePlaybackDiagnostic {
+    /// A write found no space left on the disk.
+    DiskFull,
     /// bae's own.
     Internal,
     /// The device playback was sent to refused a command while the link to it
@@ -125,5 +127,5 @@ mirror_enum! {
     BridgePlaybackDiagnostic = bae_playback::PlaybackDiagnostic,
     from_core: fn,
     into_core: fn,
-    variants: { Internal, Renderer },
+    variants: { DiskFull, Internal, Renderer },
 }

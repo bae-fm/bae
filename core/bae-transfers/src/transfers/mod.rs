@@ -49,7 +49,7 @@ mod save_encoder;
 mod uploads;
 mod watches;
 
-pub use error::{TransferError, TransferWork};
+pub use error::{SaveIoError, TransferError, TransferWork};
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub use save::saved_credits;
 pub use uploads::{RefusedUpload, UploadReceipt, UploadReleasesOutcome};

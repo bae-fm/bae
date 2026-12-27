@@ -49,3 +49,28 @@ fn an_audio_output_failure_names_its_reason() {
     assert_eq!(failure, crate::PlaybackDiagnostic::Internal);
     assert!(detail.contains("RAOP key wrap"), "{detail}");
 }
+
+/// A full disk is no bug, and the person reads that there is no space left
+/// rather than that something went wrong: from a library write and from a read
+/// of a track's audio.
+#[test]
+fn a_full_disk_stops_playback_with_its_own_reason() {
+    let written = bae_store::DbError::Sqlite(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(13),
+        None,
+    ));
+    let written = PlaybackError::from(written);
+    assert!(!written.is_bug(), "{written}");
+
+    let read = bae_track_audio::TrackReadError::Io {
+        context: "write the read cache".to_string(),
+        source: std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR),
+    };
+
+    for reason in [written.ui_reason(), read_failure_reason(&read)] {
+        let PlaybackErrorReason::Diagnostic { failure, .. } = reason else {
+            panic!("a full disk is a diagnostic: {reason:?}");
+        };
+        assert_eq!(failure, crate::PlaybackDiagnostic::DiskFull);
+    }
+}

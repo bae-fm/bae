@@ -308,6 +308,7 @@ impl Transfers {
     fn save_failed(&self, error: super::save_encoder::SaveError) -> TransferError {
         match error {
             super::save_encoder::SaveError::Failed(detail) => TransferError::Save(detail),
+            super::save_encoder::SaveError::Io(error) => TransferError::SaveIo(error),
             super::save_encoder::SaveError::Unfinished(failed) => {
                 self.diagnostics.bug(failed).into()
             }

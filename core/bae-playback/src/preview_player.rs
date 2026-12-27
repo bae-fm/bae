@@ -224,7 +224,8 @@ impl PreviewPlayer {
             Ok(metadata) => metadata.len(),
             Err(e) => {
                 error!("Failed to stat preview file {}: {}", target.path().display(), e);
-                return PreviewPlayOutcome::SetupFailed(crate::PlaybackErrorReason::internal(
+                return PreviewPlayOutcome::SetupFailed(crate::PlaybackErrorReason::of_error(
+                    &e,
                     format!("the file to preview couldn't be read: {e}"),
                 ));
             }
@@ -681,7 +682,7 @@ async fn listen_to_preview(
                     preview_failed(
                         &progress_tx,
                         &command_tx,
-                        crate::PlaybackErrorReason::internal(fault),
+                        crate::PlaybackErrorReason::of_error(&fault, &fault),
                     );
                     break;
                 }

@@ -1,6 +1,6 @@
 //! Why playback stopped, in the words the person is shown.
 
-use bae_diagnostics::UiErrorCategory;
+use bae_diagnostics::{ErrorFields, TypedError, UiErrorCategory};
 
 /// Why playback couldn't start or continue. The cases where this device can't
 /// reach the release's audio are user-actionable and keyed; every in-core
@@ -20,15 +20,18 @@ pub enum PlaybackErrorReason {
     /// The audio output didn't start, for a reason of the device's or the
     /// speaker's. Actionable, keyed.
     AudioOutput { problem: AudioOutputProblem },
-    /// Any other failure: bae's own (decode, audio output, IO, DB, missing
-    /// file) or a renderer refusing a command. The UI renders its generic
-    /// per-category line plus `detail`, the opaque, log-only error chain.
+    /// Any other failure: a full disk, bae's own (decode, audio output, IO,
+    /// DB, missing file) or a renderer refusing a command. The UI renders its
+    /// generic per-category line plus `detail`, the opaque, log-only error
+    /// chain.
     Diagnostic { failure: PlaybackDiagnostic, detail: String },
 }
 
-/// Whose failure a diagnostic playback failure is.
+/// What failed, of the failures that the person reads a category's line for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaybackDiagnostic {
+    /// A write found no space left on the disk.
+    DiskFull,
     /// bae's own.
     Internal,
     /// The device playback was sent to refused a command while the link to
@@ -58,6 +61,21 @@ impl PlaybackErrorReason {
         Self::Diagnostic { failure: PlaybackDiagnostic::Internal, detail: detail.to_string() }
     }
 
+    /// The diagnostic reason for `error`, with `detail` as its log-only text:
+    /// a full disk when `error` or a cause of it is one, and bae's own failure
+    /// otherwise.
+    pub(crate) fn of_error<E: TypedError + ?Sized>(
+        error: &E,
+        detail: impl std::fmt::Display,
+    ) -> Self {
+        let failure = if ErrorFields::of(error).is_full_disk() {
+            PlaybackDiagnostic::DiskFull
+        } else {
+            PlaybackDiagnostic::Internal
+        };
+        Self::Diagnostic { failure, detail: detail.to_string() }
+    }
+
     /// A renderer refused a command; `detail` is why, untranslated.
     pub fn renderer(detail: impl std::fmt::Display) -> Self {
         Self::Diagnostic { failure: PlaybackDiagnostic::Renderer, detail: detail.to_string() }
@@ -68,6 +86,7 @@ impl PlaybackDiagnostic {
     /// The error category the UI renders this failure's line from.
     pub fn category(self) -> UiErrorCategory {
         match self {
+            Self::DiskFull => UiErrorCategory::DiskFull,
             Self::Internal => UiErrorCategory::Internal,
             Self::Renderer => UiErrorCategory::Renderer,
         }

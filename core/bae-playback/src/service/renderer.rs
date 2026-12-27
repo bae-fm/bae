@@ -357,7 +357,7 @@ impl PlaybackService {
                 error!("remote: failed to start the renderer session's thread: {error}");
                 self.fail_playback(
                     PlaybackOperation::Renderer,
-                    crate::PlaybackErrorReason::internal(error),
+                    crate::PlaybackErrorReason::of_error(&error, &error),
                 );
                 self.stop().await;
                 return;
@@ -597,7 +597,7 @@ impl PlaybackService {
             }
             Err(e) => {
                 error!("remote: failed to read what track {track_id} shows: {e}");
-                self.fail_remote(PlaybackError::database(e).ui_reason()).await;
+                self.fail_remote(PlaybackError::from(e).ui_reason()).await;
                 return;
             }
         };
@@ -605,7 +605,7 @@ impl PlaybackService {
             Ok(prefs) => prefs,
             Err(e) => {
                 error!("remote: failed to read the preferences to load track {track_id}: {e}");
-                self.fail_remote(PlaybackError::database(e).ui_reason()).await;
+                self.fail_remote(PlaybackError::from(e).ui_reason()).await;
                 return;
             }
         };
@@ -637,7 +637,7 @@ impl PlaybackService {
             Ok(decoder) => decoder,
             Err(error) => {
                 error!("remote: failed to start the stand-in decoder for {track_id}: {error}");
-                self.fail_remote(crate::PlaybackErrorReason::internal(error)).await;
+                self.fail_remote(crate::PlaybackErrorReason::of_error(&error, &error)).await;
                 return;
             }
         };

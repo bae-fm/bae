@@ -1,5 +1,6 @@
 //! Why a read of a track's stored audio failed.
 
+use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use thiserror::Error;
 
 /// A track's audio could not be read: what playback, a save and import's
@@ -15,6 +16,10 @@ pub enum TrackReadError {
         #[source]
         source: std::io::Error,
     },
+    /// The store's read of the file failed for a reason that none of the
+    /// variants below names, such as a full disk under coven's read cache.
+    #[error("Internal playback error: {0}")]
+    Store(#[source] bae_store::DbError),
     /// The fill's task panicked.
     #[error("Task failed: {0}")]
     TaskFailed(String),
@@ -34,6 +39,32 @@ pub enum TrackReadError {
     /// since import.
     #[error("This release's original files are missing or changed on this device")]
     OriginalMissing,
+}
+
+impl TypedError for TrackReadError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            TrackReadError {
+                Io,
+                Store,
+                TaskFailed,
+                Internal,
+                SyncDisconnected,
+                OnOtherDevice,
+                OriginalMissing,
+            }
+        ));
+        match self {
+            Self::Io { source, .. } => source.record(fields),
+            Self::Store(error) => error.record(fields),
+            Self::TaskFailed(_)
+            | Self::Internal(_)
+            | Self::SyncDisconnected
+            | Self::OnOtherDevice(_)
+            | Self::OriginalMissing => {}
+        }
+    }
 }
 
 impl TrackReadError {

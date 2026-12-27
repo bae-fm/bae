@@ -276,7 +276,7 @@ async fn read_error_for_file_read(
     error: bae_store::DbError,
 ) -> TrackReadError {
     let bae_store::DbError::FileRead(read_error) = error else {
-        return TrackReadError::internal(error.to_string());
+        return TrackReadError::Store(error);
     };
     match *read_error {
         coven::FileReadError::NoStorage => TrackReadError::SyncDisconnected,
@@ -292,7 +292,7 @@ async fn read_error_for_file_read(
         }
         coven::FileReadError::UserFileMissing { .. }
         | coven::FileReadError::UserFileChanged { .. } => TrackReadError::OriginalMissing,
-        error => TrackReadError::internal(error.to_string()),
+        error => TrackReadError::Store(bae_store::DbError::FileRead(Box::new(error))),
     }
 }
 

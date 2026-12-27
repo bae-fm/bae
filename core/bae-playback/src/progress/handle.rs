@@ -142,7 +142,8 @@ impl PlaybackProgressHandle {
                                             // row holds it for the screens when it can. Playback
                                             // halts on hearing it, so the row, the audio and the
                                             // screens agree. The values stay what the row holds.
-                                            let reason = crate::PlaybackErrorReason::internal(
+                                            let reason = crate::PlaybackErrorReason::of_error(
+                                                &e,
                                                 format!("write what playback is doing: {e}"),
                                             );
                                             if let Err(e) = row

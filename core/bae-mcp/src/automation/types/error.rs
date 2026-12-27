@@ -76,6 +76,7 @@ impl From<bae_transfers::TransferError> for AutomationError {
             E::Io(e) => Self::Unavailable(e.to_string()),
             error @ E::ReleaseMissing { .. } => Self::NotFound(error.to_string()),
             E::Export(e) | E::Save(e) => Self::Unavailable(e),
+            E::SaveIo(e) => Self::Unavailable(e.to_string()),
             E::TrackMapping(e) => Self::Import(e),
             E::Storage(e) => Self::Unavailable(e),
             error @ (E::Closed(_) | E::FileRead { .. } | E::MoveToThisDevice(_)) => {

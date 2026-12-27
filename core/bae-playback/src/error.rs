@@ -4,7 +4,10 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub(crate) enum PlaybackError {
     #[error("Database error: {0}")]
-    Database(String),
+    Database(#[source] bae_store::DbError),
+    /// A track's audio couldn't be resolved from the library's records.
+    #[error("Database error: {0}")]
+    TrackAudio(#[source] bae_records::TrackAudioError),
     /// A track, file, or other resource the caller named doesn't exist.
     #[error("{0} not found: {1}")]
     NotFound(&'static str, String),
@@ -27,26 +30,36 @@ impl TypedError for PlaybackError {
     fn record(&self, fields: &mut ErrorFields) {
         fields.kind(error_kind!(
             self,
-            PlaybackError { Database, NotFound, TaskFailed, Internal, AudioOutput, PlayRecord }
+            PlaybackError {
+                Database,
+                TrackAudio,
+                NotFound,
+                TaskFailed,
+                Internal,
+                AudioOutput,
+                PlayRecord,
+            }
         ));
         match self {
+            Self::Database(error) => error.record(fields),
+            Self::TrackAudio(error) => error.record(fields),
             Self::AudioOutput(error) => error.record(fields),
             Self::PlayRecord(error) => error.record(fields),
-            Self::Database(_) | Self::NotFound(..) | Self::TaskFailed(_) | Self::Internal(_) => {}
+            Self::NotFound(..) | Self::TaskFailed(_) | Self::Internal(_) => {}
         }
     }
 }
 
 impl From<bae_store::DbError> for PlaybackError {
     fn from(error: bae_store::DbError) -> Self {
-        Self::database(error)
+        Self::Database(error)
     }
 }
 
 impl From<bae_members::history::PlayRecordError> for PlaybackError {
     fn from(error: bae_members::history::PlayRecordError) -> Self {
         match error {
-            bae_members::history::PlayRecordError::Database(error) => Self::database(error),
+            bae_members::history::PlayRecordError::Database(error) => Self::Database(error),
             error => Self::PlayRecord(error),
         }
     }
@@ -58,7 +71,7 @@ impl From<bae_records::TrackAudioError> for PlaybackError {
             bae_records::TrackAudioError::TrackNotFound(track_id) => {
                 Self::not_found("Track", track_id)
             }
-            error => Self::database(error),
+            error => Self::TrackAudio(error),
         }
     }
 }
@@ -81,11 +94,11 @@ impl PlaybackError {
                     AudioError::AirPlayPairingLost(receiver) => {
                         AudioOutputProblem::AirPlayPairingLost { receiver: receiver.clone() }
                     }
-                    AudioError::Unexpected(_) => return PlaybackErrorReason::internal(self),
+                    AudioError::Unexpected(_) => return PlaybackErrorReason::of_error(self, self),
                 };
                 PlaybackErrorReason::AudioOutput { problem }
             }
-            other => PlaybackErrorReason::internal(other),
+            other => PlaybackErrorReason::of_error(other, other),
         }
     }
     /// Whether this failure is bae's own — a bug for the crash reporter —
@@ -101,9 +114,6 @@ impl PlaybackError {
 
     pub(crate) fn not_found(what: &'static str, id: impl Into<String>) -> Self {
         Self::NotFound(what, id.into())
-    }
-    pub(crate) fn database(e: impl std::fmt::Display) -> Self {
-        Self::Database(e.to_string())
     }
     pub(crate) fn task(e: impl std::fmt::Display) -> Self {
         Self::TaskFailed(e.to_string())
@@ -123,7 +133,7 @@ pub fn read_failure_reason(error: &bae_track_audio::TrackReadError) -> crate::Pl
         TrackReadError::SyncDisconnected => PlaybackErrorReason::SyncDisconnected,
         TrackReadError::OnOtherDevice(device) => PlaybackErrorReason::OnOtherDevice(device.clone()),
         TrackReadError::OriginalMissing => PlaybackErrorReason::OriginalMissing,
-        other => PlaybackErrorReason::internal(other),
+        other => PlaybackErrorReason::of_error(other, other),
     }
 }
 

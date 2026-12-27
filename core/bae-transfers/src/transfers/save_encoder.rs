@@ -1,3 +1,4 @@
+use super::error::SaveIoError;
 use super::save::SaveTrackPlan;
 use bae_audio::sparse_buffer::SharedSparseBuffer;
 use bae_audio::{EncodeFormat, StreamingEncoder};
@@ -165,9 +166,12 @@ pub(crate) struct SaveService;
 /// Why a save wrote nothing.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum SaveError {
-    /// A source, the encoder or the disk refused the save.
+    /// The save refused, or the encoder or a library failed with text alone.
     #[error("{0}")]
     Failed(String),
+    /// A read of a source or a write of the saved file failed.
+    #[error(transparent)]
+    Io(#[from] SaveIoError),
     /// Work in the save gave no result: it panicked, on a blocking thread or
     /// in a decode's read of a source, which the caller reports as a bug; or
     /// its runtime is shutting down.
@@ -180,7 +184,7 @@ pub(crate) enum SaveError {
 impl coven::task::CarriesBug for SaveError {
     fn bug(&self) -> Option<&Bug> {
         match self {
-            Self::Failed(_) => None,
+            Self::Failed(_) | Self::Io(_) => None,
             Self::Unfinished(failed) => coven::task::CarriesBug::bug(failed),
         }
     }
@@ -192,12 +196,31 @@ impl From<String> for SaveError {
     }
 }
 
+impl SaveError {
+    /// A write of the saved file that failed while `doing`.
+    fn write(doing: &'static str, error: impl std::error::Error + Send + Sync + 'static) -> Self {
+        Self::Io(SaveIoError::Write { doing, error: Box::new(error) })
+    }
+}
+
+impl From<bae_audio::EncodeError> for SaveError {
+    fn from(error: bae_audio::EncodeError) -> Self {
+        match error {
+            bae_audio::EncodeError::Write(error) => {
+                Self::write("Failed to write track file", error)
+            }
+            bae_audio::EncodeError::Encode(detail) => Self::Failed(detail),
+        }
+    }
+}
+
 impl From<bae_audio::DecodeError> for SaveError {
     fn from(error: bae_audio::DecodeError) -> Self {
         match error {
             bae_audio::DecodeError::ReadPanicked(bug) => {
                 Self::Unfinished(TaskFailed::Panicked(bug))
             }
+            bae_audio::DecodeError::SourceRead(error) => Self::Io(SaveIoError::SourceRead(error)),
             error => Self::Failed(error.to_string()),
         }
     }
@@ -374,7 +397,7 @@ impl SaveService {
                     )?;
                     // `finish` closes the muxer and drops the file handle,
                     // so the tag writer reads a fully-flushed file.
-                    encoder.finish().map_err(|e| e.to_string())?;
+                    encoder.finish()?;
                     Ok(())
                 })
             }
@@ -386,19 +409,17 @@ impl SaveService {
         blocking_completing("encode a saved track", bugs, move || -> Result<(), SaveError> {
             let file = match existing {
                 ExistingOutput::Replace => std::fs::File::create(&output_path)
-                    .map_err(|e| format!("Failed to create track file: {e}"))?,
+                    .map_err(|e| SaveError::write("Failed to create track file", e))?,
                 ExistingOutput::Refuse => {
                     use super::output_file::{create_new_file, CreateFileError};
                     let name = Path::new(
                         output_path.file_name().expect("a track's output path names its file"),
                     );
-                    create_new_file(&output_path, name, &subject).map_err(|error| {
-                        SaveError::Failed(match error {
-                            CreateFileError::Clash { .. } => error.to_string(),
-                            CreateFileError::Io(error) => {
-                                format!("Failed to create track file: {error}")
-                            }
-                        })
+                    create_new_file(&output_path, name, &subject).map_err(|error| match error {
+                        CreateFileError::Clash { .. } => SaveError::Failed(error.to_string()),
+                        CreateFileError::Io(error) => {
+                            SaveError::write("Failed to create track file", error)
+                        }
                     })?
                 }
             };
@@ -459,14 +480,14 @@ fn copy_file_audio(
             Ok(0) => break,
             Ok(read) => file
                 .write_all(&chunk[..read])
-                .map_err(|e| format!("Failed to write track file: {e}"))?,
+                .map_err(|e| SaveError::write("Failed to write track file", e))?,
             Err(BufferStop::Cancelled) => {
                 return Err(SaveError::Failed("export cancelled".to_string()))
             }
-            Err(BufferStop::Failed(error)) => return Err(SaveError::Failed(error.to_string())),
+            Err(BufferStop::Failed(error)) => return Err(SaveIoError::SourceRead(error).into()),
         }
     }
-    file.flush().map_err(|e| format!("Failed to write track file: {e}"))?;
+    file.flush().map_err(|e| SaveError::write("Failed to write track file", e))?;
     Ok(())
 }
 
@@ -571,14 +592,14 @@ fn write_tags(
     total_tracks: u32,
     cover_data: Option<&[u8]>,
     replay_gain: Option<&ReplayGainTags>,
-) -> Result<(), String> {
+) -> Result<(), SaveError> {
     use lofty::config::WriteOptions;
     use lofty::picture::{Picture, PictureType};
     use lofty::prelude::*;
     use lofty::tag::{items::Timestamp, ItemValue, Tag, TagItem};
 
     let mut tagged_file = lofty::read_from_path(path)
-        .map_err(|e| format!("Failed to read file for tagging: {}", e))?;
+        .map_err(|e| SaveError::write("Failed to read file for tagging", e))?;
 
     let mut tag = Tag::new(tag_type);
     tag.set_title(tags.title.clone());
@@ -629,7 +650,7 @@ fn write_tags(
 
     tagged_file
         .save_to_path(path, WriteOptions::default())
-        .map_err(|e| format!("Failed to write tags: {}", e))?;
+        .map_err(|e| SaveError::write("Failed to write tags", e))?;
 
     debug!("Wrote metadata tags to {}", path.display());
     Ok(())

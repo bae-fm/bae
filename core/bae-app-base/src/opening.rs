@@ -9,7 +9,7 @@ use std::{sync::Arc, time::Instant};
 use tracing::{info, warn};
 
 use crate::{start_library_services, OpenLibrary, PlaybackOutput};
-use bae_diagnostics::{AnomalyKind, Diagnostics, TelemetryEvent};
+use bae_diagnostics::{AnomalyKind, Diagnostics, ErrorFields, TelemetryEvent, TypedError};
 use coven::ClockRef;
 use coven::IdSourceRef;
 
@@ -65,6 +65,9 @@ pub enum BootstrapError {
     /// file is damaged.
     #[error("{0}")]
     Damaged(String),
+    /// A write the open made found no space left on this device's disk.
+    #[error("{0}")]
+    DiskFull(String),
     /// A reset or a restore of this device's copy stopped after the new copy
     /// took the old one's place. Only running the named call again finishes
     /// it; until then the library doesn't open.
@@ -98,6 +101,7 @@ bae_diagnostics::kind_only_error!(BootstrapError {
     Database,
     Busy,
     Damaged,
+    DiskFull,
     Internal,
     ReplacementUnfinished,
     DeletionUnfinished,
@@ -134,6 +138,7 @@ impl BootstrapError {
             Self::Database(_) => C::Database,
             Self::Busy(_) => C::DatabaseBusy,
             Self::Damaged(_) => C::DatabaseDamaged,
+            Self::DiskFull(_) => C::DiskFull,
             // The class names the one call that finishes the replacement, so
             // the host offers that call and never the other.
             Self::ReplacementUnfinished(by) => C::ReplacementUnfinished(*by),
@@ -149,17 +154,34 @@ impl BootstrapError {
         Ok(bae_diagnostics::UiError::of(category, self))
     }
 
-    /// A step of the open that failed in the database or over it, with
-    /// `detail` as its text. `category` says whether the database was busy or
-    /// damaged or the step met a bug; a failure of any other class is one of
-    /// the database's.
-    fn of_step(category: bae_diagnostics::UiErrorCategory, detail: String) -> Self {
+    /// A step of the open that failed with `error` in the database or over
+    /// it, with `detail` as its text. `category` says whether the database was
+    /// busy or damaged or the step met a bug; a failure of any other class is
+    /// one of the database's. A full disk is its own failure, whichever step
+    /// met it.
+    fn of_step<E: TypedError + ?Sized>(
+        category: bae_diagnostics::UiErrorCategory,
+        error: &E,
+        detail: String,
+    ) -> Self {
         use bae_diagnostics::UiErrorCategory as C;
-        match category {
+        match category.unless_full_disk(&ErrorFields::of(error)) {
+            C::DiskFull => Self::DiskFull(detail),
             C::DatabaseBusy => Self::Busy(detail),
             C::DatabaseDamaged => Self::Damaged(detail),
             C::Internal => Self::Internal(detail),
             _ => Self::Database(detail),
+        }
+    }
+
+    /// A failure to read or write a file of the app's own folder as the
+    /// library opens: a full disk, or a configuration that can't be used.
+    fn of_app_dir(error: bae_app_dir::AppDirError) -> Self {
+        let detail = error.to_string();
+        if ErrorFields::of(&error).is_full_disk() {
+            Self::DiskFull(detail)
+        } else {
+            Self::Config(detail)
         }
     }
 
@@ -248,12 +270,12 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
     let category = bae_diagnostics::database_category(&error);
     let detail = format!("Failed to open database: {error}");
     let bae_store::DbError::Coven(coven_error) = error else {
-        return BootstrapError::of_step(category, detail);
+        return BootstrapError::of_step(category, &error, detail);
     };
     match *coven_error {
         coven::CovenError::Key(key) => match BootstrapError::from_keychain_refusal(key) {
             Ok(refusal) => refusal,
-            Err(_) => BootstrapError::of_step(category, detail),
+            Err(key) => BootstrapError::of_step(category, &coven::CovenError::Key(key), detail),
         },
         coven::CovenError::Lock(coven::StoreLockError::ReplacementUnfinished { by, .. }) => {
             BootstrapError::ReplacementUnfinished(by)
@@ -268,7 +290,7 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
         // The app's binary has no build id for coven to read: its packaging,
         // which no retry or setting fixes.
         coven::CovenError::BuildIdentity(_) => BootstrapError::Internal(detail),
-        _ => BootstrapError::of_step(category, detail),
+        error => BootstrapError::of_step(category, &error, detail),
     }
 }
 
@@ -574,7 +596,7 @@ where
 
     let install_id = app_dir
         .install_id(ids.as_ref())
-        .map_err(|error| E::from(BootstrapError::Config(error.to_string())))?;
+        .map_err(|error| E::from(BootstrapError::of_app_dir(error)))?;
     diagnostics.set_device_id(install_id);
 
     let runtime = timing
@@ -627,7 +649,7 @@ where
             .stage(&library_id, "save active-library pointer", || {
                 app_dir.save_active_library(store_id)
             })
-            .map_err(|e| E::from(BootstrapError::Config(e.to_string())))?;
+            .map_err(|error| E::from(BootstrapError::of_app_dir(error)))?;
     }
 
     timing.complete(&library_id);
@@ -753,7 +775,8 @@ fn open_library(
         // point of no return (opening undid any before it), and commits its
         // location only once sync's connection finishes it.
         let database_step = |error: bae_store::DbError| {
-            BootstrapError::of_step(bae_diagnostics::database_category(&error), error.to_string())
+            let category = bae_diagnostics::database_category(&error);
+            BootstrapError::of_step(category, &error, error.to_string())
         };
         let setup_finishing =
             runtime.block_on(sync_status.storage_setup_running()).map_err(database_step)?;
@@ -850,7 +873,9 @@ fn open_library(
                     device_secrets,
                 ))
             })
-            .map_err(|error| BootstrapError::of_step(error.category(), error.to_string()))?;
+            .map_err(|error| {
+                BootstrapError::of_step(error.category(), &error, error.to_string())
+            })?;
 
         info!("Application services initialized for library '{library_id}'");
         diagnostics.event(TelemetryEvent::AppStarted {});
@@ -861,7 +886,9 @@ fn open_library(
                 .stage(library_id, "request watched-folder scan", || {
                     runtime.block_on(library.import().scan_watched_folders())
                 })
-                .map_err(|error| BootstrapError::of_step(error.category(), error.to_string()))?;
+                .map_err(|error| {
+                    BootstrapError::of_step(error.category(), &error, error.to_string())
+                })?;
         }
 
         Ok((library, advance_active_pointer))

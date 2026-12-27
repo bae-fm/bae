@@ -579,6 +579,7 @@ impl<'a> FailureColumns<'a> {
             PlaybackErrorReason::Diagnostic { failure, detail } => Self {
                 detail: Some(detail),
                 ..columns(match failure {
+                    PlaybackDiagnostic::DiskFull => "disk_full",
                     PlaybackDiagnostic::Internal => "internal",
                     PlaybackDiagnostic::Renderer => "renderer",
                 })
@@ -857,6 +858,7 @@ impl PlaybackFailure {
                     },
                 }
             }
+            "disk_full" => diagnostic(PlaybackDiagnostic::DiskFull)?,
             "internal" => diagnostic(PlaybackDiagnostic::Internal)?,
             "renderer" => diagnostic(PlaybackDiagnostic::Renderer)?,
             other => return Err(unknown("failure", other)),

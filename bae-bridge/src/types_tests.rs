@@ -197,11 +197,12 @@ fn a_database_fault_is_not_prefixed_twice() {
 #[test]
 fn a_database_error_crosses_with_its_fields() {
     let full_disk = std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR);
-    let BridgeError::Diagnostic { fields, .. } =
+    let BridgeError::Diagnostic { category, fields, .. } =
         BridgeError::from(bae_store::DbError::Io(full_disk))
     else {
         panic!("diagnostic")
     };
+    assert_eq!(category, BridgeErrorCategory::DiskFull);
     let field = |name: &str, value: String| crate::BridgeErrorField { name: name.into(), value };
     assert_eq!(
         fields,

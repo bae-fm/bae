@@ -1,7 +1,9 @@
 //! Why a transfer, an export or a save failed, and the class the person is
 //! shown for it.
 
+use bae_audio::sparse_buffer::SourceReadError;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+use bae_util::error_text::CauseChain;
 use bae_util::task_failure::{Bug, TaskFailed};
 
 /// What asked for a release that the library no longer holds: an export, a
@@ -11,6 +13,33 @@ pub enum TransferWork {
     Export,
     Save,
     Transfer,
+}
+
+/// A read or a write that a save failed at, with the error that says why.
+#[derive(thiserror::Error, Debug)]
+pub enum SaveIoError {
+    /// Writing the saved file or its tags failed while `doing`. The tag
+    /// library's errors name their cause only in their source, so the line
+    /// prints the whole chain.
+    #[error("{doing}: {}", CauseChain(error.as_ref()))]
+    Write {
+        doing: &'static str,
+        #[source]
+        error: Box<dyn std::error::Error + Send + Sync>,
+    },
+    /// A source's audio could not be read.
+    #[error("source read failed: {0}")]
+    SourceRead(#[source] SourceReadError),
+}
+
+impl TypedError for SaveIoError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(self, SaveIoError { Write, SourceRead }));
+        match self {
+            Self::Write { error, .. } => fields.cause(error.as_ref()),
+            Self::SourceRead(error) => fields.cause(error.shared()),
+        }
+    }
 }
 
 #[derive(thiserror::Error, Debug)]
@@ -38,6 +67,9 @@ pub enum TransferError {
     /// A save (rendered output — track or release) failed.
     #[error("Save error: {0}")]
     Save(String),
+    /// A save that a read or a write failed.
+    #[error("Save error: {0}")]
+    SaveIo(#[source] SaveIoError),
     /// A track's stored audio could not be read as a save reads it.
     #[error("Track mapping error: {0}")]
     TrackMapping(String),
@@ -111,7 +143,7 @@ impl TransferError {
             Self::FilenamePattern(_) => C::FilenamePatternInvalid,
             Self::FolderPattern(_) => C::FolderPatternInvalid,
             Self::Export(_) => C::Export,
-            Self::Save(_) => C::Save,
+            Self::Save(_) | Self::SaveIo(_) => C::Save,
             Self::FileRead { error, .. } => bae_diagnostics::file_read_category(error),
             Self::MoveToThisDevice(error) => bae_diagnostics::device_only_category(error),
             Self::StorageMove(error) => storage_move_category(error),
@@ -171,6 +203,7 @@ impl TypedError for TransferError {
                 FolderPattern,
                 Export,
                 Save,
+                SaveIo,
                 TrackMapping,
                 Storage,
                 FileRead,
@@ -189,6 +222,7 @@ impl TypedError for TransferError {
             Self::Database(error) => error.record(fields),
             Self::Io(error) => error.record(fields),
             Self::FilenamePattern(error) | Self::FolderPattern(error) => error.record(fields),
+            Self::SaveIo(error) => error.record(fields),
             Self::FileRead { error, .. } => error.record(fields),
             Self::StorageMove(error) => error.record(fields),
             Self::MoveToThisDevice(error) => error.record(fields),

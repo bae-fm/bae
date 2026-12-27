@@ -10212,8 +10212,9 @@ shows replaces the first, and the notice shows the latest. When the notice
 ends (the person presses the alert's button or the snackbar's dismiss button,
 or the snackbar times out), bae clears the row's failure, so a later failure
 shows again, even one with the same reason as the one before it. When bae
-can't record what playback is doing, playback stops with an internal error,
-reported as a bug, so the row, the audio and the screens agree.
+can't record what playback is doing, playback stops, so the row, the audio and
+the screens agree: with `DiskFull` when the disk is full, and otherwise with an
+internal error, reported as a bug.
 
 Each command that puts tracks into Up next (add to queue, play next, add a
 release, insert) adds only the tracks the library holds, and the screen that

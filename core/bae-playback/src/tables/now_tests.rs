@@ -131,6 +131,10 @@ async fn each_change_reads_back_as_written() {
             },
         },
         PlaybackErrorReason::internal("decode failed"),
+        PlaybackErrorReason::of_error(
+            &std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR),
+            "write what playback is doing",
+        ),
         PlaybackErrorReason::renderer("LOAD refused"),
     ] {
         row.apply(&PlaybackChange::Failed(reason.clone())).await.unwrap();

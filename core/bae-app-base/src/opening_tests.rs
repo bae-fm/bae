@@ -304,6 +304,22 @@ fn only_a_failure_in_the_copy_of_a_stored_library_offers_the_reset() {
     }
 }
 
+/// An open that a full disk failed says so, and offers no reset from the
+/// cloud, which replaces this device's copy and frees no space.
+#[test]
+fn an_open_on_a_full_disk_offers_no_reset() {
+    let runtime = crate::test_libraries::multi_thread_runtime();
+    let home = bae_util::test_files::TestFolder::new();
+    let stored = closed_library(&runtime, home.path(), true);
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+
+    let failure = super::classify_open_error(bae_store::DbError::from(full));
+
+    assert!(matches!(failure, BootstrapError::DiskFull(_)), "{failure:?}");
+    let failure = OpenFailure::of(failure, &stored, &runtime);
+    assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
+}
+
 /// A server that answers each request with a 200 and `body`.
 #[cfg(desktop)]
 async fn answering(body: &str) -> bae_util::test_host::FakeHost {

@@ -570,3 +570,32 @@ fn write_tags_writes_each_credit_as_its_own_value() {
     );
     assert_eq!(tag.get_strings(ItemKey::AlbumArtist).collect::<Vec<_>>(), ["Artist A", "Artist D"]);
 }
+
+/// A save onto a full drive says so: the write's error keeps its type to the
+/// person's line, in place of the save's own.
+#[test]
+fn a_save_onto_a_full_disk_is_a_full_disk() {
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+    let SaveError::Io(error) = SaveError::from(bae_audio::EncodeError::Write(full)) else {
+        panic!("a failed write keeps its error");
+    };
+    let error = crate::TransferError::SaveIo(error);
+
+    let bae_diagnostics::UiError::Diagnostic { category, .. } =
+        bae_diagnostics::UiError::of(error.category(), &error);
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::DiskFull);
+}
+
+/// A save whose source met a full disk, as coven's read cache can, says so:
+/// the walk goes through the store's error to the write that failed.
+#[test]
+fn a_save_whose_source_met_a_full_disk_is_a_full_disk() {
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+    let read = std::sync::Arc::new(bae_track_audio::TrackReadError::Store(full.into()));
+    let read = bae_audio::sparse_buffer::SourceReadError::new(read);
+    let error = crate::TransferError::SaveIo(SaveIoError::SourceRead(read));
+
+    let bae_diagnostics::UiError::Diagnostic { category, .. } =
+        bae_diagnostics::UiError::of(error.category(), &error);
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::DiskFull);
+}
