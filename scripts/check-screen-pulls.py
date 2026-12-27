@@ -113,7 +113,6 @@ LIBRARY_SERVICE_FILES = (
 )
 LIBRARY_SERVICE_DIRS = (
     "bae-bridge/src/app_services/",
-    "bae-bridge/src/lists/",
     "bae-bridge/shared/src/live_reads/",
     "bae-bridge/shared/src/lists/",
     "bae-bridge/albums/src/app_services/",

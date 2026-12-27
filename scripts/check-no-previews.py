@@ -21,11 +21,8 @@ from source_tokens import Token, listed_files, tokenize
 
 ALLOWED = {
     "apps/bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGrid.kt",
-    "apps/bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGridScenes.kt",
-    "apps/bae-macos/bae/Modules/AlbumGrid/AlbumCardMenuItems.swift",
     "apps/bae-macos/bae/Modules/AlbumGrid/AlbumExpansionSlot.swift",
     "apps/bae-macos/bae/Modules/AlbumGrid/MacAlbumGrid.swift",
-    "apps/bae-macos/bae/Modules/AlbumGrid/CardMenuButton.swift",
     "apps/bae-macos/bae/Modules/AlbumGrid/MacAlbumTile.swift",
 }
 LANGUAGES = {".swift": "swift", ".kt": "kotlin"}
