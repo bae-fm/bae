@@ -191,6 +191,23 @@ fn a_reloads_line_can_arrive_before_the_value_that_says_it_loads() {
     assert_eq!(shown.position.map(|position| position.position_ms), Some(60_000));
 }
 
+/// A track stopped and played again: the new play's line can arrive before the value that says
+/// playback stopped.
+#[test]
+fn a_new_plays_line_can_arrive_before_the_value_that_says_playback_stopped() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    apply_timeline(&mut service, line("track-1", 60_000, 0, true), START);
+    apply_timeline(&mut service, line("track-1", 0, 1_000, false), START + 1_000);
+
+    let stopped = BridgePlaybackValueState::Stopped;
+    service.apply_media(BridgeMediaControlPlayback::Library { state: stopped }, START + 1_000);
+    service.apply_media(loading("track-1"), START + 1_000);
+
+    let shown = service.current().unwrap();
+    assert_eq!(shown.position.map(|position| position.position_ms), Some(0));
+}
+
 #[test]
 fn pausing_writes_the_elapsed_time_where_playback_paused() {
     let mut service = MediaControlService::default();

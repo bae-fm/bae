@@ -117,11 +117,7 @@ impl MediaControlService {
     /// Returns whether the system should receive a new publication.
     pub fn apply_media(&mut self, media: BridgeMediaControlPlayback, now_ms: i64) -> bool {
         let Some((subject, phase, metadata, duration)) = media_values(media) else {
-            if let Some(active) = self.active.take() {
-                self.discard_line_for(&active.subject);
-                return true;
-            }
-            return false;
+            return self.active.take().is_some();
         };
 
         let previous = self.active.take();
@@ -149,8 +145,8 @@ impl MediaControlService {
                 self.active = Some(active);
                 return changed;
             }
-            // A new occurrence. A track that loads again takes the line the store has, which
-            // can be the reload's own: core tells each line once.
+            // A new occurrence. It takes the line the store has, which can already be its
+            // own, as when a track loads again: core tells each line once.
             _ => self.matching_line(&subject),
         };
 
@@ -291,12 +287,6 @@ impl MediaControlService {
 
     fn matching_line(&self, subject: &PlaybackSubject) -> Option<PlaybackLine> {
         line_of(line_slot(subject, &self.track_line, &self.preview_line), subject)
-    }
-
-    fn discard_line_for(&mut self, subject: &PlaybackSubject) {
-        if self.matching_line(subject).is_some() {
-            *line_slot(subject, &mut self.track_line, &mut self.preview_line) = None;
-        }
     }
 }
 
