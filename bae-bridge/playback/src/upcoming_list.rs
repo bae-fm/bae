@@ -8,9 +8,9 @@ use bae_store::live_query::LiveValues;
 use bae_store::ListWindow;
 
 use crate::reads::upcoming as reads;
-use crate::BridgeQueueEntry;
+use crate::BridgeUpcomingEntry;
 
-pub(crate) type Rows = Vec<BridgeQueueEntry>;
+pub(crate) type Rows = Vec<BridgeUpcomingEntry>;
 
 /// The reads of the upcoming list, in the context lane's order, or in its
 /// shuffled order when `shuffled` is true.

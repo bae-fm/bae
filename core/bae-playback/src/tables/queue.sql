@@ -11,17 +11,23 @@ CREATE TABLE IF NOT EXISTS playback_queue (
     -- its shuffled order exactly while it is.
     shuffled          INTEGER NOT NULL CHECK (shuffled IN (0, 1)),
     -- What the context lane plays from (one release, several, a list of
-    -- tracks, or the library) and the position of its track playing or last
-    -- played: the lane's upcoming tracks are the ones after it in the order it
-    -- reads in. NULL together exactly while the lane is empty. Which releases several were,
-    -- or which tracks a list named, is the lane's tracks.
+    -- tracks, or the library), the play that filled it, and the position of
+    -- its track playing or last played: the lane's upcoming tracks are the
+    -- ones after it in the order it reads in. The source, the play and the
+    -- cursors are NULL together exactly while the lane is empty. Which
+    -- releases several were, or which tracks a list named, is the lane's
+    -- tracks.
     source_kind       TEXT CHECK (source_kind IN ('release', 'releases', 'tracks', 'library')),
     -- The release the lane plays, set exactly when it plays one.
     source_release_id TEXT,
+    -- The entry number of the first row of the play that filled the lane,
+    -- which names that play: no two plays share one.
+    first_entry       INTEGER,
     -- The playing row's place in each of the lane's two orders, so the lane
     -- keeps its playing track whichever order it reads in.
     ordered_cursor    INTEGER,
     shuffled_cursor   INTEGER,
+    CHECK ((source_kind IS NULL) = (first_entry IS NULL)),
     CHECK ((source_kind IS NULL) = (ordered_cursor IS NULL)),
     CHECK ((ordered_cursor IS NULL) = (shuffled_cursor IS NULL)),
     CHECK ((source_kind IS 'release') = (source_release_id IS NOT NULL))
@@ -73,8 +79,8 @@ BEGIN
     DELETE FROM playback_context WHERE track_id = OLD.id;
     -- The lane's last track deleted takes what it played from with it.
     UPDATE playback_queue
-    SET source_kind = NULL, source_release_id = NULL, ordered_cursor = NULL,
-        shuffled_cursor = NULL
+    SET source_kind = NULL, source_release_id = NULL, first_entry = NULL,
+        ordered_cursor = NULL, shuffled_cursor = NULL
     WHERE source_kind IS NOT NULL AND NOT EXISTS (SELECT 1 FROM playback_context);
 END;
 

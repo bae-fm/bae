@@ -53,7 +53,7 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
     let top = |limit| ListWindow::top(limit);
     let window = upcoming_window(library, false, top(3));
     let ids = |value: &values::ListWindowValue<Rows>| {
-        value.rows.iter().map(|item| item.track.track_id.clone()).collect::<Vec<_>>()
+        value.rows.iter().map(|item| item.entry.track.track_id.clone()).collect::<Vec<_>>()
     };
     let first = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();
     assert_eq!(ids(&first), track_ids[1..4].to_vec());
@@ -75,7 +75,7 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
     let count = upcoming_count(library, false);
     let counted = tokio::time::timeout(HANG_GUARD, count.next()).await.unwrap().unwrap();
     assert_eq!(counted, 11);
-    library.playback().skip_to_entry(first.rows[0].entry_id.parse().unwrap()).await.unwrap();
+    library.playback().skip_to_entry(first.rows[0].entry.entry_id.parse().unwrap()).await.unwrap();
     let skipped = loop {
         let value = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();
         if ids(&value).first() == Some(&track_ids[2]) {
@@ -105,7 +105,7 @@ async fn a_move_of_another_track_moves_the_kept_track_with_it() {
         .unwrap()
         .rows
         .iter()
-        .map(|row| row.entry_id.parse().unwrap())
+        .map(|row| row.entry.entry_id.parse().unwrap())
         .collect();
     let (view, task) = ListView::open(
         upcoming_list(library, false),
@@ -117,7 +117,7 @@ async fn a_move_of_another_track_moves_the_kept_track_with_it() {
     let task = tokio::spawn(task);
     let kept = |value: &ListViewValue<Rows>, position: u64| {
         let at = usize::try_from(position - value.before.row).unwrap();
-        value.rows[at].entry_id.parse::<bae_playback::QueueEntryId>().unwrap()
+        value.rows[at].entry.entry_id.parse::<bae_playback::QueueEntryId>().unwrap()
     };
     let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
     assert_eq!(kept(&first, 10), entries[10]);
@@ -157,11 +157,11 @@ async fn a_new_play_leaves_a_kept_window_at_its_position() {
     #[expect(clippy::disallowed_methods, reason = "test code: it runs the view's task")]
     let task = tokio::spawn(task);
     let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
-    assert_eq!(first.rows[0].track.track_id, track_ids[21]);
+    assert_eq!(first.rows[0].entry.track.track_id, track_ids[21]);
 
     play_from(&seeded, 0).await;
     let next = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
-    assert_eq!((next.before.row, &next.rows[0].track.track_id), (0, &track_ids[1]));
+    assert_eq!((next.before.row, &next.rows[0].entry.track.track_id), (0, &track_ids[1]));
     view.cancel();
     drop(view);
     tokio::time::timeout(HANG_GUARD, task).await.unwrap().unwrap();

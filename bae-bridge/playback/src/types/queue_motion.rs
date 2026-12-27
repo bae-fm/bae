@@ -18,8 +18,8 @@ pub struct BridgeQueueTable {
     pub parts: Vec<BridgeQueuePart>,
 }
 
-/// A part of the queue's table: a heading, the failure row, or a lane's
-/// entries.
+/// A part of the queue's table: a heading, the failure row, Up next's entries,
+/// or the upcoming entries of what's playing from.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeQueuePart {
     Heading {
@@ -29,9 +29,18 @@ pub enum BridgeQueuePart {
     Failure {
         height: f64,
     },
-    Entries {
-        lane: BridgeQueueLane,
-        /// How many rows the lane has.
+    UpNext {
+        /// How many rows Up next has.
+        count: u32,
+        row_height: f64,
+        /// The entries that the app has read near the screen.
+        read: Vec<BridgeQueueReadEntry>,
+    },
+    Upcoming {
+        /// The play that filled what's playing from, as its rows name it; none
+        /// while the app has read no upcoming row.
+        play: Option<i64>,
+        /// How many upcoming rows there are.
         count: u32,
         row_height: f64,
         /// The entries that the app has read near the screen.
@@ -83,11 +92,23 @@ pub struct BridgeQueueLeavingRow {
     pub opacity_to: f64,
 }
 
-/// How the rows move from `before` to `after`, the table as it was laid out
-/// before a change and after it; `replaced` says that another list replaced
-/// what's playing from. `None` when the rows show at once: that list was
-/// replaced, the table had no rows yet, as while it loads, or the two have the
-/// same rows in the same order.
+/// What a change of the queue's table does to its rows.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum BridgeQueueChange {
+    /// The rows are the same, in the same order.
+    SameRows,
+    /// The rows show at their places at once.
+    AtOnce,
+    /// The rows move.
+    Moves { motion: BridgeQueueMotion },
+}
+
+/// What the change from `before` to `after` does, the table as it was laid out
+/// before the change and after it. The rows show at once when another play
+/// filled what's playing from, and when the table had no rows yet, as while it
+/// loads. A table with no upcoming row read names no play, so a change from or
+/// to it moves the rows: the lane's last upcoming track playing, or Previous or
+/// a repeat bringing tracks back, keeps the play.
 ///
 /// A row in both tables starts where it stood on screen. A heading is the same
 /// row while its lane is, and an entry while its entry id is. An entry that the
@@ -96,17 +117,18 @@ pub struct BridgeQueueLeavingRow {
 /// read another entry there or had no such place. A row that left fades out in
 /// its place, and a new one fades in at its place.
 #[uniffi::export]
-pub fn bridge_queue_motion(
-    before: BridgeQueueTable,
-    after: BridgeQueueTable,
-    replaced: bool,
-) -> Option<BridgeQueueMotion> {
-    if replaced || same_rows(&before.parts, &after.parts) {
-        return None;
+pub fn bridge_queue_motion(before: BridgeQueueTable, after: BridgeQueueTable) -> BridgeQueueChange {
+    let another_play =
+        matches!((play(&before.parts), play(&after.parts)), (Some(was), Some(is)) if was != is);
+    if another_play {
+        return BridgeQueueChange::AtOnce;
+    }
+    if same_rows(&before.parts, &after.parts) {
+        return BridgeQueueChange::SameRows;
     }
     let (old, new) = (Rows::new(&before), Rows::new(&after));
     if old.rows.is_empty() {
-        return None;
+        return BridgeQueueChange::AtOnce;
     }
     // The row before the change of each row after it, and the other way.
     let from = old.matches(&new);
@@ -142,23 +164,30 @@ pub fn bridge_queue_motion(
             Some(BridgeQueueLeavingRow { index: index(was), from, to, opacity_to })
         })
         .collect();
-    Some(BridgeQueueMotion { spring: BridgeSpring::Rows, starts, leaving })
+    let motion = BridgeQueueMotion { spring: BridgeSpring::Rows, starts, leaving };
+    BridgeQueueChange::Moves { motion }
+}
+
+/// The play that the upcoming rows of `parts` name, none with no upcoming row
+/// read.
+fn play(parts: &[BridgeQueuePart]) -> Option<i64> {
+    parts.iter().find_map(|part| match part {
+        BridgeQueuePart::Upcoming { play, .. } => *play,
+        _ => None,
+    })
 }
 
 /// Whether the two tables' parts have the same rows in the same order, where an
 /// entry that one of them had not read counts as the same.
 fn same_rows(before: &[BridgeQueuePart], after: &[BridgeQueuePart]) -> bool {
-    use BridgeQueuePart::{Entries, Failure, Heading};
+    use BridgeQueuePart::{Failure, Heading, UpNext, Upcoming};
     before.len() == after.len()
         && before.iter().zip(after).all(|parts| match parts {
             (Heading { lane, .. }, Heading { lane: other, .. }) => lane == other,
             (Failure { .. }, Failure { .. }) => true,
-            (
-                Entries { lane, count, read, .. },
-                Entries { lane: other, count: others, read: now, .. },
-            ) => {
-                lane == other
-                    && count == others
+            (UpNext { count, read, .. }, UpNext { count: others, read: now, .. })
+            | (Upcoming { count, read, .. }, Upcoming { count: others, read: now, .. }) => {
+                count == others
                     && read.iter().all(|read| {
                         now.iter()
                             .all(|now| now.place != read.place || now.entry_id == read.entry_id)
@@ -206,22 +235,27 @@ impl BridgeQueueTable {
             top += height;
         };
         for part in &self.parts {
-            match part {
+            let (lane, count, row_height, read) = match part {
                 BridgeQueuePart::Heading { lane, height } => {
                     place_row(BridgeQueueRow::Heading(*lane), *height);
+                    continue;
                 }
                 BridgeQueuePart::Failure { height } => {
                     place_row(BridgeQueueRow::Failure, *height);
+                    continue;
                 }
-                BridgeQueuePart::Entries { lane, count, row_height, read } => {
-                    let read: HashMap<u32, &String> =
-                        read.iter().map(|read| (read.place, &read.entry_id)).collect();
-                    for place in 0..*count {
-                        let entry_id = read.get(&place).map(|id| (*id).clone());
-                        let row = BridgeQueueRow::Entry { lane: *lane, place, entry_id };
-                        place_row(row, *row_height);
-                    }
+                BridgeQueuePart::UpNext { count, row_height, read } => {
+                    (BridgeQueueLane::Manual, *count, *row_height, read)
                 }
+                BridgeQueuePart::Upcoming { count, row_height, read, .. } => {
+                    (BridgeQueueLane::Context, *count, *row_height, read)
+                }
+            };
+            let read: HashMap<u32, &String> =
+                read.iter().map(|read| (read.place, &read.entry_id)).collect();
+            for place in 0..count {
+                let entry_id = read.get(&place).map(|id| (*id).clone());
+                place_row(BridgeQueueRow::Entry { lane, place, entry_id }, row_height);
             }
         }
         rows
@@ -233,7 +267,8 @@ impl BridgeQueueTable {
             BridgeQueuePart::Heading { height, .. } | BridgeQueuePart::Failure { height } => {
                 *height
             }
-            BridgeQueuePart::Entries { count, row_height, .. } => f64::from(*count) * row_height,
+            BridgeQueuePart::UpNext { count, row_height, .. }
+            | BridgeQueuePart::Upcoming { count, row_height, .. } => f64::from(*count) * row_height,
         });
         rows.sum::<f64>() + self.space_after
     }

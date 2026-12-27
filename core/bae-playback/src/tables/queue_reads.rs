@@ -53,6 +53,17 @@ impl QueueSource {
     }
 }
 
+// The play that filled the context lane, named by the entry number of its
+// first row, while the lane has one.
+coven::fragment!(
+    QueuePlay complete { first_entry: i64 },
+    r#"
+    SELECT queue.first_entry
+    FROM playback_queue AS queue
+    WHERE queue.first_entry IS NOT NULL
+"#
+);
+
 // The entries of the manual lane, in the order their positions specify.
 coven::fragment!(
     ManualQueueEntries complete { entry: i64, track_id: String, position: i64 },

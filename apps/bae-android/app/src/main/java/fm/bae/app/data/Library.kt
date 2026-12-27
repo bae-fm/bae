@@ -135,7 +135,7 @@ class Library(
                     subscribe = { shown -> handle.playbackArea.subscribeUpcomingView(shuffled, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, it.rows, it.topRowMovedBy) },
+                    delivery = { view -> viewDelivery(view.start, view.rows.map { it.entry }, view.topRowMovedBy) },
                 ),
             count = {
                 handle.playbackArea.subscribeUpcomingCount(shuffled).let {

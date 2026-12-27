@@ -2,26 +2,36 @@ use super::*;
 
 const HEADING: f64 = 30.;
 const ROW: f64 = 50.;
+const PLAY: i64 = 1;
 
 fn heading(lane: BridgeQueueLane) -> BridgeQueuePart {
     BridgeQueuePart::Heading { lane, height: HEADING }
 }
 
-/// A lane of `count` entries, of which the app read those of `read`, each a
-/// place and an id.
-fn lane_of(lane: BridgeQueueLane, count: u32, read: &[(u32, &str)]) -> BridgeQueuePart {
-    let read = read
-        .iter()
+/// The entries of `read`, each a place and an id.
+fn read_of(read: &[(u32, &str)]) -> Vec<BridgeQueueReadEntry> {
+    read.iter()
         .map(|&(place, id)| BridgeQueueReadEntry { place, entry_id: id.to_owned() })
-        .collect();
-    BridgeQueuePart::Entries { lane, count, row_height: ROW, read }
+        .collect()
+}
+
+/// Up next with `count` entries, of which the app read those of `read`.
+fn up_next_of(count: u32, read: &[(u32, &str)]) -> BridgeQueuePart {
+    BridgeQueuePart::UpNext { count, row_height: ROW, read: read_of(read) }
+}
+
+/// `count` upcoming entries that the play `play` filled, of which the app read
+/// those of `read`.
+fn upcoming_of(play: i64, count: u32, read: &[(u32, &str)]) -> BridgeQueuePart {
+    let play = Some(play);
+    BridgeQueuePart::Upcoming { play, count, row_height: ROW, read: read_of(read) }
 }
 
 /// Up next's heading and the entries `ids`, each read.
 fn up_next(ids: &[&str]) -> Vec<BridgeQueuePart> {
     let read: Vec<_> = (0..).zip(ids.iter().copied()).collect();
     let count = u32::try_from(ids.len()).expect("a test's lane");
-    vec![heading(BridgeQueueLane::Manual), lane_of(BridgeQueueLane::Manual, count, &read)]
+    vec![heading(BridgeQueueLane::Manual), up_next_of(count, &read)]
 }
 
 /// The table at the scroll `offset` in a view `view_height` tall.
@@ -35,7 +45,10 @@ fn at_top(parts: Vec<BridgeQueuePart>) -> BridgeQueueTable {
 }
 
 fn changed(before: BridgeQueueTable, after: BridgeQueueTable) -> BridgeQueueMotion {
-    bridge_queue_motion(before, after, false).expect("the change moves rows")
+    match bridge_queue_motion(before, after) {
+        BridgeQueueChange::Moves { motion } => motion,
+        other => panic!("the change moves no row: {other:?}"),
+    }
 }
 
 fn start(index: u32, below: f64, opacity: f64) -> BridgeQueueRowStart {
@@ -57,8 +70,8 @@ fn a_row_starts_where_it_stood() {
 fn an_unread_row_moves_with_the_nearest_read_one() {
     let context = BridgeQueueLane::Context;
     let before =
-        at_top(vec![heading(context), lane_of(context, 6, &[(0, "a"), (1, "b"), (2, "c")])]);
-    let after = at_top(vec![heading(context), lane_of(context, 5, &[(0, "b"), (1, "c")])]);
+        at_top(vec![heading(context), upcoming_of(PLAY, 6, &[(0, "a"), (1, "b"), (2, "c")])]);
+    let after = at_top(vec![heading(context), upcoming_of(PLAY, 5, &[(0, "b"), (1, "c")])]);
     let motion = changed(before, after);
     assert_eq!(
         motion.starts,
@@ -104,26 +117,35 @@ mod the_rows_show_at_once {
     use super::*;
 
     #[test]
-    fn when_another_list_replaced_what_plays() {
-        let before = at_top(up_next(&["a", "b"]));
-        let after = at_top(up_next(&["b"]));
-        assert_eq!(bridge_queue_motion(before, after, true), None);
+    fn when_another_play_filled_the_lane() {
+        let context = BridgeQueueLane::Context;
+        let before = at_top(vec![heading(context), upcoming_of(PLAY, 2, &[(0, "a"), (1, "b")])]);
+        let after = at_top(vec![heading(context), upcoming_of(PLAY + 1, 1, &[(0, "b")])]);
+        assert_eq!(bridge_queue_motion(before, after), BridgeQueueChange::AtOnce);
     }
 
     #[test]
     fn on_the_first_load() {
-        let before = at_top(vec![lane_of(BridgeQueueLane::Manual, 0, &[])]);
+        let before = at_top(vec![up_next_of(0, &[])]);
         let after = at_top(up_next(&["a"]));
-        assert_eq!(bridge_queue_motion(before, after, false), None);
+        assert_eq!(bridge_queue_motion(before, after), BridgeQueueChange::AtOnce);
     }
+}
 
-    #[test]
-    fn when_the_rows_are_the_same_in_the_same_order() {
-        let before = at_top(up_next(&["a", "b"]));
-        let mut after = up_next(&["a", "b"]);
-        after[0] = BridgeQueuePart::Heading { lane: BridgeQueueLane::Manual, height: 48. };
-        assert_eq!(bridge_queue_motion(before, at_top(after), false), None);
-    }
+#[test]
+fn the_last_upcoming_row_leaves_on_the_spring() {
+    let context = BridgeQueueLane::Context;
+    let before = at_top(vec![heading(context), upcoming_of(PLAY, 1, &[(0, "a")])]);
+    let motion = changed(before, at_top(Vec::new()));
+    assert_eq!(motion.leaving, [leaving(0, 0., 0., 0.), leaving(1, 30., 30., 0.)]);
+}
+
+#[test]
+fn a_change_that_keeps_each_row_leaves_the_rows_the_same() {
+    let before = at_top(up_next(&["a", "b"]));
+    let mut after = up_next(&["a", "b"]);
+    after[0] = BridgeQueuePart::Heading { lane: BridgeQueueLane::Manual, height: 48. };
+    assert_eq!(bridge_queue_motion(before, at_top(after)), BridgeQueueChange::SameRows);
 }
 
 #[test]
@@ -163,7 +185,7 @@ fn a_row_above_the_view_by_a_rounding_error_does_not_leave() {
     let row = f64::from(52.8_f32);
     let rows = |ids: &[&str]| {
         let mut parts = up_next(ids);
-        let BridgeQueuePart::Entries { row_height, .. } = &mut parts[1] else {
+        let BridgeQueuePart::UpNext { row_height, .. } = &mut parts[1] else {
             panic!("the lane's entries follow its heading");
         };
         *row_height = row;
@@ -178,8 +200,8 @@ fn a_row_above_the_view_by_a_rounding_error_does_not_leave() {
 #[test]
 fn an_entry_that_arrives_was_the_row_at_its_place() {
     let context = BridgeQueueLane::Context;
-    let before = at_top(vec![heading(context), lane_of(context, 3, &[(0, "a")])]);
-    let after = at_top(vec![heading(context), lane_of(context, 3, &[(0, "a"), (1, "b")])]);
+    let before = at_top(vec![heading(context), upcoming_of(PLAY, 3, &[(0, "a")])]);
+    let after = at_top(vec![heading(context), upcoming_of(PLAY, 3, &[(0, "a"), (1, "b")])]);
     assert_eq!(after.rows_before(&before), [Some(0), Some(1), Some(2), Some(3)]);
 }
 

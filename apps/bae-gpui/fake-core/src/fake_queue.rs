@@ -4,7 +4,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeTrackList};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeTrackList, BridgeUpcomingEntry,
+};
 use bae_gpui_bae_kit_services::{LibraryListCount, Queue, UpcomingQueries};
 
 use crate::{
@@ -25,20 +27,32 @@ pub enum FakeUpcomingAnswer {
 }
 
 /// The entries that a test gives the upcoming list in place of the ones it
-/// opened with.
+/// opened with, and the play that filled them.
 #[derive(Clone, Default)]
 pub struct FakeUpcoming {
-    entries: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
+    given: Arc<Mutex<Given>>,
     changes: Changes,
 }
 
+#[derive(Default)]
+struct Given {
+    entries: Option<Vec<BridgeQueueEntry>>,
+    play: i64,
+}
+
 impl FakeUpcoming {
-    /// Answer the upcoming list's reads with `entries`, the open reads now and
-    /// the later ones as they open. A read that opened on a failure stays
-    /// failed.
+    /// Answer the upcoming list's reads with `entries` of the same play, the
+    /// open reads now and the later ones as they open. A read that opened on a
+    /// failure stays failed.
     pub fn give(&self, entries: Vec<BridgeQueueEntry>) {
-        *self.entries.lock().unwrap() = Some(entries);
+        self.given.lock().unwrap().entries = Some(entries);
         self.changes.changed();
+    }
+
+    /// [`Self::give`] with `entries` of another play.
+    pub fn give_another_play(&self, entries: Vec<BridgeQueueEntry>) {
+        self.given.lock().unwrap().play += 1;
+        self.give(entries);
     }
 
     /// The upcoming list's queries in each order, over `first` until a test
@@ -57,14 +71,15 @@ impl FakeUpcoming {
         };
         let (given, line) = (self.clone(), line.clone());
         Box::new(move |shuffled| {
-            let (entries, first) = (given.entries.clone(), first.clone());
-            let rows = move || -> Result<Arc<[BridgeQueueEntry]>, BridgeError> {
-                let given = entries.lock().unwrap().clone();
-                let mut rows = given.map_or_else(|| first.clone(), Ok)?;
+            let (latest, first) = (given.given.clone(), first.clone());
+            let rows = move || -> Result<Arc<[BridgeUpcomingEntry]>, BridgeError> {
+                let latest = latest.lock().unwrap();
+                let play = latest.play;
+                let mut entries = latest.entries.clone().map_or_else(|| first.clone(), Ok)?;
                 if shuffled {
-                    rows.reverse();
+                    entries.reverse();
                 }
-                Ok(rows.into())
+                Ok(entries.into_iter().map(|entry| BridgeUpcomingEntry { play, entry }).collect())
             };
             // Only a new read answers after a failure, as the person's Retry
             // makes one.

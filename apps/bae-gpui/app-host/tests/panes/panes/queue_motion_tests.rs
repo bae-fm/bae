@@ -299,6 +299,21 @@ async fn a_track_that_playback_takes_moves_the_rows_up(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn the_lone_upcoming_track_that_plays_moves_the_rows(_cx: &mut TestAppContext) {
+    let mut queue = open_with_context([], Some(4..=4)).await;
+    let before = queue.frame();
+    queue.upcoming.give(all_covered([5]));
+    queue.hand_on();
+    let frames = queue.frames();
+    let after = frames.last().expect("the rows move").clone();
+    let gone = fades_in_place(&frames, "4", &before);
+    assert!(gone[0] < 1. && gone.is_sorted_by(|a, b| a >= b), "{gone:?}");
+    let come = fades_in_place(&frames, "5", &after);
+    assert!(come[0] < 1. && come.is_sorted_by(|a, b| a <= b), "{come:?}");
+    queue.finish();
+}
+
+#[gpui::test]
 async fn a_change_above_a_kept_row_moves_no_row(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=3, Some(4..=20)).await;
     // Past Up next and the context's heading, so a track of the context is on top.
@@ -429,7 +444,7 @@ async fn a_shuffle_moves_the_rows_on_the_spring(_cx: &mut TestAppContext) {
 async fn another_list_shows_at_once(_cx: &mut TestAppContext) {
     let mut queue = open_with_context(1..=1, Some(4..=8)).await;
     let before = queue.frame();
-    queue.upcoming.give(all_covered(10..=14));
+    queue.upcoming.give_another_play(all_covered(10..=14));
     queue.hand_on();
     let after = queue.frame();
     assert!(!queue.next_frame(), "a row moves");

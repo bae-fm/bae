@@ -30,6 +30,14 @@ pub enum BridgeQueueLane {
     Context,
 }
 
+/// A row of the upcoming list: an entry of what's playing from, and the play
+/// that filled it. Another play has another number.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeUpcomingEntry {
+    pub play: i64,
+    pub entry: crate::BridgeQueueEntry,
+}
+
 /// The place between two rows of a lane where a reorder puts its entry, named
 /// by the entries of the rows beside it. Mirrors `bae_playback::QueueGap`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

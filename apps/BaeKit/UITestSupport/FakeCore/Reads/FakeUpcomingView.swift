@@ -33,7 +33,11 @@
         /// The next pull answers the updated rows when the test hands them on.
         func owe(rows: [BridgeQueueEntry]) {
             values.owe(
-                BridgeUpcomingView(start: 0, rows: rows, topRowMovedBy: 0)
+                BridgeUpcomingView(
+                    start: 0,
+                    rows: Self.upcoming(rows),
+                    topRowMovedBy: 0
+                )
             )
         }
 
@@ -47,10 +51,17 @@
             values.owe(
                 BridgeUpcomingView(
                     start: UInt64(window.lowerBound),
-                    rows: Array(rows[window]),
+                    rows: Self.upcoming(Array(rows[window])),
                     topRowMovedBy: Int64(topRowMovedBy)
                 )
             )
+        }
+
+        /// `rows` as upcoming rows of one play.
+        private static func upcoming(
+            _ rows: [BridgeQueueEntry]
+        ) -> [BridgeUpcomingEntry] {
+            rows.map { BridgeUpcomingEntry(play: 1, entry: $0) }
         }
 
         /// The next pull answers that the read failed with `error`, when the

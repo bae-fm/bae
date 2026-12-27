@@ -216,12 +216,13 @@ coven::write!(
 "#
 );
 
-// What the filled lane plays from, its playing row's places and the next free
-// entry number.
+// What the filled lane plays from, the entry number of the play's first row,
+// its playing row's places and the next free entry number.
 coven::write!(
     PlayFilledLane(
         source_kind: &'static str,
         source_release_id: Option<&'p str>,
+        first_entry: i64,
         shuffled: bool,
         ordered_cursor: i64,
         shuffled_cursor: i64,
@@ -230,7 +231,7 @@ coven::write!(
     r#"
     UPDATE playback_queue
     SET source_kind = :source_kind, source_release_id = :source_release_id,
-        shuffled = :shuffled, ordered_cursor = :ordered_cursor,
+        first_entry = :first_entry, shuffled = :shuffled, ordered_cursor = :ordered_cursor,
         shuffled_cursor = :shuffled_cursor, next_entry = :next_entry
 "#
 );
@@ -557,6 +558,7 @@ pub(super) fn fill_on(
     sql.run(&PlayFilledLaneParams {
         source_kind,
         source_release_id,
+        first_entry: base,
         shuffled,
         ordered_cursor,
         shuffled_cursor,

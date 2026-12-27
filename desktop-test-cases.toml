@@ -5020,6 +5020,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::another_list_shows_at_once",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::entries_that_answer_before_up_nexts_count_move_the_rows_once",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::reduced_motion_shows_the_end_at_once",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::the_lone_upcoming_track_that_plays_moves_the_rows",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::the_queues_first_rows_show_at_once",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::tracks_put_in_up_next_fade_in_as_the_rows_move_apart",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",

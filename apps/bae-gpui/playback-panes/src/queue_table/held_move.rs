@@ -21,6 +21,8 @@ pub(super) struct DrawnContext {
     /// The list's `top_row_moved_by` as the rows were read, when each row's
     /// source was its place in the list.
     moved_since: i64,
+    /// The play that filled the rows.
+    play: Option<i64>,
 }
 
 impl DrawnContext {
@@ -122,6 +124,19 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// The reorder of `lane` whose write is out.
     pub(super) fn held_move(&self, lane: BridgeQueueLane) -> Option<&HeldRows> {
         self.held.iter().find(|held| held.lane() == lane)
+    }
+
+    /// The play that filled the rows of what's playing from that the table
+    /// shows: the one at the drop while a move in it is out.
+    pub(super) fn shown_play(&self, cx: &App) -> Option<i64> {
+        let at_drop = self.held.iter().find_map(|held| match held.lane {
+            HeldLane::Context { drawn, .. } => Some(drawn),
+            HeldLane::Manual => None,
+        });
+        match at_drop {
+            Some(drawn) => drawn.play,
+            None => self.store.read(cx).upcoming_play(cx),
+        }
     }
 
     /// `lane` as it was at the drop of its move that is out, or as it is with
@@ -447,11 +462,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let lane = match lane {
             BridgeQueueLane::Manual => HeldLane::Manual,
             BridgeQueueLane::Context => {
-                let (list, moved_since) =
-                    self.store.read(cx).upcoming_moves(cx).expect(
-                        "a dropped row of what's playing from is of the open upcoming list",
-                    );
-                HeldLane::Context { drawn: DrawnContext { list, moved_since }, kept: None }
+                let store = self.store.read(cx);
+                let (list, moved_since) = store
+                    .upcoming_moves(cx)
+                    .expect("a dropped row of what's playing from is of the open upcoming list");
+                let play = store.upcoming_play(cx);
+                HeldLane::Context { drawn: DrawnContext { list, moved_since, play }, kept: None }
             }
         };
         HeldRows { lane, dragged, place, count, first, rows, removed: BTreeSet::new() }

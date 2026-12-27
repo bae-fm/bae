@@ -85,7 +85,7 @@ use bae_bridge_albums::{
     BridgeAlbumsList, BridgeAlbumsListCount, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
     BridgeAlbumsListView, BridgeLibraryBrowseSection,
 };
-use bae_bridge_playback::{BridgePlayback, BridgeQueueEntry, BridgeUpcomingView};
+use bae_bridge_playback::{BridgePlayback, BridgeUpcomingEntry, BridgeUpcomingView};
 use bae_bridge_shared::BridgeSortCriterion;
 use bae_bridge_transfers::{
     BridgeTransfers, BridgeTransfersList, BridgeTransfersListCount, BridgeTransfersListCountExtra,
@@ -467,7 +467,7 @@ impl BridgeListQueries<BridgeImportListItem, BridgeImportListCount> {
     }
 }
 
-impl BridgeListQueries<BridgeQueueEntry> {
+impl BridgeListQueries<BridgeUpcomingEntry> {
     pub fn upcoming(playback: Arc<BridgePlayback>, shuffled: bool) -> Self {
         let count_playback = playback.clone();
         Self {

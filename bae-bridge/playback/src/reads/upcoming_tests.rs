@@ -1,3 +1,4 @@
+use super::super::queue::BridgeQueueEntry;
 use super::super::tests::queue_tracks;
 use super::*;
 use bae_playback::tables::{
@@ -35,16 +36,16 @@ async fn a_queue_reorder_reruns_only_the_upcoming_window_it_changes() {
     top.next_inline().await.unwrap().result.unwrap();
     let upper_rows = upper.next_inline().await.unwrap().result.unwrap();
     let (last, _) = upper_rows.rows.last().unwrap();
-    assert_eq!(last.track.track_id, track_ids[7]);
+    assert_eq!(last.entry.track.track_id, track_ids[7]);
     // Above the window's first row.
-    let gap = QueueGap::Above(upper_rows.rows[0].0.entry_id.parse().unwrap());
-    let moved = queue.reorder(last.entry_id.parse().unwrap(), gap).await.unwrap();
+    let gap = QueueGap::Above(upper_rows.rows[0].0.entry.entry_id.parse().unwrap());
+    let moved = queue.reorder(last.entry.entry_id.parse().unwrap(), gap).await.unwrap();
     assert_eq!(moved, Some(6));
 
     assert!(upper.is_marked_for_rerun());
     assert!(!top.is_marked_for_rerun());
     let moved = upper.next_inline().await.unwrap().result.unwrap();
-    assert_eq!(moved.rows[0].0.track.track_id, track_ids[7]);
+    assert_eq!(moved.rows[0].0.entry.track.track_id, track_ids[7]);
 }
 
 #[tokio::test]
@@ -59,7 +60,7 @@ async fn the_upcoming_read_counts_places_and_follows_both_orders() {
             .unwrap()
             .result
             .unwrap();
-        first.rows.into_iter().map(|(entry, _)| entry.track.track_id).collect::<Vec<_>>()
+        first.rows.into_iter().map(|(row, _)| row.entry.track.track_id).collect::<Vec<_>>()
     };
     assert_eq!(read(false).await, tracks[1..]);
 
@@ -77,7 +78,7 @@ async fn the_upcoming_read_counts_places_and_follows_both_orders() {
     let read = window.next_inline().await.unwrap().result.unwrap();
     assert_eq!(read.before.row, 6);
     assert_eq!(read.rows.len(), 1);
-    assert_eq!(read.rows[0].0.track.track_id, expected[6]);
+    assert_eq!(read.rows[0].0.entry.track.track_id, expected[6]);
 }
 
 async fn assert_upcoming_keys(shuffled: bool) {
@@ -93,6 +94,36 @@ async fn assert_upcoming_keys(shuffled: bool) {
 
     queue.clear_context().await.unwrap();
     assert_eq!(key_at(0).await, None);
+}
+
+async fn assert_upcoming_rows_name_their_play(shuffled: bool) {
+    let (store, _home, _tracks) = queue_tracks(4).await;
+    let queue = open_lane(&store, shuffled).await;
+    let mut window = subscribe_upcoming_window(&store, shuffled, ListWindow::top(12));
+    let mut plays = async || {
+        let rows = window.next_inline().await.unwrap().result.unwrap().rows;
+        rows.into_iter().map(|(row, _)| row.play).collect::<Vec<_>>()
+    };
+    let first = plays().await;
+    assert_eq!(first, [first[0]; 3]);
+
+    let fill =
+        ContextFill::Release { release_id: RELEASE_A.to_string(), start: ReleaseStart::First };
+    queue.fill(fill).await.unwrap();
+
+    let second = plays().await;
+    assert_eq!(second, [second[0]; 3]);
+    assert_ne!(second[0], first[0]);
+}
+
+#[tokio::test]
+async fn an_ordered_upcoming_row_says_which_play_filled_the_lane() {
+    assert_upcoming_rows_name_their_play(false).await;
+}
+
+#[tokio::test]
+async fn a_shuffled_upcoming_row_says_which_play_filled_the_lane() {
+    assert_upcoming_rows_name_their_play(true).await;
 }
 
 #[tokio::test]

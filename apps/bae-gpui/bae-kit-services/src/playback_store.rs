@@ -5,6 +5,7 @@ use bae_bridge_playback::{
     BridgePlaybackContext, BridgePlaybackErrorReason, BridgePlaybackPauseReason,
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePreviewState, BridgeQueueEntry,
     BridgeQueueStatus, BridgeRepeatMode, BridgeSidePausePrompt, BridgeTrackBuffered,
+    BridgeUpcomingEntry,
 };
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
@@ -18,8 +19,8 @@ use crate::{
     BridgeListQueries, DrawnListPlace, ListAnchor, PaginatedList, PlaybackSettings, Queue,
 };
 
-pub type UpcomingQueries = BridgeListQueries<BridgeQueueEntry>;
-pub type UpcomingList = PaginatedList<BridgeQueueEntry>;
+pub type UpcomingQueries = BridgeListQueries<BridgeUpcomingEntry>;
+pub type UpcomingList = PaginatedList<BridgeUpcomingEntry>;
 
 pub struct CurrentTrack<'a> {
     pub id: &'a str,
@@ -369,7 +370,13 @@ impl PlaybackStore {
 
     /// The upcoming item at `index`, or `None` when it is not read or past the end.
     pub fn upcoming_item<'a>(&self, index: usize, cx: &'a App) -> Option<&'a BridgeQueueEntry> {
-        self.upcoming.as_ref()?.list.read(cx).row(index)
+        self.upcoming.as_ref()?.list.read(cx).row(index).map(|row| &row.entry)
+    }
+
+    /// The play that filled the upcoming rows the list last read; none while
+    /// it has read none.
+    pub fn upcoming_play(&self, cx: &App) -> Option<i64> {
+        self.upcoming.as_ref()?.list.read(cx).delivered().first().map(|row| row.play)
     }
 
     /// The upcoming rows `visible` are on screen: read the window around them.

@@ -8575,8 +8575,10 @@ grid's column change (§2.1). A row that leaves the queue fades out in its place
 and a row that comes into it fades in at its place. A dropped row moves from the
 place it was dragged from. A change that comes while rows move starts from where
 they stand, at the speed they have. The rows show at once when the queue first
-shows them, also after it emptied, and when another list replaces what's playing
-from. With reduced motion the rows are in their places at once.
+shows them, also after it emptied. They also show at once when bae plays another
+list, or the same one again, while the old and the new one both have tracks
+still to come. Shuffle, a skip and a move change the rows of one list, so there
+the rows move. With reduced motion the rows are in their places at once.
 
 While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag
@@ -9420,10 +9422,10 @@ The queue and position are per device. The queue is stored as it changes: Up
 Next, what's playing from (a release, several, a list of tracks, or the
 library) and its tracks
 in play order — shuffled or not, with the session's removals and reorders —
-which track of it is playing, and repeat and shuffle.
-Beside it a device saves the entry playing and its position while a track is
-loaded, the position never more than a second of playing behind, and keeps
-what playback is doing in one row (§9.4), whose volume and mute a resumed
+which track of it is playing, which play put its tracks there, and repeat and
+shuffle. Beside it a device saves the entry playing and its position while a
+track is loaded, the position never more than a second of playing behind, and
+keeps what playback is doing in one row (§9.4), whose volume and mute a resumed
 session comes back at.
 
 A restart takes the queue up as it stood: the same order, the same history

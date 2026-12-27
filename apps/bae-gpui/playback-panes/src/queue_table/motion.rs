@@ -5,7 +5,7 @@ use std::{cell::RefCell, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_queue_motion, theme::ThemeSpace, BridgeError, BridgePlaybackContext, BridgeQueueLane,
+    bridge_queue_motion, theme::ThemeSpace, BridgeError, BridgeQueueChange, BridgeQueueLane,
     BridgeQueuePart, BridgeQueueReadEntry, BridgeQueueTable,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
@@ -38,8 +38,6 @@ struct LaidOut<V> {
     table: BridgeQueueTable,
     /// The rows that were on screen.
     looks: Vec<(RowKey, RowLook<V>)>,
-    /// What played.
-    playing: Option<BridgePlaybackContext>,
     /// The entries that the moves then out had dragged.
     held: Vec<String>,
 }
@@ -105,8 +103,16 @@ impl<V> QueueMotion<V> {
         let last = self.last.as_mut().expect("an entry is dragged from a table that has laid out");
         let place = u32::try_from(item.saturating_sub(start)).expect("a place in a lane");
         for part in &mut last.table.parts {
-            let BridgeQueuePart::Entries { lane: of, count, read, .. } = part else { continue };
-            if *of != lane || place >= *count || read.iter().any(|r| r.entry_id == entry_id) {
+            let (of, count, read) = match part {
+                BridgeQueuePart::UpNext { count, read, .. } => {
+                    (BridgeQueueLane::Manual, count, read)
+                }
+                BridgeQueuePart::Upcoming { count, read, .. } => {
+                    (BridgeQueueLane::Context, count, read)
+                }
+                BridgeQueuePart::Heading { .. } | BridgeQueuePart::Failure { .. } => continue,
+            };
+            if of != lane || place >= *count || read.iter().any(|r| r.entry_id == entry_id) {
                 continue;
             }
             let at = read.partition_point(|r| r.place < place);
@@ -201,19 +207,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 })
                 .collect();
             let hidden = self.motion.hidden_before(start + count) - before;
-            BridgeQueuePart::Entries {
-                lane,
-                count: super::bridge_place(count - hidden),
-                row_height: points(pitch),
-                read,
-            }
+            (super::bridge_place(count - hidden), read)
         };
         if self.rows.manual_header {
             let height = height(QueueRow::Header(BridgeQueueLane::Manual));
             parts.push(BridgeQueuePart::Heading { lane: BridgeQueueLane::Manual, height });
         }
         // Up next is read whole.
-        parts.push(entries(BridgeQueueLane::Manual, 0..self.rows.manual));
+        let (count, read) = entries(BridgeQueueLane::Manual, 0..self.rows.manual);
+        parts.push(BridgeQueuePart::UpNext { count, row_height: points(pitch), read });
         if let Some(rows) = self.rows.context {
             let heading = height(QueueRow::Header(BridgeQueueLane::Context));
             parts
@@ -223,7 +225,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             // The rows near the screen: a screen above it and one below.
             let near = top.item_ix.saturating_sub(screen + start).min(count)
                 ..(top.item_ix + 2 * screen).saturating_sub(start).min(count);
-            parts.push(entries(BridgeQueueLane::Context, near));
+            let (count, read) = entries(BridgeQueueLane::Context, near);
+            let play = self.shown_play(cx);
+            let row_height = points(pitch);
+            parts.push(BridgeQueuePart::Upcoming { play, count, row_height, read });
             if rows.failure {
                 parts.push(BridgeQueuePart::Failure { height: height(QueueRow::Failure) });
             }
@@ -276,7 +281,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if last.table.parts == after.parts {
             return;
         }
-        let replaced = self.replaced(last, &after, cx);
+        let change = bridge_queue_motion(last.table.clone(), after.clone());
         // The entry that a drop since the last layout moved.
         let lifted = self
             .held
@@ -285,14 +290,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .find(|dragged| !last.held.iter().any(|held| held == dragged));
         let mut springs = self.motion.springs.borrow_mut();
         springs.step(cx.background_executor().now(), window);
-        if replaced {
+        if change == BridgeQueueChange::AtOnce {
             springs.clear();
+            return;
         }
         let (before, now) = (DrawnRows::of(&last.table), DrawnRows::of(&after));
         springs.rekey(&before, &now, &after.rows_before(&last.table));
-        let Some(motion) = bridge_queue_motion(last.table.clone(), after.clone(), replaced) else {
-            return;
-        };
+        let BridgeQueueChange::Moves { motion } = change else { return };
         let look = |key: &RowKey| {
             last.looks.iter().find(|(of, _)| of == key).map(|(_, look)| look.clone())
         };
@@ -303,29 +307,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if moving {
             self.ask_frame(window, cx);
         }
-    }
-
-    /// Whether another list replaced what's playing from since `last`: another
-    /// context, or none of the tracks read then.
-    fn replaced(
-        &self,
-        last: &LaidOut<Entity<QueueEntryRow<H, C, E, I>>>,
-        after: &BridgeQueueTable,
-        cx: &App,
-    ) -> bool {
-        let now = self.store.read(cx).queue_context(cx);
-        let (Some(before), Some(now)) = (&last.playing, now) else { return false };
-        let ids = |table: &BridgeQueueTable| -> Vec<String> {
-            let read = table.parts.iter().filter_map(|part| match part {
-                BridgeQueuePart::Entries { lane: BridgeQueueLane::Context, read, .. } => Some(read),
-                _ => None,
-            });
-            read.flatten().map(|read| read.entry_id.clone()).collect()
-        };
-        let (old, new) = (ids(&last.table), ids(after));
-        let none_stays =
-            !old.is_empty() && !new.is_empty() && old.iter().all(|id| !new.contains(id));
-        before != now || none_stays
     }
 
     /// After the list laid out its items: keep what it laid out, and give the
@@ -383,9 +364,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.motion.springs.borrow_mut().scrolled(by);
         }
         let over = self.draw_over(&drawn, width, window, cx);
-        let playing = self.store.read(cx).queue_context(cx).cloned();
         let held = self.held.iter().map(|held| held.dragged.clone()).collect();
-        self.motion.last = Some(LaidOut { table, looks, playing, held });
+        self.motion.last = Some(LaidOut { table, looks, held });
         over
     }
 

@@ -2,11 +2,11 @@
 //! a play fills is `playback_context`; in both each row is an entry of its own,
 //! named by its entry number and ordered by its position, so a track queued
 //! twice is two rows. The one `playback_queue` row says what the context lane
-//! plays from, which of its rows is playing, how the queue repeats and
-//! whether it shuffles. The
-//! playback service is the only writer, each change one transaction; the queue
-//! screens read the same tables through live queries. Its tables, `playback_state`
-//! included, are `queue.sql`.
+//! plays from, the play that filled it, which of its rows is playing, how the
+//! queue repeats and whether it shuffles. The playback service is the only
+//! writer, each change one transaction; the queue screens read the same tables
+//! through live queries. Its tables, `playback_state` included, are
+//! `queue.sql`.
 
 use super::queue_fill::{fill_on, ContextFill, ContextFilled};
 use super::queue_order::{reorder_on, shift_on, LaneOrder};
@@ -50,16 +50,17 @@ coven::write!(ClearUpNext, r#"DELETE FROM playback_manual"#);
 
 coven::write!(ClearContextLane, r#"DELETE FROM playback_context"#);
 
-// Where the lane is empty, what it plays from cleared: its source and its
-// cursor, which the schema keeps NULL together exactly while the lane is empty.
+// Where the lane is empty, what it plays from cleared: its source, the play
+// that filled it and its cursor, which the schema keeps NULL together exactly
+// while the lane is empty.
 // The shuffle mode stays. The schema's `tracks_leave_playback_queue` trigger
 // writes the same clear when a deleted track was the lane's last.
 coven::write!(
     ClearEmptiedContextSource,
     r#"
     UPDATE playback_queue
-    SET source_kind = NULL, source_release_id = NULL, ordered_cursor = NULL,
-        shuffled_cursor = NULL
+    SET source_kind = NULL, source_release_id = NULL, first_entry = NULL,
+        ordered_cursor = NULL, shuffled_cursor = NULL
     WHERE source_kind IS NOT NULL AND NOT EXISTS (SELECT 1 FROM playback_context)
 "#
 );
@@ -172,10 +173,11 @@ coven::write!(
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::write!(
-    SeedLibraryPlayback,
+    SeedLibraryPlayback(first_entry: u64),
     r#"
     UPDATE playback_queue
-    SET source_kind = 'library', shuffled = 0, ordered_cursor = -1, shuffled_cursor = -1
+    SET source_kind = 'library', first_entry = :first_entry, shuffled = 0,
+        ordered_cursor = -1, shuffled_cursor = -1
 "#
 );
 
@@ -640,7 +642,7 @@ pub fn fill_context_lane_on(
 ) -> Result<(), DbError> {
     let tracks = serde_json::to_string(tracks).expect("serializing track ids cannot fail");
     sql.run(&SeedContextLaneParams { tracks: &tracks, start })?;
-    sql.run(&SeedLibraryPlaybackParams {})?;
+    sql.run(&SeedLibraryPlaybackParams { first_entry: start })?;
     Ok(())
 }
 
@@ -697,15 +699,27 @@ pub fn lose_up_next_for_test(directory: &std::path::Path) {
 }
 
 // Queue rows the schema refuses: what the lane plays from without where it
-// stands or with the wrong release, and a negative resume position. No write of
-// the domain writes one.
+// stands, without the play that filled it or with the wrong release, and a
+// negative resume position. No write of the domain writes one.
 #[cfg(test)]
-coven::write!(SourceWithoutCursor, r#"UPDATE playback_queue SET source_kind = 'library'"#);
+coven::write!(
+    SourceWithoutCursor,
+    r#"UPDATE playback_queue SET source_kind = 'library', first_entry = 1"#
+);
 
 #[cfg(test)]
 coven::write!(
     ShuffledSourceWithoutCursor,
-    r#"UPDATE playback_queue SET source_kind = 'library', shuffled = 1"#
+    r#"UPDATE playback_queue SET source_kind = 'library', first_entry = 1, shuffled = 1"#
+);
+
+#[cfg(test)]
+coven::write!(
+    SourceWithoutFirstEntry,
+    r#"
+    UPDATE playback_queue
+    SET source_kind = 'library', shuffled = 0, ordered_cursor = 1, shuffled_cursor = 1
+"#
 );
 
 #[cfg(test)]
@@ -713,7 +727,8 @@ coven::write!(
     ReleaseSourceWithoutRelease,
     r#"
     UPDATE playback_queue
-    SET source_kind = 'release', shuffled = 0, ordered_cursor = 1, shuffled_cursor = 1
+    SET source_kind = 'release', first_entry = 1, shuffled = 0, ordered_cursor = 1,
+        shuffled_cursor = 1
 "#
 );
 
@@ -722,7 +737,7 @@ coven::write!(
     ReleasesSourceNamingRelease,
     r#"
     UPDATE playback_queue
-    SET source_kind = 'releases', source_release_id = 'release', shuffled = 0,
+    SET source_kind = 'releases', source_release_id = 'release', first_entry = 1, shuffled = 0,
         ordered_cursor = 1, shuffled_cursor = 1
 "#
 );
@@ -760,6 +775,16 @@ coven::read!(
     r#"
     SELECT queue.source_kind, queue.source_release_id, queue.shuffled, queue.ordered_cursor
     FROM playback_queue AS queue
+"#
+);
+
+// The play that filled the context lane.
+#[cfg(test)]
+coven::read!(
+    PlayOfLane,
+    r#"
+    SELECT play.first_entry
+    FROM @crate::tables::queue_reads::QueuePlay AS play
 "#
 );
 

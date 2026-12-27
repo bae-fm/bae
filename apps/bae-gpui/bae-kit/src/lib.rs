@@ -87,8 +87,8 @@ pub use bae_bridge_playback::{
     bridge_airplay_code_digits, bridge_airplay_code_fits, bridge_next_repeat_mode,
     bridge_queue_drop, bridge_queue_motion, bridge_queue_move_gap, bridge_queue_row_kept_at_return,
     bridge_queue_row_to_keep, bridge_queue_top_row, bridge_seek_bar, BridgeAirPlayCodeRefused,
-    BridgeLocalTimeZone, BridgeQueueLaneAtDrop, BridgeQueueMotion, BridgeQueuePart,
-    BridgeQueueReadEntry, BridgeQueueRow, BridgeQueueTable, BridgeQueueTopRow,
+    BridgeLocalTimeZone, BridgeQueueChange, BridgeQueueLaneAtDrop, BridgeQueueMotion,
+    BridgeQueuePart, BridgeQueueReadEntry, BridgeQueueRow, BridgeQueueTable, BridgeQueueTopRow,
 };
 pub use bae_bridge_playback::{
     AirPlayCodePromptCallback, BridgeAirPlayCode, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeAsked,
@@ -97,7 +97,7 @@ pub use bae_bridge_playback::{
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState,
     BridgeQueueEntry, BridgeQueueStatus, BridgeRemotePlayback, BridgeRendererKind,
     BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
-    TrackBufferedStream,
+    BridgeUpcomingEntry, TrackBufferedStream,
 };
 pub use bae_bridge_playback::{
     BridgeAudioOutputProblem, BridgePlaybackDiagnostic, BridgePlaybackErrorReason,

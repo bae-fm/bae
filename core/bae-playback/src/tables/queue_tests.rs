@@ -39,7 +39,7 @@ async fn upcoming(db: &Store) -> Vec<String> {
     manual.into_iter().chain(queue_upcoming(db).await.unwrap()).map(|item| item.track_id).collect()
 }
 
-/// What the context lane plays from, whether it is shuffled and where it
+/// What the context lane plays from, the play that filled it and where it
 /// stands are NULL together; a release is named exactly when the lane plays
 /// one; a position is never negative.
 #[tokio::test]
@@ -47,6 +47,7 @@ async fn the_schema_refuses_a_half_written_context_and_a_negative_position() {
     let (db, _tmp, _tracks) = release_db(1).await;
     assert!(refuses(&db, SourceWithoutCursorParams {}).await);
     assert!(refuses(&db, ShuffledSourceWithoutCursorParams {}).await);
+    assert!(refuses(&db, SourceWithoutFirstEntryParams {}).await);
     assert!(refuses(&db, ReleaseSourceWithoutReleaseParams {}).await);
     assert!(refuses(&db, ReleasesSourceNamingReleaseParams {}).await);
     assert!(refuses(&db, ReleaseWithoutSourceParams {}).await);
@@ -153,7 +154,7 @@ async fn shuffle_off_writes_nothing_to_the_lane() {
 
 async fn plant_context_without_rows(db: &Store) {
     db.call(|sql| {
-        sql.run(&SeedLibraryPlaybackParams {})?;
+        sql.run(&SeedLibraryPlaybackParams { first_entry: 1 })?;
         Ok::<_, DbError>(())
     })
     .await
@@ -261,6 +262,41 @@ async fn the_lane_s_tracks_deleted_together_clear_the_context() {
     delete_release(&test_records(&db), RELEASE_A).await;
 
     assert_eq!(context_head(&db).await, (None, None, Some(false), None));
+}
+
+/// The entry number that names the play that filled the context lane.
+async fn play_of_lane(db: &Store) -> i64 {
+    db.read_row(PlayOfLaneParams {}).await.unwrap().first_entry
+}
+
+/// Shuffle, a skip, a move and a removal change the rows of one play.
+#[tokio::test]
+async fn a_play_keeps_its_first_entry() {
+    let (db, _tmp, _tracks) = release_db(5).await;
+    let tables = PlaybackQueueTables::new(db.clone());
+    play(&db, ReleaseStart::First).await;
+    let first_entry = play_of_lane(&db).await;
+
+    tables.set_shuffle(true).await.unwrap();
+    let upcoming = queue_upcoming(&db).await.unwrap();
+    tables.skip_to(upcoming[1].id.clone()).await.unwrap().expect("an upcoming row");
+    let upcoming = queue_upcoming(&db).await.unwrap();
+    let above = QueueGap::Above(upcoming[0].id.clone());
+    tables.reorder(upcoming[1].id.clone(), above).await.unwrap().expect("a moved row");
+    tables.remove(upcoming[0].id.clone()).await.unwrap().expect("the lane holds it");
+
+    assert_eq!(play_of_lane(&db).await, first_entry);
+}
+
+#[tokio::test]
+async fn another_play_has_another_first_entry() {
+    let (db, _tmp, _tracks) = release_db(3).await;
+    play(&db, ReleaseStart::First).await;
+    let first = play_of_lane(&db).await;
+
+    play(&db, ReleaseStart::First).await;
+
+    assert_ne!(play_of_lane(&db).await, first);
 }
 
 /// Removing the lane's last row takes what it played from with it; removing

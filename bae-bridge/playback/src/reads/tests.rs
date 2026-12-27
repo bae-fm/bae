@@ -221,17 +221,17 @@ async fn the_playing_track_and_queue_follow_library_edits() {
     };
     let next_queue_track = async |queue: &mut coven::ReconfigurableLiveQuery<
         ListWindow,
-        bae_store::WindowRead<crate::types::BridgeQueueEntry>,
+        bae_store::WindowRead<crate::types::BridgeUpcomingEntry>,
         DbError,
     >| {
-        let window: bae_store::WindowRead<crate::types::BridgeQueueEntry> =
+        let window: bae_store::WindowRead<crate::types::BridgeUpcomingEntry> =
             tokio::time::timeout(HANG_GUARD, queue.next_inline())
                 .await
                 .unwrap()
                 .unwrap()
                 .result
                 .unwrap();
-        window.rows.into_iter().next().unwrap().0.track
+        window.rows.into_iter().next().unwrap().0.entry.track
     };
     let first = next_track(&mut values).await;
     let second = next_queue_track(&mut queue).await;

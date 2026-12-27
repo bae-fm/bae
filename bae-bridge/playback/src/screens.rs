@@ -13,12 +13,12 @@ use bae_store::live_query::LiveValues;
 use crate::upcoming_list::Rows;
 use crate::{
     BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValues, BridgePreviewState,
-    BridgeQueueEntry, BridgeQueueStatus, BridgeTrackBuffered, BridgeTrackSpan,
+    BridgeQueueEntry, BridgeQueueStatus, BridgeTrackBuffered, BridgeTrackSpan, BridgeUpcomingEntry,
 };
 
 list_view_subscription! {
     UpcomingViewSubscription => BridgeUpcomingView,
-    rows: Rows => Vec<BridgeQueueEntry>,
+    rows: Rows => Vec<BridgeUpcomingEntry>,
     converted by std::convert::identity
 }
 

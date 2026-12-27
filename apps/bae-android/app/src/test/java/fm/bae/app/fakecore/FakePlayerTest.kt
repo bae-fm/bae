@@ -51,7 +51,7 @@ class FakePlayerTest {
             val view = player.subscribeUpcomingView(false, BridgeRowsOnScreen(10uL, 14uL, false)).next()
 
             assertEquals(1uL, view.start)
-            assertEquals(listOf(second), view.rows.map { it.track.trackId })
+            assertEquals(listOf(second), view.rows.map { it.entry.track.trackId })
         }
 
     @Test
