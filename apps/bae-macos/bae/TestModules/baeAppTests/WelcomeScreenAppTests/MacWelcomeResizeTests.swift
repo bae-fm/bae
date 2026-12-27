@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -11,18 +12,24 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The person drags the welcome window's edge. The scroll view gives the
-/// content its room in its own layout, so no step of the drag builds the
+/// The welcome screen in a window that changes size. The scroll view gives the
+/// content its room in its own layout, so no step of a resize builds the
 /// screen's content again.
 @MainActor
-@Suite("A live resize of the welcome window")
+@Suite("A resize of the welcome screen")
 struct MacWelcomeResizeTests {
     private static let size = NSSize(width: 690, height: 600)
 
     @Test("Resizing the window builds the welcome content no more often")
     func resizeBuildsNoContent() async throws {
         let recorder = MotionRecorder()
-        let listings = WelcomeListings()
+        let host = FakeBridgeHost()
+        defer { host.line.close() }
+        let setup = host.librarySetup(
+            deviceName: "Test Mac",
+            wiring: host.wiring(),
+            bugReporter: .recording()
+        )
         let view = MacWelcomeHome(
             loadError: nil,
             canDeleteActiveLibrary: true,
@@ -36,28 +43,22 @@ struct MacWelcomeResizeTests {
             restoreCodes: { _, _, _ in EmptyView() },
             onScanCode: {},
             onEnterCode: {},
-            listings: listings
+            listings: WelcomeListings()
         )
-        .environment(LibrarySetup.stub())
+        .environment(setup)
         .environment(PreviewData.welcomeRemovals())
         .motionRecorder(recorder)
         // The logo holds still, so the hosted window settles.
         .environment(\.clockNow, Date(timeIntervalSinceReferenceDate: 0))
         try await SnapshotTestSupport.withHostedWindow(
             view,
-            size: Self.size
-        ) { window, host in
-            // An empty list of codes changes no frame, so a still screen may
-            // yet wait for it.
-            try await Wait.until {
-                listings.localLibraries.value != nil
-                    && listings.savedCodes.list.value != nil
-            }
-            try await SnapshotTestSupport.settle(host)
+            size: Self.size,
+            fake: host.line
+        ) { window, screen in
             let before = try recorder.viewWork.bodies(of: "MacWelcomeHome")
             try await HostedResize.narrow(window, steps: 30, stride: 10)
             try await HostedResize.shorten(window, steps: 30, stride: 4)
-            try await SnapshotTestSupport.settle(host)
+            try await SnapshotTestSupport.settle(screen)
             let built =
                 try recorder.viewWork.bodies(of: "MacWelcomeHome") - before
             #expect(
