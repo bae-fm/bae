@@ -136,6 +136,8 @@ impl ImportFolderEntry {
         let add = (self.add)(path_bytes(path));
         let ui = self.ui.clone();
         let strings = self.strings.clone();
+        // Detached, so that closing the window or ending the drop that named the folder doesn't
+        // stop an add the person asked for. The way to take an add back is to remove the folder.
         cx.spawn(async move |cx| match add.await {
             Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
             Err(error) => cx.update(|cx| {
