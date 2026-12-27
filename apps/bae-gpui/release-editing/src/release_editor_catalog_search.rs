@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{bridge_reidentify_key, BridgeConfig};
 use bae_gpui_bae_kit_services::{CandidateIdentifyReads, ImageCore, ImportAnswer};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     importer::Importer,
@@ -18,9 +19,8 @@ use gpui::{
 };
 
 use crate::{
-    pressing_actions::{OpenLink, Pick},
-    CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow, GpuiFindOnlineContainer,
-    IdentifySubject, ReleaseEditServices, SearchCall, ShownFindOnline,
+    pressing_actions::Pick, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
+    GpuiFindOnlineContainer, IdentifySubject, ReleaseEditServices, SearchCall, ShownFindOnline,
 };
 
 /// What a saved release's catalog search reads and calls, beside what its editor does.
@@ -30,7 +30,7 @@ pub struct CatalogSearchParts<I: Importer, H: ImageCore> {
     config: Entity<BridgeConfig>,
     window: FindOnlineWindow<H>,
     open_settings: WindowAction,
-    open_link: OpenLink,
+    open_link: OpenWebPage,
 }
 
 impl<I: Importer, H: ImageCore> CatalogSearchParts<I, H> {
@@ -40,7 +40,7 @@ impl<I: Importer, H: ImageCore> CatalogSearchParts<I, H> {
         config: Entity<BridgeConfig>,
         window: FindOnlineWindow<H>,
         open_settings: WindowAction,
-        open_link: OpenLink,
+        open_link: OpenWebPage,
     ) -> Self {
         Self { importer, reads, config, window, open_settings, open_link }
     }

@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
@@ -9,6 +11,10 @@ use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
     ParentElement, RenderOnce, Rgba, Role, SharedString, Styled, Window,
 };
+use url::Url;
+
+/// Opens a web page from a window, which shows a failure to open it.
+pub type OpenWebPage = Rc<dyn Fn(Url, &mut Window, &mut App)>;
 
 /// Words that open a page: in the color of the text around them, or in `tint`,
 /// and underlined under the pointer.

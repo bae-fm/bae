@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{send_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
     candidate_picks::CandidatePicks,
@@ -22,9 +23,9 @@ use gpui::{
 };
 
 use crate::{
-    pressing_actions::OpenLink, CandidateActions, CandidateRuntimeReader, FindOnlineHost,
-    FindOnlineWindow, GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow, SearchCall,
-    ShownFindOnline, ShownPick,
+    CandidateActions, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
+    GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow, SearchCall, ShownFindOnline,
+    ShownPick,
 };
 
 /// Tells the person of a command core refused.
@@ -43,7 +44,7 @@ pub struct FindOnlineBrowserParts<I: Importer, H: ImageCore> {
     config: Entity<BridgeConfig>,
     window: FindOnlineWindow<H>,
     open_settings: WindowAction,
-    open_link: OpenLink,
+    open_link: OpenWebPage,
     on_error: ReportError,
     /// Hears a read whose cancel core refused.
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
@@ -79,7 +80,7 @@ impl<I: Importer, H: ImageCore> FindOnlineBrowserParts<I, H> {
         config: Entity<BridgeConfig>,
         window: FindOnlineWindow<H>,
         open_settings: WindowAction,
-        open_link: OpenLink,
+        open_link: OpenWebPage,
         on_error: ReportError,
         on_cancel_error: Rc<dyn Fn(BridgeError)>,
     ) -> Self {

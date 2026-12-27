@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, Library, LibraryCalls};
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
-use bae_gpui_components::OpenRecord;
+use bae_gpui_components::{OpenRecord, OpenWebPage};
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_import_preview::GpuiPreviewOverlay;
 use bae_gpui_library_kit::{Commands, ListedTrackActions, ListedTrackRow, QueueActions};
@@ -69,7 +69,7 @@ struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {
     pictures: PictureServices<H::People, H>,
     config: Entity<BridgeConfig>,
     navigation: Entity<SettingsNavigation>,
-    open_page: OpenPage,
+    open_web_page: OpenWebPage,
     open_record: OpenRecord,
     cover_writes: ReleaseCoverWrites,
     cancel_failed: Rc<dyn Fn(BridgeError)>,
@@ -199,12 +199,14 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             Rc::new(move |release| Box::pin(importer.clone().refresh_release_covers(release)))
         };
         let open_page: OpenPage = Rc::new(open_website);
-        let open_record: OpenRecord = {
+        let open_web_page: OpenWebPage = {
             let open_page = open_page.clone();
             let (ui, strings) = (ui.clone(), strings.clone());
-            Rc::new(move |record, window, cx| {
-                open_link(&open_page, record.url.clone(), &ui, &strings, window, cx)
-            })
+            Rc::new(move |url, window, cx| open_link(&open_page, url, &ui, &strings, window, cx))
+        };
+        let open_record: OpenRecord = {
+            let open = open_web_page.clone();
+            Rc::new(move |record, window, cx| open(record.url.clone(), window, cx))
         };
         let covers = CoverServices::new(
             images.clone(),
@@ -233,7 +235,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             pictures: pictures.clone(),
             config: config.clone(),
             navigation: navigation.clone(),
-            open_page: open_page.clone(),
+            open_web_page: open_web_page.clone(),
             open_record: open_record.clone(),
             stack: stack.clone(),
             cover_writes: {

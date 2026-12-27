@@ -13,7 +13,7 @@ use bae_gpui_import_window::{GpuiImportWindow, GpuiImportWindowParts, ImportWind
 use bae_gpui_library_kit::show_play_outcome;
 use bae_gpui_release_editing::{
     AlbumSearchServices, CatalogSearchParts, FindOnlineBrowserParts, FindOnlineWindow,
-    GpuiAlbumEdit, OpenLink, PeoplePickerServices, ReleaseEditServices, SavedReleaseEditorParts,
+    GpuiAlbumEdit, PeoplePickerServices, ReleaseEditServices, SavedReleaseEditorParts,
 };
 use bae_gpui_services::{
     candidate_picks::{follow_picks, CandidatePicks},
@@ -24,7 +24,7 @@ use bae_gpui_services::{
 };
 use gpui::{AnyView, App, AppContext, Subscription, Window};
 
-use super::{open_link, EditorWiring};
+use super::EditorWiring;
 use crate::{app_service::AppService, diagnostics::log_failure, gpui_main_window::MainWindowHost};
 
 /// A release editor's parts over the open library.
@@ -125,7 +125,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             self.config.clone(),
             self.find_online_window(),
             open_settings.clone(),
-            self.open_link_in_window(),
+            self.open_web_page.clone(),
             failed,
             self.cancel_failed.clone(),
         );
@@ -205,13 +205,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         )
     }
 
-    /// Opens a web page, and shows a failure in the window that asked.
-    fn open_link_in_window(&self) -> OpenLink {
-        let (open_page, ui, strings) =
-            (self.open_page.clone(), self.pictures.ui().clone(), self.pictures.strings().clone());
-        Rc::new(move |url, window, cx| open_link(&open_page, url, &ui, &strings, window, cx))
-    }
-
     fn people(&self) -> PeoplePickerServices<H::People, H> {
         let library = self.library.clone();
         PeoplePickerServices::new(
@@ -255,7 +248,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             self.config.clone(),
             self.find_online_window(),
             open_settings,
-            self.open_link_in_window(),
+            self.open_web_page.clone(),
         );
         let gallery = {
             let library = self.library.clone();

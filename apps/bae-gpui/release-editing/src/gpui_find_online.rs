@@ -13,6 +13,7 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, GpuiDivider, Presentations, WindowAction,
 };
+use bae_gpui_components::OpenWebPage;
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     settings_navigation::{SettingsNavigation, SettingsPage},
@@ -32,7 +33,7 @@ use crate::{
     find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection},
     find_online_failure_notice::FindOnlineFailureNotice,
     find_online_search_results::{FindOnlineSearchResults, ShownPick, ShownSearch},
-    pressing_actions::{OpenLink, Pick},
+    pressing_actions::Pick,
     CandidateIdentifyRead, FindOnlineBack, FindOnlineDiscogsBar, FindOnlineHeader,
     FindOnlineSectionGlyph, FindOnlineSectionHeader, GpuiPickStep, IdentifierBandActions,
     IdentifierBandWindow, ImportSearchFormView, PressingActions, SearchCall,
@@ -66,7 +67,7 @@ pub struct FindOnlineHost {
     /// Apply the pressing the link names.
     pub pick: Pick,
     /// Open an album's page on its catalog.
-    pub open_link: OpenLink,
+    pub open_link: OpenWebPage,
 }
 
 /// What of its window the pane draws with.

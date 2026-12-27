@@ -13,7 +13,9 @@ use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
     PopoverPlacement, PopoverRequest,
 };
-use bae_gpui_components::{link_under_pointer, GpuiIconButton, HoverLink, IconButtonLook, LinkBox};
+use bae_gpui_components::{
+    link_under_pointer, GpuiIconButton, HoverLink, IconButtonLook, LinkBox, OpenWebPage,
+};
 use bae_gpui_services::{ui_store::show_link_failure, web_links::OpenPage};
 use gpui::{
     div, px, AnyElement, App, AppContext, Bounds, Context, Div, FocusHandle, InteractiveElement,
@@ -21,10 +23,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{
-    linked_paragraph::{LinkedParagraph, OpenLink},
-    settings_pane_parts::SettingsPaneParts,
-};
+use crate::{linked_paragraph::LinkedParagraph, settings_pane_parts::SettingsPaneParts};
 
 /// The width of the popover's paragraphs.
 const WIDTH: Pixels = px(280.);
@@ -117,7 +116,7 @@ struct InfoPopover {
 impl InfoPopover {
     /// Opens a link's page. The popover may close before the system answers, and a failure still
     /// shows in the window.
-    fn open_link(&self) -> OpenLink {
+    fn open_link(&self) -> OpenWebPage {
         let (open_page, ui, strings) =
             (self.open_page.clone(), self.parts.ui.clone(), self.parts.strings.clone());
         Rc::new(move |url, window, cx| {

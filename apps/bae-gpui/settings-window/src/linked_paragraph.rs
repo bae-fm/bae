@@ -3,12 +3,9 @@
 use std::{ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
-use bae_gpui_components::{HoverLink, LinkBox, LinkedText, TextLink};
-use gpui::{div, AnyElement, App, ElementId, IntoElement, ParentElement, SharedString, Window};
+use bae_gpui_components::{HoverLink, LinkBox, LinkedText, OpenWebPage, TextLink};
+use gpui::{div, AnyElement, ElementId, IntoElement, ParentElement, SharedString};
 use url::Url;
-
-/// Opens the page a link names.
-pub(crate) type OpenLink = Rc<dyn Fn(Url, &mut Window, &mut App)>;
 
 /// A paragraph read from a catalog string whose links are written `[words](address)`. Each link
 /// draws in the accent color and underlines under the pointer, a reader hears it as a link and Tab
@@ -43,7 +40,7 @@ impl LinkedParagraph {
         theme: GpuiTheme,
         hovered: Option<LinkBox>,
         hover: HoverLink,
-        open: OpenLink,
+        open: OpenWebPage,
     ) -> AnyElement {
         let links = self.links.into_iter().enumerate().map(|(place, (range, url))| {
             let open = open.clone();
