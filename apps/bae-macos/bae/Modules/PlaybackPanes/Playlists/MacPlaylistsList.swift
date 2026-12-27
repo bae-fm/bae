@@ -23,7 +23,7 @@ public struct MacPlaylistsList: View {
     public var body: some View {
         Group {
             if let playlistId = uiStore.openPlaylistId {
-                MacPlaylistPage(playlistId: playlistId)
+                MacPlaylistPageContainer(playlistId: playlistId)
                     // The side pane's body sets the page in from its edge.
                     .padding(.horizontal, ThemeSpace.related)
             }

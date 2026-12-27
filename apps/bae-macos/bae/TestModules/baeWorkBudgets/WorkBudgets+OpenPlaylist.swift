@@ -16,9 +16,9 @@ extension WorkBudgets {
             (
                 "the page shows nothing, then the head and the entries as each read answers",
                 [
+                    "MacPlaylistPageContainer": [.body: 2],
                     "MacPlaylistPage": [.body: 2],
                     "PlaylistEntriesSection": [.body: 2],
-                    "MacPlaylistsList": [.body: 2],
                 ]
             )
         ]

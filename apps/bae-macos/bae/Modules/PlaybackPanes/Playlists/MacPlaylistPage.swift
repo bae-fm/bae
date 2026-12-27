@@ -7,16 +7,51 @@ import LibraryKit
 import MacServices
 import SwiftUI
 
+/// Reads the open playlist's head for `MacPlaylistPage`.
+struct MacPlaylistPageContainer: View {
+    @CountsBody(MacPlaylistPageContainer.self)
+    private var countsBody
+
+    /// The open playlist's id.
+    let playlistId: String
+
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
+
+    var body: some View {
+        MacPlaylistPage(head: head)
+            .countsLayout(countsBody)
+    }
+
+    /// The failure of the head's read, or else the head as the read last
+    /// delivered it, once the read has delivered the open playlist.
+    private var head: MacPlaylistPage.Head? {
+        let read = libraryProjections.playlistHead
+        if let error = read.error {
+            return .failed(error)
+        }
+        guard let value = read.value, value.summary.card.id == playlistId
+        else { return nil }
+        return .read(value)
+    }
+}
+
 /// A playlist's page inside the side pane's Playlists tab: its picture beside
 /// its name, owner and facts over Play and its ⋯ menu, then its tracks in
 /// order. Where the read of the head failed, the page says so in the head's
 /// place and shows no track.
 struct MacPlaylistPage: View {
+    /// What the read of the playlist's head gave.
+    enum Head {
+        case read(BridgePlaylistHead)
+        case failed(DisplayError)
+    }
+
     @CountsBody(MacPlaylistPage.self)
     private var countsBody
 
-    /// The open playlist's id.
-    let playlistId: String
+    /// nil until the read of the head answers or fails.
+    let head: Head?
 
     @Environment(\.commandCount)
     private var commandCount
@@ -37,10 +72,8 @@ struct MacPlaylistPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                if let error = libraryProjections.playlistHead.error {
-                    PlaylistsReadFailure(error: error)
-                }
-                else if let head = openHead {
+                switch head {
+                case .read(let head):
                     MacPlaylistHeader(
                         summary: head.summary,
                         deleting: $deleting
@@ -51,9 +84,13 @@ struct MacPlaylistPage: View {
                         yours: head.summary.yours,
                         empty: head.empty
                     )
+                case .failed(let error):
+                    PlaylistsReadFailure(error: error)
+                case nil:
+                    // The read is local: until it answers or fails, nothing
+                    // shows.
+                    EmptyView()
                 }
-                // The open playlist's read is local: until it answers or
-                // fails, nothing shows.
             }
             .padding(.top, ThemeSpace.group)
             .padding(.bottom, ThemeSpace.section)
@@ -73,13 +110,6 @@ struct MacPlaylistPage: View {
             }
         }
         .countsLayout(countsBody)
-    }
-
-    /// The open playlist's head as the read last delivered it, once the read
-    /// has delivered that playlist.
-    private var openHead: BridgePlaylistHead? {
-        let head = libraryProjections.playlistHead.value
-        return head?.summary.card.id == playlistId ? head : nil
     }
 
     /// Delete `playlist` and go back to the list when it is open. When the

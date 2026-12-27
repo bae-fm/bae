@@ -10,13 +10,15 @@ extension WorkBudgets {
         // The window returns to the layout it had before the pane opened.
         .closeSidePane: 0,
         .selectPlaylistsTab: 120,
-        // 8 of them go to the equatable wrapper of the page's header.
-        .openPlaylist: 306,
+        // 8 of them go to the equatable wrapper of the page's header, and 6
+        // to the page's container.
+        .openPlaylist: 312,
         .backToPlaylists: 235,
         .openNewPlaylist: 148,
         // The list lays out the new playlist's row, which arrives before the
-        // create returns and the pane opens the playlist's page.
-        .createPlaylist: 291,
+        // create returns and the pane opens the playlist's page. 6 of them go
+        // to the page's container.
+        .createPlaylist: 297,
         .playPlaylist: 0,
         .shufflePlaylist: 29,
         // One of them goes to the equatable wrapper of the page's header.

@@ -16,14 +16,15 @@ extension WorkBudgets {
             (
                 "the new page shows nothing, then the head and the entries as each read answers",
                 [
+                    "MacPlaylistPageContainer": [.body: 2],
                     "MacPlaylistPage": [.body: 2],
                     "PlaylistEntriesSection": [.body: 2],
                 ]
             ),
             (
-                "the pane shows the new playlist's row in the list, then its page as the create returns, then the page's head as its read answers",
+                "the pane shows the new playlist's row in the list, then its page as the create returns",
                 [
-                    "MacPlaylistsList": [.body: 3]
+                    "MacPlaylistsList": [.body: 2]
                 ]
             ),
             (

@@ -7,7 +7,8 @@ extension WorkBudgets {
             (
                 "the page runs once as the sheet closes and once for the new name",
                 [
-                    "MacPlaylistPage": [.body: 2]
+                    "MacPlaylistPageContainer": [.body: 2],
+                    "MacPlaylistPage": [.body: 2],
                 ]
             ),
             (
