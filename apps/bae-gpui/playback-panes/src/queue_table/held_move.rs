@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::{DrawnListPlace, ImageCore, LibraryCalls, Library
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{px, App, Context, EntityId, ListOffset, Pixels, Window};
 
-use super::{bridge_place, GpuiQueueTable, QueueEntryDrag, QueueRow, QueueRows, Shown, PITCH};
+use super::{bridge_place, GpuiQueueTable, QueueEntryDrag, QueueRow, QueueRows, Shown};
 
 /// The list that the table's rows of what's playing from were read from.
 #[derive(Clone, Copy)]
@@ -218,10 +218,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// How far under the top of the screen the list's item `item` is, negative
     /// above it, while an entry's row is on top: the rows from there to `item`
-    /// are then entries', each [`PITCH`] tall.
+    /// are then entries', each [`Self::row_height`] tall.
     fn under_top(&self, item: usize, cx: &App) -> Pixels {
         let top = self.list.logical_scroll_top();
-        PITCH * self.drawn_between(top.item_ix, item, cx) as f32 - top.offset_in_item
+        self.row_height() * self.drawn_between(top.item_ix, item, cx) as f32 - top.offset_in_item
     }
 
     /// How many drawn items the item `to` is under the item `from`, negative
@@ -252,13 +252,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// under the top of the screen, above it when `offset` is negative.
     pub(super) fn scroll_row_to(&self, mut item: usize, mut offset: Pixels, cx: &App) {
         // Whole rows of the offset are steps from one drawn entry's row to the
-        // next, each PITCH tall.
-        while offset <= -PITCH {
+        // next.
+        let row = self.row_height();
+        while offset <= -row {
             let Some(under) = self.drawn_from(item, 1, cx) else { break };
             item = under;
-            offset += PITCH;
+            offset += row;
         }
-        while offset > PITCH {
+        while offset > row {
             let above = (0..item).rev().find(|index| !self.draws_nothing(*index, cx));
             let Some(above) =
                 above.filter(|above| matches!(self.rows.row(*above), Some(QueueRow::Item { .. })))
@@ -266,22 +267,22 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 break;
             };
             item = above;
-            offset -= PITCH;
+            offset -= row;
         }
         if offset <= px(0.) {
             self.list.scroll_to(ListOffset { item_ix: item, offset_in_item: -offset });
             return;
         }
         // The list scrolls to no place above an item's top, so the drawn item
-        // above goes on top. An entry's row is PITCH tall before the list has
-        // measured it, and the list has measured a heading that was scrolled
-        // past.
+        // above goes on top. The offset into an entry's row holds before the list
+        // has measured that row, which it then finds that tall, and the list has
+        // measured a heading that was scrolled past.
         let above = (0..item)
             .rev()
             .find(|index| !self.draws_nothing(*index, cx))
             .expect("a heading is above each lane's rows");
         if matches!(self.rows.row(above), Some(QueueRow::Item { .. })) {
-            self.list.scroll_to(ListOffset { item_ix: above, offset_in_item: PITCH - offset });
+            self.list.scroll_to(ListOffset { item_ix: above, offset_in_item: row - offset });
         } else {
             self.list.scroll_to(ListOffset { item_ix: item, offset_in_item: px(0.) });
             self.list.scroll_by(-offset);

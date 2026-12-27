@@ -826,6 +826,13 @@ reason = "SwiftUI mirrors a view for a right-to-left language, and the GPUI app'
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_125_percent",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_175_percent",
+]
+reason = "Windows and Linux draw at scales such as 125% and 175%, where a queue row is not a whole number of device pixels until GPUI rounds it, and macOS draws at 1x and 2x."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_lane_emptied_during_a_move_shows_no_rows",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::rows_past_the_kept_ones_wait_for_the_move",
 ]

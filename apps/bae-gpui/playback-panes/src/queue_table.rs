@@ -80,6 +80,9 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     queue: Rc<QueueActions<H>>,
     images: ImageStore<I>,
     list: ListState,
+    /// How tall the list draws an entry's row: [`PITCH`] as a whole number of
+    /// the window's device pixels. None until the table first draws.
+    row_height: Option<Pixels>,
     /// What the list's items stand for.
     rows: QueueRows,
     /// Reorders whose writes have not returned, one at most for each lane.
@@ -161,6 +164,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             queue,
             images,
             list: ListState::new(0, ListAlignment::Top, PITCH),
+            row_height: None,
             rows: QueueRows::default(),
             held: Vec::new(),
             removing: BTreeSet::new(),
@@ -284,6 +288,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             }
             _ => false,
         }
+    }
+
+    /// How tall the list draws an entry's row. A row is laid out and scrolled
+    /// only in a table that has drawn.
+    fn row_height(&self) -> Pixels {
+        self.row_height.expect("a table that lays out or scrolls rows has drawn")
     }
 
     /// The item that shows the hover: the entry's row under the pointer, or
@@ -775,6 +785,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        self.row_height = Some(window.pixel_snap(PITCH));
         let table = cx.entity();
         let held = table.clone();
         let positions = VisiblePositions::new(self.rows.len(), move |visible, cx| {

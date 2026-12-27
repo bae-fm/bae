@@ -3,7 +3,7 @@
 
 use bae_gpui_bae_kit::BridgeQueueEntry;
 use bae_gpui_bae_kit_services::ListAnchor;
-use gpui::{px, Modifiers, Pixels, Point, TestAppContext};
+use gpui::{px, Bounds, Modifiers, Pixels, Point, TestAppContext};
 
 use super::queue_table_tests::{scroll_down_rows, scroll_row, PITCH};
 use super::queue_window::{entries, entry, QueueWindow};
@@ -337,28 +337,53 @@ async fn a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place(
 async fn a_refused_drop_above_the_first_upcoming_track_leaves_it_in_place(
     _cx: &mut TestAppContext,
 ) {
+    refused_drop_above_the_first_upcoming_track(1., 0.).await;
+}
+
+#[gpui::test]
+async fn a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_175_percent(
+    _cx: &mut TestAppContext,
+) {
+    refused_drop_above_the_first_upcoming_track(1.75, 0.4).await;
+}
+
+#[gpui::test]
+async fn a_refused_drop_keeps_the_first_upcoming_track_on_its_device_pixel_at_125_percent(
+    _cx: &mut TestAppContext,
+) {
+    refused_drop_above_the_first_upcoming_track(1.25, 0.6).await;
+}
+
+/// Drop a row above the first upcoming track, under Up next and its own heading,
+/// in a window at `scale` whose scroll is `past` of a device pixel beyond that
+/// track's top, as a touchpad leaves it. Core refuses the move, and the track
+/// stays on its device pixel.
+async fn refused_drop_above_the_first_upcoming_track(scale: f32, past: f32) {
     let ids = sixty();
     let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
     let mut queue = QueueWindow::open_with(entries(&["u0"]), Some(entries(&ids)), |fake| {
         fake.queue_move = Some(Ok(None));
     })
     .await;
-    // The first upcoming track, under Up next and its own heading. A scroll
-    // goes no further than the rows that the list has measured.
+    queue.window.input.scale(scale);
+    queue.settle();
+    // A scroll goes no further than the rows that the list has measured.
     let first = queue.row(3);
     let position = first.center();
-    scroll_down_rows(&mut queue, position, 2);
+    for _ in 0..2 {
+        scroll_row(&mut queue, position, -first.size.height);
+    }
     let rest = queue.row(3).top();
-    scroll_row(&mut queue, position, -rest);
-    assert_eq!(queue.row(3).top(), px(0.));
+    scroll_row(&mut queue, position, -rest - px(past / scale));
     queue.window.app.host.line.hold("reorder_entry");
     // The entry 3, to the gap above the entry 0.
     let end = queue.drag(6, 3);
     queue.drop_counted("move_a_row_above_the_first_upcoming_track", 1, end);
-    assert_eq!(queue.row(4).top(), PITCH);
+    let device_pixel = |row: Bounds<Pixels>| (f32::from(row.top()) * scale).round();
+    let held = device_pixel(queue.row(4));
 
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
-    assert_eq!(queue.row(3).top(), PITCH);
+    assert_eq!(device_pixel(queue.row(3)), held);
     queue.finish();
 }

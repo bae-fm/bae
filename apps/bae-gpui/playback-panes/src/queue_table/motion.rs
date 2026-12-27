@@ -18,7 +18,7 @@ use gpui::{
 
 use super::{
     row_springs::{DrawnRows, Over, RowKey, RowSprings},
-    GpuiQueueTable, QueueHeading, QueueRow, Shown, PITCH,
+    GpuiQueueTable, QueueHeading, QueueRow, Shown,
 };
 use crate::queue_entry_row::QueueEntryRow;
 
@@ -179,7 +179,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         };
         let top = self.list.logical_scroll_top();
         // GPUI draws a height as a whole number of device pixels.
-        let pitch = window.pixel_snap(PITCH);
+        let pitch = self.row_height();
         // No more rows than this are on screen at once.
         let screen = (view_height / pitch).ceil() as usize + MEASURED.len();
         let mut parts = Vec::new();
