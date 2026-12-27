@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
-    focus,
+    focus, ring,
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonKind, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiPopUpButton,
     GpuiSwitch, Presentations,
@@ -115,18 +115,23 @@ async fn keyboard_focus_rings_a_round_button_with_an_outline(_cx: &mut TestAppCo
     let bounds = window.input.visual.debug_bounds("options").unwrap();
     window.input("Tab to the overlay button", |input| input.shortcut("tab"));
 
-    let outlines = quads_around(&mut window.input, bounds);
-    assert!(!outlines.is_empty(), "a ring 3 points outside the button");
-    window.input.visual.update(|window, _| {
+    assert_a_round_ring(&mut window.input, bounds, theme);
+    window.finish();
+}
+
+/// The window rings the round `control` with a circle that leaves its fill as it is.
+fn assert_a_round_ring(input: &mut HarnessWindow, control: Bounds<Pixels>, theme: GpuiTheme) {
+    let outlines = focus_rings(input, control, theme);
+    assert!(!outlines.is_empty(), "a ring 3 points outside the control");
+    input.visual.update(|window, _| {
         let scale = window.scale_factor();
-        let radius = (bounds.dilate(px(3.)).size.width / 2.).scale(scale);
+        let radius = (control.dilate(px(3.)).size.width / 2.).scale(scale);
         for outline in outlines {
-            assert!(outline.background.is_transparent(), "the ring leaves the button's fill");
+            assert!(outline.background.is_transparent(), "the ring leaves the control's fill");
             assert_eq!(outline.border_widths, gpui::Edges::all(px(3.).scale(scale)));
             assert_eq!(outline.corner_radii, gpui::Corners::all(radius), "the ring is a circle");
         }
     });
-    window.finish();
 }
 
 /// The quads the window paints 3 points outside `control`, where its focus ring goes. GPUI paints
@@ -136,6 +141,14 @@ fn quads_around(input: &mut HarnessWindow, control: Bounds<Pixels>) -> Vec<Quad>
         let ring = control.dilate(px(3.)).scale(window.scale_factor());
         window.painted_quads().into_iter().filter(|quad| quad.bounds == ring).collect()
     })
+}
+
+/// [`quads_around`] in the focus ring's color, which leaves out a selection ring of the same size.
+fn focus_rings(input: &mut HarnessWindow, control: Bounds<Pixels>, theme: GpuiTheme) -> Vec<Quad> {
+    let color = gpui::Hsla::from(ring::focus_color(theme));
+    let mut quads = quads_around(input, control);
+    quads.retain(|quad| quad.border_color == color);
+    quads
 }
 
 struct CheckboxFixture {
@@ -576,18 +589,32 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     window.finish();
 }
 
-struct NamedGroupsFixture;
+struct NamedGroupsFixture {
+    root: FocusHandle,
+}
+
+impl NamedGroupsFixture {
+    fn theme() -> GpuiTheme {
+        let preferences = GpuiAppearance { accent: AccentChoice::Mint, ..Default::default() };
+        GpuiTheme::resolve(preferences, WindowAppearance::Light)
+    }
+
+    async fn open() -> ComponentWindow<Self> {
+        ComponentWindow::open(|window, cx| {
+            let root = cx.focus_handle();
+            root.focus(window, cx);
+            Self { root }
+        })
+        .await
+    }
+}
 
 impl Render for NamedGroupsFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let strings = strings_in("en");
         let direction = TextDirection::translated(&strings);
-        let accent = AccentChoice::Mint;
-        let theme = GpuiTheme::resolve(
-            GpuiAppearance { accent, ..Default::default() },
-            WindowAppearance::Light,
-        );
+        let theme = Self::theme();
         let radio = ChoiceGroup {
             id: "grouping".into(),
             label: "Grouping".into(),
@@ -624,10 +651,18 @@ impl Render for NamedGroupsFixture {
         }
         .element(|_, _, _| {}, window, cx);
         let strings = strings.into_entity(cx);
-        let swatches =
-            GpuiAccentPicker::element("accent", accent, theme, &strings, |_, _, _| {}, window, cx);
+        let swatches = GpuiAccentPicker::element(
+            "accent",
+            AccentChoice::Mint,
+            theme,
+            &strings,
+            |_, _, _| {},
+            window,
+            cx,
+        );
+        let column = div().p_4().flex().flex_col().gap_4();
         ViewWorkCounter::root(
-            div().p_4().flex().flex_col().gap_4().child(radio).child(pictures).child(swatches),
+            focus::window_root(column, &self.root).child(radio).child(pictures).child(swatches),
             cx,
         )
     }
@@ -635,7 +670,7 @@ impl Render for NamedGroupsFixture {
 
 #[gpui::test]
 async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext) {
-    let mut window = ComponentWindow::open(|_, _| NamedGroupsFixture).await;
+    let mut window = NamedGroupsFixture::open().await;
     let reader = WorkBudget::discrete("Activate the reader for the choice groups")
         .allow_draws(1, "GPUI draws its active accessibility tree");
     window.counted(reader, |input| input.activate_accessibility());
@@ -664,6 +699,22 @@ async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext)
         assert_eq!(child["element_id"], format!("{:?}", gpui::ElementId::from(id)));
         assert!(window.shows(id));
     }
+    window.finish();
+}
+
+#[gpui::test]
+async fn the_focused_swatchs_ring_is_a_circle(_cx: &mut TestAppContext) {
+    let mut window = NamedGroupsFixture::open().await;
+    let swatch = window.input.visual.debug_bounds("mint").unwrap();
+    // The radio rows and the picture choice come before the swatches.
+    for _ in 0..3 {
+        window.input("Tab to the next choice group", |input| input.shortcut("tab"));
+    }
+    let theme = NamedGroupsFixture::theme();
+    assert_a_round_ring(&mut window.input, swatch, theme);
+
+    window.input("Tab out of the swatches", |input| input.shortcut("tab"));
+    assert!(focus_rings(&mut window.input, swatch, theme).is_empty());
     window.finish();
 }
 
