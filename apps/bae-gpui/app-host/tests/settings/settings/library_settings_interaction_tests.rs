@@ -30,7 +30,7 @@ use bae_gpui_settings_window::{
 };
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{
-    div, App, AppContext, Context, Empty, Entity, IntoElement, ParentElement, Render, Styled, Task,
+    div, App, AppContext, Context, Empty, Entity, IntoElement, ParentElement, Render, Styled,
     TestAppContext, Window, WindowHandle,
 };
 
@@ -103,7 +103,7 @@ mod set_up_cloud_home_opens_the_sheet {
 
     #[gpui::test]
     async fn on_a_pane_alone(_cx: &mut TestAppContext) {
-        let mut pane = PaneWindow::open(library(), Ok(())).await;
+        let mut pane = PaneWindow::open(library()).await;
 
         let budget = WorkBudget::discrete("set_up_a_cloud_home_asks_the_caller");
         pane.interaction(budget, |window| window.click("library-set-up-cloud-home"));
@@ -266,7 +266,7 @@ async fn dismiss_takes_an_ended_change_off_the_pane(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_refused_dismiss_shows_why(_cx: &mut TestAppContext) {
-    let mut pane = PaneWindow::open(library_with_an_ended_change(), Ok(())).await;
+    let mut pane = PaneWindow::open(library_with_an_ended_change()).await;
     pane.handle.settings().members.replies.lock().unwrap().write = Err(refusal());
 
     let budget = WorkBudget::discrete("a_refused_dismiss_shows_why")
@@ -417,9 +417,9 @@ impl Render for PaneRoot {
 }
 
 impl PaneWindow {
-    /// The pane of `library`, whose caller's file manager answers `opened`.
-    async fn open(library: FakeLibrary, opened: Result<(), FileManagerError>) -> Self {
-        Self::open_with(library, Rc::new(move |_, _, _| Task::ready(opened))).await
+    /// The pane of `library`, for a test that opens no folder.
+    async fn open(library: FakeLibrary) -> Self {
+        Self::open_with(library, Rc::new(|_, _, _| panic!("this test opens no folder"))).await
     }
 
     /// The pane of `library`, whose caller's file manager is `open_folder`.
@@ -542,7 +542,7 @@ impl PaneRoot {
 
 #[gpui::test]
 async fn the_sync_row_asks_the_caller_for_its_page(_cx: &mut TestAppContext) {
-    let mut pane = PaneWindow::open(library(), Ok(())).await;
+    let mut pane = PaneWindow::open(library()).await;
 
     let budget = WorkBudget::discrete("the_sync_row_asks_the_caller_for_its_page");
     pane.interaction(budget, |window| window.click("library-sync"));
@@ -553,7 +553,7 @@ async fn the_sync_row_asks_the_caller_for_its_page(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn retry_reads_the_name_again_after_it_failed(_cx: &mut TestAppContext) {
-    let mut pane = PaneWindow::open(library(), Ok(())).await;
+    let mut pane = PaneWindow::open(library()).await;
     let failure = busy();
     let line = failure.localized_line(&english()).expect("a busy read says why");
     pane.handle.settings().personal.publish_library_name(Err(failure));
@@ -607,20 +607,20 @@ async fn open_folder_opens_the_library_folder(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
-/// Presses *Open folder* on a pane whose file manager answers `failure`: the pane asks for the
-/// library's folder and says `line`.
+/// Presses *Open folder* on a computer whose file manager answers `failure`: the app asks for the
+/// library's folder and the Settings window says `line`.
 async fn expect_open_folder_to_say(failure: FileManagerError, line: &str, budget: &'static str) {
-    let mut pane = PaneWindow::open(library(), Err(failure)).await;
-    pane.window.activate_accessibility();
-    pane.app.settle().expect("the window settles");
+    let mut settings = open_pane(library()).await;
+    settings.app.folder_answer.set(Err(failure));
+    settings.read_aloud();
 
     let budget =
         WorkBudget::discrete(budget).allow_draws(4, "the press, the release and the alert opening");
-    pane.interaction(budget, |window| window.click("library-open-folder"));
+    settings.interaction(budget, |window| window.click("library-open-folder"));
 
-    assert_eq!(*pane.asked.borrow(), ["open /libraries/library-1"]);
-    assert_eq!(pane.window.alert_message().as_deref(), Some(line));
-    pane.finish();
+    assert_eq!(*settings.app.folders.borrow(), [PathBuf::from("/libraries/library-1")]);
+    assert_eq!(settings.window.alert_message().as_deref(), Some(line));
+    settings.finish();
 }
 
 #[gpui::test]
