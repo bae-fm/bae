@@ -5023,7 +5023,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::theDiscogsNoticeOpensThePageWithTheData",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/ReleaseDetailsTests.swift::theDiscogsNoticeOpensThePageWithTheData",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::showInFileManagerRevealsAWatchedFolder",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",

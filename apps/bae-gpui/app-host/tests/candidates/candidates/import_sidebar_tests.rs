@@ -160,13 +160,13 @@ fn imported(index: usize, album_id: &str) -> BridgeImportListItem {
     item
 }
 
-/// The second press of a double press, at `position`.
-fn second_press(position: Point<Pixels>) -> MouseDownEvent {
+/// The `click_count`th press in a row of the left button at `position`.
+fn press_at(position: Point<Pixels>, click_count: usize) -> MouseDownEvent {
     MouseDownEvent {
         button: MouseButton::Left,
         position,
         modifiers: Modifiers::none(),
-        click_count: 2,
+        click_count,
         first_mouse: false,
     }
 }
@@ -194,7 +194,7 @@ async fn pressed_imported_release() -> (SidebarStage, Point<Pixels>) {
 async fn a_double_press_opens_an_imported_rows_album(_cx: &mut TestAppContext) {
     let (mut stage, position) = pressed_imported_release().await;
     stage.counted(answered("open an imported release's album", 0), |stage| {
-        stage.window.visual.simulate_event(second_press(position));
+        stage.window.visual.simulate_event(press_at(position, 2));
     });
     assert_asks_for_album(&stage, "album");
     stage.finish();
@@ -210,8 +210,28 @@ async fn a_double_press_on_a_row_that_moved_opens_the_album_the_person_saw(
     let moved = page(vec![imported(2, "other album"), imported(1, "album")], (2, 0, 0));
     // The delivery's answers are the new count, the new rows and where the release on top sits.
     stage.counted(answered("open a moved row's album", 3), |stage| {
-        stage.press_before_drawing(moved, second_press(position));
+        stage.press_before_drawing(moved, press_at(position, 2));
     });
     assert_asks_for_album(&stage, "album");
+    stage.finish();
+}
+
+/// A release arrives above a row before the press on it, and the window has not drawn it yet.
+#[gpui::test]
+async fn a_press_on_a_row_that_moved_selects_the_release_the_person_saw(_cx: &mut TestAppContext) {
+    let mut stage = SidebarStage::open(found_releases()).await;
+    let position = stage.painted("Release 1").center();
+    let writes = stage.calls("import_selection.set_selected").len();
+    let moved = page(releases(&[4, 1, 2, 3]), (4, 0, 0));
+    // The delivery's answers are the new count, the new rows and where the release on top sits,
+    // and the pick's is the selection's summary.
+    stage.counted(answered("select a moved row", 4), |stage| {
+        stage.press_before_drawing(moved, press_at(position, 1));
+    });
+    assert_eq!(
+        stage.calls("import_selection.set_selected")[writes..],
+        [format!("{:?}", [release_key(1)])]
+    );
+    assert_eq!(stage.highlighted(), ["Release 1"]);
     stage.finish();
 }
