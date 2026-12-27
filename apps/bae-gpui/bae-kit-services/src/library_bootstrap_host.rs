@@ -66,10 +66,15 @@ impl ResetLibrary {
 }
 
 pub enum BootstrapOutcome<P> {
-    Prepared { library: Arc<P>, warning: Option<BridgeError> },
+    Prepared {
+        library: Arc<P>,
+        warning: Option<BridgeError>,
+    },
     Declined,
     JoinRequestSent,
     CallUnderWay,
+    /// The answer of a restore from a saved code that is gone, which no request here makes.
+    SavedCodeRemoved,
 }
 
 type SetupAnswer<H> = Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
@@ -303,8 +308,6 @@ fn live_outcome(
         BridgeBootstrapResult::Declined => BootstrapOutcome::Declined,
         BridgeBootstrapResult::JoinRequestSent => BootstrapOutcome::JoinRequestSent,
         BridgeBootstrapResult::CallUnderWay => BootstrapOutcome::CallUnderWay,
-        BridgeBootstrapResult::SavedCodeRemoved => {
-            return Err(BridgeError::internal("Library setup returned a saved-code result"));
-        }
+        BridgeBootstrapResult::SavedCodeRemoved => BootstrapOutcome::SavedCodeRemoved,
     })
 }

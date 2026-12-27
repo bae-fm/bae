@@ -325,6 +325,20 @@ fn a_sent_request_that_left_no_join_resumes_no_restore(cx: &mut TestAppContext) 
     assert!(test.arguments("resume_restore").is_empty());
 }
 
+/// No request the form makes restores from a saved code, so core answering as if one did is a bug.
+#[gpui::test]
+fn a_saved_code_answer_is_reported_as_a_bug(cx: &mut TestAppContext) {
+    let test = CodeTest::restore(cx, true);
+    test.host.bootstrap.answer(Ok(BootstrapOutcome::SavedCodeRemoved));
+    test.scan(cx);
+    test.settle(cx);
+    test.form.read_with(cx, |form, _| {
+        assert!(matches!(form.step(), CodeStep::Entering));
+        assert!(form.error().is_some());
+    });
+    assert_eq!(test.reporter.reports().len(), 1);
+}
+
 #[gpui::test]
 fn a_declined_join_ends(cx: &mut TestAppContext) {
     let test = CodeTest::invitation(cx);

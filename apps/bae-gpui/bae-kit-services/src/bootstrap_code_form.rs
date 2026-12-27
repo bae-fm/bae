@@ -472,6 +472,10 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 self.find_unfinished(UnderWay::JoinOrRestore, missing, cx);
                 return;
             }
+            Ok(BootstrapOutcome::SavedCodeRemoved) => {
+                self.report_broken_promise("Library setup returned a saved-code result", cx);
+                return;
+            }
             Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CodeStep::Entering,
             Err(error) => {
                 self.show_error(error, cx);
