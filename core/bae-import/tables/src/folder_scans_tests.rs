@@ -121,7 +121,7 @@ async fn folder_scan_cache_writes_progressively_and_prunes_only_on_success() {
             root,
             generation,
             Some(&bae_diagnostics::UiError::diagnostic(
-                bae_diagnostics::UiErrorCategory::Import,
+                bae_diagnostics::UiErrorCategory::FolderScan,
                 "share disconnected"
             ))
         )
@@ -137,7 +137,7 @@ async fn folder_scan_cache_writes_progressively_and_prunes_only_on_success() {
             root,
             generation,
             Some(&bae_diagnostics::UiError::diagnostic(
-                bae_diagnostics::UiErrorCategory::Import,
+                bae_diagnostics::UiErrorCategory::FolderScan,
                 "directory unreadable"
             ))
         )

@@ -243,6 +243,24 @@ async fn changed_folders_are_read_again_and_nothing_beside_them() {
     );
 }
 
+/// A changed folder that cannot be read again fails the folder's scan, in a
+/// folder scan's class.
+#[tokio::test]
+async fn a_changed_folder_that_cannot_be_read_fails_the_folders_scan() {
+    let (test, _scan, root) = scanned_root(&["Album"]).await;
+    let (failing, _events) = test.scan_with(
+        Arc::new(crate::file_tag_reader::LoftyFileTagReader),
+        Arc::new(FailingListing(std::io::ErrorKind::TimedOut)),
+    );
+    let folders = [std::ffi::OsString::from("Album")].into_iter().collect();
+
+    let unstored =
+        read_changed_folders(&root, &folders, &failing.services, &failing.cancellation).await;
+
+    assert!(unstored.is_none(), "the store takes the failure");
+    assert_eq!(failed_scan_category(&test).await, bae_diagnostics::UiErrorCategory::FolderScan);
+}
+
 /// Each Pending group header with whether it can combine, and each row with
 /// whether it can separate.
 async fn offers(db: &Store) -> (Vec<(String, bool)>, Vec<(String, bool)>) {

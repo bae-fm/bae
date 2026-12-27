@@ -20,7 +20,7 @@ async fn watching_music() -> (bae_store::Store, ImportTables, std::path::PathBuf
 /// Store a scan of `root` that ends with `error`, or complete with none.
 async fn scan_ends(tables: &ImportTables, root: &std::path::Path, error: Option<&str>) {
     let generation = tables.begin_folder_scan(root, bae_import::VolumeKind::Local).await.unwrap();
-    let error = error.map(|detail| UiError::diagnostic(UiErrorCategory::Import, detail));
+    let error = error.map(|detail| UiError::diagnostic(UiErrorCategory::FolderScan, detail));
     tables.finish_folder_scan(root, generation, error.as_ref()).await.unwrap();
 }
 

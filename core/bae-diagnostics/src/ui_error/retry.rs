@@ -40,6 +40,8 @@ impl UiErrorCategory {
             // against changing before its write, or a catalog or a person's
             // source that couldn't answer a lookup.
             | Self::Import
+            // A folder that the next scan may read.
+            | Self::FolderScan
             | Self::PersonLookupFailed { .. }
             | Self::CatalogLookupFailed { .. }
             // The network, the keychain locked this second, a sign-in the

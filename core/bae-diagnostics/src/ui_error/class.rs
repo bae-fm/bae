@@ -18,6 +18,7 @@ pub enum UiErrorClass {
     DeviceRemoved,
     Import,
     ImportData,
+    FolderScan,
     UnreadablePicture,
     PersonLookupFailed,
     CatalogLookupFailed,
@@ -84,7 +85,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 73] = [
+    const ALL: [Self; 74] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -96,6 +97,7 @@ impl UiErrorClass {
         Self::DeviceRemoved,
         Self::Import,
         Self::ImportData,
+        Self::FolderScan,
         Self::UnreadablePicture,
         Self::PersonLookupFailed,
         Self::CatalogLookupFailed,
@@ -174,6 +176,7 @@ impl UiErrorClass {
             Self::DeviceRemoved => "device_removed",
             Self::Import => "import",
             Self::ImportData => "import_data",
+            Self::FolderScan => "folder_scan",
             Self::UnreadablePicture => "unreadable_picture",
             Self::PersonLookupFailed => "person_lookup_failed",
             Self::CatalogLookupFailed => "catalog_lookup_failed",
@@ -264,6 +267,7 @@ impl UiErrorClass {
             | Self::Internal
             | Self::Import
             | Self::ImportData
+            | Self::FolderScan
             // Why the picture could not be decoded.
             | Self::UnreadablePicture
             // The source that could not be reached, or why Discogs' picture
@@ -374,6 +378,7 @@ impl UiErrorCategory {
             Self::DeviceRemoved => K::DeviceRemoved,
             Self::Import => K::Import,
             Self::ImportData => K::ImportData,
+            Self::FolderScan => K::FolderScan,
             Self::UnreadablePicture => K::UnreadablePicture,
             Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CatalogLookupFailed { .. } => K::CatalogLookupFailed,
@@ -455,6 +460,7 @@ impl UiErrorCategory {
             K::DeviceRemoved => Self::DeviceRemoved,
             K::Import => Self::Import,
             K::ImportData => Self::ImportData,
+            K::FolderScan => Self::FolderScan,
             K::UnreadablePicture => Self::UnreadablePicture,
             K::CandidateImportInProgress => Self::CandidateImportInProgress,
             K::CandidateBeingIdentified => Self::CandidateBeingIdentified,

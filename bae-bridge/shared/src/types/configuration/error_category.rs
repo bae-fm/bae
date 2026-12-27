@@ -28,6 +28,9 @@ pub enum BridgeErrorCategory {
     Import,
     /// Source metadata or artwork could not be parsed or decoded.
     ImportData,
+    /// A watched folder's scan failed: bae could not read the folder, or
+    /// could not store what it read.
+    FolderScan,
     /// A picture given to bae is not an image it can read.
     UnreadablePicture,
     /// A write that looks up a person it creates or links could not get
@@ -297,6 +300,7 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         BridgeErrorCategory::Import | BridgeErrorCategory::ImportData => {
             "core.error.category.import"
         }
+        BridgeErrorCategory::FolderScan => "core.error.category.folder_scan",
         BridgeErrorCategory::UnreadablePicture => "core.error.unreadable_picture",
         BridgeErrorCategory::PersonLookupFailed { .. } => {
             "core.error.category.person_lookup_failed"
@@ -490,6 +494,7 @@ mirror_enum! {
         DeviceRemoved,
         Import,
         ImportData,
+        FolderScan,
         UnreadablePicture,
         PersonLookupFailed { person },
         CatalogLookupFailed { catalog, failure: (crate::BridgeLookupFailure) },

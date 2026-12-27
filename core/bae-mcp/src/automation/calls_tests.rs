@@ -432,6 +432,7 @@ async fn a_scan_waited_on_names_a_folder_whose_read_failed() {
         .scan_watched_folders(ScanWait::UntilFinished { timeout_ms: hang_guard_ms() })
         .await
         .expect_err("the read of a folder that is gone fails");
+    assert_eq!(error.kind(), "import");
     assert!(error.message().contains(&path), "{}", error.message());
 }
 

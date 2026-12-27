@@ -25,6 +25,7 @@ impl UiErrorCategory {
             | Self::StorageSetupFinishing
             | Self::ChangedMeanwhile
             | Self::Import
+            | Self::FolderScan
             | Self::PersonLookupFailed { .. }
             | Self::CatalogLookupFailed { .. }
             | Self::Network

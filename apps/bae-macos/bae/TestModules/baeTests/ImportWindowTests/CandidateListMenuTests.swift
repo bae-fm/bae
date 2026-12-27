@@ -202,12 +202,12 @@ struct CandidateListMenuTests {
         )
         #expect(try #require(importsSubmenu(of: controller)).accessory == nil)
 
-        let detail = "No space left on device (os error 28)"
+        let detail = "Permission denied (os error 13)"
         controller.show(
             state(
                 entries: entries(inProgress: 0),
                 scanStatus: .failed(
-                    error: .Diagnostic(category: .diskFull, detail: detail),
+                    error: .Diagnostic(category: .folderScan, detail: detail),
                     onNetworkVolume: false
                 )
             )
@@ -215,7 +215,7 @@ struct CandidateListMenuTests {
 
         #expect(
             importsSubmenu(of: controller)?.accessory?.help
-                == "\(BridgeErrorCategory.diskFull.localizedLine)\n\(detail)"
+                == "\(BridgeErrorCategory.folderScan.localizedLine)\n\(detail)"
         )
     }
 

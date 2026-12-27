@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS folder_scan_held (
 -- - A generation with no outcome is 'scanning' while the coordinator holds
 --   the folder as running. Otherwise the pass that opened it ended without
 --   storing what became of it, as one that panicked does, and the status is
---   'failed' with that as its detail, in an import's class.
+--   'failed' with that as its detail, in a folder scan's class.
 CREATE VIEW IF NOT EXISTS folder_scan_status AS
 SELECT
     watched.path     AS watched_folder_path,
@@ -57,7 +57,7 @@ SELECT
         WHEN roots.watched_folder_path IS NULL THEN NULL
         WHEN roots.status IS NOT NULL THEN roots.category
         WHEN held.state = 'running' THEN NULL
-        ELSE 'import'
+        ELSE 'folder_scan'
     END AS category,
     CASE
         WHEN held.state = 'failed' THEN NULL

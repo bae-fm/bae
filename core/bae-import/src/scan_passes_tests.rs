@@ -1,6 +1,7 @@
 //! The fixtures the scan passes' tests share: scan dependencies over a test
 //! service's library, a folder read through them, a listing that records what
-//! it read, and the events a pass announces; and a pass's start.
+//! it read and one that fails, a failed scan's class, and the events a pass
+//! announces; and a pass's start.
 
 use super::*;
 use crate::service::tests::{setup_import_service, TestService};
@@ -39,6 +40,44 @@ impl TestScan {
             ScanEnded::Finished => Ok(()),
             failed => Err(failed),
         }
+    }
+}
+
+/// Fails each listing with an I/O error of one kind.
+pub(crate) struct FailingListing(pub(crate) std::io::ErrorKind);
+
+impl crate::folder_scanner::DirectoryReader for FailingListing {
+    fn read(
+        &self,
+        root: &Path,
+        directory: &Path,
+        _cancellation: &crate::folder_scanner::ScanCancellation,
+    ) -> Result<crate::folder_scanner::DirectoryListing, crate::folder_scanner::FolderScanError>
+    {
+        Err(crate::folder_scanner::FolderScanError::io(root.join(directory), self.0.into()))
+    }
+
+    fn folder_times(
+        &self,
+        root: &Path,
+        folders: &[PathBuf],
+        cancellation: &crate::folder_scanner::ScanCancellation,
+    ) -> Result<Vec<crate::folder_scanner::FolderTimes>, crate::folder_scanner::FolderScanError>
+    {
+        crate::folder_scanner::OsDirectoryReader.folder_times(root, folders, cancellation)
+    }
+}
+
+/// The class of the only watched folder's failed scan, as its status reads.
+pub(crate) async fn failed_scan_category(test: &TestService) -> bae_diagnostics::UiErrorCategory {
+    let statuses = test.tables().load_folder_scan_statuses().await.unwrap();
+    let [status] = <[_; 1]>::try_from(statuses).expect("one root is watched");
+    match status.status {
+        crate::FolderScanStatus::Failed {
+            error: bae_diagnostics::UiError::Diagnostic { category, .. },
+            ..
+        } => category,
+        other => panic!("the folder's scan failed: {other:?}"),
     }
 }
 

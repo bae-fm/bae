@@ -118,7 +118,7 @@ pub(super) async fn read_changed_folders(
         }
         let context = format!("{} could not be read again", coven::path_text(Path::new(folder)));
         warn!("{}: {context}: {error}", coven::path_text(root));
-        let failure = UiError::of(UiErrorCategory::Import, &error).in_context(context);
+        let failure = UiError::of(UiErrorCategory::FolderScan, &error).in_context(context);
         if let Some(failure) =
             store_reading_status(root, RootMark::Failed(failure), &scan.services).await
         {
@@ -153,8 +153,8 @@ async fn store_reading_status(
     let unstored = |refusal: Option<&bae_store::DbError>| match &mark {
         RootMark::Failed(failure) => failure.clone(),
         RootMark::NotWatched(reason) => match refusal {
-            Some(refusal) => UiError::of(UiErrorCategory::Import, refusal).with_detail(reason),
-            None => UiError::diagnostic(UiErrorCategory::Import, reason),
+            Some(refusal) => UiError::of(UiErrorCategory::FolderScan, refusal).with_detail(reason),
+            None => UiError::diagnostic(UiErrorCategory::FolderScan, reason),
         },
     };
     let diagnostics = &services.diagnostics;

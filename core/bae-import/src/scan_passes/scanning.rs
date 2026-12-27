@@ -183,7 +183,7 @@ pub(super) async fn rescan_and_reconcile(
                 &services.diagnostics,
             );
             return ScanEnded::FailedUnstored(Box::new(UnstoredScanFailure {
-                error: UiError::of(UiErrorCategory::Import, &error),
+                error: UiError::of(UiErrorCategory::FolderScan, &error),
                 volume,
             }));
         }
@@ -205,7 +205,7 @@ pub(super) async fn rescan_and_reconcile(
         return ScanEnded::Finished;
     }
     warn!("scan of {} failed ({error}); keeping previous candidates", root.display());
-    let error = UiError::of(UiErrorCategory::Import, &error);
+    let error = UiError::of(UiErrorCategory::FolderScan, &error);
     match record_scan_failure(root, generation, &error, services).await {
         Ok(true) => ScanEnded::Failed,
         Ok(false) => {

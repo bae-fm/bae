@@ -86,34 +86,6 @@ impl crate::folder_scanner::DirectoryReader for ListingThatPanicsOnce {
     }
 }
 
-/// Fails each listing as a full disk fails a write.
-struct ListingOnFullDisk;
-
-impl crate::folder_scanner::DirectoryReader for ListingOnFullDisk {
-    fn read(
-        &self,
-        root: &Path,
-        directory: &Path,
-        _cancellation: &crate::folder_scanner::ScanCancellation,
-    ) -> Result<crate::folder_scanner::DirectoryListing, crate::folder_scanner::FolderScanError>
-    {
-        Err(crate::folder_scanner::FolderScanError::io(
-            root.join(directory),
-            std::io::ErrorKind::StorageFull.into(),
-        ))
-    }
-
-    fn folder_times(
-        &self,
-        root: &Path,
-        folders: &[PathBuf],
-        cancellation: &crate::folder_scanner::ScanCancellation,
-    ) -> Result<Vec<crate::folder_scanner::FolderTimes>, crate::folder_scanner::FolderScanError>
-    {
-        crate::folder_scanner::OsDirectoryReader.folder_times(root, folders, cancellation)
-    }
-}
-
 /// A service watching one folder, with a scan of it that meets a full disk.
 async fn scan_on_a_full_disk() -> (TestService, TestScan, PathBuf, crate::ImportEvents) {
     let test = setup_import_service().await;
@@ -122,22 +94,9 @@ async fn scan_on_a_full_disk() -> (TestService, TestScan, PathBuf, crate::Import
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let (scan, events) = test.scan_with(
         Arc::new(crate::file_tag_reader::LoftyFileTagReader),
-        Arc::new(ListingOnFullDisk),
+        Arc::new(FailingListing(std::io::ErrorKind::StorageFull)),
     );
     (test, scan, root, events)
-}
-
-/// The class of the only watched folder's failed scan, as its status reads.
-async fn failed_scan_category(test: &TestService) -> bae_diagnostics::UiErrorCategory {
-    let statuses = test.tables().load_folder_scan_statuses().await.unwrap();
-    let [status] = <[_; 1]>::try_from(statuses).expect("one root is watched");
-    match status.status {
-        crate::FolderScanStatus::Failed {
-            error: bae_diagnostics::UiError::Diagnostic { category, .. },
-            ..
-        } => category,
-        other => panic!("the folder's scan failed: {other:?}"),
-    }
 }
 
 /// A scan that a full disk stops is stored with that class, so the folder's
@@ -463,7 +422,8 @@ async fn rescan_missing_root_fails_and_preserves_previous_candidates() {
     let crate::StoredScanOutcome::Failed { error } = stored_outcome(&test.db).await else {
         panic!("the failed pass stored its failure");
     };
-    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
+    let bae_diagnostics::UiError::Diagnostic { category, detail: error, .. } = error;
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::FolderScan);
     // The stored failure names the root that could not be read. Its reason is
     // the OS's own wording for an absent path ("No such file or directory" on
     // Unix, "The system cannot find the path specified" on Windows), so the
@@ -489,7 +449,8 @@ async fn a_failure_the_store_refuses_is_reported_as_a_bug() {
     let Err(ScanEnded::FailedUnstored(failure)) = scan.rescan(&root).await else {
         panic!("a missing root fails its scan, and the failure is not stored");
     };
-    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = failure.error;
+    let bae_diagnostics::UiError::Diagnostic { category, detail: error, .. } = failure.error;
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::FolderScan);
     assert!(error.contains(&root.to_string_lossy().into_owned()), "{error}");
 
     let reports = bugs.reports();
@@ -555,7 +516,8 @@ async fn a_first_scan_that_cannot_begin_shows_as_failed() {
     let crate::FolderScanStatus::Failed { error, on_network_volume } = status.status else {
         panic!("the folder's first scan failed");
     };
-    let bae_diagnostics::UiError::Diagnostic { detail: error, .. } = error;
+    let bae_diagnostics::UiError::Diagnostic { category, detail: error, .. } = error;
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::FolderScan);
     assert!(error.contains("the scan could not begin"), "{error}");
     assert_eq!(
         on_network_volume,

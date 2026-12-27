@@ -86,7 +86,7 @@ async fn the_scan_problems_badge_is_at_the_left_corner_in_hebrew(_cx: &mut TestA
     let mut state = menu_state(entries(0), complete());
     let failed = BridgeFolderScanStatus::Failed {
         error: BridgeError::diagnostic(
-            BridgeErrorCategory::Import,
+            BridgeErrorCategory::FolderScan,
             "The volume could not be reached.",
         ),
         on_network_volume: false,

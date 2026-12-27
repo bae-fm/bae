@@ -113,6 +113,12 @@ fn the_disk_full_class_reads_back_as_itself() {
 }
 
 #[test]
+fn the_folder_scan_class_reads_back_as_itself() {
+    let class = UiErrorCategory::FolderScan;
+    assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
+}
+
+#[test]
 fn the_no_catalog_asked_class_reads_back_as_itself() {
     let class = UiErrorCategory::NoCatalogAsked;
     assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);

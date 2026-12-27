@@ -111,6 +111,7 @@ impl FailureColumns {
             K::Storage
             | K::Import
             | K::ImportData
+            | K::FolderScan
             | K::UnreadablePicture
             | K::PersonLookupFailed
             | K::CatalogLookupFailed

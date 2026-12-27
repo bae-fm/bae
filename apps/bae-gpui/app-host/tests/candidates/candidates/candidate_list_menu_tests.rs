@@ -82,8 +82,8 @@ async fn a_scan_state_reaches_the_folders_line(_cx: &mut TestAppContext) {
 
     let failed = BridgeFolderScanStatus::Failed {
         error: BridgeError::diagnostic(
-            BridgeErrorCategory::DiskFull,
-            "No space left on device (os error 28)",
+            BridgeErrorCategory::FolderScan,
+            "Permission denied (os error 13)",
         ),
         on_network_volume: false,
     };
@@ -92,7 +92,7 @@ async fn a_scan_state_reaches_the_folders_line(_cx: &mut TestAppContext) {
     let line = stage.node("MenuItem", "Imports");
     assert_eq!(
         line["aria"]["description"],
-        "There is no space left. Free up some space.\nNo space left on device (os error 28)"
+        "bae could not read this folder.\nPermission denied (os error 13)"
     );
     stage.close();
 }

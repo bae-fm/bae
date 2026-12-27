@@ -511,7 +511,7 @@ async fn a_pass_failure_the_store_refused_is_held_until_the_next_pass() {
         tables.load_held_root_scans().await.unwrap().get(&root),
         Some(&HeldRootScan::UnstoredFailure(crate::folder_scan_status::UnstoredScanFailure {
             error: bae_diagnostics::UiError::diagnostic(
-                bae_diagnostics::UiErrorCategory::Import,
+                bae_diagnostics::UiErrorCategory::FolderScan,
                 "the disk is full"
             ),
             volume: crate::VolumeKind::Local,

@@ -152,6 +152,7 @@ impl From<UiError> for AutomationError {
             | UiErrorCategory::DatabaseDamaged => Self::Database(detail),
             UiErrorCategory::Import
             | UiErrorCategory::ImportData
+            | UiErrorCategory::FolderScan
             | UiErrorCategory::PersonLookupFailed { .. }
             | UiErrorCategory::CatalogLookupFailed { .. }
             | UiErrorCategory::CatalogAnswerUnreadable { .. }
