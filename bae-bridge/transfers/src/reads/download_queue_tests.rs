@@ -9,12 +9,12 @@ use bae_store::test_fixtures::*;
 use bae_transfers::tables::worker_moves;
 use bae_transfers::{DownloadRequest, Downloads, ReleaseQueueEntry};
 
-/// The key of the entry at `position`.
 /// A failure with `detail` as its causes.
 fn internal_failure(detail: &str) -> bae_diagnostics::UiError {
     bae_diagnostics::UiError::diagnostic(bae_diagnostics::UiErrorCategory::Internal, detail)
 }
 
+/// The key of the entry at `position`.
 async fn key_at(db: &Store, position: u64) -> Option<OrderKey> {
     download_key_at(db, position).await.unwrap()
 }

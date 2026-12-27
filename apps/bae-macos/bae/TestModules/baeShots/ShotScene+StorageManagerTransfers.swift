@@ -91,7 +91,7 @@ extension ShotScene {
         },
     ]
 
-    private static let connectionLost = .Diagnostic(
+    private static let connectionLost = BridgeError.Diagnostic(
         category: .network,
         detail: "The network connection was lost."
     )

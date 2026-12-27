@@ -78,7 +78,7 @@ extension ShotScene {
 
     /// The board's fifth release, Glass Harbor, whose pin failed.
     private static func pinFailedStage() -> ShotStage {
-        let error = .Diagnostic(
+        let error = BridgeError.Diagnostic(
             category: .network,
             detail: "The network connection was lost."
         )

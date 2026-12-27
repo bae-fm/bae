@@ -12,6 +12,12 @@ use bae_store::DbError;
 use bae_store::WriteContext;
 use bae_store::WriteStatements;
 
+/// What a failed entry's `category` and `error` columns store of `failure`.
+fn failure_columns(failure: &UiError) -> (String, &str) {
+    let UiError::Diagnostic { category, detail, .. } = failure;
+    (category_column(category.clone()), detail)
+}
+
 /// One queue's moves of its entries, each returning how many rows it changed.
 /// Only this crate can name this trait, so no other crate runs a queue's
 /// statements.
@@ -82,12 +88,8 @@ impl QueueWrites for DownloadRequest {
         release_id: &str,
         failure: &UiError,
     ) -> rusqlite::Result<usize> {
-        let UiError::Diagnostic { category, detail, .. } = failure;
-        sql.run(&FailDownloadParams {
-            release: release_id,
-            category: category_column(category.clone()),
-            error: detail,
-        })
+        let (category, error) = failure_columns(failure);
+        sql.run(&FailDownloadParams { release: release_id, category, error })
     }
 
     fn fail_active_on(
@@ -95,12 +97,8 @@ impl QueueWrites for DownloadRequest {
         release_id: &str,
         failure: &UiError,
     ) -> rusqlite::Result<usize> {
-        let UiError::Diagnostic { category, detail, .. } = failure;
-        sql.run(&FailActiveDownloadParams {
-            release: release_id,
-            category: category_column(category.clone()),
-            error: detail,
-        })
+        let (category, error) = failure_columns(failure);
+        sql.run(&FailActiveDownloadParams { release: release_id, category, error })
     }
 
     fn retry_all_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize> {
@@ -170,12 +168,8 @@ impl QueueWrites for OutputRequest {
         release_id: &str,
         failure: &UiError,
     ) -> rusqlite::Result<usize> {
-        let UiError::Diagnostic { category, detail, .. } = failure;
-        sql.run(&FailOutputParams {
-            release: release_id,
-            category: category_column(category.clone()),
-            error: detail,
-        })
+        let (category, error) = failure_columns(failure);
+        sql.run(&FailOutputParams { release: release_id, category, error })
     }
 
     fn fail_active_on(
@@ -183,12 +177,8 @@ impl QueueWrites for OutputRequest {
         release_id: &str,
         failure: &UiError,
     ) -> rusqlite::Result<usize> {
-        let UiError::Diagnostic { category, detail, .. } = failure;
-        sql.run(&FailActiveOutputParams {
-            release: release_id,
-            category: category_column(category.clone()),
-            error: detail,
-        })
+        let (category, error) = failure_columns(failure);
+        sql.run(&FailActiveOutputParams { release: release_id, category, error })
     }
 
     fn retry_all_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize> {

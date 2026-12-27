@@ -57,7 +57,11 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.PLAY_TRACK_FROM_MENU, 5, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
             WorkBudgets.FrameException(Interaction.PLAY_TRACK_NEXT, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.SET_PRIMARY_RELEASE, 5, MEASURED),
-            WorkBudgets.FrameException(AlbumPinInteraction.SHOW_ALBUM_PIN_FAILURE_DETAILS, 2, MEASURED),
+            WorkBudgets.FrameException(
+                AlbumPinInteraction.SHOW_ALBUM_PIN_FAILURE_DETAILS,
+                2,
+                DIALOG_THEN_THE_LIST_BEHIND_IT,
+            ),
             WorkBudgets.FrameException(Interaction.SHUFFLE_ALBUM, 5, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
             WorkBudgets.FrameException(Interaction.UNHEART_ALBUM, 4, MEASURED),
         )
