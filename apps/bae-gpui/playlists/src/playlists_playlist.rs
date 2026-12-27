@@ -88,9 +88,8 @@ where
         cx: &mut Context<Self>,
     ) -> Self {
         clear_picks_while_shown(&parts.ui, cx);
-        cx.observe_in(&parts.projections, window, |this, _, window, cx| {
+        cx.observe(&parts.projections, |this, _, cx| {
             this.follow_page(cx);
-            this.end_entry_drag_unless_yours(window, cx);
             cx.notify();
         })
         .detach();
@@ -150,13 +149,9 @@ where
         }
     }
 
-    /// A drag of an entry ends as soon as the playlist stops being the person's own, with no
-    /// pointer move or release to say so. GPUI lets go of the dragged copy, which puts the row
-    /// back.
-    fn end_entry_drag_unless_yours(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.yours && self.rows.values().any(|row| row.read(cx).lifted()) {
-            cx.stop_active_drag(window);
-        }
+    /// Whether the entries read under the head of a playlist of the person's own.
+    pub(crate) fn yours(&self) -> bool {
+        self.yours
     }
 
     /// The page's head and entries, once both are read and neither has failed.
@@ -364,7 +359,9 @@ where
                 let entry = self.shown_entries(cx)[index].clone();
                 let editing = self.editing();
                 let (parts, playlist) = (self.parts.clone(), self.playlist_id.clone());
-                let row = cx.new(|cx| PlaylistEntryView::new(parts, playlist, entry, editing, cx));
+                let page = cx.weak_entity();
+                let row =
+                    cx.new(|cx| PlaylistEntryView::new(parts, page, playlist, entry, editing, cx));
                 self.rows.insert(position_id.clone(), row.clone());
                 row
             }

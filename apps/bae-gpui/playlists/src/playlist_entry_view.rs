@@ -16,11 +16,11 @@ use bae_gpui_services::{
 use gpui::{
     div, prelude::FluentBuilder, AppContext, ClickEvent, Context, ElementId, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Window,
+    StatefulInteractiveElement, WeakEntity, Window,
 };
 use std::{cell::Cell, rc::Rc};
 
-use crate::{GpuiPlaylistPage, PlaylistParts};
+use crate::{playlists_playlist::GpuiPlaylistsPlaylist, GpuiPlaylistPage, PlaylistParts};
 
 /// The drag of one entry of a playlist.
 pub(crate) type EntryDrag = Rc<PlaylistEntryDragPayload>;
@@ -49,6 +49,8 @@ pub(crate) struct PlaylistEntryView<
     I: ImageCore,
 > {
     parts: PlaylistParts<H, C, E, I>,
+    /// The page that shows the row.
+    page: WeakEntity<GpuiPlaylistsPlaylist<H, C, E, I>>,
     playlist_id: String,
     entry: BridgePlaylistEntryRow,
     /// The entry's number, which its drag follows.
@@ -70,6 +72,7 @@ where
 {
     pub(crate) fn new(
         parts: PlaylistParts<H, C, E, I>,
+        page: WeakEntity<GpuiPlaylistsPlaylist<H, C, E, I>>,
         playlist_id: String,
         entry: BridgePlaylistEntryRow,
         editing: EntryEditing,
@@ -84,6 +87,7 @@ where
         let number = Rc::new(Cell::new(entry.number));
         Self {
             parts,
+            page,
             playlist_id,
             entry,
             number,
@@ -125,11 +129,6 @@ where
         if self.drawn.follow_rating(&self.parts.actions, &track.track_id, track.rating, cx) {
             cx.notify();
         }
-    }
-
-    /// Whether the row is being dragged.
-    pub(crate) fn lifted(&self) -> bool {
-        self.lifted
     }
 
     /// Play the playlist from this entry.
@@ -244,8 +243,8 @@ where
             ));
             let (row, anchor) = (cx.entity(), self.anchor.clone());
             let (actions, images) = (self.parts.actions.clone(), self.parts.images.clone());
-            let dragged = track.clone();
-            view.on_drag(drag, move |drag: &EntryDrag, grab, _, cx| {
+            let (dragged, page) = (track.clone(), self.page.clone());
+            view.on_drag(drag, move |drag: &EntryDrag, grab, window, cx| {
                 drag.take_hold(grab.y);
                 row.update(cx, |row, cx| {
                     row.lifted = true;
@@ -263,6 +262,18 @@ where
                         });
                     })
                     .detach();
+                    // The drag ends as soon as the playlist stops being the person's own, with
+                    // no pointer move or release to say so. The copy watches the page for that,
+                    // because the row it came from may have left the page. A released page has
+                    // nothing to watch.
+                    if let Some(page) = page.upgrade() {
+                        cx.observe_in(&page, window, |_, page, window, cx| {
+                            if !page.read(cx).yours() {
+                                cx.stop_active_drag(window);
+                            }
+                        })
+                        .detach();
+                    }
                     let hanging = (number.clone(), GpuiPlaylistPage::NUMBER_WIDTH);
                     TrackRowDragCopy::new(track, Some(hanging), width, actions, images)
                 })

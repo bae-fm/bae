@@ -430,11 +430,6 @@ impl Stage {
             .update(|window, _| window.painted_quads().iter().any(|quad| quad.background == veil))
     }
 
-    /// How many times the window paints `word`.
-    fn times(&mut self, word: &str) -> usize {
-        self.words().iter().filter(|painted| *painted == word).count()
-    }
-
     fn shown_error(&self) -> Option<String> {
         self.window.shown_error(&self.alert)
     }

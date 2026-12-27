@@ -15,7 +15,7 @@ async fn dragging_an_entry_draws_its_new_place_once(_cx: &mut TestAppContext) {
     stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
     assert!(stage.marks_a_place());
     // The dragged copy hangs the entry's number, as its row does.
-    assert_eq!(stage.times("3"), 2, "{:?}", stage.words());
+    assert_eq!(stage.window.times_painted("3"), 2, "{:?}", stage.words());
     assert!(stage.calls("move_entry").is_empty());
     stage.release("Drop it", above_the_first, 0);
     assert_eq!(
@@ -107,16 +107,33 @@ async fn a_playlist_that_stops_being_yours_mid_drag_takes_no_drop(_cx: &mut Test
     let above_the_first = stage.quarter(ENTRIES[0], 1.);
     stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
     assert!(stage.marks_a_place() && stage.lifts_a_row());
-    assert_eq!(stage.times("3"), 2, "{:?}", stage.words());
+    assert_eq!(stage.window.times_painted("3"), 2, "{:?}", stage.words());
     stage.reads.answer_head("playlist-1", Some(page(card(1, BridgeSharing::Private), false).head));
     stage.settle();
     // The drag is over: no line, no copy of the entry, and its row back in place.
     assert!(!stage.marks_a_place());
-    assert_eq!(stage.times("3"), 1, "{:?}", stage.words());
+    assert_eq!(stage.window.times_painted("3"), 1, "{:?}", stage.words());
     assert!(!stage.lifts_a_row());
     stage.release("Drop it", above_the_first, 0);
     assert!(stage.calls("move_entry").is_empty());
     assert!(stage.order(ENTRIES));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_dragged_entry_that_left_the_page_goes_when_the_playlist_stops_being_yours(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = Stage::page(OWN).await;
+    let above_the_first = stage.quarter(ENTRIES[0], 1.);
+    stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
+    stage.reads.answer_entries("playlist-1", Some(vec![entry(1), entry(2)]));
+    stage.settle();
+    // The row is gone, so the dragged copy alone hangs the number.
+    assert_eq!(stage.window.times_painted("3"), 1, "{:?}", stage.words());
+    stage.reads.answer_head("playlist-1", Some(page(card(1, BridgeSharing::Private), false).head));
+    stage.settle();
+    assert_eq!(stage.window.times_painted("3"), 0, "{:?}", stage.words());
     stage.finish();
 }
 
