@@ -11526,7 +11526,10 @@ display, so that a sheet or an alert larger than the window has room there.
 The Mac's pointer can rest over a leased display, so each window that a Mac
 interaction test opens over the fake core or hosts a component in answers that
 the pointer is outside it, and SwiftUI hovers none of its views. A test hovers a
-view through the view's own tracking, as it sends its own clicks.
+view through the view's own tracking, as it sends its own clicks. macOS hides
+the pointer of the whole Mac while someone types into a text field, another
+run's test included, and SwiftUI hovers no view while the pointer is hidden, so
+the Mac test host answers SwiftUI that the pointer shows.
 A Mac UI test passes the leased display to the bae it launches, and each window that
 bae opens (the main window, Settings and the Storage Manager) opens on that
 display, so no window of a UI test shows on the Mac's own screen. A debug build

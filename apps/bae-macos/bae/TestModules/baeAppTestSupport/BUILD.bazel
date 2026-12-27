@@ -46,6 +46,7 @@ bae_swift_test_library(
         "RunningApp.swift",
         "Settled.swift",
         "SheetSlide.swift",
+        "ShownPointer.swift",
         "SnapshotTestSupport+HostedWindow.swift",
         "SpringBegin+Known.swift",
         "SwitchedField.swift",

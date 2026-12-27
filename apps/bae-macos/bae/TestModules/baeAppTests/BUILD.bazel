@@ -21,6 +21,7 @@ bae_swift_test_library(
         "MainWindowSizeTests.swift",
         "NowPlayingBarOrderTests.swift",
         "SheetSlideTests.swift",
+        "ShownPointerTests.swift",
         "SortCriteriaRowTests.swift",
         "StorageManagerNoLibraryTests.swift",
         "TestPasteboardTests.swift",
