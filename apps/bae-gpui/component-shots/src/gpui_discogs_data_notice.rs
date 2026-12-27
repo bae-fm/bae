@@ -17,7 +17,7 @@ fn draw(width: Pixels, on_stage: bool) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let notice = GpuiDiscogsDataNotice {
         id: "discogs-data-notice".into(),
-        page: Some(url::Url::parse("https://www.discogs.com/release/1").expect("a fixed address")),
+        page: url::Url::parse("https://www.discogs.com/release/1").expect("a fixed address"),
         on_stage,
         theme,
         open: Rc::new(|_, _, _| {}),

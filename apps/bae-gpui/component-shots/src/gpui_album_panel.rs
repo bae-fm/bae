@@ -56,7 +56,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.album-panel.discogs-notice", |w, cx| {
         let notice = GpuiDiscogsDataNotice {
             id: "album-panel-discogs-data-notice".into(),
-            page: Some(url::Url::parse("https://www.discogs.com/release/1").expect("an address")),
+            page: url::Url::parse("https://www.discogs.com/release/1").expect("an address"),
             on_stage: false,
             theme: BaeShotLook::COMPONENT.theme(),
             open: Rc::new(|_, _, _| {}),

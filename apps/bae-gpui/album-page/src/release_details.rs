@@ -163,7 +163,7 @@ impl Content<'_> {
             .child(GpuiSiteLinks(links.collect()).element(theme))
             .children(details.head.discogs_page.clone().map(|page| GpuiDiscogsDataNotice {
                 id: "release-details-discogs-data-notice".into(),
-                page: Some(page),
+                page,
                 on_stage: false,
                 theme,
                 open: open_web_page,

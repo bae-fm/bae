@@ -700,7 +700,7 @@ where
         let discogs_notice = shown.release.discogs_page.clone().map(|page| {
             GpuiDiscogsDataNotice {
                 id: "album-panel-discogs-data-notice".into(),
-                page: Some(page),
+                page,
                 on_stage: false,
                 theme,
                 open: self.parts.open_web_page.clone(),
