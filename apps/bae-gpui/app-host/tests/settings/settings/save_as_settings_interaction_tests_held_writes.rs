@@ -772,6 +772,7 @@ async fn a_sheet_opened_again_marks_the_name_it_shows_once_refused(_cx: &mut Tes
         .allow_draws(2, "core's refusal and the field it marks");
     settings.interaction(budget, |_| line.release("rename_save_preset"));
 
+    assert_eq!(settings.writes("rename_save_preset"), [renaming("flac", "MP3")]);
     assert!(settings.window.alert_message().is_none());
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "MP3");
     assert!(settings.texts().contains(&"Another format has this name.".to_string()));
