@@ -1088,6 +1088,12 @@ reason = "Some editions of Windows lack Media Foundation, and AVFoundation is pa
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::replacing_a_list_with_no_rows_forgets_its_count",
+]
+reason = "The GPUI app keeps one list and replaces its reads, so the list itself forgets the old count, and the Mac app makes a new list, which starts with none, for each new request."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/sections_boxes/edge_snapping.rs::a_share_of_a_row_that_starts_between_two_pixels_starts_on_the_far_one",
     "apps/bae-gpui/app-host/tests/sections_boxes/edge_snapping.rs::an_icon_buttons_glyph_with_half_a_pixel_to_spare_starts_on_the_far_one",
     "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes.rs::dividers_snap_themed_thickness_at_fractional_scale",
@@ -1842,6 +1848,13 @@ reason = "macOS opens one copy of an app and hands it a second launch, and the W
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/src/launch_notice_tests.rs::closing_the_window_saves_the_dismissal_again",
+    "apps/bae-gpui/src/launch_notice_tests.rs::launch_close_says_a_dismissal_was_not_saved_and_then_closes",
+]
+reason = "Sparkle installs the Mac app's updates, and the Windows and Linux app shows its own notice of a failed update and saves that the person closed it."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/src/lib_tests.rs::appearance_preferences_default_a_missing_accent",
     "apps/bae-gpui/src/lib_tests.rs::appearance_preferences_report_an_unknown_accent",
 ]
@@ -1947,6 +1960,12 @@ tests = [
     "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_preserves_the_saved_frame_on_write_failure",
 ]
 reason = "UserDefaults takes a Mac window's frame with no failure to report, and the GPUI app writes the frame to a file."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_a_window_as_wide_as_a_scaled_display",
+]
+reason = "AppKit gives each display's place in whole points at every scale, and on Windows and Linux a scaled display's edges are fractions, at which a saved window's place rounds."
 
 [[one_app]]
 tests = [

@@ -96,16 +96,19 @@ async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-/// The pop-up of a FILE line reads what the line can play from while it is open, says that it is
-/// reading until core answers, and says so when the read fails.
-#[gpui::test]
-async fn the_audio_pop_up_reads_its_choices_while_it_is_open(_cx: &mut TestAppContext) {
-    let mut stage = over(sheet_sides()).await;
-    let open = |stage: &mut FolderStage| {
-        stage.window.input("Open the audio choices", |input| input.click("sheet-audio-disc.cue"));
-    };
+/// Opens the pop-up of the FILE line of [`sheet_sides`]' sheet.
+fn open_the_audio_pop_up(stage: &mut FolderStage) {
+    stage.window.input("Open the audio choices", |input| input.click("sheet-audio-disc.cue"));
+}
 
-    open(&mut stage);
+/// The pop-up of a FILE line reads what the line can play from as it opens, says that it is
+/// reading until core answers, and ends the read as it closes.
+#[gpui::test]
+async fn the_audio_pop_up_reads_its_choices_as_it_opens(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    assert!(stage.calls("subscribe_sheet_line_choices").is_empty(), "the pane reads no choices");
+
+    open_the_audio_pop_up(&mut stage);
     assert_eq!(stage.calls("subscribe_sheet_line_choices").len(), 1);
     assert!(stage.window.paints("Reading…"));
     answer_sheet_line(&mut stage);
@@ -113,12 +116,21 @@ async fn the_audio_pop_up_reads_its_choices_while_it_is_open(_cx: &mut TestAppCo
     assert!(stage.window.paints("Describes nothing"));
     stage.window.input("Escape", |input| input.visual.simulate_keystrokes("escape"));
 
-    // The read ended with its menu, so the menu opens another.
-    open(&mut stage);
+    // A read that ended answers no second menu, so this one opens its own.
+    open_the_audio_pop_up(&mut stage);
     assert_eq!(stage.calls("subscribe_sheet_line_choices").len(), 2);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_audio_pop_up_says_that_its_read_failed(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    open_the_audio_pop_up(&mut stage);
+
     stage.window.app.counted(read_failure("Core cannot read the choices"), |_| {
         stage.candidates.sheet_lines.fail(unreadable());
     });
+
     assert!(stage.window.paints("Could not read your library"));
     stage.window.input("Choose Details…", |input| input.click("menu-line-1"));
     assert_eq!(stage.errors.borrow().len(), 1);

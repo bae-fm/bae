@@ -532,6 +532,126 @@ extension MediaControlServiceTests {
     }
 }
 
+extension MediaControlServiceTests {
+    /// Core tells the line and the value that says the track loads on separate
+    /// reads, so the line of a reload can arrive first. Core tells that line
+    /// once.
+    @Test("a reload's line can arrive before the value that says it loads")
+    func aReloadsLineCanArriveBeforeTheValueThatSaysItLoads() {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        infoCenter.nowPlayingInfo = nil
+        defer { infoCenter.nowPlayingInfo = nil }
+        let clock = TestClock()
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
+
+        service.applyMedia(
+            .library(state: pausedState(trackId: "track-1")),
+            images: noArt
+        )
+        service.applyTimeline(
+            libraryTimeline(
+                trackId: "track-1",
+                positionMs: 60_000,
+                moving: false
+            )
+        )
+        clock.advance(ms: 1_000)
+        service.applyMedia(
+            .library(state: loadingState(trackId: "track-1")),
+            images: noArt
+        )
+
+        #expect(elapsedSeconds == 60.0)
+    }
+
+    /// A track stopped and played again: the new play's line can arrive before
+    /// the value that says playback stopped.
+    @Test(
+        "a new play's line can arrive before the value that says playback stopped"
+    )
+    func aNewPlaysLineCanArriveBeforeTheValueThatSaysPlaybackStopped() {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        infoCenter.nowPlayingInfo = nil
+        defer { infoCenter.nowPlayingInfo = nil }
+        let clock = TestClock()
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
+
+        service.applyMedia(
+            .library(state: playingState(trackId: "track-1")),
+            images: noArt
+        )
+        service.applyTimeline(
+            libraryTimeline(trackId: "track-1", positionMs: 60_000)
+        )
+        clock.advance(ms: 1_000)
+        service.applyTimeline(
+            libraryTimeline(
+                trackId: "track-1",
+                positionMs: 0,
+                moving: false,
+                atMs: 1_000
+            )
+        )
+        service.applyMedia(.library(state: .stopped), images: noArt)
+        service.applyMedia(
+            .library(state: loadingState(trackId: "track-1")),
+            images: noArt
+        )
+
+        #expect(elapsedSeconds == 0.0)
+    }
+
+    /// The system's media controls show the track with no picture.
+    @Test("a cover that cannot be read leaves Now Playing with no picture")
+    func aCoverThatCannotBeReadIsNoMediaSessionError() async throws {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        infoCenter.nowPlayingInfo = nil
+        defer { infoCenter.nowPlayingInfo = nil }
+        let images = ImageStore(fetchLibraryImageBytes: { _, _ in
+            throw CoverRefused()
+        })
+        let service = MediaControlService(now: TestClock().now)
+
+        service.applyMedia(
+            .library(
+                state: .playing(
+                    track: nowPlayingTrack(
+                        trackId: "track-1",
+                        coverImage: BridgeImageRef(
+                            id: "release-1",
+                            version: "1",
+                            imageType: .cover
+                        )
+                    )
+                )
+            ),
+            images: images
+        )
+        await service.artworkTask.latest?.value
+
+        #expect(
+            infoCenter.nowPlayingInfo?[MPMediaItemPropertyTitle] as? String
+                == "Track Title"
+        )
+        #expect(infoCenter.nowPlayingInfo?[MPMediaItemPropertyArtwork] == nil)
+    }
+}
+
+private struct CoverRefused: Error {}
+
+private func loadingState(trackId: String) -> BridgePlaybackValueState {
+    .loading(
+        track: .prepared(track: nowPlayingTrack(trackId: trackId)),
+        waitsOnStorage: false
+    )
+}
+
 /// A clock that moves only when a test moves it, so the elapsed time Now
 /// Playing is given can be compared exactly.
 private final class TestClock: @unchecked Sendable {

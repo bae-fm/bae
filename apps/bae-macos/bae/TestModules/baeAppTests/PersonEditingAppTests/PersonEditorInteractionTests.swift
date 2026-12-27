@@ -617,6 +617,24 @@ extension PersonEditorInteractionTests {
         }
     }
 
+    /// A person who links no record has no source rows, and the arrow keys
+    /// move over none.
+    @Test("The arrow keys pass over a source menu with no rows")
+    func theArrowKeysPassOverASourceMenuWithNoRows() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            try run.press(try run.popUp(showing: "Wikipedia", in: editor))
+            try await run.settled("the menu to list no source") {
+                OpenMenu.lines()?.isEmpty == true
+            }
+            for key: HostedInput.Key in [.downArrow, .upArrow] {
+                try HostedInput.dispatch(key, in: editor)
+                try await run.settled()
+                #expect(OpenMenu.lines()?.isEmpty == true)
+            }
+            try HostedMenus.close()
+        }
+    }
+
     @Test("A late answer with the English bio's sources changes nothing")
     func aChangeOfLanguageLeavesALateSourceAnswerUnshown() async throws {
         @Sendable

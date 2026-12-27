@@ -5,7 +5,7 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{bridge_words::FactList, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::{
     pop_up_entries, GpuiMenuItem, MenuDetail, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
-    MenuSubmenu, PopUpChoose, PopUpEntry, PopUpOption,
+    MenuSubmenu, PopUpChoose, PopUpEntry, PopUpOption, PresentationId,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, size, Bounds, Modifiers, MouseButton, Pixels, Point, TestAppContext};
@@ -654,6 +654,65 @@ async fn a_submenu_the_pointer_opens_highlights_no_line_until_a_key(_cx: &mut Te
     assert!(stage.answers().is_empty());
     stage.input("Choose the line in the submenu", |window| window.shortcut("enter"));
     assert_eq!(stage.answers(), ["Inside"]);
+    stage.finish();
+}
+
+/// Shows `entries` in place of the lines of the open menu `id`.
+fn show(stage: &mut Fixture, id: PresentationId, entries: Vec<MenuEntry>) {
+    stage.update(|stage, _, cx| {
+        let menu = stage.stack.read(cx).menu(id).expect("the menu is open");
+        menu.update(cx, |menu, cx| menu.show(entries, cx));
+    });
+}
+
+#[gpui::test]
+async fn a_submenu_a_key_opened_highlights_the_first_choice_that_arrives(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let menu = |inside: &[&str], off: bool| {
+        let lines = inside.iter().map(|title| {
+            MenuEntry::Item(GpuiMenuItem::new(title.to_string(), |_, _| {}).enabled(!off))
+        });
+        vec![submenu("More", lines.collect())]
+    };
+    let id = stage.menu_under_opener(menu(&["Reading"], true));
+    stage.keys("down");
+    stage.keys("right");
+    let more = stage.node("MenuItem", "More").expect("the submenu's line is in the tree");
+    assert_eq!(more["aria"]["selected"], true);
+
+    show(&mut stage, id, menu(&["First", "Second"], false));
+    assert!(stage.highlighted("First"));
+
+    stage.keys("down");
+    show(&mut stage, id, menu(&["Second", "Third"], false));
+    assert!(stage.highlighted("Second"), "the highlight stays on its line");
+
+    show(&mut stage, id, menu(&["Reading"], true));
+    assert!(!stage.highlighted("Reading"));
+    show(&mut stage, id, menu(&["Fourth", "Fifth"], false));
+    assert!(stage.highlighted("Fourth"), "the highlight passes to the first choice");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_tall_submenu_scrolls_to_the_first_choice_that_arrives(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let menu = |refused: usize, choice: Option<&str>| {
+        let refused = (0..refused).map(|file| {
+            MenuEntry::Item(GpuiMenuItem::new(format!("File {file}"), |_, _| {}).enabled(false))
+        });
+        let choice =
+            choice.map(|title| MenuEntry::Item(GpuiMenuItem::new(title.to_string(), |_, _| {})));
+        vec![submenu("More", refused.chain(choice).collect())]
+    };
+    let id = stage.menu_under_opener(menu(1, None));
+    stage.keys("down");
+    stage.keys("right");
+
+    show(&mut stage, id, menu(200, Some("Last")));
+    assert!(stage.highlighted("Last"));
+    let (face, line) = (stage.bounds("menu-face-1"), stage.bounds("menu-line-200"));
+    assert!(line.is_contained_within(&face), "{line:?} is outside {face:?}");
     stage.finish();
 }
 
