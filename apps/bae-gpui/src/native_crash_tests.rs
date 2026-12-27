@@ -168,9 +168,9 @@ fn the_crash_database_is_a_folder_in_local_app_data() {
 }
 
 #[cfg(unix)]
-const NO_DATABASE_PARENT: &str = "Could not find the home directory for crash reports";
+const NO_DATABASE_PARENT: &str = "The environment variable HOME names no absolute path";
 #[cfg(windows)]
-const NO_DATABASE_PARENT: &str = "Could not find the local app data directory for crash reports";
+const NO_DATABASE_PARENT: &str = "The environment variable LOCALAPPDATA names no absolute path";
 
 #[test]
 fn a_relative_parent_folder_has_no_crash_database() {

@@ -8,6 +8,7 @@ mod application_services;
 mod avatar_button;
 mod companion_root;
 pub mod diagnostics;
+pub mod environment_directory;
 mod gpui_main_window;
 pub mod instance;
 mod launch_notice;

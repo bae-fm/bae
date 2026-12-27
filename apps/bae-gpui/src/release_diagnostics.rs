@@ -1,6 +1,9 @@
 use std::{env, ffi::OsString, io, path::PathBuf};
 
-use bae_gpui::diagnostics::{self, BugEvent, CrashBuild, CrashCapture};
+use bae_gpui::{
+    diagnostics::{self, BugEvent, CrashBuild, CrashCapture},
+    environment_directory::required_directory,
+};
 
 use crate::native_capture::Session;
 
@@ -37,11 +40,7 @@ impl CrashCapture for Session {
 
 #[cfg(target_os = "linux")]
 pub(super) fn crash_database(home: Option<OsString>) -> io::Result<PathBuf> {
-    let directory = home
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .ok_or_else(|| io::Error::other("Could not find the home directory for crash reports"))?
-        .join(".bae-crashes");
+    let directory = required_directory(DATABASE_PARENT, home)?.join(".bae-crashes");
     bae_gpui::private_directory::open(&directory)?;
     Ok(directory)
 }
@@ -49,13 +48,7 @@ pub(super) fn crash_database(home: Option<OsString>) -> io::Result<PathBuf> {
 #[cfg(windows)]
 #[expect(clippy::disallowed_methods, reason = "the crash database is outside the library")]
 pub(super) fn crash_database(local_app_data: Option<OsString>) -> io::Result<PathBuf> {
-    let directory = local_app_data
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .ok_or_else(|| {
-            io::Error::other("Could not find the local app data directory for crash reports")
-        })?
-        .join("bae-crashes");
+    let directory = required_directory(DATABASE_PARENT, local_app_data)?.join("bae-crashes");
     // Local AppData supplies the user's private access control list.
     std::fs::create_dir_all(&directory)?;
     Ok(directory)

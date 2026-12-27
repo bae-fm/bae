@@ -8,6 +8,7 @@ use std::{env, io, path::PathBuf, process::ExitCode, rc::Rc};
 use bae_gpui::instance::dev_reset_profile;
 use bae_gpui::{
     diagnostics::{self, DatadogStamps},
+    environment_directory::{named_directory, required_directory},
     instance::{launch, Edition, Launch, LaunchError, OpenRequest},
     ApplicationServices, FirstRequest,
 };
@@ -203,26 +204,14 @@ fn load_appearance(edition: Edition) -> io::Result<GpuiAppearancePreferences> {
 
 fn home_directory() -> io::Result<PathBuf> {
     let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute()).ok_or_else(|| {
-        io::Error::new(
-            io::ErrorKind::NotFound,
-            format!("Could not find the home directory in {variable}"),
-        )
-    })
+    required_directory(variable, env::var_os(variable))
 }
 
 fn config_directory(edition: &str) -> io::Result<PathBuf> {
-    let absolute_env =
-        |variable| env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute());
     let config = match env::consts::OS {
-        "windows" => absolute_env("APPDATA").ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                "Could not find the app configuration directory in APPDATA",
-            )
-        })?,
+        "windows" => required_directory("APPDATA", env::var_os("APPDATA"))?,
         "macos" => home_directory()?.join("Library").join("Application Support"),
-        _ => match absolute_env("XDG_CONFIG_HOME") {
+        _ => match named_directory(env::var_os("XDG_CONFIG_HOME")) {
             Some(config) => config,
             None => home_directory()?.join(".config"),
         },
