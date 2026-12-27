@@ -49,18 +49,37 @@ fn only_an_untouched_recorded_set_reads_as_unchanged() {
         )]
     };
     let untouched = recorded(&album);
-    assert_eq!(changed_directories(&untouched), Some(Vec::new()));
+    assert_eq!(changed_directories(&untouched, &Default::default()), Some(Vec::new()));
 
-    assert_eq!(changed_directories(&[]), None, "nothing recorded is not an answer");
+    assert_eq!(
+        changed_directories(&[], &Default::default()),
+        None,
+        "nothing recorded is not an answer"
+    );
     let gone = temp.path().join("Gone");
     assert_eq!(
-        changed_directories(&[(gone.clone(), 0)]),
+        changed_directories(&[(gone.clone(), 0)], &Default::default()),
         Some(vec![gone]),
         "a directory that is gone is a change"
     );
     assert_eq!(
-        changed_directories(&[(album.clone(), 1)]),
+        changed_directories(&[(album.clone(), 1)], &Default::default()),
         Some(vec![album]),
         "an mtime that does not match is a change"
     );
+}
+
+/// A check that is cancelled reads no further directory and answers nothing,
+/// so a stop waits for the read under way alone.
+#[test]
+fn a_cancelled_check_of_a_folder_answers_nothing() {
+    let temp = TestFolder::new();
+    let modified = directory_modified_at(temp.path()).expect("the folder has an mtime");
+    let recorded = vec![(temp.path().to_path_buf(), modified)];
+    let stop = tokio_util::sync::CancellationToken::new();
+    assert_eq!(changed_directories(&recorded, &stop), Some(Vec::new()));
+
+    stop.cancel();
+
+    assert_eq!(changed_directories(&recorded, &stop), None);
 }

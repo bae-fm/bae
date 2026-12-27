@@ -35,6 +35,9 @@ pub(super) struct ActiveRoots {
     removal_completions: mpsc::UnboundedSender<RootRemovalCompletion>,
     folder_state_commit: crate::FolderStateCommit,
     next_removal_id: u64,
+    /// Cancelled as the service stops, which gives up each wait of a removal
+    /// that has not begun writing and ends the checks of network folders.
+    stopping: tokio_util::sync::CancellationToken,
     /// What a removal runs under, so one that panics ends.
     diagnostics: bae_diagnostics::Diagnostics,
     /// Each root's last pass failure that its scan could not store, until
@@ -221,6 +224,7 @@ impl ActiveRoots {
             removal_completions,
             folder_state_commit,
             next_removal_id: 0,
+            stopping: Default::default(),
             diagnostics,
             unstored_failures: HashMap::new(),
             tables,
@@ -530,6 +534,7 @@ impl ActiveRoots {
         let panicked_completions = completions.clone();
         let task_roots = roots.clone();
         let task_parent = parent.clone();
+        let stopping = self.stopping.clone();
         // A removal that panics ends as one that failed: its callers hear why,
         // and the roots it held are read again.
         let task = self.diagnostics.spawn_reported(
@@ -542,8 +547,13 @@ impl ActiveRoots {
                     scans,
                     backend.as_ref(),
                     commit,
+                    &stopping,
                 )
                 .await;
+                // The stop gave it up: the stop answers its callers.
+                let Some(result) = result else {
+                    return;
+                };
                 if completions.send(RootRemovalCompletion { id, result }).is_err() {
                     debug!("folder scan coordinator ended before removal completion");
                 }
@@ -661,8 +671,15 @@ impl ActiveRoots {
         self.removals.get(&id).map_or_else(|| missing_removal(id), |removal| removal.busy(path))
     }
 
+    /// What is cancelled as the service stops, for work the coordinator
+    /// starts beside the passes and removals.
+    pub(super) fn stopping(&self) -> tokio_util::sync::CancellationToken {
+        self.stopping.clone()
+    }
+
     /// Cancel every pass without waiting for it.
     pub(super) fn cancel_scans(&self) {
+        self.stopping.cancel();
         for activity in self.roots.values() {
             if let RootActivity::Scanning(schedule) = activity {
                 schedule.scan.cancel();
@@ -671,8 +688,10 @@ impl ActiveRoots {
     }
 
     /// Stop everything and wait for it, telling every waiter the service
-    /// stopped. Every pass is cancelled before any is waited on.
+    /// stopped. Every pass is cancelled, and every removal that has not begun
+    /// writing given up, before any is waited on.
     pub(super) async fn shutdown(&mut self) {
+        self.stopping.cancel();
         for activity in self.roots.values_mut() {
             let RootActivity::Scanning(schedule) = activity else {
                 continue;

@@ -577,12 +577,13 @@ async fn a_pass_records_the_directories_it_read() {
             .into_iter()
             .collect::<Vec<_>>()
     );
-    assert_eq!(crate::volume::changed_directories(&recorded), Some(Vec::new()));
+    let stop = Default::default();
+    assert_eq!(crate::volume::changed_directories(&recorded, &stop), Some(Vec::new()));
 
     // And a file written into one of them is a change the check reports, in
     // that directory and nowhere else.
     test.temp.write(album.join("02.flac"), flac());
-    assert_eq!(crate::volume::changed_directories(&recorded), Some(vec![album.clone()]));
+    assert_eq!(crate::volume::changed_directories(&recorded, &stop), Some(vec![album.clone()]));
 }
 
 /// A store file coven could not read or keep is the disk's failure, so the

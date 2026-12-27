@@ -390,6 +390,7 @@ async fn a_network_check_that_cannot_read_the_last_scan_reports_the_failure() {
         &coven::FileBudget::for_test(),
         &root_path("/music"),
         &diagnostics,
+        Default::default(),
     )
     .await;
 

@@ -9886,7 +9886,9 @@ gives up each identification whose answer is not yet being written, it cancels
 the lookups of each typed search, it gives up each release, album or cover a
 person picked that bae is still reading from its catalog, and it cancels each
 import that has not begun writing its release, as *Cancel all* does (§3.7). An
-import that is writing its release finishes the write. A close the app shows reports each step as it starts: stopping the desktop's
+import that is writing its release finishes the write. A removal of a watched
+folder that has not begun writing is given up, and the folder stays watched. A
+close the app shows reports each step as it starts: stopping the desktop's
 servers, stopping playback, stopping identification and import, stopping sync
 once its running pass ends, ending the library's background work, and closing
 the store. The apps name each step and indicate progress while it runs.

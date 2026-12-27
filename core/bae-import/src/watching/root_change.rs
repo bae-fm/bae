@@ -170,8 +170,9 @@ pub(super) fn network_changes(
     root: &Path,
     recorded: &[(PathBuf, i64)],
     lease: &coven::FileLease,
+    stop: &tokio_util::sync::CancellationToken,
 ) -> Option<Vec<PathBuf>> {
-    let moved = changed_directories(recorded)?;
+    let moved = changed_directories(recorded, stop)?;
     let mut changes = Vec::new();
     for directory in moved {
         if directory != root {

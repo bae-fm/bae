@@ -194,7 +194,8 @@ pub(super) enum NetworkCheck {
     /// the whole folder has to be read.
     Moved(Option<Vec<PathBuf>>),
     /// The check ended unfinished: its runtime is shutting down under it, or
-    /// it could not read what the last scan saw.
+    /// it could not read what the last scan saw. A stop of the coordinator
+    /// cuts a check short too, and then nothing takes its answer.
     Unfinished,
 }
 
@@ -487,6 +488,7 @@ impl Coordinator {
         let tables = self.tables.clone();
         let files = self.files.clone();
         let diagnostics = self.diagnostics.clone();
+        let stop = self.active_roots.stopping();
         let answer = self.checked_tx.clone();
         let panicked_answer = self.checked_tx.clone();
         let checked_root = root.clone();
@@ -497,7 +499,7 @@ impl Coordinator {
             "check a network folder",
             async move {
                 let found =
-                    check_network_folder(&tables, &files, &checked_root, &diagnostics).await;
+                    check_network_folder(&tables, &files, &checked_root, &diagnostics, stop).await;
                 if answer.send((checked_root, found)).is_err() {
                     debug!("folder scan coordinator ended before a check landed");
                 }
@@ -518,6 +520,7 @@ async fn check_network_folder(
     files: &coven::FileBudget,
     root: &Path,
     diagnostics: &bae_diagnostics::Diagnostics,
+    stop: tokio_util::sync::CancellationToken,
 ) -> NetworkCheck {
     let recorded = match tables.load_folder_scan_directories(root).await {
         Ok(recorded) => recorded,
@@ -534,7 +537,7 @@ async fn check_network_folder(
     let lease = bae_store::lease_one(files).await;
     let changes = match diagnostics
         .blocking("check a network folder", move || {
-            network_changes(&checked_root, &recorded, &lease)
+            network_changes(&checked_root, &recorded, &lease, &stop)
         })
         .await
     {

@@ -581,3 +581,28 @@ async fn a_pass_end_the_store_will_not_hold_fails_its_waiters() {
     assert!(answer.as_ref().is_err_and(|error| error.contains("the disk is full")), "{answer:?}");
     harness.shutdown().await;
 }
+
+/// A shutdown waits for no removal that has not begun writing: the removal
+/// waiting its turn to write is given up, its caller hears the service
+/// stopped, and the folder stays watched.
+#[tokio::test]
+async fn coordinator_shutdown_gives_up_a_removal_that_has_not_begun_writing() {
+    let harness = CoordinatorHarness::new().await;
+    let commit = harness.folder_state_commit.lock("hold for a test").await;
+    let (completion, result) = tokio::sync::oneshot::channel();
+    harness
+        .commands
+        .send(WatcherCommand::Remove { roots: vec![root_path("/music")], parent: None, completion })
+        .unwrap();
+    tokio::time::timeout(HANG_GUARD, harness.folder_state_commit.waiting_reaches(1))
+        .await
+        .expect("the removal waits its turn to write");
+
+    tokio::time::timeout(HANG_GUARD, harness.shutdown())
+        .await
+        .expect("the shutdown waits for no removal that has written nothing");
+
+    assert_eq!(result.await.unwrap(), Err("folder scan service stopped".to_string()));
+    assert_eq!(harness.removal_backend.calls.lock().unwrap().as_slice(), ["uninstall"]);
+    drop(commit);
+}

@@ -5,13 +5,19 @@
 use super::*;
 
 /// Stop watching `roots`, watching `parent` in their place when given.
+///
+/// `None` when `stopping` was cancelled while the removal waited its turn to
+/// write: it then stores nothing, and the watches it took down end with the
+/// watcher. The passes it waits out first are cancelled already, and what
+/// they still do is write.
 pub(super) async fn run_root_removal(
     roots: &[PathBuf],
     parent: Option<&Path>,
     scans: Vec<RootScanTask>,
     backend: &dyn RootRemovalBackend,
     folder_state_commit: crate::FolderStateCommit,
-) -> RootRemovalResult {
+    stopping: &tokio_util::sync::CancellationToken,
+) -> Option<RootRemovalResult> {
     let described = describe(roots, parent);
     // Each pass is waited out, however it ended: one that panicked was
     // reported where it ran, and installs no more watches.
@@ -25,26 +31,25 @@ pub(super) async fn run_root_removal(
             Err(error) => {
                 let error =
                     format!("could not remove folder watch for {}: {error}", root.display());
-                return RootRemovalResult::Failed(
+                return Some(RootRemovalResult::Failed(
                     restore_watches(backend, &uninstalled, error).await,
-                );
+                ));
             }
         }
     }
-    let commit = folder_state_commit
-        .lock(match parent {
-            None => "remove a watched folder",
-            Some(_) => "watch a folder in place of the watched folders inside it",
-        })
-        .await;
-    match backend.remove_durable_roots(roots, parent).await {
+    let turn = folder_state_commit.lock(match parent {
+        None => "remove a watched folder",
+        Some(_) => "watch a folder in place of the watched folders inside it",
+    });
+    let commit = stopping.run_until_cancelled(turn).await?;
+    Some(match backend.remove_durable_roots(roots, parent).await {
         Ok(removed) => RootRemovalResult::Removed { commit, removed },
         Err(error) => {
             drop(commit);
             let error = format!("could not remove {described}: {error}");
             RootRemovalResult::Failed(restore_watches(backend, &uninstalled, error).await)
         }
-    }
+    })
 }
 
 /// What a removal changes, in words for its errors.
