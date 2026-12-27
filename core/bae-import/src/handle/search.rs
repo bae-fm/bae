@@ -3,6 +3,42 @@ use crate::candidate_search::SearchRun;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::search::SearchQuery;
+use std::sync::Mutex;
+use tokio_util::sync::CancellationToken;
+
+/// The typed search each candidate's lookups answer, and the token that ends
+/// them: one search per candidate at a time, so a newer one's token takes the
+/// place of the older one's, which is cancelled.
+#[derive(Clone, Default)]
+pub(super) struct SearchLookups(
+    Arc<Mutex<HashMap<crate::CandidateKey, (SearchRun, CancellationToken)>>>,
+);
+
+impl SearchLookups {
+    /// The token the lookups of `key`'s search `run` watch, made by `token`
+    /// for the first of them, or `None` when a newer search of `key` has
+    /// replaced it.
+    fn of_run(
+        &self,
+        key: &crate::CandidateKey,
+        run: SearchRun,
+        token: impl FnOnce() -> CancellationToken,
+    ) -> Option<CancellationToken> {
+        let mut searches = self.0.lock().expect("search lookups lock poisoned");
+        if let Some((current, stop)) = searches.get(key) {
+            if current.number() == run.number() {
+                return Some(stop.clone());
+            }
+            if current.number() > run.number() {
+                return None;
+            }
+            stop.cancel();
+        }
+        let stop = token();
+        searches.insert(key.clone(), (run, stop.clone()));
+        Some(stop)
+    }
+}
 
 /// Search results grouped by release group, with the per-release library dupe
 /// statuses the UI looks up by release id.
@@ -65,7 +101,9 @@ impl ImportServiceHandle {
     }
 
     /// Run one source's part of a search and land it on the search's run,
-    /// which takes it only while that part is still searching.
+    /// which takes it only while that part is still searching. A newer search
+    /// of the candidate and the service's stop give the lookup up, and then
+    /// nothing lands; the stop waits for a landing under way.
     fn spawn_source_search(
         &self,
         candidate_key: crate::CandidateKey,
@@ -73,16 +111,20 @@ impl ImportServiceHandle {
         source: LookupCatalog,
         run: SearchRun,
     ) {
+        let Some(stop) = self.searches.of_run(&candidate_key, run, || self.tasks.stop_token())
+        else {
+            debug!("{candidate_key}'s search was replaced before {} was asked", source.as_str());
+            return;
+        };
         let catalogs = self.services.catalogs.clone();
         let tables = self.services.tables.clone();
         let diagnostics = self.services.diagnostics.clone();
-        self.services.diagnostics.spawn_reported(
-            &self.runtime_handle,
+        let started = self.tasks.spawn_to_end(
             "search one source",
             async move {
                 // A lookup that panics lands as failed, so its source stops
                 // showing a search under way.
-                let found = match bae_util::task_failure::caught("ask one source a search", async {
+                let lookup = bae_util::task_failure::caught("ask one source a search", async {
                     let session = catalogs.search_session(source).await.map_err(|error| {
                         crate::ImportError::from(error).failure(&format!(
                             "asking {} a search for {:?}",
@@ -97,9 +139,11 @@ impl ImportServiceHandle {
                         CallClass::AWAITED,
                     )
                     .await
-                })
-                .await
-                {
+                });
+                let Some(looked_up) = stop.run_until_cancelled(lookup).await else {
+                    return;
+                };
+                let found = match looked_up {
                     Ok(found) => found,
                     Err(failed) => {
                         Err(bae_catalogs::Failure::Internal(diagnostics.panicked(failed).into()))
@@ -110,6 +154,9 @@ impl ImportServiceHandle {
             // The landing is what panicked, so nothing is left to land.
             |_| {},
         );
+        if let Err(closed) = started {
+            debug!("{closed}");
+        }
     }
 
     /// Ask one source a typed query, check library status, and bundle the

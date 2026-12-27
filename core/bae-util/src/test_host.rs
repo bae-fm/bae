@@ -20,6 +20,8 @@ struct FakeState {
     /// While set, a request containing any of the needles waits here after
     /// recording itself.
     gate: Option<(Vec<String>, Arc<tokio::sync::Semaphore>)>,
+    /// The targets of held requests whose client closed its connection.
+    abandoned: Vec<String>,
 }
 
 impl FakeHost {
@@ -102,6 +104,25 @@ impl FakeHost {
         }
     }
 
+    /// Wait until the clients of `count` held requests containing `needle`
+    /// have closed their connections, failing the test if they never do.
+    pub async fn wait_for_abandoned(&self, needle: &str, count: usize) {
+        let mut arrivals = self.arrivals.subscribe();
+        let abandoned = || {
+            let state = self.state.lock().unwrap();
+            state.abandoned.iter().filter(|target| target.contains(needle)).count()
+        };
+        if tokio::time::timeout(
+            crate::test_channels::HANG_GUARD,
+            arrivals.wait_for(|_| abandoned() >= count),
+        )
+        .await
+        .is_err()
+        {
+            panic!("no client gave up a held request containing {needle:?} (wanted {count})");
+        }
+    }
+
     /// Every request target received so far, in arrival order.
     pub fn requests(&self) -> Vec<String> {
         self.state.lock().unwrap().requests.clone()
@@ -174,8 +195,24 @@ async fn serve_one(
         // The hold ends by closing the semaphore, which ends every wait, so
         // no release can be missed; a permit lets one request through and is
         // spent on it.
-        if let Ok(permit) = gate.acquire().await {
-            permit.forget();
+        // A client that closes its connection while held has given its
+        // request up: a read ends then, and the client sends nothing else.
+        let mut rest = [0u8; 1];
+        tokio::select! {
+            biased;
+            permit = gate.acquire() => {
+                if let Ok(permit) = permit {
+                    permit.forget();
+                }
+            }
+            read = stream.read(&mut rest) => {
+                if matches!(read, Ok(0) | Err(_)) {
+                    state.lock().unwrap().abandoned.push(target);
+                    // The waits on the host's requests look again.
+                    arrivals.send_modify(|_| {});
+                    return;
+                }
+            }
         }
     }
 

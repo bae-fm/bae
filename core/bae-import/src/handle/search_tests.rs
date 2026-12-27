@@ -110,3 +110,54 @@ async fn the_row_holding_the_linked_release_reads_as_chosen() {
         .unwrap();
     fixture.await_search_cards(&key, |groups| chosen_rows(groups) == rows(true)).await;
 }
+
+/// Starts a typed search of `key` for `album`.
+async fn search_for(fixture: &Fixture, key: &crate::CandidateKey, album: &str) {
+    fixture
+        .import
+        .start_candidate_search(
+            key.clone(),
+            SearchQuery::General { artist: "Artist".to_string(), album: album.to_string() },
+        )
+        .await
+        .unwrap();
+}
+
+/// A fixture with one candidate whose typed searches the catalog holds
+/// unanswered.
+async fn held_search(name: &str) -> (Fixture, crate::CandidateKey) {
+    let fixture = Fixture::new(name).await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.provider.route("/release?", 200, mb_search_json("mb-typed", "rg-typed"));
+    fixture.scan(1).await;
+    fixture.provider.hold("/release?");
+    (fixture, crate::CandidateKey::folder(&dir))
+}
+
+/// A stop of the import service waits for no catalog's answer to a typed
+/// search: it cancels the lookups under way, and each is gone when it returns.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_cancels_a_typed_searchs_lookups() {
+    let (fixture, key) = held_search("search-stop").await;
+    search_for(&fixture, &key, "Album").await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+
+    let stopping = fixture.import.clone();
+    bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+
+    fixture.provider.wait_for_abandoned("/release?", 1).await;
+}
+
+/// A search that replaces another cancels the other's lookups.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_search_that_replaces_another_cancels_its_lookups() {
+    let (fixture, key) = held_search("search-replaced").await;
+    search_for(&fixture, &key, "Album").await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+
+    search_for(&fixture, &key, "Other Album").await;
+
+    fixture.provider.wait_for_abandoned("/release?", 1).await;
+    fixture.provider.release();
+}

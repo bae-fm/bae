@@ -143,6 +143,12 @@ impl ImportService {
             runtime_handle.clone(),
         );
         let release_reads_for_worker = release_reads.clone();
+        let tasks = bae_diagnostics::OwnedTasks::new(
+            diagnostics.clone(),
+            runtime_handle.clone(),
+            tokio_util::sync::CancellationToken::new(),
+        );
+        let tasks_for_worker = tasks.clone();
         #[expect(
             clippy::disallowed_methods,
             reason = "the import service is a composition root: it owns this thread and stops it"
@@ -183,6 +189,9 @@ impl ImportService {
                         }
                     }
                 }
+                // The service stops with its worker, so this ends the rest
+                // of its work before the stop's join returns.
+                tasks_for_worker.close().await;
             });
         });
 
@@ -217,6 +226,7 @@ impl ImportService {
             extraction,
             pictures,
             runtime_handle,
+            tasks,
         )
     }
 }
