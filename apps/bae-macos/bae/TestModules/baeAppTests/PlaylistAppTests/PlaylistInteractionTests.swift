@@ -136,6 +136,14 @@ struct PlaylistInteractionTests {
                     == nil,
                 "\(run.buttonNames())"
             )
+
+            // A write reruns the failed read, which answers again though the
+            // list is no emptier than before.
+            try playlists.rename(Self.id, to: "Day Walk")
+            try await run.settled("the list to show after its emptiness") {
+                try run.element(startingWith: "Day Walk,", as: .button) != nil
+            }
+            #expect(try !run.lists(failure), "\(run.shownWords())")
         }
     }
 

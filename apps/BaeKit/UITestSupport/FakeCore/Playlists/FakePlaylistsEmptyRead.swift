@@ -5,14 +5,14 @@
 
     /// The read `PlaylistsEmptySubscription` over the fake core's playlists,
     /// or only the person's own: it owes whether there are none, and owes it
-    /// again only after a change that makes the answer differ, as core's live
-    /// query does.
+    /// again after a change that makes the answer differ, or after any change
+    /// that follows a failure, as core's live query does.
     final class FakePlaylistsEmptyRead: PlaylistsEmptySubscription,
         @unchecked Sendable
     {
         private let values: PullQueue<Bool>
         private let lock = NSLock()
-        /// The answer this read last owed.
+        /// The answer this read last owed; nil where it last owed a failure.
         private var owed: Bool?
 
         init(line: OwedAnswers, own: Bool, state: FakePlaylistState) {
@@ -31,7 +31,7 @@
             // The list's read asks of every playlist, not the person's own.
             state.observeListFailures { [weak self] failed, error in
                 guard failed == .empty, !own else { return }
-                self?.values.owe(failure: error)
+                self?.oweFailure(error)
             }
         }
 
@@ -44,6 +44,13 @@
                 guard isEmpty != owed else { return }
                 owed = isEmpty
                 values.owe(isEmpty)
+            }
+        }
+
+        private func oweFailure(_ error: BridgeError) {
+            lock.withLock {
+                owed = nil
+                values.owe(failure: error)
             }
         }
 
