@@ -2,10 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitViews
 import MacComponents
-import OSLog
 import SwiftUI
-
-private let logger = Logger.bae("QueueMotion")
 
 /// The order of the layers over the table's rows, which are at 0.
 enum QueueDepth {
@@ -19,82 +16,46 @@ enum QueueDepth {
 /// view to other rows, so the springs belong to the row and not to a layer.
 @MainActor
 final class QueueMotion {
-    private let table: NSTableView
-    private var moving: [QueueMovingRow] = []
+    let table: NSTableView
+    var moving: [QueueMovingRow] = []
     private var nextId = 0
+    /// Whether the table is changing its rows, while the indices of the rows on
+    /// their way are those before the change.
+    private var changing = false
 
     init(table: NSTableView) {
         self.table = table
     }
 
-    /// Starts the springs of `motion` on the table, which shows the rows after
-    /// the change and is scrolled to `offset`. `leaving` pictures the rows of
-    /// `motion.leaving`, in their order. The row at `dropped` shows over the
-    /// others until it is in its place.
-    func start(
-        _ motion: BridgeQueueMotion,
-        leaving: [QueueRowPicture],
-        offset: CGFloat,
-        dropped: Int?,
-        bugReporter: BugReports?
-    ) {
-        guard let host = table.layer else {
-            logger.reportBug(
-                operation: "move the queue's rows",
-                detail: "the queue's table has no layer",
-                to: bugReporter
-            )
-            return
+    /// The indices in the table of the rows on their way that the queue has.
+    var indices: [Int] { moving.compactMap(\.index) }
+
+    /// The part of the table's document that shows.
+    var view: NSRect {
+        guard let clip = table.enclosingScrollView?.contentView else {
+            preconditionFailure("the queue's table is a scroll view's document")
         }
-        let spring = QueueSpringMotion(
+        return clip.bounds
+    }
+
+    /// Has `change` change the table's rows, during which nothing here reads
+    /// the table's rows.
+    func whileTableChanges(_ change: () -> Void) {
+        changing = true
+        defer { changing = false }
+        change()
+    }
+
+    /// The springs of a change that starts now, in `host`.
+    func springs(of motion: BridgeQueueMotion, in host: CALayer)
+        -> QueueSpringMotion
+    {
+        defer { nextId += 1 }
+        return QueueSpringMotion(
             id: nextId,
             spring: motion.spring.spring,
             begin: SpringBegin(in: host)
         )
-        nextId += 1
-        var started: [QueueMovingRow] = []
-        for (row, picture) in zip(motion.leaving, leaving) {
-            picture.frame.origin.y = offset + row.to
-            picture.alphaValue = row.opacityTo
-            table.addSubview(picture)
-            picture.layer?.zPosition = QueueDepth.picture
-            started.append(
-                QueueMovingRow(
-                    .picture(picture),
-                    QueueRowSpring(
-                        motion: spring,
-                        below: row.from - row.to,
-                        fade: 1 - row.opacityTo
-                    )
-                )
-            )
-        }
-        for row in motion.starts {
-            started.append(
-                QueueMovingRow(
-                    .view(Int(row.index)),
-                    QueueRowSpring(
-                        motion: spring,
-                        below: row.below,
-                        fade: row.opacity - 1
-                    )
-                )
-            )
-        }
-        for row in started {
-            row.dropped = dropped != nil && row.index == dropped
-        }
-        moving += started
-        commit(spring) {
-            for row in started {
-                guard let layer = layer(showing: row) else { continue }
-                row.layer = layer
-                lift(row)
-                for part in row.springs {
-                    add(part, to: layer, begin: nil)
-                }
-            }
-        }
     }
 
     /// Ends every spring and takes out every picture: the rows are at their
@@ -109,7 +70,9 @@ final class QueueMotion {
 
     /// The table gave the row at `index` the view `rowView`.
     func added(_ rowView: NSTableRowView, at index: Int) {
-        for row in moving where row.index == index {
+        guard !changing else { return }
+        for row in moving {
+            guard case .view(index) = row.shown else { continue }
             rowView.wantsLayer = true
             run(row, on: rowView.layer)
         }
@@ -117,10 +80,43 @@ final class QueueMotion {
 
     /// The table took `rowView` from its row.
     func removed(_ rowView: NSTableRowView) {
+        guard !changing else { return }
         for row in moving where row.layer != nil && row.layer === rowView.layer
         {
             run(row, on: nil)
         }
+    }
+
+    /// The table scrolled: a row's view takes over from its picture once the
+    /// row's place is on screen.
+    func scrolled() {
+        guard !changing else { return }
+        for row in moving {
+            guard case .picture(let picture, let index?) = row.shown,
+                shows(table.rect(ofRow: index))
+            else { continue }
+            run(row, on: nil)
+            picture.removeFromSuperview()
+            row.shown = .view(index)
+            run(row, on: layer(showing: row))
+        }
+    }
+
+    /// Whether `place`, a row's, is on screen.
+    func shows(_ place: NSRect) -> Bool {
+        place.intersection(view).height > 0.01
+    }
+
+    /// Has the layer that shows each row on its way now run its springs.
+    func reattach() {
+        let layers = moving.map { layer(showing: $0) }
+        // Each layer that shows another row now gives its springs up first:
+        // AppKit reuses a row's view, and a motion's animations have the same
+        // keys on each layer.
+        for (row, layer) in zip(moving, layers) where row.layer !== layer {
+            run(row, on: nil)
+        }
+        for (row, layer) in zip(moving, layers) { run(row, on: layer) }
     }
 
     /// The layer that shows `row` now, nil while the table has no view for it.
@@ -129,7 +125,7 @@ final class QueueMotion {
             switch row.shown {
             case .view(let index):
                 table.rowView(atRow: index, makeIfNecessary: false)
-            case .picture(let picture): picture
+            case .picture(let picture, _): picture
             }
         // AppKit gives a view its layer when it first displays it, and a row
         // the change brought has not been displayed.
@@ -139,7 +135,7 @@ final class QueueMotion {
 
     /// Has `layer` run the springs of `row`, at the times they began, and the
     /// layer that ran them none.
-    private func run(_ row: QueueMovingRow, on layer: CALayer?) {
+    func run(_ row: QueueMovingRow, on layer: CALayer?) {
         guard row.layer !== layer else { return }
         if let old = row.layer {
             for part in row.springs {
@@ -171,18 +167,18 @@ final class QueueMotion {
         }
     }
 
-    private func lift(_ row: QueueMovingRow) {
+    func lift(_ row: QueueMovingRow) {
         if row.dropped { row.layer?.zPosition = QueueDepth.dropped }
     }
 
-    private func add(
+    func add(
         _ part: QueueRowSpring,
         to layer: CALayer,
         begin: CFTimeInterval?
     ) {
         for (keyPath, offset) in zip(
             QueueRowSpring.keyPaths,
-            [part.below, part.fade]
+            [part.distance.below, part.distance.fade]
         ) {
             layer.addSpring(
                 part.motion.spring,
@@ -196,7 +192,7 @@ final class QueueMotion {
 
     /// Adds springs of `motion` to layers in one transaction, which counts for
     /// the motion until it completes.
-    private func commit(_ motion: QueueSpringMotion, _ adds: () -> Void) {
+    func commit(_ motion: QueueSpringMotion, _ adds: () -> Void) {
         motion.transactions += 1
         commitCountedTransaction(adds) { [weak self] in
             self?.completed(motion)
@@ -217,81 +213,6 @@ final class QueueMotion {
             row.layer?.zPosition = 0
             row.picture?.removeFromSuperview()
             return true
-        }
-    }
-}
-
-/// One change's springs.
-@MainActor
-private final class QueueSpringMotion {
-    /// Tells this motion's animations apart from every other motion's.
-    let id: Int
-    let spring: Spring
-    let begin: SpringBegin
-    /// The transactions that added its springs and have not completed.
-    var transactions = 0
-
-    init(id: Int, spring: Spring, begin: SpringBegin) {
-        self.id = id
-        self.spring = spring
-        self.begin = begin
-    }
-
-    /// The key of this motion's animation of `keyPath`.
-    func key(_ keyPath: String) -> String {
-        "queue motion \(id) \(keyPath)"
-    }
-}
-
-/// What one motion moves a row by.
-private struct QueueRowSpring {
-    /// What a row's springs move.
-    static let keyPaths = ["position.y", "opacity"]
-
-    let motion: QueueSpringMotion
-    /// How far below its place the row starts.
-    let below: CGFloat
-    /// How much more opaque than it ends the row starts.
-    let fade: CGFloat
-}
-
-/// A row on its way.
-@MainActor
-private final class QueueMovingRow {
-    enum Shown {
-        /// The row at this index of the table, which its view shows.
-        case view(Int)
-        /// A row that left the queue or the screen, which a picture shows.
-        case picture(QueueRowPicture)
-    }
-
-    let shown: Shown
-    var springs: [QueueRowSpring]
-    /// Whether the row is the dropped one, which shows over the others.
-    var dropped = false
-    /// The layer that runs the springs.
-    weak var layer: CALayer?
-
-    init(_ shown: Shown, _ spring: QueueRowSpring) {
-        self.shown = shown
-        springs = [spring]
-    }
-
-    var index: Int? {
-        if case .view(let index) = shown {
-            index
-        }
-        else {
-            nil
-        }
-    }
-
-    var picture: QueueRowPicture? {
-        if case .picture(let picture) = shown {
-            picture
-        }
-        else {
-            nil
         }
     }
 }

@@ -2289,6 +2289,12 @@ reason = "SwiftUI drops a view's later changes within one display frame, and GPU
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueMotionTests.swift::aRowViewGivenToAnotherRowLeavesItsSpringsBehind",
+]
+reason = "AppKit's table gives a row's view to another row, and the Windows and Linux list keeps no view of a row."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDragBeforeTheTableTakesNewRows",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDropAfterTheLaneChangedShowsEachRowsTrack",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests.swift::headingsFollowTheWidth",
@@ -5043,9 +5049,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_refused_removal_fades_the_row_in",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::a_second_removal_adds_to_the_first",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_motion_tests.rs::an_entry_that_arrives_as_its_placeholder_fades_in_goes_on_fading",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests_discogs.rs::discogs_pictures_without_a_page_have_no_notice",

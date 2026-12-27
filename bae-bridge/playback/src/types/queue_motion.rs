@@ -168,6 +168,25 @@ pub fn bridge_queue_motion(before: BridgeQueueTable, after: BridgeQueueTable) ->
     BridgeQueueChange::Moves { motion }
 }
 
+/// Where each row of `rows`, an index among the rows of `before`, is among the
+/// rows of `after`, none for a row that `after` has not. An app that keeps what
+/// some rows have yet to move asks for those alone, and so reads no list of a
+/// whole library's rows.
+#[uniffi::export]
+pub fn bridge_queue_rows_after(
+    before: BridgeQueueTable,
+    after: BridgeQueueTable,
+    rows: Vec<u32>,
+) -> Vec<Option<u32>> {
+    let now: HashMap<usize, usize> = after
+        .rows_before(&before)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(at, was)| Some((was?, at)))
+        .collect();
+    rows.into_iter().map(|row| now.get(&(row as usize)).map(|&at| index(at))).collect()
+}
+
 /// The play of the upcoming part of `parts`, none with no such part.
 fn play(parts: &[BridgeQueuePart]) -> Option<i64> {
     parts.iter().find_map(|part| match part {

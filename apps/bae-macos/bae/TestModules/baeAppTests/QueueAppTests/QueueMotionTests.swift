@@ -198,6 +198,127 @@ struct QueueMotionTests {
     }
 }
 
+// MARK: - A change while the rows move
+
+extension QueueMotionTests {
+    @MainActor
+    @Test("a second removal adds to the first", AppHost.foreground)
+    func aSecondRemovalAddsToTheFirst() async throws {
+        try await Self.withQueue(manual: Self.entries(5)) { queue in
+            let run = try await queue.interrupting(
+                { try queue.pickRemove(row: 2) },
+                until: { queue.table.numberOfRows == 5 },
+                with: { try queue.pickRemove(row: 2) },
+                until: { queue.table.numberOfRows == 4 }
+            )
+            let height = Double(QueueRowMetrics.height)
+            for id in ["u-3", "u-4"] {
+                let was = try #require(run.before.items[id]).rect.top
+                let mid = try #require(run.mid.items[id]).rect.top
+                let then = try #require(run.then.items[id]).rect.top
+                #expect(abs(then - mid) <= 0.5, "\(id) jumps")
+                for shown in run.frames {
+                    let due =
+                        was - 2 * height + height * (1 - shown.first)
+                        + height * (1 - shown.second)
+                    let top = try #require(shown.frame.items[id]).rect.top
+                    #expect(abs(top - due) <= 1.5, "\(id) is off both springs")
+                }
+            }
+        }
+    }
+
+    @MainActor
+    @Test("a refused removal fades the row in", AppHost.foreground)
+    func aRefusedRemovalFadesTheRowIn() async throws {
+        let calls = Calls()
+        calls.refuses = true
+        try await Self.withQueue(manual: Self.entries(3), calls: calls) {
+            queue in
+            let run = try await queue.interrupting(
+                { try queue.pickRemove(row: 2) },
+                until: { queue.table.numberOfRows == 3 },
+                with: { try await calls.releaseWrites() },
+                until: { try queue.shows("u-1", at: 2) }
+            )
+            let shown = try #require(run.mid.items["u-1"]).opacity
+            #expect(shown > 0 && shown < 1, "the row is part of the way out")
+            let back = try #require(run.then.items["u-1"]).opacity
+            #expect(abs(back - shown) <= 0.02, "it goes on from \(shown)")
+            let opacities = try run.frames.map {
+                try #require($0.frame.items["u-1"]).opacity
+            }
+            #expect(opacities == opacities.sorted(), "\(opacities)")
+            #expect(run.after.items == run.before.items)
+        }
+    }
+
+    @MainActor
+    @Test(
+        "an entry that arrives as its placeholder fades in goes on fading",
+        AppHost.foreground
+    )
+    func anEntryThatArrivesAsItsPlaceholderFadesInGoesOnFading() async throws {
+        try await Self.withQueue(context: Self.entries(2, prefix: "c")) {
+            queue in
+            let run = try await queue.interrupting(
+                {
+                    queue.context.unread = [2, 3]
+                    queue.context.items = Self.entries(4, prefix: "c")
+                },
+                until: { queue.table.numberOfRows == 5 },
+                with: { queue.context.unread = [] },
+                until: { try queue.shows("c-3", at: 4) }
+            )
+            for id in ["c-2", "c-3"] {
+                let arrived = try #require(run.then.items[id]).opacity
+                #expect(arrived > 0 && arrived < 1, "\(id) at \(arrived)")
+                let opacities = try run.frames.map {
+                    try #require($0.frame.items[id]).opacity
+                }
+                #expect(opacities.first ?? 0 >= arrived, "\(opacities)")
+                #expect(opacities == opacities.sorted(), "\(opacities)")
+                #expect(run.after.items[id]?.opacity == 1)
+            }
+        }
+    }
+
+    @MainActor
+    @Test(
+        "a row view given to another row leaves its springs behind",
+        AppHost.foreground
+    )
+    func aRowViewGivenToAnotherRowLeavesItsSpringsBehind() async throws {
+        try await Self.withQueue(manual: Self.entries(60)) { queue in
+            let table = queue.table
+            try await queue.window.holdingMotion { clock in
+                try queue.pickRemove(row: 2)
+                try await Wait.untilLaidOut(queue.host) {
+                    table.numberOfRows == 60
+                }
+                try await clock.startMotions()
+                #expect(!queue.springs(ofRow: 2).isEmpty)
+                try QueueTableTests.scroll(table, toRow: 40, offset: 0)
+                try await Wait.untilLaidOut(queue.host) {
+                    table.rowView(atRow: 2, makeIfNecessary: false) == nil
+                        && table.rowView(atRow: 40, makeIfNecessary: false)
+                            != nil
+                }
+                let shown = table.rows(in: table.visibleRect)
+                for row in shown.location..<NSMaxRange(shown) {
+                    #expect(queue.springs(ofRow: row) == [], "row \(row)")
+                }
+                // The row takes its springs along to its next view.
+                try QueueTableTests.scroll(table, toRow: 0, offset: 0)
+                try await Wait.untilLaidOut(queue.host) {
+                    table.rowView(atRow: 2, makeIfNecessary: false) != nil
+                }
+                #expect(!queue.springs(ofRow: 2).isEmpty)
+            }
+        }
+    }
+}
+
 // MARK: - Changes that show at once, and rows at rest
 
 extension QueueMotionTests {
@@ -451,15 +572,12 @@ private struct Queue {
         let before = try frame()
         var frames: [BridgeFrame] = []
         var shares: [Double] = []
-        var during: () throws -> Void = {}
         try await window.holdingMotion { clock in
             try await change()
             try await Wait.untilLaidOut(host) { (try? applied()) == true }
             try await clock.startMotions()
-            for step in [0.03, 0.05, 0.05, 0.07, 0.1, 0.3] {
-                clock.advance(by: step)
-                CATransaction.flush()
-                frames.append(try frame())
+            try steps(clock) { frame in
+                frames.append(frame)
                 shares.append(
                     clock.share(
                         of: BridgeSpring.rows.spring,
@@ -467,7 +585,6 @@ private struct Queue {
                     )
                 )
             }
-            try during()
         }
         try await SnapshotTestSupport.settle(host)
         #expect(!table.subviews.contains { $0 is QueueRowPicture })
@@ -479,12 +596,91 @@ private struct Queue {
         )
     }
 
+    /// Moves the held clock on in steps, and has `read` take the frame at
+    /// each while the clock is there.
+    private func steps(
+        _ clock: NSWindow.HeldClock,
+        _ read: (BridgeFrame) -> Void
+    ) throws {
+        for step in [0.03, 0.05, 0.05, 0.07, 0.1, 0.3] {
+            clock.advance(by: step)
+            CATransaction.flush()
+            read(try frame())
+        }
+    }
+
+    /// Makes `first` with the window's clock held, lets its motion run part
+    /// of the way, makes `second` while the rows move, and reads the frames of
+    /// the two until they end.
+    func interrupting(
+        _ first: () async throws -> Void,
+        until firstApplied: @MainActor () throws -> Bool,
+        with second: () async throws -> Void,
+        until secondApplied: @MainActor () throws -> Bool
+    ) async throws -> Interrupted {
+        let before = try frame()
+        var mid = before
+        var then = before
+        var frames: [Interrupted.Shown] = []
+        try await window.holdingMotion { clock in
+            try await first()
+            try await Wait.untilLaidOut(host) {
+                (try? firstApplied()) == true
+            }
+            try await clock.startMotions()
+            clock.advance(by: 0.1)
+            CATransaction.flush()
+            let began = clock.slow()
+            mid = try frame()
+            try await second()
+            try await Wait.untilLaidOut(host) {
+                (try? secondApplied()) == true
+            }
+            CATransaction.flush()
+            then = try frame()
+            try await clock.startMotions()
+            let spring = BridgeSpring.rows.spring
+            try steps(clock) { frame in
+                let time = CACurrentMediaTime()
+                frames.append(
+                    Interrupted.Shown(
+                        frame: frame,
+                        first: clock.share(of: spring, at: time),
+                        second: clock.share(of: spring, at: time, since: began)
+                    )
+                )
+            }
+        }
+        try await SnapshotTestSupport.settle(host)
+        #expect(!table.subviews.contains { $0 is QueueRowPicture })
+        return Interrupted(
+            before: before,
+            mid: mid,
+            then: then,
+            frames: frames,
+            after: try frame()
+        )
+    }
+
+    /// The keys of the queue's springs on the view of the table's row `row`.
+    func springs(ofRow row: Int) -> [String] {
+        let layer = table.rowView(atRow: row, makeIfNecessary: false)?.layer
+        return (layer?.animationKeys() ?? [])
+            .filter { $0.hasPrefix("queue motion") }
+    }
+
     /// Picks Remove from queue for the table's row `row`, whose write is held.
+    func pickRemove(row: Int) throws {
+        try QueueTableTests()
+            .removeFromQueue(row: row, of: table, in: host)
+    }
+
+    /// Picks Remove from queue for the table's row `row`, whose write is held,
+    /// and reads the frames of the motion.
     func removing(row: Int) async throws -> Motion {
         let rows = table.numberOfRows
         return try await motion {
-            try QueueTableTests()
-                .removeFromQueue(row: row, of: table, in: host)
+            try pickRemove(row: row)
         } until: {
             table.numberOfRows == rows - 1
         }
@@ -516,6 +712,27 @@ private struct Queue {
         #expect(checked)
         return motion
     }
+}
+
+/// The frames of a change of the queue's rows made while another's ran.
+private struct Interrupted {
+    /// The rows while the two changes' springs run, at one time.
+    struct Shown {
+        let frame: BridgeFrame
+        /// How far the first change's springs have come, and the second's.
+        let first: Double
+        let second: Double
+    }
+
+    /// The rows at rest before both changes.
+    let before: BridgeFrame
+    /// The rows just before the second change, and just after it.
+    let mid: BridgeFrame
+    let then: BridgeFrame
+    /// The rows while the two run, at a few times.
+    let frames: [Shown]
+    /// The rows at rest after both.
+    let after: BridgeFrame
 }
 
 /// The frames of one change of the queue's rows.

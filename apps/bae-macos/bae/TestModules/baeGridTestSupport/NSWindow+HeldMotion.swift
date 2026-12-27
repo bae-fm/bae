@@ -55,11 +55,32 @@ extension NSWindow {
                 stands - layer.convertTime(CACurrentMediaTime(), from: nil)
         }
 
-        /// How far `spring` has carried a motion that began while the
-        /// clock stood, at `time` on `CACurrentMediaTime`'s clock.
-        func share(of spring: Spring, at time: CFTimeInterval) -> Double {
-            GridMotionChecks.ChangeSpring(spring: spring, begin: stopped)
-                .share(at: layer.convertTime(time, from: nil))
+        /// Slows the clock from its creep to all but a stop, and gives the
+        /// time it shows: a motion that starts now begins then. A clock at a
+        /// stop would not do here: it converts every media time to the one
+        /// time it shows, so a spring that takes its begin time to another
+        /// layer would begin again.
+        func slow() -> CFTimeInterval {
+            let now = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.speed = Self.creep / 512
+            layer.timeOffset +=
+                now - layer.convertTime(CACurrentMediaTime(), from: nil)
+            return now
+        }
+
+        /// How far `spring` has carried a motion that began while the clock
+        /// stood, or at `begin`, which `slow` gave, at `time` on
+        /// `CACurrentMediaTime`'s clock.
+        func share(
+            of spring: Spring,
+            at time: CFTimeInterval,
+            since begin: CFTimeInterval? = nil
+        ) -> Double {
+            GridMotionChecks.ChangeSpring(
+                spring: spring,
+                begin: begin ?? stopped
+            )
+            .share(at: layer.convertTime(time, from: nil))
         }
 
         /// Moves each motion of the window on by `seconds`.

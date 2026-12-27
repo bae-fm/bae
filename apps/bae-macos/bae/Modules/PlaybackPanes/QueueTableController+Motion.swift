@@ -47,39 +47,76 @@ extension QueueTableController {
             newTop(new.rows.count) + scrollView.contentInsets.bottom
             - scrollView.contentView.bounds.height
         target = min(target, max(end, 0))
-        // Core's model reads both tables before AppKit changes a row, so no
-        // layout pass records anything for a later one.
-        let change =
-            reducesMotion
-            ? BridgeQueueChange.atOnce
-            : bridgeQueueMotion(
-                before: description(of: old, offset: offset) {
-                    table.rect(ofRow: $0).height
-                },
-                after: description(of: new, offset: target, height: newHeight)
-            )
+        let (change, now) = queueChange(
+            from: old,
+            offset: offset,
+            to: target,
+            height: newHeight
+        )
         var leaving: [QueueRowPicture] = []
         switch change {
         case .sameRows: break
         case .atOnce: motion.end()
         case .moves(let moves):
-            motion.end()
             leaving = moves.leaving.map { picture(ofRow: Int($0.index), old) }
         }
-        show(difference, moving: move, keeping: keeping)
-        // Once scrolled, so that the rows that came into view show too.
-        refreshVisibleRows()
-        if case .moves(let moves) = change {
-            motion.start(
-                moves,
-                leaving: leaving,
-                offset: scrollView.contentView.bounds.minY,
-                dropped: dropped.flatMap { id in
-                    rows.firstIndex { $0.entryId == id }
-                },
+        motion.whileTableChanges {
+            show(difference, moving: move, keeping: keeping)
+            // Once scrolled, so that the rows that came into view show too.
+            refreshVisibleRows()
+        }
+        switch change {
+        case .sameRows: motion.reattach()
+        case .atOnce: break
+        case .moves(let moves):
+            motion.move(
+                QueueMotionChange(
+                    motion: moves,
+                    leaving: leaving,
+                    now: now,
+                    rows: rows,
+                    offsetBefore: offset,
+                    dropped: dropped.flatMap { id in
+                        rows.firstIndex { $0.entryId == id }
+                    }
+                ),
                 bugReporter: bugReporter
             )
         }
+    }
+
+    /// What core's model says the change from `old`, scrolled to `offset`, to
+    /// the rows of the table, scrolled to `target` and as tall as `height`
+    /// says, does, with the index after it of each row on its way or leaving
+    /// that the queue still has, by its index before.
+    private func queueChange(
+        from old: QueueDrawnRows,
+        offset: CGFloat,
+        to target: CGFloat,
+        height: (Int) -> CGFloat
+    ) -> (BridgeQueueChange, now: [Int: Int]) {
+        guard !reducesMotion else { return (.atOnce, [:]) }
+        // The model reads both tables before AppKit changes a row, so no layout
+        // pass records anything for a later one.
+        let before = description(of: old, offset: offset) {
+            table.rect(ofRow: $0).height
+        }
+        let after = description(of: drawn, offset: target, height: height)
+        let change = bridgeQueueMotion(before: before, after: after)
+        guard case .moves(let moves) = change else { return (change, [:]) }
+        let asked = Array(
+            Set(motion.indices + moves.leaving.map { Int($0.index) })
+        )
+        let found = bridgeQueueRowsAfter(
+            before: before,
+            after: after,
+            rows: asked.map { UInt32($0) }
+        )
+        let now = Dictionary(
+            uniqueKeysWithValues: zip(asked, found)
+                .compactMap { was, at in at.map { (was, Int($0)) } }
+        )
+        return (change, now)
     }
 
     /// Has the table remove and insert the rows of `difference`, or move the
@@ -137,7 +174,7 @@ extension QueueTableController {
         return QueueRowPicture(
             of: snapshot(of: cell),
             frame: table.rect(ofRow: index),
-            entryId: old.rows[index].entryId
+            row: old.rows[index]
         )
     }
 

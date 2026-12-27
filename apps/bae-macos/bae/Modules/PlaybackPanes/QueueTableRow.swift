@@ -62,6 +62,21 @@ enum QueueTableRow: Hashable {
         }
     }
 
+    /// Whether `other` is this row, back in the queue after it left: the same
+    /// heading, the notice, or the same entry.
+    func returns(as other: QueueTableRow) -> Bool {
+        switch (self, other) {
+        case (.header(let a), .header(let b)):
+            a == b
+        case (.failure, .failure):
+            true
+        case (.entry(_, _, let x?), .entry(_, _, let y?)):
+            x.id == y.id
+        default:
+            false
+        }
+    }
+
     /// Whether the table asks the row's content for its height.
     var hasMeasuredHeight: Bool {
         switch self {

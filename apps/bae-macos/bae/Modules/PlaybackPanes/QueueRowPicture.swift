@@ -3,14 +3,17 @@ import AppKit
 /// A picture of a row that moves or fades with no view of the table's own: it
 /// takes no pointer and no focus, and accessibility doesn't see it.
 final class QueueRowPicture: NSView {
-    /// The id of the entry of the row it shows, nil for other rows and unread
-    /// ones.
-    let entryId: String?
+    /// The row it shows.
+    let row: QueueTableRow
     private let image: NSImage
 
-    init(of image: NSImage, frame: NSRect, entryId: String?) {
+    /// The id of the entry of the row it shows, nil for other rows and unread
+    /// ones.
+    var entryId: String? { row.entryId }
+
+    init(of image: NSImage, frame: NSRect, row: QueueTableRow) {
         self.image = image
-        self.entryId = entryId
+        self.row = row
         super.init(frame: frame)
         wantsLayer = true
     }

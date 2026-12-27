@@ -18,6 +18,8 @@ bae_swift_library(
         "QueueEntryRowView.swift",
         "QueueInsertLine.swift",
         "QueueMotion.swift",
+        "QueueMotion+Change.swift",
+        "QueueMovingRow.swift",
         "QueuePayload+Pasteboard.swift",
         "QueueRowHover.swift",
         "QueueRowMeasurer.swift",

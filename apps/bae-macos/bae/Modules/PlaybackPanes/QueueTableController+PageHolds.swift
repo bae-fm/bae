@@ -10,6 +10,7 @@ extension QueueTableController {
     /// A scroll or a resize brings other rows into view.
     @objc
     func clipViewMoved() {
+        motion.scrolled()
         bringListUpToDate()
     }
 

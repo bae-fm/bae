@@ -206,6 +206,17 @@ fn an_entry_that_arrives_was_the_row_at_its_place() {
 }
 
 #[test]
+fn the_rows_asked_for_are_found_after_a_change() {
+    let before = at_top(up_next(&["a", "b", "c"]));
+    let after = at_top(up_next(&["c", "a", "d"]));
+    // The heading, `b`, which left, `c` and `a`.
+    assert_eq!(
+        bridge_queue_rows_after(before, after, vec![0, 2, 3, 1]),
+        [Some(0), None, Some(1), Some(2)],
+    );
+}
+
+#[test]
 fn an_entry_in_another_ones_old_place_is_new() {
     let motion = changed(at_top(up_next(&["a", "b"])), at_top(up_next(&["a", "c"])));
     assert_eq!(motion.starts, [start(2, 0., 0.)]);
