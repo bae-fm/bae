@@ -49,9 +49,10 @@ extension SnapshotTestSupport {
     /// and sets `host.rootView.content` to show another view. When `body`
     /// returns or throws, the host takes the test's views down, so each view's
     /// `onDisappear` and the end of its state run before the next test, and
-    /// the window is closed and it and its host are let go. A window a press
-    /// was sent into is hidden instead, and kept with its host, which now
-    /// shows nothing, for the rest of the run.
+    /// lets go of `view`, so that what it captured goes with them whatever
+    /// keeps the host. The window is closed and it and its host are let go. A
+    /// window a press was sent into is hidden instead, and kept with its host,
+    /// which now shows nothing, for the rest of the run.
     ///
     /// `sizing` is what the window takes from its content, as AppKit's
     /// default where nil.
@@ -323,12 +324,12 @@ extension SnapshotTestSupport {
         window.orderOut(nil)
     }
 
-    /// Take the test's views out of `host`, which then shows nothing, and
-    /// have SwiftUI apply the change now: a window that is off the screen
-    /// draws nothing, so nothing else would.
+    /// Take the test's view out of `host`, which then shows nothing and keeps
+    /// nothing of it, and have SwiftUI apply the change now: a window that is
+    /// off the screen draws nothing, so nothing else would.
     @MainActor
     private static func takeDown<V: View>(_ host: HostedView<V>) {
-        host.rootView.ended = true
+        host.rootView.content = nil
         host.layoutSubtreeIfNeeded()
     }
 
@@ -357,18 +358,18 @@ extension SnapshotTestSupport {
 public typealias HostedView<Content: View> = NSHostingView<HostedRoot<Content>>
 
 /// A hosted test's view, which the host takes down when the test ends while
-/// the host itself stays: SwiftUI then removes the test's views as it does
+/// the host itself can stay: SwiftUI then removes the test's views as it does
 /// any view that leaves the screen.
 public struct HostedRoot<Content: View>: View {
-    /// The view the test shows.
-    public var content: Content
+    /// The view the test shows, nil once the test has ended. AppKit or SwiftUI
+    /// can keep the host after that, and a view kept with it would keep what
+    /// it captured.
+    public var content: Content?
     /// The window's Keyboard navigation, which the view hears.
     let keyboardNavigation: HostedKeyboardNavigation
-    /// Whether the test has ended, and the host shows nothing.
-    var ended = false
 
     public var body: some View {
-        if !ended {
+        if let content {
             content.modifier(
                 HearsKeyboardNavigation(navigation: keyboardNavigation)
             )

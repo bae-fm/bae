@@ -2025,6 +2025,7 @@ reason = "macOS compiles Vision's models on an app's first read of text, so the 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/HostedWindowReleaseTests.swift::aKeptHostKeepsNothingOfTheView",
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/HostedWindowReleaseTests.swift::aWindowAutoreleasedAsABlockGoesIsLetGo",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyInATurnPasses",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyOnTheRunLoopFailsTheHostingCase",

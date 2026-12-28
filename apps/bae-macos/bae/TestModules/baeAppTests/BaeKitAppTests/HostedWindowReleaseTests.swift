@@ -58,6 +58,31 @@ struct HostedWindowReleaseTests {
         #expect(!shown.now)
     }
 
+    @Test("a host something keeps past its test keeps nothing of the view")
+    func aKeptHostKeepsNothingOfTheView() async throws {
+        await PooledRunLoop.begin()
+        defer { PooledRunLoop.end() }
+        var kept: NSView?
+        weak var released: Shown?
+        do {
+            let shown = Shown()
+            released = shown
+            try await SnapshotTestSupport.withHostedWindow(
+                Color.clear.onAppear { shown.now = true },
+                size: NSSize(width: 200, height: 100)
+            ) { _, host in
+                kept = host
+            }
+        }
+        try await SnapshotTestSupport.untilReleased(
+            "what the hosted view captured",
+            within: .seconds(5)
+        ) {
+            released
+        }
+        withExtendedLifetime(kept) {}
+    }
+
     @Test(
         "a window whose move notice the run loop handles is let go after its test"
     )
