@@ -2,15 +2,13 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_album_page::{AlbumPageActions, GpuiAlbumHeader, GpuiAlbumMenu, HeaderUnder};
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCopyLine, BridgeCreditLine,
-    BridgeCreditedName, BridgeDurationUnits, BridgeEditionLabel, BridgeFactLine, BridgeFactTerm,
-    BridgeHearter, BridgeOtherDevice, BridgePersonLink, BridgeRater, BridgeReleaseChoice,
-    BridgeReleaseHead, BridgeReleaseName, BridgeReleasePlayability, BridgeSourceAudioDescriptor,
-    BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeStars, BridgeTermLabel,
+    strings::Strings, BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCreditLine,
+    BridgeCreditedName, BridgeOtherDevice, BridgePersonLink, BridgeReleaseChoice,
+    BridgeReleaseName, BridgeReleasePlayability, BridgeStars,
 };
 use bae_gpui_bae_kit_views::MenuKind;
 use bae_gpui_fake_core::fake_album_page;
-use bae_gpui_fixtures::cd_flac;
+use bae_gpui_fixtures::album::{details::release_head, hearts_of_two, stars_of_two};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext,
@@ -113,20 +111,10 @@ pub(super) enum Rating {
 
 impl Rating {
     fn bridge(self) -> BridgeAlbumRating {
-        let ana = "Ana".to_owned();
         match self {
             Self::Unrated => BridgeAlbumRating::Stars { mine: None, raters: None },
-            Self::Stars => BridgeAlbumRating::Stars {
-                mine: Some(BridgeStars::Four),
-                raters: Some(vec![
-                    BridgeRater::You,
-                    BridgeRater::Member { name: ana, stars: BridgeStars::Five },
-                ]),
-            },
-            Self::Heart => BridgeAlbumRating::Heart {
-                hearted: true,
-                hearters: Some(vec![BridgeHearter::You, BridgeHearter::Member { name: ana }]),
-            },
+            Self::Stars => stars_of_two(),
+            Self::Heart => hearts_of_two(),
             Self::MyStars => {
                 BridgeAlbumRating::Stars { mine: Some(BridgeStars::Four), raters: None }
             }
@@ -250,43 +238,4 @@ fn details_head(window: &mut Window, cx: &mut App) -> AnyElement {
     }
     .element(BaeShotLook::theme(), &strings, window, cx);
     preview(div().w_full().child(header))
-}
-
-/// The release the board's Details head shows.
-pub(super) fn release_head() -> BridgeReleaseHead {
-    let separator = || BridgeTermLabel::Localized { key: "core.audio.list_separator".into() };
-    let label = BridgeEditionLabel {
-        name: Some("Harbor Records".into()),
-        catalog_numbers: vec!["HR-1042".into()],
-    };
-    BridgeReleaseHead {
-        year: Some(1992),
-        edition: Some(BridgeFactLine {
-            separator: separator(),
-            terms: vec![
-                BridgeFactTerm::Labels { labels: vec![label] },
-                BridgeFactTerm::Worded {
-                    label: BridgeTermLabel::Localized { key: "core.pressing.country.us".into() },
-                },
-            ],
-        }),
-        phone_edition: None,
-        copy: Some(BridgeCopyLine {
-            medium: Some(BridgeFactLine {
-                separator: separator(),
-                terms: vec![BridgeFactTerm::Worded {
-                    label: BridgeTermLabel::Verbatim { text: "CD".into() },
-                }],
-            }),
-            length: Some(BridgeDurationUnits::MinutesOnly { minutes: 52 }),
-        }),
-        audio: Some(BridgeSourceAudioSummary::Uniform {
-            descriptor: BridgeSourceAudioDescriptor {
-                layout: BridgeSourceAudioLayout::File,
-                format: cd_flac(),
-            },
-        }),
-        catalogs: None,
-        discogs_page: None,
-    }
 }

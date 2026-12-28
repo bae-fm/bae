@@ -190,6 +190,8 @@ gpui.activity.panel.status-failed
 gpui.activity.panel.subsonic-not-running
 gpui.album.change-cover
 gpui.album.change-cover.no-linked-release
+gpui.album.credits
+gpui.album.credits.none
 gpui.album.delete-album
 gpui.album.delete-release
 gpui.album.edit
@@ -213,6 +215,10 @@ gpui.album.lightbox.failed
 gpui.album.lightbox.no-stored-list
 gpui.album.lightbox.zoom-failed
 gpui.album.menu
+gpui.album.play-picked-tracks
+gpui.album.rating
+gpui.album.rating.heart
+gpui.album.rating.none
 gpui.album.record-sides
 gpui.album.save-as
 gpui.album.save-as.edit-formats
@@ -225,6 +231,9 @@ gpui.album.storage.move-failed
 gpui.album.storage.on-another-mac
 gpui.album.storage.unpin
 gpui.album.storage.uploading
+gpui.album.track-credits
+gpui.album.track-menu.heart
+gpui.album.track-menu.none
 gpui.album.track-menu.rate
 gpui.errors.alert
 gpui.errors.alert.own-titles

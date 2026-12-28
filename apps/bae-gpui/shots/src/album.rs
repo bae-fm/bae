@@ -1,6 +1,8 @@
 //! The open album in the main window, with what its boards show over it.
 
+pub(crate) mod details;
 pub(crate) mod editor;
+pub(crate) mod rating;
 pub(crate) mod save_as;
 
 use bae_gpui_app_host::SceneHands;
@@ -24,13 +26,13 @@ pub(super) const SCENES: [Scene<Draw>; 15] = [
     shot("gpui.album.lightbox.no-stored-list", lightbox_no_stored_list),
     shot("gpui.album.lightbox.zoom-failed", lightbox_zoom_failed),
     shot("gpui.album.menu", menu),
+    shot("gpui.album.play-picked-tracks", play_picked_tracks),
     shot("gpui.album.record-sides", record_sides),
     shot("gpui.album.storage", storage_in_the_cloud),
     shot("gpui.album.storage.move-failed", storage_move_failed),
     shot("gpui.album.storage.on-another-mac", storage_on_another_device),
     shot("gpui.album.storage.unpin", storage_unpin),
     shot("gpui.album.storage.uploading", storage_uploading),
-    shot("gpui.album.track-menu.rate", track_menu_rate),
 ];
 
 /// The open album of `host`'s library on `renderer`, after `act` did on it what the scene
@@ -82,6 +84,24 @@ fn delete_release(
 ) -> gpui::Result<CapturedShot> {
     open_album(renderer, name, board, fixture::library(), |hands| {
         choose_in_album_menu(hands, "Delete release")
+    })
+}
+
+/// Three tracks picked with the key that adds to a selection, and the menu that acts on them.
+fn play_picked_tracks(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    open_album(renderer, name, board, fixture::library_with_playlists(), |hands| {
+        hands.press_adding("The Long Way Home")?;
+        // The fourth track's row, by its length, which the now playing bar says after it. Its
+        // title is the album's too.
+        hands.press_adding("5:03")?;
+        hands.press_adding("Tin Roof")?;
+        // On the second track's row, one of the three.
+        hands.press_secondary_at(point(px(520.), px(732.)))?;
+        hands.hover("Play 3 tracks")
     })
 }
 
@@ -206,16 +226,4 @@ fn storage_uploading(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     open_storage(renderer, name, board, storage::uploading())
-}
-
-fn track_menu_rate(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    // The first track's row, where the board's menu has its corner.
-    open_album(renderer, name, board, fixture::rated_library(), |hands| {
-        hands.press_secondary_at(point(px(520.), px(676.)))?;
-        hands.press("Rate")
-    })
 }

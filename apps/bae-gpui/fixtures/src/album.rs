@@ -5,9 +5,10 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{
     bridge_edition_terms, bridge_media_terms, BridgeAlbumHead, BridgeAlbumHeadDetail,
     BridgeAlbumRating, BridgeCoverKey, BridgeCurrentTrackState, BridgeDurationClock,
-    BridgeDurationUnits, BridgeEditionLabel, BridgeMediaCount, BridgeMedium, BridgePersonLink,
-    BridgeReleaseArea, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleaseName,
-    BridgeSideHeading, BridgeStars, BridgeTrack, BridgeTrackGroup, BridgeTrackRating,
+    BridgeDurationUnits, BridgeEditionLabel, BridgeHearter, BridgeMediaCount, BridgeMedium,
+    BridgePersonLink, BridgeRater, BridgeReleaseArea, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeReleaseName, BridgeSideHeading, BridgeStars, BridgeTrack,
+    BridgeTrackGroup, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{fake_album_page, FakeBridgeHost, FakeLibrary};
@@ -18,6 +19,7 @@ use crate::{
     settings::save_as,
 };
 
+pub mod details;
 pub mod editor;
 pub mod lightbox;
 pub mod storage;
@@ -82,9 +84,22 @@ pub fn record() -> FakeBridgeHost {
     showing(page)
 }
 
+/// [`library`] with the person's playlists.
+pub fn library_with_playlists() -> FakeBridgeHost {
+    let mut library = library_showing(page());
+    playlists::give(&mut library);
+    FakeBridgeHost::with_library(library)
+}
+
 /// The main window's library with the person's playlists and the page of its open album, where
 /// the person rated the first track five stars, the fourth four and the seventh three.
 pub fn rated_library() -> FakeBridgeHost {
+    rated_as(BridgeAlbumRating::Stars { mine: None, raters: None })
+}
+
+/// [`rated_library`] with the album rated as `rating`, under whose rating system each track is
+/// rated too: under Heart the person hearted the tracks that they gave stars under Stars.
+pub fn rated_as(rating: BridgeAlbumRating) -> FakeBridgeHost {
     let mut page = page();
     for (track, number) in page.track_list.track_groups[0].tracks.iter_mut().zip(1..) {
         let mine = match number {
@@ -93,11 +108,35 @@ pub fn rated_library() -> FakeBridgeHost {
             7 => Some(BridgeStars::Three),
             _ => None,
         };
-        track.rating = BridgeTrackRating::Stars { mine };
+        track.rating = match rating {
+            BridgeAlbumRating::Stars { .. } => BridgeTrackRating::Stars { mine },
+            BridgeAlbumRating::Heart { .. } => BridgeTrackRating::Heart { hearted: mine.is_some() },
+            BridgeAlbumRating::Hidden => BridgeTrackRating::Hidden,
+        };
     }
+    page.head.rating = rating;
     let mut library = library_showing(page);
     playlists::give(&mut library);
     FakeBridgeHost::with_library(library)
+}
+
+/// Four stars of the person's on the album, which Ana gave five.
+pub fn stars_of_two() -> BridgeAlbumRating {
+    BridgeAlbumRating::Stars {
+        mine: Some(BridgeStars::Four),
+        raters: Some(vec![
+            BridgeRater::You,
+            BridgeRater::Member { name: "Ana".into(), stars: BridgeStars::Five },
+        ]),
+    }
+}
+
+/// The person's heart on the album, which Ana hearted too.
+pub fn hearts_of_two() -> BridgeAlbumRating {
+    BridgeAlbumRating::Heart {
+        hearted: true,
+        hearters: Some(vec![BridgeHearter::You, BridgeHearter::Member { name: "Ana".into() }]),
+    }
 }
 
 /// [`library`] where the person can save the playing track in one of three formats and can
