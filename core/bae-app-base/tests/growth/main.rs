@@ -5,9 +5,11 @@
 //! The build lists the reads and the writes that the crates declare
 //! (`//scripts:reads` and `//scripts:writes`), so a new read is measured with no
 //! one adding it here, and a new write fails the test until a save in [`saves`]
-//! runs it. Each runs on libraries that differ in one count, and the test counts
-//! SQLite's steps, which are the same on a slow computer and a busy one. A
-//! statement fails when it takes more than [`MOST_STEPS`], when it would on a
+//! runs it. A write that changes a row only where there is cloud storage gets
+//! its row from the removal of a release on the shared library ([`shared`]).
+//! Each read and write runs on libraries that differ in one count, and the test
+//! counts SQLite's steps, which are the same on a slow computer and a busy one.
+//! A statement fails when it takes more than [`MOST_STEPS`], when it would on a
 //! library of [`MOST_ALBUMS`], when its steps grow faster than the rows it
 //! returns or changes, and when it returns or changes no row. A statement that
 //! has a reason to do one of these has an entry in [`allowances`], and an entry
@@ -135,8 +137,11 @@ impl Asked {
     }
 }
 
+/// What each statement of some reads or writes took on one library.
+type StatementRun = BTreeMap<StatementName, Result<Ran, String>>;
+
 /// What each statement took on one library, for each thing the reads asked.
-type LibraryRun = BTreeMap<Asked, BTreeMap<StatementName, Result<Ran, String>>>;
+type LibraryRun = BTreeMap<Asked, StatementRun>;
 
 /// Every read that a crate of the app declares.
 #[expect(
@@ -198,9 +203,23 @@ async fn run_on(reads: &[DeclaredRead], writes: &[DeclaredWrite], holds: Holds) 
     runs
 }
 
-/// [`run`] on the library that two people share.
-async fn run_on_shared(reads: &[DeclaredRead]) -> LibraryRun {
-    run(reads, &Shared::new().await.library).await
+/// [`run`] on the library that two people share, and what each of `writes`
+/// took as the removal of a release ran on it.
+async fn run_on_shared(
+    reads: &[DeclaredRead],
+    writes: &[DeclaredWrite],
+) -> (LibraryRun, StatementRun) {
+    let shared = Shared::new(writes).await;
+    (run(reads, &shared.library).await, shared.removal)
+}
+
+/// The statements that returned or changed a row in `run`.
+fn with_rows(run: &LibraryRun) -> BTreeSet<&StatementName> {
+    run.values()
+        .flatten()
+        .filter(|(_, ran)| ran.as_ref().is_ok_and(|ran| ran.rows > 0))
+        .map(|(statement, _)| statement)
+        .collect()
 }
 
 /// The series `of` of the runs of what `asked` asks, on the smallest library
@@ -270,12 +289,7 @@ async fn larger(
 /// changes a row at all and whether an allowance is needed. A part has only
 /// some of the series, so it leaves to another test what it can't see.
 fn judge(reads: &[DeclaredRead], writes: &[DeclaredWrite], part: &[Series], smallest: &LibraryRun) {
-    let has_rows: BTreeSet<&StatementName> = smallest
-        .values()
-        .flatten()
-        .filter(|(_, ran)| ran.as_ref().is_ok_and(|ran| ran.rows > 0))
-        .map(|(statement, _)| statement)
-        .collect();
+    let has_rows = with_rows(smallest);
     let in_part = |of: &str| part.iter().any(|series| series.of == of);
     let left_to_another = |failure: &GrowthFailure| match failure {
         // The test of the people says it: its two libraries are the smallest
@@ -343,7 +357,14 @@ async fn no_read_and_no_save_costs_more_as_a_release_grows() {
 async fn no_read_and_no_save_costs_more_as_more_people_share_the_library() {
     let reads = &one_for_each_statement(&declared_reads());
     let writes = &declared_writes();
-    let (smallest, shared) = tokio::join!(run_on(reads, writes, Holds::FEW), run_on_shared(reads));
+    let (smallest, (mut shared, removal)) =
+        tokio::join!(run_on(reads, writes, Holds::FEW), run_on_shared(reads, writes));
+    // The removal ran on a nearly empty library, so its work doesn't compare
+    // with that of the smallest library's saves. The shared library's run takes
+    // from it the statements that those saves change no row with.
+    let changed = with_rows(&smallest);
+    let removal = removal.into_iter().filter(|(statement, _)| !changed.contains(statement));
+    shared.get_mut(&Asked::Whole).expect("each run asks for whole lists").extend(removal);
     let part = [series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &[(SHARED_BY, shared)])];
     judge(reads, writes, &part, &smallest);
 }
