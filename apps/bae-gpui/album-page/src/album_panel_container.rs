@@ -395,7 +395,8 @@ where
             }
         };
         let stack = self.parts.actions.stack().clone();
-        self.confirmation = stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+        self.confirmation =
+            Some(stack.update(cx, |stack, cx| stack.open_alert(request, window, cx)));
     }
 
     /// Delete the album or a release of it. A release delete that succeeds closes the page if

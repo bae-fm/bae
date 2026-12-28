@@ -263,7 +263,8 @@ fn confirm(
         message: Some(message.into()),
         details: None,
         suppression: None,
-        answers: vec![reset, cancel],
+        first_answer: reset,
+        other_answers: vec![cancel],
         states_failure: false,
     };
     stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));

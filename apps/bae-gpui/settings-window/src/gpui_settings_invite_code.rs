@@ -320,7 +320,8 @@ where
             message: Some(message.into()),
             details: None,
             suppression: None,
-            answers: vec![cancel, keep],
+            first_answer: cancel,
+            other_answers: vec![keep],
             states_failure: false,
         };
         // A released stack has closed with its window.

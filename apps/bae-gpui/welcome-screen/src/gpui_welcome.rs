@@ -338,10 +338,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         };
         match request {
             Some(request) => {
-                self.removal_alert_entry = self
-                    .context
-                    .stack
-                    .update(cx, |stack, cx| stack.open_alert(request, window, cx));
+                self.removal_alert_entry = Some(
+                    self.context
+                        .stack
+                        .update(cx, |stack, cx| stack.open_alert(request, window, cx)),
+                );
             }
             None => self.removals.update(cx, LibraryRemovals::dismiss),
         }
@@ -456,7 +457,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             message: Some(message.into()),
             details: None,
             suppression: None,
-            answers: vec![discard, cancel],
+            first_answer: discard,
+            other_answers: vec![cancel],
             states_failure: false,
         };
         self.context.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));

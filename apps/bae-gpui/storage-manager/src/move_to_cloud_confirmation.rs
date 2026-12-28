@@ -13,14 +13,12 @@ pub fn move_to_cloud_confirmation(strings: &Strings, on_confirm: WindowAction) -
         message: None,
         details: None,
         suppression: None,
-        answers: vec![
-            AlertAnswer {
-                label: move_to_cloud.into(),
-                role: AlertButtonRole::Action,
-                choose: on_confirm,
-            },
-            AlertAnswer::cancel(Rc::new(|_, _| {}), strings),
-        ],
+        first_answer: AlertAnswer {
+            label: move_to_cloud.into(),
+            role: AlertButtonRole::Action,
+            choose: on_confirm,
+        },
+        other_answers: vec![AlertAnswer::cancel(Rc::new(|_, _| {}), strings)],
         states_failure: false,
     }
 }

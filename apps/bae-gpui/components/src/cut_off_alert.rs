@@ -30,15 +30,19 @@ pub(crate) fn cut_off_alert(
             }),
         }
     };
-    let (title, message, answers) = match step {
+    let (title, message, (first_answer, other_answers)) = match step {
         DeviceCutOffStep::Provider { instruction, offers_cut_off, .. } => {
             let answers = if *offers_cut_off {
-                vec![
+                (
                     confirming(words(text!(strings, Localizable, "I cut off this device"))),
-                    answer(words(text!(strings, Localizable, "Not yet")), AlertButtonRole::Cancel),
-                ]
+                    vec![answer(
+                        words(text!(strings, Localizable, "Not yet")),
+                        AlertButtonRole::Cancel,
+                    )],
+                )
             } else {
-                vec![answer(words(text!(strings, Localizable, "Close")), AlertButtonRole::Action)]
+                let close = words(text!(strings, Localizable, "Close"));
+                (answer(close, AlertButtonRole::Action), Vec::new())
             };
             let title = words(text!(strings, Localizable, "bae will remove the device"));
             (title, instruction.text(strings).into(), answers)
@@ -56,7 +60,7 @@ pub(crate) fn cut_off_alert(
                     answer(words(text!(strings, Localizable, "Not yet")), AlertButtonRole::Cancel),
                 ),
             };
-            let answers = vec![confirming(words(text!(strings, Localizable, "Retry"))), leave];
+            let answers = (confirming(words(text!(strings, Localizable, "Retry"))), vec![leave]);
             (words(title), words(message), answers)
         }
     };
@@ -65,7 +69,8 @@ pub(crate) fn cut_off_alert(
         message: Some(message),
         details: None,
         suppression: None,
-        answers,
+        first_answer,
+        other_answers,
         // The step stays when a sheet under it closes: an answer that the person never gave would
         // lose what is left to do at the provider.
         states_failure: true,

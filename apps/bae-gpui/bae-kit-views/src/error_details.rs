@@ -165,7 +165,8 @@ pub fn error_details_alert(
         message: advice,
         details: Some(details),
         suppression: None,
-        answers: vec![ok],
+        first_answer: ok,
+        other_answers: Vec::new(),
         // The notice it opened from goes on stating the failure.
         states_failure: false,
     }

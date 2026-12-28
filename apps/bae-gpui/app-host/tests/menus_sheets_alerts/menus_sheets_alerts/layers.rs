@@ -34,11 +34,9 @@ fn open_alert(stage: &mut Fixture, title: &'static str) -> PresentationId {
 
 fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -> PresentationId {
     let request = alert_request(&stage.answers, title, states_failure);
-    stage
-        .update(|stage, window, cx| {
-            stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
-        })
-        .expect("the alert opens")
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
+    })
 }
 
 fn alert_request(answers: &Answers, title: &'static str, states_failure: bool) -> AlertRequest {
@@ -56,10 +54,8 @@ fn alert_request(answers: &Answers, title: &'static str, states_failure: bool) -
         message: Some("The library stays in the cloud.".into()),
         details: None,
         suppression: None,
-        answers: vec![
-            answer("Remove", AlertButtonRole::Action),
-            answer("Cancel", AlertButtonRole::Cancel),
-        ],
+        first_answer: answer("Remove", AlertButtonRole::Action),
+        other_answers: vec![answer("Cancel", AlertButtonRole::Cancel)],
         states_failure,
     }
 }
@@ -271,11 +267,9 @@ async fn a_long_message_is_read_whole(_cx: &mut TestAppContext) {
         .join("\n");
     let mut request = alert_request(&stage.answers, "Error", false);
     request.message = Some(message.clone().into());
-    stage
-        .update(|stage, window, cx| {
-            stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
-        })
-        .expect("the alert opens");
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
+    });
     let texts = texts_read(&mut stage);
     assert_eq!(texts.iter().filter(|words| **words == message).count(), 1, "{texts:?}");
     stage.finish();
@@ -572,7 +566,7 @@ async fn the_caller_does_not_read_the_binding(_cx: &mut TestAppContext) {
     let request = alert_request(&stage.answers, "Error", false);
     let mut raised = None;
     stage.layers.component.update("Raise an alert", |stage, window, cx| {
-        raised = stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+        raised = Some(stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx)));
     });
     let id = raised.expect("the alert opens");
     assert!(stage.is_open(id));
@@ -586,10 +580,7 @@ async fn the_caller_does_not_read_the_binding(_cx: &mut TestAppContext) {
 async fn an_alert_asked_for_at_first_build_is_raised(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open_asking("en-US", |stage, window, cx| {
         let request = alert_request(&stage.answers, "Error", false);
-        stage
-            .stack
-            .update(cx, |stack, cx| stack.open_alert(request, window, cx))
-            .expect("the alert opens");
+        stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
     })
     .await;
     assert!(stage.layers.component.input.visual.debug_bounds("alert").is_some());

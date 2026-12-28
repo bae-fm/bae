@@ -233,7 +233,8 @@ where
             });
         };
         let alert = delete_playlist_confirmation(parts.strings.read(cx), name, delete);
-        self.confirmation = parts.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
+        self.confirmation =
+            Some(parts.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
     }
 
     /// Close what the page opened and is still open.

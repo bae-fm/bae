@@ -11,18 +11,21 @@ use gpui::{Context, Entity, SharedString, Subscription, Window};
 
 use crate::cut_off_alert::cut_off_alert;
 
-/// The alert titled `title` that says why something failed, as `error` words it, with `answers`.
+/// The alert titled `title` that says why something failed, as `error` words it, with
+/// `first_answer` and then `other_answers`.
 pub fn failure_alert(
     title: SharedString,
     error: &DisplayError,
-    answers: Vec<AlertAnswer>,
+    first_answer: AlertAnswer,
+    other_answers: Vec<AlertAnswer>,
 ) -> AlertRequest {
     AlertRequest {
         title,
         message: Some(error.line.clone().into()),
         details: GpuiErrorDetailsText::from_failure(error, &error.line),
         suppression: None,
-        answers,
+        first_answer,
+        other_answers,
         states_failure: true,
     }
 }
@@ -94,25 +97,26 @@ impl ErrorAlert {
                     Some(title) => title.clone().into(),
                     None => text!(strings, Localizable, "Error").into_owned().into(),
                 };
-                let answers = match fix.clone() {
-                    None => vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)],
+                let (first_answer, other_answers) = match fix.clone() {
+                    None => {
+                        (AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings), Vec::new())
+                    }
                     // The fix is the default, and OK leaves things as they are.
                     Some(ErrorFix { label, run }) => {
                         let dismissed = dismiss.clone();
-                        vec![
-                            AlertAnswer {
-                                label: label.into(),
-                                role: AlertButtonRole::Action,
-                                choose: Rc::new(move |window, cx| {
-                                    dismissed(window, cx);
-                                    run(window, cx);
-                                }),
-                            },
-                            AlertAnswer::ok(AlertButtonRole::Cancel, dismiss, strings),
-                        ]
+                        let fix = AlertAnswer {
+                            label: label.into(),
+                            role: AlertButtonRole::Action,
+                            choose: Rc::new(move |window, cx| {
+                                dismissed(window, cx);
+                                run(window, cx);
+                            }),
+                        };
+                        let ok = AlertAnswer::ok(AlertButtonRole::Cancel, dismiss, strings);
+                        (fix, vec![ok])
                     }
                 };
-                failure_alert(title, error, answers)
+                failure_alert(title, error, first_answer, other_answers)
             }
             AppAlert::CutOff { step, confirm } => {
                 cut_off_alert(step, confirm.clone(), strings, dismiss)

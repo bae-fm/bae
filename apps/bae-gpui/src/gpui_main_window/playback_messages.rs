@@ -137,24 +137,23 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
                 message: Some(error.line.clone().into()),
                 details: None,
                 suppression: None,
-                answers: vec![
-                    AlertAnswer {
-                        label: text!(strings, Localizable, "Pair again…").into_owned().into(),
-                        role: AlertButtonRole::Action,
-                        choose: self.pair_again(receiver.clone(), dismiss.clone()),
-                    },
-                    AlertAnswer::cancel(dismiss, strings),
-                ],
+                first_answer: AlertAnswer {
+                    label: text!(strings, Localizable, "Pair again…").into_owned().into(),
+                    role: AlertButtonRole::Action,
+                    choose: self.pair_again(receiver.clone(), dismiss.clone()),
+                },
+                other_answers: vec![AlertAnswer::cancel(dismiss, strings)],
                 states_failure: true,
             },
             _ => failure_alert(
                 text!(strings, Localizable, "Error").into_owned().into(),
                 &error,
-                vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)],
+                AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings),
+                Vec::new(),
             ),
         };
         let alert = self.views.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-        self.messages.failure = alert.map(|alert| (failure, alert));
+        self.messages.failure = Some((failure, alert));
     }
 
     /// Cast to `receiver` again, which pairs with it, and then `dismiss`.
@@ -190,9 +189,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             start.update(cx, |start, cx| start.dismiss_refusal(cx));
         });
         let title = text!(strings, Localizable, "Could not play on %@", name).into_owned();
-        let answers = vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)];
-        let request = failure_alert(title.into(), &error, answers);
+        let ok = AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings);
+        let request = failure_alert(title.into(), &error, ok, Vec::new());
         let alert = self.views.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-        self.messages.refusal = alert.map(|alert| (receiver, alert));
+        self.messages.refusal = Some((receiver, alert));
     }
 }

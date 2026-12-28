@@ -204,18 +204,16 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             message: None,
             details: None,
             suppression: None,
-            answers: vec![
-                AlertAnswer {
-                    label: delete,
-                    role: AlertButtonRole::Destructive,
-                    choose: Rc::new(move |_, cx| {
-                        let id = id.clone();
-                        // A pane that was left deletes nothing.
-                        pane.update_unless_released(cx, |pane, cx| pane.delete(id, cx));
-                    }),
-                },
-                cancel,
-            ],
+            first_answer: AlertAnswer {
+                label: delete,
+                role: AlertButtonRole::Destructive,
+                choose: Rc::new(move |_, cx| {
+                    let id = id.clone();
+                    // A pane that was left deletes nothing.
+                    pane.update_unless_released(cx, |pane, cx| pane.delete(id, cx));
+                }),
+            },
+            other_answers: vec![cancel],
             states_failure: false,
         };
         self.parts.presentations.update(cx, |presentations, cx| {

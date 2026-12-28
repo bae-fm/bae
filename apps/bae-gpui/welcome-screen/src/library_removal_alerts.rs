@@ -33,12 +33,10 @@ pub(crate) fn confirmation(
         RemovalEnding::Remove => AlertButtonRole::Action,
         RemovalEnding::Delete => AlertButtonRole::Destructive,
     };
-    let answers = vec![
-        AlertAnswer { label: ending.action(strings).into(), role, choose: confirm },
-        AlertAnswer::cancel(cancel, strings),
-    ];
+    let confirm = AlertAnswer { label: ending.action(strings).into(), role, choose: confirm };
+    let cancel = AlertAnswer::cancel(cancel, strings);
     let title = LibraryRemovalConfirmation::title(library, strings);
-    request(title, message, false, answers)
+    request(title, message, false, confirm, vec![cancel])
 }
 
 /// Say why the count or the removal of `failed`'s library failed, with Retry and Cancel, or with
@@ -51,16 +49,16 @@ pub(crate) fn failure(
 ) -> Option<AlertRequest> {
     let FailedRemoval { library, error, .. } = failed;
     let shown = error.display_error(strings)?;
-    let answers = if shown.offers_retry {
+    let (first_answer, other_answers) = if shown.offers_retry {
         let label = text!(strings, Localizable, "Retry").into_owned();
-        vec![
-            AlertAnswer { label: label.into(), role: AlertButtonRole::Action, choose: retry },
-            AlertAnswer::cancel(dismiss, strings),
-        ]
+        let retry =
+            AlertAnswer { label: label.into(), role: AlertButtonRole::Action, choose: retry };
+        (retry, vec![AlertAnswer::cancel(dismiss, strings)])
     } else {
-        vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)]
+        (AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings), Vec::new())
     };
-    Some(request(failure_title(library, strings), shown.line.clone(), true, answers))
+    let title = failure_title(library, strings);
+    Some(request(title, shown.line.clone(), true, first_answer, other_answers))
 }
 
 fn failure_title(library: &BridgeLibrary, strings: &Strings) -> String {
@@ -72,14 +70,16 @@ fn request(
     title: String,
     message: String,
     states_failure: bool,
-    answers: Vec<AlertAnswer>,
+    first_answer: AlertAnswer,
+    other_answers: Vec<AlertAnswer>,
 ) -> AlertRequest {
     AlertRequest {
         title: title.into(),
         message: Some(message.into()),
         details: None,
         suppression: None,
-        answers,
+        first_answer,
+        other_answers,
         states_failure,
     }
 }

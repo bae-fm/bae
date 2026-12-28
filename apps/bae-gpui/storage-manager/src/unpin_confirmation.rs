@@ -54,17 +54,15 @@ pub fn unpin_confirmation(
             label: text!(strings, Localizable, "Do not show this again").into_owned().into(),
             checked: dont_show_again,
         }),
-        answers: vec![
-            AlertAnswer {
-                label: text!(strings, Localizable, "Unpin").into_owned().into(),
-                role: AlertButtonRole::Action,
-                choose: unpin,
-            },
-            AlertAnswer::cancel(
-                Rc::new(move |window, cx| on_answer(UnpinAnswer::Cancel, window, cx)),
-                strings,
-            ),
-        ],
+        first_answer: AlertAnswer {
+            label: text!(strings, Localizable, "Unpin").into_owned().into(),
+            role: AlertButtonRole::Action,
+            choose: unpin,
+        },
+        other_answers: vec![AlertAnswer::cancel(
+            Rc::new(move |window, cx| on_answer(UnpinAnswer::Cancel, window, cx)),
+            strings,
+        )],
         states_failure: false,
     }
 }

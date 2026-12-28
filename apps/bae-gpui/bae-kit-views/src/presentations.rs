@@ -128,8 +128,10 @@ pub struct AlertRequest {
     pub message: Option<SharedString>,
     pub details: Option<GpuiErrorDetailsText>,
     pub suppression: Option<AlertSuppression>,
-    /// The default first and Cancel last.
-    pub answers: Vec<AlertAnswer>,
+    /// The first button, which is the default.
+    pub first_answer: AlertAnswer,
+    /// The buttons after the first, with Cancel last.
+    pub other_answers: Vec<AlertAnswer>,
     /// Whether the alert states a failure, which the person must see: when the
     /// sheet under it closes, it stays, where another alert answers as
     /// cancelled.
@@ -137,6 +139,11 @@ pub struct AlertRequest {
 }
 
 impl AlertRequest {
+    /// The alert's buttons in their order.
+    fn answers(&self) -> impl Iterator<Item = &AlertAnswer> {
+        std::iter::once(&self.first_answer).chain(&self.other_answers)
+    }
+
     /// An alert that asks before an action: `label` runs `act`, and Cancel does nothing.
     pub fn confirmation(
         title: SharedString,
@@ -152,7 +159,8 @@ impl AlertRequest {
             message,
             details: None,
             suppression: None,
-            answers: vec![AlertAnswer { label, role, choose: act }, cancel],
+            first_answer: AlertAnswer { label, role, choose: act },
+            other_answers: vec![cancel],
             states_failure: false,
         }
     }
@@ -197,11 +205,11 @@ impl OpenAlert {
     /// What closing the alert unanswered answers: its Cancel button, or its
     /// only one.
     fn cancelled_answer(&self) -> Option<WindowAction> {
-        let answers = &self.request.answers;
-        answers
-            .iter()
+        let request = &self.request;
+        request
+            .answers()
             .find(|answer| answer.role == AlertButtonRole::Cancel)
-            .or_else(|| (answers.len() == 1).then(|| &answers[0]))
+            .or_else(|| request.other_answers.is_empty().then_some(&request.first_answer))
             .map(|answer| answer.choose.clone())
     }
 }
@@ -446,18 +454,13 @@ impl Presentations {
         request: AlertRequest,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<PresentationId> {
-        if request.answers.is_empty() {
-            diagnostics::warn_presentation("an alert with no button");
-            return None;
-        }
+    ) -> PresentationId {
         self.dismiss_transient(window, cx);
-        let answers: Vec<_> = request.answers.iter().map(|_| cx.focus_handle()).collect();
+        let answers: Vec<_> = request.answers().map(|_| cx.focus_handle()).collect();
         // Space presses the focused button, so the keys start on one that
         // removes nothing when the alert has one.
         let first = request
-            .answers
-            .iter()
+            .answers()
             .position(|answer| answer.role != AlertButtonRole::Destructive)
             .unwrap_or(0);
         let focus = answers[first].clone().tab_stop(true);
@@ -469,7 +472,7 @@ impl Presentations {
         };
         let id = self.next_id();
         self.push(id, Face::Alert(Rc::new(alert)), &focus, window, cx);
-        Some(id)
+        id
     }
 
     /// Have the keys go to `keys` once the entry `id` closes, in place of the
@@ -787,8 +790,7 @@ impl Presentations {
             .on_change(change, cx)
         });
         let actions = request
-            .answers
-            .iter()
+            .answers()
             .zip(&alert.answers)
             .enumerate()
             .map(|(index, (answer, focus))| {
