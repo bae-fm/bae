@@ -8,18 +8,20 @@
 //! offered record not read yet has its document read — from the Disc ID
 //! answer that returned it, where one did; and each offered row whose records
 //! are read is looked up on the lookup catalogs it has no record of (see
-//! [`super::pressings`]). A round asks each of these once, and adds releases
-//! without taking any away: the ranking is what narrows. A round that asks
-//! nothing is the last.
+//! [`super::pressings`]), except that a row with no MusicBrainz record has
+//! its Discogs release read in full before MusicBrainz is searched for it. A
+//! round asks each of these once, and adds releases without taking any away:
+//! the ranking is what narrows. A round that asks nothing is the last.
 
 use super::numbers::catalog_searches_due;
-use super::pressings::{keys_of, PressingKey, PressingLookup};
+use super::pressings::{keys_of, FullRead, FullReadState, PressingKey, PressingLookup};
 use super::{
     combined, BarcodeProgress, CatalogProgress, DocumentReading, Effect, LookupState,
     SignalsContext,
 };
 use crate::documents::ReleaseToRead;
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::MetadataResult;
 
 /// Take the round the results in hand call for: `catalog` with the numbers
@@ -56,9 +58,29 @@ pub(super) fn next_round(
         .collect();
 
     let mut pressings: Vec<PressingLookup> = Vec::new();
+    let mut full_reads: Vec<LookupRef> = Vec::new();
     let pool = context.lookup_results();
     for row in rows.iter().filter(|row| row.iter().all(read)) {
+        // Whether the row's pressing is searched for by what it prints: not
+        // where asking MusicBrainz for it by address failed.
+        let mut searched = true;
+        if let Some(discogs) = discogs_alone(context, row) {
+            match context.full_reads.iter().find(|full| full.release == discogs) {
+                None => {
+                    full_reads.push(discogs);
+                    continue;
+                }
+                Some(full) => match full.state {
+                    FullReadState::Read => {}
+                    FullReadState::Failed(_) => searched = false,
+                    FullReadState::Reading => continue,
+                },
+            }
+        }
         for (source, key) in keys_of(row, &context.providers) {
+            if !searched && !matches!(key, PressingKey::Link { .. }) {
+                continue;
+            }
             let asked = context
                 .pressings
                 .iter()
@@ -86,20 +108,41 @@ pub(super) fn next_round(
         }
     }
 
+    let audio = context.read_audio();
+    let audio = || audio.clone().expect("a run reads documents only once its audio is measured");
     if !unread.is_empty() {
         context.documents = DocumentReading::Reading(context.documents.read().to_vec());
-        effects.push(Effect::ReadReleases {
-            releases: unread,
-            audio: context
-                .read_audio()
-                .expect("a run reads documents only once its audio is measured"),
-        });
+        effects.push(Effect::ReadReleases { releases: unread, audio: audio() });
+    }
+    for release in full_reads {
+        effects.push(Effect::ReadInFull { release: release.clone(), audio: audio() });
+        context.full_reads.push(FullRead { release, state: FullReadState::Reading });
     }
     for lookup in pressings {
         effects.push(Effect::LookupPressing { source: lookup.source, key: lookup.key.clone() });
         context.pressings.push(lookup);
     }
     (catalog, effects)
+}
+
+/// The Discogs release of `row` to read in full, so that MusicBrainz is asked
+/// which release links it: the run asks MusicBrainz, the row has no record
+/// there, and the run read the release.
+fn discogs_alone(context: &SignalsContext, row: &[MetadataResult]) -> Option<LookupRef> {
+    let asks_musicbrainz = context.providers.contains(&LookupCatalog::MusicBrainz);
+    if !asks_musicbrainz || row.iter().any(|record| record.source == LookupCatalog::MusicBrainz) {
+        return None;
+    }
+    row.iter()
+        .filter(|record| record.source == LookupCatalog::Discogs)
+        .map(MetadataResult::release)
+        .find(|release| {
+            context
+                .documents
+                .read()
+                .iter()
+                .any(|reading| reading.release == *release && reading.document.is_ok())
+        })
 }
 
 /// The rows the run offers as its results stand, each as its records with

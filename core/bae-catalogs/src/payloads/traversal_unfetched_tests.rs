@@ -4,6 +4,8 @@
 use super::*;
 use crate::discogs::client::DiscogsError;
 use crate::musicbrainz::MusicBrainzError;
+use crate::source_release::ReadFailures;
+use crate::LookupFailure;
 
 /// What a fetch followed a link to and did not get is named with the
 /// release: a source that failed, and a Discogs document with no key to ask
@@ -336,4 +338,49 @@ async fn a_release_discogs_does_not_have_fails_the_read() {
     .await;
 
     assert!(matches!(error, CatalogError::Discogs(DiscogsError::NotFound)), "{error:?}");
+}
+
+/// A read tells how MusicBrainz failed it. A catalog the read did not ask
+/// failed nothing.
+#[tokio::test]
+async fn a_read_tells_the_failures_a_run_decides_by() {
+    // The group's page fails, so nothing names the release's album.
+    let server = ProviderServer::start(HashMap::from([
+        (
+            "/ws/2/release/unread-release".into(),
+            (200, release_json("unread-release", Some("failing-group"), &[])),
+        ),
+        ("/ws/2/release-group/failing-group".into(), (400, "Rejected group request".into())),
+        (
+            "/ws/2/release/unasked-release".into(),
+            (
+                200,
+                release_json("unasked-release", None, &["https://www.discogs.com/release/950001"]),
+            ),
+        ),
+    ]))
+    .await;
+    let read = |id: &str| {
+        let release = LookupRef::new(LookupCatalog::MusicBrainz, id);
+        let providers = server.providers.clone();
+        async move {
+            providers
+                .fetch_payloads(
+                    None,
+                    &LookupCatalog::ALL,
+                    &release,
+                    ReadDepth::Complete,
+                    CallClass::REQUESTED,
+                )
+                .await
+                .unwrap()
+        }
+    };
+
+    let refused = LookupFailure::Provider { status: Some(400) };
+    assert_eq!(
+        read("unread-release").await.read_failures(),
+        ReadFailures { musicbrainz: Some(refused) }
+    );
+    assert_eq!(read("unasked-release").await.read_failures(), ReadFailures::default());
 }

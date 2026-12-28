@@ -287,6 +287,49 @@ fn stored_keys(payloads: &ReleasePayloads) -> Vec<DocumentKey> {
     keys
 }
 
+/// A Discogs release states a link to the MusicBrainz release linking its
+/// page. Where none does and its master's page is linked, it states no link
+/// and keeps the release group and what the group's Wikidata item names.
+#[tokio::test]
+async fn a_discogs_release_states_the_release_linking_its_page() {
+    let read = |answers| async move {
+        let server = ProviderServer::start(answers).await;
+        let discogs = server.fakes.discogs_client("fixture-token");
+        server
+            .providers
+            .fetch_payloads(
+                Some(&discogs),
+                &LookupCatalog::ALL,
+                &LookupRef::new(LookupCatalog::Discogs, "920001"),
+                ReadDepth::Complete,
+                CallClass::REQUESTED,
+            )
+            .await
+            .unwrap()
+            .extract()
+            .unwrap()
+    };
+
+    let linked = read(linked_pair_answers()).await;
+    assert_eq!(
+        linked.links(),
+        vec![MetadataRef::new(Catalog::MusicBrainz, "cycle-release").unwrap()]
+    );
+
+    let mut answers = statement_answers();
+    answers.insert("url:https://www.discogs.com/release/920001".into(), (404, String::new()));
+    let master_alone = read(answers).await;
+    assert_eq!(master_alone.links(), Vec::new());
+    let albums: Vec<(Catalog, String)> = master_alone
+        .records()
+        .iter()
+        .filter(|record| record.release_ref().is_none())
+        .map(|record| (record.catalog(), record.key().to_string()))
+        .collect();
+    assert!(albums.contains(&(Catalog::MusicBrainz, "cycle-group".into())), "{albums:?}");
+    assert!(albums.contains(&(Catalog::Wikidata, "Q920003".into())), "{albums:?}");
+}
+
 /// A complete read of a Discogs release asks about no address but its own and
 /// its master's, also where the MusicBrainz release linking it links another
 /// Discogs release.

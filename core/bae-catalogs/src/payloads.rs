@@ -16,9 +16,9 @@ use crate::rate_limiter::CallClass;
 use crate::records::{LookupRef, MetadataRef, PayloadSource, ReleaseRecord, SourcePayload};
 use crate::remote_image::RemoteCover;
 use crate::source_release::{
-    ArchiveRelease, CatalogFacts, ReleaseCovers, SourceRelease, UnfetchedDocument,
+    ArchiveRelease, CatalogFacts, ReadFailures, ReleaseCovers, SourceRelease, UnfetchedDocument,
 };
-use crate::CatalogError;
+use crate::{CatalogError, LookupFailure};
 use tracing::warn;
 
 mod projection;
@@ -101,6 +101,16 @@ pub struct ReleasePayloads {
     supporting: Vec<SourcePayload>,
     /// The documents the walk named and could not get.
     unfetched: Vec<UnfetchedDocument>,
+    /// How each of the unfetched documents whose source failed, failed.
+    failures: Vec<FailedDocument>,
+}
+
+/// A document a walk asked for and its source failed to give.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FailedDocument {
+    document: PayloadSource,
+    key: String,
+    failure: LookupFailure,
 }
 
 impl ReleasePayloads {
@@ -124,6 +134,18 @@ impl ReleasePayloads {
                 })
                 .collect(),
             unfetched: Vec::new(),
+            failures: Vec::new(),
+        }
+    }
+
+    /// What this read failed to get, as far as an identify run decides by it.
+    pub fn read_failures(&self) -> ReadFailures {
+        ReadFailures {
+            musicbrainz: self
+                .failures
+                .iter()
+                .find(|failed| failed.document.catalog() == Catalog::MusicBrainz)
+                .map(|failed| failed.failure.clone()),
         }
     }
 

@@ -3,7 +3,7 @@
 //! without re-fetching. A state stood back up from a stored verdict carries an
 //! empty one.
 
-use super::pressings::PressingLookup;
+use super::pressings::{FullRead, FullReadState, PressingLookup};
 use super::search::TitleSearch;
 use super::{
     BarcodeProgress, CatalogProgress, DiscidProgress, IsrcProgress, MetadataResult, SearchProgress,
@@ -11,16 +11,16 @@ use super::{
 };
 use crate::agreements::CandidateText;
 use crate::combine::LookupAnswers;
-use crate::documents::DocumentReading;
+use crate::documents::{DocumentReading, FullReading, ReleaseReading};
 use crate::signals::{
     ArtworkScan, AudioFacts, BarcodeSignal, DiscIdSignal, Signals, SourcedValue, TextSignal,
 };
 use crate::LookupChoices;
 use crate::{IdentifyFailure, NotAskedReason};
 use bae_catalogs::album_links::{self, GroupLinks};
-use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::payloads::DiscIdRelease;
-use bae_catalogs::records::MetadataRef;
+use bae_catalogs::records::{LookupRef, MetadataRef};
 use bae_catalogs::{AudioOrigin, LookupFailure};
 use bae_types::text_match::squash;
 
@@ -355,6 +355,8 @@ pub struct SignalsContext {
     /// The offered rows' pressings, each looked up on a catalog its row had
     /// no record of.
     pub pressings: Vec<PressingLookup>,
+    /// The Discogs releases read in full for rows with no MusicBrainz record.
+    pub full_reads: Vec<FullRead>,
 }
 
 impl Default for SignalsContext {
@@ -375,6 +377,7 @@ impl Default for SignalsContext {
             text_settled: false,
             documents: DocumentReading::Pending,
             pressings: Vec::new(),
+            full_reads: Vec::new(),
         }
     }
 }
@@ -522,9 +525,40 @@ impl SignalsContext {
         album_links::to_keep(&self.album_groups(&answers), &list)
     }
 
-    /// Whether every offered row's pressing lookup has answered.
+    /// Whether every offered row's pressing lookup, and every read in full
+    /// one waits for, has answered.
     pub(super) fn pressings_settled(&self) -> bool {
         self.pressings.iter().all(PressingLookup::is_settled)
+            && self.full_reads.iter().all(|read| read.state != FullReadState::Reading)
+    }
+
+    /// Land the read in full of `release`, where one is waited for: its
+    /// reading takes the place of the run's earlier one, and Discogs failing
+    /// to give the release keeps that one.
+    pub(super) fn answer_full_read(
+        &mut self,
+        release: LookupRef,
+        outcome: Result<Box<FullReading>, LookupFailure>,
+    ) {
+        let Some(read) = self
+            .full_reads
+            .iter_mut()
+            .find(|read| read.release == release && read.state == FullReadState::Reading)
+        else {
+            return;
+        };
+        let failed = |source, failure| FullReadState::Failed(SourceFailure { source, failure });
+        read.state = match outcome {
+            Ok(full) => {
+                let FullReading { document, musicbrainz_failure } = *full;
+                self.documents.replace(ReleaseReading { release, document: Ok(document) });
+                match musicbrainz_failure {
+                    Some(failure) => failed(Catalog::MusicBrainz, failure),
+                    None => FullReadState::Read,
+                }
+            }
+            Err(failure) => failed(Catalog::Discogs, failure),
+        };
     }
 
     pub(super) fn active_failures(&self) -> Vec<IdentifyFailure> {
@@ -535,9 +569,13 @@ impl SignalsContext {
         self.isrc.active_failures(&mut failures);
         self.search.active_failures(&mut failures);
         failures.extend(
-            self.pressings
+            self.full_reads
                 .iter()
-                .filter_map(PressingLookup::failure)
+                .filter_map(|read| match &read.state {
+                    FullReadState::Failed(failure) => Some(failure.clone()),
+                    FullReadState::Reading | FullReadState::Read => None,
+                })
+                .chain(self.pressings.iter().filter_map(PressingLookup::failure))
                 .map(IdentifyFailure::Pressing),
         );
         failures

@@ -636,12 +636,13 @@ pub(super) fn packed_in(
 #[derive(Debug, Default)]
 pub(super) struct Asked {
     pub(super) reads: Vec<Vec<LookupRef>>,
+    pub(super) full_reads: Vec<LookupRef>,
     pub(super) pressings: Vec<(LookupCatalog, PressingKey)>,
 }
 
 /// Answer every read of documents and every pressing lookup `step` asks for:
-/// each record with what `document` says of it, each pressing lookup with
-/// what `pressing` finds. Returns where the run lands, the effects it asks
+/// each record with what `document` says of it, read in full or not, each
+/// pressing lookup with what `pressing` finds. Returns where the run lands, the effects it asks
 /// for past these, and what it asked.
 pub(super) fn answer_rounds(
     (mut state, mut effects): (IdentifyState, Vec<Effect>),
@@ -650,9 +651,20 @@ pub(super) fn answer_rounds(
 ) -> (IdentifyState, Vec<Effect>, Asked) {
     let mut asked = Asked::default();
     while let Some(at) = effects.iter().position(|effect| {
-        matches!(effect, Effect::ReadReleases { .. } | Effect::LookupPressing { .. })
+        matches!(
+            effect,
+            Effect::ReadReleases { .. } | Effect::ReadInFull { .. } | Effect::LookupPressing { .. }
+        )
     }) {
         let answer = match effects.remove(at) {
+            Effect::ReadInFull { release, .. } => {
+                asked.full_reads.push(release.clone());
+                let full = crate::documents::FullReading {
+                    document: document(&release),
+                    musicbrainz_failure: None,
+                };
+                IdentifyEvent::FullReadAnswered { release, outcome: Ok(Box::new(full)) }
+            }
             Effect::ReadReleases { releases, .. } => {
                 asked.reads.push(records_read(&releases));
                 IdentifyEvent::ReleasesRead {

@@ -33,6 +33,7 @@ fn mk_context(track_count: u32) -> SignalsContext {
         },
         documents: crate::documents::DocumentReading::Pending,
         pressings: Vec::new(),
+        full_reads: Vec::new(),
         isrc: Default::default(),
         track_titles: Vec::new(),
     }

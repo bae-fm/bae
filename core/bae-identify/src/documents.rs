@@ -27,6 +27,11 @@
 //! [`bae_catalogs::album_links`]). The release a document names is how the
 //! run looks an offered row up on the catalog it has no record of — see
 //! `state::pressings`.
+//!
+//! A Discogs document names no release on MusicBrainz. For a row with no
+//! MusicBrainz record the run reads its Discogs release in full (see
+//! [`FullReading`]), which asks MusicBrainz which release links it, and that
+//! reading takes the place of the one above.
 
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::records::{LookupRef, MetadataRef};
@@ -73,6 +78,17 @@ impl ReleaseToRead {
 pub struct ReleaseReading {
     pub release: LookupRef,
     pub document: Result<ReleaseDocument, LookupFailure>,
+}
+
+/// A Discogs release read in full for a row with no MusicBrainz record.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FullReading {
+    /// What the release's documents state, the MusicBrainz release linking it
+    /// among its links where MusicBrainz names one.
+    pub document: ReleaseDocument,
+    /// How a MusicBrainz page the read asked for and did not get failed:
+    /// the lookup by address, or the release or release group it led to.
+    pub musicbrainz_failure: Option<LookupFailure>,
 }
 
 /// What a release's document states that ranking reads beyond its result.
@@ -134,6 +150,19 @@ impl DocumentReading {
             Self::Reading(read) | Self::Read(read) => read,
             Self::Pending => &[],
         }
+    }
+
+    /// Put `reading` in place of the one already made of its release.
+    pub(crate) fn replace(&mut self, reading: ReleaseReading) {
+        let read = match self {
+            Self::Reading(read) | Self::Read(read) => read,
+            Self::Pending => unreachable!("a release is read again only once it has been read"),
+        };
+        let held = read
+            .iter_mut()
+            .find(|held| held.release == reading.release)
+            .expect("a release is read again only once it has been read");
+        *held = reading;
     }
 
     /// What `release`'s documents state its album is: `Unread` where they

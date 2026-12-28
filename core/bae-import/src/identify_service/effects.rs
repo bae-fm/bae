@@ -200,6 +200,36 @@ pub(super) fn dispatch_effect(
             });
         }
 
+        // Read where a pick reads it, every page of it, so MusicBrainz is
+        // asked which release links it.
+        Effect::ReadInFull { release, audio } => {
+            let release_reads = inner.release_reads.clone();
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
+                let read = release_reads
+                    .release(&release, bae_catalogs::payloads::ReadDepth::Complete, class)
+                    .await;
+                let outcome = match read {
+                    Ok(prepared) => {
+                        let musicbrainz_failure = prepared.failures.musicbrainz.clone();
+                        Ok(Box::new(bae_identify::documents::FullReading {
+                            document: bae_identify::documents::ReleaseDocument::of(
+                                prepared, &audio,
+                            ),
+                            musicbrainz_failure,
+                        }))
+                    }
+                    Err(error) => match read_failure(&release, error) {
+                        Failure::Lookup(failure) => Err(failure),
+                        Failure::Internal(failure) => {
+                            emit_step(&event_tx, IdentifyEvent::Broke { failure });
+                            return;
+                        }
+                    },
+                };
+                emit_step(&event_tx, IdentifyEvent::FullReadAnswered { release, outcome });
+            });
+        }
+
         // A link is read the way an offered record is, and what it reads is
         // checked against the library as a search's answer is; a barcode or a
         // catalog number is searched on the one catalog.
@@ -312,6 +342,11 @@ pub(super) fn dispatch_effect(
     }
 }
 
+/// Why `release` could not be read.
+fn read_failure(release: &bae_catalogs::records::LookupRef, error: crate::ImportError) -> Failure {
+    error.failure(&format!("reading {} release {}", release.catalog().as_str(), release.key()))
+}
+
 /// `read`'s release from storage or read where `read` says, as far as ranking
 /// it needs, or why its catalog could not give it. `None` when bae broke
 /// reading it: the run has then been told, and ends.
@@ -335,12 +370,7 @@ async fn read_release(
         Ok(stored) => return Some(Ok(stored)),
         Err(error) => error,
     };
-    let release = read.release();
-    match error.failure(&format!(
-        "reading {} release {}",
-        release.catalog().as_str(),
-        release.key()
-    )) {
+    match read_failure(read.release(), error) {
         Failure::Lookup(failure) => Some(Err(failure)),
         Failure::Internal(failure) => {
             emit_step(event_tx, IdentifyEvent::Broke { failure });

@@ -1,5 +1,6 @@
 use super::*;
 use crate::musicbrainz::DiscogsPage;
+use crate::search::provider_failure;
 use crate::source_release::UnfetchedReason;
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -164,6 +165,7 @@ impl DocumentTraversal {
             anchor,
             supporting: Vec::new(),
             unfetched: Vec::new(),
+            failures: Vec::new(),
         };
         // The release's own album page is on its own catalog.
         let album_page = match release.catalog() {
@@ -275,17 +277,17 @@ impl DocumentTraversal {
                 );
                 self.missing(source, key, UnfetchedReason::NotAsked);
             }
-            Ok(Fetched::FailedEarlier) => {
+            Ok(Fetched::FailedEarlier(failure)) => {
                 tracing::debug!(
                     ?source,
                     entity = key,
                     "Supporting metadata document failed under another key"
                 );
-                self.missing(source, key, UnfetchedReason::Failed);
+                self.failed(source, key, failure);
             }
             Err(error) => {
                 warn!(?source, entity = key, %error, "Supporting metadata could not be fetched");
-                self.missing(source, key, UnfetchedReason::Failed);
+                self.failed(source, key, page_failure(&error));
             }
         }
     }
@@ -302,6 +304,12 @@ impl DocumentTraversal {
 
     fn missing(&mut self, source: PayloadSource, key: String, reason: UnfetchedReason) {
         self.payloads.unfetched.push(UnfetchedDocument { document: source, key, reason });
+    }
+
+    /// Name a document whose source failed, with how.
+    fn failed(&mut self, source: PayloadSource, key: String, failure: LookupFailure) {
+        self.payloads.failures.push(FailedDocument { document: source, key: key.clone(), failure });
+        self.missing(source, key, UnfetchedReason::Failed);
     }
 
     /// The documents the walk read, naming each one it set aside and never
@@ -352,8 +360,18 @@ enum Fetched {
     /// The document is on a catalog this walk does not ask.
     NotAsked,
     /// The same entity was asked for under another key in this walk and its
-    /// source failed.
-    FailedEarlier,
+    /// source failed, this way.
+    FailedEarlier(LookupFailure),
+}
+
+/// How a document's source failed to give it. A document bae could not read
+/// is its catalog's error too: the walk goes on without it, and a later read
+/// asks again.
+fn page_failure(error: &CatalogError) -> LookupFailure {
+    match provider_failure(error) {
+        Some(failure) => failure,
+        None => LookupFailure::Provider { status: None },
+    }
 }
 
 /// What a walk asks for its documents, holding a client for each catalog it
@@ -422,7 +440,7 @@ impl FetchDocuments<'_> {
         };
         let again = match &fetched {
             Ok(fetched) => fetched.clone(),
-            Err(_) => Fetched::FailedEarlier,
+            Err(error) => Fetched::FailedEarlier(page_failure(error)),
         };
         self.answers.insert(key, again);
         fetched
@@ -564,9 +582,10 @@ async fn walk(
                 }
                 Err(error) => {
                     warn!(?pages, %error, "MusicBrainz lookup by Discogs addresses failed");
+                    let failure = page_failure(&error);
                     for page in pages {
                         let (source, key) = page_key(page);
-                        traversal.missing(source, key, UnfetchedReason::Failed);
+                        traversal.failed(source, key, failure.clone());
                     }
                 }
             },

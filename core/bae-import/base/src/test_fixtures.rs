@@ -198,6 +198,7 @@ pub fn signals_context(track_count: u32) -> bae_identify::state::SignalsContext 
         audio: bae_identify::signals::AudioFacts { track_count, ..Default::default() },
         documents: bae_identify::documents::DocumentReading::Pending,
         pressings: Vec::new(),
+        full_reads: Vec::new(),
         isrc: Default::default(),
         track_titles: Vec::new(),
     }

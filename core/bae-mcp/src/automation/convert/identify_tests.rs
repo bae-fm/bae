@@ -44,6 +44,7 @@ fn empty_context() -> SignalsContext {
         isrc: Default::default(),
         documents: bae_identify::documents::DocumentReading::Pending,
         pressings: Vec::new(),
+        full_reads: Vec::new(),
         track_titles: Vec::new(),
     }
 }

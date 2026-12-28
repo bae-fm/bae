@@ -10,6 +10,11 @@
 //! [`bae_types::barcode::comparison_key`]) is none: Discogs lists every code a
 //! sleeve carries as a barcode, mastering codes and matrix numbers included,
 //! and no release found by one could pair with the row by it.
+//!
+//! A row with a Discogs record and none on MusicBrainz first has that release
+//! read in full (see [`FullRead`]): the read asks MusicBrainz which release
+//! links the release's address, and where it names one, the row's page names
+//! it.
 //! Both ways round: a Discogs row is looked up on MusicBrainz as a
 //! MusicBrainz row is on Discogs, though only a MusicBrainz page names
 //! another catalog's release. What comes back is pooled with every other
@@ -39,6 +44,26 @@ pub enum PressingKey {
     /// MusicBrainz, and where that record credits no one, or various
     /// artists.
     CatalogNumber { number: String, label: String, artist: Option<String> },
+}
+
+/// The read in full of the Discogs release of an offered row with no
+/// MusicBrainz record, which asks MusicBrainz which release links its
+/// address. The row's lookups on MusicBrainz wait for it, and each release is
+/// read so once.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FullRead {
+    /// The Discogs release.
+    pub release: bae_catalogs::records::LookupRef,
+    pub state: FullReadState,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum FullReadState {
+    Reading,
+    Read,
+    /// The release, or what MusicBrainz has for its address, could not be
+    /// had: a failed lookup of the row's pressing.
+    Failed(SourceFailure),
 }
 
 /// One catalog's lookup of one offered row's pressing.

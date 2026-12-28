@@ -3778,8 +3778,9 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    tracklist. A run reads only what ranking the release and joining its album
    read: the release's own page and its album's (the release group or
    master), and for a MusicBrainz release the Wikidata items and Discogs
-   releases those two pages link, which its album statements (below) read. A
-   Discogs release's run read asks MusicBrainz nothing. A release a Disc ID
+   releases those two pages link, which its album statements (below) read.
+   This read of a Discogs release asks MusicBrainz nothing; step 3 says when
+   the run reads one in full. A release a Disc ID
    lookup returned is read from that answer, which lists its tracks, its
    mediums and their Disc IDs, its labels, barcode, links and release group,
    but not its annotation: until a pick reads it, its notes are its
@@ -3803,7 +3804,20 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    page MusicBrainz knows nothing of is linked from none. A complete read of
    a MusicBrainz release asks nothing by a Discogs address, not even of the
    Discogs release it links: its own pages state its links.
-3. Ask what came into effect: a catalog number a found release carries that the
+3. Ask what came into effect. An offered release with a record on Discogs and
+   none on MusicBrainz, in a run that asks MusicBrainz, has its Discogs
+   release read in full first, once. That read asks MusicBrainz which release
+   links the release's page, and reads what the answer leads to, and its
+   reading replaces the run's first one. Where MusicBrainz names one release,
+   the Discogs release is linked to it, in the run and in what bae stores of
+   it: the run reads that release, which joins the pressing, and bae searches
+   MusicBrainz for none of the pressing's barcodes or catalog numbers. Where
+   it names none or several, bae searches by them as below, and a release
+   group the master's page led to stays among the release's records. Where the
+   Discogs read, the lookup by address, or a MusicBrainz release or release
+   group page it leads to fails, the pressing's lookup has failed: bae
+   searches nothing in its place, and the run fails as it does for any failed
+   lookup. Then ask a catalog number a found release carries that the
    folder states, searched on MusicBrainz as it stands and on Discogs under
    the artist of each release the run offers, whichever release carries the
    number; an offered release's pressing on the catalog that has no record

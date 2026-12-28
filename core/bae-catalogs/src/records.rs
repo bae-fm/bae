@@ -279,16 +279,22 @@ impl PayloadSource {
     }
 
     /// The catalog asked for this document: a lookup by a Discogs address is
-    /// asked of MusicBrainz. A Wikidata item is no lookup catalog's.
-    pub fn asked_catalog(self) -> Option<LookupCatalog> {
+    /// asked of MusicBrainz.
+    pub fn catalog(self) -> Catalog {
         match self {
             Self::MusicBrainz
             | Self::MusicBrainzReleaseGroup
             | Self::MusicBrainzDiscogsXref
-            | Self::MusicBrainzDiscogsMasterXref => Some(LookupCatalog::MusicBrainz),
-            Self::Discogs | Self::DiscogsMaster => Some(LookupCatalog::Discogs),
-            Self::Wikidata => None,
+            | Self::MusicBrainzDiscogsMasterXref => Catalog::MusicBrainz,
+            Self::Discogs | Self::DiscogsMaster => Catalog::Discogs,
+            Self::Wikidata => Catalog::Wikidata,
         }
+    }
+
+    /// The lookup catalog asked for this document. A Wikidata item is no
+    /// lookup catalog's.
+    pub fn asked_catalog(self) -> Option<LookupCatalog> {
+        self.catalog().lookup()
     }
 
     /// The payload holding a release's own editorial metadata on `source` — the

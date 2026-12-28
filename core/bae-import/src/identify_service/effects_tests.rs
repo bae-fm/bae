@@ -10,7 +10,7 @@ use bae_catalogs::reading::ReadAudio;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::SourceTracks;
 use bae_catalogs::test_releases::{
-    mb_barcode_search_json, mb_barcode_search_json_placed, mb_release_json,
+    discogs_search_json, mb_barcode_search_json, mb_barcode_search_json_placed, mb_release_json,
     mb_release_json_with_catalog,
 };
 use bae_identify::TerminalVerdict;
@@ -771,4 +771,68 @@ async fn a_cancelled_run_stops_each_release_read() {
     host.wait_for_abandoned("/release/", 2).await;
     let told = tokio::time::timeout(HANG_GUARD, events.recv()).await.expect("the reads end");
     assert!(told.is_none(), "a cancelled run is told nothing: {told:?}");
+}
+
+/// A barcode Discogs alone knows names a row with no MusicBrainz record. The
+/// run reads its Discogs release in full, which asks MusicBrainz once which
+/// release links it, reads that release into the row, and searches
+/// MusicBrainz for nothing the row prints.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_discogs_only_row_asks_musicbrainz_by_its_address_once() {
+    let fixture = Fixture::new("address-lookup").await;
+    fixture.use_discogs().await;
+    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
+        barcode: PAIRED_BARCODE.to_string(),
+    }));
+    let dir = fixture.barcode_candidate("Album");
+    let probed = fixture.probed_total_ms(&dir);
+    let discogs_release = serde_json::json!({
+        "id": 70000401, "title": "Album", "year": 1996,
+        "formats": [{ "name": "CD" }],
+        "labels": [{ "name": "Label Name", "catno": "XY-100" }],
+        "artists": [{ "id": 1, "name": "Artist" }],
+        "tracklist": [
+            { "position": "1", "title": "Track 1", "type_": "track", "artists": [] },
+            { "position": "2", "title": "Track 2", "type_": "track", "artists": [] },
+        ],
+    });
+    fixture.provider.route("/release?", 200, r#"{"releases":[]}"#);
+    fixture.provider.route(
+        "/database/search",
+        200,
+        discogs_search_json("70000401", PAIRED_BARCODE),
+    );
+    fixture.provider.route("/releases/70000401", 200, discogs_release.to_string());
+    fixture.provider.route(
+        "/ws/2/url",
+        200,
+        r#"{"relations":[{"type":"discogs","target-type":"release","release":{"id":"mb-linked"}}]}"#,
+    );
+    fixture.provider.route(
+        "/release/mb-linked?",
+        200,
+        mb_release_json("mb-linked", "rg-linked", &[probed, 0]),
+    );
+    fixture.provider.route("/release-group/rg-linked?", 200, r#"{"id":"rg-linked"}"#);
+    fixture.scan(1).await;
+
+    fixture.drain_automatic().await;
+
+    let requests = fixture.provider.requests();
+    assert_eq!(fixture.provider.count_containing("/ws/2/url"), 1, "{requests:?}");
+    assert_eq!(fixture.provider.count_containing("/releases/70000401"), 1, "{requests:?}");
+    assert_eq!(
+        fixture.provider.count_containing("/ws/2/release?"),
+        1,
+        "the folder's own barcode alone is searched for: {requests:?}"
+    );
+    let row = fixture.stored_for(&dir).await.expect("the candidate stores a row");
+    let TerminalVerdict::Found { findings, .. } = &identify_result(&row).verdict else {
+        panic!("expected a Found verdict, got {:?}", identify_result(&row).verdict);
+    };
+    let mut offered: Vec<&str> =
+        findings.matches.iter().map(|result| result.release_id.as_str()).collect();
+    offered.sort();
+    assert_eq!(offered, vec!["70000401", "mb-linked"]);
+    assert_eq!(findings.pressings, vec![0, 0], "the two are one pressing");
 }

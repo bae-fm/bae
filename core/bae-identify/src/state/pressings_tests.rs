@@ -2,12 +2,14 @@
 //! record of.
 
 use super::*;
-use crate::documents::ReleaseDocument;
+use crate::documents::{FullReading, ReleaseDocument};
+use crate::signals::DiscIdSignal;
 use crate::state::tests::*;
 use crate::state::*;
 use crate::IdentifyFailure;
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::records::LookupRef;
+use bae_catalogs::LookupFailure;
 /// An offered row whose page names no Discogs release and which prints no
 /// barcode is looked up on Discogs by its catalog number, under its label
 /// and the artist its record credits, and only a release printing that
@@ -294,4 +296,215 @@ fn a_disc_id_s_releases_are_looked_up_on_discogs_by_their_links() {
             kept: vec![("g-1".to_string(), vec![MetadataRef::new(DG.catalog(), "7").unwrap()])],
         }]
     );
+}
+
+// An offered row with a Discogs record and none on MusicBrainz.
+
+/// What the Discogs release `dg-1` prints: a barcode and a number under a
+/// label.
+fn printing_both() -> MetadataResult {
+    MetadataResult {
+        barcodes: vec!["5012345678900".to_string()],
+        ..labelled(DG, "dg-1", "Label One", "XY-100")
+    }
+}
+
+/// A document stating the label and number [`printing_both`] does.
+fn discogs_document() -> ReleaseDocument {
+    ReleaseDocument { labels: printing_both().labels, ..plain_document(&[]) }
+}
+
+/// A run on both catalogs whose barcode found `dg-1` on Discogs alone, asking
+/// to read it in full once its identification read is in.
+fn asking_in_full() -> (IdentifyState, Vec<Effect>) {
+    let (state, _) = update(
+        started_with(vec![MB, DG]),
+        signals(DiscIdSignal::Absent, BarcodeSignal::Settled { codes: artwork_codes(&["A"]) }, &[]),
+    );
+    let (state, _) = crate::state::step(state, barcode_missed(MB, "A"));
+    let (state, effects) =
+        crate::state::step(state, barcode_matched(DG, "A", vec![printing_both()]));
+    let [Effect::ReadReleases { .. }] = effects.as_slice() else {
+        panic!("the run reads its offered record, got {effects:?}");
+    };
+    let (state, effects) = crate::state::step(
+        state,
+        IdentifyEvent::ReleasesRead {
+            read: vec![ReleaseReading {
+                release: LookupRef::new(DG, "dg-1"),
+                document: Ok(discogs_document()),
+            }],
+        },
+    );
+    let [Effect::ReadInFull { release, .. }] = effects.as_slice() else {
+        panic!("the Discogs release is read in full and nothing searched, got {effects:?}");
+    };
+    assert_eq!(*release, LookupRef::new(DG, "dg-1"));
+    (state, effects)
+}
+
+/// Land the read in full of `dg-1`.
+fn answered_in_full(
+    state: IdentifyState,
+    outcome: Result<FullReading, LookupFailure>,
+) -> (IdentifyState, Vec<Effect>) {
+    crate::state::step(
+        state,
+        IdentifyEvent::FullReadAnswered {
+            release: LookupRef::new(DG, "dg-1"),
+            outcome: outcome.map(Box::new),
+        },
+    )
+}
+
+/// The full reading of `dg-1`, linking the MusicBrainz releases `links`.
+fn linking(links: &[&str], musicbrainz_failure: Option<LookupFailure>) -> FullReading {
+    FullReading {
+        document: ReleaseDocument {
+            links: links.iter().map(|id| MetadataRef::new(MB.catalog(), *id).unwrap()).collect(),
+            ..discogs_document()
+        },
+        musicbrainz_failure,
+    }
+}
+
+fn pressing_failures(state: &IdentifyState) -> Vec<IdentifyFailure> {
+    let IdentifyState::Failed { failures, .. } = state else {
+        panic!("expected Failed, got {state:?}");
+    };
+    failures.clone()
+}
+
+/// Where MusicBrainz links one release to the Discogs release's page, the run
+/// reads that release, which joins the row, and searches MusicBrainz for
+/// nothing the row prints.
+#[test]
+fn the_release_musicbrainz_links_joins_the_row_and_nothing_is_searched() {
+    let (state, _) = asking_in_full();
+    let (state, effects, asked) = answer_rounds(
+        answered_in_full(state, Ok(linking(&["mb-9"], None))),
+        |_| plain_document(&[]),
+        |_, key| {
+            assert!(matches!(key, PressingKey::Link { .. }), "{key:?}");
+            vec![mk_result("mb-9", Some("g"))]
+        },
+    );
+    assert_eq!(
+        asked.pressings,
+        vec![(MB, PressingKey::Link { release: LookupRef::new(MB, "mb-9") })]
+    );
+    assert_eq!(asked.full_reads, vec![], "the release is read in full once");
+    assert!(effects.iter().all(|effect| matches!(effect, Effect::KeepAlbumLinks { .. })));
+    let rows = rows_of(&state);
+    let row = |id: &str| rows.iter().find(|(result, _, _)| result.release_id == id).unwrap().2;
+    assert_eq!(row("dg-1"), row("mb-9"));
+    assert_eq!(state.read_releases().len(), 2, "one reading of each release");
+}
+
+/// Where MusicBrainz names no one release for the Discogs release's address,
+/// the row is searched for by its barcode and catalog number.
+#[test]
+fn a_row_musicbrainz_links_to_nothing_is_searched_for_by_what_it_prints() {
+    let (state, _) = asking_in_full();
+    let (_, _, asked) = answer_rounds(
+        answered_in_full(state, Ok(linking(&[], None))),
+        |_| plain_document(&[]),
+        |_, _| Vec::new(),
+    );
+    assert_eq!(
+        asked.pressings,
+        vec![
+            (MB, PressingKey::Barcode { barcode: "5012345678900".to_string() }),
+            (
+                MB,
+                PressingKey::CatalogNumber {
+                    number: "XY-100".to_string(),
+                    label: "Label One".to_string(),
+                    artist: None,
+                }
+            ),
+        ]
+    );
+    assert_eq!(asked.full_reads, vec![]);
+}
+
+/// MusicBrainz failing to say what links the address fails the run, which
+/// sends no searches in its place and asks no second time.
+#[test]
+fn a_failed_address_lookup_fails_the_run_and_searches_nothing() {
+    let (state, _) = asking_in_full();
+    let (state, effects) = answered_in_full(state, Ok(linking(&[], Some(LookupFailure::Timeout))));
+    assert!(
+        effects.iter().all(|effect| matches!(effect, Effect::KeepAlbumLinks { .. })),
+        "{effects:?}"
+    );
+    assert_eq!(
+        pressing_failures(&state),
+        vec![IdentifyFailure::Pressing(SourceFailure {
+            source: MB.catalog(),
+            failure: LookupFailure::Timeout,
+        })]
+    );
+    assert!(!state.picks_unattended());
+}
+
+/// Discogs failing to give the release in full keeps the run's reading of it
+/// and fails the run.
+#[test]
+fn a_failed_full_read_keeps_the_earlier_reading() {
+    let (state, _) = asking_in_full();
+    let (state, _) = answered_in_full(state, Err(LookupFailure::Network));
+    assert_eq!(
+        pressing_failures(&state),
+        vec![IdentifyFailure::Pressing(SourceFailure {
+            source: DG.catalog(),
+            failure: LookupFailure::Network,
+        })]
+    );
+    assert_eq!(state.read_releases().len(), 1);
+}
+
+/// The linked release is among the results already, set aside and unread: the
+/// run reads it once it joins the row, and asks for it no other way.
+#[test]
+fn a_linked_release_already_found_is_read_where_it_joins_the_row() {
+    let in_country = |mut result: MetadataResult, country: &str| {
+        result.area = Some(bae_types::pressing::area(country));
+        result
+    };
+    let mut folder =
+        signals(DiscIdSignal::Absent, BarcodeSignal::Settled { codes: artwork_codes(&["A"]) }, &[]);
+    folder.text_pool = vec![crate::signals::TextLine {
+        text: "Album Title (US)".to_string(),
+        origin: crate::signals::TextOrigin::FolderName,
+    }];
+    let (state, _) = update(started_with(vec![MB, DG]), folder);
+    let (state, _) = crate::state::step(
+        state,
+        barcode_matched(MB, "A", vec![in_country(mk_result("mb-9", Some("g")), "DE")]),
+    );
+    let reading = crate::state::step(
+        state,
+        barcode_matched(DG, "A", vec![in_country(discogs_pair("dg-1", Some("g")), "US")]),
+    );
+    let (state, _, asked) = answer_rounds(
+        reading,
+        |release| match release.catalog() {
+            // The first read of dg-1 and its read in full.
+            LookupCatalog::Discogs => ReleaseDocument {
+                links: vec![MetadataRef::new(MB.catalog(), "mb-9").unwrap()],
+                ..plain_document(&[])
+            },
+            LookupCatalog::MusicBrainz => plain_document(&[]),
+        },
+        |_, key| panic!("nothing is left to ask for, got {key:?}"),
+    );
+    assert_eq!(
+        asked.reads,
+        vec![vec![LookupRef::new(DG, "dg-1")], vec![LookupRef::new(MB, "mb-9")]]
+    );
+    let rows = rows_of(&state);
+    let (linked, _, row) = rows.iter().find(|(result, _, _)| result.release_id == "mb-9").unwrap();
+    assert_eq!(*row, rows.iter().find(|(r, _, _)| r.release_id == "dg-1").unwrap().2);
+    assert!(linked.source_tracks.is_some(), "the copy found earlier has its document");
 }

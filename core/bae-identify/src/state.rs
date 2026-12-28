@@ -10,18 +10,21 @@
 //! documents are read (see [`super::documents`]), and the keys that came into
 //! effect — a number a found release carries that the folder states, an
 //! offered row's pressing on the catalog it has no record of — are asked,
-//! until a round brings no new key and every offered row is read. What the
+//! until a round brings no new key and every offered row is read. A row
+//! with no MusicBrainz record first has its Discogs release read in full,
+//! which asks MusicBrainz which release links it. What the
 //! documents state its MusicBrainz albums are on Discogs joins the albums
 //! (see [`bae_catalogs::album_links`]); the run combines the results into a
 //! terminal state, keeps what it read each album to be, and records the
 //! ledger it showed.
 
 use super::combine::{combine_results, Findings};
-use super::documents::{DocumentReading, ReleaseReading};
+use super::documents::{DocumentReading, FullReading, ReleaseReading};
 use super::view::{run_view, IdentifyRunView};
 use crate::signals::{ArtworkScan, AudioFacts, BarcodeSignal, Signals};
 use crate::LookupChoices;
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
 use bae_catalogs::{InternalFailure, LookupFailure};
 
@@ -225,6 +228,13 @@ pub enum IdentifyEvent {
         read: Vec<ReleaseReading>,
     },
 
+    /// The Discogs release `Effect::ReadInFull` asked for, or how Discogs
+    /// failed to give it.
+    FullReadAnswered {
+        release: LookupRef,
+        outcome: Result<Box<FullReading>, LookupFailure>,
+    },
+
     /// bae broke carrying out one of the run's effects.
     Broke {
         failure: InternalFailure,
@@ -269,6 +279,13 @@ pub enum Effect {
     /// reading each one against `audio`.
     ReadReleases {
         releases: Vec<super::documents::ReleaseToRead>,
+        audio: bae_catalogs::reading::ReadAudio,
+    },
+    /// Read and store every page of this Discogs release, reading it against
+    /// `audio`: its own, its master's, and what MusicBrainz links to their
+    /// addresses.
+    ReadInFull {
+        release: LookupRef,
         audio: bae_catalogs::reading::ReadAudio,
     },
     /// Keep what these release groups were read to be beyond the run. Nothing
@@ -451,6 +468,21 @@ pub fn step(state: IdentifyState, event: IdentifyEvent) -> (IdentifyState, Vec<E
             let mut documents = context.documents.read().to_vec();
             documents.extend(read);
             context.documents = DocumentReading::Read(documents);
+            settle_if_ready(IdentifyState::Triangulating {
+                discid,
+                barcode,
+                catalog,
+                isrc,
+                search,
+                context,
+            })
+        }
+
+        (
+            IdentifyState::Triangulating { discid, barcode, catalog, isrc, search, mut context },
+            IdentifyEvent::FullReadAnswered { release, outcome },
+        ) => {
+            context.answer_full_read(release, outcome);
             settle_if_ready(IdentifyState::Triangulating {
                 discid,
                 barcode,
@@ -676,7 +708,7 @@ use numbers::start_catalog_progress;
 #[cfg(test)]
 pub(crate) use numbers::CatalogSearch;
 pub use numbers::{CatalogLookup, CatalogProgress};
-pub use pressings::{PressingKey, PressingLookup};
+pub use pressings::{FullRead, FullReadState, PressingKey, PressingLookup};
 use progress::{start_barcode_progress, start_discid_progress, start_isrc_progress};
 pub use progress::{
     BarcodeProgress, DiscIdAnswer, DiscidProgress, IsrcProgress, LookupResults, LookupState,

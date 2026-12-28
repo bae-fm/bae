@@ -16,7 +16,7 @@ use crate::records::{LookupRef, MetadataRef, ReleaseRecord};
 use crate::release_metadata::ReleaseMetadata;
 use crate::remote_image::RemoteCover;
 use crate::search::ImportSearchReleaseDetail;
-use crate::CatalogError;
+use crate::{CatalogError, LookupFailure};
 use bae_types::pressing::Pressing;
 use bae_types::pressing::{Medium, StatedMedia};
 
@@ -78,6 +78,18 @@ pub struct PreparedRelease {
     /// `stored` with the albums kept album statements join to it (see
     /// [`crate::album_links`]), which is what every surface reads.
     pub release: SourceRelease,
+    /// What the read of it just now failed to get; nothing where it was
+    /// read from storage with no request.
+    pub failures: ReadFailures,
+}
+
+/// How the pages one read of a release failed to get failed, as far as an
+/// identify run decides by it. It is not stored: a later read asks again.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReadFailures {
+    /// How the first MusicBrainz page the read asked for and did not get
+    /// failed: a lookup by address, a release or a release group.
+    pub musicbrainz: Option<LookupFailure>,
 }
 
 /// One document a fetch followed a link to, or started from an answer in
@@ -512,12 +524,20 @@ impl SourceRelease {
         self.catalog.stated_media(&self.mediums)
     }
 
-    /// The releases on other catalogs this release's own document names as
-    /// the same release. Only a MusicBrainz document names any.
+    /// The releases on other catalogs this release is linked to as the same
+    /// release: those a MusicBrainz release's own document names, and for a
+    /// Discogs release, whose document names none, the MusicBrainz release
+    /// that links its page.
     pub fn links(&self) -> Vec<MetadataRef> {
         match &self.catalog {
             CatalogFacts::MusicBrainz { links, .. } => links.clone(),
-            CatalogFacts::Discogs { .. } => Vec::new(),
+            CatalogFacts::Discogs { .. } => self
+                .other_records
+                .iter()
+                .filter(|record| record.catalog() == Catalog::MusicBrainz)
+                .filter_map(ReleaseRecord::release_ref)
+                .cloned()
+                .collect(),
         }
     }
 

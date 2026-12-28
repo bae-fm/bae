@@ -21,8 +21,8 @@ use bae_catalogs::release_metadata::{AlbumMetadata, ReleaseMetadata};
 use bae_catalogs::remote_image::{CoverService, CoverStanding, RemoteCover, RemoteImageSet};
 use bae_catalogs::source_release::{
     ArchiveRelease, CatalogFacts, DisplayCredit, EntryKind, PartDirection, PerformedWork,
-    PreparedRelease, ReleaseCovers, RoleCredit, Shortfall, SourceMedium, SourceRelease, SourceWork,
-    SourceWorkEvent, TracklistEntry, UnfetchedDocument, UnfetchedReason,
+    PreparedRelease, ReadFailures, ReleaseCovers, RoleCredit, Shortfall, SourceMedium,
+    SourceRelease, SourceWork, SourceWorkEvent, TracklistEntry, UnfetchedDocument, UnfetchedReason,
 };
 use bae_store::statement_rows;
 use bae_types::pressing::{Pressing, ReleaseLabel, StatedFormat, StatedMedia};
@@ -324,7 +324,7 @@ fn prepared(stored: SourceRelease, kept: Vec<GroupAlbum>) -> PreparedRelease {
             release.archive_groups.push(group.key().to_string());
         }
     }
-    PreparedRelease { stored, release }
+    PreparedRelease { stored, release, failures: ReadFailures::default() }
 }
 
 /// The stored release each of `releases` names, as its rows hold it beside
