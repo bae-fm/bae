@@ -850,6 +850,12 @@ reason = "On Windows and Linux a screen reader opens and closes a menu by its ex
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::an_open_submenu_stays_beside_its_line_as_lines_arrive_above_it",
+]
+reason = "AppKit places a Mac menu's submenus, and the Windows and Linux menu places its own."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::focus_returns_after_nested_menu",
 ]
 reason = "A menu on Windows and Linux takes the keyboard and gives it back, and the window under a Mac menu keeps it."

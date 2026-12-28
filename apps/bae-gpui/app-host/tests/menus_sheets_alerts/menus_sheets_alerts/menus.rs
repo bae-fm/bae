@@ -629,6 +629,25 @@ async fn a_submenu_opens_after_the_pointer_rests_on_it(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn an_open_submenu_stays_beside_its_line_as_lines_arrive_above_it(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let more = || submenu("More", vec![answering("Inside", &answers)]);
+    let id = stage.menu_under_opener(vec![more()]);
+    stage.keys("down");
+    stage.keys("right");
+
+    let above = ["First", "Second", "Third"].map(|title| answering(title, &answers));
+    show(&mut stage, id, above.into_iter().chain([more()]).collect());
+
+    let (parent, line) = (stage.bounds("menu-face-0"), stage.bounds("menu-line-3"));
+    let child = stage.bounds("menu-face-1");
+    assert_eq!(line.top() - child.top(), ThemeSpace::COMPACT, "{child:?} level with {line:?}");
+    assert!(child.left() >= parent.right() - px(8.), "{child:?} beside {parent:?}");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_submenu_the_pointer_opens_highlights_no_line_until_a_key(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();

@@ -13,14 +13,14 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    anchored, deferred, div, point, prelude::FluentBuilder, px, size, Anchor, AnyElement, App,
-    Bounds, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
-    IntoElement, KeyDownEvent, ParentElement, Pixels, Point, Render, RenderOnce, Role,
-    ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled, Subscription, Task,
-    Window,
+    anchored, deferred, div, point, prelude::FluentBuilder, px, Anchor, AnyElement, App, Bounds,
+    Context, Div, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    KeyDownEvent, ParentElement, Pixels, Point, Render, RenderOnce, Role, ScrollHandle,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, Subscription, Task, Window,
 };
 
 use crate::{
+    beside_line::BesideLine,
     focus::{ConfirmControl, FocusNext, FocusPrevious},
     menu_line::{line_height, menu_line, words_inset, LineLook, MenuLine},
     modal_overlay::raised_shadow,
@@ -28,7 +28,7 @@ use crate::{
 };
 
 /// The room a face keeps from the window's edges.
-const WINDOW_MARGIN: Pixels = px(4.);
+pub(crate) const WINDOW_MARGIN: Pixels = px(4.);
 const TYPING_PAUSE: Duration = Duration::from_secs(1);
 
 /// What a menu's face is for, which sets how its lines end.
@@ -544,25 +544,16 @@ impl GpuiMenu {
     }
 
     fn placed(&self, depth: usize, rtl: bool, face: AnyElement) -> AnyElement {
-        let anchored = anchored().snap_to_window_with_margin(WINDOW_MARGIN);
-        let anchored = if depth > 0 {
-            let level = &self.levels[depth];
-            let parent = &self.levels[depth - 1];
-            let row = parent.scroll.bounds_for_item(level.opened_from).unwrap_or_default();
-            // The submenu's first line is level with its row, and its face
-            // covers a few points of the face it opened from.
-            let overlap = ThemeSpace::COMPACT - ThemeSpace::INLINE;
-            let target = Bounds::new(
-                row.origin + parent.scroll.offset() - point(overlap, ThemeSpace::COMPACT),
-                size(row.size.width + overlap * 2., row.size.height),
-            );
-            let (beside, corner) = if rtl {
-                (Anchor::TopLeft, Anchor::TopRight)
-            } else {
-                (Anchor::TopRight, Anchor::TopLeft)
-            };
-            anchored.attach(target, beside).anchor(corner)
+        let placed = if depth > 0 {
+            BesideLine {
+                lines: self.levels[depth - 1].scroll.clone(),
+                line: self.levels[depth].opened_from,
+                rtl,
+                face: Some(face),
+            }
+            .into_any_element()
         } else {
+            let anchored = anchored().snap_to_window_with_margin(WINDOW_MARGIN);
             // Right-to-left text swaps which edge leads.
             let left = (Anchor::BottomLeft, Anchor::TopLeft);
             let right = (Anchor::BottomRight, Anchor::TopRight);
@@ -598,8 +589,10 @@ impl GpuiMenu {
                     gpui::anchored().anchor(corner).position(pointer)
                 }
             }
+            .child(face)
+            .into_any_element()
         };
-        deferred(anchored.child(face)).with_priority(depth + 1).into_any_element()
+        deferred(placed).with_priority(depth + 1).into_any_element()
     }
 }
 

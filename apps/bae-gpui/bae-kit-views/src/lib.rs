@@ -3,6 +3,7 @@
 mod accent_picker;
 mod alert;
 mod anchor;
+mod beside_line;
 mod button;
 mod checkbox;
 pub mod choice_group;
