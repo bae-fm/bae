@@ -69,6 +69,15 @@ pub(crate) async fn look_up(library: &import::Library, candidate: &FolderCandida
     LookedUp { search: search.number(), picture: picture.hash }
 }
 
+/// The document of the album `group`, which bae failed to read.
+pub(crate) fn unfetched(group: &str) -> UnfetchedDocument {
+    UnfetchedDocument {
+        document: PayloadSource::MusicBrainzReleaseGroup,
+        key: group.to_string(),
+        reason: UnfetchedReason::Failed,
+    }
+}
+
 /// Link `candidate` to [`linked_release`] `number`, which bae read without
 /// the documents of its album.
 pub(crate) async fn link(library: &import::Library, candidate: &FolderCandidate, number: usize) {
@@ -76,11 +85,7 @@ pub(crate) async fn link(library: &import::Library, candidate: &FolderCandidate,
     let record = LookupRef::new(LookupCatalog::MusicBrainz, linked_release(number));
     let mut release = SourceRelease::for_test(record.clone());
     release.source_group_id = Some(linked_group(number));
-    release.unfetched.push(UnfetchedDocument {
-        document: PayloadSource::MusicBrainzReleaseGroup,
-        key: linked_group(number),
-        reason: UnfetchedReason::Failed,
-    });
+    release.unfetched.push(unfetched(&linked_group(number)));
     let link = ReleaseLink::Pressing(PressingLink { record, partners: Vec::new() });
     tables.replace_link(&candidate.files.content_hash(), Some(&link), &[release]).await.unwrap();
     let master = MetadataRef::new(Catalog::Discogs, (number + 1).to_string()).unwrap();

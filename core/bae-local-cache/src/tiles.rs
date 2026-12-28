@@ -99,9 +99,20 @@ impl PictureTiles {
         diagnostics: Diagnostics,
         runtime: tokio::runtime::Handle,
     ) -> Self {
+        Self::for_test_within(TILE_CACHE_BUDGET, store, diagnostics, runtime)
+    }
+
+    /// [`Self::for_test`], keeping at most `budget` bytes of tiles beside those
+    /// of the picture kept last.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn for_test_within(
+        budget: u64,
+        store: Store,
+        diagnostics: Diagnostics,
+        runtime: tokio::runtime::Handle,
+    ) -> Self {
         let folder = bae_util::test_files::TestFolder::new();
-        let mut tiles =
-            Self::in_dir(folder.join("tiles"), TILE_CACHE_BUDGET, store, diagnostics, runtime);
+        let mut tiles = Self::in_dir(folder.join("tiles"), budget, store, diagnostics, runtime);
         tiles._owned_dir = Some(Arc::new(folder));
         tiles
     }

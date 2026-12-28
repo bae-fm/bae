@@ -47,6 +47,22 @@ impl Store {
         coven::run_reads(&self.inner.handle, reads, stop_after, value).await.map_err(DbError::from)
     }
 
+    /// What each of `writes` that `saves` runs on this store takes and changes:
+    /// what the test of how a write's work grows measures.
+    pub async fn run_writes_for_test(
+        &self,
+        writes: &[coven::growth::DeclaredWrite],
+        saves: impl std::future::Future<Output = ()>,
+    ) -> Result<
+        std::collections::BTreeMap<
+            coven::growth::StatementName,
+            Result<coven::growth::Ran, String>,
+        >,
+        DbError,
+    > {
+        coven::run_writes(&self.inner.handle, writes, saves).await.map_err(DbError::from)
+    }
+
     /// Record the statements this store's reads and live queries run from
     /// here on, in order with their bound values written in, until the log
     /// returned drops. The log does not record writes, nor coven's own reads

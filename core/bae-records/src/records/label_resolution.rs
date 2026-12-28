@@ -355,6 +355,26 @@ coven::write!(
 "#
 );
 
+/// Write the label `id` for a test, whatever labels hold its Discogs id.
+#[cfg(any(test, feature = "test-utils"))]
+pub(crate) fn insert_label_for_test(
+    tx: &WriteContext<'_>,
+    id: &str,
+    name: &str,
+    discogs: &str,
+    now: &str,
+) -> Result<(), DbError> {
+    tx.run(&InsertLabelParams {
+        id,
+        name,
+        name_key: bae_types::text_match::label_name_key(name),
+        musicbrainz_label_id: None,
+        discogs_label_id: Some(discogs),
+        created_at: now,
+    })?;
+    Ok(())
+}
+
 coven::write!(
     SetLabelIds(
         id: &'p str,

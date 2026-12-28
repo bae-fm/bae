@@ -1,15 +1,17 @@
-//! What each read of bae costs, and whether it costs more as the library holds
-//! more of what the read does not return (spec/bae.md §11.12).
+//! What each read and each write of bae costs, and whether it costs more as the
+//! library holds more of what the read does not return or the write does not
+//! change (spec/bae.md §11.12).
 //!
-//! The build lists every read that every crate declares (`//scripts:reads`),
-//! so a new read is measured with no one adding it here. Each runs on
-//! libraries that differ in one count, and the test counts SQLite's steps,
-//! which are the same on a slow computer and a busy one. A read fails when it
-//! takes more than [`MOST_STEPS`], when it would on a library of
-//! [`MOST_ALBUMS`], when its steps grow faster than the rows it returns, and
-//! when it returns no row for the values the test gives it. A read that has a
-//! reason to do one of these has an entry in [`allowances`], and an entry that
-//! its read does not need fails the test.
+//! The build lists the reads and the writes that the crates declare
+//! (`//scripts:reads` and `//scripts:writes`), so a new read is measured with no
+//! one adding it here, and a new write fails the test until a save in [`saves`]
+//! runs it. Each runs on libraries that differ in one count, and the test counts
+//! SQLite's steps, which are the same on a slow computer and a busy one. A
+//! statement fails when it takes more than [`MOST_STEPS`], when it would on a
+//! library of [`MOST_ALBUMS`], when its steps grow faster than the rows it
+//! returns or changes, and when it returns or changes no row. A statement that
+//! has a reason to do one of these has an entry in [`allowances`], and an entry
+//! that its statement does not need fails the test.
 //!
 //! The reads run on each library more than once ([`Asked`]): a list that a
 //! filter narrows, or a queue whose last track plays, can make SQLite pass
@@ -21,17 +23,18 @@ mod folders;
 mod library;
 mod lookups;
 mod playing;
+mod saves;
 mod shared;
 mod values;
 
 use coven::growth::{
-    failures, DeclaredRead, DeclaredStatement, Ran, Series, StatementName, StoreRun,
+    failures, DeclaredRead, DeclaredStatement, DeclaredWrite, Ran, Series, StatementName, StoreRun,
 };
 use library::{GrownLibrary, Holds};
 use shared::Shared;
 use std::collections::BTreeMap;
 
-/// The most steps a read may take: about 15 ms of SQLite's work on an Apple
+/// The most steps a read or a write may take: about 15 ms of SQLite's work on an Apple
 /// Silicon Mac.
 const MOST_STEPS: usize = 400_000;
 
@@ -74,8 +77,8 @@ const SHARED_BY: usize = 2;
 /// all or one person's. A person has at most as many as the last.
 const ALBUM_COUNTS: [usize; 2] = [100, 1_000];
 
-/// How many albums the limit of a read's cost is for (spec/bae.md §11.12). The
-/// check extends the steps of a read to this many.
+/// How many albums the limit of a statement's cost is for (spec/bae.md §11.12).
+/// The check extends the steps of a statement to this many.
 const MOST_ALBUMS: usize = 100_000;
 
 /// How many tracks the named release of such a library has: at most a box
@@ -164,9 +167,14 @@ async fn run(reads: &[DeclaredRead], library: &GrownLibrary) -> LibraryRun {
     runs
 }
 
-/// [`run`] on a library that holds `holds`.
-async fn run_on(reads: &[DeclaredRead], holds: Holds) -> LibraryRun {
-    run(reads, &GrownLibrary::holding(holds).await).await
+/// [`run`] on a library that holds `holds`, then what each of `writes` took as
+/// the saves ran on it. The saves come last, since they change the library.
+async fn run_on(reads: &[DeclaredRead], writes: &[DeclaredWrite], holds: Holds) -> LibraryRun {
+    let library = GrownLibrary::holding(holds).await;
+    let mut runs = run(reads, &library).await;
+    let saved = library.store.run_writes_for_test(writes, saves::save(&library)).await.unwrap();
+    runs.get_mut(&Asked::Whole).expect("each run asks for whole lists").extend(saved);
+    runs
 }
 
 /// [`run`] on the library that two people share.
@@ -178,7 +186,8 @@ async fn run_on_shared(reads: &[DeclaredRead]) -> LibraryRun {
 /// and on the `larger` ones, each with how many it has of what the series
 /// grows, and `reaches`, how many of it a library can have. A read that takes
 /// the same steps for `asked` as for whole lists is judged by the series of
-/// those, and stands here with its run on the smallest library.
+/// those, and stands here with its run on the smallest library, as each write
+/// does in a series of another thing asked.
 fn series(
     (of, reaches): (&str, usize),
     asked: Asked,
@@ -195,17 +204,44 @@ fn series(
     Series { of: of.to_string(), reaches, stores }
 }
 
+/// The writes that the saves cannot run, since they run as a library is made or
+/// joined, before it has an album.
+const NOT_RUN: [&str; 3] = [
+    "bae_members::profiles::joining::CreateJoiningProfile",
+    "bae_members::profiles::joining::MoveProfileCircle",
+    "bae_members::profiles::rating_systems::InsertRatingSystems",
+];
+
+/// The writes of the app but those in [`NOT_RUN`], as [`declared_reads`] gives
+/// its reads.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: the build hands the test its list of writes as a file"
+)]
+fn declared_writes() -> Vec<DeclaredWrite> {
+    let path = std::env::var("BAE_WRITES").expect("Bazel names the list of writes");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let crates: Vec<Vec<DeclaredWrite>> = serde_json::from_str(&text).unwrap();
+    let mut writes: Vec<DeclaredWrite> = crates.into_iter().flatten().collect();
+    let declared = writes.len();
+    writes.retain(|write| !NOT_RUN.contains(&write.path.as_str()));
+    assert_eq!(writes.len() + NOT_RUN.len(), declared, "each is one of the app's writes");
+    writes
+}
+
 // The shared library's store runs its sync on other threads.
 #[tokio::test(flavor = "multi_thread")]
-async fn no_read_costs_more_as_the_library_grows() {
+async fn no_read_and_no_save_costs_more_as_the_library_grows() {
     let reads = &one_for_each_statement(&declared_reads());
+    let writes = &declared_writes();
     let larger = |sizes: [usize; 2], holds: fn(usize) -> Holds| async move {
         let [small, large] = sizes;
-        let runs = tokio::join!(run_on(reads, holds(small)), run_on(reads, holds(large)));
+        let of = |size| run_on(reads, writes, holds(size));
+        let runs = tokio::join!(of(small), of(large));
         [(small, runs.0), (large, runs.1)]
     };
     let (smallest, albums, tracks, credits, shared) = tokio::join!(
-        run_on(reads, Holds::FEW),
+        run_on(reads, writes, Holds::FEW),
         larger(ALBUM_COUNTS, |albums| Holds { albums, ..Holds::FEW }),
         larger(TRACK_COUNTS, |tracks| Holds { tracks, ..Holds::FEW }),
         larger(ALBUM_COUNTS, |credits| Holds { credits, ..Holds::FEW }),
@@ -222,7 +258,10 @@ async fn no_read_costs_more_as_the_library_grows() {
         series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
         series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &[(SHARED_BY, shared)]),
     ];
-    let statements = reads.iter().flat_map(DeclaredRead::statement_names);
+    let statements = reads
+        .iter()
+        .flat_map(DeclaredRead::statement_names)
+        .chain(writes.iter().map(DeclaredWrite::name));
     let found: Vec<String> = failures(statements, &all, MOST_STEPS, &allowances::allowances())
         .iter()
         .map(ToString::to_string)

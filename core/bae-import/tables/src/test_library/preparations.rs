@@ -107,6 +107,27 @@ impl Library {
         })
     }
 
+    /// The person's decisions `edits` about the files of `candidate` saved, with
+    /// a blank draft over the tracks that they leave.
+    pub fn files_decided(
+        &self,
+        candidate: &FolderCandidate,
+        edits: bae_import_base::folder_scanner::CandidateFileEdits,
+    ) -> Write {
+        let preparations = self.preparations();
+        let tables = self.tables();
+        let (key, mut settled) = (candidate.key(), candidate.files.clone());
+        settled.apply_candidate_file_edits(&edits).unwrap();
+        let draft = bae_import_base::pane::blank_candidate_draft(&settled);
+        Write::step(async move {
+            let read = as_read(&tables, &settled.content_hash()).await;
+            preparations
+                .store_file_decisions(&read, &key, &edits, &[(key.clone(), settled)], draft)
+                .await
+                .unwrap();
+        })
+    }
+
     /// The person crediting the release's album to `credits`, in order.
     pub fn credit(&self, display_path: &str, credits: Vec<bae_import_base::Credited>) -> Write {
         let pane = self.pane(display_path);

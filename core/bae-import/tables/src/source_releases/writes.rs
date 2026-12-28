@@ -577,7 +577,7 @@ coven::write!(
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::source_releases::tests::musicbrainz_documents;
+    use bae_catalogs::test_documents::musicbrainz_documents;
     use bae_store::test_fixtures::temp_db_hearing_bugs;
 
     #[tokio::test]

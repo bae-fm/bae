@@ -5,6 +5,7 @@
 use crate::library::{person, Holds};
 use bae_catalogs::person_fill::{BioSource, FilledBio, FilledText};
 use bae_catalogs::remote_image::CoverImageType;
+use bae_local_cache::tiles::PictureTiles;
 use bae_records::records::{file_writes, image_writes};
 use bae_records::test_fixtures::audio::flac_file;
 use bae_records::test_fixtures::bulk_library;
@@ -28,6 +29,9 @@ pub(crate) const OTHER_NAME: &str = "Other Name";
 
 /// The picture whose tiles the library keeps.
 pub(crate) const TILED: &str = "a tiled picture";
+
+/// How many bytes of tiles the library keeps: more than those of [`TILED`].
+const ROOM_FOR_TILES: u64 = 1024 * 1024;
 
 /// What the library minted for the rows it was given.
 pub(crate) struct Minted {
@@ -120,7 +124,7 @@ pub(crate) async fn write(
 }
 
 /// The bytes of a picture in `format`.
-fn picture(format: image::ImageFormat) -> Vec<u8> {
+pub(crate) fn picture(format: image::ImageFormat) -> Vec<u8> {
     let mut bytes = Cursor::new(Vec::new());
     image::DynamicImage::new_rgb8(64, 64).write_to(&mut bytes, format).unwrap();
     bytes.into_inner()
@@ -186,10 +190,17 @@ async fn uploads(store: &Store, records: &Records, files: &TestFolder, holds: Ho
 
 /// The preview of an image of the named release, the picture that a tag of its
 /// files has, and the tiles of a picture that the viewer showed.
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn pictures(store: &Store, records: &Records) {
+    preview(store, image_file(0)).await;
+    let tagged = embedded(embedded_picture(), MANY_CREDITS_RELEASE, Vec::new());
+    records.write_embedded_picture_for_test(tagged).await.unwrap();
+    keep_tiles(&tile_cache(store, ROOM_FOR_TILES), TILED).await;
+}
+
+/// Store the preview of the release file `file`.
+pub(crate) async fn preview(store: &Store, file: String) {
     let preview = NewReleasePreview {
-        release_file_id: image_file(0),
+        release_file_id: file,
         bytes: b"a preview".to_vec(),
         content_type: ContentType::Jpeg,
     };
@@ -201,25 +212,38 @@ async fn pictures(store: &Store, records: &Records) {
         )
         .await
         .unwrap();
-    records
-        .write_embedded_picture_for_test(NewEmbeddedPicture {
-            id: embedded_picture(),
-            release_id: MANY_CREDITS_RELEASE.to_string(),
-            hash: embedded_hash(),
-            position: 0,
-            picture_type: CoverImageType::Front,
-            original: b"embedded picture".to_vec(),
-            original_content_type: ContentType::Jpeg,
-            preview: NewEmbeddedPreview::Original,
-            release_file_ids: Vec::new(),
-        })
-        .await
-        .unwrap();
-    let tiles = bae_local_cache::tiles::PictureTiles::for_test(
+}
+
+/// The picture `id` in the tags of the audio files `files` of `release`.
+pub(crate) fn embedded(id: String, release: &str, files: Vec<String>) -> NewEmbeddedPicture {
+    NewEmbeddedPicture {
+        id,
+        release_id: release.to_string(),
+        hash: embedded_hash(),
+        position: 0,
+        picture_type: CoverImageType::Front,
+        original: b"embedded picture".to_vec(),
+        original_content_type: ContentType::Jpeg,
+        preview: NewEmbeddedPreview::Original,
+        release_file_ids: files,
+    }
+}
+
+/// The cache of tiles of the library in `store`, which keeps at most `budget`
+/// bytes.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+pub(crate) fn tile_cache(store: &Store, budget: u64) -> PictureTiles {
+    PictureTiles::for_test_within(
+        budget,
         store.clone(),
         bae_diagnostics::Diagnostics::noop(),
         tokio::runtime::Handle::current(),
-    );
+    )
+}
+
+/// Keep the tiles of the picture `identity` in `tiles`, which cuts them unless
+/// it has them.
+pub(crate) async fn keep_tiles(tiles: &PictureTiles, identity: &str) {
     let opened = Cursor::new(picture(image::ImageFormat::Png));
-    tiles.pyramid(TILED, move || async move { Ok(Box::new(opened) as _) }).await.unwrap();
+    tiles.pyramid(identity, move || async move { Ok(Box::new(opened) as _) }).await.unwrap();
 }

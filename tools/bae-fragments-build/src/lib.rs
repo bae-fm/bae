@@ -85,6 +85,10 @@ const FRAGMENTS_MANIFEST: &str = "fragments.json";
 /// the test of what each read costs runs.
 const READS_LIST: &str = "reads.json";
 
+/// The file in a build step's output folder that lists the crate's writes, each
+/// of which the test of what a write costs has a save run.
+const WRITES_LIST: &str = "writes.json";
+
 fn environment(name: &str) -> Result<PathBuf, String> {
     std::env::var_os(name).map(PathBuf::from).ok_or_else(|| format!("cargo sets {name}"))
 }
@@ -250,6 +254,9 @@ fn run() -> Result<(), String> {
     let reads = serde_json::to_string(&output.reads)
         .map_err(|error| format!("write the crate's reads as JSON: {error}"))?;
     write_file(&out_dir.join(READS_LIST), &reads)?;
+    let writes = serde_json::to_string(&output.writes)
+        .map_err(|error| format!("write the crate's writes as JSON: {error}"))?;
+    write_file(&out_dir.join(WRITES_LIST), &writes)?;
     for path in &output.read {
         println!("cargo::rerun-if-changed={}", crate_dir.join(path).display());
     }

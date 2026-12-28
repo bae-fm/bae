@@ -5,6 +5,7 @@ use crate::records::label_resolution::{pressing_write, write_release_labels_on, 
 use crate::{DbAlbum, DbRelease, IdentityWriteError, PressingParts, Records};
 use bae_store::Store;
 use bae_types::pressing::ReleaseLabel;
+use bae_util::timestamp::StoredTimestamp as _;
 
 pub const RELEASE: &str = "5d1c2c9e-4f0b-4a43-9a51-0e6c1d3b7a10";
 
@@ -53,6 +54,22 @@ pub async fn add_label(
     let statement = crate::records::label_resolution::LabelOfReleaseParams { release: release.id };
     let placed = db.read_row(statement).await.unwrap();
     placed.label_id.expect("the release's label row names a label")
+}
+
+/// Write the label `id`, named `name`, with the Discogs id `discogs`, as another
+/// device's write of it arrives, which gives no heed to the labels that hold the
+/// id here.
+pub async fn plant_label(store: &Store, id: &str, name: &str, discogs: &str) {
+    let (id, name, discogs) = (id.to_string(), name.to_string(), discogs.to_string());
+    let now = store.now_utc().to_rfc3339();
+    store
+        .write(move |sql| {
+            crate::records::label_resolution::insert_label_for_test(
+                &sql, &id, &name, &discogs, &now,
+            )
+        })
+        .await
+        .unwrap();
 }
 
 /// Write `RELEASE`'s labels as an edit would.

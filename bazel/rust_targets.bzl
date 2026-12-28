@@ -8,9 +8,9 @@ RUST_TARGETS = {
         "core/bae-app-base/examples/restore_bench.rs": True,
         "core/bae-app-base/examples/sync_bench.rs": True,
         "core/bae-app-base/src/lib.rs": False,
+        "core/bae-app-base/tests/growth/main.rs": True,
         "core/bae-app-base/tests/integration/main.rs": True,
         "core/bae-app-base/tests/measure.rs": True,
-        "core/bae-app-base/tests/read_growth/main.rs": True,
         "core/bae-app-base/tests/test_playback_cpu.rs": True,
     },
     "core/bae-app-desktop": {

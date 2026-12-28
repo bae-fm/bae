@@ -4,18 +4,8 @@ use super::*;
 use crate::import_state::tests::*;
 use crate::tests::*;
 use bae_catalogs::catalog::LookupCatalog;
-use bae_identify::{Findings, NarrowedOut, TerminalVerdict};
+use bae_identify::{Findings, TerminalVerdict};
 use bae_import_base::watched_path::host_root;
-
-/// `release` as one catalog's record of its own.
-fn release_on(source: bae_catalogs::catalog::LookupCatalog, release_id: &str) -> MetadataResult {
-    MetadataResult {
-        source,
-        release_id: release_id.to_string(),
-        source_group_id: Some(format!("group-{release_id}")),
-        ..sample_match()
-    }
-}
 
 /// Every cell of the band reads back as the run left it: found, no match,
 /// failed and not asked, each clue's rows in order with the values left out,
@@ -24,111 +14,9 @@ fn release_on(source: bae_catalogs::catalog::LookupCatalog, release_id: &str) ->
 /// listed in neither, which only its cell shows and counts.
 #[tokio::test]
 async fn the_ledger_round_trips_every_cell_and_every_release_it_found() {
-    use bae_catalogs::LookupFailure;
-    use bae_identify::{
-        BarcodeStepView, CatalogCandidateView, CatalogStepView, DiscIdRow, IsrcStepView,
-        NotAskedReason, ProviderCell, SearchStepView, SignalValueRow,
-    };
+    use bae_identify::BarcodeStepView;
 
-    let offered = release_on(LookupCatalog::MusicBrainz, "rel-offered");
-    let catalogued = release_on(LookupCatalog::Discogs, "42");
-    let set_aside = release_on(LookupCatalog::MusicBrainz, "rel-set-aside");
-    let ruled_out = MetadataResult {
-        source_tracks: Some(bae_catalogs::search::SourceTracks::Listed { count: 9 }),
-        ..release_on(LookupCatalog::MusicBrainz, "rel-ruled-out")
-    };
-    let found = |releases: &[&MetadataResult]| {
-        LookupView::answered(&releases.iter().map(|release| (*release).clone()).collect())
-    };
-    let left_out = LookupView::NotAsked { reason: NotAskedReason::LeftOut };
-    let cell = |source, lookup| ProviderCell { source, lookup };
-    let ledger = IdentifyRunView {
-        providers: vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
-        disc_id: DiscIdStepView::Read {
-            discs: vec![
-                DiscIdRow { disc_id: "disc-1".to_string(), lookup: found(&[&offered, &set_aside]) },
-                DiscIdRow {
-                    disc_id: "disc-2".to_string(),
-                    lookup: LookupView::Failed { failure: LookupFailure::Timeout },
-                },
-            ],
-        },
-        barcode: BarcodeStepView::Rows {
-            scanning: false,
-            rows: vec![
-                SignalValueRow {
-                    value: "012345678905".to_string(),
-                    excluded: false,
-                    cells: vec![
-                        cell(LookupCatalog::MusicBrainz, found(&[&ruled_out, &offered])),
-                        cell(
-                            LookupCatalog::Discogs,
-                            LookupView::Failed {
-                                failure: LookupFailure::Provider { status: Some(503) },
-                            },
-                        ),
-                    ],
-                },
-                SignalValueRow {
-                    value: "5051961234567".to_string(),
-                    excluded: true,
-                    cells: vec![
-                        cell(LookupCatalog::MusicBrainz, left_out.clone()),
-                        cell(LookupCatalog::Discogs, left_out.clone()),
-                    ],
-                },
-            ],
-        },
-        catalog: CatalogStepView::Numbers {
-            scanning: false,
-            rows: vec![
-                SignalValueRow {
-                    value: "CAT-1".to_string(),
-                    excluded: false,
-                    cells: vec![
-                        cell(LookupCatalog::MusicBrainz, LookupView::NoMatch),
-                        cell(LookupCatalog::Discogs, found(&[&catalogued])),
-                    ],
-                },
-                SignalValueRow {
-                    value: "CAT-2".to_string(),
-                    excluded: true,
-                    cells: vec![
-                        cell(LookupCatalog::MusicBrainz, left_out.clone()),
-                        cell(LookupCatalog::Discogs, left_out),
-                    ],
-                },
-            ],
-            candidates: vec![
-                CatalogCandidateView { value: "CAT-9".to_string() },
-                CatalogCandidateView { value: "CAT-10".to_string() },
-            ],
-            candidate_count: 2,
-        },
-        isrc: IsrcStepView::Read {
-            shown: "USAAA0000001".to_string(),
-            more_count: 2,
-            isrcs: vec![
-                "USAAA0000001".to_string(),
-                "USAAA0000002".to_string(),
-                "USAAA0000003".to_string(),
-            ],
-            lookup: LookupView::NotAsked { reason: NotAskedReason::NoCatalog },
-        },
-        search: SearchStepView::NotNeeded,
-    };
-    let verdict = TerminalVerdict::Failed {
-        failures: vec![bae_identify::IdentifyFailure::DiscId(LookupFailure::Timeout)],
-        findings: Findings {
-            matches: vec![offered.clone(), catalogued.clone()],
-            pressings: vec![0, 1],
-            narrowed_out: NarrowedOut { matches: vec![set_aside.clone()], pressings: vec![0] },
-            medium_conflict: None,
-            named_notes: Vec::new(),
-        },
-        track_count: 11,
-        ledger: Some(ledger),
-    };
+    let verdict = every_cell_verdict();
 
     let (read, listings) = stored_and_read(&verdict).await;
 

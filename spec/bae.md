@@ -12699,7 +12699,7 @@ AppKit there keeps a closed window until the tests end, so no test checks that
 its window went. SwiftUI there asks more layout questions than on the Macs that
 the tests' budgets were set on, so no test compares its total of them (§11.6).
 
-### 11.12 What a read may cost
+### 11.12 What a read and a save may cost
 
 A read of one album, or of one screenful of a list, takes at most 15
 milliseconds of SQLite's work on an Apple Silicon Mac, on a library of 100,000
@@ -12724,6 +12724,22 @@ that they ask about:
 Two reads that no screen shows read a whole list at once: a scan reads what bae
 knows of each file in a watched folder, and the automation tools list each
 folder to import.
+
+Each statement of a save has the same limit, on the same library, when the
+number of rows that it changes does not grow with the library. How much else the
+library contains does not change what the save costs. A save that changes more
+rows in a larger library takes longer there:
+
+- when the device's language changes, bae writes a new sort key for each name
+- when a person renames an artist, bae moves each of the artist's albums to its
+  new place in the lists that sort by artist
+- when a person plays the whole library, bae adds each track to the queue, and
+  when they shuffle, reorder or clear that queue, bae changes a row for each
+  track that moves or leaves
+- when a person moves an entry of a playlist, or adds one before others, bae
+  numbers the playlist's entries again
+- as a library opens, bae forgets what it was doing to each folder when the
+  library last closed
 
 ---
 ## Appendix A. Schema

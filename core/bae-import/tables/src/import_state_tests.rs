@@ -129,6 +129,131 @@ pub fn sample_verdict() -> TerminalVerdict {
     }
 }
 
+/// The sample release as `source`'s record `release_id`.
+pub(crate) fn release_on(
+    source: bae_catalogs::catalog::LookupCatalog,
+    release_id: &str,
+) -> MetadataResult {
+    MetadataResult {
+        source,
+        release_id: release_id.to_string(),
+        source_group_id: Some(format!("group-{release_id}")),
+        ..sample_match()
+    }
+}
+
+/// A failed run's verdict whose ledger holds a cell of each kind: found, no
+/// match, failed and not asked, with values left out, catalog numbers offered
+/// and ISRCs. Its lookups found a release the run offers from each catalog, one
+/// that agreement set aside, and one listed in neither.
+pub fn every_cell_verdict() -> TerminalVerdict {
+    use bae_catalogs::LookupFailure;
+    use bae_identify::{
+        BarcodeStepView, CatalogCandidateView, CatalogStepView, DiscIdRow, IsrcStepView,
+        NotAskedReason, ProviderCell, SearchStepView, SignalValueRow,
+    };
+
+    let offered = release_on(LookupCatalog::MusicBrainz, "rel-offered");
+    let catalogued = release_on(LookupCatalog::Discogs, "42");
+    let set_aside = release_on(LookupCatalog::MusicBrainz, "rel-set-aside");
+    let ruled_out = MetadataResult {
+        source_tracks: Some(bae_catalogs::search::SourceTracks::Listed { count: 9 }),
+        ..release_on(LookupCatalog::MusicBrainz, "rel-ruled-out")
+    };
+    let found = |releases: &[&MetadataResult]| {
+        LookupView::answered(&releases.iter().map(|release| (*release).clone()).collect())
+    };
+    let left_out = LookupView::NotAsked { reason: NotAskedReason::LeftOut };
+    let cell = |source, lookup| ProviderCell { source, lookup };
+    let ledger = IdentifyRunView {
+        providers: vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
+        disc_id: DiscIdStepView::Read {
+            discs: vec![
+                DiscIdRow { disc_id: "disc-1".to_string(), lookup: found(&[&offered, &set_aside]) },
+                DiscIdRow {
+                    disc_id: "disc-2".to_string(),
+                    lookup: LookupView::Failed { failure: LookupFailure::Timeout },
+                },
+            ],
+        },
+        barcode: BarcodeStepView::Rows {
+            scanning: false,
+            rows: vec![
+                SignalValueRow {
+                    value: "012345678905".to_string(),
+                    excluded: false,
+                    cells: vec![
+                        cell(LookupCatalog::MusicBrainz, found(&[&ruled_out, &offered])),
+                        cell(
+                            LookupCatalog::Discogs,
+                            LookupView::Failed {
+                                failure: LookupFailure::Provider { status: Some(503) },
+                            },
+                        ),
+                    ],
+                },
+                SignalValueRow {
+                    value: "5051961234567".to_string(),
+                    excluded: true,
+                    cells: vec![
+                        cell(LookupCatalog::MusicBrainz, left_out.clone()),
+                        cell(LookupCatalog::Discogs, left_out.clone()),
+                    ],
+                },
+            ],
+        },
+        catalog: CatalogStepView::Numbers {
+            scanning: false,
+            rows: vec![
+                SignalValueRow {
+                    value: "CAT-1".to_string(),
+                    excluded: false,
+                    cells: vec![
+                        cell(LookupCatalog::MusicBrainz, LookupView::NoMatch),
+                        cell(LookupCatalog::Discogs, found(&[&catalogued])),
+                    ],
+                },
+                SignalValueRow {
+                    value: "CAT-2".to_string(),
+                    excluded: true,
+                    cells: vec![
+                        cell(LookupCatalog::MusicBrainz, left_out.clone()),
+                        cell(LookupCatalog::Discogs, left_out),
+                    ],
+                },
+            ],
+            candidates: vec![
+                CatalogCandidateView { value: "CAT-9".to_string() },
+                CatalogCandidateView { value: "CAT-10".to_string() },
+            ],
+            candidate_count: 2,
+        },
+        isrc: IsrcStepView::Read {
+            shown: "USAAA0000001".to_string(),
+            more_count: 2,
+            isrcs: vec![
+                "USAAA0000001".to_string(),
+                "USAAA0000002".to_string(),
+                "USAAA0000003".to_string(),
+            ],
+            lookup: LookupView::NotAsked { reason: NotAskedReason::NoCatalog },
+        },
+        search: SearchStepView::NotNeeded,
+    };
+    TerminalVerdict::Failed {
+        failures: vec![bae_identify::IdentifyFailure::DiscId(LookupFailure::Timeout)],
+        findings: Findings {
+            matches: vec![offered.clone(), catalogued.clone()],
+            pressings: vec![0, 1],
+            narrowed_out: NarrowedOut { matches: vec![set_aside.clone()], pressings: vec![0] },
+            medium_conflict: None,
+            named_notes: Vec::new(),
+        },
+        track_count: 11,
+        ledger: Some(ledger),
+    }
+}
+
 pub fn sample_findings() -> Findings {
     Findings {
         matches: vec![sample_match()],
@@ -264,7 +389,8 @@ pub async fn store_verdict_with_signals(db: &Store, hash: &str, signals: Signals
         .unwrap()
 }
 
-pub(crate) fn credit_named(name: &str) -> PersonAssignment {
+/// A credit to `name` that names no catalog's artist.
+pub fn credit_named(name: &str) -> PersonAssignment {
     PersonAssignment::Credit {
         credit: ArtistCredit {
             credited_as: None,
@@ -360,6 +486,73 @@ pub async fn store_candidate_state(
 /// `metadata_draft` as a candidate stores it.
 pub fn candidate_draft(title: &str, artist: &str) -> bae_import_base::CandidateDraft {
     bae_import_base::pane::draft_of_edit(metadata_draft(title, artist))
+}
+
+/// A draft titled `title` whose release and track name roles, and whose track
+/// performs a part of a work.
+pub fn draft_with_roles_and_works(title: &str) -> bae_import_base::CandidateDraft {
+    let credit = |name: &str, discogs: Option<&str>| bae_catalogs::credits::ArtistCredit {
+        credited_as: Some(format!("{name} Printed")),
+        name: name.to_string(),
+        sort_name: None,
+        musicbrainz_artist_id: None,
+        discogs_artist_id: discogs.map(str::to_string),
+    };
+    let mut draft = candidate_draft(title, "Artist Name");
+    draft.tracks[0].stated_length_ms = Some(181_000);
+    draft.tracks[0].roles = vec![bae_catalogs::credits::CreditedRole {
+        artist: credit("Role Artist", Some("role-artist")),
+        source: bae_catalogs::catalog::Catalog::Discogs,
+        role: bae_types::credit_role::CreditedAs::of(
+            bae_types::credit_role::CreditRoleKind::Writer,
+        ),
+    }];
+    draft.tracks[0].works = vec!["mb-work-child".to_string()];
+    draft.release_roles = vec![bae_catalogs::credits::CreditedRole {
+        artist: credit("Release Composer", None),
+        source: bae_catalogs::catalog::Catalog::Discogs,
+        role: bae_types::credit_role::CreditedAs {
+            role: bae_types::credit_role::CreditRole::Performer(Some(
+                bae_types::credit_role::part::Part::Words("bass guitar".to_string()),
+            )),
+            qualifiers: vec![bae_types::credit_role::RoleQualifier::Kind(
+                bae_types::credit_role::QualifierKind::Guest,
+            )],
+        },
+    }];
+    draft.works = bae_catalogs::works::WorkGraph {
+        works: vec![
+            bae_catalogs::works::GraphWork {
+                musicbrainz_work_id: "mb-work-child".to_string(),
+                title: "Movement".to_string(),
+                disambiguation: None,
+                work_type: Some("Song".to_string()),
+                credits: vec![bae_catalogs::works::WorkCredit {
+                    artist: credit("Composer Name", None),
+                    role: bae_types::credit_role::CreditedAs {
+                        role: bae_types::credit_role::CreditRole::Kind(
+                            bae_types::credit_role::CreditRoleKind::Arranger,
+                        ),
+                        qualifiers: vec![bae_types::credit_role::RoleQualifier::Stated(
+                            "lead vocals".to_string(),
+                        )],
+                    },
+                }],
+            },
+            bae_catalogs::works::GraphWork {
+                musicbrainz_work_id: "mb-work-parent".to_string(),
+                title: "Suite".to_string(),
+                disambiguation: Some("whole".to_string()),
+                work_type: None,
+                credits: Vec::new(),
+            },
+        ],
+        parts: vec![bae_catalogs::works::WorkPart {
+            parent: "mb-work-parent".to_string(),
+            child: "mb-work-child".to_string(),
+        }],
+    };
+    draft
 }
 
 pub fn metadata_draft(title: &str, artist: &str) -> RawReleaseEdit {
@@ -682,9 +875,9 @@ pub(crate) async fn stored_reading(
             .collect(),
         pictures: Vec::new(),
     };
-    let root = host_root("/music");
+    let root = &stored.entry.candidate.watched_folder_path;
     assert!(tables
-        .replace_candidate_file_tag_snapshot(&root, candidate_key, &snapshot)
+        .replace_candidate_file_tag_snapshot(root, candidate_key, &snapshot)
         .await
         .unwrap());
     snapshot

@@ -227,18 +227,19 @@ impl GrownLibrary {
     /// Play the library's tracks from the one at `start`, with Up Next empty.
     pub(crate) async fn play_alone(&self, start: usize) {
         let queue = PlaybackQueueTables::new(self.store.clone());
-        let tracks: Vec<String> =
-            (0..self.holds.albums as u64).map(bulk_library::track_id).collect();
+        let tracks = self.tracks().into();
         queue.clear_manual().await.unwrap();
-        queue
-            .fill(ContextFill::Tracks { tracks: tracks.into(), start: TracksStart::Index(start) })
-            .await
-            .unwrap();
+        queue.fill(ContextFill::Tracks { tracks, start: TracksStart::Index(start) }).await.unwrap();
+    }
+
+    /// The track of each of the library's other people's albums, in their order.
+    pub(crate) fn tracks(&self) -> Vec<String> {
+        (0..self.holds.albums as u64).map(bulk_library::track_id).collect()
     }
 }
 
 /// `count` ids, the same in each run.
-fn ids(kind: &str, count: usize) -> Vec<uuid::Uuid> {
+pub(crate) fn ids(kind: &str, count: usize) -> Vec<uuid::Uuid> {
     (0..count)
         .map(|number| uuid::Uuid::parse_str(&test_uuid(&format!("{kind} {number}"))).unwrap())
         .collect()

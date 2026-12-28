@@ -79,7 +79,7 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
         artist_folders(&library, artist).await;
     }
     boxed(&library).await;
-    sheeted(&library, holds.tracks).await;
+    sheeted(&library, SHEETED, holds.tracks).await;
     let (content_hash, LookedUp { search, picture }) = named(&library, holds.tracks).await;
     let apply = lookups::start_apply(&library).await;
     let save = lookups::wait_save(&library).await;
@@ -87,7 +87,7 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
 }
 
 /// File `name` of `folder`, of the role `role`.
-fn file(folder: &FolderCandidate, name: String, role: FileRole) -> CandidateFile {
+pub(crate) fn file(folder: &FolderCandidate, name: String, role: FileRole) -> CandidateFile {
     let path = folder.path.join(&name);
     let file = ScannedFile::new(path, name, FILE_SIZE, FILE_MODIFIED_AT_NS);
     let audio = matches!(role, FileRole::Audio);
@@ -153,9 +153,13 @@ async fn boxed(library: &import::Library) {
     keep_image(library, BOX).await;
 }
 
-/// [`SHEETED`]: a CUE sheet of `tracks` tracks and the audio file that it
-/// names, with as many other audio files.
-async fn sheeted(library: &import::Library, tracks: usize) {
+/// The scan reading `folder`: a CUE sheet of `tracks` tracks and the audio file
+/// that it names, with as many other audio files.
+pub(crate) async fn sheeted(
+    library: &import::Library,
+    folder: &str,
+    tracks: usize,
+) -> FolderCandidate {
     // The scan blocks its thread while it waits for its turn to open a file.
     let files = bae_util::test_spawn::on_blocking_pool(move || {
         let files = TestFolder::new();
@@ -167,13 +171,14 @@ async fn sheeted(library: &import::Library, tracks: usize) {
         audio_layout_files::scan(files.path())
     })
     .await;
-    let candidate = FolderCandidate { files, ..library.candidate(SHEETED) };
-    library.write(library.store(ScanItem::Valid(candidate), None)).await;
+    let candidate = FolderCandidate { files, ..library.candidate(folder) };
+    library.write(library.store(ScanItem::Valid(candidate.clone()), None)).await;
+    candidate
 }
 
 /// The scan reading the image that the folder at `folder` has beside the
 /// folders in it.
-async fn keep_image(library: &import::Library, folder: &str) {
+pub(crate) async fn keep_image(library: &import::Library, folder: &str) {
     let path = library.path(folder);
     let image = CandidateFile {
         file: ScannedFile::new(path.join(IMAGE), IMAGE.to_string(), FILE_SIZE, FILE_MODIFIED_AT_NS),
@@ -204,7 +209,7 @@ pub(crate) const COMBINED: usize = 1;
 /// Which of them is being identified.
 pub(crate) const IDENTIFYING: usize = 3;
 /// Which of them bae searched for and linked to a catalog's release.
-const LOOKED_UP: usize = 4;
+pub(crate) const LOOKED_UP: usize = 4;
 /// Which of them failed to import.
 pub(crate) const FAILED_IMPORT: usize = 6;
 /// Which of them failed validation.
@@ -226,6 +231,14 @@ pub(crate) fn imported_release(artist: usize) -> String {
 /// The grouping that combines the folders of artist `artist`.
 pub(crate) fn grouping(artist: usize) -> String {
     format!("{artist}")
+}
+
+/// A scan finding the folders of another artist, `artist`, and what each of them
+/// reaches.
+pub(crate) async fn add_artist(library: &import::Library, artist: usize) {
+    let folders = (0..10).map(|number| (other_folder(artist * 10 + number), None));
+    library.write(library.scan_batch(folders)).await;
+    artist_folders(library, artist).await;
 }
 
 /// What an artist's ten folders reach: each point of an import that the list

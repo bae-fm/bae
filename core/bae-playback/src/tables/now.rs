@@ -180,7 +180,7 @@ impl PlaybackNowRow {
     }
 
     /// Keep the row's volume and mute for the next start.
-    pub(crate) async fn keep_level(&self) -> Result<(), DbError> {
+    pub async fn keep_level(&self) -> Result<(), DbError> {
         level::keep_level(&self.store, self.values.volume, self.values.is_muted).await
     }
 }

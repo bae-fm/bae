@@ -82,7 +82,13 @@ impl Library {
     /// The library over `db`, a device's store, its watched folder added and
     /// its scan begun.
     pub async fn on(db: bae_store::Store) -> Self {
-        let root = bae_import_base::watched_path::host_root("/music");
+        Self::watching(db, "/music").await
+    }
+
+    /// The library over `db`, a device's store, the folder at `root` added
+    /// after those it watches and a scan of it begun.
+    pub async fn watching(db: bae_store::Store, root: &str) -> Self {
+        let root = bae_import_base::watched_path::host_root(root);
         let tables = ImportTables::new(db.clone());
         tables.add_watched_import_folder(&root).await.unwrap();
         tables.begin_folder_scan(&root, bae_import_base::VolumeKind::Local).await.unwrap();

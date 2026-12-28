@@ -1,0 +1,223 @@
+//! The saves of the people and the labels of the library: what a person edits of
+//! an artist, the pictures that they keep, what the catalogs give, and two
+//! artists or labels that turn out to be one.
+
+use crate::extras::{picture, OTHER_NAME};
+use crate::library::{person, GrownLibrary, MUSICBRAINZ_PERSON};
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
+use bae_catalogs::credits::ArtistCredit;
+use bae_catalogs::musicbrainz::MbArtistSays;
+use bae_catalogs::person_fill::{BioSource, FilledBio, FilledMemberships, FilledText, PersonFill};
+use bae_catalogs::person_sources::CatalogMembership;
+use bae_import::{Credited, PersonAssignment};
+use bae_records::credits::OtherName;
+use bae_records::records::person_edit::{
+    BioEdit, LanguageTextEdit, LinksEdit, NameChange, NameEdit, PersonEdit, PersonSource,
+};
+use bae_records::test_fixtures::library::RecordsFixture;
+use bae_records::test_fixtures::{labels, test_records};
+use bae_records::{KeptName, Records};
+use bae_store::EnteredName;
+use bae_types::credit_role::{CreditRoleKind, CreditedAs};
+use bae_util::test_ids::test_uuid;
+
+/// Run the saves on `library`.
+pub(crate) async fn save(library: &GrownLibrary) {
+    let records = &test_records(&library.store);
+    records.set_sort_language("ja").await.unwrap();
+    records.age_name_keys_for_test().await.unwrap();
+    records.settle_name_keys().await.unwrap();
+    edited(library, records).await;
+    pictured(records).await;
+    filled(records, &person(), MUSICBRAINZ_PERSON).await;
+    merged(records).await;
+    labelled(library).await;
+}
+
+fn entered(name: &str) -> EnteredName {
+    EnteredName::parse(name).unwrap()
+}
+
+/// The named person's name, other names, bio and links changed, while a folder
+/// to import credits them by their MusicBrainz id.
+async fn edited(library: &GrownLibrary, records: &Records) {
+    let folders = &library.folders.library;
+    let credit = ArtistCredit {
+        musicbrainz_artist_id: Some(MUSICBRAINZ_PERSON.to_string()),
+        ..ArtistCredit::named("Credited Person")
+    };
+    let credits = vec![Credited::plain(PersonAssignment::Credit { credit })];
+    folders
+        .write(
+            folders.scan("Credited")
+                + folders.draft("Credited", "Credited Album")
+                + folders.credit("Credited", credits),
+        )
+        .await;
+    let text = |bio: &str, urls: Vec<String>| LanguageTextEdit {
+        language: "ja".to_string(),
+        bio: Some(BioEdit { text: bio.to_string(), picked: Some(PersonSource::Wikipedia) }),
+        links: Some(LinksEdit { urls, source: Some(PersonSource::MusicBrainz) }),
+    };
+    let edit = PersonEdit {
+        name: Some(NameEdit {
+            name: entered("Renamed Person"),
+            source: Some(PersonSource::Discogs),
+        }),
+        added_names: vec![entered("Added Name")],
+        texts: vec![text("A bio.", vec!["https://example.com/person".to_string()])],
+        ..PersonEdit::default()
+    };
+    records.edit_person(&person(), edit).await.unwrap();
+    let edit = PersonEdit {
+        texts: vec![text("A bio.", vec!["https://example.com/other".to_string()])],
+        ..PersonEdit::default()
+    };
+    records.edit_person(&person(), edit).await.unwrap();
+    let change = |name: &str, change| (OtherName::of(name).key, change);
+    let edit = PersonEdit {
+        name_changes: [
+            change(OTHER_NAME, NameChange::Rename(entered("OTHER NAME"))),
+            change("Added Name", NameChange::Remove),
+        ]
+        .into(),
+        texts: vec![text("", Vec::new())],
+        ..PersonEdit::default()
+    };
+    records.edit_person(&person(), edit).await.unwrap();
+}
+
+/// One more picture of the named person, their main one until it is removed.
+async fn pictured(records: &Records) {
+    let jpeg = picture(image::ImageFormat::Jpeg);
+    let kept = records.keep_person_picture(&person(), jpeg, None).await.unwrap();
+    records.set_main_person_picture(&person(), &kept).await.unwrap();
+    records.remove_person_picture(&person(), &kept).await.unwrap();
+}
+
+/// What the catalogs give `person`, whom MusicBrainz lists as `id`, stored
+/// twice, as each lookup of them stores it.
+async fn filled(records: &Records, person: &str, id: &str) {
+    let member = |id: String| CatalogMembership {
+        catalog: LookupCatalog::MusicBrainz,
+        name: format!("Member {id}"),
+        id,
+        instruments: vec!["guitar".to_string()],
+    };
+    let fill = PersonFill {
+        texts: vec![FilledText {
+            language: "fr".to_string(),
+            bio: Some(FilledBio { text: "A bio.".to_string(), source: BioSource::Discogs }),
+            links: vec![format!("https://example.com/{id}")],
+        }],
+        memberships: Some(FilledMemberships {
+            members: Some(vec![member(format!("{id}-member"))]),
+            bands: Some(vec![member(format!("{id}-band"))]),
+        }),
+        says: Some(MbArtistSays { country: Some("FR".to_string()), ..MbArtistSays::default() }),
+        other_names: vec![format!("Other {id}")],
+    };
+    for id in [format!("{id}-member"), format!("{id}-band")] {
+        let artist = test_uuid(&id);
+        RecordsFixture::new().artist(&artist, &format!("Member {id}")).write(records).await;
+        link(records, &artist, LookupCatalog::MusicBrainz, &id).await;
+    }
+    for _ in 0..2 {
+        records.fill_person_for_test(person, fill.clone()).await;
+    }
+}
+
+async fn link(records: &Records, person: &str, catalog: LookupCatalog, id: &str) {
+    records.link_person_catalog_record_for_test(person, catalog, id).await.unwrap();
+}
+
+/// Three artists, each credited in each way that the library credits one under
+/// a printed name of their own, merged into one in two merges, and the names
+/// that their credits print changed.
+async fn merged(records: &Records) {
+    let mut people: Vec<String> =
+        (0..3).map(|number| test_uuid(&format!("merged person {number}"))).collect();
+    // A merge keeps the artist with the smaller id, so the second merge
+    // absorbs the artist that the first one kept.
+    people.sort();
+    let [kept, between, absorbed] = people.as_slice() else { unreachable!() };
+    let [album, release, track, work] =
+        ["album", "release", "track", "work"].map(|row| test_uuid(&format!("merged {row}")));
+    let credited: Vec<&str> = people.iter().map(String::as_str).collect();
+    let role = || (Catalog::MusicBrainz, CreditedAs::of(CreditRoleKind::Producer));
+    let mut fixture = RecordsFixture::new();
+    for (number, person) in people.iter().enumerate() {
+        fixture = fixture.artist(person, &format!("Merged Person {number}"));
+    }
+    fixture = fixture
+        .album(&album, "Merged Album", None, &credited)
+        .release(&album, &release)
+        .tracks(&release, &[(&track, "Merged Track")])
+        .track_credits(&track, &credited)
+        .work(&work, "Merged Work")
+        .work(&test_uuid("merged part"), "Merged Part")
+        .part(&work, &test_uuid("merged part"))
+        .performs(&track, &work);
+    for (number, person) in people.iter().enumerate() {
+        fixture = fixture
+            .composer(&work, person)
+            .release_role(
+                &test_uuid(&format!("merged release role {number}")),
+                &release,
+                person,
+                role(),
+            )
+            .track_role(&test_uuid(&format!("merged track role {number}")), &track, person, role());
+    }
+    // The credits of the artist absorbed first print the artist's own name,
+    // which the merge makes one of the names that credits print.
+    let printed = |person: &str| {
+        let number = people.iter().position(|merged| merged == person).unwrap();
+        (person != absorbed).then(|| OtherName::of(&format!("Printed Person {number}")))
+    };
+    fixture = fixture.edit(|rows| {
+        rows.album_people.iter_mut().for_each(|row| row.credit = printed(&row.person_id));
+        rows.track_people.iter_mut().for_each(|row| row.credit = printed(&row.person_id));
+        rows.work_people.iter_mut().for_each(|row| row.credit = printed(&row.person_id));
+        rows.release_person_roles.iter_mut().for_each(|row| row.credit = printed(&row.person_id));
+        rows.track_person_roles.iter_mut().for_each(|row| row.credit = printed(&row.person_id));
+    });
+    fixture.write(records).await;
+    link(records, between, LookupCatalog::Discogs, "9001").await;
+    link(records, absorbed, LookupCatalog::MusicBrainz, "mb-absorbed").await;
+    filled(records, absorbed, "mb-absorbed").await;
+    let jpeg = picture(image::ImageFormat::Jpeg);
+    records.keep_person_picture(absorbed, jpeg, None).await.unwrap();
+
+    records.merge_people(absorbed, between, KeptName::Other).await.unwrap();
+    records.merge_people(kept, between, KeptName::Other).await.unwrap();
+    for name in ["Printed Person 0", "Merged Person 2"] {
+        let renamed = NameChange::Rename(entered(&format!("{name} Renamed")));
+        let edit = PersonEdit {
+            name_changes: [(OtherName::of(name).key, renamed)].into(),
+            ..PersonEdit::default()
+        };
+        records.edit_person(kept, edit).await.unwrap();
+    }
+}
+
+/// Labels that releases name, those that two devices gave one catalog id, which
+/// the next release that names it merges, and a label that takes an id.
+async fn labelled(library: &GrownLibrary) {
+    let store = &library.store;
+    labels::add_label(store, "Label Name", None, None).await;
+    labels::add_label(store, "Label Name", Some("mb-label"), None).await;
+    labels::add_label(store, "Label Name Two", None, Some("7190")).await;
+    labels::add_label(store, "Label Name", Some("mb-label"), Some("7190")).await;
+    let mut held = ["first", "second", "third"].map(|label| test_uuid(&format!("{label} label")));
+    // A merge keeps the label with the smaller id, so the second merge absorbs
+    // the label that the first one kept.
+    held.sort();
+    let [kept, between, absorbed] = &held;
+    for ids in [vec![absorbed, between], vec![kept]] {
+        for id in ids {
+            labels::plant_label(store, id, "Shared Label", "9100").await;
+        }
+        labels::add_label(store, "Shared Label", None, Some("9100")).await;
+    }
+}

@@ -170,11 +170,12 @@ name = "test_playback_cpu"
 path = "tests/test_playback_cpu.rs"
 required-features = ["test-utils"]
 
-# What each read of every crate costs as the library grows. The list of the
-# reads is Bazel's (`//scripts:reads`), so the target runs only under Bazel.
+# What each read and write of the crates costs as the library grows. The lists of
+# them are Bazel's (`//scripts:reads` and `//scripts:writes`), so the target runs
+# under Bazel alone.
 [[test]]
-name = "read_growth"
-path = "tests/read_growth/main.rs"
+name = "growth"
+path = "tests/growth/main.rs"
 required-features = ["test-utils"]
 
 # Creating, restoring and playback CPU measurements, which scripts/perf.sh runs:

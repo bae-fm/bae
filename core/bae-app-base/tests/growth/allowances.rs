@@ -1,5 +1,5 @@
-//! The reads that may do what the others may not, and why. The test fails for
-//! a read in this list that no longer needs to be.
+//! The reads and the writes that may do what the others may not, and why. The
+//! test fails for one in these lists that no longer needs to be.
 
 use crate::{
     ALBUMS, ALBUMS_AFTER_THE_PLAYING, ALBUMS_OF_ONE_PERSON, FILTERED_ALBUMS,
@@ -33,7 +33,7 @@ pub(crate) fn allowances() -> Vec<Allowance> {
     });
     let empty =
         NO_ROWS.iter().map(|&(path, reason)| Allowance { path, allows: Allows::NoRows, reason });
-    grow.chain(more).chain(empty).collect()
+    grow.chain(more).chain(empty).chain(OF_WRITES.iter().copied()).collect()
 }
 
 /// Reads that find no row in a library whose data is right.
@@ -41,6 +41,58 @@ const NO_ROWS: &[(&str, &str)] = &[(
     "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
     "looks for a draft track that plays no file of its folder, which no write stores",
 )];
+
+const NEW_SORT_KEYS: &str =
+    "When the device's language changes, each name of the library gets a new sort key.";
+
+const MOVED_ALBUMS: &str =
+    "The lists of albums that sort by artist place each album by its artist's name, so a renamed \
+     person's albums move in them.";
+
+/// The writes that may do what the others may not.
+const OF_WRITES: &[Allowance] = &[
+    Allowance {
+        path: "bae_import_tables::import_state::blank_draft_rows::SeedBlankDraft",
+        allows: Allows::NoRows,
+        reason: "inserts into a view, whose trigger writes the rows",
+    },
+    Allowance {
+        path: "bae_import_tables::import_state::standing_rows::ClearStandings",
+        allows: Allows::MoreSteps,
+        reason: "As a library opens, bae forgets what it was doing to each folder when it last \
+                 closed.",
+    },
+    Allowance {
+        path: "bae_records::records::name_sort::SetNameSort",
+        allows: Allows::MoreSteps,
+        reason: NEW_SORT_KEYS,
+    },
+    Allowance {
+        path: "bae_records::records::name_sort::SetNameSort",
+        allows: Allows::GrowthWith(ALBUMS),
+        reason: NEW_SORT_KEYS,
+    },
+    Allowance {
+        path: "bae_records::records::name_sort::SetNameSort",
+        allows: Allows::GrowthWith(TRACKS),
+        reason: NEW_SORT_KEYS,
+    },
+    Allowance {
+        path: "bae_records::records::name_sort::SetNameSort",
+        allows: Allows::GrowthWith(ALBUMS_OF_ONE_PERSON),
+        reason: NEW_SORT_KEYS,
+    },
+    Allowance {
+        path: "bae_records::records::person_edits::NamePerson",
+        allows: Allows::MoreSteps,
+        reason: MOVED_ALBUMS,
+    },
+    Allowance {
+        path: "bae_records::records::person_edits::NamePerson",
+        allows: Allows::GrowthWith(ALBUMS_OF_ONE_PERSON),
+        reason: MOVED_ALBUMS,
+    },
+];
 
 /// Reads of the whole library, which no screen runs.
 const MORE_STEPS: &[(&str, &str)] = &[

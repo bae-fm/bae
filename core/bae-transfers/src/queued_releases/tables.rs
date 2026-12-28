@@ -464,14 +464,27 @@ pub(crate) fn enqueue_moves_to_this_device_on(
         bae_types::release_storage::ReleaseStorageAction::MoveToThisDevice,
     )?;
     for release_id in &offered {
-        DownloadRequest::cancelling_in(sql, release_id)?;
-        sql.run(&writes::QueueMoveToThisDeviceParams {
-            created_at,
-            release: release_id,
-            target_dir: coven::path_bytes(target_dir),
-        })?;
+        queue_move_to_this_device_on(sql, release_id, target_dir, created_at)?;
     }
     Ok(offered)
+}
+
+/// Queue `release_id`, which offers it, to move to this device into
+/// `target_dir`, in place of its waiting or failed entry.
+#[cfg(desktop)]
+fn queue_move_to_this_device_on(
+    sql: &WriteContext<'_>,
+    release_id: &str,
+    target_dir: &std::path::Path,
+    created_at: i64,
+) -> Result<(), DbError> {
+    DownloadRequest::cancelling_in(sql, release_id)?;
+    sql.run(&writes::QueueMoveToThisDeviceParams {
+        created_at,
+        release: release_id,
+        target_dir: coven::path_bytes(target_dir),
+    })?;
+    Ok(())
 }
 
 /// Empty the export and save queue and let it run: what the library opens
@@ -508,6 +521,18 @@ pub mod worker_moves {
         crate::queued_releases::ActiveEntry::new(release_id)
     }
 
+    /// Queue `release_id` to move to this device into `target_dir`, for a test
+    /// whose library has no cloud storage, where no release offers the move.
+    #[cfg(desktop)]
+    pub fn queue_move_to_this_device_on(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        target_dir: &std::path::Path,
+        created_at: i64,
+    ) -> Result<(), DbError> {
+        super::queue_move_to_this_device_on(sql, release_id, target_dir, created_at)
+    }
+
     /// Finish `release_id`'s active entry, as the worker does on success.
     pub fn finish_on<P: QueuedPayload>(
         sql: &WriteContext<'_>,
@@ -523,6 +548,16 @@ pub mod worker_moves {
         failure: &UiError,
     ) -> Result<bool, DbError> {
         fail_queued_release_on::<P>(sql, release_id, failure)
+    }
+
+    /// Fail `release_id`'s active entry with `failure`, as the worker does
+    /// when the work it started fails.
+    pub fn fail_active_on<P: QueuedPayload>(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        failure: &UiError,
+    ) -> Result<bool, DbError> {
+        fail_active_release_on::<P>(sql, release_id, failure)
     }
 }
 
