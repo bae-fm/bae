@@ -11682,18 +11682,17 @@ Xcode to launch the app and releases it when the app registers. Each Mac test
 launches the Mac test host from a folder of the build volume's test-host
 folder, one for each build of the host, which the runs of that build on the
 Mac share. macOS scans an app the first time it starts it from a file and
-shows a window that takes the Mac's key focus while it scans, so it scans each
-build of the host once on each Mac. The Mac runner keeps the three builds that
-runs used last and removes the other builds that no run uses. The Mac test host
-launches as a background-only app, which macOS never activates, so the Mac
-runner's launch takes no turn once a launch of its build has registered on the
-Mac. Until then a window test's launch takes a turn and releases it when the
-host registers, so that macOS scans the host while no other test holds the
-foreground. A launch that waited for the turn while another launch of its build
-registered gives the turn back as soon as it gets it. Once launched, the host
-becomes an agent app with no Dock icon, which a test activates in a turn. On a
-Mac, the iPhone test host moves its window to the test display before it
-finishes registering. If that move fails, the host ends the run before XCTest
+shows a window that takes the Mac's key focus while it scans. So the run that
+copies a build of the host into the folder has macOS scan the copy with `gktool
+scan`, which shows no window, before a run can start it, and the Mac UI test's
+runner scans its copies of the app and of Xcode's test runner app before it
+calls Xcode. When a scan fails, the run fails and prints the scan's message. The
+Mac runner keeps the three builds that runs used last and removes the other
+builds that no run uses. The Mac test host launches as a background-only app,
+which macOS never activates, so the Mac runner's launch takes no turn. Once
+launched, the host becomes an agent app with no Dock icon, which a test
+activates in a turn. On a Mac, the iPhone test host moves its window to the test
+display before it finishes registering. If that move fails, the host ends the run before XCTest
 starts a case. A Mac test that needs the Mac's key focus and an
 iPhone test that opens a menu on the Mac take turns in the foreground. A Mac
 test's window opens while bae is in the background, takes none of the key focus

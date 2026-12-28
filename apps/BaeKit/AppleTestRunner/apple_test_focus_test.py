@@ -223,10 +223,10 @@ class ForegroundTests(unittest.TestCase):
         with (self.path / name).open("a") as file:
             take(file)
 
-    def runner(self, own_limit=None, hold_limit=None, platform="mac", launched=None, bundle_id=BUNDLE_ID):
+    def runner(self, own_limit=None, hold_limit=None, platform="mac", bundle_id=BUNDLE_ID):
         limits = [str(own_limit or ""), str(hold_limit or "")]
         process = subprocess.Popen(
-            [sys.executable, __file__, "runner", str(self.path), *limits, platform, str(launched or ""), bundle_id],
+            [sys.executable, __file__, "runner", str(self.path), *limits, platform, bundle_id],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0,
         )
         self.addCleanup(self.stop, process)
@@ -252,10 +252,7 @@ class ForegroundTests(unittest.TestCase):
                 return line
 
     def register(self, process):
-        return self.connect_host(self.notice(process, "host "))
-
-    def connect_host(self, address_notice):
-        port, token = address_notice.split()[1].split(":")
+        port, token = self.notice(process, "host ").split()[1].split(":")
         client = socket.create_connection(("127.0.0.1", int(port)), timeout=5)
         self.addCleanup(client.close)
         client.sendall((token + "\n").encode())
@@ -487,41 +484,13 @@ class ForegroundTests(unittest.TestCase):
 
     def test_a_mac_launch_takes_no_turn(self):
         # The Mac's test host launches as a background-only app, which macOS
-        # never activates, so its launch needs no turn; its cases take theirs.
+        # never activates, from a file that macOS has scanned, so its launch
+        # needs no turn; its cases take theirs.
         status, output = self.launch("mac_cases")
         self.assertEqual(status, 0, output)
         self.assertNotIn("Foreground launch", output)
         self.assertEqual(output.count("Foreground case waited"), 2, output)
         self.assert_available("bae-foreground.lock")
-
-    def test_the_first_mac_launch_of_a_build_takes_a_turn_until_it_registers(self):
-        # macOS scans a build of the test host at its first launch on the Mac
-        # and shows a window that takes the Mac's key focus, so that launch
-        # holds the foreground until the host registers.
-        launched = self.path / "build.launched"
-        status, output = self.launch("cases", launched=launched)
-        self.assertEqual(status, 0, output)
-        self.assertEqual(output.count("Foreground launch waited"), 1, output)
-        self.assertTrue(launched.exists())
-        # A later launch of the build takes none.
-        status, output = self.launch("mac_cases", launched=launched)
-        self.assertEqual(status, 0, output)
-        self.assertNotIn("Foreground launch", output)
-        self.assert_available("bae-foreground.lock")
-
-    def test_a_mac_launch_that_waited_while_its_build_registered_gives_its_turn_back(self):
-        launched = self.path / "build.launched"
-        first = self.runner(launched=launched)
-        first_address = self.notice(first, "host ")
-        second = self.runner(launched=launched)
-        self.notice(second, "Foreground launch queued")
-        first_host = self.connect_host(first_address)
-        second_address = self.notice(second, "host ")
-        # The second launch's host starts with the foreground free.
-        self.assert_available("bae-foreground.lock")
-        second_host = self.connect_host(second_address)
-        for host in (first_host, second_host):
-            self.exchange(host, b"E", b"E")
 
     def test_a_ui_run_holds_one_turn_until_its_command_ends(self):
         status, output = self.launch("ui", "ui", own_limit=60.0)
@@ -592,10 +561,9 @@ if __name__ == "__main__":
         own_limit, hold_limit = (float(value) if value else None for value in sys.argv[3:5])
         limits = {"hold_limit": hold_limit} if hold_limit else {}
         platform = sys.argv[5]
-        launched = Path(sys.argv[6]) if sys.argv[6] else None
         command = [sys.executable, __file__, "address"]
-        limits["bundle_id"] = sys.argv[7]
-        sys.exit(run(Path(sys.argv[2]), platform, command, RUN_NAME, own_limit, launched=launched, **limits))
+        limits["bundle_id"] = sys.argv[6]
+        sys.exit(run(Path(sys.argv[2]), platform, command, RUN_NAME, own_limit, **limits))
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)
         # Print each line the parent sends, until it closes the input.

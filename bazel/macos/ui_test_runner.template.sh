@@ -53,6 +53,12 @@ mkdir -p "$runner/Contents/PlugIns"
 mv "$root/$bundle_name.xctest" "$runner/Contents/PlugIns/"
 codesign --force --sign - --timestamp=none "$runner"
 
+# macOS scans an app the first time it starts it from a file, with a window that
+# takes the key focus from the test. Scan both copies before Xcode starts them,
+# which shows none.
+/usr/bin/gktool scan "$root/$app_name.app"
+/usr/bin/gktool scan "$runner"
+
 escape() {
     local text=${1//&/&amp;}
     text=${text//</&lt;}

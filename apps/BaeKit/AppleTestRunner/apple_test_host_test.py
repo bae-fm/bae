@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 import apple_test_host
-from apple_test_host import KEEP_IDLE, build_name, place, prune
+from apple_test_host import KEEP_IDLE, build_name, place, prune, scan
 
 
 def signed_app(folder, resource):
@@ -55,6 +55,44 @@ class TestHostPlacement(unittest.TestCase):
         other = signed_app(self.path / "second", "second")
         self.assertNotEqual(build_name(other), folder.name)
 
+    def test_a_build_is_scanned_once_before_another_run_can_start_it(self):
+        app = signed_app(self.path / "first", "first")
+        build = self.root / build_name(app)
+        scanned = []
+
+        def check(copy):
+            scanned.append(copy)
+            self.assertEqual((copy / "Contents/Resources/resource.txt").read_text(), "first")
+            # No run finds the build until its scan ends, and another run's
+            # placement waits for the folder's lock.
+            self.assertFalse(build.exists())
+            with (self.root / ".lock").open("a") as gate, self.assertRaises(BlockingIOError):
+                fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+        for _ in range(2):
+            _, held = place(self.root, app, check)
+            held.close()
+        self.assertEqual(len(scanned), 1)
+
+    def test_a_build_whose_scan_did_not_end_is_scanned_by_the_next_run(self):
+        app = signed_app(self.path / "first", "first")
+
+        def stop(copy):
+            raise RuntimeError("The run ended during the scan.")
+
+        with self.assertRaisesRegex(RuntimeError, "ended during the scan"):
+            place(self.root, app, stop)
+        self.assertFalse((self.root / build_name(app)).exists())
+        scanned = []
+        folder, held = place(self.root, app, scanned.append)
+        held.close()
+        self.assertEqual(len(scanned), 1)
+        self.assertEqual([entry for entry in self.root.iterdir() if entry.is_dir()], [folder])
+
+    def test_a_scan_that_fails_says_why(self):
+        with self.assertRaisesRegex(RuntimeError, "Cannot find file"):
+            scan(self.path / "nothing.app")
+
     def test_a_host_that_seals_no_files_names_no_build(self):
         app = signed_app(self.path / "first", "first")
         # An executable signed on its own, as the linker signs one, seals no
@@ -71,7 +109,6 @@ class TestHostPlacement(unittest.TestCase):
         for age, name in enumerate(builds):
             (self.root / name).mkdir()
             (self.root / (name + ".lock")).touch()
-            (self.root / (name + ".launched")).touch()
             os.utime(self.root / name, (1000 - age, 1000 - age))
         (self.root / ".new-left").mkdir()
         # A run holds the oldest build.
@@ -82,7 +119,6 @@ class TestHostPlacement(unittest.TestCase):
         self.assertEqual(sorted(entry.name for entry in self.root.iterdir() if entry.is_dir()), sorted(kept))
         for name in set(builds) - set(kept):
             self.assertFalse((self.root / (name + ".lock")).exists())
-            self.assertFalse((self.root / (name + ".launched")).exists())
 
     def test_a_run_needs_the_test_host_folder(self):
         environment = {name: value for name, value in os.environ.items() if name != "BUILDS_TEST_HOSTS"}

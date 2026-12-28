@@ -122,8 +122,9 @@ apple_test_runner = rule(
         "foreground": attr.string(values = ["", "mac", "iphone", "ui"]),
         # Whether the run launches its test host from the Mac's test-host
         # folder, which apple_test_host.py places it in, as a Mac test does:
-        # macOS scans an app the first time it starts it from a file, and its
-        # window takes the Mac's key focus while it scans.
+        # macOS scans an app the first time it starts it from a file, with a
+        # window that takes the Mac's key focus, so the step scans each build's
+        # copy once, with no window.
         "place_test_host": attr.bool(),
         "_focus": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_focus.py"), allow_single_file = True),
         "_host": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_host.py"), allow_single_file = True),

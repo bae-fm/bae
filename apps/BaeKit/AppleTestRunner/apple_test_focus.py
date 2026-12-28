@@ -2,16 +2,14 @@
 
 A hosted iPhone run takes a turn for its launch, since macOS activates the
 iPhone app as it launches; a hosted Mac run takes none, since its test host
-launches as a background-only app, which macOS never activates, until a launch
-of the host's build has registered on this Mac: macOS scans the build at its
-first launch and shows a window that takes the Mac's key focus while it scans
-(apple_test_host.py). A hosted run
-takes a turn for each case that asks. A UI test
-run, whose runner drives the Mac's mouse and keyboard from outside the app,
-holds one turn for its whole run. A run's time limit counts its own work: its
-launch and its cases, while they hold a turn or need none. The time a run waits
-for another run's turn does not count. Bazel's timeout of these targets is a
-ceiling above that limit (`apple_test_runner.bzl`).
+launches as a background-only app, which macOS never activates, from a file
+that macOS has scanned (apple_test_host.py). A hosted run takes a turn for each
+case that asks. A UI test run, whose runner drives the Mac's mouse and keyboard
+from outside the app, holds one turn for its whole run. A run's time limit
+counts its own work: its launch and its cases, while they hold a turn or need
+none. The time a run waits for another run's turn does not count. Bazel's
+timeout of these targets is a ceiling above that limit
+(`apple_test_runner.bzl`).
 
 A Mac runs one copy of an iPhone app for each bundle ID, and starting a second
 closes the first. So a hosted iPhone run also holds this Mac's lock of its
@@ -320,11 +318,8 @@ class Foreground:
     its turns holds the foreground past `hold_limit`, if it has one.
     """
 
-    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT, launched=None, sample=SAMPLE):
+    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT, sample=SAMPLE):
         self.listener = listener
-        # The file that says a launch of the Mac test host's build registered
-        # on this Mac, which the first registration writes.
-        self.launched = launched
         self.file = file
         self.own = own
         self.target = target
@@ -502,8 +497,6 @@ class Foreground:
             if registration != b"P":
                 raise HostExited("The app sent an invalid foreground registration.")
             self.host_pid = self.read_process_id(client, exited)
-            if self.launched is not None:
-                self.launched.touch()
             self.release()
             client.sendall(b"R")
             while True:
@@ -521,20 +514,16 @@ class Foreground:
                 self.release()
                 client.sendall(b"D")
 
-    def run(self, command, hosted, needs_launch_turn):
+    def run(self, command, hosted, launch_turn):
         """Runs `command`: a hosted app's run, whose launch takes a turn when
-        `needs_launch_turn` says so and whose host asks for a turn for each
-        case, or, with `hosted` false, a UI test run, which holds one turn until
-        its command ends. A launch asks `needs_launch_turn` again once it has
-        its turn, and gives the turn back before its command starts when a run
-        it waited behind left it needing none."""
+        `launch_turn` says so and whose host asks for a turn for each case, or,
+        with `hosted` false, a UI test run, which holds one turn until its
+        command ends."""
         try:
             if not hosted:
                 self.take_turn("run")
-            elif needs_launch_turn():
+            elif launch_turn:
                 self.take_turn("launch")
-                if not needs_launch_turn():
-                    self.release()
             return self.run_command(command, hosted)
         finally:
             self.release(interrupted=True)
@@ -644,7 +633,6 @@ def run(
     own_limit=None,
     hold_limit=HOLD_LIMIT,
     clock=monotonic,
-    launched=None,
     sample=SAMPLE,
     bundle_id=None,
 ):
@@ -652,11 +640,7 @@ def run(
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
     "iphone", whose launch and case turns `hold_limit` bounds, or "ui" for a UI
     test run, which holds one turn throughout, so `own_limit` bounds the turn.
-    A Mac run's launch takes no turn once `launched`, the file that says a
-    launch of the test host's build registered on this Mac, exists: its test
-    host launches as a background-only app, which macOS never activates. A
-    launch that waited for its turn while the file appeared gives the turn back
-    as soon as it gets it.
+    An "iphone" run's launch takes a turn, and a "mac" run's takes none.
     `own_limit` is the limit of one repetition: a command that repeats its
     cases with `-test-iterations N` gets N times it. `sample` is the command
     that samples the hosted app of a run that passed a limit. `bundle_id` is
@@ -670,14 +654,11 @@ def run(
         None if own_limit is None else own_limit * repetitions(command), clock, repetitions(command)
     )
 
-    def needs_launch_turn():
-        return platform == "iphone" or (platform == "mac" and launched is not None and not launched.exists())
-
     try:
         with launch(folder, platform, own, bundle_id):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                foreground = Foreground(listener, file, own, target, hold_limit, launched, sample)
-                return foreground.run(command, hosted, needs_launch_turn)
+                foreground = Foreground(listener, file, own, target, hold_limit, sample)
+                return foreground.run(command, hosted, platform == "iphone")
     finally:
         limit = f" of its limit of {own.describe_limit()}" if own.limit is not None else ""
         print(
@@ -701,8 +682,6 @@ if __name__ == "__main__":
     scale = float(os.environ.get(LIMIT_SCALE_VARIABLE, "1"))
     own_limit = os.environ.get(OWN_LIMIT_VARIABLE)
     target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
-    # A Mac test's host placement names the file (apple_test_host.py).
-    launched = os.environ.get("TEST_HOST_LAUNCHED")
     bundle_id = os.environ.get(BUNDLE_ID_VARIABLE)
     try:
         sys.exit(
@@ -713,7 +692,6 @@ if __name__ == "__main__":
                 target,
                 float(own_limit) * scale if own_limit else None,
                 HOLD_LIMIT * scale,
-                launched=Path(launched) if launched else None,
                 bundle_id=bundle_id,
             )
         )

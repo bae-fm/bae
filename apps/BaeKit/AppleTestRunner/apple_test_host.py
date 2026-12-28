@@ -1,26 +1,24 @@
 """Place a Mac test's host in the Mac's test-host folder, then run the test.
 
 macOS scans an app the first time it starts it from a file. The scan of the
-test host takes 5 to 13 seconds, and while it runs macOS shows a "Verifying"
-window that takes the Mac's key focus from the window tests that run then. A
-second start from the same file needs no scan. So the runs of one build of the
-host on a Mac launch it from one copy: a folder of the test-host folder that
-`builds-next` names in BUILDS_TEST_HOSTS, named for the host's code signature, which
-seals every file of the bundle.
+test host takes seconds, and while it runs macOS shows a "Verifying" window that
+takes the Mac's key focus from the window tests that run then. `gktool scan`
+does the same scan with no window, and a later start of the scanned file needs
+none. So the runs of one build of the host on a Mac launch it from one scanned
+copy: a folder of the test-host folder that `builds-next` names in
+BUILDS_TEST_HOSTS, named for the host's code signature, which seals every file
+of the bundle.
 
     apple_test_host.py <host.app> -- <command>...
 
 The script makes the build's folder once, under the test-host folder's lock,
-from a copy at a temporary name that it then renames. It holds a shared lock on
+from a copy at a temporary name that it scans and then renames, so a folder that
+has a build's name holds a scanned copy of it. It holds a shared lock on
 the build's folder for as long as the command and the processes that inherit
 the lock run, and with the folder's lock taken, it removes the folders of other
 builds that no run holds, apart from the `KEEP_IDLE` that runs used last. It
 runs the command with TEST_HOST_FOLDER, the build's folder, from which the
-runner launches the host (rules_apple-macos-test-host-folder.patch), and
-TEST_HOST_LAUNCHED, a file that the first launch that registers with the
-foreground turns writes (apple_test_focus.py): until it exists, a window test's
-launch takes a foreground turn, so that macOS scans the host while no other
-window test holds the foreground.
+runner launches the host (rules_apple-macos-test-host-folder.patch).
 """
 
 import fcntl
@@ -44,7 +42,9 @@ KEEP_IDLE = 3
 NEW_PREFIX = ".new-"
 OLD_PREFIX = ".old-"
 LOCK_SUFFIX = ".lock"
-LAUNCHED_SUFFIX = ".launched"
+
+# What has macOS scan the app it is given, with no window.
+SCAN = ("/usr/bin/gktool", "scan")
 
 
 def build_name(host):
@@ -71,9 +71,17 @@ def remove(path):
     shutil.rmtree(path)
 
 
-def place(root, host):
+def scan(app):
+    """Has macOS scan `app`, so that its first start shows no window."""
+    done = subprocess.run([*SCAN, str(app)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if done.returncode:
+        raise RuntimeError(f"macOS could not scan {app} (exit {done.returncode}):\n{done.stdout}")
+
+
+def place(root, host, scan=scan):
     """The build's folder in `root` that holds a copy of `host`, made if it is
-    missing, and an open file that holds a shared lock on it."""
+    missing and scanned by `scan` before it gets the build's name, and an open
+    file that holds a shared lock on it."""
     name = build_name(host)
     folder = root / name
     with (root / LOCK_SUFFIX).open("a") as gate:
@@ -83,6 +91,10 @@ def place(root, host):
             new.mkdir()
             # A clone of each file, on the build volume that holds both.
             subprocess.run(["/bin/cp", "-c", "-R", str(host), str(new)], check=True)
+            # Before the rename, which keeps the scan: a run that ends here
+            # leaves a temporary folder, which `prune` removes, and no build
+            # that a later run takes as scanned.
+            scan(new / host.name)
             new.rename(folder)
         held = (root / (name + LOCK_SUFFIX)).open("a")
         fcntl.flock(held, fcntl.LOCK_SH)
@@ -113,7 +125,6 @@ def prune(root, current):
     for _, folder, lock, held in idle[KEEP_IDLE:]:
         old = root / (OLD_PREFIX + secrets.token_hex(8))
         folder.rename(old)
-        (root / (folder.name + LAUNCHED_SUFFIX)).unlink(missing_ok=True)
         lock.unlink()
         remove(old)
     for _, _, _, held in idle:
@@ -135,7 +146,6 @@ def main(args):
     folder, held = place(root, host)
     os.set_inheritable(held.fileno(), True)
     os.environ["TEST_HOST_FOLDER"] = str(folder)
-    os.environ["TEST_HOST_LAUNCHED"] = str(root / (folder.name + LAUNCHED_SUFFIX))
     os.execvp(command[0], command)
 
 
