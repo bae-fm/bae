@@ -33,7 +33,7 @@ use windows::{
 };
 
 use super::{
-    encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack,
+    cover_changed, encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack,
 };
 use crate::windows_handle;
 
@@ -126,11 +126,7 @@ impl State {
         let old_track = previous.and_then(|previous| previous.track.as_ref());
         let track = next.track.as_ref();
         let old_image = previous.and_then(|previous| previous.artwork.as_ref());
-        let art_changed = match (old_image, next.artwork.as_ref()) {
-            (Some(old), Some(next)) => !Arc::ptr_eq(old, next),
-            (None, None) => false,
-            _ => true,
-        };
+        let art_changed = cover_changed(old_image, next.artwork.as_ref());
         let metadata_changed = art_changed
             || previous.is_none()
             || old_track.map(shown_words) != track.map(shown_words);

@@ -17,7 +17,7 @@ use tempfile::NamedTempFile;
 use url::Url;
 
 use super::{
-    encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack,
+    cover_changed, encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack,
     Edition,
 };
 
@@ -150,12 +150,7 @@ async fn serve(
         }
         let Ok(next) = read.recv().await else { break };
         let image = next.artwork.as_ref();
-        let cover_changed = match (&cover, image) {
-            (Some(cover), Some(image)) => !Arc::ptr_eq(&cover.image, image),
-            (None, None) => false,
-            _ => true,
-        };
-        let old_cover = if cover_changed {
+        let old_cover = if cover_changed(cover.as_ref().map(|cover| &cover.image), image) {
             let old = cover.take();
             if let Some(image) = image {
                 match Cover::write(image.clone(), &cover_directory) {

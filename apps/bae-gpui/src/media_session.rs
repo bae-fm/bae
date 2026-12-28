@@ -164,6 +164,15 @@ fn system_length(milliseconds: u64) -> Result<i64, TryFromIntError> {
     i64::try_from(u128::from(milliseconds) * per_millisecond)
 }
 
+/// Whether the system's controls show another picture, or lose or gain one.
+fn cover_changed(shown: Option<&Arc<RenderImage>>, next: Option<&Arc<RenderImage>>) -> bool {
+    match (shown, next) {
+        (Some(shown), Some(next)) => !Arc::ptr_eq(shown, next),
+        (None, None) => false,
+        _ => true,
+    }
+}
+
 fn encode_cover(image: &RenderImage, writer: impl io::Write) -> Result<(), MediaError> {
     use image::ImageEncoder;
     let frame = image.as_bytes(0).ok_or_else(|| io::Error::other("The cover has no frame"))?;
