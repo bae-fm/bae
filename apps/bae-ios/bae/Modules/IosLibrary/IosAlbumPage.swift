@@ -143,9 +143,9 @@ private struct AlbumScreen: View {
     /// The release the Unpin question is about, while it shows.
     @State
     private var unpinAsked: String?
-    /// Whether an unpin runs, which takes Unpin from the menu.
+    /// Whether an unpin runs, which only the menu reads.
     @State
-    private var unpinning = false
+    private var pendingUnpin = PendingUnpin()
     /// The shown release's storage as its read last answered.
     @State
     private var storage = DetailReadState<BridgeReleaseStorageBand>.reading
@@ -168,7 +168,7 @@ private struct AlbumScreen: View {
                     rating: detail.head.rating,
                     pendingHeart: pendingHeart,
                     storage: storage.value,
-                    unpinning: unpinning,
+                    pendingUnpin: pendingUnpin,
                     actions: menuActions(detail)
                 )
                 // On the More button, so the question's popover points at
@@ -341,9 +341,7 @@ private struct AlbumScreen: View {
     /// leaves the release pinned and shows why, as a failed unpin does.
     private func run(_ steps: [UnpinAsk.Step], unpinning releaseId: String) {
         let downloads = downloads
-        unpinning = true
-        UnansweredCommand.task(counting: commandCount) {
-            defer { unpinning = false }
+        pendingUnpin.run(counting: commandCount) {
             do {
                 try await UnpinAsk.run(
                     steps,

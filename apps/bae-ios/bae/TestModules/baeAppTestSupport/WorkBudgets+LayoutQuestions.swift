@@ -63,8 +63,10 @@ extension WorkBudgets {
         .leaveStorageReleases: 0,
         .albumPin(.pin): 0,
         .albumPin(.askToUnpin): 8,
-        .albumPin(.unpin): 8,
-        .albumPin(.refuseUnpin): 8,
+        .albumPin(.unpin): 4,
+        // The page asks the unpin's 4, and the alert that says nothing changed
+        // asks 12 as it shows.
+        .albumPin(.refuseUnpin): 16,
         .closeAlbumByBackButton: 4,
         .closeAlbumBySwipe: 4,
         .openSearch: 47,

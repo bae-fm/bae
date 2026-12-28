@@ -127,22 +127,21 @@ extension WorkBudgets {
             )
         }
 
-    private static let albumPinExceptions = exceptions(
-        of: .albumPin(.unpin),
-        [
-            (
-                "the confirmation closes and the album changes its menu while the unpin call runs",
+    private static let albumPinExceptions: [Exception] =
+        [Interaction.albumPin(.unpin), .albumPin(.refuseUnpin)]
+        .flatMap { interaction in
+            exceptions(
+                of: interaction,
                 [
-                    "IosAlbumMenu": [.body: 2],
-                    "IosAlbumMenuFace": [.body: 2],
-                    "IosAlbumPageContent": [.body: 2],
-                    "AlbumScreen": [.body: 2],
-                    "IosDetailScreen": [.body: 2],
-                    "IosMoreMenu": [.body: 2],
-                    "IosNavBar": [.body: 2],
-                    "IosScreen": [.body: 2],
+                    (
+                        "the album's menu drops Unpin as the unpin call starts and offers it again as the call returns",
+                        [
+                            "IosAlbumMenu": [.body: 2],
+                            "IosAlbumMenuFace": [.body: 2],
+                            "IosMoreMenu": [.body: 2],
+                        ]
+                    )
                 ]
             )
-        ]
-    )
+        }
 }

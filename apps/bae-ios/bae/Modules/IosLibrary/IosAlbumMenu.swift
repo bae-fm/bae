@@ -18,8 +18,8 @@ struct AlbumMenuActions {
 }
 
 /// The album page's More, "Album options" to VoiceOver, for the release in
-/// view. It reads the heart the person chose itself and hands its face what
-/// the menu shows, so a read's answer that leaves the menu as it was, such as
+/// view. It reads the heart the person chose and whether an unpin runs itself,
+/// and hands its face what the menu shows, so a read's answer that leaves the menu as it was, such as
 /// the storage read's, redraws nothing.
 struct IosAlbumMenu: View {
     @CountsBody(IosAlbumMenu.self)
@@ -33,7 +33,8 @@ struct IosAlbumMenu: View {
     let pendingHeart: PendingHeart
     /// The shown release's storage, nil until its read answers.
     let storage: BridgeReleaseStorageBand?
-    let unpinning: Bool
+    /// An unpin that runs, which takes Unpin from the menu.
+    let pendingUnpin: PendingUnpin
     let actions: AlbumMenuActions
 
     var body: some View {
@@ -46,7 +47,7 @@ struct IosAlbumMenu: View {
             canBecomePrimary: detail.choices.shownReleaseCanBecomePrimary,
             rating: pendingHeart.shown(rating),
             storage: storage,
-            unpinning: unpinning,
+            unpinning: pendingUnpin.isRunning,
             actions: actions
         )
     }

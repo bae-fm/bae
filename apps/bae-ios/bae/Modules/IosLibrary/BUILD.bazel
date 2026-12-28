@@ -36,6 +36,7 @@ bae_ios_swift_library(
         "LibraryListState.swift",
         "LiveReadContainer.swift",
         "PaginatedListContainer.swift",
+        "PendingUnpin.swift",
         "PersonLinkSheet.swift",
         "PersonMergeSheet.swift",
         "PersonPictureViewer.swift",
