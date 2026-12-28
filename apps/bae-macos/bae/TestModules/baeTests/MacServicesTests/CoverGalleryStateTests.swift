@@ -58,4 +58,42 @@ struct CoverGalleryStateTests {
                 == "This release is no longer in the library."
         )
     }
+
+    @Test("a failed read or lookup of the gallery is logged")
+    func aFailedReadOrLookupOfTheGalleryIsLogged() async throws {
+        let logged = LogCapture()
+        let reads =
+            KeyedDetailFeed<BridgeCoverGallery, GalleryRequest<Data>>()
+        let state = CoverGalleryState(
+            owner: .candidate(
+                key: Data("candidate".utf8),
+                open: { reads.query() }
+            ),
+            refresh: {
+                throw BridgeError.Diagnostic(
+                    category: .internal,
+                    detail: "the lookup broke"
+                )
+            },
+            counting: nil
+        )
+        defer { state.cancel() }
+
+        // The read's task starts here, so it logs to the capture too.
+        await LogCapture.$current.withValue(logged) {
+            await state.open()
+        }
+        reads.emitError()
+        try await Wait.until { state.readFailure != nil }
+
+        for cause in ["the lookup broke", "detail load failed"] {
+            #expect(
+                logged.lines.contains {
+                    $0.hasPrefix("error [CoverGalleryState] ")
+                        && $0.contains(cause)
+                },
+                "\(logged.lines)"
+            )
+        }
+    }
 }

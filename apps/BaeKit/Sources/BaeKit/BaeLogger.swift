@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import os
 
 /// Local, on-device logging. Writes to OSLog only — nothing here ships to
 /// Datadog. Shipped telemetry is the typed catalog the Rust core emits; host
@@ -16,22 +17,51 @@ public struct BaeLogger: Sendable {
 
     public func debug(_ message: String) {
         osLog.debug("\(message, privacy: .public)")
-        launchLogFile?.append("debug", category, message)
+        keep("debug", message)
     }
 
     public func info(_ message: String) {
         osLog.info("\(message, privacy: .public)")
-        launchLogFile?.append("info", category, message)
+        keep("info", message)
     }
 
     public func warning(_ message: String) {
         osLog.warning("\(message, privacy: .public)")
-        launchLogFile?.append("warning", category, message)
+        keep("warning", message)
     }
 
     public func error(_ message: String) {
         osLog.error("\(message, privacy: .public)")
-        launchLogFile?.append("error", category, message)
+        keep("error", message)
+    }
+
+    /// Hands `message` to whoever reads the log back: the file a UI test
+    /// names, and the capture a test bound to the task that logs.
+    private func keep(_ level: String, _ message: String) {
+        launchLogFile?.append(level, category, message)
+        LogCapture.current?.append("\(level) [\(category)] \(message)")
+    }
+}
+
+/// The lines logged by a task that a test binds this to, and by the tasks that
+/// task starts:
+///
+///     let logged = LogCapture()
+///     await LogCapture.$current.withValue(logged) { … }
+public final class LogCapture: Sendable {
+    /// The capture of the task that logs; nil unless a test bound one.
+    @TaskLocal
+    public static var current: LogCapture?
+
+    private let kept = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+    public init() {}
+
+    /// Each line logged so far, as `level [category] message`.
+    public var lines: [String] { kept.withLock { $0 } }
+
+    fileprivate func append(_ line: String) {
+        kept.withLock { $0.append(line) }
     }
 }
 

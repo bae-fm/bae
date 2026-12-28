@@ -3,7 +3,10 @@ import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import Combine
+import OSLog
 import SwiftUI
+
+private let logger = Logger.bae("CoverGalleryState")
 
 /// Whose pictures a gallery shows, with the live read that returns them.
 public enum CoverGalleryOwner {
@@ -162,6 +165,9 @@ public final class CoverGalleryState {
     }
 
     private func fail(read error: any Error) {
+        logger.error(
+            "the cover gallery's read failed: \(String(reflecting: error))"
+        )
         report(DisplayError(error))
     }
 
@@ -191,6 +197,9 @@ public final class CoverGalleryState {
         }
         catch is CancellationError { return }
         catch {
+            logger.error(
+                "the cover gallery's lookup failed: \(String(reflecting: error))"
+            )
             failure = Self.lookupFailure(error)
             if let failure { onFailure?(failure) }
         }
