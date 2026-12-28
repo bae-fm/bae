@@ -8,7 +8,7 @@ use gpui::{div, Context, Entity, FocusHandle, IntoElement, ParentElement, Render
 use super::StorageInspectorServices;
 use crate::GpuiFileDetails;
 
-/// The details of the selected file, under the inspector's list, once its read has answered.
+/// The details of the selected file, under the inspector's list, once a read has answered.
 pub(super) struct SelectedFileDetails {
     inspector: Entity<StorageInspector>,
     theme: Entity<GpuiWindowTheme>,

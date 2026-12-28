@@ -106,6 +106,85 @@ struct StorageInspectorTests {
         }
     }
 
+    @Test("A file's details stay until core answers for the next file")
+    func theFileDetailsStayUntilTheNextFileAnswers() async throws {
+        let release = StorageManagerFixture.local
+        let files = (1...40).map(StorageManagerFixture.file)
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
+            run,
+            table in
+            try await Self.showFiles(files, in: run, table)
+            try run.click(centerOf: try run.fileRow(files[0].originalFilename))
+            try await run.settled("the first file's details") {
+                try run.detailsHeading() == files[0].name
+            }
+            let low = try Self.lowestShownRow(of: files, in: run)
+            run.app.line.hold(read: "StorageFileSubscription")
+            let over = try await run.overBudget(
+                .storageManager(.selectFileWithDetailsOpen)
+            ) {
+                try run.click(at: low.point)
+                try await run.settled("the list to ask for the second file") {
+                    run.calls("storageFile.setId").last == low.file.id
+                }
+                // Read inside the count: only the screen before core's answer
+                // shows what the click leaves.
+                #expect(try run.detailsHeading() == files[0].name)
+                let shown = try #require(
+                    try Self.frames(of: low.file, in: run),
+                    "the list shows no row of \(low.file.originalFilename)"
+                )
+                #expect(shown.list.contains(shown.row))
+                #expect(
+                    run.app.line.handOn(read: "StorageFileSubscription")
+                )
+            }
+            try await run.settled("the second file's details") {
+                try run.detailsHeading() == low.file.name
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A file that cannot be read drops the details and says why")
+    func aFileThatCannotBeReadDropsTheDetails() async throws {
+        let release = StorageManagerFixture.local
+        let files = (1...2).map(StorageManagerFixture.file)
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
+            run,
+            table in
+            try await Self.showFiles(files, in: run, table)
+            try run.click(centerOf: try run.fileRow(files[0].originalFilename))
+            try await run.settled("the first file's details") {
+                try run.detailsHeading() == files[0].name
+            }
+            run.app.handle.fakeTransfers.storage.failFile(
+                files[1].id,
+                with: StorageManagerFixture.busy
+            )
+            let row = try run.fileRow(files[1].originalFilename)
+            let over = try await run.overBudget(
+                .storageManager(.selectUnreadableFile)
+            ) {
+                try run.click(centerOf: row)
+            }
+
+            // The notice under the list ends the error's line with a period.
+            try await run.settled("the inspector to say why") {
+                try run.lists("\(StorageManagerFixture.busyWords).")
+            }
+            _ = try run.fileRow(files[0].originalFilename)
+            #expect(try run.detailsHeading() == nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     /// Selects the first release and returns once its inspector lists `files`.
     static func showFiles(
         _ files: [BridgeFile],

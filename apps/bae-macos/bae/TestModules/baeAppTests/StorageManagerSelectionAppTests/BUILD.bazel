@@ -6,6 +6,7 @@ bae_swift_test_library(
         "StorageManagerSelectionTests.swift",
         "StorageManagerSelectionTests+AnotherList.swift",
         "StorageManagerSelectionTests+Arrows.swift",
+        "StorageManagerSelectionTests+Inspector.swift",
         "StorageManagerSelectionTests+Picked.swift",
     ],
     module_name = "StorageManagerSelectionAppTests",

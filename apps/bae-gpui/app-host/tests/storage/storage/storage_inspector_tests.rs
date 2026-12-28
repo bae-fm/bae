@@ -1,4 +1,4 @@
-use std::any::type_name;
+use std::{any::type_name, cell::RefCell, rc::Rc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -84,6 +84,55 @@ async fn a_late_file_answer_shows_nothing(_cx: &mut TestAppContext) {
     test.view.input("Close the details", |window| window.click("storage-file-close"));
     assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
     drop(selected);
+    test.finish();
+}
+
+#[gpui::test]
+async fn the_file_details_stay_until_the_next_file_answers(_cx: &mut TestAppContext) {
+    let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
+    select(&mut test, "Select a file", |input| input.click("file:one"), "one");
+    let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
+    let selected = test.inspector.clone();
+    let budget = WorkBudget::discrete("Select a second file with the first one's details open")
+        .allow_draws(4, "GPUI draws the press, the release and the second file's details");
+    test.view.counted(budget, |input| {
+        input.click("file:two");
+        assert!(input.visual.debug_bounds("storage-file-close").is_some());
+        let detailed = selected
+            .read_with(&input.visual, |inspector, _| inspector.file().map(|file| file.id.clone()));
+        assert_eq!(detailed.as_deref(), Some("one"));
+        storage
+            .file_read()
+            .owe(Ok(KeyedDetailDelivery { id: Some("two".into()), value: Some(details("two")) }));
+        hand_on(input, &line);
+    });
+    let detailed = test
+        .inspector
+        .read_with(&test.view.app.cx, |inspector, _| inspector.file().map(|file| file.id.clone()));
+    assert_eq!(detailed.as_deref(), Some("two"));
+    drop(selected);
+    test.finish();
+}
+
+#[gpui::test]
+async fn a_file_that_cannot_be_read_drops_the_details(_cx: &mut TestAppContext) {
+    let failures = Rc::new(RefCell::new(Vec::new()));
+    let reported = failures.clone();
+    let value = inspector(Vec::new(), vec![file("one"), file("two")]);
+    let mut test =
+        InspectorTest::reporting(value, move |error| reported.borrow_mut().push(error)).await;
+    select(&mut test, "Select a file", |input| input.click("file:one"), "one");
+    let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
+    let budget = WorkBudget::discrete("Select a file that cannot be read")
+        .allow_draws(4, "GPUI draws the press, the release and the details that leave");
+    test.view.counted(budget, |input| {
+        input.click("file:two");
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "The read failed");
+        storage.file_read().owe(Err(failure));
+        hand_on(input, &line);
+    });
+    assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
+    assert_eq!(failures.borrow().len(), 1);
     test.finish();
 }
 

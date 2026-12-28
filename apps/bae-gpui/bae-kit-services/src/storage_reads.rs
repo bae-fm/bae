@@ -92,10 +92,11 @@ struct InspectedRelease {
     file: Option<InspectedFile>,
 }
 
-/// The file selected among the shown release's files, and core's answer about it once one has
-/// arrived.
+/// The file selected among the shown release's files, and the details the pane shows.
 struct InspectedFile {
     selected: SelectedFile,
+    /// The selected file as core last answered, or the file selected before it until core answers
+    /// for this one. `None` until the first answer and after a failed read.
     details: Option<BridgeFile>,
 }
 
@@ -153,6 +154,8 @@ impl StorageInspector {
         self.inspected_file().map(|file| file.selected.id.as_str())
     }
 
+    /// The details on the pane, which are of the file selected before until core answers for the
+    /// selected one.
     pub fn file(&self) -> Option<&BridgeFile> {
         self.inspected_file()?.details.as_ref()
     }
@@ -255,7 +258,9 @@ impl StorageInspector {
         if shown.file.as_ref().map(|file| &file.selected) == selected.as_ref() {
             return;
         }
-        shown.file = selected.clone().map(|selected| InspectedFile { selected, details: None });
+        // The details shown stay until core answers for the file selected now.
+        let details = shown.file.take().and_then(|file| file.details);
+        shown.file = selected.clone().map(|selected| InspectedFile { selected, details });
         if let Some(SelectedFile { id, .. }) = selected {
             let on_cancel = self.on_error.clone();
             if let Err(error) = self.file_read.show(
@@ -264,19 +269,26 @@ impl StorageInspector {
                 &self.count,
                 cx,
                 |inspector, _, answer| match answer {
-                    Ok(value) => {
-                        let file = inspector.shown.as_mut().and_then(|shown| shown.file.as_mut());
-                        file.expect("a file's read ends with its selection").details = value;
+                    Ok(value) => inspector.detail(value),
+                    Err(error) => {
+                        inspector.detail(None);
+                        (inspector.on_error)(error);
                     }
-                    Err(error) => (inspector.on_error)(error),
                 },
                 move |error| on_cancel(error),
             ) {
+                self.detail(None);
                 (self.on_error)(error);
             }
         } else {
             drop(self.file_read.close());
         }
         cx.notify();
+    }
+
+    /// Put `details` of the selected file on the pane.
+    fn detail(&mut self, details: Option<BridgeFile>) {
+        let file = self.shown.as_mut().and_then(|shown| shown.file.as_mut());
+        file.expect("a file's read ends with its selection").details = details;
     }
 }

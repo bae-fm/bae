@@ -54,6 +54,9 @@
             /// The inspector values that have changed since the fixture.
             private let changedInspectors =
                 Recorded<[String: BridgeStorageInspector]>([:])
+            /// The reads that fail, by release id and by file id.
+            private let inspectorFailures = Recorded<[String: BridgeError]>([:])
+            private let fileFailures = Recorded<[String: BridgeError]>([:])
         #endif
 
         init(line: OwedAnswers, fixture: FakeStorageFixture) {
@@ -108,7 +111,10 @@
         #if os(macOS)
             func inspector() -> FakeStorageInspectorRead {
                 let read = FakeStorageInspectorRead(line: line) { id in
-                    self.changedInspectors.value[id]
+                    if let failure = self.inspectorFailures.value[id] {
+                        throw failure
+                    }
+                    return self.changedInspectors.value[id]
                         ?? self.fixture.inspectors[id]
                 }
                 inspectorReads.record(read)
@@ -125,8 +131,23 @@
                 for read in inspectorReads.all { read.changed(id: id) }
             }
 
+            /// Core fails to read the release `id` names with `error`.
+            public func failInspector(of id: String, with error: BridgeError) {
+                inspectorFailures.change { $0[id] = error }
+            }
+
+            /// Core fails to read the file `id` names with `error`.
+            public func failFile(_ id: String, with error: BridgeError) {
+                fileFailures.change { $0[id] = error }
+            }
+
             func file() -> FakeStorageFileRead {
-                FakeStorageFileRead(line: line, files: fixture.files)
+                FakeStorageFileRead(line: line) { id in
+                    if let failure = self.fileFailures.value[id] {
+                        throw failure
+                    }
+                    return self.fixture.files[id]
+                }
             }
         #endif
     }
@@ -242,7 +263,9 @@
 
             init(
                 line: OwedAnswers,
-                answer: @escaping @Sendable (String) -> BridgeStorageInspector?
+                answer:
+                    @escaping @Sendable (String) throws
+                    -> BridgeStorageInspector?
             ) {
                 read = SelectedRead(
                     line: line,
@@ -250,7 +273,10 @@
                     setIdCall: "storageInspector.setId",
                     awaitsFirstAnswer: true
                 ) { id in
-                    BridgeStorageInspectorSnapshot(id: id, value: answer(id))
+                    BridgeStorageInspectorSnapshot(
+                        id: id,
+                        value: try answer(id)
+                    )
                 }
                 super.init(noHandle: StorageInspectorSubscription.NoHandle())
             }
@@ -271,20 +297,23 @@
             override func cancel() async throws { try await read.cancel() }
         }
 
-        /// The file details' read of one file of `files`.
+        /// The file details' read of one file, which `answer` answers.
         final class FakeStorageFileRead: StorageFileSubscription,
             @unchecked Sendable
         {
             private let read: SelectedRead<String, BridgeStorageFileSnapshot>
 
-            init(line: OwedAnswers, files: [String: BridgeFile]) {
+            init(
+                line: OwedAnswers,
+                answer: @escaping @Sendable (String) throws -> BridgeFile?
+            ) {
                 read = SelectedRead(
                     line: line,
                     name: "StorageFileSubscription",
                     setIdCall: "storageFile.setId",
                     awaitsFirstAnswer: true
                 ) { id in
-                    BridgeStorageFileSnapshot(id: id, value: files[id])
+                    BridgeStorageFileSnapshot(id: id, value: try answer(id))
                 }
                 super.init(noHandle: StorageFileSubscription.NoHandle())
             }

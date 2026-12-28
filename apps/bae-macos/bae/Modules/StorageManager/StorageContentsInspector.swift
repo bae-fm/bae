@@ -35,39 +35,49 @@ struct StorageContentsInspector: View {
     /// The inspector's one read, moved as `releaseId` changes.
     @State
     private var reader: DetailReader<BridgeStorageInspector>?
-    /// The release as last read; `nil` until it is, and while the library
-    /// holds no such release. Core answers a new release within a frame or
-    /// two, so the pane stays empty until it does rather than flashing a
-    /// spinner.
+    /// What the pane shows of core's answers. A release stays until core
+    /// answers for the one `releaseId` names now.
     @State
-    private var inspector: BridgeStorageInspector?
-    @State
-    private var error: DisplayError?
-    /// The file whose details show under the list; `nil` while none is
-    /// selected, and again once the inspector moves to another release.
+    private var shown = Shown.nothing
+    /// The file selected in the list; `nil` while none is selected, and again
+    /// once the pane leaves its release.
     @State
     private var selectedFileId: String?
     /// The read of the selected file, moved as the selection changes.
     @State
     private var fileReader: DetailReader<BridgeFile>?
-    /// The selected file as last read; `nil` while none is selected, until
-    /// its read answers, and while the library holds no such file.
+    /// What shows under the list: the selected file's details or why its read
+    /// failed, or the details of the file selected before until core answers
+    /// for the selected one. `nil` while none is selected, until a read
+    /// answers, and while the library holds no such file.
     @State
-    private var selectedFile: BridgeFile?
+    private var shownFile: ShownFile?
+
+    private enum Shown {
+        /// No answer to show: core owes the first one, or the library holds
+        /// no such release. Core answers a release within a frame or two, so
+        /// the pane stays empty until it does rather than flashing a spinner.
+        case nothing
+        case release(id: String, BridgeStorageInspector)
+        /// Why the release's last read failed.
+        case failure(DisplayError)
+    }
+
+    private enum ShownFile {
+        case details(BridgeFile)
+        case failure(DisplayError)
+    }
 
     var body: some View {
         Group {
-            if let error {
+            switch shown {
+            case .failure(let error):
                 MacNotice(
                     error: error,
                     look: .centered,
-                    action: error.retryAction {
-                        reader?.retry()
-                        fileReader?.retry()
-                    }
+                    action: error.retryAction { reader?.retry() }
                 )
-            }
-            else if let inspector {
+            case .release(let id, let inspector):
                 VStack(spacing: 0) {
                     StorageTransferControls(
                         items: inspector.transfers,
@@ -75,33 +85,45 @@ struct StorageContentsInspector: View {
                         restoring: $restoring
                     )
                     fileList(inspector)
-                    if let selectedFile {
-                        MacFileDetails(file: selectedFile) {
-                            selectedFileId = nil
-                        }
-                    }
+                    underList
                 }
-            }
-            else {
-                // The release's read is local; nothing shows until it lands.
+                // Another release's list starts at its top.
+                .id(id)
+            case .nothing:
                 Color.clear
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .readOnAppear {
             showRelease(releaseId)
-            showFile(selectedFileId)
+            readFile(selectedFileId)
         }
-        .readOnChange(of: releaseId) {
-            selectedFileId = nil
-            showRelease(releaseId)
-        }
-        .readOnChange(of: selectedFileId) { showFile(selectedFileId) }
+        .readOnChange(of: releaseId) { showRelease(releaseId) }
+        .readOnChange(of: selectedFileId) { readFile(selectedFileId) }
         .onDisappear {
             reader?.close()
             fileReader?.close()
         }
         .countsLayout(countsBody)
+    }
+
+    /// The selected file's details, or why they could not be read.
+    @ViewBuilder
+    private var underList: some View {
+        switch shownFile {
+        case .details(let details):
+            MacFileDetails(file: details) { deselectFile() }
+        case .failure(let error):
+            MacNotice(
+                error: error,
+                look: .quiet,
+                action: error.retryAction { fileReader?.retry() }
+            )
+            .padding(ThemeSpace.edge)
+            .overlay(alignment: .top) { MacDivider() }
+        case nil:
+            EmptyView()
+        }
     }
 
     private func fileList(_ inspector: BridgeStorageInspector) -> some View {
@@ -129,25 +151,43 @@ struct StorageContentsInspector: View {
     }
 
     private func showRelease(_ releaseId: String) {
-        // Another release's value shows nothing of this one.
-        if releaseId != reader?.id {
-            inspector = nil
-            error = nil
+        if let named = reader?.id, named != releaseId {
+            // A release stays on the pane, with its selected file, until
+            // core answers for this one. Anything else goes now.
+            switch shown {
+            case .release:
+                break
+            case .nothing, .failure:
+                shown = .nothing
+                deselectFile()
+            }
         }
         let reader =
             reader
             ?? DetailReader(
                 open: storageReads.storageInspector,
-                onValue: { _, value in
-                    inspector = value
-                    error = nil
+                onValue: { id, value in
+                    if case .release(let shownId, _) = shown,
+                        shownId != id || value == nil
+                    {
+                        deselectFile()
+                    }
+                    shown =
+                        value.map { .release(id: id, $0) } ?? .nothing
                     if let sheet = restoring,
                         value?.waitingFile != sheet.missing
                     {
                         restoring = nil
                     }
                 },
-                onError: { _, error in self.error = DisplayError(error) }
+                onError: { id, error in
+                    guard let failure = DisplayError(error) else { return }
+                    // A release kept from before leaves with its file.
+                    if case .release(let shownId, _) = shown, shownId != id {
+                        deselectFile()
+                    }
+                    shown = .failure(failure)
+                }
             )
         self.reader = reader
         reader.show(releaseId)
@@ -155,25 +195,34 @@ struct StorageContentsInspector: View {
 
     /// Read the file `fileId` names for its details, or end the read when no
     /// file is selected.
-    private func showFile(_ fileId: String?) {
+    private func readFile(_ fileId: String?) {
         guard let fileId else {
             fileReader?.close()
-            selectedFile = nil
+            shownFile = nil
             return
         }
-        // Clear the previous file's details so they do not show while this
-        // file's read is pending.
-        if fileId != fileReader?.id {
-            selectedFile = nil
-        }
+        // The details shown stay until core answers. A failure says nothing
+        // of the file selected now.
+        if case .failure = shownFile { shownFile = nil }
         let fileReader =
             fileReader
             ?? DetailReader(
                 open: storageReads.storageFile,
-                onValue: { _, value in selectedFile = value },
-                onError: { _, error in self.error = DisplayError(error) }
+                onValue: { _, value in
+                    shownFile = value.map(ShownFile.details)
+                },
+                onError: { _, error in
+                    guard let failure = DisplayError(error) else { return }
+                    shownFile = .failure(failure)
+                }
             )
         self.fileReader = fileReader
         fileReader.show(fileId)
+    }
+
+    /// Deselect the file and drop what shows under the list.
+    private func deselectFile() {
+        selectedFileId = nil
+        shownFile = nil
     }
 }

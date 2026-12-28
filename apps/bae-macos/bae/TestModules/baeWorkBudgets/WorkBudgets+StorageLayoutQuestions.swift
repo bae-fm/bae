@@ -36,6 +36,8 @@ extension WorkBudgets {
         .storageManager(.arrowPastShownFiles): 47,
         .storageManager(.arrowAtLastFile): 0,
         .storageManager(.selectFileBeforeAnswer): 63,
+        .storageManager(.selectFileWithDetailsOpen): 47,
+        .storageManager(.selectUnreadableFile): 92,
         .storageManager(.selectReleaseWithStalledFiles): 105,
         .storageManager(.takeFileShare): 0,
         .storageManager(.cancelPin): 1,

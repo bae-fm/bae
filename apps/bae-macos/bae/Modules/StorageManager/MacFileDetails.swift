@@ -6,13 +6,18 @@ import SwiftUI
 /// The details of the file selected in the storage inspector: its name, the
 /// folder it sits in, what kind of file it is, its audio format and its size,
 /// with the button that closes them, under a line that parts them from the
-/// list above.
-struct MacFileDetails: View {
+/// list above. It is equal to another while both show the same file, so the
+/// inspector can draw again around it and leave it as it is.
+struct MacFileDetails: View, @MainActor Equatable {
     @CountsBody(MacFileDetails.self)
     private var countsBody
 
     let file: BridgeFile
     let onClose: () -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.file == rhs.file
+    }
 
     /// The inset above the details, under the line.
     private static let topInset: CGFloat = 14

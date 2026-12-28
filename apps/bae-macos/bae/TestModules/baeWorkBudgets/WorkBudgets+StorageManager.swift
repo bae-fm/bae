@@ -23,6 +23,12 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// A click on a second file before core answers for the first shows the
     /// second file's details alone.
     case selectFileBeforeAnswer
+    /// A click on a second file while the first one's details show keeps them
+    /// until core answers for the second.
+    case selectFileWithDetailsOpen
+    /// A click on a second file, which core cannot read, puts why in the place
+    /// of the first one's details.
+    case selectUnreadableFile
     /// A click on a release's row shows its files, one that waits to upload
     /// and one whose move to the cloud failed.
     case selectReleaseWithStalledFiles
@@ -307,8 +313,8 @@ extension WorkBudgets {
                 of: .storageManager(interaction),
                 [
                     (
-                        "the inspector draws again as the arrow selects the next file, as it takes down the last file's details and as the next file's read answers",
-                        ["StorageContentsInspector": [.body: 3]]
+                        "the inspector draws again as the arrow selects the next file and as that file's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
                     )
                 ]
             )
@@ -346,6 +352,24 @@ extension WorkBudgets {
                 ]
             ),
             exceptions(
+                of: .storageManager(.selectFileWithDetailsOpen),
+                [
+                    (
+                        "the inspector draws again as the file is selected and as the file's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.selectUnreadableFile),
+                [
+                    (
+                        "the inspector draws again as the file is selected and as the file's read fails",
+                        ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
                 of: .storageManager(.openRowMenuWhileCoreReads),
                 [
                     (
@@ -364,8 +388,8 @@ extension WorkBudgets {
                 of: .storageManager(.selectAnotherRelease),
                 [
                     (
-                        "the inspector takes the clicked release, empties its pane of the last one, and builds the release's contents as its read answers",
-                        ["StorageContentsInspector": [.body: 3]]
+                        "the inspector takes the clicked release, then draws its contents as the release's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
                     )
                 ]
             ),
@@ -373,8 +397,8 @@ extension WorkBudgets {
                 of: .storageManager(.selectNextRelease),
                 [
                     (
-                        "the inspector takes the next release, empties its pane of the last one, and builds the release's contents as its read answers",
-                        ["StorageContentsInspector": [.body: 3]]
+                        "the inspector takes the next release, then draws its contents as the release's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
                     )
                 ]
             ),
