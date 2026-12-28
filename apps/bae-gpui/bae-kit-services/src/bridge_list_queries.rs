@@ -310,38 +310,19 @@ impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
         rows: fn(BridgeListRows) -> Option<Vec<Row>>,
     ) -> Self {
         let count_handle = handle.clone();
-        let count_reporter = reporter.clone();
         let list = BridgeList::History { member: member.clone() };
         let count_list = list.clone();
-        Self {
-            view: Box::new(move |on_screen| {
-                let reporter = reporter.clone();
-                let window = handle.history_window(list.clone(), on_screen)?;
-                Ok(unmarked_query(window, move |value: BridgeListView| {
-                    let rows = own_answer(rows(value.rows), "Read History", &reporter)?;
-                    let start = value.start as usize;
-                    Ok(ListViewDelivery::rows_alone(start, rows, value.top_row_moved_by))
-                }))
-            }),
-            count: Box::new(move || {
-                let reporter = count_reporter.clone();
-                let member = member.clone();
-                Ok(checked_values!(
-                    count_handle.history_count(count_list.clone())?,
-                    move |count: BridgeListCount| {
-                        let own = HistoryCountExtra::read_for(member.as_deref(), count.extra).map(
-                            |extra| LibraryListCount {
-                                rows: count.rows as usize,
-                                items: count.items as usize,
-                                extra,
-                            },
-                        );
-                        own_answer(own, "Read History", &reporter)
-                    }
-                ))
-            }),
-            sections: None,
-        }
+        Self::unmarked(
+            "Read History",
+            reporter,
+            move |on_screen| handle.history_window(list.clone(), on_screen),
+            move |value: BridgeListView| (value.start, rows(value.rows), value.top_row_moved_by),
+            move || count_handle.history_count(count_list.clone()),
+            move |count: BridgeListCount| {
+                let own = HistoryCountExtra::read_for(member.as_deref(), count.extra);
+                (count.rows, count.items, own)
+            },
+        )
     }
 }
 
@@ -395,17 +376,13 @@ impl<Row: 'static, Extra: 'static>
                 })
             }),
             count: Box::new(move || {
-                let reporter = count_reporter.clone();
-                Ok(checked_values!(
+                Ok(own_count(
                     count_albums.albums_count(count_list.clone()),
+                    operation,
+                    count_reporter.clone(),
                     move |count: BridgeAlbumsListCount| {
-                        let own = facts(count.extra).map(|extra| LibraryListCount {
-                            rows: count.rows as usize,
-                            items: count.items as usize,
-                            extra,
-                        });
-                        own_answer(own, operation, &reporter)
-                    }
+                        (count.rows, count.items, facts(count.extra))
+                    },
                 ))
             }),
             sections,
@@ -426,37 +403,73 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
             BridgeTransfersList::PhoneReleases { .. } => "Read the release list",
         };
         let count_transfers = transfers.clone();
-        let count_reporter = reporter.clone();
         let count_list = list.clone();
+        let counted_list = list.clone();
+        Self::unmarked(
+            operation,
+            reporter,
+            move |on_screen| Ok(transfers.transfers_window(list.clone(), on_screen)),
+            move |value: BridgeTransfersListView| {
+                (value.start, rows(value.rows), value.top_row_moved_by)
+            },
+            move || Ok(count_transfers.transfers_count(count_list.clone())),
+            move |count: BridgeTransfersListCount| {
+                let own = counts_transfers(&counted_list, &count.extra).then_some(count.extra);
+                (count.rows, count.items, own)
+            },
+        )
+    }
+}
+
+impl<Row: 'static, Extra: 'static> BridgeListQueries<Row, Extra> {
+    /// A list whose reads mark no row and answer in records that each list of their component
+    /// shares, out of which `shown` takes a window's start, its rows and how far its top row
+    /// moved, and `counted` the count's rows, items and facts. A read that answered another list's
+    /// rows or facts fails, and `reporter` hears of it as `operation`.
+    fn unmarked<View: 'static, Count: 'static>(
+        operation: &'static str,
+        reporter: BugReports,
+        window: impl Fn(BridgeRowsOnScreen) -> Result<ListWindow<View>, BridgeError> + 'static,
+        shown: impl Fn(View) -> (u64, Option<Vec<Row>>, i64) + Clone + Send + Sync + 'static,
+        counts: impl Fn() -> Result<Arc<PulledValues<Count>>, BridgeError> + 'static,
+        counted: impl Fn(Count) -> (u64, u64, Option<Extra>) + Clone + Send + Sync + 'static,
+    ) -> Self {
+        let count_reporter = reporter.clone();
         Self {
             view: Box::new(move |on_screen| {
-                let reporter = reporter.clone();
-                let window = transfers.transfers_window(list.clone(), on_screen);
-                Ok(unmarked_query(window, move |value: BridgeTransfersListView| {
-                    let rows = own_answer(rows(value.rows), operation, &reporter)?;
-                    let start = value.start as usize;
-                    Ok(ListViewDelivery::rows_alone(start, rows, value.top_row_moved_by))
+                let (reporter, shown) = (reporter.clone(), shown.clone());
+                Ok(unmarked_query(window(on_screen)?, move |value: View| {
+                    let (start, rows, top_row_moved_by) = shown(value);
+                    let rows = own_answer(rows, operation, &reporter)?;
+                    Ok(ListViewDelivery::rows_alone(start as usize, rows, top_row_moved_by))
                 }))
             }),
             count: Box::new(move || {
                 let reporter = count_reporter.clone();
-                let list = count_list.clone();
-                Ok(checked_values!(
-                    count_transfers.transfers_count(count_list.clone()),
-                    move |count: BridgeTransfersListCount| {
-                        let own =
-                            counts_transfers(&list, &count.extra).then_some(LibraryListCount {
-                                rows: count.rows as usize,
-                                items: count.items as usize,
-                                extra: count.extra,
-                            });
-                        own_answer(own, operation, &reporter)
-                    }
-                ))
+                Ok(own_count(counts()?, operation, reporter, counted.clone()))
             }),
             sections: None,
         }
     }
+}
+
+/// A list's count read as the app counts it, out of core's rows, items and the list's own facts,
+/// which `counted` takes from each answer. The read fails when the answer has another list's facts.
+fn own_count<Count: 'static, Extra: 'static>(
+    counts: Arc<PulledValues<Count>>,
+    operation: &'static str,
+    reporter: BugReports,
+    counted: impl Fn(Count) -> (u64, u64, Option<Extra>) + Send + Sync + 'static,
+) -> Arc<PulledValues<LibraryListCount<Extra>>> {
+    checked_values!(counts, move |count: Count| {
+        let (rows, items, extra) = counted(count);
+        let own = extra.map(|extra| LibraryListCount {
+            rows: rows as usize,
+            items: items as usize,
+            extra,
+        });
+        own_answer(own, operation, &reporter)
+    })
 }
 
 impl BridgeListQueries<BridgeImportListItem, BridgeImportListCount> {
