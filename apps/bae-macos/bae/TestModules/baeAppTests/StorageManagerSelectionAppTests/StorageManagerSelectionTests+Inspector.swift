@@ -107,26 +107,55 @@ extension StorageManagerSelectionTests {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
                 try #require(HostedInput.focus(table, in: run.window))
-                run.app.line.hold(read: "StorageInspectorSubscription")
                 try HostedInput.click(row: 0, in: table)
-                try await run.settled("the release to be selected") {
-                    table.selectedRowIndexes == [0]
+                try await run.settled("the inspector to list the file") {
+                    try Self.listsFile(of: "rel-row-1", in: run)
                 }
+                run.app.line.hold(read: "StorageInspectorSubscription")
                 run.app.line.hold(call: "storageIds")
                 try run.key(.a, modifiers: .command)
                 try await run.settled()
 
                 try run.press("Cloud", as: .tab)
+                try await run.settled()
+                // Core owes what it says about the new list, and the release
+                // stays.
+                #expect(try Self.listsFile(of: "rel-row-1", in: run))
+
+                run.app.line.release(call: "StorageInspectorSubscription")
                 try await run.settled("the inspector to ask for a release") {
                     try run.lists("Select a release")
                 }
 
-                // What core still owed for the release left behind arrives.
-                run.app.line.release(call: "StorageInspectorSubscription")
+                // What core still owed for the releases left behind arrives.
                 run.app.line.release(call: "storageIds")
                 try await run.settled()
                 #expect(try run.lists("Select a release"))
                 #expect(try !Self.listsFile(of: "rel-row-1", in: run))
+            }
+        }
+    }
+
+    @Test("An inspector opened on a selected release waits for it")
+    func anInspectorOpenedOnASelectedReleaseWaitsForIt() async throws {
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            inspectorPresented: false
+        ) { run, table in
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the release to be selected") {
+                table.selectedRowIndexes == [0]
+            }
+            run.app.line.hold(read: "StorageInspectorSubscription")
+            try run.press("Inspector")
+            try await run.settled()
+
+            // Core owes what the inspector says about the selected release.
+            #expect(try !run.lists("Select a release"))
+            run.app.line.release(call: "StorageInspectorSubscription")
+            try await run.settled("the inspector to list the file") {
+                try Self.listsFile(of: "rel-row-1", in: run)
             }
         }
     }

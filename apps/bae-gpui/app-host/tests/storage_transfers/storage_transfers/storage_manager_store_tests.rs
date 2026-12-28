@@ -38,7 +38,18 @@ fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
         store.update(request(BridgeStorageFilter::Local), cx);
     });
     storage.selection_read().owe(Ok(selection(&["rel-1"], &["rel-1"])));
+    // What core says of `rel-1`, with files or with none.
+    let inspected = |has_files| bae_gpui_bae_kit::BridgeStorageInspector {
+        release_id: "rel-1".into(),
+        transfers: Vec::new(),
+        waiting_file: None,
+        has_files,
+        files: Vec::new(),
+    };
+    cx.run_until_parked();
+    storage.answer_inspector(Some(inspected(false)));
     settling.wait(cx, |_| 0).unwrap();
+    assert!(inspector.read_with(cx, |store, _| store.release().is_some()));
     let old_inspector = storage.inspector_read();
     let local = storage.inspector_request();
     line.hold("storage_ids");
@@ -54,14 +65,15 @@ fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
     storage.selection_read().owe(Ok(selection(&["rel-1"], &[])));
     old_inspector.owe(Ok(bae_gpui_bae_kit_services::KeyedDetailDelivery {
         id: Some(local),
-        value: Some(bae_gpui_bae_kit::BridgeStorageInspector {
-            release_id: "rel-1".into(),
-            transfers: Vec::new(),
-            waiting_file: None,
-            has_files: false,
-            files: Vec::new(),
-        }),
+        value: Some(inspected(true)),
     }));
+    cx.run_until_parked();
+    while line.hand_on_next() {
+        cx.run_until_parked();
+    }
+    // Core's late answer about the list left behind changes nothing.
+    assert!(inspector
+        .read_with(cx, |store, _| { store.release().is_some_and(|release| !release.has_files) }));
     storage.answer_inspector(None);
     line.release("storage_ids");
     settling.wait(cx, |_| count.value()).unwrap();

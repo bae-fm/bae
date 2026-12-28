@@ -188,12 +188,6 @@ extension WorkBudgets {
                 "the window lays out as core answers the key, as it answers for the selection, and as the inspector moves to the release and its files"
         ),
         TurnException(
-            interaction: .storageManager(.commandClickRelease),
-            turns: 4,
-            reason:
-                "the window lays out as the selection changes and again as core answers for it and the inspector asks for one release"
-        ),
-        TurnException(
             interaction: .storageManager(.takeOutRelease),
             turns: 4,
             reason:

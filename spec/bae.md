@@ -10445,12 +10445,12 @@ Shift range or an arrow key's move that bae
 still reads, since the answer depends on the order.
 
 **The Storage manager's inspector** shows the release's files and its entries
-in the download, export and upload queues as they stand together. With no
-release selected, or several, it says *Select a release*. One read finds the
-release the list shows among the selected ones and reads what the inspector
-says about it. While bae reads for a changed selection, or for a new filter or
-search, the inspector keeps the release it shows. A new sort leaves the
-inspector and the selection's actions as they are. When the inspector's read
+in the download, export and upload queues as they stand together. The inspector
+shows a release when the list shows exactly one of the selected releases, and
+says *Select a release* otherwise. While bae reads for a changed selection, or
+for a new filter or search, the inspector keeps what it shows. When it opens
+with releases selected, it is empty until bae has read them. A new sort leaves
+the inspector and the selection's actions as they are. When the inspector's read
 fails, the inspector says why in place of the release, the one it showed before
 included, with *Details* (§9.6) and, where reading again can help, *Retry*. For a
 release with no files, it says *No files* in place of the file list. The Storage
@@ -10482,9 +10482,8 @@ Selecting another file keeps the details shown until bae has read that file.
 When the read of the selected file fails, the inspector keeps the list and says
 why under it, where the details go, with *Details* (§9.6) and, where reading
 again can help, *Retry*. A
-button closes the details, as does clearing the selection. When the read of the
-release answers that the library no longer holds it, the inspector clears the
-file selection. The inspector shows the file's name and folder within the release's folder, what
+button closes the details, as does clearing the selection. When the inspector
+stops showing a file's release, it clears the file selection. The inspector shows the file's name and folder within the release's folder, what
 kind of file it is, its audio format, and its size. A file's kind
 comes from the role and document kind its import stored (§2.2): a CUE sheet,
 parsed or not, a rip log, an AccurateRip report, a playlist, text, or a

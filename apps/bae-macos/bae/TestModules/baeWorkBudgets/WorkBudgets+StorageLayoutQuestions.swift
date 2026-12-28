@@ -58,7 +58,9 @@ extension WorkBudgets {
         .storageManager(.deselectReleases): 25,
         .storageManager(.selectAll): 25,
         .storageManager(.openRowMenuWhileCoreReads): 0,
-        .storageManager(.showInspector): 117,
+        // The inspector's contents, which hold its read, answer 16 questions
+        // around *Select a release*.
+        .storageManager(.showInspector): 133,
         .storageManager(.hideInspector): 86,
         .storageManager(.pressOffToolbar): 0,
         .storageManager(.askToMoveToCloud): 98,

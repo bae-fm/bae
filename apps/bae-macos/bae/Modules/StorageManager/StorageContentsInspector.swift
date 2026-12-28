@@ -44,8 +44,7 @@ struct StorageContentsInspector: View {
     @State
     private var answered: BridgeStorageInspectorRequest?
     /// The file selected in the list; `nil` while none is selected, and again
-    /// once the pane leaves its release or core answers that the library holds
-    /// no such release.
+    /// once the pane leaves its release.
     @State
     private var selectedFileId: String?
     /// The read of the selected file, moved as the selection changes.
@@ -59,12 +58,13 @@ struct StorageContentsInspector: View {
     private var shownFile: ShownFile?
 
     private enum Shown {
-        /// No release: the list has none or several of the selected ones, or
-        /// core has answered nothing yet.
+        /// No release: nothing is selected, the list has none or several of
+        /// the selected ones, or no list shows.
         case noRelease
-        /// Core owes the answer that follows a failed read. It answers within
-        /// a frame or two, so the pane stays empty until it does rather than
-        /// flashing a spinner.
+        /// Core owes the answer and no release is on the pane: the first read
+        /// of a selection, or the one that follows a failed read. It answers
+        /// within a frame or two, so the pane stays empty until it does rather
+        /// than flashing a spinner.
         case reading
         case release(BridgeStorageInspector)
         /// Why the last read failed, and the release the pane showed for the
@@ -175,6 +175,11 @@ struct StorageContentsInspector: View {
             if shown.releaseId != nil { leaveRelease() }
             shown = .noRelease
             return
+        }
+        // While core owes the first answer about a selection, the pane stays
+        // empty, for the list may show one of the selected releases.
+        if reader?.id == nil, !request.selected.isEmpty {
+            shown = .reading
         }
         // A release stays on the pane, with its selected file, until core
         // answers for this request. A failure goes now.

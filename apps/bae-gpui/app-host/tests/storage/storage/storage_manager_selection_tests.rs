@@ -43,6 +43,29 @@ fn show_inspector(stage: &mut WindowStage) {
 }
 
 #[gpui::test]
+async fn an_inspector_opened_on_a_selected_release_waits_for_it(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 3);
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let reason =
+        "The press, the release, the test's read of what is painted and the release's files";
+    let budget =
+        WorkBudget::discrete("Show the inspector on a selected release").allow_draws(4, reason);
+    stage.window.counted(budget, |input| {
+        input.click("storage-inspector");
+        hand_on(input, &line);
+        // Core owes what the inspector says about the selected release.
+        let painted = input.painted_words();
+        assert!(!painted.iter().any(|words| words == "Select a release"), "{painted:?}");
+        WindowStage::owe_inspector(&storage, Some(id(2)));
+    });
+
+    stage.point_of("rel-row-2.flac");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn clicks_release(_cx: &mut TestAppContext) {
     let mut stage = inspecting().await;
 

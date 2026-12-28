@@ -65,10 +65,11 @@ struct InspectedRelease {
 
 /// What the pane shows of core's answers.
 enum Pane {
-    /// No release: the list has none or several of the selected ones, or core has answered
-    /// nothing yet.
+    /// No release: nothing is selected, the list has none or several of the selected ones, or no
+    /// list shows.
     NoRelease,
-    /// Core owes the answer that follows a failed read.
+    /// Core owes the answer and no release is on the pane: the first read of a selection, or the
+    /// one that follows a failed read.
     Reading,
     /// The release, with the request it answers.
     Release { answered: BridgeStorageInspectorRequest, release: BridgeStorageInspector },
@@ -156,8 +157,8 @@ impl StorageInspector {
         }
     }
 
-    /// Whether the pane has no release to show: the list has none or several of the selected
-    /// ones, or core has answered nothing yet.
+    /// Whether the pane says there is no release to show: nothing is selected, or the list has
+    /// none or several of the selected ones.
     pub fn has_no_release(&self) -> bool {
         matches!(self.pane, Pane::NoRelease)
     }
@@ -218,6 +219,7 @@ impl StorageInspector {
         if self.asked == request {
             return;
         }
+        let first = self.asked.is_none();
         self.asked = request.clone();
         let Some(request) = request else {
             // With no list, there is nothing to ask core about.
@@ -227,6 +229,12 @@ impl StorageInspector {
             cx.notify();
             return;
         };
+        // While core owes the first answer about a selection, the pane stays empty, for the list
+        // may show one of the selected releases.
+        if first && !request.selected.is_empty() {
+            self.pane = Pane::Reading;
+            cx.notify();
+        }
         // A release stays on the pane until core answers for this request. A failure goes now.
         if matches!(self.pane, Pane::Failed(_)) {
             self.leave_release();
