@@ -22,11 +22,13 @@ protocol PointerAnsweringWindow: NSWindow {
 /// the Mac's load.
 ///
 /// AppKit puts click recognizers on a window's frame for single and double
-/// clicks on the title bar. A screen that a test hosts with no title bar of
-/// bae's own draws its top row there, and a recognizer sometimes takes a press
-/// on that row from the SwiftUI button under it. So the window turns the
-/// recognizers off. bae's own title bar handles its double click itself
-/// (`WindowDragArea`).
+/// clicks on the title bar. They take part in a press there while the window
+/// is not key, as a test's window is outside its key focus scopes, and can then
+/// take the press from the SwiftUI button under it, such as one in the top row
+/// of a screen that a test hosts with no title bar of bae's own. So the window
+/// turns the recognizers off. bae's own windows leave them on: in the key
+/// window of the active app, where a person works, they take no part in a
+/// press. bae's title bar handles its double click itself (`WindowDragArea`).
 class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
     /// A test's window around `content`: one that can become key, or one that
     /// never does (`SnapshotTestWindow`), whose tables take each press whether

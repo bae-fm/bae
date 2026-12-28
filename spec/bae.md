@@ -11505,10 +11505,11 @@ iPhone test that opens a menu on the Mac take turns in the foreground. A Mac
 test's window opens while bae is in the background, takes none of the key focus
 and draws as a window of an inactive app, and the test clicks, scrolls, reads
 the window and counts its work with no turn. AppKit puts click recognizers on a
-window's frame for clicks on its title bar, and the windows the harness makes
-turn them off, so that a click on a control that a screen draws in the title
-bar's strip reaches that control each time. A Mac test holds a turn only
-during a key focus scope, one call that the test wraps around the steps that
+window's frame for clicks on its title bar, which take part in a click while the
+window isn't key and can then take it from a control there. The windows the
+harness makes turn them off, so that a click on a control that a screen draws in
+the title bar's strip reaches that control each time. A Mac test holds a turn
+only during a key focus scope, one call that the test wraps around the steps that
 need the key focus: typed keys, a command of the main menu, the life of a
 sheet, an alert, a layer's panel, one of bae's menus or a popover that takes
 the keyboard, and a step whose behavior or work budget differs while bae is in
