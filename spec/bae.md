@@ -8492,7 +8492,11 @@ fail, saying the laptop left the library and its files are still on it.
   *Retry* deletes only what is left on this device; it never tries to leave
   again. While it runs, the screen reports progress through earlier removals,
   counted by removal. Before the first step, the screen says it is removing
-  the library. A record whose store coven still
+  the library. On a Mac, Windows and Linux, the welcome view keeps the notice
+  while it runs, its *Retry* off, with those steps under it. A *Retry* that
+  succeeds clears the notice, and one that fails replaces its reason. *Retry* is
+  also off while another library is removed, and on a Mac while one is counted.
+  A record whose store coven still
   lists stopped before the delete: it is cleared, and bae says the library is
   still on this device, with nothing to retry.
 - **The restore code stays.** The restore code and S3 key coven saved in iCloud

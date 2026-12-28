@@ -37,6 +37,7 @@ extension WorkBudgets {
         openStoppedResetTurns,
         retryWelcomeRemovalTurns,
         finishWelcomeRemovalTurns,
+        finishLeftFilesTurns,
         discardUnreadableInstallationTurns,
         createOverOpenOneTurns,
         failedSwitchTurns,

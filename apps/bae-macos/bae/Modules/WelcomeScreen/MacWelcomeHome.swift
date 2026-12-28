@@ -175,6 +175,9 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             if let unfinishedError = removals.unfinishedError {
                 UnfinishedRemovalNotice(
                     error: unfinishedError,
+                    canRetry: removals.unfinished?.canRetry == true,
+                    isBusy: removals.isBusy,
+                    finishing: removals.finishing,
                     removals: removals
                 )
             }
@@ -411,6 +414,14 @@ private struct UnfinishedRemovalNotice: View {
     private var countsBody
 
     let error: DisplayError
+    let canRetry: Bool
+    /// A count, a removal or a finishing runs, which lets no finishing
+    /// start.
+    let isBusy: Bool
+    /// The steps of the finishing that Retry started, while it runs. The
+    /// screen reads them: a read here would run this body again as the notice
+    /// leaves.
+    let finishing: LibrarySetupSteps?
     let removals: LibraryRemovals
 
     var body: some View {
@@ -419,13 +430,13 @@ private struct UnfinishedRemovalNotice: View {
                 title: String(localized: "Could not remove the library"),
                 advice: nil,
                 error: error,
-                action: removals.unfinished?.canRetry == true
-                    ? ErrorAction(isDisabled: removals.isRetrying) {
+                action: canRetry
+                    ? ErrorAction(isDisabled: isBusy) {
                         removals.retryUnfinished()
                     }
                     : nil
             )
-            if let finishing = removals.finishing {
+            if let finishing {
                 MacProgressContainer(steps: finishing.steps) {
                     EmptyView()
                 }

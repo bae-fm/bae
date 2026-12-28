@@ -706,7 +706,15 @@ async fn a_failed_removal_retries(_cx: &mut TestAppContext) {
 
 /// A device whose last removal left files on it, for a reason of `category`.
 fn files_left(category: BridgeErrorCategory, can_retry: bool) -> FakeBridgeHost {
-    let mut host = FakeBridgeHost::empty_device();
+    with_files_left(FakeBridgeHost::empty_device(), category, can_retry)
+}
+
+/// `host`, whose last removal left files on it, for a reason of `category`.
+fn with_files_left(
+    mut host: FakeBridgeHost,
+    category: BridgeErrorCategory,
+    can_retry: bool,
+) -> FakeBridgeHost {
     host.unfinished = Ok(Some(BridgeUnfinishedRemoval {
         error: diagnostic(category, "The files remain"),
         files_remain: true,
@@ -718,13 +726,49 @@ fn files_left(category: BridgeErrorCategory, can_retry: bool) -> FakeBridgeHost 
 #[gpui::test]
 async fn a_removal_that_left_files_offers_retry(_cx: &mut TestAppContext) {
     let mut app = welcome(files_left(BridgeErrorCategory::Network, true)).await;
-    app.interaction(
-        WorkBudget::discrete("Retry deleting a removed library's files")
-            .allow_draws(8, "The removal shows its steps and the list is read again"),
-        |window| window.click("retry-removal"),
+    app.host.line.hold("finish_removals");
+    app.counted(
+        WorkBudget::discrete("Retry deleting a removed library's files").allow_draws(
+            9,
+            "Retry goes off and the finishing shows its step, then the notice leaves and the \
+             list is read again",
+        ),
+        |app| {
+            app.window.click("retry-removal");
+            app.settle().unwrap();
+            assert!(shows(app, "Could not remove the library"), "{:?}", texts(app));
+            assert!(shows(app, "Finishing earlier removals…"), "{:?}", texts(app));
+            // Retry is off, so a second press starts no second finishing.
+            app.window.click("retry-removal");
+            app.host.line.release("finish_removals");
+        },
     );
     assert_eq!(app.host.line.call_count("finish_removals"), 1);
     assert!(app.window.visual.debug_bounds("retry-removal").is_none());
+    assert!(!shows(&mut app, "Could not remove the library"), "{:?}", texts(&mut app));
+    assert!(!shows(&mut app, "Finishing earlier removals…"), "{:?}", texts(&mut app));
+    app.finish();
+}
+
+#[gpui::test]
+async fn retry_is_off_while_a_library_is_removed(_cx: &mut TestAppContext) {
+    let host =
+        with_files_left(unreadable_then(unopenable_library()), BridgeErrorCategory::Network, true);
+    let mut app = welcome(host).await;
+    assert!(enabled(&mut app.window, "Retry"));
+    ask_to_remove(&mut app, "Remove…");
+    app.host.line.hold("remove_unopenable_library");
+    app.counted(
+        WorkBudget::discrete("Remove a library while files remain")
+            .allow_draws(8, "The alert closes and the row shows the removal's steps"),
+        |app| {
+            app.window.click("alert-answer-0");
+            app.settle().unwrap();
+            assert!(!enabled(&mut app.window, "Retry"));
+            app.host.line.release("remove_unopenable_library");
+        },
+    );
+    assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
     app.finish();
 }
 

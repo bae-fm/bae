@@ -233,12 +233,16 @@ impl GpuiWelcomeHome {
         cx: &mut App,
     ) -> Option<AnyElement> {
         let title = text!(self.strings.read(cx), Core, "ui.load_error.removal.title").into_owned();
-        // While finishing runs, its steps show and Retry waits.
-        let retry = (unfinished.can_retry && unfinished.finishing.is_none()).then(|| {
+        // While a removal or a finishing runs, no finishing starts, so Retry is off. A
+        // finishing shows its steps.
+        let retry = unfinished.can_retry.then(|| {
+            let label = text!(self.strings.read(cx), Localizable, "Retry").into_owned();
+            if self.busy {
+                return FailureButton::Off("retry-removal", label);
+            }
             let choose = self.choose.clone();
             let press: WindowAction =
                 Rc::new(move |window, cx| choose(WelcomeChoice::FinishRemoval, window, cx));
-            let label = text!(self.strings.read(cx), Localizable, "Retry").into_owned();
             FailureButton::Offer("retry-removal", label, press)
         });
         let notice = FailureNotice {

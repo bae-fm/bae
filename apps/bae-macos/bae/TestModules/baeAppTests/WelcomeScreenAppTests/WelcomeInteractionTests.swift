@@ -20,7 +20,7 @@ struct WelcomeInteractionTests {
         id: "other-library",
         name: "Other library"
     )
-    private static let unreadableLibrary = BridgeLibrary.fake(
+    static let unreadableLibrary = BridgeLibrary.fake(
         name: "Home library",
         state: .unreadable(
             error: .Diagnostic(

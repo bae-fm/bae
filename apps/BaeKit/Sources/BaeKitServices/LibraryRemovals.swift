@@ -17,8 +17,11 @@ private let logger = Logger.bae("LibraryRemovals")
 public final class LibraryRemovals {
     /// The removal running from where libraries are listed, with its steps.
     public private(set) var removing: RunningRemoval?
-    /// A count or removal is using a closed library.
-    public var isBusy: Bool { counting != nil || removing != nil }
+    /// A count or removal is using a closed library, or removals that left
+    /// files are finishing, which lets no other removal start.
+    public var isBusy: Bool {
+        counting != nil || removing != nil || isRetrying
+    }
 
     private var counting: (libraryId: String, progress: LibraryOpenProgress)?
 
@@ -271,14 +274,14 @@ public final class LibraryRemovals {
         if failed != nil { failed = nil }
     }
 
-    /// Delete the files unfinished removals left.
+    /// Delete the files unfinished removals left. Why they remain shows until
+    /// this ends: success drops it, and a failure replaces it.
     public func retryUnfinished() {
         precondition(
             unfinished != nil,
             "Retry shows only for an unfinished removal"
         )
         precondition(task == nil, "one library removal at a time")
-        unfinishedError = nil
         let steps = makeFinishingSteps()
         finishing = steps
         task = UnansweredCommand.task(counting: unanswered) { [self] in
@@ -294,7 +297,10 @@ public final class LibraryRemovals {
                 logger.error(
                     "Couldn't finish removing a library: \(String(reflecting: error))"
                 )
-                self.unfinishedError = DisplayError(error)
+                // A cancelled wait is no failure, so the reason stays.
+                if let failure = DisplayError(error) {
+                    self.unfinishedError = failure
+                }
             }
         }
     }

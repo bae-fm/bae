@@ -527,6 +527,11 @@ struct LibraryRemovalsUnfinishedTests {
         removals.retryUnfinished()
         let shown = removals.finishing
         #expect(shown != nil, "a retry shows its steps while it runs")
+        #expect(removals.isBusy, "no other removal starts while it runs")
+        #expect(
+            removals.unfinishedError != nil,
+            "why the files remain shows while the retry runs"
+        )
         try await Wait.until { !removals.isRetrying }
         #expect(removals.unfinished == nil)
         #expect(removals.unfinishedError == nil)

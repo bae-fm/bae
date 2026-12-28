@@ -41,6 +41,8 @@
         public let listLibrariesFailure = Recorded<BridgeError?>(nil)
         /// The removal an earlier run left unfinished, when a test sets one.
         public let leftRemoval = Recorded<BridgeUnfinishedRemoval?>(nil)
+        /// The setup the last `finishRemovals` call received.
+        private let finishingSetup = Recorded<FakeLibrarySetup?>(nil)
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
         /// The join or restore this device has under way.
@@ -336,7 +338,23 @@
         open override func finishRemovals(setup: BridgeLibrarySetup)
             async throws -> BridgeLibraryRemoval
         {
-            try await line.cancellableCall("finishRemovals") { .removed }
+            finishingSetup.change { $0 = setup as? FakeLibrarySetup }
+            return try await line.cancellableCall("finishRemovals") { .removed }
+        }
+
+        /// The finishing of removals now runs `step`, once the test hands the
+        /// answer on.
+        public func showFinishingStep(_ step: BridgeSetupProgress) {
+            guard let steps = finishingSetup.value?.steps.value else {
+                line.fail("No finishing of removals follows its steps")
+                return
+            }
+            steps.owe([
+                BridgeFastValueChange(
+                    key: Data(),
+                    value: .setupProgress(progress: step)
+                )
+            ])
         }
 
     }
@@ -603,6 +621,8 @@
         private let line: OwedAnswers
         private let states: [BridgeBootstrapState]
         private let followed: FollowedSetup?
+        /// The steps stream the app made last of this setup.
+        let steps = Recorded<FakeFastValueStream?>(nil)
 
         init(
             line: OwedAnswers,
@@ -621,6 +641,7 @@
 
         override func feedSetupSteps() -> FastValueStream {
             let stream = FakeFastValueStream(line: line)
+            steps.change { $0 = stream }
             followed?.steps.change { $0 = stream }
             return stream
         }

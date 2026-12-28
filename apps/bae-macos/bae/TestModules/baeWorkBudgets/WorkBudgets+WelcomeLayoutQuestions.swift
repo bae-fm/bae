@@ -82,7 +82,9 @@ extension WorkBudgets {
         .welcomeRecovery(.failCreation): 96,
         .welcomeRecovery(.retryRemoval): 233,
         .welcomeRecovery(.finishRemoval): 215,
-        .welcomeRecovery(.finishLeftFiles): 53,
+        // The notice stays while the files are deleted, with Retry off and
+        // the finishing's step under it.
+        .welcomeRecovery(.finishLeftFiles): 193,
         .welcomeRecovery(.reset): 719,
         .welcomeRecovery(.cancelReset): 128,
         .welcomeRecovery(.retryReset): 719,

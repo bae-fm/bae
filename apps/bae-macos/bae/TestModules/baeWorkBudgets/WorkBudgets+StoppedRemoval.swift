@@ -50,6 +50,13 @@ extension WorkBudgets {
         ]
     )
 
+    static let finishLeftFilesTurns = TurnException(
+        interaction: .welcomeRecovery(.finishLeftFiles),
+        turns: 3,
+        reason:
+            "Retry goes off, the finishing's step shows, then the notice leaves"
+    )
+
     static let finishLeftFilesExceptions = exceptions(
         of: .welcomeRecovery(.finishLeftFiles),
         [
@@ -59,7 +66,13 @@ extension WorkBudgets {
                     "MacWelcomeActions": [.body: 2],
                     "MacWelcomeHome": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "the finishing's step takes its place under the notice",
+                [
+                    "MacProgressContainer": [.body: 2]
+                ]
+            ),
         ]
     )
 }

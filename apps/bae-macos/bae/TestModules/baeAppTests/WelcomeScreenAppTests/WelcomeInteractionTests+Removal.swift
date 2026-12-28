@@ -2,6 +2,7 @@ import BaeKit
 import FakeCore
 import Testing
 
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -30,15 +31,68 @@ extension WelcomeInteractionTests {
                 try welcome.control("Retry") != nil
             }
             try await welcome.withKeyFocus {
-                try await welcome.countPress(
-                    .welcomeRecovery(.finishLeftFiles),
-                    "Retry"
-                ) {
+                let call = "finishRemovals"
+                let line = welcome.host.line
+                line.hold(call: call)
+                try await welcome.count(.welcomeRecovery(.finishLeftFiles)) {
+                    try welcome.press("Retry")
+                    try await welcome.held(call)
+                    try await welcome.settle()
+                    welcome.host.showFinishingStep(
+                        BridgeSetupProgress(
+                            step: .finishingRemovals,
+                            key: "core.library.setup_step.finishing_removals",
+                            done: 0,
+                            total: 0,
+                            fraction: nil
+                        )
+                    )
+                    try await welcome.settle {
+                        try welcome.shows("Finishing earlier removals…")
+                    }
+                    #expect(try welcome.shows(Self.removalNotice))
+                    #expect(try welcome.control("Retry")?.enabled == false)
+                    try #require(line.handOnHeld(call: call))
+                } until: {
                     try !welcome.shows(Self.removalNotice)
                 }
             }
+            #expect(try !welcome.shows("Finishing earlier removals…"))
             #expect(welcome.calls("finishRemovals").count == 1)
         }
+    }
+
+    @Test("Retry is off while another library's removal runs")
+    func retryIsOffWhileALibraryIsRemoved() async throws {
+        try await WelcomeWindow.with(
+            libraries: [Self.unreadableLibrary],
+            prepare: { host in
+                host.leftRemoval.change {
+                    $0 = Self.filesLeft(.network, canRetry: true)
+                }
+            },
+            launch: { $0.loadInitialState() },
+            { welcome in
+                try await welcome.settle {
+                    try welcome.control("Retry")?.enabled == true
+                }
+                try await welcome.withKeyFocus {
+                    try await welcome.askToRemove()
+                    let call = "removeUnopenableLibrary"
+                    welcome.host.line.hold(call: call)
+                    try welcome.press("Remove")
+                    try await welcome.held(call)
+                    try await welcome.settle {
+                        try welcome.control("Retry")?.enabled == false
+                    }
+                    welcome.host.line.release(call: call)
+                    try await welcome.settle {
+                        try welcome.libraryRow(Self.unreadableLibrary.title)
+                            == nil
+                    }
+                }
+            }
+        )
     }
 
     @Test("A removal that another try can't finish offers no Retry")

@@ -49,6 +49,8 @@ pub(crate) enum FailureButton {
     Retry(&'static str, WindowAction),
     /// A fix the failed step names, under its label.
     Offer(&'static str, String, WindowAction),
+    /// A fix that can't start now, its button off.
+    Off(&'static str, String),
 }
 
 impl FailureNotice<'_> {
@@ -105,6 +107,10 @@ impl FailureNotice<'_> {
                 Some(NoticeAction::new(Control::new(id, label, &focus), move |window, cx| {
                     press(window, cx)
                 }))
+            }
+            FailureButton::Off(id, label) => {
+                let focus = kept_focus(id, window, cx);
+                Some(NoticeAction::new(Control::new(id, label, &focus), |_, _| {}).enabled(false))
             }
         });
         Some(notice.element(theme, strings.read(cx), cx))
