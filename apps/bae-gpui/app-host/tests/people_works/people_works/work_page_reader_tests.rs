@@ -1,14 +1,15 @@
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeError,
+    BridgeError, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::WorkPageReader;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeWorkReads, OwedAnswers, RecordedCall};
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{logged, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -20,6 +21,7 @@ struct Page {
     deliveries: Rc<Cell<usize>>,
     counter: ViewWorkCounter,
     line: OwedAnswers,
+    reporter: Arc<RecordingBugReporter>,
     _observer: gpui::Subscription,
 }
 
@@ -30,19 +32,31 @@ impl Page {
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let count = UnansweredCount::default();
         let reads = FakeWorkReads::new(line.clone());
+        let reporter = Arc::new(RecordingBugReporter::default());
+        let bugs = BugReports::new(reporter.clone());
         let reader = cx.new(|_| {
             let strings = Rc::new(Strings::new(
                 LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
                 MessageBugs::new(|message| panic!("{message}")),
             ));
-            WorkPageReader::new(count.clone(), strings, |error| {
+            WorkPageReader::new(count.clone(), strings, bugs, |error| {
                 panic!("Work read cancellation failed: {error}")
             })
         });
         let deliveries = Rc::new(Cell::new(0));
         let seen = deliveries.clone();
         let observer = cx.update(|cx| cx.observe(&reader, move |_, _| seen.set(seen.get() + 1)));
-        Self { reads, reader, settling, count, deliveries, counter, line, _observer: observer }
+        Self {
+            reads,
+            reader,
+            settling,
+            count,
+            deliveries,
+            counter,
+            line,
+            reporter,
+            _observer: observer,
+        }
     }
 
     fn show(&self, id: &str, cx: &mut TestAppContext) {
@@ -104,6 +118,21 @@ fn a_failure_shows_the_answered_page(cx: &mut TestAppContext) {
     page.wait(cx);
     assert_eq!(page.shown(cx).as_deref(), Some("work-1"));
     page.reader.read_with(cx, |reader, _| assert!(reader.state().error().is_some()));
+}
+
+#[gpui::test]
+fn a_dependent_read_with_no_value_is_reported(cx: &mut TestAppContext) {
+    let page = Page::new(cx);
+    page.show("work-1", cx);
+    page.reads.answer_except_tracks("work-1");
+    page.reads.answer_tracks("work-1", None);
+    let (_, events) = logged(|| page.wait(cx));
+    assert!(events.iter().any(|event| event.contains("dependent read")), "{events:?}");
+    page.reader.read_with(cx, |reader, _| assert!(reader.state().error().is_some()));
+    assert_eq!(
+        page.reporter.reports(),
+        [("Read a work's page".into(), "A dependent read returned no value for a work".into())]
+    );
 }
 
 #[gpui::test]

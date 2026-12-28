@@ -45,7 +45,9 @@ impl Projection {
                 LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
                 MessageBugs::new(|message| panic!("{message}")),
             ));
-            LibraryProjectionStore::new(count.clone(), strings, |error| panic!("{error}"), cx)
+            let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
+            let cancel_failed = |error| panic!("{error}");
+            LibraryProjectionStore::new(count.clone(), strings, reporter, cancel_failed, cx)
         });
         Self { line, handle, library, store, settling, work, count }
     }

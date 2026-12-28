@@ -151,6 +151,7 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             LibraryProjectionStore::new(
                 UnansweredCount::default(),
                 strings,
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error| panic!("{error}"),
                 cx,
             )

@@ -4,6 +4,7 @@ use bae_bridge_people::{BridgePeople, BridgeWorkReleaseSummary, BridgeWorkSectio
 use bae_bridge_shared::{BridgeError, BridgeTrackRow, BridgeWorkSummary};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::{AppBug, BugReports},
     strings::Strings,
 };
 use bae_gpui_bae_kit_store::{Delivery, SubscriptionEnd, UnansweredCount};
@@ -49,6 +50,7 @@ macro_rules! work_reads {
         pub struct WorkPageReader {
             count: UnansweredCount,
             strings: Rc<Strings>,
+            reporter: BugReports,
             on_cancel_error: Rc<dyn Fn(BridgeError)>,
             id: Option<String>,
             active: bool,
@@ -59,13 +61,15 @@ macro_rules! work_reads {
         }
 
         impl WorkPageReader {
+            /// `reporter` hears a work whose dependent read answered no value.
             pub fn new(
                 count: UnansweredCount,
                 strings: Rc<Strings>,
+                reporter: BugReports,
                 on_cancel_error: impl Fn(BridgeError) + 'static,
             ) -> Self {
                 Self {
-                    count, strings,
+                    count, strings, reporter,
                     on_cancel_error: Rc::new(on_cancel_error),
                     id: None,
                     active: false,
@@ -146,7 +150,9 @@ work_reads! {
 }
 
 impl Answers {
-    fn page(&self) -> Result<Option<Option<WorkPageValue>>, BridgeError> {
+    /// The page the answers make, none until each read answered. Core's dependent reads answer a
+    /// value for each work they name, so one with none is a bug.
+    fn page(&self) -> Result<Option<Option<WorkPageValue>>, AppBug> {
         let (Some(head), Some(parts), Some(releases), Some(tracks), Some(sections)) =
             (&self.head, &self.parts, &self.releases, &self.tracks, &self.sections)
         else {
@@ -156,10 +162,10 @@ impl Answers {
         let (Some(parts), Some(releases), Some(tracks), Some(sections)) =
             (parts, releases, tracks, sections)
         else {
-            return Err(BridgeError::internal(format!(
-                "A dependent read returned no value for work {}",
-                work.work_id
-            )));
+            return Err(AppBug::with_local_detail(
+                "A dependent read returned no value for a work",
+                &work.work_id,
+            ));
         };
         Ok(Some(Some(WorkPageValue {
             work: work.clone(),
@@ -194,11 +200,16 @@ impl WorkPageReader {
                 None
             }
             Ok(None) => None,
-            Err(error) => error.display_error(&self.strings),
+            Err(bug) => BridgeError::internal(bug.to_string())
+                .display_error(&self.strings)
+                .map(|error| (error, bug)),
         };
-        let error = invalid.clone().or_else(|| self.failure.clone());
+        let error =
+            invalid.as_ref().map(|(error, _)| error.clone()).or_else(|| self.failure.clone());
         if self.state.error() != error.as_ref() {
-            if let Some(invalid) = invalid {
+            // Each answer makes the page again, so only the one that first shows the bug says it.
+            if let Some((invalid, bug)) = invalid {
+                self.reporter.report("Read a work's page", bug);
                 cx.emit(WorkReadFailed(invalid));
             }
             self.state.set_error(error);

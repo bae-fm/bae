@@ -2,9 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, BridgeCanCreatePlaylist, BridgeError,
-    BridgeLibrarySearchSnapshot, BridgePlaylistCard, BridgePlaylistEntryRow, BridgePlaylistHead,
-    BridgePlaylistListRow,
+    bridge_words::LocalizedFailure, diagnostics::BugReports, strings::Strings,
+    BridgeCanCreatePlaylist, BridgeError, BridgeLibrarySearchSnapshot, BridgePlaylistCard,
+    BridgePlaylistEntryRow, BridgePlaylistHead, BridgePlaylistListRow,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SearchResults, SubscriptionEnd, UnansweredCount,
@@ -140,13 +140,16 @@ impl LibraryProjectionStore {
     pub fn new(
         count: UnansweredCount,
         strings: Rc<Strings>,
+        reporter: BugReports,
         on_cancel_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
         let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
         let on_work_error = on_cancel_error.clone();
         let work = cx.new(|_| {
-            WorkPageReader::new(count.clone(), strings.clone(), move |error| on_work_error(error))
+            WorkPageReader::new(count.clone(), strings.clone(), reporter, move |error| {
+                on_work_error(error)
+            })
         });
         cx.observe(&work, |_, _, cx| cx.notify()).detach();
         cx.subscribe(&work, |_, _, failure: &WorkReadFailed, cx| cx.emit(failure.clone())).detach();

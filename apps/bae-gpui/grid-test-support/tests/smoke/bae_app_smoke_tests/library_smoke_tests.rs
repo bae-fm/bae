@@ -123,7 +123,8 @@ impl SmokePage {
             BugReports::new(Arc::new(RecordingBugReporter::default())),
         ));
         let projections = cx.new(|cx| {
-            LibraryProjectionStore::new(unanswered.clone(), Rc::new(english()), fail, cx)
+            let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
+            LibraryProjectionStore::new(unanswered.clone(), Rc::new(english()), reporter, fail, cx)
         });
         let (buffered, _feed) = LatestStream::track_buffered(
             handle.feed_track_buffered(),

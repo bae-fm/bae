@@ -179,6 +179,7 @@ impl Bar {
                 LibraryProjectionStore::new(
                     count.clone(),
                     projection_strings,
+                    BugReports::new(Arc::new(RecordingBugReporter::default())),
                     |error| panic!("{error}"),
                     cx,
                 )

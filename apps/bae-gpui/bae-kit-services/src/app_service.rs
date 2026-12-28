@@ -166,6 +166,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             LibraryProjectionStore::new(
                 unanswered.clone(),
                 initial,
+                reporter.clone(),
                 move |error| projection_log("Cancel a library read", &error),
                 cx,
             )

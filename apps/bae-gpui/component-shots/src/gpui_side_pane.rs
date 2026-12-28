@@ -206,6 +206,7 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
         LibraryProjectionStore::new(
             unanswered.clone(),
             Rc::new(look.strings()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             |error| panic!("{error}"),
             cx,
         )

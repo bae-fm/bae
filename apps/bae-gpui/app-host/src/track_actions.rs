@@ -80,6 +80,7 @@ impl TrackActionsFixture {
             LibraryProjectionStore::new(
                 unanswered.clone(),
                 Rc::new(english()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error| panic!("{error}"),
                 cx,
             )
