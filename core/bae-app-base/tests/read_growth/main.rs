@@ -222,7 +222,8 @@ async fn no_read_costs_more_as_the_library_grows() {
         series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
         series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &[(SHARED_BY, shared)]),
     ];
-    let found: Vec<String> = failures(reads, &all, MOST_STEPS, &allowances::allowances())
+    let statements = reads.iter().flat_map(DeclaredRead::statement_names);
+    let found: Vec<String> = failures(statements, &all, MOST_STEPS, &allowances::allowances())
         .iter()
         .map(ToString::to_string)
         .collect();

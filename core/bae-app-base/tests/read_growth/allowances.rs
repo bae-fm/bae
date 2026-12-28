@@ -18,21 +18,21 @@ struct Grows {
 /// Each allowance of the test.
 pub(crate) fn allowances() -> Vec<Allowance> {
     let grow = GROW.iter().flat_map(|group| {
-        group.reads.iter().flat_map(|read| {
+        group.reads.iter().flat_map(|path| {
             group.with.iter().map(|of| Allowance {
-                read,
+                path,
                 allows: Allows::GrowthWith(of),
                 reason: group.why,
             })
         })
     });
-    let more = MORE_STEPS.iter().map(|&(read, reason)| Allowance {
-        read,
+    let more = MORE_STEPS.iter().map(|&(path, reason)| Allowance {
+        path,
         allows: Allows::MoreSteps,
         reason,
     });
     let empty =
-        NO_ROWS.iter().map(|&(read, reason)| Allowance { read, allows: Allows::NoRows, reason });
+        NO_ROWS.iter().map(|&(path, reason)| Allowance { path, allows: Allows::NoRows, reason });
     grow.chain(more).chain(empty).collect()
 }
 
