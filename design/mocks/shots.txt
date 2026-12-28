@@ -294,6 +294,7 @@ gpui.playback.queue
 gpui.playback.queue.nothing-up-next
 gpui.playback.queue.now-playing-menu
 gpui.playback.queue.tail-failed
+gpui.playback.queue.these-tracks
 gpui.playback.queue.track-menu
 gpui.playback.queue.track-removed
 gpui.playlists.add-to-playlist

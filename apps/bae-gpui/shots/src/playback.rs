@@ -10,7 +10,7 @@ use gpui::{point, px};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 21] = [
+pub(super) const SCENES: [Scene<Draw>; 22] = [
     shot("gpui.playback.bar.nothing-played", nothing_played),
     shot("gpui.playback.bar.side-ended", side_ended),
     shot("gpui.playback.bar.side-ended-no-pause", side_ended_no_pause),
@@ -30,6 +30,7 @@ pub(super) const SCENES: [Scene<Draw>; 21] = [
     shot("gpui.playback.queue.nothing-up-next", nothing_up_next),
     shot("gpui.playback.queue.now-playing-menu", now_playing_menu),
     shot("gpui.playback.queue.tail-failed", tail_failed),
+    shot("gpui.playback.queue.these-tracks", these_tracks),
     shot("gpui.playback.queue.track-menu", queue_track_menu),
     shot("gpui.playback.queue.track-removed", track_removed),
 ];
@@ -260,6 +261,14 @@ fn tail_failed(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     open_queue(renderer, name, board, fixture::tail_failed(), |_| Ok(()))
+}
+
+fn these_tracks(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    open_queue(renderer, name, board, fixture::these_tracks(), |_| Ok(()))
 }
 
 fn track_removed(

@@ -195,6 +195,23 @@ pub fn queue() -> FakeLibrary {
     library
 }
 
+/// The tracks the person picked from three albums.
+const PICKED: [Queued; 3] = [
+    ("Tin Roof", ALBUM, 341_000, UNRATED),
+    ("Margins", "Northbound", 295_000, UNRATED),
+    ("Night Ferry", "Driftwood", 276_000, UNRATED),
+];
+
+/// The library while it plays the tracks the person picked, with nothing queued.
+pub fn these_tracks() -> FakeLibrary {
+    let mut library = queue();
+    library.playing_from =
+        Some(BridgePlaybackContext { kind: BridgePlaybackSourceKind::Tracks, source_title: None });
+    library.up_next = Ok(Vec::new());
+    library.upcoming = Some(FakeUpcomingAnswer::Entries(entries("upcoming", &PICKED)));
+    library
+}
+
 /// The library on a queue with nothing to come.
 pub fn nothing_up_next() -> FakeLibrary {
     let mut library = library();
