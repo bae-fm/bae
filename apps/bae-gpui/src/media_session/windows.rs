@@ -47,8 +47,17 @@ struct State {
     events: async_channel::Sender<MediaEvent>,
     binding: Option<Binding>,
     current: Option<DesktopPublication>,
-    thumbnail: Option<RandomAccessStreamReference>,
-    artwork_task: Option<Task<()>>,
+    thumbnail: Thumbnail,
+}
+
+/// The cover of what plays, as the system's controls take it.
+enum Thumbnail {
+    /// Nothing plays with a cover, or its thumbnail could not be made.
+    Absent,
+    Encoding {
+        _work: Task<()>,
+    },
+    Ready(RandomAccessStreamReference),
 }
 
 impl DesktopSession {
@@ -58,14 +67,8 @@ impl DesktopSession {
         events: async_channel::Sender<MediaEvent>,
         cx: &mut App,
     ) -> Self {
-        let mut state = State {
-            window,
-            events,
-            binding: None,
-            current: None,
-            thumbnail: None,
-            artwork_task: None,
-        };
+        let mut state =
+            State { window, events, binding: None, current: None, thumbnail: Thumbnail::Absent };
         state.bind(cx);
         let state = Rc::new(RefCell::new(state));
         let weak = Rc::downgrade(&state);
@@ -98,7 +101,7 @@ impl DesktopSession {
     /// The task ends once another session can take the system's controls.
     pub(crate) fn close(self) -> Task<()> {
         let mut state = self.state.borrow_mut();
-        state.artwork_task = None;
+        state.thumbnail = Thumbnail::Absent;
         state.binding = None;
         Task::ready(())
     }
@@ -133,8 +136,7 @@ impl State {
         let timeline_changed =
             next.timeline_changed || old_track.map(shown_line) != track.map(shown_line);
         if art_changed {
-            native.artwork_task = None;
-            native.thumbnail = None;
+            native.thumbnail = Thumbnail::Absent;
             if let Some(image) = next.artwork.clone() {
                 let weak = Rc::downgrade(state);
                 let background = cx.background_executor().spawn(async move {
@@ -142,7 +144,7 @@ impl State {
                     encode_cover(&image, &mut png)?;
                     Ok::<_, MediaError>(png)
                 });
-                native.artwork_task = Some(cx.spawn(async move |_| {
+                let work = cx.spawn(async move |_| {
                     let result = match background.await {
                         Ok(bytes) => thumbnail(&bytes).await.map_err(Into::into),
                         Err(error) => Err(error),
@@ -151,15 +153,19 @@ impl State {
                         let mut native = state.borrow_mut();
                         match result {
                             Ok(thumbnail) => {
-                                native.thumbnail = Some(thumbnail);
+                                native.thumbnail = Thumbnail::Ready(thumbnail);
                                 if let Err(error) = native.write_current(true, false) {
                                     report_async(&native.events, error);
                                 }
                             }
-                            Err(error) => report_async(&native.events, error),
+                            Err(error) => {
+                                native.thumbnail = Thumbnail::Absent;
+                                report_async(&native.events, error);
+                            }
                         }
                     }
-                }));
+                });
+                native.thumbnail = Thumbnail::Encoding { _work: work };
             }
         }
         native.current = Some(next);
@@ -172,7 +178,11 @@ impl State {
         let (Some(binding), Some(current)) = (&self.binding, &self.current) else {
             return Ok(());
         };
-        binding.publish(current, self.thumbnail.as_ref(), metadata, timeline)?;
+        let thumbnail = match &self.thumbnail {
+            Thumbnail::Ready(thumbnail) => Some(thumbnail),
+            Thumbnail::Absent | Thumbnail::Encoding { .. } => None,
+        };
+        binding.publish(current, thumbnail, metadata, timeline)?;
         Ok(())
     }
 }
