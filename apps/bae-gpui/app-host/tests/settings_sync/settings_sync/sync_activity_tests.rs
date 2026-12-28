@@ -272,11 +272,28 @@ fn failed(error: &BridgeError) -> BridgeFastValue {
 }
 
 #[gpui::test]
-fn a_syncing_bar_with_nothing_counted_is_read(cx: &mut TestAppContext) {
+fn an_uncounted_bar_is_read_and_holds_no_share(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     let push = |value| test.fake.bars.owe(Ok(vec![bar_change(b"3", value)]));
     let failed_read = |cx: &TestAppContext| cx.read(|cx| test.activity.syncing_bar_failed(cx));
+    let shown = Rc::new(Cell::new(None));
+    let following = cx.update(|_| {
+        let bar = shown.clone();
+        let (initial, following) =
+            test.activity.bar(BridgeActivityLine::SyncingChanges).follow(move |value, _| {
+                bar.set(value.copied());
+            });
+        shown.set(initial);
+        following
+    });
+    push(share(0.3));
+    test.settle(cx);
+    assert_eq!(shown.get(), Some(0.3));
+    // Straight after a share, so the uncounted bar is what takes the share away.
+    push(BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Uncounted });
+    test.settle(cx);
+    assert_eq!(shown.get(), None);
 
     push(failed(&error));
     test.settle(cx);
@@ -287,6 +304,7 @@ fn a_syncing_bar_with_nothing_counted_is_read(cx: &mut TestAppContext) {
     test.settle(cx);
     assert!(!failed_read(cx));
     assert_eq!(cx.read(|cx| test.activity.error(cx).cloned()), None);
+    drop(following);
 
     test.finish("Read a Syncing changes bar with nothing counted", cx);
 }

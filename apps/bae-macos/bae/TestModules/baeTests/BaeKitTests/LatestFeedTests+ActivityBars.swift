@@ -205,6 +205,11 @@ extension LatestFeedTests {
         following.follow(store.bar(.syncingChanges))
         try await read(.syncingChanges, 0.3, from: handle, into: store)
 
+        // Straight after a share, so the uncounted bar is what takes the share
+        // away.
+        deliver(.syncingChanges, .uncounted, from: handle)
+        try await Wait.until { shown.last == nil }
+
         deliver(
             .syncingChanges,
             .failed(
@@ -216,7 +221,6 @@ extension LatestFeedTests {
 
         deliver(.syncingChanges, .uncounted, from: handle)
         try await Wait.until { !store.barFailed(.syncingChanges) }
-        #expect(shown.last == nil)
         #expect(store.error == nil)
     }
 

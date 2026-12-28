@@ -199,7 +199,7 @@ async fn file_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
 /// A save that measures the release's audio and reads no file, as one of an ignored sheet does,
 /// shows its ring and no line.
 #[gpui::test]
-async fn a_save_that_reads_no_file_shows_its_ring(_cx: &mut TestAppContext) {
+async fn saving_an_ignored_sheet_shows_its_ring(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.pick_line("sheet-place-disc.cue", IGNORED, 2);
     assert_eq!(editor.spinners(), 0);

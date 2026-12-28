@@ -308,12 +308,6 @@ reason = "Windows and Linux screen readers expand and collapse a button that ope
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_scan_popover_keeps_one_width_up_to_six_digits",
-]
-reason = "The Mac's scan popover has one fixed width, and the GPUI popover takes its width from its words."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::folding_a_group_drops_the_shift_arrow_on_its_way",
 ]
 reason = "On Windows and Linux a fold drops the Shift with an arrow key that waits, and on the Mac only a click, Select All or a scroll drops it."

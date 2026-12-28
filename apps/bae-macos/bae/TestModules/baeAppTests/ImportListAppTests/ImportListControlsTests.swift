@@ -192,18 +192,18 @@ struct ImportListControlsTests {
                 // A folder the scan has not listed shows its name alone.
                 #expect(try run.layerWords(in: popover) == ["Imports"])
 
-                Self.publishCount(in: run, read: 3)
+                Self.publishCount(in: run, read: 3, listed: 12)
                 try await run.settled("the popover to follow the count")
                 #expect(
                     try run.layerWords(in: popover)
-                        == ["Imports", Self.folders(3)]
+                        == ["Imports", Self.folders(3, of: 12)]
                 )
 
-                Self.publishCount(in: run, read: 4)
+                Self.publishCount(in: run, read: 4, listed: 12)
                 try await run.settled("the popover to follow the next count")
                 #expect(
                     try run.layerWords(in: popover)
-                        == ["Imports", Self.folders(4)]
+                        == ["Imports", Self.folders(4, of: 12)]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -237,21 +237,26 @@ struct ImportListControlsTests {
         }
     }
 
-    /// The popover's words for `read` of the watched folder's twelve folders.
-    private static func folders(_ read: Int) -> String {
-        localizedCoreString("ui.import.scan.folders", read, 12)
+    /// The popover's words for `read` of the `listed` folders in the watched
+    /// folder.
+    private static func folders(_ read: Int, of listed: Int) -> String {
+        localizedCoreString("ui.import.scan.folders", read, listed)
     }
 
-    /// Publish that the scan of each watched folder has read `read` of its
-    /// twelve folders.
-    private static func publishCount(in run: HarnessWindow, read: UInt32) {
+    /// Publish that the scan of each watched folder has read `read` of the
+    /// `listed` folders in it.
+    private static func publishCount(
+        in run: HarnessWindow,
+        read: UInt32,
+        listed: UInt32
+    ) {
         let fake = run.handle.fakeImport
         for status in fake.folders.value.statuses {
             fake.publishFolderScanCount(
                 BridgeFolderScanCount(
                     read: read,
-                    listed: 12,
-                    share: Double(read) / 12
+                    listed: listed,
+                    share: Double(read) / Double(listed)
                 ),
                 for: status.folder.path
             )
@@ -301,7 +306,7 @@ struct ImportListControlsTests {
     }
 }
 
-/// The count of the identifying popover as it changes.
+/// The popovers' counts as they change.
 extension ImportListControlsTests {
     @Test(
         "The identifying popover keeps its count's width as it gains a digit"
@@ -336,6 +341,48 @@ extension ImportListControlsTests {
                 }
             }
         }
+    }
+
+    @Test("The scan popover keeps its count's width as folders are read")
+    func theScanPopoverKeepsItsCountsWidthAsFoldersAreRead() async throws {
+        try await ImportListFixture.open { run in
+            try await run.withKeyFocus {
+                Self.publishScans(in: run, scanning: true)
+                try await run.settled("the scan to start")
+                try run.press(localizedCoreString("ui.import.scan.activity"))
+                try await run.settled("the scan's popover to open") {
+                    run.popover != nil
+                }
+                let popover = try #require(run.popover)
+
+                Self.publishCount(in: run, read: 9, listed: 1000)
+                try await run.settled("the popover to follow the count")
+                #expect(
+                    try run.layerWords(in: popover)
+                        == ["Imports", Self.folders(9, of: 1000)]
+                )
+                let oneDigit = try Self.countWidths(in: popover)
+
+                Self.publishCount(in: run, read: 100, listed: 1000)
+                try await run.settled("the popover to follow the next count")
+                #expect(
+                    try run.layerWords(in: popover)
+                        == ["Imports", Self.folders(100, of: 1000)]
+                )
+                #expect(try Self.countWidths(in: popover) == oneDigit)
+            }
+        }
+    }
+
+    /// The width of each scanning folder's count that `window` shows.
+    private static func countWidths(in window: NSWindow) throws -> [CGFloat] {
+        let content = try #require(window.contentView)
+        let widths = SnapshotTestSupport.descendants(of: content)
+            .compactMap { $0 as? ScanCountNSView }
+            .filter { !$0.isHiddenOrHasHiddenAncestor }
+            .map(\.frame.width)
+        try #require(!widths.isEmpty, "the window shows no folder count")
+        return widths
     }
 
     /// The width of each progress bar that `window` shows.
