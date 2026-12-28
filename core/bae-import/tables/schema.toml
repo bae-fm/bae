@@ -115,6 +115,7 @@ sql = [
 [[part]]
 sql = [
     "src/catalog_apply_steps.sql",
+    "src/release_save_waits.sql",
 ]
 
 # Runs after the part creating the draft's credit tables, which its triggers fire on.

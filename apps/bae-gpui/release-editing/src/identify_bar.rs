@@ -72,12 +72,16 @@ pub struct ReleaseSave {
     pub changed: bool,
     pub cancel: WindowAction,
     pub save: WindowAction,
+    /// Stops the save that waits on a busy MusicBrainz, which *Cancel* then does; `None` while
+    /// no save waits.
+    pub stop: Option<WindowAction>,
 }
 
 impl ReleaseSave {
-    /// Whether *Cancel* is on, where `takes_input` says whether the form takes input now.
+    /// Whether *Cancel* is on, where `takes_input` says whether the form takes input now. It is
+    /// on while a save waits, which it stops.
     pub(crate) fn offers_cancel(&self, takes_input: bool) -> bool {
-        self.changed && takes_input
+        self.stop.is_some() || (self.changed && takes_input)
     }
 }
 
@@ -227,7 +231,7 @@ impl GpuiIdentifyBar {
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
                         enabled: save.offers_cancel(idle && enabled),
-                        press: save.cancel,
+                        press: save.stop.clone().unwrap_or_else(|| save.cancel.clone()),
                     },
                     window,
                     cx,

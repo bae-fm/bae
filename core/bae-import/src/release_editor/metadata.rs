@@ -41,7 +41,12 @@ impl ReleaseEditor {
             &edit,
         )?;
         let fills = self
-            .new_people_fills(&metadata.credits, &metadata.picked, bae_records::GonePicked::Refuse)
+            .new_people_fills(
+                &metadata.credits,
+                &metadata.picked,
+                bae_records::GonePicked::Refuse,
+                bae_catalogs::rate_limiter::CallClass::REQUESTED,
+            )
             .await?;
         self.records.update_release_metadata_user_edit(metadata, read, fills).await.map_err(
             |error| {

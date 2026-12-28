@@ -115,6 +115,8 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
         }
         match value {
             E::Database(e) => Self::Database(e.to_string()),
+            // A call stops no save of its own: the library closed as it saved.
+            error @ E::Stopped => Self::Unavailable(error.to_string()),
             // An import step's failure crosses as any import error does.
             error @ E::Import(_) => Self::Import(error.to_string()),
             error @ (E::ReleaseMissing { .. } | E::AlbumMissing { .. }) => {

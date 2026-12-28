@@ -15,6 +15,7 @@
         private let headReads = CallLog<FakeReleaseEditHeadRead>()
         private let trackReads = CallLog<FakeReleaseEditTracksRead>()
         private let applyStepReads = CallLog<FakeCatalogApplyStepRead>()
+        private let saveWaitReads = CallLog<FakeReleaseSaveWaitRead>()
 
         public typealias Save =
             @Sendable (FakeReleaseEditSnapshot, Bool) throws -> (
@@ -70,7 +71,8 @@
 
         public override func saveReleaseEdit(
             form: BridgeReleaseEditForm,
-            acceptsTrackDataLoss: Bool
+            acceptsTrackDataLoss: Bool,
+            save watched: BridgeReleaseSave?
         ) async throws -> BridgeReleaseEditSaved {
             guard let form = form as? FakeReleaseEditForm, let save else {
                 throw line.fail("The test gave no release edit save answer.")
@@ -80,6 +82,9 @@
                 + "\(String(describing: form.snapshot.albumArtists))"
             return try await line.cancellableWrite("saveReleaseEdit", arguments)
             {
+                if (watched as? FakeReleaseSave)?.isStopped == true {
+                    throw BridgeError.Cancelled
+                }
                 let saved = try save(form.snapshot, acceptsTrackDataLoss)
                 return BridgeReleaseEditSaved(
                     albumId: saved.albumId,
@@ -91,6 +96,25 @@
                     )
                 )
             }
+        }
+
+        public override func releaseSave() -> BridgeReleaseSave {
+            line.record("releaseSave")
+            return FakeReleaseSave(line: line)
+        }
+
+        public override func subscribeReleaseSaveWait(save: BridgeReleaseSave)
+            -> ReleaseSaveWaitSubscription
+        {
+            line.record("subscribeReleaseSaveWait")
+            let read = FakeReleaseSaveWaitRead(line: line)
+            saveWaitReads.record(read)
+            return read
+        }
+
+        /// The reads of each save's wait owe `waits`.
+        public func owe(saveWaits waits: Bool) {
+            for read in saveWaitReads.all { read.owe(waits) }
         }
 
         public override func applyReleaseEditFileTags(

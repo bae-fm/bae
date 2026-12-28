@@ -359,6 +359,7 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension CandidateSearchCardsSubscription: PulledSubscription {}
     extension CandidateRuntimeSubscription: PulledSubscription {}
     extension CatalogApplyStepSubscription: PulledSubscription {}
+    extension ReleaseSaveWaitSubscription: PulledSubscription {}
     extension ReleaseEditHeadSubscription: PulledSubscription {}
     extension ReleaseEditAlbumArtistsSubscription: PulledSubscription {}
     extension ReleaseEditTracksSubscription: PulledSubscription {}

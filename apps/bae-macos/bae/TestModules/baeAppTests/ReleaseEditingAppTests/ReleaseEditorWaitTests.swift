@@ -70,7 +70,7 @@ struct ReleaseEditorWaitTests {
             facts: { release.draft.facts },
             formDelivered: {},
             cancel: { values },
-            save: { _ in try await Task.neverAnswers() }
+            save: { _, _ in try await Task.neverAnswers() }
         )
         let opened = OpenedReleaseEdit(
             values: values,
@@ -86,7 +86,8 @@ struct ReleaseEditorWaitTests {
                 albumSearch: { _ in .fixed([]) },
                 catalogApply: {
                     FixedCatalogApply(step: .fetchingCover(catalog: .discogs))
-                }
+                },
+                releaseSave: { nil }
             )
         )
     }

@@ -431,6 +431,8 @@ where
         let strings = self.services.strings().read(cx);
         let command = if let Some(step) = session.applying_step() {
             ReleaseFormCommand::Applying(step)
+        } else if session.save_waits() {
+            ReleaseFormCommand::Waiting
         } else if session.is_busy() {
             let reading = session.reading_line(strings).map(Into::into);
             ReleaseFormCommand::Running { reading }
@@ -449,7 +451,12 @@ where
                 ReleaseMetadataEditSession::save(&session, &writer, false, window, cx)
             })
         };
-        let save = ReleaseSave { changed: session.form().changed(), cancel, save };
+        let stop = session.save_waits().then(|| {
+            let session = self.session.clone();
+            Rc::new(move |_: &mut Window, cx: &mut App| session.read(cx).stop_save())
+                as WindowAction
+        });
+        let save = ReleaseSave { changed: session.form().changed(), cancel, save, stop };
         ReleaseEditorActionRow::Saving(ReleaseSaveRow {
             save,
             command,

@@ -89,7 +89,12 @@ async fn a_card_that_grows_moves_the_table_down(_cx: &mut TestAppContext) {
 
     let error = BridgeError::config("The disk is full".to_owned());
     let failed = ReleaseSaveRow {
-        save: ReleaseSave { changed: false, cancel: Rc::new(|_, _| {}), save: Rc::new(|_, _| {}) },
+        save: ReleaseSave {
+            changed: false,
+            cancel: Rc::new(|_, _| {}),
+            save: Rc::new(|_, _| {}),
+            stop: None,
+        },
         command: ReleaseFormCommand::Idle,
         notice: error.display_error(&strings_in("en-US")),
     };

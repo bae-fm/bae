@@ -4704,8 +4704,9 @@ three places. Only the actions differ:
   out.
 - In an imported folder's pane and the *Edit release* sheet, the editor shows
   *Cancel* and *Save*. The editor enables *Cancel* when the person changes the
-  form. The editor reports each catalog apply's current step and explains
-  why it cannot save the form or why the last save failed. In an imported
+  form, and while a save waits on MusicBrainz (*While it writes*). The editor
+  reports each catalog apply's current step and explains why it cannot save the
+  form or why the last save failed. In an imported
   folder's pane, playing a track's row starts the release at that track.
 
 **Parts.** The editor offers *Identify* with *Automatic*, *Search* and a
@@ -5048,9 +5049,10 @@ smaller window shows it smaller. When the person opens a second document while
 bae still reads the first, only the second shows. A document bae can't read
 shows no viewer, and bae says "Could not read <file name>: <reason>".
 
-**While it writes.** Saving, cancelling and picking an album are local and
-disable their controls until they end. They show no progress except when
-a save reads audio files. A save that binds a CUE sheet to
+**While it writes.** Cancelling and picking an album are local and disable
+their controls until they end, and so is a save but for its lookup of the
+people it creates (§2.3, *A person's data*). They show no progress except when
+a save reads audio files or waits on MusicBrainz. A save that binds a CUE sheet to
 another of the release's audio files first reads that file and every other
 file the sheet's lines then play from. During the read, the editor shows
 *Reading <file name>…* with progress and disables *Cancel* and *Save*.
@@ -5061,6 +5063,12 @@ and the *Files* list stay disabled during the read as well. On the Mac, the
 editor dims the medium count stepper during the read. On the Mac, a field that
 turns off while the person types in it puts what they typed into the form, as
 a field they leave does, and a save waits for it.
+
+While MusicBrainz turns everyone away and keeps a save's lookup waiting (§3.4),
+the line under the action row says "MusicBrainz is busy. Waiting…", and
+*Cancel* is on. *Cancel* stops the save, which writes nothing, and the editor
+keeps the changes. Once the save writes, *Cancel* no longer stops it. A save
+goes on waiting after the editor closes.
 
 **A library release's form.** A library release's editor opens with a *form*
 that holds the release's values as the library holds them, and the editor
@@ -10885,7 +10893,7 @@ composition root work.
 | bae-app-base | composition root, with the library manager's domain work | the composition root: the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; casting, whose controller the bootstrap starts with the library's services and closing the library ends after playback, with its session server; the library, files and sync integration: the library manager and the long-lived parts it drives, which follow the preferences they act on, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
 | bae-views | domain (the library views), with the apps' screen reads | the library's listing fragments that the interfaces read. Triggers update the listing tables in the write that changes their source data. The apps' remaining screen queries return generated records or types the crate defines by hand. bae-bridge-playlists runs the playlist screens' reads, and bae-bridge-search runs library search's |
 | bae-import-base | shared | import, desktop only: the values import's domains and the import service share, and the reading of a folder: the candidate key and the watched folders' paths, the drafts, the folder scanner, file tags and their snapshots, cue sheets, Disc IDs, rip readings, a candidate's documents and left-out inputs, audio layout and probes, cover art, triage, the track table and the mapping table, the groupings' values, the pane's session values and its draft, import failures, scan statuses, catalog sessions, the stored standings of a candidate with their runtime snapshot, and `ImportError` with every type it names. It writes none of the library's data. |
-| bae-import-tables | domain | import's tables, desktop only: watched folders, skipped candidates, folder scans, picture copies, import origin, release groupings, source releases, catalog apply steps, release sheet decisions, candidate state, credit resolutions and the release edit's reads, with `ImportTables`, a candidate's preparations and the part of the schema these tables make |
+| bae-import-tables | domain | import's tables, desktop only: watched folders, skipped candidates, folder scans, picture copies, import origin, release groupings, source releases, catalog apply steps, release save waits, release sheet decisions, candidate state, credit resolutions and the release edit's reads, with `ImportTables`, a candidate's preparations and the part of the schema these tables make |
 | bae-import-list | domain | the import list, desktop only: its tables, triggers, reads and writes, its values and the pane's values its reads build, with its owner `ImportList` |
 | bae-import | domain | import, desktop only: the import service over the parts below it: `ImportServices`, the event bus, scan passes and watching, extraction, identification and its queue, a candidate's runtime and its work, loudness measurement, release reads, the import worker that runs each commit and writes a candidate's release into the store, pictures, the release editor, which opens a library release's form, applies a catalog, the files' tags or cleared values to it and saves it, and edits a release's metadata and pressing, and stopping what asks a metadata source when it is switched off |
 | bae-playback | domain | playback: the service that plays the queue on this device's output or a remote renderer, the queue, its resume point and play history as the store keeps them, the outputs it plays on, the preview player, and the renderer session a connected Cast or UPnP device is driven through |
@@ -12888,6 +12896,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 |---|---|
 | `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, running, writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, looking up the people it creates, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files |
 | `import_catalog_apply_step` | the network read each running apply of a catalog release (an import pick's or the release editor's) waits on: reading a release from its catalog or fetching the cover from the catalog that offers it, with that catalog, or, while MusicBrainz turns everyone away and keeps one of a release read's calls waiting, that MusicBrainz is busy (`musicbrainz_busy`). A row exists only while its read runs, and a write of the row that fails fails the apply with its error. No apply outlives the process, so the table is emptied as the library opens |
+| `import_release_save_wait` | each release editor's save that MusicBrainz keeps waiting as it looks up the people it creates. A row exists only while the save waits, and a write of the row that fails fails the save with its error. No save outlives the process, so the table is emptied as the library opens |
 | `import_identification_batch` | the identifications counted as one batch for the count the list's chrome draws: each candidate admitted since the batch opened, and whether its identification has ended. Each change to an identification moves it in that change's own write; the batch's rows go once every one has ended, and the table is emptied as the library opens |
 | `import_identification_count` | one row while `import_identification_batch` holds any: how many candidates that table holds and how many of them have ended. The count the list's chrome draws reads this row, so it reads one row however many folders the batch holds. Triggers on `import_identification_batch` keep the row in the write that changes a batch row |
 | `import_identify_run` | each identify run in flight and the key it identifies. How the run stands is stored in the shape of the verdict it may end on (A.6), owned by the run instead of by a candidate's files: a verdict row, `running` while its lookups are out, with the ledger as it stands (clues still being read or scanned, cells queued or looking up, a title search waiting) and the releases its answers so far combine to as match rows, then the answer it reached while that is written; beside them the signals it last read, scans still going included, and how its rows stand against the text of those signals. A folder candidate's run has its rows only while its standing names the run, so no candidate shows a run its standing does not name, or a standing whose run published nothing. A library release's re-identify run, which has no standing, keeps its rows until it ends or the release's sheet closes. The pane and the release editor's search show the queue's wait or the run's state while identification does something for the key (for a re-identify session, its latest run in flight, else its latest answer), else the state of the candidate's stored verdict, else Idle, and show a verdict the same way in both. Every row a run owns goes with its row here, and the table is emptied as the library opens |
@@ -13007,7 +13016,7 @@ table only by an admin's devices (§5.2). *File* names the
 column that references a coven file, whether the reference is trailing or
 bound (§6.3), and the namespace its files are in. bae declares no other table: `local_release_origin`, the import tables (A.4–A.8) other than `release_sheet_bindings` and `release_sheet_places`,
 `import_candidate_standing`, `import_identification_batch`,
-`import_identification_count`, `import_identify_run` and `import_catalog_apply_step` among them, or the
+`import_identification_count`, `import_identify_run`, `import_catalog_apply_step` and `import_release_save_wait` among them, or the
 transfer queues (A.9), so they never sync.
 
 | Table | Identity | Audience | Owner | File |

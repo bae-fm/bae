@@ -58,6 +58,17 @@ pub(super) async fn setup_test_manager_with(
     clock: coven::ClockRef,
     diagnostics: bae_diagnostics::Diagnostics,
 ) -> (TestManager, TestFolder) {
+    let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
+    setup_test_manager_over(clock, diagnostics, fakes, bae_util::http::Http::for_test()).await
+}
+
+/// [`setup_test_manager_with`] asking `fakes`, which were built on `http`.
+pub(super) async fn setup_test_manager_over(
+    clock: coven::ClockRef,
+    diagnostics: bae_diagnostics::Diagnostics,
+    fakes: bae_catalogs::fake_catalogs::FakeCatalogs,
+    http: bae_util::http::Http,
+) -> (TestManager, TestFolder) {
     let temp_dir = TestFolder::new();
     let app_dir = bae_app_dir::AppDir::at(temp_dir.path()).unwrap();
     let storage = Arc::new(MemoryStorage::builder().clock(clock.clone()).build().unwrap());
@@ -70,15 +81,8 @@ pub(super) async fn setup_test_manager_with(
     )
     .await;
     let database = sources.store(handle);
-    let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-    let manager = TestLibrary::open_with(
-        database,
-        app_dir,
-        fakes.providers(),
-        bae_util::http::Http::for_test(),
-        diagnostics,
-    )
-    .await;
+    let manager =
+        TestLibrary::open_with(database, app_dir, fakes.providers(), http, diagnostics).await;
 
     // Insert the test artist that create_test_album() references
     let artist = DbPerson {

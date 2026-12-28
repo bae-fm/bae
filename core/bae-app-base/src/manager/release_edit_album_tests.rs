@@ -99,6 +99,7 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
             deleted_pick.clone(),
             bae_import::GonePick::Refuse,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await;
     assert!(
@@ -113,6 +114,7 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
             deleted_pick,
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .expect("a deleted pick is no pick");
@@ -147,7 +149,12 @@ async fn a_picked_new_album_files_the_release_under_a_fresh_album() {
         bae_import::PersonAssignment::named("Artist Name"),
     )]);
     let saved = editor
-        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            form,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap();
 

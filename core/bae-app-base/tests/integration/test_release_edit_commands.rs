@@ -52,7 +52,12 @@ async fn applying_the_files_tags_reads_the_cue_sheet() {
     assert!(!records.is_empty());
 
     let saved = editor
-        .save_release_edit(applied, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            applied,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .expect("save the form");
     assert_eq!(
@@ -92,7 +97,12 @@ async fn clearing_empties_the_metadata_and_keeps_the_places() {
     assert!(cleared.changed());
 
     let error = editor
-        .save_release_edit(cleared, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            cleared,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .expect_err("a form with no album title can't be saved");
     assert!(matches!(error, bae_import::ReleaseEditError::Edit(_)), "{error:?}");
@@ -126,6 +136,7 @@ async fn unlink_drops_the_records_and_keeps_the_album() {
             unlinked,
             bae_import::GonePick::Refuse,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .expect("save the form");

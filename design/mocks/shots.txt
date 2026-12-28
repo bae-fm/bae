@@ -194,6 +194,7 @@ gpui.album.edit
 gpui.album.edit.country
 gpui.album.edit.cue-image
 gpui.album.edit.musicbrainz-busy
+gpui.album.edit.save-waiting-on-musicbrainz
 gpui.album.lightbox
 gpui.album.lightbox.catalogs-loading
 gpui.album.lightbox.failed
@@ -551,6 +552,7 @@ mac.album.edit
 mac.album.edit.country
 mac.album.edit.cue-image
 mac.album.edit.musicbrainz-busy
+mac.album.edit.save-waiting-on-musicbrainz
 mac.album.lightbox
 mac.album.lightbox.catalogs-loading
 mac.album.lightbox.failed

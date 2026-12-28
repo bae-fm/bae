@@ -40,6 +40,10 @@ pub enum ReleaseEditError {
     /// A save found the release changed since the editor opened on it.
     #[error("Release '{release_id}' changed since its editor opened")]
     Stale { release_id: String },
+    /// The person stopped the save while it looked people up, or the library
+    /// closed: nothing was written.
+    #[error("the save was stopped before it wrote anything")]
+    Stopped,
     /// A save deletes a track that has a rating, a play in the history or a
     /// playlist entry, and the person has not accepted that loss.
     #[error(
@@ -83,6 +87,7 @@ impl TypedError for ReleaseEditError {
                 AlbumMissing,
                 TrackCountChanged,
                 Stale,
+                Stopped,
                 TrackDataWouldBeLost,
                 ChangedDuringEdit,
                 PeopleChanged,
@@ -106,6 +111,7 @@ impl TypedError for ReleaseEditError {
             | Self::AlbumMissing { .. }
             | Self::TrackCountChanged { .. }
             | Self::Stale { .. }
+            | Self::Stopped
             | Self::TrackDataWouldBeLost { .. }
             | Self::ChangedDuringEdit { .. }
             | Self::PeopleChanged => {}
@@ -121,7 +127,10 @@ impl ReleaseEditError {
             Self::Database(error) => bae_diagnostics::database_category(error),
             Self::Import(error) => error.category(),
             Self::Edit(reason) => C::InvalidEdit(*reason),
-            Self::Load(_) | Self::NoAlbumArtist { .. } | Self::Unfinished(_) => C::Internal,
+            // The bridge answers a stopped save as a cancel.
+            Self::Load(_) | Self::NoAlbumArtist { .. } | Self::Unfinished(_) | Self::Stopped => {
+                C::Internal
+            }
             Self::ReleaseMissing { .. }
             | Self::AlbumMissing { .. }
             | Self::TrackCountChanged { .. }

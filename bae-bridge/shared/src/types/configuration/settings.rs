@@ -296,10 +296,14 @@ impl From<bae_preferences::SecretError> for BridgeError {
     }
 }
 
-/// A release editor's failure, in the class core gave it.
+/// A release editor's failure, in the class core gave it, or the cancel of a
+/// save the person stopped.
 #[cfg(desktop)]
 impl From<bae_import::ReleaseEditError> for BridgeError {
     fn from(error: bae_import::ReleaseEditError) -> Self {
+        if matches!(error, bae_import::ReleaseEditError::Stopped) {
+            return BridgeError::Cancelled;
+        }
         BridgeError::of_fault(error.category(), error)
     }
 }

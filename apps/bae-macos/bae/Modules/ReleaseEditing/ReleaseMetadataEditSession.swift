@@ -66,11 +66,14 @@ struct ReleaseEditFormCommands: Sendable {
     /// as the library holds it now.
     let cancel: @Sendable () async throws -> BridgeRawReleaseEdit
     /// Save the form, and hold the form opened on what the save wrote; the
-    /// argument says whether the person accepted the loss of the track data
-    /// the save deletes. Core refuses the save, and writes nothing, when the
-    /// release changed after the form opened on it, and when the save deletes
-    /// track data the person did not accept.
-    let save: @Sendable (Bool) async throws -> SavedReleaseEdit
+    /// first argument says whether the person accepted the loss of the track
+    /// data the save deletes. Core refuses the save, and writes nothing, when
+    /// the release changed after the form opened on it, and when the save
+    /// deletes track data the person did not accept. While the save waits on a
+    /// busy MusicBrainz, core says so through the second argument, the save's
+    /// object, which can stop it.
+    let save:
+        @Sendable (Bool, BridgeReleaseSave?) async throws -> SavedReleaseEdit
 }
 
 /// What a release editor's save returns: the album the release is on after
@@ -108,6 +111,8 @@ public struct ReleaseEditCommands {
     /// A new apply of a catalog release; `nil` where no bridge is behind the
     /// editor.
     let catalogApply: @Sendable () -> (any CatalogApplySource)?
+    /// A new save of a form; `nil` where no bridge is behind the editor.
+    let releaseSave: @Sendable () -> (any ReleaseSaveSource)?
 }
 
 /// One release editor's working state, behind the one release editor in the
@@ -123,7 +128,9 @@ public struct ReleaseEditCommands {
 @Observable
 public final class ReleaseMetadataEditSession {
     private enum Operation {
-        case saving
+        /// Saving the form; `nil` where no bridge is behind the editor to
+        /// say whether the save waits.
+        case saving(RunningReleaseSave?)
         case cancelling
         case pickingAlbum
         case pickingSheetPlace
@@ -262,14 +269,21 @@ public final class ReleaseMetadataEditSession {
     ///
     /// The save runs on after the editor closes. `onSuccess` runs only while
     /// `presence` still presents the editor, and `uiStore`'s alert shows why
-    /// a save failed once the editor has closed.
+    /// a save failed once the editor has closed. `stopSave` ends a save that
+    /// waits on a busy MusicBrainz, which writes nothing.
     func save(
         acceptingTrackDataLoss: Bool = false,
         presence: ScreenPresence,
         uiStore: UiStore,
         onSuccess: @escaping @MainActor @Sendable (String) -> Void
     ) {
-        let serial = begin(.saving)
+        let source = commands.releaseSave()
+        let running = source.map { source in
+            RunningReleaseSave(source) { [weak self] error in
+                self?.failure = DisplayError(error)
+            }
+        }
+        let serial = begin(.saving(running))
         failure = nil
         UnansweredCommand.task(counting: unanswered) { [self] in
             guard await editingCommands.commitActiveEdits() == .stored else {
@@ -287,12 +301,20 @@ public final class ReleaseMetadataEditSession {
                 let saved = try await serially(
                     applying: { self.values = $0.values }
                 ) { [form] in
-                    try await form.save(acceptingTrackDataLoss)
+                    try await form.save(
+                        acceptingTrackDataLoss,
+                        source?.bridgeSave
+                    )
                 }
                 finish(serial)
                 if presence.isPresented {
                     onSuccess(saved.albumId)
                 }
+            }
+            catch BridgeError.Cancelled {
+                // The person stopped the save as it waited, or the library
+                // closed: nothing was written.
+                finish(serial)
             }
             catch BridgeError.Diagnostic(.trackDataWouldBeLost, _, _)
             where presence.isPresented {
@@ -325,15 +347,6 @@ public final class ReleaseMetadataEditSession {
             // The discarded edits' failures no longer apply.
             failure = nil
             return values
-        }
-    }
-
-    /// Apply the catalog release `link` picks: every value the form, the
-    /// tracks and the album show becomes what it gives, unsaved until Save.
-    func apply(_ link: BridgePressingLink) {
-        let apply = commands.catalogApply()
-        replaceValues(.applying(apply)) {
-            try await $0.apply(link, apply?.bridgeApply)
         }
     }
 
@@ -458,6 +471,22 @@ public final class ReleaseMetadataEditSession {
 }
 
 extension ReleaseMetadataEditSession {
+    /// The save that runs waits on a busy MusicBrainz, which the row says,
+    /// and which Cancel can end.
+    var saveWaits: Bool {
+        guard case .saving(let save) = operation else { return false }
+        return save?.waits == true
+    }
+
+    /// Stop the save that waits on a busy MusicBrainz: it writes nothing,
+    /// and the editor keeps the changes.
+    func stopSave() {
+        guard case .saving(let save) = operation else { return }
+        save?.stop()
+    }
+}
+
+extension ReleaseMetadataEditSession {
     /// Where the fields of the release send what the person does to them.
     var fieldWriter: ReleaseFieldWriter {
         ReleaseFieldWriter(
@@ -499,6 +528,15 @@ extension ReleaseMetadataEditSession {
 }
 
 extension ReleaseMetadataEditSession {
+    /// Apply the catalog release `link` picks: every value the form, the
+    /// tracks and the album show becomes what it gives, unsaved until Save.
+    func apply(_ link: BridgePressingLink) {
+        let apply = commands.catalogApply()
+        replaceValues(.applying(apply)) {
+            try await $0.apply(link, apply?.bridgeApply)
+        }
+    }
+
     /// Replace every value with what the release's own files say, unsaved
     /// until Save.
     func applyFileTags() {

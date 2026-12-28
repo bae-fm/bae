@@ -220,6 +220,7 @@ pub use bae_import_base::mapping::mapping_tracks;
 pub use bae_import_base::mapping::{
     file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
+pub use bae_import_base::release_save::{ReleaseSaveId, ReleaseSaveWait};
 pub use bae_import_base::session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 #[cfg(any(test, feature = "test-utils"))]
 pub use bae_import_list::TEST_SCHEMA;

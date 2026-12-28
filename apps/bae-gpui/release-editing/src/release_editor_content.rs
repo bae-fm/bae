@@ -134,7 +134,8 @@ pub struct ReleaseSaveRow {
     pub notice: Option<DisplayError>,
 }
 
-/// What runs on a saved release's form. *Cancel* and *Save* are off unless it is idle.
+/// What runs on a saved release's form. *Save* is off unless it is idle, and *Cancel* too but
+/// while a save waits.
 #[derive(PartialEq)]
 pub enum ReleaseFormCommand {
     Idle,
@@ -144,6 +145,8 @@ pub enum ReleaseFormCommand {
     },
     /// A catalog apply, at its current step.
     Applying(BridgeCatalogApplyStep),
+    /// A save that waits on a busy MusicBrainz, which *Cancel* stops.
+    Waiting,
 }
 
 impl ReleaseFormCommand {

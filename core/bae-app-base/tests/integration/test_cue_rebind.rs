@@ -116,7 +116,12 @@ async fn saving_an_open_release_reports_its_missing_cue_sheet() {
     );
 
     let error = editor
-        .save_release_edit(form, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            form,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap_err();
 
@@ -260,7 +265,12 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
     let album_before =
         album_loudness(records.find_release_by_id(&imported.release_id).await.unwrap());
     let saved = editor
-        .save_release_edit(picked, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            picked,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .expect("save the form");
     assert!(saved.sheet_files.is_empty(), "the saved form opens on what the save wrote");
@@ -378,7 +388,12 @@ async fn a_file_shorter_than_the_sheet_is_refused() {
     let picked =
         form.with_sheet_file(sheet.sheet_id.clone(), line.file_reference.clone(), Some(short));
     let error = editor
-        .save_release_edit(picked, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            picked,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .expect_err("the save is refused");
     assert!(

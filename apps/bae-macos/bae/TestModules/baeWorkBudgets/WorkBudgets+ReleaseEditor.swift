@@ -144,6 +144,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     /// MusicBrainz starts to keep the apply's read waiting, which the line
     /// under the action row says.
     case showReleaseApplyBusy
+    /// MusicBrainz starts to keep the save's lookup waiting, which the line
+    /// under the action row says, and Cancel turns on to stop the save.
+    case showReleaseSaveBusy
     /// The editor's cover opens the cover picker.
     case openEditorCoverPicker
     case closeEditorCoverPicker

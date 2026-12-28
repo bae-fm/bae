@@ -141,6 +141,7 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
             ignored.clone(),
             bae_import::GonePick::Refuse,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .expect_err("the save deletes a rated track the person did not accept losing");
@@ -158,7 +159,12 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
         "the refused save wrote nothing"
     );
     let saved = editor
-        .save_release_edit(ignored, bae_import::GonePick::Refuse, bae_import::LostTrackData::Accept)
+        .save_release_edit(
+            ignored,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Accept,
+            None,
+        )
         .await
         .unwrap();
     assert!(!saved.changed());
@@ -233,7 +239,12 @@ async fn saving_a_line_with_no_audio_replaces_its_tracks_with_one_track_for_its_
 
     let ignored = form.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
     let saved = editor
-        .save_release_edit(ignored, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            ignored,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .expect("save the form");
     assert!(!saved.changed(), "the saved form opens on what the save wrote");
@@ -289,6 +300,7 @@ async fn a_save_that_deletes_a_rated_track_needs_the_person_to_accept_it() {
             unbound.clone(),
             bae_import::GonePick::Refuse,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .expect_err("the save deletes a rated track");
@@ -297,7 +309,12 @@ async fn a_save_that_deletes_a_rated_track_needs_the_person_to_accept_it() {
     assert_eq!(tracks.len(), 3, "the refused save wrote nothing");
 
     editor
-        .save_release_edit(unbound, bae_import::GonePick::Refuse, bae_import::LostTrackData::Accept)
+        .save_release_edit(
+            unbound,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Accept,
+            None,
+        )
         .await
         .expect("the person accepted losing the track's data");
     let tracks = library.records().get_tracks_for_release(&imported.release_id).await.unwrap();
@@ -332,7 +349,12 @@ async fn the_added_track_takes_the_title_the_person_types() {
     assert_eq!(table_rows(&draft).len(), 1);
 
     editor
-        .save_release_edit(ignored, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            ignored,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap();
     let tracks = library.records().get_tracks_for_release(&imported.release_id).await.unwrap();

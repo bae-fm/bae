@@ -95,6 +95,11 @@ extension ShotScene {
             editable: false
         ),
         editorScene(
+            "mac.component.release-editor.save-waiting-on-musicbrainz",
+            actionRow: .saving(saveRow(changed: true, saveWaits: true)),
+            editable: false
+        ),
+        editorScene(
             "mac.component.release-editor.save-album-picker-open",
             actionRow: .saving(saveRow(changed: false)),
             openAlbum: true
@@ -109,19 +114,23 @@ extension ShotScene {
     static func saveRow(
         changed: Bool,
         reading: String? = nil,
-        applying: (any CatalogApplySource)? = nil
+        applying: (any CatalogApplySource)? = nil,
+        saveWaits: Bool = false
     ) -> ReleaseSaveRow {
         ReleaseSaveRow(
             controls: {
                 ReleaseEditControls(
                     changed: changed,
-                    isBusy: reading != nil || applying != nil,
+                    isBusy: reading != nil || applying != nil || saveWaits,
                     reading: reading,
+                    saveWaits: saveWaits,
+                    onStopSave: {},
                     onCancel: {},
                     onSave: {}
                 )
             },
             applying: { applying.map { CatalogApplying(apply: $0) } },
+            saveWaits: { saveWaits },
             notice: { nil }
         )
     }

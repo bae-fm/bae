@@ -29,6 +29,7 @@ async fn a_save_returns_the_form_opened_on_what_it_saved() {
             titled(form, "Saved Title"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .unwrap();
@@ -40,6 +41,7 @@ async fn a_save_returns_the_form_opened_on_what_it_saved() {
             titled(saved, "Saved Again"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .unwrap();
@@ -113,6 +115,7 @@ async fn opening_again_reads_the_release_as_it_is() {
             titled(other, "Written Elsewhere"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .unwrap();
@@ -391,7 +394,12 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
 
     // The save writes the credit the editor shows.
     editor
-        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            form,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .expect("the form saves");
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();

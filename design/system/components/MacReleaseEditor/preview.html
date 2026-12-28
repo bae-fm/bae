@@ -47,6 +47,7 @@
     W('Save, changed', editor({ actions: 'save', changed: true })),
     W('Save, reading a file', editor({ actions: 'save', changed: true, reading: 'Reading Northbound (2019 rip).flac…' })),
     W('Save, MusicBrainz busy', editor({ actions: 'save', applying: 'MusicBrainz is busy. Waiting…' })),
+    W('Save, waiting on MusicBrainz', editor({ actions: 'save', changed: true, saveWaiting: 'MusicBrainz is busy. Waiting…' })),
     W('Save, album picker open', editor({ actions: 'save', albumOpen: true })),
     W('Save, data from Discogs', editor({ actions: 'save', records: 'MusicBrainz,Discogs', discogsNotice: true }))));
 </script>

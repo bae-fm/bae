@@ -550,6 +550,32 @@ async fn applying_says_musicbrainz_is_busy(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn saving_says_musicbrainz_is_busy(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|_, _| Err(BridgeError::internal("The stopped save wrote")))
+    })
+    .await;
+    editor.retitle("Saved title");
+    editor.window.app.host.line.hold("save_release_edit");
+    editor.press_answering("Save", SAVE, 1);
+
+    let editing = editor.editing.clone();
+    editor.window.app.counted(WorkBudget::discrete("The save finds MusicBrainz busy"), |_| {
+        editing.publish_save_wait(true)
+    });
+    assert_eq!(editor.spinners(), 1);
+    assert!(editor.paints("MusicBrainz is busy. Waiting…"));
+
+    // The stopped save answers, and the row takes its end.
+    editor.press_answering("Cancel the waiting save", CANCEL, 2);
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.calls("release_save.stop").len(), 1);
+    assert!(!editor.paints("MusicBrainz is busy"));
+    assert!(editor.is_open() && editor.field_reads("Saved title"));
+    editor.finish();
+}
+
+#[gpui::test]
 async fn saving_shows_no_spinner(_cx: &mut TestAppContext) {
     let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
         editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone())))

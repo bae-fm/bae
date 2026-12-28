@@ -66,6 +66,8 @@ struct Row {
     reading: bool,
     /// A picked release is being read while MusicBrainz is busy.
     applying: bool,
+    /// A save waits on a busy MusicBrainz.
+    waiting: bool,
 }
 
 const IMPORT: Row = Row {
@@ -82,11 +84,12 @@ const IMPORT: Row = Row {
     changed: false,
     reading: false,
     applying: false,
+    waiting: false,
 };
 
 const SAVE: Row = Row { saves: true, ..IMPORT };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
     component("gpui.component.release-editor.import", |w, cx| draw(IMPORT, w, cx)),
     component("gpui.component.release-editor.two-labels", |w, cx| {
         draw(Row { two_labels: true, ..IMPORT }, w, cx)
@@ -121,6 +124,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     }),
     component("gpui.component.release-editor.save-musicbrainz-busy", |w, cx| {
         draw(Row { applying: true, ..SAVE }, w, cx)
+    }),
+    component("gpui.component.release-editor.save-waiting-on-musicbrainz", |w, cx| {
+        draw(Row { changed: true, waiting: true, ..SAVE }, w, cx)
     }),
     component("gpui.component.release-editor.save-album-picker-open", |w, cx| draw(SAVE, w, cx)),
     component("gpui.component.release-editor.save-data-from-discogs", |w, cx| {
@@ -332,11 +338,13 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
                 changed: row.changed,
                 cancel: Rc::new(|_, _| {}),
                 save: Rc::new(|_, _| {}),
+                stop: row.waiting.then(|| Rc::new(|_: &mut Window, _: &mut App| {}) as _),
             },
             command: match reading {
                 None if row.applying => {
                     ReleaseFormCommand::Applying(BridgeCatalogApplyStep::MusicBrainzBusy)
                 }
+                None if row.waiting => ReleaseFormCommand::Waiting,
                 None => ReleaseFormCommand::Idle,
                 reading => ReleaseFormCommand::Running { reading },
             },
@@ -478,7 +486,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         let content = content(row);
         let mut editor = GpuiReleaseEditor::new(setup, commands(), content, window, cx);
         editor.set_search(search, cx);
-        if row.reading || row.applying {
+        if row.reading || row.applying || row.waiting {
             editor.set_editable(false, window, cx);
         }
         editor

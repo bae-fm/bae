@@ -23,6 +23,8 @@ pub mod live_reads;
 mod oauth;
 mod operation_runtime;
 pub mod reads;
+#[cfg(desktop)]
+mod release_save;
 mod screens;
 mod setup_state;
 #[cfg(test)]
@@ -37,6 +39,8 @@ pub use catalog_apply::{catalog_apply_steps, BridgeCatalogApply, CatalogApplySte
 pub use detail::DetailValue;
 pub use oauth::{BridgeDropboxAccess, BridgeOAuthAccess};
 pub use operation_runtime::{OperationRuntime, PullRuntime};
+#[cfg(desktop)]
+pub use release_save::{BridgeReleaseSave, ReleaseSaveWaitSubscription};
 pub use screens::PulledRead;
 pub use setup_state::{SetupStateWatch, SetupStateWriter, SetupStates};
 pub use types::*;

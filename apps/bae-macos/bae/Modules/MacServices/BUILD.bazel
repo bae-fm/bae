@@ -74,6 +74,7 @@ bae_swift_library(
         "PreviewData+Formats.swift",
         "RatingSystemsStore.swift",
         "ReleaseGroup.swift",
+        "ReleaseSaveSource.swift",
         "ReleaseSelectionFailure.swift",
         "SettingsNavigation.swift",
         "Signals.swift",

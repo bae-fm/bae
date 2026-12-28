@@ -13,20 +13,29 @@ forward! {
         /// (`BridgeErrorCategory::ReleaseChangedSinceOpened`), or, unless
         /// `accepts_track_data_loss`, when the save deletes a track that has
         /// a rating, a play or a playlist entry
-        /// (`BridgeErrorCategory::TrackDataWouldBeLost`).
+        /// (`BridgeErrorCategory::TrackDataWouldBeLost`). While the save looks
+        /// up the people it creates, `save` hears of a busy MusicBrainz and
+        /// can stop it, which fails as cancelled, writing nothing.
         fn save_release_edit(
             form: std::sync::Arc<BridgeReleaseEditForm>,
             accepts_track_data_loss: bool,
+            save: Option<std::sync::Arc<bae_bridge_shared::BridgeReleaseSave>>,
         ) -> crate::BridgeReleaseEditSaved {
             let lost = if accepts_track_data_loss {
                 bae_import::LostTrackData::Accept
             } else {
                 bae_import::LostTrackData::Refuse
             };
+            let wait = save.map(|save| save.wait());
             let saved = this
                 .library
                 .release_editor()
-                .save_release_edit(form.inner.clone(), bae_import::GonePick::Unpick, lost)
+                .save_release_edit(
+                    form.inner.clone(),
+                    bae_import::GonePick::Unpick,
+                    lost,
+                    wait.as_ref(),
+                )
                 .await?;
             let album_id = saved.opened.album_id.clone();
             Ok(crate::BridgeReleaseEditSaved { album_id, form: BridgeReleaseEditForm::of(saved) })
@@ -95,6 +104,23 @@ impl BridgeEditing {
     /// `apply_release_edit_catalog`.
     pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
         bae_bridge_shared::BridgeCatalogApply::new(self.library.import().new_catalog_apply())
+    }
+
+    /// A new object that follows one save of the form. The app subscribes to
+    /// its wait, then passes it as `save` to `save_release_edit`.
+    pub fn release_save(&self) -> std::sync::Arc<bae_bridge_shared::BridgeReleaseSave> {
+        bae_bridge_shared::BridgeReleaseSave::new(self.library.release_editor().new_release_save())
+    }
+
+    /// Whether `save` waits on a busy MusicBrainz, now and as it changes.
+    pub fn subscribe_release_save_wait(
+        &self,
+        save: std::sync::Arc<bae_bridge_shared::BridgeReleaseSave>,
+    ) -> std::sync::Arc<bae_bridge_shared::ReleaseSaveWaitSubscription> {
+        bae_bridge_shared::ReleaseSaveWaitSubscription::new(
+            self.library.release_editor().subscribe_release_save_wait(save.wait().id()),
+            self.runtime.pulls(),
+        )
     }
 
     /// The network read `apply` waits on, now and as it changes; `None`

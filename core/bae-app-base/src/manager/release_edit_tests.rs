@@ -42,7 +42,12 @@ async fn reidentify(
         .await
         .unwrap();
     editor
-        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            form,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap();
 }
@@ -254,6 +259,7 @@ async fn a_release_keeps_its_discogs_page_until_its_values_are_replaced() {
             form,
             bae_import::GonePick::Refuse,
             bae_import::LostTrackData::Refuse,
+            None,
         )
     };
     let mut form = editor.open_release_edit(&release.id).await.unwrap();
@@ -533,7 +539,12 @@ async fn saving_moves_the_release_to_the_album_its_records_or_the_person_name() 
         }
     );
     editor
-        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            form,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -588,7 +599,12 @@ async fn two_forms_on_one_release_keep_their_own_apply_and_pick() {
     );
     assert_eq!(third.opened, pane.opened);
     editor
-        .save_release_edit(sheet, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            sheet,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap();
 
@@ -628,6 +644,7 @@ async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
             titled(first, "Saved First"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .unwrap();
@@ -636,6 +653,7 @@ async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
             titled(second, "Saved Second"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .expect_err("the release changed after the second form opened");
@@ -654,6 +672,7 @@ async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
             titled(first, "Saved Again"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .expect("a save returns the form opened on what it saved");
@@ -670,7 +689,8 @@ async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
         .save_release_edit(
             titled(opened_before_write, "Saved Over It"),
             bae_import::GonePick::Unpick,
-            bae_import::LostTrackData::Refuse
+            bae_import::LostTrackData::Refuse,
+            None
         )
         .await
         .is_err());
@@ -682,6 +702,7 @@ async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
             titled(fresh, "Saved Fresh"),
             bae_import::GonePick::Unpick,
             bae_import::LostTrackData::Refuse,
+            None,
         )
         .await
         .unwrap();
@@ -761,7 +782,8 @@ async fn a_form_holds_each_change_until_its_save() {
             .save_release_edit(
                 form.clone(),
                 bae_import::GonePick::Unpick,
-                bae_import::LostTrackData::Refuse
+                bae_import::LostTrackData::Refuse,
+                None
             )
             .await
             .is_err(),
@@ -775,7 +797,12 @@ async fn a_form_holds_each_change_until_its_save() {
     assert!(!reopened.changed());
 
     let mut form = editor
-        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
+        .save_release_edit(
+            form,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(library_titles(manager).await[1], "Renamed Track");

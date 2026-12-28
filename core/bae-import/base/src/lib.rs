@@ -36,6 +36,7 @@ pub mod pane;
 pub mod probe;
 pub mod reading_draft;
 pub mod release_candidate;
+pub mod release_save;
 pub mod rip_reading;
 pub mod session;
 #[cfg(any(test, feature = "test-utils"))]
@@ -80,6 +81,7 @@ pub use mapping::mapping_tracks;
 pub use mapping::{
     file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
+pub use release_save::{ReleaseSaveId, ReleaseSaveWait};
 pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 pub use track_table::{
     MappingContainer, SheetBound, SheetGroup, SheetLine, SheetLineChoices, SheetLines,

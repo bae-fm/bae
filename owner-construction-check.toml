@@ -977,6 +977,8 @@ task_types = [
     # drops.
     "bae_bridge_shared::cancellation::BridgeCancellation",
     "bae_bridge_shared::cancellation::CancelOnDrop",
+    # One save of the release editor, which the app may stop while it waits.
+    "bae_bridge_shared::release_save::BridgeReleaseSave",
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
     "bae_bridge_shared::lists::view::ListView",
@@ -1357,6 +1359,7 @@ task_types = [
     "bae_bridge_import::screens::CandidateSearchSourcesSubscription",
     "bae_bridge_import::screens::CandidateRuntimeSubscription",
     "bae_bridge_shared::catalog_apply::CatalogApplyStepSubscription",
+    "bae_bridge_shared::release_save::ReleaseSaveWaitSubscription",
     "bae_bridge_playback::screens::CastPickerListsNothingSubscription",
     "bae_bridge_playback::screens::CastReceiversSubscription",
     "bae_bridge_settings::screens::ConfigSubscription",
@@ -1492,6 +1495,8 @@ task_types = [
     # while one read runs.
     "bae_import::release_reads::apply_step_writes::StartedStep",
     "bae_import::release_reads::apply_step_writes::RunningStep",
+    # The row that says one release editor's save waits, while its people are looked up.
+    "bae_import::release_reads::save_wait_writes::SaveWaitRow",
     # One operation's view of the catalogs.
     "bae_catalogs::providers::CatalogSession",
     # One file stream's shared buffer, and the fetch that fills one read.
@@ -1651,6 +1656,8 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
+# The wait of one save of the release editor, which the save's call keeps while it runs.
+"bae_import_base::release_save::ReleaseSaveWait" = "bae_bridge_shared::release_save::BridgeReleaseSave"
 # A watch that keeps one receiver connection's waits ending as casting closes.
 "bae_cast::airplay::receiver_socket::ReceiverWatch" = "bae_cast::airplay::receiver_socket::ReceiverStop"
 # A guard counts one outstanding GPUI answer while its request runs.
@@ -1907,6 +1914,9 @@ task_types = [
 # the call takes the cancel's signal with the guard that sends it when the
 # call's future drops.
 "bae-bridge/shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
+# The app makes a save object for each save of the release editor, which stops the save while
+# it looks people up.
+"bae-bridge/shared/src/release_save.rs" = ["BridgeReleaseSave::new"]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
 "bae-bridge/shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
@@ -3299,6 +3309,15 @@ homes = [
     "core/bae-import/tables/src/catalog_apply_steps.sql",
 ]
 tables = ["import_catalog_apply_step"]
+
+[[database.domains]]
+name = "release save waits"
+owner = "bae_import_tables::ImportTables"
+homes = [
+    "core/bae-import/tables/src/release_save_waits.rs",
+    "core/bae-import/tables/src/release_save_waits.sql",
+]
+tables = ["import_release_save_wait"]
 
 [[database.domains]]
 name = "credit resolutions"
