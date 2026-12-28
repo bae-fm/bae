@@ -784,8 +784,9 @@ impl LibrarySessionHandle for FakeAppHandle {
         buffered
     }
 
-    fn tell_device_time_zone(&self, _: DeviceTimeZone) -> Result<(), BridgeError> {
-        self.settings.line.record(&RecordedCall::new("set_local_time_zone", ""))
+    fn tell_device_time_zone(&self, zone: DeviceTimeZone) -> Result<(), BridgeError> {
+        let zone = format!("{:?}", zone.snapshot());
+        self.settings.line.record(&RecordedCall::new("set_local_time_zone", &zone))
     }
 
     async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {

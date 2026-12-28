@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::strings::DesktopTimeZone;
 use bae_gpui_fake_core::FakeBridgeHost;
 use gpui::TestAppContext;
 
@@ -22,6 +23,8 @@ async fn each_playback_read_opens_once_and_ends_before_library_close(_cx: &mut T
     ];
     let calls = line.calls();
     let zone = calls.iter().position(|call| call.name == "set_local_time_zone").unwrap();
+    let computer = DesktopTimeZone::try_system().ok();
+    assert_eq!(calls[zone].arguments, format!("{computer:?}"), "core gets this computer's zone");
     let reads = line.snapshot().open_reads;
     for name in subscriptions {
         assert_eq!(line.call_count(name), 1, "{name}");
