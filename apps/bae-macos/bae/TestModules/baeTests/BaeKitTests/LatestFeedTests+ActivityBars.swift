@@ -212,10 +212,10 @@ extension LatestFeedTests {
             ),
             from: handle
         )
-        try await Wait.until { store.syncingBarFailed }
+        try await Wait.until { store.barFailed(.syncingChanges) }
 
         deliver(.syncingChanges, .uncounted, from: handle)
-        try await Wait.until { !store.syncingBarFailed }
+        try await Wait.until { !store.barFailed(.syncingChanges) }
         #expect(shown.last == nil)
         #expect(store.error == nil)
     }

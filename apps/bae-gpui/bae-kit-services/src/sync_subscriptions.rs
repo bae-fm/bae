@@ -15,7 +15,7 @@ use crate::{
     SyncActivityRead, SyncActivityStore, SyncStatusStore,
 };
 
-/// The sync reads and the transfer lines' bars that the open library's handle gives.
+/// The sync reads and the Activity lines' bars that the open library's handle gives.
 pub struct SyncSources<F: FastStream<Change = BridgeFastValueChange>> {
     pub status: Arc<PulledValues<BridgeSyncStatusSnapshot>>,
     pub indicator: Arc<PulledValues<BridgeSyncIndicator>>,

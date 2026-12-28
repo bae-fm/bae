@@ -44,7 +44,7 @@ extension ShotScene {
             } transfers: {
                 IosTransferLine(
                     label: localizedCoreString("core.activity.syncing"),
-                    progress: .indeterminate
+                    progress: .followed(bar: transferBar(nil))
                 )
                 transfer(
                     "core.activity.uploading",

@@ -97,8 +97,8 @@ class LatestStream<V : Any> private constructor(
 
     /**
      * Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key.
-     * A key whose value tells a failed read, or that it has no value, holds nothing. [onKey] hears each changed key, with the failed read
-     * its value tells, or null.
+     * A key whose value tells a failed read, or that it has no value, holds nothing. [onKey] hears each changed
+     * key, with the failed read its value tells, or null.
      */
     private fun take(
         changes: List<Pair<ByteArray, Any?>>,

@@ -50,9 +50,11 @@ public final class SyncActivityStore {
     /// Why a read couldn't be read, until it is read again.
     public var error: DisplayError? { failures.first }
 
-    /// Whether the Syncing changes line's bar failed to read, until it is
-    /// read again: the line draws no share and no moving bar meanwhile.
-    public var syncingBarFailed: Bool { failures.failed(.syncingBar) }
+    /// Whether `line`'s bar failed to read, until it is read again: the line
+    /// draws no share and no moving bar meanwhile.
+    public func barFailed(_ line: BridgeActivityLine) -> Bool {
+        failures.failed(Self.barRead(line))
+    }
 
     /// `bars` holds the share of each line's bar a preview shows.
     public init(

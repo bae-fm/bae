@@ -186,7 +186,7 @@ private struct IosActivitySheet: View {
         if store.syncing {
             IosTransferLine(
                 label: localizedCoreString("core.activity.syncing"),
-                progress: store.syncingBarFailed
+                progress: store.barFailed(.syncingChanges)
                     ? .unread : .followed(bar: store.bar(.syncingChanges))
             )
         }
@@ -195,7 +195,7 @@ private struct IosActivitySheet: View {
                 label: localizedCoreString("core.activity.uploading"),
                 progress: .counted(
                     count: uploads.wait?.text ?? uploads.batch.text,
-                    bar: store.bar(.uploads),
+                    bar: store.barFailed(.uploads) ? nil : store.bar(.uploads),
                     pause: nil
                 )
             )
@@ -205,7 +205,7 @@ private struct IosActivitySheet: View {
                 label: localizedCoreString("core.activity.pinning"),
                 progress: .counted(
                     count: pins.wait?.text ?? pins.batch.text,
-                    bar: store.bar(.pins),
+                    bar: store.barFailed(.pins) ? nil : store.bar(.pins),
                     pause: IosTransferPause(paused: pins.paused) {
                         messages.perform("set downloads paused") {
                             try await downloads.setDownloadsPaused(!pins.paused)

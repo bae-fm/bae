@@ -309,7 +309,7 @@ impl CommonSubscriptions {
         let activity_bars = sync_activity_store.feed_bars(
             sync.bars.clone(),
             reporter.clone(),
-            move |error| bars_failed("Read the transfer lines' bars", error),
+            move |error| bars_failed("Read the Activity lines' bars", error),
             cx,
         );
         let upload_failed = failures.0.clone();

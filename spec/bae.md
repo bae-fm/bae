@@ -8214,9 +8214,10 @@ apps a failed read of the bar of a transfer line or of Syncing changes stays
 listed until bae reads that line's bar again, whatever the other lines' bars
 do. Android does the same for the Uploading, Pinning and Syncing changes lines,
 and lists no failed read for Moving to This Mac, a line a phone does not
-have. bae draws no bar for a line whose last read
-failed, even while the line's transfers progress, until it reads that line
-again (§9.2). A file that can't move shows where the person can retry or cancel
+have. A line whose bar's last read failed shows no
+share of it, even while the line's transfers progress, until bae reads that
+line again (§9.2): an empty track on the Mac, iPhone, Windows and Linux, and no
+bar on Android. A file that can't move shows where the person can retry or cancel
 it, on its release in Storage Manager, and a change that can't go out shows in
 its change box, which offers *Dismiss* once the change has ended and no retry,
 never in the panel. Nothing in the panel retries. A row shows no error:

@@ -183,5 +183,5 @@ fn a_failed_pull_of_the_bars_is_a_reported_bug(cx: &mut TestAppContext) {
     cx.run_until_parked();
 
     let sent = format!("The feed answered an error ({})", std::any::type_name::<BridgeError>());
-    assert_eq!(reporter.reports(), [("Read the transfer lines' bars".to_owned(), sent)]);
+    assert_eq!(reporter.reports(), [("Read the Activity lines' bars".to_owned(), sent)]);
 }

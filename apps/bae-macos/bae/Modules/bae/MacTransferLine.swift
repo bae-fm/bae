@@ -34,8 +34,6 @@ struct MacTransferLine: View {
         case followedOrMoving(LatestSource<Double>)
         /// A share that changes only as the line's count does.
         case share(Double)
-        /// The moving bar, of a line with no share to show.
-        case moving
     }
 
     let title: String
@@ -72,9 +70,6 @@ struct MacTransferLine: View {
                     .accessibilityLabel(title)
             case .share(let share):
                 ProgressTrackBar(progress: share)
-                    .accessibilityLabel(title)
-            case .moving:
-                ProgressTrackBar(progress: nil)
                     .accessibilityLabel(title)
             }
         }

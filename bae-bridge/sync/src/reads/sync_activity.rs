@@ -138,7 +138,8 @@ coven::fragment!(
 // files queued to upload since none had any, a release done once every file
 // is stored and none is queued, with what holds the upload queue back and
 // whether the person paused it. A cover, artist picture or avatar belongs to
-// no release and counts in no line.
+// no release: it adds nothing to this line, and shows under Syncing changes,
+// whose bar counts it.
 coven::read!(
     UploadingLineShown { paused: bool }
     record Option<BridgeUploadQueueActivity> {

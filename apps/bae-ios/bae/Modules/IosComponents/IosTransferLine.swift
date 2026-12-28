@@ -20,8 +20,6 @@ public struct IosTransferPause {
 
 /// How far a transfer has come.
 public enum IosTransferProgress {
-    /// Work with no count and no share: a moving bar and no Pause.
-    case indeterminate
     /// Work with no count, such as syncing: a bar filled to the share the
     /// stream gives, which moves while it gives none, and no Pause.
     case followed(bar: LatestSource<Double>)
@@ -29,8 +27,9 @@ public enum IosTransferProgress {
     case unread
     /// A batch: its count, a bar filled to the share of its bytes done,
     /// which follows each value of the stream, and Pause or Resume when
-    /// the queue can pause.
-    case counted(count: String, bar: LatestSource<Double>, pause: IosTransferPause?)
+    /// the queue can pause. With no `bar`, as after its read failed, the
+    /// track is empty.
+    case counted(count: String, bar: LatestSource<Double>?, pause: IosTransferPause?)
     /// A batch whose bar is a share that changes only as its count does:
     /// its count, that share, and no Pause.
     case tallied(count: String, share: Double)
@@ -140,7 +139,7 @@ public struct IosTransferLine: View {
     /// The count at the end of the words; nil for a transfer with none.
     private var count: String? {
         switch progress {
-        case .indeterminate, .followed, .unread: nil
+        case .followed, .unread: nil
         case .counted(let count, _, _), .tallied(let count, _): count
         }
     }
@@ -148,7 +147,7 @@ public struct IosTransferLine: View {
     /// The queue's Pause or Resume; nil for a transfer that cannot pause.
     private var pause: IosTransferPause? {
         switch progress {
-        case .indeterminate, .followed, .unread, .tallied: nil
+        case .followed, .unread, .tallied: nil
         case .counted(_, _, let pause): pause
         }
     }
@@ -156,8 +155,9 @@ public struct IosTransferLine: View {
     /// The stream the bar follows; nil for a bar with none.
     private var stream: LatestSource<Double>? {
         switch progress {
-        case .indeterminate, .unread, .tallied: nil
-        case .followed(let bar), .counted(_, let bar, _): bar
+        case .unread, .tallied: nil
+        case .followed(let bar): bar
+        case .counted(_, let bar, _): bar
         }
     }
 
@@ -165,7 +165,8 @@ public struct IosTransferLine: View {
     /// moving bar.
     private var share: Double? {
         switch progress {
-        case .indeterminate, .followed, .counted: nil
+        case .followed: nil
+        case .counted(_, let bar, _): bar == nil ? 0 : nil
         case .unread: 0
         case .tallied(_, let share): share
         }

@@ -208,7 +208,7 @@ private struct TransferRows: View {
                     queue: nil,
                     // A failed read of the bar leaves the track empty, as it
                     // does a queue's line.
-                    bar: store.syncingBarFailed
+                    bar: store.barFailed(.syncingChanges)
                         ? .share(0)
                         : .followedOrMoving(store.bar(.syncingChanges))
                 )
