@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite,
     BridgeSaveQuality, BridgeSettings, BridgeTransfers,
 };
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 use gpui::{Context, EventEmitter};
 
 /// The calls [`Outputs`] makes on the export queue and the save formats.
@@ -136,17 +136,13 @@ impl OutputCalls for AppHandleOutputs {
     }
 
     fn subscribe_save_preset(&self, id: String) -> Arc<PulledValues<Option<BridgeSavePreset>>> {
-        let source = self.settings.subscribe_save_preset(id);
-        let cancel = source.clone();
-        PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
+        pulled!(self.settings.subscribe_save_preset(id))
     }
 
     fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead {
         let source = self.settings.subscribe_save_choice(selected);
-        let read = source.clone();
-        let cancel = source.clone();
         SaveChoiceRead {
-            values: PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()),
+            values: pulled!(source.clone()),
             select: Box::new(move |id| source.select(id)),
         }
     }
