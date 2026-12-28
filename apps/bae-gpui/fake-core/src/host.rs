@@ -304,8 +304,9 @@ pub struct FakeLibrary {
     pub upcoming_given: FakeUpcoming,
     /// What each other write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
-    /// The error with which core refuses to queue a pin.
-    pub pin_refusal: Option<BridgeError>,
+    /// What each command of the download queue answers: a pin, an unpin, a pause, a cancel and a
+    /// retry. Without it such a command fails the test.
+    pub download_write: Option<Result<(), BridgeError>>,
     /// Whether each release an unpin names stopped offering it before core's write, so the
     /// unpin runs on none.
     pub unpin_runs_on_nothing: bool,
@@ -443,7 +444,7 @@ impl FakeLibrary {
             playlist_create: None,
             upcoming_given: FakeUpcoming::default(),
             playlist_write: None,
-            pin_refusal: None,
+            download_write: None,
             unpin_runs_on_nothing: false,
             up_next: Ok(Vec::new()),
             repeat_mode: BridgeRepeatMode::Off,

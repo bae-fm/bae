@@ -43,7 +43,7 @@ pub fn nothing_to_play() -> FakeLibrary {
 pub fn pin_fails() -> FakeLibrary {
     let mut library = grid();
     library.albums.page = Some(Arc::new(album::page()));
-    library.pin_refusal = Some(unreachable_cloud());
+    library.download_write = Some(Err(unreachable_cloud()));
     library.storage = Some(Arc::new(|storage: &mut FakeStorage| {
         let state = BridgeReleaseStorageState::InStorage { pinned: false };
         storage.release_band = Some(album::storage::resting(state));

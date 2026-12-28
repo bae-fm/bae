@@ -85,7 +85,9 @@ impl InspectorTest {
     pub(super) async fn open(value: BridgeStorageInspector) -> Self {
         let mut app = FakeApp::open(bae_gpui_fake_core::FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
-        let library = Arc::new(FakeLibrary::new("storage"));
+        let mut library = FakeLibrary::new("storage");
+        library.download_write = Some(Ok(()));
+        let library = Arc::new(library);
         let handle = app.host.prepared(library).open(false).expect("the fake library opens");
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = vec![storage_row(RELEASE)];

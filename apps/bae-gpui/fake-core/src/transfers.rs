@@ -106,17 +106,17 @@ impl FakeAppHandleDownloads {
     pub(super) fn new(settings: Arc<FakeSettings>) -> Self {
         Self { settings }
     }
+
+    /// A command of the download queue named `name`, which answers as the test said.
+    async fn command(&self, name: &str, arguments: &str) -> Result<(), BridgeError> {
+        let answer = &self.settings.library.download_write;
+        self.settings.line.write_answer(name, arguments, answer).await
+    }
 }
 
 impl Downloads for FakeAppHandleDownloads {
     async fn queue_pins(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
-        let refusal = self.settings.library.pin_refusal.clone();
-        self.settings
-            .line
-            .write("queue_pin_releases", &format!("{release_ids:?}"), || {
-                refusal.map_or(Ok(()), Err)
-            })
-            .await
+        self.command("queue_pin_releases", &format!("{release_ids:?}")).await
     }
 
     async fn unpin_releases(
@@ -126,28 +126,29 @@ impl Downloads for FakeAppHandleDownloads {
         let asked = format!("{release_ids:?}");
         let nothing = self.settings.library.unpin_runs_on_nothing;
         let unpinned = if nothing { Vec::new() } else { release_ids };
-        self.settings.line.write("unpin_releases", &asked, || Ok(unpinned)).await
+        self.command("unpin_releases", &asked).await.map(|()| unpinned)
     }
 
     async fn set_downloads_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
-        self.settings
-            .line
-            .write("set_downloads_paused", &paused.to_string(), || {
-                self.settings.library.download_counts.lock().unwrap().change(|counts| {
-                    counts.wait = paused.then_some(BridgeQueueWait::Paused);
-                    counts.paused = paused;
-                    Ok(())
-                })
+        let (line, library) = (&self.settings.line, &self.settings.library);
+        let arguments = paused.to_string();
+        line.write("set_downloads_paused", &arguments, || {
+            line.supplied("set_downloads_paused", &arguments, &library.download_write)?;
+            library.download_counts.lock().unwrap().change(|counts| {
+                counts.wait = paused.then_some(BridgeQueueWait::Paused);
+                counts.paused = paused;
+                Ok(())
             })
-            .await
+        })
+        .await
     }
 
     async fn cancel_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
-        self.settings.line.write("cancel_download", &release_id, || Ok(())).await
+        self.command("cancel_download", &release_id).await
     }
 
     async fn retry_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
-        self.settings.line.write("retry_download", &release_id, || Ok(())).await
+        self.command("retry_download", &release_id).await
     }
 
     async fn set_ask_before_unpinning(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {

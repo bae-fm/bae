@@ -11,7 +11,7 @@ use crate::grid_fixture::Albums;
 #[gpui::test]
 async fn closing_the_page_leaves_the_pin_queuing(_cx: &mut TestAppContext) {
     let mut stage = PageStage::open(Albums::flat(6), |library| {
-        library.pin_refusal = Some(BridgeError::config("Test pin refusal"));
+        library.download_write = Some(Err(BridgeError::config("Test pin refusal")));
     })
     .await;
     stage.open_page(4, &page(4, &["release-4"], "release-4"));

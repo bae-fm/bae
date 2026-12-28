@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_fake_core::{FakeBridgeHost, FakeSync};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSync};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
     load_error::LoadError,
@@ -75,7 +75,9 @@ impl Activity {
     /// The button over a library that is up to date, or over one whose switch to another library
     /// failed with `load`.
     async fn open(load: Option<LoadError>) -> Self {
-        let host = Arc::new(FakeBridgeHost::device_with_a_library());
+        let mut library = FakeLibrary::new("library-1");
+        library.download_write = Some(Ok(()));
+        let host = Arc::new(FakeBridgeHost::with_library(library));
         // The window's app answers on the library's line, so that it settles the pause calls.
         let mut screen = FakeBridgeHost::empty_device();
         screen.line = host.line.clone();

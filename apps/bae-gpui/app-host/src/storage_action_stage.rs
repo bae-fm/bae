@@ -161,6 +161,7 @@ impl Actions {
         let line = stage.app.host.line.clone();
         let mut library = FakeLibrary::new("actions");
         seed_formats(&mut library);
+        library.download_write = Some(Ok(()));
         let mut release_editor = FakeReleaseEditor::new(line);
         script(&mut library, &mut release_editor);
         let handle = stage.app.host.prepared(Arc::new(library)).open(false).unwrap();

@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, StorageQueues};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, TickingLabel};
-use bae_gpui_fake_core::{FakeAppHandle, FakeBridgeHost, FakeDownloads, FakeOutbox};
+use bae_gpui_fake_core::{FakeAppHandle, FakeBridgeHost, FakeDownloads, FakeLibrary, FakeOutbox};
 use bae_gpui_services::{
     desktop_services::DesktopServices, output_store::OutputStore, outputs::Outputs,
 };
@@ -48,7 +48,9 @@ struct Footer {
 impl Footer {
     /// A footer over `queues`, whose pauses reach a fake library of its own.
     async fn open(queues: StorageQueues) -> Self {
-        let host = Arc::new(FakeBridgeHost::device_with_a_library());
+        let mut library = FakeLibrary::new("library-1");
+        library.download_write = Some(Ok(()));
+        let host = Arc::new(FakeBridgeHost::with_library(library));
         // The window's app answers on the library's line, so that it settles the pause calls.
         let mut screen = FakeBridgeHost::empty_device();
         screen.line = host.line.clone();

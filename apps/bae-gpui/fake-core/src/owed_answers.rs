@@ -443,7 +443,8 @@ impl OwedAnswers {
         self.write(name, arguments, || self.supplied(name, arguments, answer)).await
     }
 
-    fn supplied<T: Clone>(
+    /// The `answer` to the call `name` that a test supplied; a call without one fails the test.
+    pub(super) fn supplied<T: Clone>(
         &self,
         name: &str,
         arguments: &str,

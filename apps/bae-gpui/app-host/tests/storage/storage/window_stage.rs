@@ -247,7 +247,8 @@ impl WindowStage {
         let selected: BTreeSet<String> = selected.iter().map(|index| id(*index)).collect();
         let errors: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let reported = errors.clone();
-        let library = FakeLibrary::new("storage");
+        let mut library = FakeLibrary::new("storage");
+        library.download_write = Some(Ok(()));
         let save_preset = library.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(library)).open(false).unwrap();
         let count = UnansweredCount::default();
