@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::fmt;
 use std::time::SystemTime;
 
 use bae_bridge_import::{BridgePaneCommand, BridgePaneFailure};
@@ -38,18 +39,34 @@ impl DisplayError {
         Self { line, detail: None, offers_retry: true }
     }
 
+    /// Whether `error` has nothing to show: a silent [`BridgeError`], its own or a failed
+    /// open's, or a cancelled Rust task.
+    pub fn is_silent(error: &(dyn Error + 'static)) -> bool {
+        if let Some(error) = error.downcast_ref::<BridgeError>() {
+            return error.is_silent();
+        }
+        if let Some(error) = error.downcast_ref::<BridgeOpenError>() {
+            return error.error().is_silent();
+        }
+        error
+            .downcast_ref::<tokio::task::JoinError>()
+            .is_some_and(tokio::task::JoinError::is_cancelled)
+    }
+
+    /// Logs at debug level that `what` ended with an error that has nothing to show.
+    pub fn log_silent(what: &str, error: &(impl fmt::Debug + ?Sized)) {
+        tracing::debug!(error = ?error, "{what}, with nothing to show");
+    }
+
     pub fn from_error(error: &(dyn Error + 'static), strings: &Strings) -> Option<Self> {
+        if Self::is_silent(error) {
+            return None;
+        }
         if let Some(error) = error.downcast_ref::<BridgeError>() {
             return error.display_error(strings);
         }
         if let Some(error) = error.downcast_ref::<BridgeOpenError>() {
             return error.display_error(strings);
-        }
-        if error
-            .downcast_ref::<tokio::task::JoinError>()
-            .is_some_and(tokio::task::JoinError::is_cancelled)
-        {
-            return None;
         }
         Some(Self::new(error.to_string()))
     }
@@ -158,7 +175,7 @@ impl BridgeErrorDetails for BridgeError {
 
     fn log_failure(&self, what: &str) {
         if self.is_silent() {
-            tracing::debug!(error = ?self, "{what}, with nothing to show");
+            DisplayError::log_silent(what, self);
         } else {
             tracing::error!(error = ?self, "{what}");
         }

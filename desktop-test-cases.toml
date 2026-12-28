@@ -4787,6 +4787,16 @@ reason = "The Mac checks the message in the catalog, and GPUI also checks where 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::nothingToShowLogsNoError",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/display_error.rs::a_closed_librarys_call_logs_no_error",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/display_error.rs::nothing_to_show_logs_no_error",
+]
+reason = "The Mac's test takes both errors as its arguments, and each is a GPUI test of its own."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::swiftCancellationProducesNothing",
 ]
 gpui = [
@@ -5253,6 +5263,7 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/display_error.rs::a_failed_open_that_the_close_ended_logs_no_error",
     "apps/bae-macos/bae/TestModules/baeAppTests/NowPlayingBarAppTests/NowPlayingBarTests.swift::aVolumeWriteEndedByTheCloseIsNoBug",
     "apps/bae-macos/bae/TestModules/baeTests/AppServiceSubscriptionTests.swift::aPairingEndedByTheCloseIsNoBug",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::aFailureIsReportedAsABugAndShown",

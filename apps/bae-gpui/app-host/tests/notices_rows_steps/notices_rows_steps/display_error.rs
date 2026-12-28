@@ -22,19 +22,31 @@ fn failure_logs_an_error() {
 
 #[test]
 fn nothing_to_show_logs_no_error() {
+    assert_shows_nothing_and_logs_no_error(BridgeError::Cancelled);
+}
+
+#[test]
+fn a_closed_librarys_call_logs_no_error() {
+    assert_shows_nothing_and_logs_no_error(BridgeError::ShuttingDown);
+}
+
+fn assert_shows_nothing_and_logs_no_error(error: BridgeError) {
     let strings = english();
-    for error in [BridgeError::Cancelled, BridgeError::ShuttingDown] {
-        let (shown, events) = logged(|| error.failure("rename failed", &strings));
 
-        assert_eq!(shown, None);
-        let line = format!("DEBUG message=rename failed, with nothing to show;error={error:?};");
-        assert_eq!(events, [line]);
-    }
+    let (shown, events) = logged(|| error.failure("rename failed", &strings));
 
-    // The desktop's own log of a failed operation asks too, a failed open's error included.
+    assert_eq!(shown, None);
+    let line = format!("DEBUG message=rename failed, with nothing to show;error={error:?};");
+    assert_eq!(events, [line]);
+}
+
+/// The desktop's own log of a failed operation asks too, a failed open's error included.
+#[test]
+fn a_failed_open_that_the_close_ended_logs_no_error() {
     let open = BridgeOpenError::Failed { error: BridgeError::ShuttingDown };
+
     let ((), events) = logged(|| log_failure("open failed", &open));
 
-    let line = "DEBUG message=open failed, with nothing to show;error=ShuttingDown;";
+    let line = format!("DEBUG message=open failed, with nothing to show;error={open:?};");
     assert_eq!(events, [line]);
 }
