@@ -25,8 +25,8 @@ use bae_gpui_bae_kit_views::{
     focus, shot_elements::Role, view_work_counter::WindowWork, Presentations,
 };
 use bae_gpui_fake_core::{
-    fake_config, fake_seed, FakeBridgeHost, FakeImages, FakeImportList, FakeImportListFixtures,
-    FakeImportListPage, FakeImporter,
+    fake_config, fake_seed, FakeBridgeHost, FakeFilePicker, FakeImages, FakeImportList,
+    FakeImportListFixtures, FakeImportListPage, FakeImporter,
 };
 use bae_gpui_import_window::{
     GpuiImportBulk, GpuiImportSidebar, ImportCandidateCommands, ImportFilePanels,
@@ -319,7 +319,7 @@ impl SidebarStage {
                 let panels = panels.as_mut().expect("the window has panels");
                 // The session ends with this call, so a picker it opens answers as a
                 // cancelled one and reaches no desktop portal.
-                let session = FilePanelSession::default();
+                let session = FilePanelSession::new(FakeFilePicker::default().pick_path());
                 if busy.get() {
                     let other = FilePanel::directory(None);
                     let opened = panels.open(&session, other, words.read(cx), |_, _, _| {});

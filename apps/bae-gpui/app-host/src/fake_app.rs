@@ -673,8 +673,9 @@ impl FakeApp {
 
     /// Opens the content of the open library's Settings window, whose *Choose…* asks
     /// `choose_picture`, over this computer's appearance preferences, kept in `edition_config`.
-    /// A test cannot answer the system's file picker, and [`RootView::show_settings`] takes no
-    /// other one, so this window has no `CompanionRoot`: its caption does not close it.
+    /// A test holds that answer open and answers it with a picture or a failure, which the fake
+    /// computer's file picker doesn't do. [`RootView::show_settings`] takes no `ChoosePicture`,
+    /// so this window has no `CompanionRoot`: its caption does not close it.
     pub async fn open_settings_choosing(
         &mut self,
         edition_config: &std::path::Path,

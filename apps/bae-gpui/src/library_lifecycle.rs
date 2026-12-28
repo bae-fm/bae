@@ -23,6 +23,7 @@ use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
     app_error_alert::ErrorFix,
     desktop_services::DesktopServices,
+    file_panels::PickPath,
     import_folder_entry::open_targets,
     load_error::{LoadAction, LoadError},
     this_computer::ThisComputer,
@@ -420,7 +421,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) {
         self.report_unread_appearance(cx);
         self.report_unread_restore(&services, cx);
-        self.file_panels.pick_with(services.computer.pick_path.clone());
         self.lifecycle.services = Some(services);
         let request = match first {
             FirstRequest::Discover => LibraryRequest::Discover,
@@ -791,8 +791,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let (weak, sorts) = (weak.clone(), services.sorts.clone());
                 let unanswered = services.wiring.unanswered().clone();
                 let zone = services.computer.time_zone.clone();
+                let pick_path = services.computer.pick_path.clone();
                 LibrarySessionOpener::new(background.clone(), language, zone, move |session, cx| {
-                    Self::make_service(&weak, unanswered.clone(), sorts.clone(), session, cx)
+                    let (unanswered, sorts, pick_path) =
+                        (unanswered.clone(), sorts.clone(), pick_path.clone());
+                    Self::make_service(&weak, unanswered, sorts, pick_path, session, cx)
                 })
             };
             let is_current = || wanted.strong_count() != 0;
@@ -848,14 +851,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         weak: &WeakEntity<Self>,
         unanswered: UnansweredCount,
         sorts: BrowseSortPreferences,
+        pick_path: PickPath,
         session: LibrarySession<H::Handle>,
         cx: &mut App,
     ) -> Result<AppService<H::Handle>, Box<LibrarySession<H::Handle>>> {
         match weak.upgrade() {
-            Some(root) => {
-                Ok(root
-                    .update(cx, |root, cx| AppService::new(session, sorts, root, unanswered, cx)))
-            }
+            Some(root) => Ok(root.update(cx, |root, cx| {
+                AppService::new(session, sorts, pick_path, root, unanswered, cx)
+            })),
             None => Err(Box::new(session)),
         }
     }

@@ -17,7 +17,9 @@ use bae_gpui_services::{
     desktop_subscriptions::DesktopSubscriptions,
     drag_payload::DragSession,
     file_manager::OpenFolder,
-    file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
+    file_panels::{
+        FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels, PickPath,
+    },
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
     importer::ImporterWrites,
@@ -112,6 +114,7 @@ impl<H: DesktopServices> AppService<H> {
     pub(super) fn new(
         session: LibrarySession<H>,
         sorts: BrowseSortPreferences,
+        pick_path: PickPath,
         root: &super::RootView<impl LibraryBootstrapHost<Handle = H>>,
         unanswered: UnansweredCount,
         cx: &mut App,
@@ -266,7 +269,7 @@ impl<H: DesktopServices> AppService<H> {
             discogs_check,
             copy_reset_wait: None,
             held_copy_reset: None,
-            file_panel_session: FilePanelSession::default(),
+            file_panel_session: FilePanelSession::new(pick_path),
             ui_store,
             storage_manager,
             preferences,
@@ -430,7 +433,7 @@ impl<H: DesktopServices> AppService<H> {
 
     /// Ends the pickers asked for so far, which then answer as cancelled ones do.
     pub(super) fn end_file_panels(&mut self) {
-        self.file_panel_session = FilePanelSession::default();
+        self.file_panel_session.end();
     }
 
     #[cfg(any(target_os = "linux", target_os = "windows"))]

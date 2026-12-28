@@ -96,10 +96,23 @@ impl LocalizedFailure for FilePanelError {
 pub type FilePanelResult<T> = Result<Option<T>, FilePanelError>;
 type NativeResult = FilePanelResult<PathBuf>;
 
-/// After the caller drops this token, a picker asked for under it answers as a
-/// cancelled one does.
-#[derive(Default)]
-pub struct FilePanelSession(Rc<()>);
+/// The pickers asked for under one library, which `pick` shows. Once [`Self::end`]
+/// runs or the caller drops the session, they answer as cancelled ones do.
+pub struct FilePanelSession {
+    pick: PickPath,
+    live: Rc<()>,
+}
+
+impl FilePanelSession {
+    pub fn new(pick: PickPath) -> Self {
+        Self { pick, live: Rc::default() }
+    }
+
+    /// End the pickers asked for so far.
+    pub fn end(&mut self) {
+        self.live = Rc::default();
+    }
+}
 
 /// What a picker asks the person for.
 pub struct PickRequest {
@@ -127,25 +140,13 @@ pub fn pick_on_desktop(
 /// The window root keeps this service across library changes.
 pub struct FilePanels {
     window: AsyncWindowContext,
-    pick: PickPath,
     open: Rc<Cell<bool>>,
     task: Option<Task<()>>,
 }
 
 impl FilePanels {
-    /// Panels that the desktop's picker shows, until [`Self::pick_with`] gives another.
     pub fn new(window: &Window, cx: &App) -> Self {
-        Self {
-            window: window.to_async(cx),
-            pick: Rc::new(pick_on_desktop),
-            open: Rc::new(Cell::new(false)),
-            task: None,
-        }
-    }
-
-    /// Show the picker of the computer the app runs on, `pick`, from now on.
-    pub fn pick_with(&mut self, pick: PickPath) {
-        self.pick = pick;
+        Self { window: window.to_async(cx), open: Rc::new(Cell::new(false)), task: None }
     }
 
     /// The window checks this before closing from either its title bar or a shortcut.
@@ -169,7 +170,8 @@ impl FilePanels {
             return Err(FilePanelError::AlreadyOpen);
         }
 
-        let session = Rc::downgrade(&session.0);
+        let pick = session.pick.clone();
+        let session = Rc::downgrade(&session.live);
         let open = self.open.clone();
         let title = match panel.mode {
             FilePanelMode::Directory => text!(strings, Core, "ui.gpui.file_panel.choose_folder"),
@@ -180,7 +182,6 @@ impl FilePanels {
         };
         let images = text!(strings, Localizable, "Images");
         let (title, images) = (title.into_owned(), images.into_owned());
-        let pick = self.pick.clone();
         self.task = Some(self.window.spawn(async move |cx| {
             let result = answer(panel, session, &pick, title, images, cx).await;
             open.set(false);

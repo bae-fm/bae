@@ -1,4 +1,7 @@
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::{
+    os::unix::ffi::{OsStrExt, OsStringExt},
+    rc::Rc,
+};
 
 use bae_gpui_services::{
     file_panels::{linux::local_path, FilePanel, FilePanelError, FilePanelSession, FilePanels},
@@ -168,7 +171,9 @@ impl Render for Owner {
 fn desktop_picker_result_drops_replaced_library(cx: &mut gpui::TestAppContext) {
     let owner = cx.add_window(|window, cx| Owner {
         panels: FilePanels::new(window, cx),
-        session: FilePanelSession::default(),
+        session: FilePanelSession::new(Rc::new(|_, _| {
+            panic!("The picker opened for a replaced library")
+        })),
     });
     owner
         .update(cx, |owner, _, _| {
@@ -177,7 +182,7 @@ fn desktop_picker_result_drops_replaced_library(cx: &mut gpui::TestAppContext) {
                 panic!("A picker completed for a replaced library");
             })
             .unwrap();
-            owner.session = FilePanelSession::default();
+            owner.session.end();
             assert!(!owner.panels.can_close());
             assert_eq!(
                 choose(&mut owner.panels, &owner.session, None, &strings, |_, _, _| {

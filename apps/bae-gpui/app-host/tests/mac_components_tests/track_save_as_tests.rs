@@ -11,6 +11,7 @@ use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory, BridgeSaveBitDepth,
     BridgeSaveCodec,
 };
+use bae_gpui_fake_core::FakeFilePicker;
 use bae_gpui_services::file_panels::{FilePanel, FilePanelError, FilePanelSession, FilePanels};
 use gpui::TestAppContext;
 
@@ -178,7 +179,7 @@ fn ends_its_session(asked: Rc<Cell<usize>>) -> ChooseSaveFile {
         asked.set(asked.get() + 1);
         let mut panels = panels.borrow_mut();
         let panels = panels.get_or_insert_with(|| FilePanels::new(window, cx));
-        let session = FilePanelSession::default();
+        let session = FilePanelSession::new(FakeFilePicker::default().pick_path());
         Some(panels.open(&session, FilePanel::save(folder, name), &strings, answer))
     })
 }
