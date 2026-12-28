@@ -1,13 +1,14 @@
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeCreditLine,
-    BridgeCreditedName, BridgeDraftAlbum, BridgeListRows,
+    theme::GpuiWindowTheme, BridgeAlbumLine, BridgeCreditLine, BridgeCreditedName,
+    BridgeDraftAlbum, BridgeListRows,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_release_editing::{AlbumSearchServices, GpuiAlbumPicker};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext,
     IntoElement, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement,
@@ -129,7 +130,7 @@ fn picker(
         let open = Rc::new(|_| {
             let rows = || async { Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }) };
             let page = PulledValues::new(rows, || async { Ok(()) });
-            bae_gpui_bae_kit_services::album_search_rows(page, BugReports::new(Arc::new(NoBugs)))
+            bae_gpui_bae_kit_services::album_search_rows(page, panicking_bug_reports())
         });
         let services = AlbumSearchServices::new(
             open,
@@ -155,17 +156,4 @@ fn draw(filed: Filed, enabled: bool, window: &mut Window, cx: &mut App) -> AnyEl
     preview(
         div().size_full().relative().flex().items_start().pt(TOP).child(picker).child(shown_stack),
     )
-}
-
-struct NoBugs;
-
-impl bae_gpui_bae_kit::BugReporter for NoBugs {
-    fn report(&self, operation: &str, _: &str, _: &bae_gpui_bae_kit::ErrorFields) {
-        unreachable!("a shot reported a bug: {operation}");
-    }
-
-    fn report_panic(&self, operation: &str, panic: bae_gpui_bae_kit::PanicDetails<'_>) {
-        let fields = &bae_gpui_bae_kit::ErrorFields::default();
-        self.report(operation, &panic.upload_description(), fields);
-    }
 }

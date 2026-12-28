@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
     FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePlaylists, OwedAnswers, RecordedCall,
 };
-use bae_gpui_test_support::{logged, Settling};
+use bae_gpui_test_support::{logged, panicking_bug_reports, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -45,7 +45,7 @@ impl Projection {
                 LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
                 MessageBugs::new(|message| panic!("{message}")),
             ));
-            let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
+            let reporter = panicking_bug_reports();
             let cancel_failed = |error| panic!("{error}");
             LibraryProjectionStore::new(count.clone(), strings, reporter, cancel_failed, cx)
         });

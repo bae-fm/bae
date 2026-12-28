@@ -6,10 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeCandidateAction, BridgeCandidateActionGroup,
-    RecordingBugReporter,
-};
+use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeCandidateActionGroup};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
 use bae_gpui_import_window::ImportCandidateCommands;
@@ -22,7 +19,7 @@ use bae_gpui_services::{
     serial_commands::CommitRequest,
     ui_store::UiStore,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use futures_util::FutureExt;
 use gpui::{App, AppContext, Empty, Entity, TestAppContext, Window, WindowHandle};
 
@@ -67,7 +64,7 @@ impl Screen {
                 strings.clone(),
                 Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
-                BugReports::new(Arc::new(RecordingBugReporter::default())),
+                panicking_bug_reports(),
             )
         });
         selection.update(cx, |selection, _| selection.show_request(request()));

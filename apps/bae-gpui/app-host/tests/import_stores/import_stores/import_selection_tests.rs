@@ -1,16 +1,15 @@
-use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::BugReports, BridgeCandidateAction,
-    BridgeCandidateActionGroup, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionOffer,
-    BridgeSelectionSummary, RecordingBugReporter,
+    bridge_words::DisplayError, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeError,
+    BridgeImportFastValue, BridgeImportFastValueChange, BridgeSelectionActionFailure,
+    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, OwedAnswers};
 use bae_gpui_services::import_selection::{ImportSelection, SelectionGesture};
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use gpui::{AppContext, Entity, Modifiers, Task, TestAppContext};
 
 use super::{check_work, deliver};
@@ -70,7 +69,7 @@ impl Test {
                 strings,
                 Rc::new(move |error, _| shown.borrow_mut().push(error)),
                 |error| panic!("{error}"),
-                BugReports::new(Arc::new(RecordingBugReporter::default())),
+                panicking_bug_reports(),
             )
         });
         Self { line, count, settled, work, fake, selection, errors, alerts }

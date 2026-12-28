@@ -1,6 +1,6 @@
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, RecordingBugReporter};
+use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, OwedAnswers};
 use bae_gpui_services::{
@@ -10,7 +10,7 @@ use bae_gpui_services::{
     import_selection::ImportSelection,
     ui_store::{MainSection, UiStore},
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use gpui::{AppContext, Entity, Task, TestAppContext};
 
 use super::commands_sent;
@@ -51,7 +51,7 @@ impl Combine {
                 strings,
                 Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
-                BugReports::new(Arc::new(RecordingBugReporter::default())),
+                panicking_bug_reports(),
             )
         });
         selection.update(cx, |selection, cx| {

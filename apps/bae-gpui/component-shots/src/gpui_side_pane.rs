@@ -34,6 +34,7 @@ use bae_gpui_services::{
     outputs::Outputs, ui_store::SidePaneTab, ui_store::UiStore,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     div, px, AnyElement, App, AppContext, Entity, IntoElement, ParentElement, Styled, Window,
 };
@@ -206,7 +207,7 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
         LibraryProjectionStore::new(
             unanswered.clone(),
             Rc::new(look.strings()),
-            BugReports::new(Arc::new(RecordingBugReporter::default())),
+            panicking_bug_reports(),
             |error| panic!("{error}"),
             cx,
         )

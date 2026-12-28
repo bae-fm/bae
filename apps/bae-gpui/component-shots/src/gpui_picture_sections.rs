@@ -3,12 +3,10 @@
 use std::{io::Cursor, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef, BridgeLibraryImageType,
     BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureFit,
-    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter, ErrorFields,
-    PanicDetails,
+    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -16,7 +14,7 @@ use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures, OwedAnswers
 use bae_gpui_picture_gallery::{GpuiPictureSections, KeptPictures, PicturePick, PictureServices};
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Entity, Global, HeadlessAppContext, IntoElement,
     ParentElement, Styled, Window,
@@ -72,18 +70,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
         draw(Sample { kept: 3, ..SAMPLE }, 3, true, w, cx)
     }),
 ];
-
-struct NoBugs;
-
-impl BugReporter for NoBugs {
-    fn report(&self, operation: &str, _: &str, _: &ErrorFields) {
-        unreachable!("a shot reported a bug: {operation}");
-    }
-
-    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description(), &ErrorFields::default());
-    }
-}
 
 /// The reads a capture waits for.
 #[derive(Clone)]
@@ -209,7 +195,7 @@ pub(super) fn services(
         cx.new(|cx| UiStore::new(alert, cx)),
         cx.new(|_| look.strings()),
         GpuiWindowTheme::fixed(look.theme(), cx),
-        BugReports::new(Arc::new(NoBugs)),
+        panicking_bug_reports(),
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         UnansweredCount::default(),
     )

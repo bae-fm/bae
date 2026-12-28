@@ -1,14 +1,14 @@
 //! The pane for several folders over a fake import list.
 
-use std::{io, rc::Rc, sync::Arc};
+use std::{io, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeCandidateAction,
-    BridgeCandidateActionGroup, BridgeDropboxLocation, BridgeImportDestination,
-    BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportListFolds,
-    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView, BridgePendingFilter,
-    BridgeRecordedStorage, BridgeSelectionActionProgress, BridgeSelectionOffer,
-    BridgeSelectionSummary, BridgeStorageLocation, BridgeTriageTab, RecordingBugReporter,
+    theme::GpuiWindowTheme, BridgeCandidateAction, BridgeCandidateActionGroup,
+    BridgeDropboxLocation, BridgeImportDestination, BridgeImportFastValue,
+    BridgeImportFastValueChange, BridgeImportListFolds, BridgeImportListOrder,
+    BridgeImportListRequest, BridgeImportListView, BridgePendingFilter, BridgeRecordedStorage,
+    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
+    BridgeStorageLocation, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -18,6 +18,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_import_window::GpuiImportBulk;
 use bae_gpui_services::import_selection::ImportSelection;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Entity, Global, HeadlessAppContext, IntoElement,
     Task, Window,
@@ -166,7 +167,7 @@ fn pane(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
                     strings.clone(),
                     Rc::new(|error, _| panic!("{error:?}")),
                     |error| panic!("{error}"),
-                    BugReports::new(Arc::new(RecordingBugReporter::default())),
+                    panicking_bug_reports(),
                 )
             });
             selection.update(cx, |selection, cx| {

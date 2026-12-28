@@ -10,14 +10,13 @@ mod import_window_leaving_tests;
 mod modal_focus_tests;
 mod section_stage;
 
-use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeCandidateAction,
-    BridgeCandidateActionGroup, BridgeDropboxLocation, BridgeImportDestination,
-    BridgeRecordedStorage, BridgeSelectionOffer, BridgeSelectionSummary, BridgeStorageLocation,
-    RecordingBugReporter,
+    theme::GpuiWindowTheme, BridgeCandidateAction, BridgeCandidateActionGroup,
+    BridgeDropboxLocation, BridgeImportDestination, BridgeRecordedStorage, BridgeSelectionOffer,
+    BridgeSelectionSummary, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -29,7 +28,7 @@ use bae_gpui_import_window::GpuiImportBulk;
 use bae_gpui_services::{
     import_candidate_action_offer::ImportCandidateActionOffer, import_selection::ImportSelection,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, AppContext, Entity, TestAppContext, WindowHandle};
 
@@ -115,7 +114,7 @@ impl Bulk {
                 strings,
                 Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
-                BugReports::new(Arc::new(RecordingBugReporter::default())),
+                panicking_bug_reports(),
             )
         });
         selection.update(cx, |selection, cx| {

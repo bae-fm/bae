@@ -1,12 +1,11 @@
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount,
-    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
-    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListViewChange,
-    BridgeImportQueueSummary, BridgeInvalidCandidate, BridgeInvalidReason, BridgeNarrowedCount,
-    BridgePendingFilter, BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
-    RecordingBugReporter,
+    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
+    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListViewChange, BridgeImportQueueSummary,
+    BridgeInvalidCandidate, BridgeInvalidReason, BridgeNarrowedCount, BridgePendingFilter,
+    BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::ImportListCalls;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -20,7 +19,7 @@ use bae_gpui_services::{
     ui_store::{ImportFilters, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use gpui::{px, AppContext, Entity, TestAppContext};
 
 use super::{check_work, deliver};
@@ -100,7 +99,7 @@ fn open_slot(
             |error| {
                 panic!("{error}");
             },
-            BugReports::new(Arc::new(RecordingBugReporter::default())),
+            panicking_bug_reports(),
         )
     });
     let store = cx.new(|_| ImportStore::default());

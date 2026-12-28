@@ -19,6 +19,7 @@ use bae_gpui_services::{
     ui_store::{MainSection, UiStore},
 };
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     div, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext, IntoElement,
     Keystroke, ParentElement, Styled, Tiling, Window,
@@ -151,7 +152,7 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             LibraryProjectionStore::new(
                 UnansweredCount::default(),
                 strings,
-                BugReports::new(Arc::new(RecordingBugReporter::default())),
+                panicking_bug_reports(),
                 |error| panic!("{error}"),
                 cx,
             )

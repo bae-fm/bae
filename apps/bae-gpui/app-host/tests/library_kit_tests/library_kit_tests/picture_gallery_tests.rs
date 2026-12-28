@@ -2,10 +2,9 @@ use std::{cell::RefCell, io::Cursor, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    bridge_discogs_data_notice, diagnostics::BugReports, theme::GpuiWindowTheme, BridgeError,
-    BridgeErrorCategory, BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures,
-    BridgePersonSourcePictures, BridgePictureSection, BridgePictureSectionState,
-    BridgeSourcePicture, BugReporter, ErrorFields, PanicDetails,
+    bridge_discogs_data_notice, theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory,
+    BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures,
+    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -17,6 +16,7 @@ use bae_gpui_picture_gallery::{
     GpuiPictureSections, KeptPictures, PictureChosen, PictureDialog, PictureServices,
 };
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
+use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::{picture_action, picture_main, picture_pick};
 use gpui::{div, px, size, AppContext, Entity, IntoElement, TestAppContext, WindowId};
 use serde_json::Value;
@@ -40,18 +40,6 @@ type Sheet = GpuiPictureSections<FakePeople, FakeImages>;
 type Chosen = Rc<RefCell<Option<PictureChosen>>>;
 /// The pages the sheet asked the browser to open.
 type Opened = Rc<RefCell<Vec<String>>>;
-
-struct NoBugs;
-
-impl BugReporter for NoBugs {
-    fn report(&self, operation: &str, _: &str, _: &ErrorFields) {
-        panic!("The gallery reported a bug: {operation}");
-    }
-
-    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description(), &ErrorFields::default());
-    }
-}
 
 fn picture(id: &str, is_main: bool) -> BridgePersonPicture {
     BridgePersonPicture {
@@ -163,7 +151,7 @@ impl Gallery {
                 cx.new(|cx| UiStore::new(alert.clone(), cx)),
                 english().into_entity(cx),
                 GpuiWindowTheme::fixed(theme(), cx),
-                BugReports::new(Arc::new(NoBugs)),
+                panicking_bug_reports(),
                 Rc::new(|error| panic!("A read did not cancel: {error}")),
                 UnansweredCount::default(),
             );

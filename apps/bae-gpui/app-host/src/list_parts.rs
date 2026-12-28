@@ -6,8 +6,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use crate::{stage, test_strings::english, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme,
-    BridgeError, RecordingBugReporter,
+    bridge_words::DisplayError, strings::Strings, theme::GpuiWindowTheme, BridgeError,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
@@ -22,6 +21,7 @@ use bae_gpui_services::{
     ui_store::UiStore,
     user_defaults_codable::BrowseSortPreferences,
 };
+use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, App, AppContext, Entity, Pixels, Point, ScrollDelta, ScrollEvent, WindowId};
 
@@ -97,7 +97,7 @@ impl ListParts {
                     strings.clone(),
                     Rc::new(show),
                     |error| panic!("{error}"),
-                    BugReports::new(Arc::new(RecordingBugReporter::default())),
+                    panicking_bug_reports(),
                 )
             });
             let store = cx.new(|_| ImportStore::default());

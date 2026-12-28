@@ -38,6 +38,7 @@ use bae_gpui_services::{
     ui_store::{SidePaneTab, UiStore},
 };
 use bae_gpui_storage_manager::{QueuePauses, StorageBarLook};
+use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::{activity_push, title_bar_push, WorkBudget};
 use gpui::{
     div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
@@ -179,7 +180,7 @@ impl Bar {
                 LibraryProjectionStore::new(
                     count.clone(),
                     projection_strings,
-                    BugReports::new(Arc::new(RecordingBugReporter::default())),
+                    panicking_bug_reports(),
                     |error| panic!("{error}"),
                     cx,
                 )
