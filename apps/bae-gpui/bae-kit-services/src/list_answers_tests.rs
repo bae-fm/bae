@@ -8,7 +8,8 @@ use bae_bridge_albums::{
     BridgeAlbumsListView, BridgeLibraryBrowseSection,
 };
 use bae_bridge_people::{
-    BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
+    BridgeCataloguedSection, BridgeListedRows, BridgePeopleList, BridgePeopleListCount,
+    BridgePeopleListRows, BridgePeopleListView,
 };
 use bae_bridge_shared::{BridgeSortCriterion, BridgeSortDirection};
 use bae_bridge_transfers::{
@@ -28,7 +29,7 @@ use crate::bridge_list_queries::{
     AlbumLists, AlbumsWindow, HistoryLists, ListWindow, TransferLists,
 };
 use crate::people_reads::{
-    merge_candidates as merge_finder, people_list, PeopleLists, PeopleWindow,
+    merge_candidates as merge_finder, people_list, ListingWindow, PeopleLists, PeopleWindow,
 };
 use crate::{BridgeListQueries, HistoryCountExtra, PaginatedList};
 
@@ -326,10 +327,13 @@ fn a_count_without_its_total_shows_as_failed(cx: &mut TestAppContext) {
 fn the_people_lists_refuse_another_lists_rows() {
     let other = || BridgePeopleListRows::ComposerPage { rows: Vec::new() };
     assert_refused(artist_search(other()));
-    assert_refused(person_albums(other()));
     assert_refused(person_members(other()));
-    assert_refused(person_works(other()));
     assert_refused(merge_candidates(other()));
+    // A person's albums and works answer in a listing's rows.
+    let albums = BridgeListedRows::Albums { rows: Vec::new(), count: 0, discogs_page: None };
+    assert_refused(listed_works(albums));
+    let works = BridgeListedRows::Works { rows: Vec::new(), shown: 0 };
+    assert_refused(listed_albums(works));
 
     let reports = Arc::new(Reports::default());
     let queries = people_list(
@@ -384,6 +388,23 @@ impl PeopleLists for PeopleRows {
         _: BridgePeopleList,
     ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
         panic!("the test reads no count")
+    }
+
+    fn listing_window(
+        &self,
+        _: String,
+        _: BridgeCataloguedSection,
+        _: BridgeRowsOnScreen,
+    ) -> Result<ListingWindow, BridgeError> {
+        panic!("the test reads no listing")
+    }
+
+    fn listing_count(
+        &self,
+        _: String,
+        _: BridgeCataloguedSection,
+    ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
+        panic!("the test reads no listing")
     }
 }
 

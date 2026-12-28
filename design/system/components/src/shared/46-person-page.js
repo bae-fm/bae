@@ -30,9 +30,15 @@
   // A person's bio in `className`'s type: the text cut at four lines, and More on a line under it only when the text is cut, as the apps show it.
   function PersonBio(props) {
     var ref = React.useRef(null), cut = React.useState(false), setCut = cut[1];
+    // The text's height changes after the first layout, as when its font loads, so the cut is read again on each change of size.
     React.useLayoutEffect(function () {
       var el = ref.current;
-      setCut(!!el && el.scrollHeight > el.clientHeight + 1);
+      if (!el) return undefined;
+      function measure() { setCut(el.scrollHeight > el.clientHeight + 1); }
+      measure();
+      var observer = new ResizeObserver(measure);
+      observer.observe(el);
+      return function () { observer.disconnect(); };
     }, [props.text]);
     return [
       h('p', { key: 'text', ref: ref, className: props.className + ' bae-bio-cut' }, props.text),

@@ -20,6 +20,8 @@ struct Answers {
     bytes: BTreeMap<RecordedCall, Bytes>,
     /// What a picture answers at a size that `bytes` has no answer for, by its source.
     at_every_size: BTreeMap<String, Bytes>,
+    /// The covers that the catalogs serve, by address.
+    catalog_covers: BTreeMap<String, Vec<u8>>,
     /// The catalogs' pictures that never arrive.
     never_arriving: BTreeSet<String>,
     /// The single reads that never answer, of pictures that other reads are answered for.
@@ -85,6 +87,11 @@ impl FakeImages {
         self.answer_image(&source.into(), pixels, fit, answer.map(Some));
     }
 
+    /// Serves `bytes` at `url` as the cover a catalog has of an album the library lacks.
+    pub fn answer_catalog_cover(&self, url: &str, bytes: Vec<u8>) {
+        self.answers.lock().unwrap().catalog_covers.insert(url.to_owned(), bytes);
+    }
+
     pub fn answer_levels(&self, source: &BridgeCoverImageSource, answer: Levels) {
         self.answers.lock().unwrap().levels.insert(levels_call(source), answer);
     }
@@ -143,6 +150,7 @@ fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
     use BridgeCoverImageSource::*;
     match content {
         ImageContent::Avatar { member, .. } => RecordedCall::new("avatar", member),
+        ImageContent::CatalogCover { url } => RecordedCall::new("fetch_catalog_cover_bytes", url),
         ImageContent::Picture(Library { image }) => {
             RecordedCall::new("fetch_library_image_bytes", &format!("{image:?}, {slot:?}"))
         }
@@ -213,6 +221,16 @@ impl ImageCore for FakeImages {
 
     async fn fetch_avatar_bytes(self: &Arc<Self>, member: String) -> Bytes {
         self.bytes(RecordedCall::new("avatar", &member)).await
+    }
+
+    /// An address that [`FakeImages::answer_catalog_cover`] gave no cover serves no image, so
+    /// its album shows the plain tile.
+    async fn fetch_catalog_cover_bytes(self: &Arc<Self>, url: String) -> Bytes {
+        self.line
+            .image("fetch_catalog_cover_bytes", &url, || {
+                Ok(self.answers.lock().unwrap().catalog_covers.get(&url).cloned())
+            })
+            .await
     }
 
     async fn picture_tiles(self: &Arc<Self>, source: BridgeCoverImageSource) -> Levels {

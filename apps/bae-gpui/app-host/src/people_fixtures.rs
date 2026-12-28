@@ -4,10 +4,10 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack,
-    BridgePeopleList, BridgePeopleListRows, BridgePersonHead, BridgePersonSection,
-    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonWork,
-    BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink,
-    BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+    BridgePeopleListRows, BridgePersonHead, BridgePersonSection, BridgePersonSectionKind,
+    BridgePersonSections, BridgePersonShownText, BridgePersonWork, BridgeReleaseName,
+    BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink, BridgeWorkReleaseSummary,
+    BridgeWorkSections, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::WorkPageValue;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -65,7 +65,7 @@ pub fn list_key(section: BridgePersonSectionKind) -> String {
 
 /// The key of the list of `section` on the page of `person_id`.
 pub fn section_key(person_id: &str, section: BridgePersonSectionKind) -> String {
-    format!("{:?}", BridgePeopleList::PersonSection { person_id: person_id.into(), section })
+    bae_gpui_fake_core::section_key(person_id, &section)
 }
 
 /// The title of the work of [`work_pages`], and of its part.

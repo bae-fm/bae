@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit::{BridgeError, BridgePersonHead, BridgePersonSection, BridgePersonShownText};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeListedSection, BridgePersonHead, BridgePersonListing, BridgePersonShownText,
+};
 use bae_gpui_bae_kit_services::{DetailReader, PersonReads};
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription};
 use gpui::{App, AppContext, Context, Entity, WindowId};
@@ -53,13 +55,13 @@ impl PersonHeadReader {
 }
 
 /// The live reads one person's page draws beside its head, open for one artist: the bio and
-/// links it shows for the device's language, and the sections it has for the tiles a row holds.
-/// Each value shows as its query delivers it.
+/// links it shows for the device's language, and the sections it has for the tiles a row holds,
+/// with whether the catalogs' lists are saved whole. Each value shows as its query delivers it.
 pub(crate) struct PersonPageReader {
     /// The device's language, which the bio and links are read for.
     language: String,
     shown_text: Option<BridgePersonShownText>,
-    sections: Option<Vec<BridgePersonSection>>,
+    listing: Option<BridgePersonListing>,
     shown_read: ScreenSubscription,
     sections_read: ScreenSubscription,
 }
@@ -75,7 +77,7 @@ impl PersonPageReader {
             let mut reader = Self {
                 language: device_language(services, cx),
                 shown_text: None,
-                sections: None,
+                listing: None,
                 shown_read: ScreenSubscription::default(),
                 sections_read: ScreenSubscription::default(),
             };
@@ -89,8 +91,13 @@ impl PersonPageReader {
     }
 
     /// The sections the person has, none before they arrive.
-    pub(crate) fn sections(&self) -> Option<&[BridgePersonSection]> {
-        self.sections.as_deref()
+    pub(crate) fn sections(&self) -> Option<&[BridgeListedSection]> {
+        self.listing.as_ref().map(|listing| listing.sections.as_slice())
+    }
+
+    /// The sections with the state of each list the catalogs answer, none before they arrive.
+    pub(crate) fn listing(&self) -> Option<&BridgePersonListing> {
+        self.listing.as_ref()
     }
 
     /// Read the bio and links again when the device's language is no longer the one they were
@@ -137,10 +144,10 @@ impl PersonPageReader {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        match services.pictures.people().person_sections(person_id.to_owned(), tiles_per_row) {
+        match services.pictures.people().person_listing(person_id.to_owned(), tiles_per_row) {
             Ok(values) => {
                 read(&mut self.sections_read, values, services, window, cx, |reader, value| {
-                    reader.sections = Some(value.sections)
+                    reader.listing = Some(value)
                 })
             }
             Err(error) => services.pictures.show_error(window, &error, cx),

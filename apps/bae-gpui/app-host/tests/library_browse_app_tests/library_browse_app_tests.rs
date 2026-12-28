@@ -9,6 +9,7 @@ mod person_editor_interaction_tests;
 mod person_list_interaction_tests;
 mod person_merge_interaction_tests;
 mod person_page_interaction_tests;
+mod person_page_listing_tests;
 mod person_page_resize_tests;
 mod person_save_interaction_tests;
 mod person_see_all_read_failure_tests;

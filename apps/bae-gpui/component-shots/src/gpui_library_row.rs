@@ -28,7 +28,7 @@ pub(super) fn settle_hovered(
     })
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.library-row.search-album", |w, cx| {
         draw(album(cx), LibraryRowPlace::List, ALBUM, w, cx)
     }),
@@ -76,6 +76,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         row.dropping = true;
         draw(row, LibraryRowPlace::List, ALBUM, w, cx)
     }),
+    component("gpui.component.library-row.not-in-the-library", |w, cx| {
+        let mut row = album(cx);
+        row.not_in_library = true;
+        draw(row, LibraryRowPlace::List, ALBUM, w, cx)
+    }),
 ];
 
 fn press(cx: &App) -> LibraryRowPress {
@@ -97,6 +102,7 @@ fn shown(title: &str, subtitle: Option<&str>, art: &str, cx: &App) -> LibraryRow
         action: LibraryRowAction::Opens(press(cx)),
         selected: false,
         dropping: false,
+        not_in_library: false,
     }
 }
 

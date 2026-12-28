@@ -48,7 +48,7 @@ mod work_detail;
 mod work_page;
 
 pub use artist_album_grid::GpuiArtistAlbumGrid;
-pub use artist_album_tile::GpuiArtistAlbumTile;
+pub use artist_album_tile::{AlbumTileFace, GpuiArtistAlbumTile};
 pub use browse_split::GpuiBrowseSplit;
 pub use catalog_matches::{GpuiCatalogMatches, PickMatch};
 pub use edit_form::GpuiEditForm;

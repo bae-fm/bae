@@ -37,6 +37,12 @@ pub trait ImageCore: Send + Sync + 'static {
         member: String,
     ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send;
 
+    /// The bytes of the cover a catalog serves at `url`, none when the address serves no image.
+    fn fetch_catalog_cover_bytes(
+        self: &Arc<Self>,
+        url: String,
+    ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send;
+
     fn picture_tiles(
         self: &Arc<Self>,
         source: BridgeCoverImageSource,
@@ -91,6 +97,13 @@ impl ImageCore for AppHandle {
         member: String,
     ) -> Result<Option<Vec<u8>>, BridgeError> {
         self.settings().avatar(member).await
+    }
+
+    async fn fetch_catalog_cover_bytes(
+        self: &Arc<Self>,
+        url: String,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.people().fetch_catalog_cover_bytes(url).await
     }
 
     async fn picture_tiles(

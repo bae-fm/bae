@@ -22,7 +22,7 @@ fn stage(cx: &mut TestAppContext) -> PersonStage {
 fn drag(mut stage: PersonStage, width: f32, retargets: usize, cx: &mut TestAppContext) {
     stage.window.resize(size(px(width), px(700.)));
     stage.settle(cx);
-    let sections = stage.calls("subscribe_person_sections").len();
+    let sections = stage.calls("subscribe_person_listing").len();
     let images = stage.calls("fetch_library_image_bytes").len();
     let texts = stage.calls("subscribe_person_shown_text").len();
     stage.work.take();
@@ -30,7 +30,7 @@ fn drag(mut stage: PersonStage, width: f32, retargets: usize, cx: &mut TestAppCo
         stage.window.resize(size(px(width - step as f32), px(700.)));
         stage.settle(cx);
     }
-    assert_eq!(stage.calls("subscribe_person_sections").len() - sections, retargets);
+    assert_eq!(stage.calls("subscribe_person_listing").len() - sections, retargets);
     assert_eq!(stage.calls("fetch_library_image_bytes").len(), images);
     assert_eq!(stage.calls("subscribe_person_shown_text").len(), texts);
     person_drag(STEPS, retargets).check(&stage.work.take()).unwrap();

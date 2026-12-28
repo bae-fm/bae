@@ -40,6 +40,7 @@ async fn row_window(
             action: action(press),
             selected,
             dropping: false,
+            not_in_library: false,
         };
         let row = GpuiLibraryRow {
             id: "row".into(),

@@ -4,13 +4,14 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeCountLabel, BridgeCreditRole,
-    BridgeLinkSite, BridgeLinkedRecord, BridgeLookupCatalog, BridgeMembershipDiscogsPages,
-    BridgeOtherName, BridgePeopleList, BridgePeopleListRows, BridgePersonBio, BridgePersonHead,
-    BridgePersonMember, BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind,
-    BridgePersonSections, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
-    BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
+    BridgeLackedItem, BridgeLinkSite, BridgeLinkedRecord, BridgeListedAlbum, BridgeListedRows,
+    BridgeListedSection, BridgeListedWork, BridgeListsNotice, BridgeLookupCatalog,
+    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonBio,
+    BridgePersonHead, BridgePersonListing, BridgePersonListingView, BridgePersonMember,
+    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
+    BridgePersonWork, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
 };
-use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
+use bae_gpui_fake_core::{section_key, FakeLibrary, FakePeopleFixtures};
 
 use crate::{
     board_picture_bytes,
@@ -40,10 +41,10 @@ const ARTISTS: [&str; 5] =
     ["Juno Vale", "Mara Quill", "Northlight String Quartet", "Odile Fen", "Tomas Brell"];
 
 /// The board tiles whose pictures the board stands in for, which have no picture file.
-const STOOD_IN: [&str; 2] = ["Bowed Light", "Tide Table"];
+const STOOD_IN: [&str; 4] = ["Bowed Light", "Night Crossing", "Tide Table", "Tin Roof"];
 
 /// The picture files of the board tiles that have one.
-const PICTURED: [&str; 16] = [
+const PICTURED: [&str; 17] = [
     "Blue Room Sessions",
     "Copper Sky",
     "Driftwood",
@@ -60,6 +61,7 @@ const PICTURED: [&str; 16] = [
     "Small Hours",
     "Winter Kitchen",
     "Mara Quill",
+    "Odile Fen",
 ];
 
 /// One person of the boards, as their page shows them.
@@ -70,14 +72,37 @@ pub struct Person {
     links: &'static [&'static str],
     also_known_as: &'static [&'static str],
     sections: Vec<Section>,
+    /// What the page says of lists bae has not saved whole.
+    notice: Option<BridgeListsNotice>,
+    /// Whether Discogs listed the albums the library lacks, whose notice then ends the Albums
+    /// section.
+    albums_from_discogs: bool,
+    /// Whether the person has a picture and a linked record.
+    described: bool,
 }
 
 struct Section {
     kind: BridgePersonSectionKind,
     /// The count the heading shows.
     count: u64,
-    /// The rows the board draws.
+    /// How many of the count the library holds.
+    held: u64,
+    /// The library's rows the board draws.
     rows: BridgePeopleListRows,
+    /// The albums or works the library lacks that the board draws after them.
+    lacked: Vec<BridgeLackedItem>,
+}
+
+impl Section {
+    /// A section whose every item the library holds.
+    fn of_library(kind: BridgePersonSectionKind, count: u64, rows: BridgePeopleListRows) -> Self {
+        Self { kind, count, held: count, rows, lacked: Vec::new() }
+    }
+
+    /// The section where the library holds `held` of its count, with `lacked` after its own.
+    fn with_lacked(self, held: u64, lacked: Vec<BridgeLackedItem>) -> Self {
+        Self { held, lacked, ..self }
+    }
 }
 
 /// The picture of `title`, when the boards draw one.
@@ -104,7 +129,7 @@ fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
             ..tile(title, person, year)
         })
         .collect();
-    Section { kind: BridgePersonSectionKind::Albums, count, rows: albums_rows(rows) }
+    Section::of_library(BridgePersonSectionKind::Albums, count, albums_rows(rows))
 }
 
 /// The albums of others on which the person has the role `word`, each a title, its artist and
@@ -117,7 +142,7 @@ fn role_section(word: &str, count: u64, albums: &[(&str, &str, i32)]) -> Section
     let role = BridgePersonRoleKey { role: word.to_lowercase(), role_words: None };
     let kind = BridgePersonSectionKind::Role { heading, role };
     let rows = albums.iter().map(|&(title, artist, year)| tile(title, artist, year)).collect();
-    Section { kind, count, rows: albums_rows(rows) }
+    Section::of_library(kind, count, albums_rows(rows))
 }
 
 /// The works of `composer`, each a title, the album whose cover it shows and whether it is a
@@ -138,10 +163,29 @@ fn works_section(composer: &str, count: u64, works: &[(&str, &str, bool)]) -> Se
             page_work_id: format!("work-{id}"),
         })
         .collect::<Vec<_>>();
-    Section {
-        kind: BridgePersonSectionKind::Works,
-        count,
-        rows: BridgePeopleListRows::PersonWorks { shown: works.len() as u64, rows },
+    let rows = BridgePeopleListRows::PersonWorks { shown: works.len() as u64, rows };
+    Section::of_library(BridgePersonSectionKind::Works, count, rows)
+}
+
+/// An album a catalog lists that the library lacks, whose card names `artist`.
+fn lacked_album(title: &str, artist: Option<&str>, year: u32) -> BridgeLackedItem {
+    BridgeLackedItem {
+        id: title.into(),
+        title: title.into(),
+        year: Some(year),
+        credit: artist.map(Into::into),
+        cover_url: Some(title.into()),
+    }
+}
+
+/// A work of `composer` that a catalog lists and the library lacks.
+fn lacked_work(title: &str, composer: &str) -> BridgeLackedItem {
+    BridgeLackedItem {
+        id: title.into(),
+        title: title.into(),
+        year: None,
+        credit: Some(composer.into()),
+        cover_url: None,
     }
 }
 
@@ -156,23 +200,25 @@ fn members_section(members: &[(&str, &str)]) -> Section {
             instruments: vec![plays.into()],
         })
         .collect::<Vec<_>>();
-    Section {
-        kind: BridgePersonSectionKind::Members,
-        count: rows.len() as u64,
-        rows: BridgePeopleListRows::PersonMembers {
-            count: rows.len() as u64,
-            rows,
-            // Discogs named the members, so the section has its data notice.
-            discogs_pages: BridgeMembershipDiscogsPages {
-                person_page: Some(DISCOGS_PAGE.parse().expect("a valid address")),
-                see_all: Some(DISCOGS_PAGE.parse().expect("a valid address")),
-            },
+    let count = rows.len() as u64;
+    let rows = BridgePeopleListRows::PersonMembers {
+        count,
+        rows,
+        // Discogs named the members, so the section has its data notice.
+        discogs_pages: BridgeMembershipDiscogsPages {
+            person_page: Some(discogs_page()),
+            see_all: Some(discogs_page()),
         },
-    }
+    };
+    Section::of_library(BridgePersonSectionKind::Members, count, rows)
 }
 
 /// The page of the Discogs record each person of the boards links.
 pub(super) const DISCOGS_PAGE: &str = "https://example.com/discogs/284731";
+
+fn discogs_page<Url: std::str::FromStr<Err: std::fmt::Debug>>() -> Url {
+    DISCOGS_PAGE.parse().expect("a valid address")
+}
 
 const JUNO_BIO: &str = "Juno Vale is a singer and pianist who writes slow, close songs for voice \
 and piano. She made her first record in a borrowed church hall and has worked with the same \
@@ -204,6 +250,9 @@ fn juno_with(sections: Vec<Section>) -> Person {
         links: JUNO_LINKS,
         also_known_as: &[],
         sections,
+        notice: None,
+        albums_from_discogs: false,
+        described: true,
     }
 }
 
@@ -255,6 +304,9 @@ and several of their students now play in orchestras and chamber groups of their
             albums_section("Northlight String Quartet", 1, &[("Bowed Light", 2001)]),
             role_section("Strings", 1, &[("Glass Weather", "Juno Vale", 2003)]),
         ],
+        notice: None,
+        albums_from_discogs: false,
+        described: true,
     }
 }
 
@@ -274,25 +326,27 @@ album a year, always on vinyl first.",
         sections: vec![
             albums_section(
                 "Mara Quill",
-                24,
+                41,
                 &[
                     ("Driftwood", 1972),
                     ("Northbound", 1974),
                     ("Field Recordings", 1979),
                     ("Tide Table", 1983),
                 ],
-            ),
+            )
+            .with_lacked(24, Vec::new()),
             works_section(
                 "Mara Quill",
-                31,
+                58,
                 &[
                     ("Harbor Lights", "Low Tide Hours", false),
                     ("Night Ferry", "Low Tide Hours", false),
                 ],
-            ),
+            )
+            .with_lacked(31, Vec::new()),
             role_section(
                 "Guitar",
-                15,
+                23,
                 &[
                     ("Harbor Bells", "Ines Varga Trio", 1988),
                     ("Copper Sky", "Odile Fen", 1972),
@@ -301,9 +355,13 @@ album a year, always on vinyl first.",
                     ("Late Arrivals", "The Cold Assassins", 1974),
                     ("Long Weekend", "The Cold Assassins", 1976),
                 ],
-            ),
+            )
+            .with_lacked(15, Vec::new()),
             role_section("Producer", 1, &[("Harbor Bells", "Ines Varga Trio", 1988)]),
         ],
+        notice: None,
+        albums_from_discogs: false,
+        described: true,
     }
 }
 
@@ -334,6 +392,125 @@ for strings, and spends part of each year as a guest teacher at a small conserva
             role_section("Arranger", 1, &[("Paper Lanterns", "The Cold Assassins", 1971)]),
             role_section("Orchestrator", 1, &[("Late Arrivals", "The Cold Assassins", 1974)]),
         ],
+        notice: None,
+        albums_from_discogs: false,
+        described: true,
+    }
+}
+
+const ODILE_BIO: &str = "Odile Fen is a singer and pedal steel player who has made nine albums \
+of slow country songs, most of them recorded at home. She sings on records by other bands, writes \
+for radio plays, and tours each summer with a borrowed van.";
+
+/// Odile's page with `sections`, saying `notice` of her lists.
+fn odile_with(sections: Vec<Section>, notice: Option<BridgeListsNotice>) -> Person {
+    Person {
+        name: "Odile Fen",
+        bio: ODILE_BIO,
+        bio_source: BridgePersonSource::Wikipedia,
+        links: &["Wikipedia", "Website", "Discogs", "MusicBrainz"],
+        also_known_as: &[],
+        sections,
+        notice,
+        albums_from_discogs: false,
+        described: true,
+    }
+}
+
+/// Odile's page, with albums and works the library lacks.
+pub fn odile() -> Person {
+    let odile = "Odile Fen";
+    let albums = albums_section(odile, 9, &[("Winter Kitchen", 1971), ("Copper Sky", 1972)])
+        .with_lacked(
+            2,
+            [
+                ("Lantern Year", 1968),
+                ("Quiet Machinery", 1975),
+                ("North Window", 1978),
+                ("Slow Orchard", 1983),
+                ("Low Fires", 1987),
+                ("Ferry Lights", 1994),
+            ]
+            .map(|(title, year)| lacked_album(title, None, year))
+            .into(),
+        );
+    let works = works_section(
+        odile,
+        12,
+        &[
+            ("Copper Sky", "Copper Sky", false),
+            ("Copper Wire", "Copper Sky", false),
+            ("Margins", "Winter Kitchen", false),
+        ],
+    )
+    .with_lacked(
+        3,
+        ["Paper Weather", "Second Harbor"].map(|title| lacked_work(title, odile)).into(),
+    );
+    let vocals = role_section("Vocals", 3, &[("Glass Harbor", "Ines Varga Trio", 1959)])
+        .with_lacked(
+            1,
+            vec![
+                lacked_album("Wire Songs", Some("Tomas Brell"), 1980),
+                lacked_album("Glass Orchard", Some("Ines Varga Trio"), 1991),
+            ],
+        );
+    odile_with(vec![albums, works, vocals], None)
+}
+
+/// Odile's page while her lists are not saved whole: the albums and works the library holds,
+/// and the albums of `lacked` after its own.
+fn odile_lists(lacked: &[(&str, u32)], notice: Option<BridgeListsNotice>) -> Person {
+    let held = [("Winter Kitchen", 1971), ("Copper Sky", 1972)];
+    let count = (held.len() + lacked.len()) as u64;
+    let lacked = lacked.iter().map(|&(title, year)| lacked_album(title, None, year)).collect();
+    let albums = albums_section("Odile Fen", count, &held).with_lacked(held.len() as u64, lacked);
+    let works = works_section(
+        "Odile Fen",
+        3,
+        &[
+            ("Copper Sky", "Copper Sky", false),
+            ("Copper Wire", "Copper Sky", false),
+            ("Margins", "Winter Kitchen", false),
+        ],
+    );
+    odile_with(vec![albums, works], notice)
+}
+
+/// The albums the catalogs have answered with so far.
+const ODILE_ANSWERED: [(&str, u32); 2] = [("Lantern Year", 1968), ("Quiet Machinery", 1975)];
+
+/// Odile's page while the catalogs have more to answer.
+pub fn odile_fetching() -> Person {
+    odile_lists(&ODILE_ANSWERED, Some(BridgeListsNotice::Fetching))
+}
+
+/// Odile's page while bae cannot reach the catalogs.
+pub fn odile_unreachable() -> Person {
+    odile_lists(&[], Some(BridgeListsNotice::Unreachable))
+}
+
+/// Odile's page with albums that Discogs listed.
+pub fn odile_from_discogs() -> Person {
+    Person { albums_from_discogs: true, ..odile_lists(&ODILE_ANSWERED, None) }
+}
+
+/// Tomas's page, of whom neither catalog has a record.
+pub fn tomas_unrecorded() -> Person {
+    Person {
+        name: "Tomas Brell",
+        bio: "",
+        bio_source: BridgePersonSource::Wikipedia,
+        links: &[],
+        also_known_as: &[],
+        sections: vec![albums_section(
+            "Tomas Brell",
+            2,
+            &[("Night Crossing", 1982), ("Tin Roof", 1985)],
+        )],
+        notice: Some(BridgeListsNotice::NoRecord),
+        albums_from_discogs: false,
+        described: false,
     }
 }
 
@@ -381,17 +558,23 @@ pub(super) fn head(person: &Person) -> BridgePersonHead {
         .iter()
         .map(|&name| BridgeOtherName { key: name.into(), name: name.into() })
         .collect();
+    let discogs = BridgeLinkedRecord {
+        catalog: BridgeLookupCatalog::Discogs,
+        record_id: "284731".into(),
+        url: DISCOGS_PAGE.into(),
+    };
+    let (linked, unlinked) = if person.described {
+        (vec![discogs], vec![BridgeLookupCatalog::MusicBrainz])
+    } else {
+        (Vec::new(), vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs])
+    };
     BridgePersonHead {
         person_id: id.clone(),
         name: id,
-        picture: Some(cover(person.name)),
+        picture: person.described.then(|| cover(person.name)),
         also_known_as: (!other_names.is_empty()).then_some(other_names),
-        linked: vec![BridgeLinkedRecord {
-            catalog: BridgeLookupCatalog::Discogs,
-            record_id: "284731".into(),
-            url: DISCOGS_PAGE.into(),
-        }],
-        unlinked: vec![BridgeLookupCatalog::MusicBrainz],
+        linked,
+        unlinked,
     }
 }
 
@@ -401,38 +584,77 @@ fn page(person: &Person) -> FakePeopleFixtures {
     let id = person.name.to_string();
     fixtures.head.set(id.clone(), vec![Ok(Some(head(person)))]);
     let text = BridgePersonShownText {
-        bio: Some(BridgePersonBio { text: person.bio.into(), source: person.bio_source }),
+        bio: (!person.bio.is_empty())
+            .then(|| BridgePersonBio { text: person.bio.into(), source: person.bio_source }),
         links: Some(person.web_links()),
-        discogs_page: (person.bio_source == BridgePersonSource::Discogs)
-            .then(|| DISCOGS_PAGE.parse().expect("a valid address")),
+        discogs_page: (person.bio_source == BridgePersonSource::Discogs).then(discogs_page),
     };
     fixtures.shown_text.set((id.clone(), "en-US".into()), vec![Ok(text)]);
-    let sections: Vec<_> = person
-        .sections
-        .iter()
-        .map(|section| {
-            let shown = shown_rows(&section.rows);
-            BridgePersonSection {
-                kind: section.kind.clone(),
-                count: section.count,
-                shown,
-                most: shown,
-                shows_see_all: section.count > shown,
-            }
-        })
-        .collect();
+    let listing = BridgePersonListing {
+        sections: person.sections.iter().map(|section| listed_section(person, section)).collect(),
+        notice: person.notice,
+    };
     for tiles in 1..=12 {
-        let sections = BridgePersonSections { sections: sections.clone() };
-        fixtures.sections.set((id.clone(), tiles), vec![Ok(sections)]);
+        fixtures.listings.set((id.clone(), tiles), vec![Ok(listing.clone())]);
     }
     for section in &person.sections {
-        let list = BridgePeopleList::PersonSection {
-            person_id: id.clone(),
-            section: section.kind.clone(),
-        };
-        fixtures.lists.set(format!("{list:?}"), vec![Ok(section.rows.clone())]);
+        let key = section_key(&id, &section.kind);
+        if section.lacked.is_empty() {
+            fixtures.lists.set(key, vec![Ok(section.rows.clone())]);
+        } else {
+            let rows = listed_rows(person, section);
+            let view = BridgePersonListingView { start: 0, rows, top_row_moved_by: 0 };
+            fixtures.listed.set(key, vec![Ok(view)]);
+        }
     }
     fixtures
+}
+
+/// The Discogs page under the albums of `section` of `person`'s page, where Discogs listed them.
+fn albums_discogs_page<Url>(person: &Person, section: &Section) -> Option<Url>
+where
+    Url: std::str::FromStr<Err: std::fmt::Debug>,
+{
+    let listed = person.albums_from_discogs && section.kind == BridgePersonSectionKind::Albums;
+    listed.then(discogs_page)
+}
+
+/// The section as the page's listing gives it: it shows the rows the board draws, and offers
+/// See all when it lists more.
+fn listed_section(person: &Person, section: &Section) -> BridgeListedSection {
+    let shown = shown_rows(&section.rows) + section.lacked.len() as u64;
+    BridgeListedSection {
+        kind: section.kind.clone(),
+        count: section.count,
+        held: section.held,
+        shown,
+        most: shown,
+        shows_see_all: section.count > shown,
+        discogs_page: albums_discogs_page(person, section),
+    }
+}
+
+/// The rows of a section that lists something the library lacks: the library's, then those.
+fn listed_rows(person: &Person, section: &Section) -> BridgeListedRows {
+    let lacked = section.lacked.iter().cloned();
+    match section.rows.clone() {
+        BridgePeopleListRows::Albums { rows, .. } => {
+            let held = rows.into_iter().map(|album| BridgeListedAlbum::Held { album });
+            let lacked = lacked.map(|item| BridgeListedAlbum::Lacked { item });
+            BridgeListedRows::Albums {
+                rows: held.chain(lacked).collect(),
+                count: section.count,
+                discogs_page: albums_discogs_page(person, section),
+            }
+        }
+        BridgePeopleListRows::PersonWorks { rows, .. } => {
+            let held = rows.into_iter().map(|work| BridgeListedWork::Credited { work });
+            let lacked = lacked.map(|item| BridgeListedWork::Lacked { item });
+            let rows: Vec<_> = held.chain(lacked).collect();
+            BridgeListedRows::Works { shown: rows.len() as u64, rows }
+        }
+        other => unreachable!("the catalogs add nothing to a section of {other:?}"),
+    }
 }
 
 fn shown_rows(rows: &BridgePeopleListRows) -> u64 {
@@ -470,6 +692,11 @@ pub fn library(person: &Person) -> FakeLibrary {
     for title in STOOD_IN {
         let image = cover(title);
         answer_library_picture(&library, &image, stand_in_picture_bytes(title));
+    }
+    for lacked in person.sections.iter().flat_map(|section| &section.lacked) {
+        if let Some(url) = &lacked.cover_url {
+            library.images.answer_catalog_cover(url, stand_in_picture_bytes(url));
+        }
     }
     library.people = Arc::new(page(person));
     library

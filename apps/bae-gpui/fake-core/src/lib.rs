@@ -127,7 +127,7 @@ pub use {
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     outputs::FakeOutputs,
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
-    people::{FakePeople, FakePeopleFixtures, FakePersonEditor},
+    people::{section_key, FakePeople, FakePeopleFixtures, FakePersonEditor},
     progress::{FakeClosing, FakeOpening, FakeSteps},
     pull_queue::PullQueue,
     rating_systems::FakeRatingSystems,

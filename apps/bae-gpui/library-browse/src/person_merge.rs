@@ -446,6 +446,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                     action: LibraryRowAction::Opens(LibraryRowPress { perform, focus }),
                     selected,
                     dropping: false,
+                    not_in_library: false,
                 };
                 (id, LibraryRowFace::Shown(shown))
             }

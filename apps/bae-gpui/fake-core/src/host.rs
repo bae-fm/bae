@@ -872,6 +872,13 @@ impl ImageCore for FakeAppHandle {
         self.images.fetch_avatar_bytes(member).await
     }
 
+    async fn fetch_catalog_cover_bytes(
+        self: &Arc<Self>,
+        url: String,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.images.fetch_catalog_cover_bytes(url).await
+    }
+
     async fn picture_tiles(
         self: &Arc<Self>,
         source: BridgeCoverImageSource,

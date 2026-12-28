@@ -7,10 +7,13 @@ use gpui::{div, px, AnyElement, App, ParentElement, Styled};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     component("gpui.component.list-heading.default", |_, cx| draw(None, false, cx)),
     component("gpui.component.list-heading.count", |_, cx| draw(Some("8"), false, cx)),
     component("gpui.component.list-heading.see-all", |_, cx| draw(Some("8"), true, cx)),
+    component("gpui.component.list-heading.some-not-in-the-library", |_, cx| {
+        draw(Some("8, 1 in your library"), false, cx)
+    }),
 ];
 
 fn draw(count: Option<&'static str>, see_all: bool, cx: &mut App) -> AnyElement {

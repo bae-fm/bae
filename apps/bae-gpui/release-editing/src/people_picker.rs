@@ -345,6 +345,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             action: action(LibraryRowPress { perform, focus }),
             selected: false,
             dropping: false,
+            not_in_library: false,
         });
         self.row(id, face, window, cx)
     }

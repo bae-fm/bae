@@ -4,8 +4,8 @@
 use std::ops::Range;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeError, BridgePersonMember, BridgePersonSection,
-    BridgePersonSectionKind, BridgePersonWork,
+    BridgeCataloguedSection, BridgeError, BridgeListedAlbum, BridgeListedSection, BridgeListedWork,
+    BridgePersonMember, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads, PersonSectionEnd,
@@ -15,18 +15,33 @@ use url::Url;
 
 use crate::LibraryPageServices;
 
+/// The albums and works sections list the library's first, then what the catalogs list beyond
+/// them.
 enum PersonSectionRows {
-    Albums(Entity<PaginatedList<BridgeAlbumAppearance>>),
-    Works(Entity<PaginatedList<BridgePersonWork>>),
+    Albums(Entity<PaginatedList<BridgeListedAlbum>>),
+    Works(Entity<PaginatedList<BridgeListedWork>>),
     Members(Entity<PaginatedList<BridgePersonMember>>),
 }
 
 /// What a section's list has of one row of its view, each row absent until it arrives.
 pub(crate) enum SectionContent {
     /// The albums at each of the positions of a row of tiles.
-    Albums(Vec<(usize, Option<BridgeAlbumAppearance>)>),
+    Albums(Vec<(usize, Option<BridgeListedAlbum>)>),
     Member(Option<BridgePersonMember>),
-    Work(Option<BridgePersonWork>),
+    Work(Option<BridgeListedWork>),
+}
+
+/// The section `kind` as the reads of its list with the catalogs' items name it, none for
+/// Members and Member of, which list the library's people alone.
+pub(crate) fn catalogued(kind: &BridgePersonSectionKind) -> Option<BridgeCataloguedSection> {
+    match kind {
+        BridgePersonSectionKind::Albums => Some(BridgeCataloguedSection::Albums),
+        BridgePersonSectionKind::Works => Some(BridgeCataloguedSection::Works),
+        BridgePersonSectionKind::Role { role, .. } => {
+            Some(BridgeCataloguedSection::Role { role: role.clone() })
+        }
+        BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => None,
+    }
 }
 
 /// One section's live list, which tells the view that reads it of each change and of each
@@ -59,20 +74,22 @@ impl PersonSectionList {
         failed: fn(&mut V, &BridgeError, &mut Context<V>),
     ) -> Self {
         let people = services.pictures.people().clone();
-        let reporter = services.pictures.reporter().clone();
         let person = person_id.to_owned();
-        match kind {
-            BridgePersonSectionKind::Works => {
-                let queries = people.person_works(person, reporter);
+        let reporter = services.pictures.reporter().clone();
+        match catalogued(kind) {
+            Some(BridgeCataloguedSection::Works) => {
+                let queries = people.person_listed_works(person, reporter);
                 Self::follow(PersonSectionRows::Works, queries, services, cx, changed, failed)
             }
-            BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => {
+            Some(
+                section @ (BridgeCataloguedSection::Albums | BridgeCataloguedSection::Role { .. }),
+            ) => {
+                let queries = people.person_listed_albums(person, section, reporter);
+                Self::follow(PersonSectionRows::Albums, queries, services, cx, changed, failed)
+            }
+            None => {
                 let queries = people.person_members(person, kind.clone(), reporter);
                 Self::follow(PersonSectionRows::Members, queries, services, cx, changed, failed)
-            }
-            BridgePersonSectionKind::Albums | BridgePersonSectionKind::Role { .. } => {
-                let queries = people.person_albums(person, kind.clone(), reporter);
-                Self::follow(PersonSectionRows::Albums, queries, services, cx, changed, failed)
             }
         }
     }
@@ -94,23 +111,28 @@ impl PersonSectionList {
     /// How many positions the page lays out of `section`, whose list this is: where the
     /// delivery of the rows says the section ends, an album, role or membership section cut at
     /// `most`, and the section's `shown` until the rows arrive.
-    pub(crate) fn laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
+    pub(crate) fn laid_out(&self, section: &BridgeListedSection, cx: &App) -> usize {
         match each!(&self.rows, list => list.read(cx).section_end()) {
             Some(PersonSectionEnd::Shown(rows)) => *rows,
-            Some(PersonSectionEnd::Listed(rows) | PersonSectionEnd::Members { rows, .. }) => {
-                (*rows).min(section.most as usize)
-            }
+            Some(
+                PersonSectionEnd::ListedAlbums { rows, .. }
+                | PersonSectionEnd::Members { rows, .. },
+            ) => (*rows).min(section.most as usize),
             None => section.shown as usize,
         }
     }
 
-    /// The page the Discogs data notice of a membership section opens under the rows of one of
-    /// its views: the person's page where `on_person_page`, else the whole list. None where the
-    /// view shows no membership that Discogs named, until the rows arrive, and for a list of
-    /// another section.
-    pub(crate) fn discogs_notice_page(&self, on_person_page: bool, cx: &App) -> Option<Url> {
-        let PersonSectionRows::Members(members) = &self.rows else { return None };
-        match members.read(cx).section_end()? {
+    /// The page the Discogs data notice under the rows of one of the views of `section`, whose
+    /// list this is, opens: the person's page where `on_person_page`, else the whole list. None
+    /// until the rows arrive, and where the view shows nothing that Discogs named: no
+    /// membership, or no album that the library lacks.
+    pub(crate) fn discogs_notice_page(
+        &self,
+        section: Option<&BridgeListedSection>,
+        on_person_page: bool,
+        cx: &App,
+    ) -> Option<Url> {
+        match each!(&self.rows, list => list.read(cx).section_end())? {
             PersonSectionEnd::Members { discogs_pages, .. } => {
                 if on_person_page {
                     discogs_pages.person_page.clone()
@@ -118,9 +140,16 @@ impl PersonSectionList {
                     discogs_pages.see_all.clone()
                 }
             }
-            PersonSectionEnd::Shown(_) | PersonSectionEnd::Listed(_) => {
-                unreachable!("a delivery of a membership section names its Discogs pages")
+            // On the person's page the section says where its notice leads, and over the whole
+            // list the list's own window does.
+            PersonSectionEnd::ListedAlbums { discogs_page, .. } => {
+                if on_person_page {
+                    section?.discogs_page.clone()
+                } else {
+                    discogs_page.clone()
+                }
             }
+            PersonSectionEnd::Shown(_) => None,
         }
     }
 

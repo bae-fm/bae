@@ -11,8 +11,9 @@ use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 pub enum PersonSectionEnd {
     /// The page shows the list's first rows, this many.
     Shown(usize),
-    /// An album or role section of this many albums.
-    Listed(usize),
+    /// An album or role section of `rows` albums, the library's and then the catalogs', with
+    /// where the Discogs data notice under its whole list leads.
+    ListedAlbums { rows: usize, discogs_page: Option<url::Url> },
     /// A membership section of `rows` people, with where its Discogs data notice leads.
     Members { rows: usize, discogs_pages: BridgeMembershipDiscogsPages },
 }

@@ -4,8 +4,8 @@
 use bae_bridge::{BridgeHistoryPlay, BridgeListRows};
 use bae_bridge_albums::{BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
 use bae_bridge_people::{
-    BridgeArtistSearchResult, BridgeMergeCandidate, BridgePeopleListRows, BridgePersonMember,
-    BridgePersonWork,
+    BridgeArtistSearchResult, BridgeListedAlbum, BridgeListedRows, BridgeListedWork,
+    BridgeMergeCandidate, BridgePeopleListRows, BridgePersonMember,
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary};
 use bae_bridge_transfers::{
@@ -109,13 +109,6 @@ pub(crate) fn artist_search(rows: BridgePeopleListRows) -> Option<Vec<BridgeArti
     }
 }
 
-pub(crate) fn person_albums(rows: BridgePeopleListRows) -> Option<Vec<BridgeAlbumAppearance>> {
-    match rows {
-        BridgePeopleListRows::Albums { rows, .. } => Some(rows),
-        _ => None,
-    }
-}
-
 pub(crate) fn person_members(rows: BridgePeopleListRows) -> Option<Vec<BridgePersonMember>> {
     match rows {
         BridgePeopleListRows::PersonMembers { rows, .. } => Some(rows),
@@ -123,10 +116,17 @@ pub(crate) fn person_members(rows: BridgePeopleListRows) -> Option<Vec<BridgePer
     }
 }
 
-pub(crate) fn person_works(rows: BridgePeopleListRows) -> Option<Vec<BridgePersonWork>> {
+pub(crate) fn listed_albums(rows: BridgeListedRows) -> Option<Vec<BridgeListedAlbum>> {
     match rows {
-        BridgePeopleListRows::PersonWorks { rows, .. } => Some(rows),
-        _ => None,
+        BridgeListedRows::Albums { rows, .. } => Some(rows),
+        BridgeListedRows::Works { .. } => None,
+    }
+}
+
+pub(crate) fn listed_works(rows: BridgeListedRows) -> Option<Vec<BridgeListedWork>> {
+    match rows {
+        BridgeListedRows::Works { rows, .. } => Some(rows),
+        BridgeListedRows::Albums { .. } => None,
     }
 }
 

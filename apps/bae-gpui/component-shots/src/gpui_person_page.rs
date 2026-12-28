@@ -7,17 +7,18 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditRole,
     BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite,
-    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleList, BridgePeopleListRows,
-    BridgePersonBio, BridgePersonHead, BridgePersonMember, BridgePersonRoleKey,
-    BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
-    BridgePersonSource, BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink,
-    BridgeWorkSummary, RecordingBugReporter,
+    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonBio,
+    BridgePersonHead, BridgePersonMember, BridgePersonRoleKey, BridgePersonSection,
+    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSource,
+    BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{
-    FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures, OwedAnswers,
+    section_key, FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures,
+    OwedAnswers,
 };
 use bae_gpui_library_browse::{
     GpuiArtistAlbumGrid, GpuiPersonPage, LibraryPagePlace, LibraryPageServices, PersonPageActions,
@@ -306,9 +307,7 @@ fn fixtures(state: State, images: &FakeImages, scale: f32) -> FakePeopleFixtures
 }
 
 fn key(section: &BridgePersonSectionKind) -> String {
-    let list =
-        BridgePeopleList::PersonSection { person_id: PERSON.into(), section: section.clone() };
-    format!("{list:?}")
+    section_key(PERSON, section)
 }
 
 fn section(kind: BridgePersonSectionKind, count: u64) -> BridgePersonSection {

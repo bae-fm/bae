@@ -49,6 +49,9 @@ pub struct LibraryRowShown {
     pub selected: bool,
     /// Tracks dragged over the row go into what it names when let go.
     pub dropping: bool,
+    /// The row is for an album or work the library lacks, on a person's page: its picture and
+    /// words show dimmed, and a screen reader says that it is not in the library after them.
+    pub not_in_library: bool,
 }
 
 pub enum LibraryRowPicture {
@@ -214,9 +217,11 @@ fn placeholder(
 }
 
 impl LibraryRowPicture {
-    /// The picture in the row's square, each of its cells drawn by `draw`.
+    /// The picture in the row's square, each of its cells drawn by `draw`. A cover shows
+    /// dimmed where `dimmed`.
     fn element(
         self,
+        dimmed: bool,
         theme: GpuiTheme,
         mut draw: impl FnMut(
             usize,
@@ -232,6 +237,7 @@ impl LibraryRowPicture {
             Self::Cover(cover) => {
                 let style = Artwork {
                     mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
+                    dimmed,
                     ..Artwork::square(ThemeSize::ROW_ARTWORK, theme)
                 };
                 draw(0, cover.as_ref(), style, window, cx)
@@ -260,10 +266,15 @@ impl LibraryRowShown {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { picture, title, subtitle, chip, action, selected, dropping } = self;
-        let picture = picture.element(theme, draw, window, cx);
+        let Self { picture, title, subtitle, chip, action, selected, dropping, not_in_library } =
+            self;
+        let picture = picture.element(not_in_library, theme, draw, window, cx);
         let subtitle = subtitle.filter(|subtitle| !subtitle.is_empty());
-        let name = spoken_row_name([Some(&title), chip.as_ref(), subtitle.as_ref()], strings);
+        let lacked = not_in_library.then(|| {
+            SharedString::from(text!(strings, Person, "Not in your library").into_owned())
+        });
+        let words_said = [Some(&title), chip.as_ref(), subtitle.as_ref(), lacked.as_ref()];
+        let name = spoken_row_name(words_said, strings);
 
         let title_style = GpuiThemeTextStyle::ROW_TITLE;
         let detail_style = GpuiThemeTextStyle::DETAIL;
@@ -304,7 +315,7 @@ impl LibraryRowShown {
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .when(selected || dropping, |row| row.bg(theme.accent().opacity(ThemeOpacity::TINT)))
             .child(div().flex_none().child(picture))
-            .child(words)
+            .child(words.when(not_in_library, |words| words.opacity(ThemeOpacity::DIMMED)))
             // The accent around a drop's target, hidden until tracks are over the row.
             .child(
                 div()

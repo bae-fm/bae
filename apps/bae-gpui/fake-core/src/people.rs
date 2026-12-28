@@ -5,8 +5,8 @@ use std::{
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    KeyedDetailDelivery, KeyedDetailQuery, PeopleLists, PeopleWindow, PersonEditorReads,
-    PersonReads, PersonSources, PersonWrites, WorkPageReads, WorkPageValue,
+    KeyedDetailDelivery, KeyedDetailQuery, ListingWindow, PeopleLists, PeopleWindow,
+    PersonEditorReads, PersonReads, PersonSources, PersonWrites, WorkPageReads, WorkPageValue,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -38,7 +38,13 @@ pub struct FakePersonEditor {
 #[derive(Default)]
 pub struct FakePeopleFixtures {
     pub head: FakeAnswers<String, Option<BridgePersonHead>>,
+    /// The sections of a person's page whose lists what the catalogs list adds nothing to.
     pub sections: FakeAnswers<(String, u64), BridgePersonSections>,
+    /// The listing of a page where the catalogs list more than the library holds.
+    pub listings: FakeAnswers<(String, u64), BridgePersonListing>,
+    /// The rows of a section's list that lists something the library lacks, by
+    /// [`section_key`].
+    pub listed: FakeAnswers<String, BridgePersonListingView>,
     pub shown_text: FakeAnswers<(String, String), BridgePersonShownText>,
     pub windows: FakeAnswers<(String, u64, u64), BridgePeopleListView>,
     pub counts: FakeAnswers<String, BridgePeopleListCount>,
@@ -110,7 +116,7 @@ pub struct FakePeople {
     /// language.
     shown_texts: Mutex<KeyedReaders<(String, String), BridgePersonShownText>>,
     /// The live reads of the person pages, by the person or the list they read.
-    sections: Mutex<KeyedReaders<String, BridgePersonSections>>,
+    sections: Mutex<KeyedReaders<String, BridgePersonListing>>,
     windows: Mutex<KeyedReaders<String, BridgePeopleListView>>,
     counts: Mutex<KeyedReaders<String, BridgePeopleListCount>>,
     /// The lists whose rows a test changed from the fixtures'.
@@ -273,7 +279,17 @@ impl FakePeople {
         key: &K,
         fixture: &FakeAnswers<K, V>,
     ) -> Result<Arc<PullQueue<V>>, BridgeError> {
-        let answers = match fixture.get(&request.name, key) {
+        let answers = fixture.get(&request.name, key);
+        self.queue_answers(request, answers)
+    }
+
+    /// The buffer of one live read `request`, owing `answers`, or why it has none.
+    fn queue_answers<V: Clone + Send + 'static>(
+        &self,
+        request: RecordedCall,
+        answers: Result<Vec<Result<V, BridgeError>>, BridgeError>,
+    ) -> Result<Arc<PullQueue<V>>, BridgeError> {
+        let answers = match answers {
             Ok(answers) => answers,
             Err(error) => {
                 self.line.record(&request)?;
@@ -318,7 +334,12 @@ impl FakePeople {
 
     /// The library's sections of `person_id` changed, which each read of them hears.
     pub fn answer_sections(&self, person_id: &str, sections: BridgePersonSections) {
-        self.sections.lock().unwrap().owe(&person_id.to_owned(), sections);
+        self.answer_listing(person_id, of_library(sections));
+    }
+
+    /// The listing of the page of `person_id` changed, which each read of it hears.
+    pub fn answer_listing(&self, person_id: &str, listing: BridgePersonListing) {
+        self.sections.lock().unwrap().owe(&person_id.to_owned(), listing);
     }
 
     /// The reads of the list of key `list` that start from now on, and the ranges its windows ask
@@ -420,15 +441,15 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
     BridgePeopleListView { start: start as u64, rows, top_row_moved_by: 0 }
 }
 
-impl PeopleLists for FakePeople {
-    fn people_window(
+impl FakePeople {
+    /// The window of the list of key `key`, asked for by the read `name`.
+    fn window(
         &self,
-        list: BridgePeopleList,
+        name: &str,
+        key: String,
         rows: BridgeRowsOnScreen,
     ) -> Result<PeopleWindow, BridgeError> {
         let (first, last) = (rows.first, rows.last);
-        let name = "subscribe_people_list_view";
-        let key = format!("{list:?}");
         let request = RecordedCall::new(name, &format!("{key}, {first}, {last}"));
         if let Some(whole) = self.whole_rows(name, &key) {
             return self.whole_window(request, key, whole, first, last);
@@ -454,11 +475,12 @@ impl PeopleLists for FakePeople {
         Ok(PeopleWindow { set_visible, values: PulledValues::map(read, std::convert::identity) })
     }
 
-    fn people_count(
+    /// The count of the list of key `key`, asked for by the read `name`.
+    fn count(
         &self,
-        list: BridgePeopleList,
+        name: &str,
+        key: String,
     ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
-        let (name, key) = ("subscribe_people_list_count", format!("{list:?}"));
         let Some(whole) = self.whole_rows(name, &key) else {
             return self.read(name, key, &self.fixtures.counts);
         };
@@ -469,6 +491,135 @@ impl PeopleLists for FakePeople {
         }
         Ok(PulledValues::map(read, std::convert::identity))
     }
+}
+
+impl PeopleLists for FakePeople {
+    fn people_window(
+        &self,
+        list: BridgePeopleList,
+        rows: BridgeRowsOnScreen,
+    ) -> Result<PeopleWindow, BridgeError> {
+        self.window("subscribe_people_list_view", format!("{list:?}"), rows)
+    }
+
+    fn people_count(
+        &self,
+        list: BridgePeopleList,
+    ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
+        self.count("subscribe_people_list_count", format!("{list:?}"))
+    }
+
+    fn listing_window(
+        &self,
+        person_id: String,
+        section: BridgeCataloguedSection,
+        rows: BridgeRowsOnScreen,
+    ) -> Result<ListingWindow, BridgeError> {
+        let (name, key) = ("subscribe_person_listing_view", listing_key(&person_id, &section));
+        if let Ok(answers) = self.fixtures.listed.get(name, &key) {
+            let request = RecordedCall::new(name, &format!("{key}, {}, {}", rows.first, rows.last));
+            let read = self.queue_answers(request, Ok(answers))?;
+            let line = self.line.clone();
+            let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
+                // The window has every row, so a move owes nothing.
+                drop(line.record(&report(&key, shown)));
+            });
+            let values = PulledValues::map(read, std::convert::identity);
+            return Ok(ListingWindow { set_visible, values });
+        }
+        let window = self.window(name, key, rows)?;
+        let values = PulledValues::map(window.values, listing_view);
+        Ok(ListingWindow { set_visible: window.set_visible, values })
+    }
+
+    fn listing_count(
+        &self,
+        person_id: String,
+        section: BridgeCataloguedSection,
+    ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
+        let (name, key) = ("subscribe_person_listing_count", listing_key(&person_id, &section));
+        if let Ok(answers) = self.fixtures.listed.get(name, &key) {
+            let answers = answers.into_iter().map(|answer| answer.map(|view| listed_count(&view)));
+            let read = self.queue_answers(RecordedCall::new(name, &key), Ok(answers.collect()))?;
+            return Ok(PulledValues::map(read, std::convert::identity));
+        }
+        self.count(name, key)
+    }
+}
+
+/// The count of a list that has the rows of `view`. A work's part is a row and no item of its
+/// own.
+fn listed_count(view: &BridgePersonListingView) -> BridgePeopleListCount {
+    let (rows, parts) = match &view.rows {
+        BridgeListedRows::Albums { rows, .. } => (rows.len(), 0),
+        BridgeListedRows::Works { rows, .. } => {
+            let parts = rows
+                .iter()
+                .filter(|row| matches!(row, BridgeListedWork::Credited { work } if work.part));
+            (rows.len(), parts.count())
+        }
+    };
+    BridgePeopleListCount { rows: rows as u64, items: (rows - parts) as u64 }
+}
+
+/// The rows of a window of a section's list that the catalogs add nothing to.
+fn listing_view(view: BridgePeopleListView) -> BridgePersonListingView {
+    let rows = match view.rows {
+        BridgePeopleListRows::Albums { rows, count } => BridgeListedRows::Albums {
+            rows: rows.into_iter().map(|album| BridgeListedAlbum::Held { album }).collect(),
+            count,
+            discogs_page: None,
+        },
+        BridgePeopleListRows::PersonWorks { rows, shown } => BridgeListedRows::Works {
+            rows: rows.into_iter().map(|work| BridgeListedWork::Credited { work }).collect(),
+            shown,
+        },
+        other => panic!("a section of albums or works has no rows {other:?}"),
+    };
+    BridgePersonListingView { start: view.start, rows, top_row_moved_by: view.top_row_moved_by }
+}
+
+/// The listing of a page whose lists the catalogs add nothing to, each saved whole.
+fn of_library(sections: BridgePersonSections) -> BridgePersonListing {
+    let sections = sections
+        .sections
+        .into_iter()
+        .map(|section| BridgeListedSection {
+            kind: section.kind,
+            count: section.count,
+            held: section.count,
+            shown: section.shown,
+            most: section.most,
+            shows_see_all: section.shows_see_all,
+            discogs_page: None,
+        })
+        .collect();
+    BridgePersonListing { sections, notice: None }
+}
+
+/// The key of the list of one section of the page of `person_id` with what the catalogs list.
+fn listing_key(person_id: &str, section: &BridgeCataloguedSection) -> String {
+    format!("listing of {person_id}, {section:?}")
+}
+
+/// The key of the list of the section `kind` of the page of `person_id`, by which a test gives
+/// its rows.
+pub fn section_key(person_id: &str, kind: &BridgePersonSectionKind) -> String {
+    let section = match kind {
+        BridgePersonSectionKind::Albums => BridgeCataloguedSection::Albums,
+        BridgePersonSectionKind::Works => BridgeCataloguedSection::Works,
+        BridgePersonSectionKind::Role { role, .. } => {
+            BridgeCataloguedSection::Role { role: role.clone() }
+        }
+        BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => {
+            let list = BridgePeopleList::PersonSection {
+                person_id: person_id.into(),
+                section: kind.clone(),
+            };
+            return format!("{list:?}");
+        }
+    };
+    listing_key(person_id, &section)
 }
 
 /// A person's page that the app says is open, which the call log hears close.
@@ -501,13 +652,18 @@ impl PersonReads for FakePeople {
         Ok(query)
     }
 
-    fn person_sections(
+    fn person_listing(
         &self,
         id: String,
         tiles_per_row: u64,
-    ) -> Result<Arc<PulledValues<BridgePersonSections>>, BridgeError> {
-        let key = (id.clone(), tiles_per_row);
-        let read = self.queue("subscribe_person_sections", &key, &self.fixtures.sections)?;
+    ) -> Result<Arc<PulledValues<BridgePersonListing>>, BridgeError> {
+        let (name, key) = ("subscribe_person_listing", (id.clone(), tiles_per_row));
+        let answers = self.fixtures.listings.get(name, &key).or_else(|_| {
+            let sections = self.fixtures.sections.get(name, &key)?;
+            Ok(sections.into_iter().map(|answer| answer.map(of_library)).collect())
+        });
+        let request = RecordedCall::new(name, &format!("{key:?}"));
+        let read = self.queue_answers(request, answers)?;
         self.sections.lock().unwrap().point(id, &read);
         Ok(PulledValues::map(read, std::convert::identity))
     }

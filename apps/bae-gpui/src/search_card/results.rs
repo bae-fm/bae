@@ -275,6 +275,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
                 action: LibraryRowAction::Opens(LibraryRowPress { perform: choose.clone(), focus }),
                 selected: false,
                 dropping: false,
+                not_in_library: false,
             }),
             place: LibraryRowPlace::List,
         };

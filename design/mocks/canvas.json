@@ -8938,6 +8938,38 @@
    "x": 7680,
    "y": 5200
   },
+  "gpui.library.person.lists-fetching.dc.html": {
+   "h": 860,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, the catalogs' lists still fetching",
+   "w": 1200,
+   "x": 0,
+   "y": 17100
+  },
+  "gpui.library.person.lists-unreachable.dc.html": {
+   "h": 860,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, the catalogs cannot be reached",
+   "w": 1200,
+   "x": 1280,
+   "y": 17100
+  },
+  "gpui.library.person.no-record.dc.html": {
+   "h": 800,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, a person with no catalog record",
+   "w": 1200,
+   "x": 2560,
+   "y": 17100
+  },
+  "gpui.library.person.discogs-notice.dc.html": {
+   "h": 860,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, Discogs' data notice under a section",
+   "w": 1200,
+   "x": 3840,
+   "y": 17100
+  },
   "gpui.library.person.scrolled.dc.html": {
    "h": 760,
    "page": "gpui-library",
@@ -14686,6 +14718,10 @@
   "gpui.library.person.band.dc.html",
   "gpui.library.person.long.dc.html",
   "gpui.library.person.not-in-library.dc.html",
+  "gpui.library.person.lists-fetching.dc.html",
+  "gpui.library.person.lists-unreachable.dc.html",
+  "gpui.library.person.no-record.dc.html",
+  "gpui.library.person.discogs-notice.dc.html",
   "gpui.library.person.scrolled.dc.html",
   "gpui.library.composers.dc.html",
   "gpui.library.composers.empty.dc.html",

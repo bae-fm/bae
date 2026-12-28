@@ -326,6 +326,7 @@ async fn fetch<H: ImageCore>(
     use BridgeCoverImageSource::*;
     match content {
         ImageContent::Avatar { member, .. } => core.fetch_avatar_bytes(member).await,
+        ImageContent::CatalogCover { url } => core.fetch_catalog_cover_bytes(url).await,
         ImageContent::Picture(Library { image }) => {
             core.fetch_library_image_bytes(image, slot).await
         }

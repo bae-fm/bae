@@ -146,7 +146,7 @@ pub use library_setup_steps::{LibrarySetupObject, LibrarySetupSteps};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
 pub use paginated_list::{ListAnchor, ListFollowedMarkAnswered, ListReadFailed, PaginatedList};
-pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
+pub use people_reads::{ListingWindow, PeopleLists, PeopleWindow, PersonReads};
 pub use person_edit_draft::PersonEditDraft;
 pub use person_editor_reads::PersonEditorReads;
 pub use person_sources::PersonSources;

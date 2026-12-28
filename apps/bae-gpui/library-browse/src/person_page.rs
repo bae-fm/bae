@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
-    BridgeError, BridgePersonSection, BridgePersonSectionKind,
+    BridgeError, BridgeListedSection, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor};
 use bae_gpui_bae_kit_views::{
@@ -315,7 +315,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         &self,
         kind: &BridgePersonSectionKind,
         cx: &'a App,
-    ) -> Option<&'a BridgePersonSection> {
+    ) -> Option<&'a BridgeListedSection> {
         if self.shown.see_all.is_some() {
             return None;
         }
@@ -324,7 +324,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
 
     /// How many positions the preview lays out of `section`: what its list says
     /// ([`PersonSectionList::laid_out`]), or, while it has no list, what the sections do.
-    pub(crate) fn positions_laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
+    pub(crate) fn positions_laid_out(&self, section: &BridgeListedSection, cx: &App) -> usize {
         let list = self.list_index(&section.kind).map(|index| &self.shown.lists[index].1);
         list.map_or(section.shown as usize, |list| list.laid_out(section, cx))
     }

@@ -227,6 +227,7 @@ where
             action: LibraryRowAction::Opens(press),
             selected: false,
             dropping: false,
+            not_in_library: false,
         };
         let face = LibraryRowFace::Shown(shown);
         self.services.library_row(id, face, LibraryRowPlace::Page, window, cx)
@@ -250,6 +251,7 @@ where
             action: LibraryRowAction::Opens(press),
             selected: false,
             dropping: false,
+            not_in_library: false,
         };
         let face = LibraryRowFace::Shown(shown);
         self.services.library_row(id, face, LibraryRowPlace::Page, window, cx)

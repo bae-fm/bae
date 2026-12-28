@@ -314,6 +314,7 @@ fn row_builder<Row: BrowseSummaryDisplay, H: ImageCore>(
                     action: LibraryRowAction::Opens(LibraryRowPress { perform, focus }),
                     selected,
                     dropping: false,
+                    not_in_library: false,
                 };
                 (id, LibraryRowFace::Shown(shown))
             }

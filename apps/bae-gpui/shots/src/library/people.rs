@@ -12,11 +12,16 @@ use gpui::px;
 use super::{choose_view, grid, playing, window};
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 11] = [
+pub(super) const SCENES: [Scene<Draw>; 16] = [
     shot("gpui.library.artists", artists),
     shot("gpui.library.artists.reading", artists_reading),
     shot("gpui.library.person.composer", composer),
     shot("gpui.library.person.band", band),
+    shot("gpui.library.person.not-in-library", not_in_library),
+    shot("gpui.library.person.lists-fetching", lists_fetching),
+    shot("gpui.library.person.lists-unreachable", lists_unreachable),
+    shot("gpui.library.person.no-record", no_record),
+    shot("gpui.library.person.discogs-notice", discogs_notice),
     shot("gpui.library.person.link-ask", link_ask),
     shot("gpui.library.person.menu", menu),
     shot("gpui.library.person.merged", merged),
@@ -63,6 +68,26 @@ fn composer(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Capt
 
 fn band(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     page(r, name, board, "Artists", person_fixture::quartet(), |_| Ok(()))
+}
+
+fn not_in_library(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::odile(), |_| Ok(()))
+}
+
+fn lists_fetching(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::odile_fetching(), |_| Ok(()))
+}
+
+fn lists_unreachable(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::odile_unreachable(), |_| Ok(()))
+}
+
+fn no_record(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::tomas_unrecorded(), |_| Ok(()))
+}
+
+fn discogs_notice(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::odile_from_discogs(), |_| Ok(()))
 }
 
 fn link_ask(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

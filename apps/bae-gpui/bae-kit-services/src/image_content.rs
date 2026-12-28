@@ -8,7 +8,14 @@ use bae_gpui_bae_kit::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImageContent {
     Picture(BridgeCoverImageSource),
-    Avatar { member: String, version: String },
+    Avatar {
+        member: String,
+        version: String,
+    },
+    /// The cover a catalog serves at `url` of an album the library lacks.
+    CatalogCover {
+        url: String,
+    },
 }
 
 impl From<BridgeCoverImageSource> for ImageContent {
@@ -20,7 +27,7 @@ impl From<BridgeCoverImageSource> for ImageContent {
 impl ImageContent {
     pub fn tiled_source(&self) -> Option<&BridgeCoverImageSource> {
         match self {
-            Self::Avatar { .. } => None,
+            Self::Avatar { .. } | Self::CatalogCover { .. } => None,
             Self::Picture(BridgeCoverImageSource::Library { image })
                 if image.image_type != BridgeLibraryImageType::Cover =>
             {
@@ -55,6 +62,7 @@ impl ImageContent {
             Self::Avatar { member, version } => {
                 SourceToken::Avatar(member.clone(), version.clone())
             }
+            Self::CatalogCover { url } => SourceToken::CatalogCover(url.clone()),
         };
         ImageKey { source, slot }
     }
@@ -75,6 +83,7 @@ enum SourceToken {
     Local { path: Vec<u8>, modified_at_ns: i64, size: u64 },
     EmbeddedCover(String),
     Avatar(String, String),
+    CatalogCover(String),
 }
 
 impl SourceToken {

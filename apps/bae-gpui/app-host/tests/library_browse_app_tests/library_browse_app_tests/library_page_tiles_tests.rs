@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{control::Control, focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages};
-use bae_gpui_library_browse::{GpuiArtistAlbumGrid, GpuiArtistAlbumTile};
+use bae_gpui_library_browse::{AlbumTileFace, GpuiArtistAlbumGrid, GpuiArtistAlbumTile};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -49,13 +49,10 @@ impl Render for Tiles {
                 let entry = self.albums.get(position)?;
                 let id = SharedString::from(entry.album.id.clone());
                 let focus = focus::kept_focus(id.clone(), window, cx);
+                let face = AlbumTileFace::held(entry, &self.strings);
                 let tile = GpuiArtistAlbumTile {
-                    control: Control::new(
-                        id.clone(),
-                        GpuiArtistAlbumTile::name(entry, &self.strings),
-                        &focus,
-                    ),
-                    entry,
+                    control: Control::new(id.clone(), face.name(&self.strings), &focus),
+                    face,
                     theme,
                 };
                 let opened = self.opened.clone();
@@ -344,7 +341,9 @@ async fn a_tile_joins_its_artists_and_year(_cx: &mut TestAppContext) {
         ["Album 1, Mara Quill, 1990", "Album 2, 1990", "Album 3, Mara Quill", "Album 4"]
     );
     let persian = test_strings::strings_in("fa");
-    assert!(GpuiArtistAlbumTile::name(&album(2, None, Some(1990)), &persian).contains("۱۹۹۰"));
+    assert!(AlbumTileFace::held(&album(2, None, Some(1990)), &persian)
+        .name(&persian)
+        .contains("۱۹۹۰"));
     // A tile with neither keeps the line's height.
     let height = |test: &mut TilesTest, id| test.input.visual.debug_bounds(id).unwrap().size.height;
     assert_eq!(height(&mut test, "album-4"), height(&mut test, "album-1"));

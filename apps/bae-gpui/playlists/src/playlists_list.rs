@@ -182,6 +182,7 @@ where
                 }),
                 selected: false,
                 dropping: cx.has_active_drag() && self.dropping.as_deref() == Some(id.as_str()),
+                not_in_library: false,
             }),
             place: LibraryRowPlace::List,
         };

@@ -85,7 +85,7 @@ fn a_persons_options_and_the_lists_count_are_on_the_right_in_english(cx: &mut Te
 #[gpui::test]
 fn see_all_shows_the_whole_list(cx: &mut TestAppContext) {
     let mut stage = albums_stage(cx);
-    let lists = stage.calls("subscribe_people_list_view").len();
+    let lists = stage.calls("subscribe_person_listing_view").len();
     stage.click_within(Role::Link, "See all", person_see_all("person-see-all"), cx);
     let words = stage.words();
     for word in ["Albums", "Person Name", "Album Title 4"] {
@@ -93,7 +93,7 @@ fn see_all_shows_the_whole_list(cx: &mut TestAppContext) {
     }
     assert!(!words.iter().any(|painted| painted == "See all"), "{words:?}");
     // The preview's list moves to the whole view.
-    assert_eq!(stage.calls("subscribe_people_list_view").len(), lists);
+    assert_eq!(stage.calls("subscribe_person_listing_view").len(), lists);
     stage.close();
 }
 
@@ -450,7 +450,7 @@ fn a_section_that_counts_nothing_reads_its_list_once(cx: &mut TestAppContext) {
     let mut stage = PersonStage::open(fixtures, cx);
     let key = list_key(kind);
     stage.window_answers(key, works(0, 0, false), 0, cx);
-    assert_eq!(stage.calls("subscribe_people_list_count").len(), 1);
+    assert_eq!(stage.calls("subscribe_person_listing_count").len(), 1);
     let words = stage.words();
     assert!(words.iter().any(|word| word == "Works"), "{words:?}");
     assert!(!words.iter().any(|word| word == "Work Title 0"), "{words:?}");
@@ -970,13 +970,13 @@ fn a_change_of_language_reads_the_bio_again(cx: &mut TestAppContext) {
     }
     let mut stage = PersonStage::open(fixtures, cx);
     assert!(named(&mut stage, "An English bio."));
-    let sections = stage.calls("subscribe_person_sections").len();
+    let sections = stage.calls("subscribe_person_listing").len();
     let languages = vec!["is".into()];
     let locales = LocalePreferences { languages, ..Default::default() }.resolve();
     stage.strings.update(cx, |strings, cx| strings.refresh(locales, cx));
     stage.settle(cx);
     assert!(named(&mut stage, "An Icelandic bio."), "{:?}", stage.words());
-    assert_eq!(stage.calls("subscribe_person_sections").len(), sections);
+    assert_eq!(stage.calls("subscribe_person_listing").len(), sections);
     stage.close();
 }
 

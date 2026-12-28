@@ -9,17 +9,17 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeAlbumAppearance, BridgeCoverImageSource, BridgePersonMember, BridgePersonSectionKind,
-    BridgePersonSource, BridgePersonWork, BridgePictureTurn,
+    BridgeCoverImageSource, BridgeListedAlbum, BridgeListedWork, BridgeListsNotice,
+    BridgePersonMember, BridgePersonSectionKind, BridgePersonSource, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{shown_text, unspoken},
-    GpuiNotice, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
-    VisiblePositions,
+    GpuiNotice, GpuiSpinner, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading,
+    NoticeLook, NoticeRow, VisiblePositions,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, GpuiDiscogsDataNotice};
+use bae_gpui_components::{Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiNote};
 use bae_gpui_library_kit::{
     LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
 };
@@ -31,8 +31,8 @@ use gpui::{
 use super::{GpuiPersonPage, SIDEBAR};
 use crate::{
     cut_text::GpuiCutText, page_parts::row_press, person_section_list::SectionContent,
-    GpuiArtistAlbumGrid, GpuiArtistAlbumTile, GpuiLibraryPage, GpuiListHeading, ListHeadingSeeAll,
-    PersonPageCore,
+    AlbumTileFace, GpuiArtistAlbumGrid, GpuiArtistAlbumTile, GpuiLibraryPage, GpuiListHeading,
+    ListHeadingSeeAll, PersonPageCore,
 };
 
 /// The side of the header's round picture.
@@ -48,6 +48,9 @@ pub(crate) enum Row {
     Head,
     /// The end of the header: the bio and Discogs' data notice.
     HeadEnd,
+    /// What the page says above its sections where the lists of what the catalogs list for
+    /// the person are not saved whole.
+    ListsNotice(BridgeListsNotice),
     /// The section's title and person over its whole list.
     Title(BridgePersonSectionKind),
     Heading(BridgePersonSectionKind),
@@ -61,6 +64,28 @@ pub(crate) enum Row {
     /// What is under a section's rows: the notice of a membership section, and on the preview
     /// the space before the next section.
     SectionEnd(BridgePersonSectionKind),
+}
+
+/// What the page says above its sections where the lists of what the catalogs list for the
+/// person are not saved whole, so that it does not pass for the page of a person whose albums
+/// the library holds whole.
+fn notice_words(notice: BridgeListsNotice, strings: &Strings) -> SharedString {
+    let words = match notice {
+        BridgeListsNotice::Fetching => {
+            text!(strings, Person, "Fetching more albums and works…")
+        }
+        BridgeListsNotice::Unreachable => text!(
+            strings,
+            Person,
+            "bae cannot reach MusicBrainz or Discogs, so these lists may be missing albums and works."
+        ),
+        BridgeListsNotice::NoRecord => text!(
+            strings,
+            Person,
+            "bae has no MusicBrainz or Discogs record of this person, so this page lists your library only."
+        ),
+    };
+    words.into_owned().into()
 }
 
 /// The height of a heading in the list and held at the top of the card.
@@ -86,6 +111,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         if self.has_head_end(cx) {
             rows.push(Row::HeadEnd);
         }
+        rows.extend(reader.listing().and_then(|listing| listing.notice).map(Row::ListsNotice));
         let Some(columns) = self.columns else { return rows };
         let Some(sections) = reader.sections() else { return rows };
         let grid = GpuiArtistAlbumGrid::with_columns(columns.preview);
@@ -174,6 +200,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 div().pb(below).child(self.head(theme, window, cx)).into_any_element()
             }
             Row::HeadEnd => self.head_end(theme, cx),
+            Row::ListsNotice(notice) => self.lists_notice(notice, theme, cx),
             Row::Title(kind) => self.title(&kind, theme, cx),
             Row::Heading(kind) => div()
                 .pb(ThemeSpace::GROUP)
@@ -251,7 +278,12 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             self.preview_section(kind, cx).expect("a heading's row is built from the sections");
         let title = kind.title(strings).into_owned();
         let key = element_key(kind);
-        let count = strings.integer(i128::from(section.count));
+        let count = if section.held < section.count {
+            let (count, held) = (section.count as i64, section.held as i64);
+            text!(strings, Person, "%lld, %lld in your library", count, held).into_owned()
+        } else {
+            strings.integer(i128::from(section.count))
+        };
         let see_all = section.shows_see_all.then(|| {
             let page = cx.weak_entity();
             let kind = kind.clone();
@@ -419,8 +451,25 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             .into_any_element()
     }
 
-    /// Discogs' data notice under the rows of a membership section, when Discogs named a
-    /// membership the view shows, and on the preview the space before the next section.
+    fn lists_notice(
+        &self,
+        notice: BridgeListsNotice,
+        theme: GpuiTheme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let words = notice_words(notice, self.services.pictures.strings().read(cx));
+        let content = match notice {
+            BridgeListsNotice::Fetching => GpuiSpinner::new(words, theme).into_any_element(),
+            BridgeListsNotice::Unreachable | BridgeListsNotice::NoRecord => {
+                GpuiNote(words).element(theme, cx).into_any_element()
+            }
+        };
+        div().pb(ThemeSpace::SECTION).child(content).into_any_element()
+    }
+
+    /// Discogs' data notice under the rows of a section, when Discogs named a membership, or an
+    /// album the library lacks, that the view shows, and on the preview the space before the
+    /// next section.
     fn section_end(
         &self,
         kind: &BridgePersonSectionKind,
@@ -428,9 +477,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let on_person_page = self.shown.see_all.is_none();
-        let page = self
-            .list_index(kind)
-            .and_then(|index| self.shown.lists[index].1.discogs_notice_page(on_person_page, cx));
+        let section = self.shown.reader.read(cx).sections();
+        let section = section.and_then(|all| all.iter().find(|section| section.kind == *kind));
+        let page = self.list_index(kind).and_then(|index| {
+            self.shown.lists[index].1.discogs_notice_page(section, on_person_page, cx)
+        });
         let notice = page.map(|page| {
             let notice = GpuiDiscogsDataNotice {
                 id: ElementId::Name(
@@ -441,7 +492,14 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 theme,
                 open: self.services.web_page_opener(),
             };
-            div().pt(ThemeSpace::INLINE).child(notice)
+            // A membership's notice reads as a line of its rows; a grid of tiles stands apart
+            // from its notice, further on the whole list.
+            let above = match (lists_tiles(kind), on_person_page) {
+                (false, _) => ThemeSpace::INLINE,
+                (true, true) => ThemeSpace::GROUP,
+                (true, false) => ThemeSpace::SECTION,
+            };
+            div().pt(above).child(notice)
         });
         let below = if on_person_page { ThemeSpace::SECTION } else { px(0.) };
         div().children(notice).child(div().h(below)).into_any_element()
@@ -564,7 +622,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         grid: GpuiArtistAlbumGrid,
         index: usize,
         shown: usize,
-        entries: Vec<(usize, Option<BridgeAlbumAppearance>)>,
+        entries: Vec<(usize, Option<BridgeListedAlbum>)>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -572,19 +630,32 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let strings = self.services.pictures.strings().clone();
         let key = element_key(kind);
         grid.row(index, shown, |position| {
-            let entry = entries.iter().find(|(other, _)| *other == position)?.1.as_ref()?;
-            let id = ElementId::Name(format!("{key}:{}", entry.album.id).into());
+            let item = entries.iter().find(|(other, _)| *other == position)?.1.as_ref()?;
+            let words = strings.read(cx);
+            let (id, face, album) = match item {
+                BridgeListedAlbum::Held { album: entry } => (
+                    format!("{key}:{}", entry.album.id),
+                    AlbumTileFace::held(entry, words),
+                    Some(entry.album.id.clone()),
+                ),
+                BridgeListedAlbum::Lacked { item } => {
+                    (format!("{key}:lacked:{}", item.id), AlbumTileFace::lacked(item, words), None)
+                }
+            };
+            let id = ElementId::Name(id.into());
             let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle());
-            let name = GpuiArtistAlbumTile::name(entry, strings.read(cx));
+            let name = face.name(strings.read(cx));
             let tile = GpuiArtistAlbumTile {
                 control: Control::new(id, name, focus.read(cx)),
-                entry,
+                face,
                 theme,
             };
             let ui = self.services.pictures.ui().clone();
-            let album = entry.album.id.clone();
             let open = move |_: &mut Window, cx: &mut gpui::App| {
-                ui.update(cx, |ui, cx| ui.navigate_to_album(album.clone(), None, None, cx));
+                // An album the library lacks has no page to open yet.
+                if let Some(album) = &album {
+                    ui.update(cx, |ui, cx| ui.navigate_to_album(album.clone(), None, None, cx));
+                }
             };
             let images = self.services.pictures.images().clone();
             Some(strings.update(cx, |strings, cx| {
@@ -619,6 +690,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             })),
             selected: false,
             dropping: false,
+            not_in_library: false,
         };
         self.services.library_row(
             id,
@@ -629,29 +701,60 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         )
     }
 
+    /// A row of the *Works* section: a work the library's credits list, one the library holds
+    /// that a catalog lists for the person, or one the library lacks, dimmed.
     fn work(
         &self,
         kind: &BridgePersonSectionKind,
         index: usize,
-        work: Option<BridgePersonWork>,
+        item: Option<BridgeListedWork>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let Some(work) = work else { return self.loading_row(kind, index, window, cx) };
-        let id = ElementId::Name(format!("work:{}", work.id).into());
+        let Some(item) = item else { return self.loading_row(kind, index, window, cx) };
+        let (id, place, picture, title, subtitle, page_work) = match item {
+            BridgeListedWork::Credited { work } => (
+                format!("work:{}", work.id),
+                if work.part { LibraryRowPlace::PagePart } else { LibraryRowPlace::Page },
+                work.work.representative_cover,
+                work.work.title,
+                work.work.composer_names,
+                Some(work.page_work_id),
+            ),
+            BridgeListedWork::Catalogued { work } => (
+                format!("catalogued:{}", work.work_id),
+                LibraryRowPlace::Page,
+                work.representative_cover,
+                work.title,
+                work.composer_names,
+                Some(work.work_id),
+            ),
+            BridgeListedWork::Lacked { item } => (
+                format!("lacked:{}", item.id),
+                LibraryRowPlace::Page,
+                None,
+                item.title,
+                item.credit,
+                None,
+            ),
+        };
+        let id = ElementId::Name(id.into());
         let ui = self.services.pictures.ui().clone();
-        let page_work = work.page_work_id.clone();
-        let place = if work.part { LibraryRowPlace::PagePart } else { LibraryRowPlace::Page };
+        let not_in_library = page_work.is_none();
         let shown = LibraryRowShown {
-            picture: LibraryRowPicture::Cover(work.work.representative_cover),
-            title: work.work.title.into(),
-            subtitle: work.work.composer_names.map(Into::into),
+            picture: LibraryRowPicture::Cover(picture),
+            title: title.into(),
+            subtitle: subtitle.map(Into::into),
             chip: None,
             action: LibraryRowAction::Opens(row_press(&id, window, cx, move |_, cx| {
-                ui.update(cx, |ui, cx| ui.open_work(page_work.clone(), cx));
+                // A work the library lacks has no page to open yet.
+                if let Some(work) = &page_work {
+                    ui.update(cx, |ui, cx| ui.open_work(work.clone(), cx));
+                }
             })),
             selected: false,
             dropping: false,
+            not_in_library,
         };
         self.services.library_row(id, LibraryRowFace::Shown(shown), place, window, cx)
     }
